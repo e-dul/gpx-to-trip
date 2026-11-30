@@ -154,21 +154,14 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
     The envelope keeps its five keys and only ``data`` narrows. A path that
     does not resolve replaces the response with a usage error, because a
     projection that answered a mistyped path with silence is the failure this
-    option exists to remove.
+    option exists to remove. A call that carries no data -- a refusal -- has
+    nothing to project and is returned as it is: replacing it put
+    ``field_unknown`` where ``run_closed`` was, and the caller retried other
+    paths instead of stopping.
     """
     paths = getattr(args, "field", None)
-    if not paths:
+    if not paths or result.data is None:
         return result.to_dict(), result.exit_code
-
-    if result.data is None:
-        failed = Result.input_error(
-            result.command,
-            "field_unknown",
-            f"This call carries no data to project, so {', '.join(paths)} cannot resolve. "
-            f"The unprojected response says what happened.",
-            run_id=result.run_id,
-        )
-        return failed.to_dict(), failed.exit_code
 
     try:
         data = project(result.data, list(paths))

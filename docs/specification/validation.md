@@ -212,7 +212,15 @@ different request version than the plan answers.
   lack is copied from the run's discovery registers and saved worker results
   (`sources_filled`). An id the run does
   not hold stays missing, so `source_ids_resolve` still fails on it. Three
-  recorded runs had merged both into the draft by script.
+  recorded runs had merged both into the draft by script. **A day cites
+  wherever an id sits**: its stops and their spans, a stop's alternatives, the
+  nearest candidates a position's search reports, the backups between its
+  stops and its overnight area. Each is copied in and each is checked, so a
+  plan's citations resolve in its own register. A backup or nearest candidate
+  joins its place by `osm_type` and `osm_id`, and cites its category's
+  discovery records; it had carried the place as `source_id: "osm-node-…"`,
+  which no source record holds, and two recorded plans carried 28 and 27 ids
+  the check never read (owner, 2026-11-30).
 
 - **A stop names the candidate it answers** (`PlannedStop.candidate_id`), and
   a line no stop answers is in `Plan.unresolved_stops` with a reason. The join

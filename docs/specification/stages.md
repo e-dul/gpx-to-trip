@@ -329,9 +329,14 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   where the time goes is the agent's proposal at §6, first the dense stretch
   the day ends in. A conflict a filled hour causes is reported when it happens,
   by `adjust-variant`'s day verdict and `off_ride_time_passes_the_day_limit`.
-- **The answer is a typed record**: `TripRequest.spare_time_taken`, one entry per day — the minutes the rider
+- **The answer is a typed record**: `TripRequest.spare_time_taken`, one entry per agreement — the minutes the rider
   agreed, their words, and the `mandatory_stops` lines placing them, which
-  quote the entry itself rather than a `stated` key. Each entry lists the
+  quote the entry itself rather than a `stated` key. A second agreement on a
+  day is a second entry with its own lines, each checked against its own
+  minutes; a line places one entry's minutes, never two. A run merged a 40-min
+  meal and a later 30 min of short stops into one entry with both quotes in
+  one `stated`, after one entry per day had refused the save (owner,
+  2026-11-30). Each entry lists the
   day's labelled windows (D-83), the one the day ends in first, so the
   proposal names a place ("20 min in Świdnica") against the room. `save-plan`
   refuses a plan whose stops answering those lines, joined by `candidate_id`,

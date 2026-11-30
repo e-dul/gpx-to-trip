@@ -433,7 +433,8 @@ Where the answers go:
   ```
 
 - A day the rider wants filled: `spare_time_taken` in a new request version —
-  `{day, minutes, stated}` with their words, no `stated` key of its own (D-68)
+  `{day, minutes, stated}` with their words, no `stated` key of its own (D-68);
+  a later agreement on the same day is a second entry, never merged into the first
   — and carry its minutes to the exchange right after the merge (step 5c).
   That is where the minutes are placed, not a second question about where.
 
@@ -675,7 +676,8 @@ uv run gpx-to-trip save-plan <draft.json> \
   rider it was dropped.
 - **The draft carries no `days`, `request` or discovery and worker
   `sources`** (`schema --model plan --example`): the days come from the run's selection and its adjustment, the
-  request from the record the plan answers, and every source a day cites or a
+  request from the record the plan answers, and every source a day cites —
+  its stops, their alternatives, the backups, its overnight area — or a
   worker marked `conflicting` from the run's registers (`sources_filled`). `title` is yours; a source no
   register holds is yours to add, or `source_ids_resolve` fails.
 - **One judgement per day, in riding order, or none**, written inside the run

@@ -77,6 +77,44 @@ def test_a_plan_is_filled_with_the_sources_it_cites_or_conflicts_on_and_no_other
     assert fill_sources(filled, held, conflicting={"s3"}) == (filled, [])
 
 
+def test_a_plan_is_filled_with_what_its_alternatives_and_backups_cite():
+    from gpx_to_trip.assemble import fill_sources
+    from gpx_to_trip.models import (
+        NearestCandidate,
+        PlannedStop,
+        Source,
+        StopAlternative,
+        StretchBackups,
+    )
+
+    held = {sid: Source(id=sid, title=sid) for sid in ("osm-food-1", "osm-supplies-1")}
+    stop = PlannedStop(
+        name="Lake",
+        kind="meal",
+        alternatives=[
+            StopAlternative(
+                name="Bar", kind="meal", duration_min=30, at_km=5.0, source_ids=["osm-food-1"]
+            )
+        ],
+    )
+    shop = NearestCandidate(
+        category="supplies",
+        at_km=6.0,
+        delta_km=0.0,
+        offset_m=50.0,
+        osm_type="node",
+        osm_id=2,
+        source_ids=["osm-supplies-1"],
+    )
+    day = _day(1, 10.0, stops=[stop]).model_copy(
+        update={"backups": [StretchBackups(from_km=0.0, to_km=10.0, found=1, places=[shop])]}
+    )
+
+    _, ids = fill_sources(_plan_with([day]), held, conflicting=set())
+
+    assert ids == ["osm-food-1", "osm-supplies-1"]
+
+
 def test_a_settle_the_plan_does_not_carry_is_named_info_when_a_rider_stop_holds_it():
     from gpx_to_trip.assemble import earlier_settles, settles_not_carried
     from gpx_to_trip.models import BreakAdjustment, PlannedStop, StageAdjustment, StopPlacement

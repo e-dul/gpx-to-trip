@@ -367,9 +367,10 @@ def ids_resolve(run: Run, record: str) -> Outcome:
     if found is not None:
         plan_path, plan = found
         reads += (plan_path,)
-        # A plan cites its own register, the run's discovery registers (a
-        # stop's alternatives) and an OSM element the pass holds (a backup's
-        # ``source_id``): each resolves inside the run, not all inside the plan.
+        # Since 0.35.3 a plan's every citation is in its own register. Before,
+        # it cited the run's discovery registers (a stop's alternatives) and
+        # an OSM element the pass holds (a backup's ``source_id``): recorded
+        # runs are still graded, so each resolves inside the run.
         known = {source["id"] for source in plan.get("sources") or []}
         for row in run.of_kind("sources"):
             known |= {source["id"] for source in run.json(row["path"])}

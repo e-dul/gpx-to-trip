@@ -1552,11 +1552,27 @@ def test_agreed_minutes_are_placed_by_the_requests_own_stop_lines():
 
     with pytest.raises(ValueError, match="mandatory_stops does not hold"):
         TripRequest(**base, spare_time_taken=[taken])
-    with pytest.raises(ValueError, match="one entry per day"):
+    with pytest.raises(ValueError, match="in more than one entry"):
         TripRequest(**base, mandatory_stops=["20 min in Rynek"], spare_time_taken=[taken, taken])
     # Released, the line may be gone with the minutes.
     released = TripRequest(**base, spare_time_taken=[{**taken, "released": "Skip it."}])
     assert released.spare_time_taken[0].released == "Skip it."
+
+
+def test_two_agreements_on_one_day_are_two_entries_each_quoted_whole():
+    """The 40-min meal, then 30 min for short stops: merged by hand into one `stated`."""
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    meal = {"day": 1, "minutes": 40, "stated": "40 min for lunch.", "lines": ["40 min lunch"]}
+    short = {"day": 1, "minutes": 30, "stated": "use 30min of buffers", "lines": ["5 min Zamek"]}
+
+    request = TripRequest(
+        **base, mandatory_stops=["40 min lunch", "5 min Zamek"], spare_time_taken=[meal, short]
+    )
+
+    assert [t.stated for t in request.spare_time_taken] == [
+        "40 min for lunch.",
+        "use 30min of buffers",
+    ]
 
 
 def test_the_merge_window_is_a_quarter_hour_of_riding_at_the_detour_speed():

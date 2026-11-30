@@ -62,7 +62,17 @@ class NearestCandidate(StrictModel):
             "a straight-line lower bound (D-86)."
         ),
     )
-    source_id: str
+    osm_type: OsmType = Field(
+        description="The place's OSM element: the join to it, not a citation."
+    )
+    osm_id: int
+    source_ids: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The discovery records of its category, as a stop's and an alternative's: "
+            "sources the plan holds, so source_ids_resolve can follow them."
+        ),
+    )
 
 
 class StopSearch(StrictModel):

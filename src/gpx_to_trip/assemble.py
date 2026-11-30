@@ -121,7 +121,9 @@ def fill_sources(
 ) -> tuple[Plan, list[str]]:
     """The plan with the sources it owes and its register lacks, from the run's ``held``.
 
-    It owes every source its days cite, and every source a worker marked
+    It owes every source its days cite -- the stops, their alternatives, the
+    backups and the overnight area (``DayPlan.cited_source_ids``) -- and every
+    source a worker marked
     ``conflicting``, cited or not: a conflict is a fact the plan may not drop
     (D-28, ``worker_findings_reach_the_plan``). A run on 0.5.0
     copied a conflicting `sights-s3` in by hand because only cited ones came.
@@ -131,14 +133,7 @@ def fill_sources(
     the draft by a script. An id the run does not hold is left out, so the
     check still fails on it: a source is never made up to close a reference.
     """
-    cited = {
-        source_id
-        for day in plan.days
-        for source_id in (
-            *(sid for stop in day.stops for sid in stop.source_ids),
-            *(day.overnight.source_ids if day.overnight is not None else ()),
-        )
-    }
+    cited = {source_id for day in plan.days for source_id in day.cited_source_ids()}
     missing = sorted((cited | set(conflicting)) - plan.source_ids())
     filled = [held[source_id] for source_id in missing if source_id in held]
     if not filled:

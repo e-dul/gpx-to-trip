@@ -241,12 +241,15 @@ def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_da
         assert envelope["data"] is None, path
 
 
-def test_a_field_on_a_dataless_response_is_an_error(capsys, tmp_path):
+def test_a_field_on_a_refused_call_keeps_the_refusal(capsys, tmp_path):
+    """`query-ranking --field ...` on a closed run read "check the field path"."""
+    plain = _run(capsys, "inspect-route", str(tmp_path / "absent.gpx"))
     code, envelope = _run(
         capsys, "inspect-route", str(tmp_path / "absent.gpx"), "--field", "distance_km"
     )
-    assert code == EXIT_INPUT_ERROR
-    assert _issue_codes(envelope) == {"field_unknown"}
+
+    assert (code, envelope) == plain
+    assert "field_unknown" not in _issue_codes(envelope)
 
 
 def test_the_projection_does_not_change_what_the_run_records(capsys, tmp_path, single_day_gpx):

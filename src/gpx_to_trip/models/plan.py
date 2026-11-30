@@ -98,6 +98,34 @@ class DayPlan(StrictModel):
         ),
     )
 
+    def cited_source_ids(self) -> set[str]:
+        """Every source id the day cites, wherever it sits (D-28).
+
+        The stops, their spans, their alternatives and the nearest candidates a
+        position's search reports, the backups between them and the overnight
+        area: ``save-plan`` copies each into the plan's sources and
+        ``source_ids_resolve`` follows each, so a citation the plan carries is
+        one its own register holds.
+        """
+        cited: set[str] = set()
+        for stop in self.stops:
+            cited.update(stop.source_ids)
+            if stop.span is not None:
+                cited.update(stop.span.source_ids)
+            for alternative in stop.alternatives:
+                cited.update(alternative.source_ids)
+                if alternative.span is not None:
+                    cited.update(alternative.span.source_ids)
+            if stop.search is not None:
+                for nearest in stop.search.nearest:
+                    cited.update(nearest.source_ids)
+        for stretch in self.backups or []:
+            for backup in stretch.places:
+                cited.update(backup.source_ids)
+        if self.overnight is not None:
+            cited.update(self.overnight.source_ids)
+        return cited
+
 
 class UnresolvedStop(StrictModel):
     """A rider-named line the plan does not answer with a stop, and why.

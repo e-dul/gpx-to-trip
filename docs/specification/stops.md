@@ -351,7 +351,11 @@ source record. A decided stop naming no
 reference the run discovered has an unknown cost and an unknown weight —
 `decided_stop_place_not_discovered` (info), with `unknown` saying why — never
 zero and never a fit. A place research established and discovery
-never matched is a legitimate case (D-04).
+never matched is a legitimate case (D-04). A stop naming no reference at all
+is a position by design — a town walk is the route's stretch through the town
+(D-83) — so its `unknown` is kept and the reading is not raised: Bardo and
+Świdnica read it on every proposal of a run and asked nothing (owner,
+2026-11-30).
 
 Reason: the three criteria were in three places. The rule placed a position,
 `match-stops` resolved it, and a researched visit was chosen by hand and
@@ -487,7 +491,10 @@ are weighed with it (D-87):
   Never a stretch elsewhere:
   the rider chose where. A pick completes the request (procedure, *Reading user
   input*) as a stop-candidates revision naming the place, the rider's minutes
-  kept. A named place that serves the kind gets no reading.
+  kept. A named place that serves the kind gets no reading. An unnamed place
+  is counted in the note and never offered: nothing a rider can pick, and no
+  research candidate either (D-94). A rest at Przełęcz Wilcza was offered an
+  unnamed viewpoint, boundary stone and manor (owner, 2026-11-30).
 
 **The agent may move a rule-placed break**: `adjust-variant`'s third action,
 `move`, names the break and a kilometre. The break is placed again from there

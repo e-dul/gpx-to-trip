@@ -402,7 +402,7 @@ def test_no_bound_applies_along_the_route_to_a_stop_the_rider_named():
 
 def test_a_decided_stop_naming_no_discovered_place_has_unknown_figures():
     """Unknown is unknown: a place discovery never matched is not a cost of zero."""
-    stop = _decided(30.0, None)
+    stop = _decided(30.0, 999)
 
     place, issues = place_decided(stop, _discovered())
 
@@ -413,6 +413,16 @@ def test_a_decided_stop_naming_no_discovered_place_has_unknown_figures():
     assert placement.weight is None
     assert placement.within_stop_time is None
     assert placement.unknown is not None
+
+
+def test_a_position_naming_no_place_raises_no_reading():
+    """Bardo and Świdnica, town walks at the route's ends, read it on every proposal."""
+    stop = _decided(64.651, None, name="Świdnica", source_ids=["osm-settlement-1"])
+
+    place, issues = place_decided(stop, _discovered())
+
+    assert (place, issues) == (None, [])
+    assert StopPlacement.model_validate(stop["placement"]).unknown is not None
 
 
 def test_a_decided_stop_takes_the_position_of_the_place_it_names():
@@ -835,6 +845,25 @@ def test_a_riders_lunch_at_a_lake_lists_the_places_that_serve_it():
     assert "Elsewhere" not in str(lunch["alternatives"])
 
 
+def test_an_unnamed_place_is_counted_and_never_offered():
+    """A rest at Przełęcz Wilcza was offered an unnamed viewpoint, stone and manor."""
+    lake = _candidate("Jezioro", 40.66, offset_m=330.0, category="natural")
+    unnamed = _candidate(None, 40.0, offset_m=5.0)
+    restaurant = _candidate("Przystan", 39.94, offset_m=38.0)
+
+    placed = _place_stops(
+        _day(),
+        _discovered(lake, unnamed, restaurant),
+        {"meal": ["food"]},
+        decided=[_lunch_at(lake)],
+        reading_h=0.25,
+    )
+
+    (lunch,) = placed.stops
+    assert [option["name"] for option in lunch["alternatives"]] == ["Przystan"]
+    assert "in the window around it: 2 food" in lunch["notes"]
+
+
 def test_a_riders_lunch_at_a_restaurant_adds_nothing():
     restaurant = _candidate("Przystan", 39.94, offset_m=38.0)
 
@@ -968,7 +997,7 @@ def test_backups_cut_the_day_at_its_stops_and_leave_the_stops_own_places_out():
 
     assert [(s.from_km, s.to_km, s.found) for s in stretches] == [(0.0, 30.0, 1), (30.0, 60.0, 2)]
     # By detour: the café 50 m off before the shop 400 m off.
-    assert [p.source_id for p in stretches[1].places] == ["osm-node-4", "osm-node-3"]
+    assert [p.osm_id for p in stretches[1].places] == [4, 3]
     assert stretches[1].places[0].detour_min == 0.3
     assert stretches[1].places[0].delta_km == 16.0
 
@@ -980,7 +1009,7 @@ def test_backups_are_capped_and_count_what_the_cap_left_out():
 
     assert stretch.found == 5
     assert len(stretch.places) == BACKUPS_PER_STRETCH
-    assert [p.source_id for p in stretch.places] == ["osm-node-1", "osm-node-2", "osm-node-3"]
+    assert [p.osm_id for p in stretch.places] == [1, 2, 3]
 
 
 def test_one_object_in_both_categories_is_one_backup():

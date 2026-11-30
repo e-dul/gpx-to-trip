@@ -1,7 +1,7 @@
 # Slice 9d — the open findings of slice 8e and its closing runs
 
-**Status: in progress** (owner, 2026-11-30): batches A (0.35.1) and B
-(0.35.2) built, not committed; C to G not started. Renamed from
+**Status: in progress** (owner, 2026-11-30): batches A (0.35.1), B
+(0.35.2) and C (0.35.3) built, C not committed; D to G not started. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -162,6 +162,55 @@ slice-9c.md.
 - **Not shown by a recorded run.** 19's refused read is a worker's; whether
   it is gone shows on the worker benchmark's live trials (testing § 7),
   run at the slice's close (§ Closing runs).
+
+### Batch C — responses and records (0.35.3, 2026-11-30)
+
+The owner chose 21 (b) and 30 (a), 2026-11-30.
+
+- **3.** A call that carries no data, a refusal, is returned unprojected
+  under `--field`, its own code and exit status kept (`cli/app.py`); a
+  path that does not resolve on a call with data is still `field_unknown`.
+  tools.md says so.
+- **21 (b).** `spare_time_taken` holds one entry per agreement: the
+  one-per-day rule is gone, and a request is refused only where one line
+  places two entries' minutes. `spare_time_issues` already checked each
+  entry on its own lines, so it is unchanged. D-68 amended; the skill says
+  a later agreement is a second entry.
+- **24.** `decided_stop_place_not_discovered` fires only where a stop names
+  an OSM reference the run did not discover: a stop naming none, a town
+  walk, is a position by design (D-83) and keeps its `unknown` placement
+  without the reading. A rider stop's alternatives offer no unnamed place;
+  the note still counts it. stops.md's decided-stop paragraph and D-65
+  amended.
+- **30 (a).** `DayPlan.cited_source_ids` lists every citation a day makes:
+  stops and their spans, alternatives and theirs, the nearest candidates of
+  a position's search, the backups, the overnight area. `save-plan`'s fill
+  copies each from the run's registers and `source_ids_resolve` checks
+  each. `NearestCandidate` (a backup, a nearest candidate) loses
+  `source_id: "osm-node-…"` for `osm_type` and `osm_id`, its join, and
+  `source_ids`, its category's discovery records; ranking's sole-backup
+  join reads the pair. The grader keeps reading `source_id` for recorded
+  runs. Spec validation.md amended.
+- **Decided while building.** 30's backup became the OSM pair plus a list
+  of register ids, not one register id in `source_id`: the old id was also
+  ranking's join to the place, and a category's discovery can span several
+  records, which a stop and an alternative already cite as a list. A
+  rider stop with no named place in its window keeps its reading ("in the
+  window: nothing"), the alternatives empty.
+- **Verified.** `uv run pytest`: 1828 passed, with 8 new or changed unit
+  tests. Baselines: the 9 route 1 scenarios lose only
+  `decided_stop_place_not_discovered` (Bardo, the Świdnica walk and meal, on
+  every proposal), rewritten after review. `replay_versions.py --ref HEAD`:
+  the alternative "Viewpoint (unnamed, OSM node/8016357404)" becomes Św.
+  Mikołaj in every route 1 proposal, one stop's 3 alternatives become 2,
+  the stored placement issues drop the same reading, and every backup
+  gains `osm_type`/`osm_id` for `source_id`. Replayed plans of route 1,
+  route 2 (v1, v2) and `route-1-research-faults`: every alternative's and
+  backup's id (`osm-food-1`, `osm-supplies-1`, …) is in the plan's own
+  sources, and `source_ids_resolve` passes.
+- **Seen, not built.** The Świdnica walk, a town position, is still offered
+  restaurants as alternatives: whether a town position gets a purpose
+  reading at all is a rule, not this fix.
 
 ## From slice 8e
 

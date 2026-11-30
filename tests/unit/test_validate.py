@@ -337,6 +337,33 @@ def test_unsourced_researched_stop_warns():
     assert not report.failed
 
 
+@pytest.mark.parametrize("where", ["alternative", "backup"])
+def test_an_alternatives_or_a_backups_citation_must_resolve_too(where):
+    """Two recorded plans carried 28 and 27 ids this check never read."""
+    backup = NearestCandidate(
+        category="food", at_km=20.0, delta_km=0.0, offset_m=50.0, osm_type="node", osm_id=1
+    )
+    alternative = StopAlternative(name="Bar", kind="meal", duration_min=30, at_km=20.0)
+    cite = {"source_ids": ["osm-food-1"]}
+    stop = PlannedStop(
+        name="Lake",
+        kind="meal",
+        alternatives=[alternative.model_copy(update=cite)] if where == "alternative" else [],
+    )
+    stretch = {
+        "from_km": 0.0,
+        "to_km": 60.0,
+        "found": 1,
+        "places": [backup.model_copy(update=cite)],
+    }
+    day = _day(stops=[stop], backups=[stretch] if where == "backup" else None)
+    known = [Source(id="s1", title="x")]
+
+    assert _checks(validate_plan(_plan([day], sources=known)))["source_ids_resolve"] == "fail"
+    held = [*known, Source(id="osm-food-1", title="food")]
+    assert _checks(validate_plan(_plan([day], sources=held)))["source_ids_resolve"] == "pass"
+
+
 def test_dangling_source_reference_fails():
     """A citation pointing at nothing is worse than no citation."""
     plan = _plan(
@@ -589,7 +616,8 @@ def test_a_rule_placed_stop_that_records_its_search_passes():
                                         at_km=38.2,
                                         delta_km=1.896,
                                         offset_m=964.0,
-                                        source_id="osm-node-1",
+                                        osm_type="node",
+                                        osm_id=1,
                                     )
                                 ],
                             ),

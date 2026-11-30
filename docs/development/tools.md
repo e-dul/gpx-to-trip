@@ -97,6 +97,10 @@ uv run gpx-to-trip inspect-route example/single-day.gpx \
   `data: null` — and the message lists the fields available at the step that
   failed. A mistyped path never comes back as a figure the response does not
   carry.
+- A call that carries no data, a refusal, is returned **unprojected**, its own
+  code and exit status kept: there is nothing to narrow, and a `field_unknown`
+  in its place sent a caller retrying paths instead of reading why it was
+  refused.
 - It is **read-only**: the run's event log records the call, not the view, so
   the logged status, issue codes and response size are the full response's.
 

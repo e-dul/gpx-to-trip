@@ -44,9 +44,7 @@
    27,
    "propose-stages",
    "ok",
-   [
-    "decided_stop_place_not_discovered"
-   ]
+   []
   ],
   [
    28,
@@ -86,7 +84,6 @@
    "ok",
    [
     "break_absorbed_by_rider_stop",
-    "decided_stop_place_not_discovered",
     "stop_time_below_effort_floor"
    ]
   ],
@@ -129,8 +126,7 @@
    "propose-stages",
    "ok",
    [
-    "break_absorbed_by_rider_stop",
-    "decided_stop_place_not_discovered"
+    "break_absorbed_by_rider_stop"
    ]
   ],
   [
@@ -214,7 +210,6 @@
    "error",
    [
     "break_absorbed_by_rider_stop",
-    "decided_stop_place_not_discovered",
     "max_finish_exceeded",
     "no_variant_meets_hard_limits"
    ]
@@ -236,8 +231,7 @@
    "propose-stages",
    "ok",
    [
-    "break_absorbed_by_rider_stop",
-    "decided_stop_place_not_discovered"
+    "break_absorbed_by_rider_stop"
    ]
   ],
   [
@@ -289,7 +283,6 @@
    "propose-stages",
    "ok",
    [
-    "decided_stop_place_not_discovered",
     "planned_day_changed"
    ]
   ],
@@ -343,9 +336,7 @@
    2003,
    "propose-stages",
    "ok",
-   [
-    "decided_stop_place_not_discovered"
-   ]
+   []
   ]
  ],
  "documents": {

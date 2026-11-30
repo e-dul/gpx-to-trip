@@ -358,9 +358,10 @@ class TripRequest(StrictModel):
     spare_time_taken: list[SpareTimeTaken] = Field(
         default_factory=list,
         description=(
-            "Each day's room the rider agreed to fill at §4.1, with their figure and words "
-            "and the stop lines placing it (D-68). Each entry quotes the rider itself, so "
-            "it needs no 'stated' key of its own."
+            "Each agreement to fill a day's room, at §4.1 or later, with the rider's figure "
+            "and words and the stop lines placing it (D-68): a second agreement on a day is "
+            "a second entry, its own lines, never merged into the first. Each entry quotes "
+            "the rider itself, so it needs no 'stated' key of its own."
         ),
     )
     notes: BoundedText | None = None
@@ -378,9 +379,16 @@ class TripRequest(StrictModel):
                     f"{', '.join(repr(line) for line in missing)}, which mandatory_stops does "
                     "not hold. The lines placing the minutes are stop lines, verbatim."
                 )
-        days = [taken.day for taken in self.spare_time_taken]
-        if len(days) != len(set(days)):
-            raise ValueError("spare_time_taken holds a day more than once: one entry per day")
+        # One entry per agreement, so a day may hold several and each keeps its
+        # quote whole; a line places one entry's minutes, never two entries'.
+        held = [line for t in self.spare_time_taken if t.released is None for line in t.lines]
+        shared = sorted({line for line in held if held.count(line) > 1})
+        if shared:
+            raise ValueError(
+                f"spare_time_taken places {', '.join(repr(line) for line in shared)} in more "
+                "than one entry. A line places one agreement's minutes: give each entry its "
+                "own lines."
+            )
         return self
 
     @field_validator("time_zone")

@@ -294,7 +294,8 @@ def _backup(at_km: float, osm_id: int, category: str = "supplies") -> NearestCan
         at_km=at_km,
         delta_km=0.0,
         offset_m=50.0,
-        source_id=f"osm-node-{osm_id}",
+        osm_type="node",
+        osm_id=osm_id,
     )
 
 

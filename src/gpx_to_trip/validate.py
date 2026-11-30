@@ -716,14 +716,16 @@ def _check_claims_have_sources(plan: Plan) -> CheckResult:
 
 
 def _check_source_ids_resolve(plan: Plan) -> CheckResult:
-    """Every referenced source id must exist in the plan's source register."""
+    """Every source id the plan cites, wherever it sits, exists in its own register.
+
+    Wherever: a stop's alternatives and the backups cite too
+    (``DayPlan.cited_source_ids``), and two recorded plans carried 28 and 27
+    ids this check never read.
+    """
     known = plan.source_ids()
     dangling: list[dict[str, Any]] = []
     for day in plan.days:
-        referenced = {sid for stop in day.stops for sid in stop.source_ids}
-        if day.overnight is not None:
-            referenced |= set(day.overnight.source_ids)
-        for source_id in sorted(referenced - known):
+        for source_id in sorted(day.cited_source_ids() - known):
             dangling.append({"day": day.day, "source_id": source_id})
 
     if dangling:

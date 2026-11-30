@@ -759,7 +759,9 @@ def stop_search(match: StopMatch, discovered: Discovered) -> StopSearch:
                 delta_km=round(place.at_km - match.stop.at_km, 3),
                 offset_m=place.offset_m,
                 detour_min=round(detour_min(place, match.speed_kmh), 1),
-                source_id=f"osm-{place.osm_type}-{place.osm_id}",
+                osm_type=place.osm_type,
+                osm_id=place.osm_id,
+                source_ids=list(discovered.source_ids.get(place.category, [])),
             )
             for place in match.nearest
         ],
@@ -819,7 +821,9 @@ def day_backups(
                         delta_km=round(place.at_km - lo, 3),
                         offset_m=place.offset_m,
                         detour_min=round(detour_min(place, speed_kmh), 1),
-                        source_id=f"osm-{place.osm_type}-{place.osm_id}",
+                        osm_type=place.osm_type,
+                        osm_id=place.osm_id,
+                        source_ids=list(discovered.source_ids.get(place.category, [])),
                     )
                     for place in inside[:BACKUPS_PER_STRETCH]
                 ],
@@ -1573,7 +1577,8 @@ def purpose_reading(
     Returned as the stop's alternatives -- each a place that could take the
     stop, its time the stop's own (``StopAlternative``) -- and a sentence for
     its note. None where the named place already serves the kind, or the kind
-    targets nothing.
+    targets nothing. An unnamed place is counted in the note and never
+    offered (D-94).
     """
     if not categories:
         return None
@@ -1593,7 +1598,10 @@ def purpose_reading(
     for candidate in found.values():
         counts[candidate.category] = counts.get(candidate.category, 0) + 1
     weighed = []
-    for candidate in found.values():
+    # An unnamed place is offered to no one: it is no research candidate
+    # either (D-94), and an unnamed boundary stone offered for a rest at a
+    # pass asked the rider about nothing they could pick. It is still counted.
+    for candidate in (c for c in found.values() if c.name):
         reading = hours_reader.evaluate(candidate.tags.get("opening_hours"), at_time)
         weight = candidate_weight(
             candidate,
@@ -1808,6 +1816,10 @@ def place_decided(
                 "zero."
             ),
         ).model_dump(mode="json")
+        if not _stop_references(stop):
+            # A position names no place, by design: a town walk is the route's
+            # stretch through the town (D-83). Nothing went unmatched.
+            return None, []
         return None, [
             Issue(
                 code="decided_stop_place_not_discovered",
@@ -1910,6 +1922,23 @@ def place_decided(
     return place, issues
 
 
+def _stop_references(stop: Mapping[str, Any]) -> set[tuple[str, int]]:
+    """The OSM references a decided stop names: its own pair, then any in ``source_ids``."""
+    references: set[tuple[str, int]] = set()
+    osm_type, osm_id = stop.get("osm_type"), stop.get("osm_id")
+    if isinstance(osm_type, str) and isinstance(osm_id, int):
+        references.add((osm_type, osm_id))
+    for identifier in stop.get("source_ids") or []:
+        for prefix in _OSM_SOURCE_PREFIXES:
+            if isinstance(identifier, str) and identifier.startswith(prefix):
+                osm_type = prefix[len("osm-") : -1]
+                try:
+                    references.add((osm_type, int(identifier[len(prefix) :])))
+                except ValueError:
+                    continue
+    return references
+
+
 def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | None:
     """The discovered place a decided stop names, if the run holds it.
 
@@ -1926,18 +1955,7 @@ def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | N
     ``source_ids_resolve`` -- which a recorded run met on the first real
     decided stop, in a plan whose figures were otherwise sound.
     """
-    references: set[tuple[str, int]] = set()
-    osm_type, osm_id = stop.get("osm_type"), stop.get("osm_id")
-    if isinstance(osm_type, str) and isinstance(osm_id, int):
-        references.add((osm_type, osm_id))
-    for identifier in stop.get("source_ids") or []:
-        for prefix in _OSM_SOURCE_PREFIXES:
-            if isinstance(identifier, str) and identifier.startswith(prefix):
-                osm_type = prefix[len("osm-") : -1]
-                try:
-                    references.add((osm_type, int(identifier[len(prefix) :])))
-                except ValueError:
-                    continue
+    references = _stop_references(stop)
     for place in discovered.places:
         if (place.osm_type, place.osm_id) in references:
             return place

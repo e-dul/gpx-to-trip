@@ -403,11 +403,11 @@ def _thin_stretches(selected: DayPlan) -> list[StretchBackups]:
 
 
 def _backup_ref(stretch: StretchBackups) -> str | None:
-    """The OSM ref of a stretch's one backup, from the source id it cites."""
+    """The OSM ref of a stretch's one backup."""
     if stretch.found != 1 or not stretch.places:
         return None
-    _, osm_type, osm_id = stretch.places[0].source_id.split("-", 2)
-    return f"{osm_type}/{osm_id}"
+    backup = stretch.places[0]
+    return f"{backup.osm_type}/{backup.osm_id}"
 
 
 def _meals(selected: DayPlan) -> list[PlannedStop]:
