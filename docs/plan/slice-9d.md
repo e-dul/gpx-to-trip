@@ -1,7 +1,8 @@
 # Slice 9d — the open findings of slice 8e and its closing runs
 
 **Status: in progress** (owner, 2026-11-30): batches A (0.35.1), B
-(0.35.2) and C (0.35.3) built, C not committed; D to G not started. Renamed from
+(0.35.2) and C (0.35.3) built and committed; D to F designed, their
+review's open items in § Design, round 2; G moved to V2. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -55,7 +56,7 @@ the buffer.
 | **D. Opening hours at arrival** | 4, 34 | when and against what a stop's mapped hours are read: D-86's accepted approximation, and the calendar's source |
 | **E. The buffer and the room** | 17, 35 | what of the day's time the rider owns (D-60, D-68); after A |
 | **F. Meals** | 13, 27 | A-12's meal interval and D-85's fold across a re-plan |
-| **G. Stale inputs** | 31 | which stops rest on an outdated input; slice 10's MD-3 reads the same check |
+| **G. Stale inputs** | 31 | moved to V2 (owner, 2026-11-30, § Design, round 1) |
 
 *Done when*, for each: the rule in a sentence, swept over its inputs and
 replayed on the recorded runs its entries name, decided by the owner; then
@@ -89,6 +90,224 @@ Entries keep their numbers, since they are cited; 16 and 25, inputs to slice
 (owner), each under its slice's § *From slice 8e's closing runs*, by its
 title: 6 and 8 to slice-9.md; 7, 9, 15 and 23 to slice-9b.md; 5 and 10 to
 slice-9c.md.
+
+### Design, round 1 (owner, 2026-11-30)
+
+Decided; D to F are designed before they are built, and their sweeps are
+still to run.
+
+- **D, entry 4.** One arrival per stop, the earlier stops' detours counted,
+  read by the hours check and published alike (option a). The riding mark
+  (`after_h`) stays free of detours: it is a position along the route, which
+  the rest and meal clocks and the merge window read. Only the arrival, a
+  clock time, counts them.
+- **D, entry 34.** A trading ban reads a shop's mapped hours as unknown,
+  with a reading naming the ban, never closed. Chain- and country-level
+  facts (chain, country, rule, source URL, retrieved) are extracted after a
+  run by a script or agent from its prefetch texts and worker results, and
+  land as a diff of a data file in the repository, reviewed, never written
+  by hand (option a). A run reads it as package data, so D-06d stands.
+  Workers reporting such facts typed, a chain's hours derived from OSM, and
+  a cache runs write go to V2 (docs/plan/future.md § Research, *A store of
+  facts across runs*). The calendar of holidays and trading bans comes from
+  the same extraction; a date no extracted fact covers stays unknown (D-04).
+  Rejected: a calendar computed from the statute's rule, a rule kept by hand.
+- **E, entry 17.** A buffer the rider states is `limits.buffer_minutes`,
+  quoted. Where it is set, `propose-stages` and `adjust-variant` read it and
+  refuse `--buffer-h`; where it is empty, the flag is the agent's figure,
+  else the default. The proposal's `pacing` carries `buffer_h` and its
+  origin. "Use 30 min of the buffer for stops" is one request version: the
+  buffer lowered and a `spare_time_taken` entry.
+- **E, D-68's threshold.** The buffer the day carries, the rider's where
+  stated, is also the threshold of `ask` (option a): one figure.
+- **E, entry 35.** Where the rider's words name stops and their minutes, a
+  deferred spare-time answer is read as "fill the room": the first plan
+  fills it with ranked places at those minutes, the buffer kept. A deferral
+  without such words is asked again with the plan.
+- **F, entry 27.** Mostly as recommended: a stop the rider lengthens to
+  answer the meal question is recorded with kind `meal`, so it holds the meal
+  across a re-plan (D-85), no new rule. A rider's snack stop holds a break
+  (D-85), stated in the procedure.
+- **F, entry 13 and the food time: the proposal to sweep.** Rest and food
+  are two models, each a rate per counted hour of riding and a floor read on
+  the day's totals (D-14); a minute counts once. The food rate is meal
+  minutes over the meal interval, the model's (30 min / 2 h) or the rider's,
+  both stateable as the pacing's figures are. Food time is a meal and the
+  stops of kind food, water and resupply, the rider's lines and a resupply
+  rhythm alike, so resupply minutes leave the rest floor. Meal marks fall at
+  the interval and take the food budget the rider's food stops left, as rest
+  marks split the rest budget. The final hour stays as it is: the model's
+  marks out of it, a rider's rhythm into it (owner, option a): a rhythm
+  promises the gaps between stops, which the finish only ends, and the
+  model's exclusion is its own assumption. The procedure states the
+  rhythm's case in a sentence. The sweep: riding
+  2 to 9 h × nothing stated, a rest rate, a meal, a snack or resupply
+  rhythm, a meal line; replayed on entry 13's and 27's days (19 and 16 km/h)
+  and the runs with a rhythm; read for food and rest minutes and stops per
+  day. A kind `food` line stays: eating at a café that is not the day's
+  meal, counted as food time like a resupply.
+- **G, entry 31.** Moved to V2 (option a): stops added after research are
+  trusted only once research covers them, by researching them again or by
+  counting the prefetch as their research, a change to the research flow
+  and not to a check. The check stays as it is; batch G closes empty. Slice
+  10's MD-3 is its own check and is unaffected. Had it been built, a stop
+  would have been named only where it has a named place of a kind research
+  covers (a sight, food, supplies), never a rest or a town position.
+- **Seen in batch C, not built.** The town position offered restaurants as
+  alternatives moved to slice-9b.md, *Unnamed places reach the plan as
+  stops*.
+
+### Design, round 2: open items (2026-11-30)
+
+A review of D to F against the code, looking for major components the
+design does not yet state. None reopens a round 1 decision. Each item
+stands alone: the problem, the case or the code, the options with the cases
+each adds or removes, a recommendation. None is decided; they are picked up
+before the sweeps. Item 2 was approved in round 1 and is recorded here.
+
+**D. Opening hours at arrival**
+
+1. **A stop's place is chosen before the earlier detours are known.**
+   `place_day_stops` (`src/gpx_to_trip/stops.py`, around line 1245) chooses
+   every stop's place in one pass, ranking candidates on hours read at the
+   riding mark ("the only time it has before it has chosen"), then re-reads
+   each arrival over the placed stops. Counting the earlier stops' detours
+   in that re-read (round 1) turns more places that read open at the choice
+   closed at their real arrival. The design does not say what happens then.
+   - (a) The re-read verdict is published and the agent puts it to the
+     rider. No new rule; more questions near closing times.
+   - (b) Placement goes in order along the day, so each stop's earlier
+     detours are fixed before it is chosen, and the choice and its verdict
+     read one arrival. Removes the two readings; placement becomes a
+     sequence instead of one pass.
+   - *Recommended:* (b). It removes the difference rather than reporting
+     it, and it is the premise round 1's option (a) rested on, which the
+     code does not yet have.
+2. **A candidate's own ride out counts before its arrival** (approved in
+   round 1, "3 ok"). D-86 counts a stop's own detour after its arrival, so a
+   place 2 km off has its hours read about 4 min before the rider reaches
+   it. Each candidate is read at its own arrival: the earlier detours plus
+   half its own. It changes the same reading as item 1 and is built with
+   it.
+3. **The ride date's country.** A holiday or a trading ban belongs to a
+   country, and nothing in the code knows one: no `country` or
+   `addr:country` anywhere in `src/`.
+   - (a) A country the request states (`trip.country`, quoted); none
+     stated, every holiday and ban reading stays unknown (D-04). One
+     request field.
+   - (b) From OSM's administrative boundaries: a new Overpass query and a
+     new data layer; a border route needs a country per position.
+   - *Recommended:* (a). Border routes are out of scope.
+4. **Extraction may never cover the date it is needed for.** The case 34
+   exists to fix is Auchan's `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off`,
+   "closed on public holidays", which reads unknown on an ordinary Friday.
+   To read it, the store has to know that the date is *not* a holiday, which
+   takes a complete list for the year, not one fact per date a worker
+   happened to research. The workers in the recorded runs established one
+   date each (22 Nov 2026 from zielonalinia.gov.pl, for three candidates).
+   Without a complete year, 34's `PH` case stays unknown, its main fix.
+   - Missing: the store marks a year as complete only where its source
+     lists the whole year (a holiday list, the government's list of trading
+     Sundays), and a date in a complete year is known either way; the
+     extraction keeps such whole-year lists when a run has fetched one.
+   - *Recommended:* both, tested first on the recorded runs. If no run holds
+     a whole-year list, the store starts empty and 34's `PH` case stays
+     unknown until one does; a single list fetched once is then the
+     smallest step, and the owner's call (round 1 rejected a calendar kept
+     by hand).
+5. **Nothing reads the chain facts yet.** Round 1 says how "Dino opens
+   Sundays 10–16 in Poland" reaches the store, not which step uses it or as
+   what. A chain's standard hours are a lead about one shop, not its
+   verified hours (D-04a, R-05).
+   - *Recommended:* a lead, read for a shop with no mapped hours and on a
+     trading-ban day; never a verified claim; shown with its source and the
+     date it was retrieved.
+6. **What a trading ban covers.** Restaurants are not banned; petrol
+   stations and some bakeries are exempt; a franchise owner may open a
+   Żabka.
+   - *Recommended:* the `supplies` category only (supermarket,
+     convenience, bakery, greengrocer, `src/gpx_to_trip/places.py`); food
+     places are not touched; unknown, as decided, already covers the
+     exemptions.
+7. **The extraction runs a model.** It reads prose, so it is an LLM step.
+   *Recommended:* it lives in `scripts/` (agent behaviour stays out of
+   `src/`, AGENTS.md § Code boundaries), and each run of it needs the
+   owner's go, as other costly validation does.
+
+**E. The buffer and the room**
+
+8. **The fill lands before research, or its stops are not researched.**
+   Entry 35's fill takes "ranked places at the rider's minutes". Filled
+   after research, plan v1 holds stops nothing researched: entry 31's case
+   (the palaces at Blizocin and Głuchów Górny, added at request v3 and never
+   researched), which round 1 moved to V2.
+   - *Recommended:* the fill lands at §4.1, before the research plan: propose,
+     select, rank, fill, research, so research covers the added stops. As
+     D-60 requires, it arrives as request lines and a `spare_time_taken`
+     entry. That entry quotes the rider's opening words ("many small stops,
+     5 min each"), not a §4.1 answer: a new kind of agreement, so what a
+     stored entry means changes.
+9. **How many stops the fill takes.** Run `20261130T123033Z` left 2 h 13 min
+   of room; the rider named 11 stops of about 5 min each for v2, 1 h 40 min.
+   - *Recommended:* as many as fit the room after the buffer, each counted
+     as its minutes plus its detour (D-86), in ranking order; the procedure
+     states it in a sentence.
+10. **One buffer for every day.** `TripRequest.limits` is trip-wide
+    (`src/gpx_to_trip/models/request.py`, line 339), so a buffer the rider
+    lowers to spend on day 1 is lowered on every day.
+    - *Recommended:* accepted while plans are one day; a row for slice 10
+      (multi-day) when this slice syncs. A stated 0 is a known zero, not an
+      unknown (D-74).
+
+**F. Meals**
+
+11. **The meal's length where the rider stated one.** Under round 1's rate
+    model, the model's meal marks share the food budget, so a meal's length
+    varies by day: a 4 h 50 day counts 3 h 50, owes about 57 min of food at
+    today's default (30 min per 2 h, 15 min per counted hour) and has one
+    meal mark, so one 57-min meal. Applied to a rider's "30 min lunch"
+    (`meal_minutes`), the rule would override their figure.
+    - *Recommended:* as rest already works: a meal length the rider stated
+      is each meal's length, as a rhythm's stated minutes are the breaks'
+      (D-85); only the model splits its budget. The sweep shows the model's
+      lengths.
+    - Rejected while reviewing: every meal keeps `meal_minutes` and the rate
+      is only a floor on totals. Mark counts and the rate disagree on most
+      day lengths (4 h 50: one 30-min meal against a 57-min floor), so a
+      shortfall question would come up on most days.
+12. **A stop serving two needs.** A stop can hold rest and resupply (a
+    resupply mark folds into a break), rest and the meal, or a visit holding
+    the meal. Its minutes count once, and the design does not say how they
+    divide between the rest floor and the food floor. Today the meal's share
+    comes first (`meal_part` in `_check_breaks`,
+    `src/gpx_to_trip/schedule.py`).
+    - *Recommended:* food first, up to what the stop's food purposes are
+      owed; the rest to rest. Swept with the folds.
+    - Since resupply minutes now leave the rest floor (round 1), a rider
+      with a resupply rhythm can newly show a rest shortfall: the sweep
+      counts how often.
+13. **A food shortfall as the rider hears it.** D-14 has an approved form for
+    short breaks and a short meal ("Your breaks total 35 min. The model
+    suggests about 41 …"). A food floor needs its own reading and wording,
+    which the rider sees.
+    - *Recommended:* the same form as D-14's: the minutes held, the model's
+      figure and where it comes from, then three choices (add time, review
+      the assumptions, leave it), with a changed day recomputed. The wording
+      is the owner's.
+14. **The meal interval field.** Stating an interval is a new request field.
+    - *Recommended:* `rider.meal_interval_h` beside `meal_minutes`, as the
+      rest figures (`rest_minutes_per_hour`, `rest_minutes_per_climb_step`)
+      are kept; a stored shape, the owner's.
+15. **Order between the batches.** F changes stop lengths, and D's arrivals
+    are read over them; E's buffer changes the room, not the stops.
+    - *Recommended:* F before D, so D's replay measures the final lengths;
+      E's buffer field (17) is independent of both.
+
+Smaller, no decision needed: amendments to A-12, D-14, D-85, D-54, D-60,
+D-68 and D-74; a food term in `stop_budget`'s `total = derived + rounding −
+absorbed`; the skill and procedure sentences for entry 27 (record the
+lengthened stop as kind `meal`), entry 35 (the fill) and the snack case
+(a rider's snack stop holds a break).
 
 ## As built
 
@@ -542,34 +761,8 @@ retrieval).
 
 ### 31. `plan_inputs_are_current` warns on the normal flow
 
-- **What happens.** The check lists every document in the plan's chain that
-  has a newer version, through the research chain too (research plan →
-  ranking → selection → stages → request).
-- **Case.** Both of slice 8e's closing plans warned of 6 and 7 revised
-  documents: request v1–v4, selection v2, stages v2, stop candidates v5. The
-  plans' own inputs were the newest; the stale ones came in through research
-  plan v1, built on request v2. Any request version after research — which
-  §5's message produces — trips it. What did matter went unflagged: two
-  palaces added at v3 (Blizocin, Głuchów Górny) had never been researched.
-  Seen again in the second closing run (7 documents, every later stop a
-  research candidate, so nothing to name) and on the speed replay (8).
-- **Cost.** A warning on every run that corrects after research, which the
-  agent learns to pass over, and silence on the one case it could name.
-- **Fix.** A rule change: say which of the plan's stops rest on an outdated
-  input (a stop with no research beside a newer request), not which documents
-  were revised. Until it is fixed, every scenario's baseline records the
-  warning; a coverage experiment that needs the check quiet takes the fix
-  first.
-- **Seen earlier** (slice 8c's closing runs, 0.23.7, X-01): it warned about
-  `request-record-v1`, reached only through v2's amend lineage and through
-  `stop-candidates-v2`; re-running a step could not clear it. On route 2's run
-  (`20261120T075846Z-single-day-alt`) the rider added two stop lines after
-  research; one, Pałac Kornów, was already researched, and the split did not
-  change, yet the warning stayed. Measured in slice 8c: comparing the request
-  by the fields each reader reads clears none of the four runs since
-  2026-11-18, and on that route 2 run would still warn, rightly, since the
-  new line added two km 91 shops the ranking never saw (D-88).
-- **Proposed home.** This slice (owner, 2026-11-24).
+Moved to docs/plan/future.md § Research, *Stops added after research*
+(owner, 2026-11-30): § Design, round 1.
 
 ## From slice 9b (2026-11-27)
 

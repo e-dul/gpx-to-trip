@@ -1103,6 +1103,65 @@ docs/plan/history.md, § *Merging already scales; naming does not*). Research
 plans are per day (`ResearchPlan.day`) and a result carries its plan's version
 (D-71), so a second day or a second pass does not collide.
 
+#### A store of facts across runs
+
+Moved from slice 9d's entry 34 (owner, 2026-11-30). Slice 9d builds the
+first step: chain- and country-level facts (chain, country, rule, source
+URL, retrieved) extracted after a run from its prefetch texts and worker
+results, landing as a reviewed diff of a data file in the repository. The
+steps after it:
+
+- [ ] The services worker reports chain- and country-level facts typed in
+      its result, so nothing is extracted from prose afterwards; the worker
+      benchmark is re-measured (testing § 7).
+- [ ] A chain's standard hours derived from OSM, the common pattern of
+      `opening_hours` across its mapped stores in the cached discovery.
+      Deterministic, but it inherits OSM's errors: a chain tagged "Mon–Sun"
+      is wrong on a non-trading Sunday.
+- [ ] A cache that runs write and reuse, each fact with a maximum age. It
+      amends D-06d and is per claim, not per page (§ *Does the cache extend
+      to research?*).
+
+#### Stops added after research
+
+Moved from slice 9d's entry 31 (owner, 2026-11-30). A plan's stops stay
+trusted only once research covers those added after it: research them
+again, or count the prefetch as their research. A change to the research
+flow, not to a check; another research round is slow and costly today.
+`plan_inputs_are_current` then names the plan's stops research does not
+cover (a named place of a kind research covers: a sight, food, supplies;
+never a rest or a town position) rather than every revised document. Until
+then the check stays as it is. Slice 10's MD-3, a day never researched, is
+its own check.
+
+- **What happens.** The check lists every document in the plan's chain that
+  has a newer version, through the research chain too (research plan →
+  ranking → selection → stages → request).
+- **Case.** Both of slice 8e's closing plans warned of 6 and 7 revised
+  documents: request v1–v4, selection v2, stages v2, stop candidates v5. The
+  plans' own inputs were the newest; the stale ones came in through research
+  plan v1, built on request v2. Any request version after research — which
+  §5's message produces — trips it. What did matter went unflagged: two
+  palaces added at v3 (Blizocin, Głuchów Górny) had never been researched.
+  Seen again in the second closing run (7 documents, every later stop a
+  research candidate, so nothing to name) and on the speed replay (8).
+- **Cost.** A warning on every run that corrects after research, which the
+  agent learns to pass over, and silence on the one case it could name.
+- **Fix.** A rule change: say which of the plan's stops rest on an outdated
+  input (a stop with no research beside a newer request), not which documents
+  were revised. Until it is fixed, every scenario's baseline records the
+  warning; a coverage experiment that needs the check quiet takes the fix
+  first.
+- **Seen earlier** (slice 8c's closing runs, 0.23.7, X-01): it warned about
+  `request-record-v1`, reached only through v2's amend lineage and through
+  `stop-candidates-v2`; re-running a step could not clear it. On route 2's run
+  (`20261120T075846Z-single-day-alt`) the rider added two stop lines after
+  research; one, Pałac Kornów, was already researched, and the split did not
+  change, yet the warning stayed. Measured in slice 8c: comparing the request
+  by the fields each reader reads clears none of the four runs since
+  2026-11-18, and on that route 2 run would still warn, rightly, since the
+  new line added two km 91 shops the ranking never saw (D-88).
+
 ### Stops and days
 
 #### A two-minute stop is a different kind of offer, and nothing can make one

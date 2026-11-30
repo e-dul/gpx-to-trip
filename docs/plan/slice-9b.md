@@ -514,6 +514,11 @@ worker opens it*, a local fix there with this case (2 of the 7 trials read
   point; the spare time the run left unused is slice 9d #35. Unnamed places
   offered as a rider stop's alternatives are slice 9d #24, a local fix
   there.
+- **A town position offered restaurants** (from slice 9d, owner,
+  2026-11-30). Slice 9d's batch C (0.35.3) left unnamed places out of a
+  rider stop's alternatives, but the Świdnica walk, a town position (D-83),
+  is still offered restaurants as its alternatives. Whether a town position
+  gets an alternatives reading at all is a rule for this item.
 
 ### A worker writes its candidates without `name`
 
