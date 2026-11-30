@@ -204,6 +204,19 @@ def test_a_finish_time_bounds_the_whole_day_from_its_start():
     assert check_finish(time(8, 0), 7.25, limits)[-1].detail["actual"] == "15:15"
 
 
+def test_a_finish_seconds_past_the_limit_is_quoted_past_it():
+    """Stages v4 read "The day ends at 16:40, after the hard finish of 16:40"."""
+    limits = DailyLimits(max_finish_time=time(16, 40))
+    seconds_over = 8 + 40 / 60 + 20 / 3600  # 08:00 to 16:40:20
+
+    (late,) = check_finish(time(8, 0), seconds_over, limits)
+
+    assert "ends at 16:41, 1 min after the hard finish of 16:40" in late.message
+    assert (late.detail["actual"], late.detail["over_min"]) == ("16:41", 1)
+    assert late.detail["window_h"] == pytest.approx(8 + 40 / 60, abs=1e-4)
+    assert check_finish(time(8, 0), 8 + 40 / 60, limits) == []
+
+
 def test_time_off_the_bike_counts_against_the_finish_time():
     """Route 2: a 20-minute walk before the ride is inside a 15:00 train, not outside it."""
     walk = _visit(minutes=20.0, at_km=0.0)

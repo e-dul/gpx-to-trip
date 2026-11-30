@@ -401,6 +401,21 @@ def test_the_near_miss_is_reported_with_its_figure():
     assert "82 against 80" in issue.message
 
 
+def test_a_finish_miss_is_named_as_the_closest():
+    """Every variant past 12:00 carried `closest: null` and no miss in its message."""
+    request = _request(max_finish_time=time(12, 0), days=1)
+    variants = propose_variants(_view(82), request, PACING, [1])
+    (issue,) = summary_issues(variants, request, [1])
+
+    closest = issue.detail["closest"]
+    assert issue.code == "no_variant_meets_hard_limits"
+    assert (closest["limit_name"], closest["limit"]) == ("max_finish_time", "12:00")
+    assert closest["over_min"] > 0
+    assert f"ending {closest['actual']} against 12:00, {closest['over_min']} min over" in (
+        issue.message
+    )
+
+
 def test_compliant_variants_come_first_and_the_rest_warn():
     view = _view(150, {59: 2, 99: 2})  # at 85: 60+90 and 100+50 break; 60+40+50 fits
     request = _request(max_distance_km=85.0)

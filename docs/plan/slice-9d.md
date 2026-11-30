@@ -1,6 +1,7 @@
 # Slice 9d — the open findings of slice 8e and its closing runs
 
-**Status: not started, not designed** (owner, 2026-11-23). Renamed from
+**Status: in progress** (owner, 2026-11-30): batch A built (0.35.1), not
+committed; B to G not started. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -79,6 +80,44 @@ Entries keep their numbers, since they are cited; 16 and 25, inputs to slice
 (owner), each under its slice's § *From slice 8e's closing runs*, by its
 title: 6 and 8 to slice-9.md; 7, 9, 15 and 23 to slice-9b.md; 5 and 10 to
 slice-9c.md.
+
+## As built
+
+### Batch A — finish time and the buffer (0.35.1, 2026-11-30)
+
+- **1.** `validate-plan`'s `hard_limits_respected` gives
+  `preferred_finish_unverifiable` (warning) for a day with no recorded
+  buffer whose preferred finish it does not pass without one; the entry
+  goes to `unverifiable_limits`, and the message counts hard limit and
+  preference checks apart. Past the preference without the buffer it stays
+  `preferred_finish_exceeded`. D-74 amended.
+- **20.** `check_finish` quotes the end rounded up to the minute and the
+  overrun in whole minutes ("ends at 16:41, 1 min after the hard finish of
+  16:40"); its `detail` gains `over_min` and `window_h`, and `actual` is the
+  rounded-up end.
+- **26.** `max_finish_exceeded` is read by `_closest_miss`, measured as hours
+  past the finish's window from the day's start; `closest` keeps the
+  violation's clock times as `limit` and `actual`, with `over_min`, and the
+  message says "ending 17:45 against 16:40, 65 min over".
+- **18.** Procedure §9 (validation.md) states one name per figure (the
+  buffer, the rider's own minutes, room) and the day's deadline in one
+  sentence; skill step 4 cites it. "Margin" is gone from both.
+- **Decided while building.** A sub-microminute float difference is not a
+  minute (`_ceil_minutes` rounds to 1e-6 first); the comparison itself is
+  unchanged, so a day seconds past its finish still breaches it.
+- **Verified.** `uv run pytest`: 1818 passed, with 5 new unit tests (the
+  seconds-past case, a finish miss named as closest, a preferred finish
+  unverifiable, exceeded, and decided by a recorded buffer). Every
+  scenario's baseline unchanged. `replay_versions.py --ref HEAD`: the only
+  differences are finish violations' `actual` rounded up (route 1's stages
+  v4 `16:40 → 16:41`, entry 20's case; the 16 km/h replay's stages v6
+  `17:09 → 17:10`; route 2's `17:18 → 17:19` and `16:37 → 16:38`) and the
+  two new detail keys. On a scratch copy of the 16 km/h replay,
+  `propose-stages` named the finish as the closest miss, where it had
+  given `closest: null`.
+- **Not shown by a recorded run.** No recorded plan lacks a buffer, so 1
+  is shown by the unit tests alone; 18 is wording, shown only by a driven
+  run.
 
 ## From slice 8e
 

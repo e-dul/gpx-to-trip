@@ -978,6 +978,7 @@ _LIMIT_FIELDS = {
     "max_distance_exceeded": "max_distance_km",
     "max_ascent_exceeded": "max_ascent_m",
     "max_duration_exceeded": "max_day_duration_h",
+    "max_finish_exceeded": "max_finish_time",
 }
 
 
@@ -1537,7 +1538,7 @@ def summary_issues(
                         f"None of {len(variants)} variants meets the hard limits"
                         + (
                             f"; the closest, {miss['variant']}, breaks {miss['limit_name']} on "
-                            f"day {miss['day']} at {miss['actual']:g} against {miss['limit']:g}"
+                            f"day {miss['day']} {_miss_text(miss)}"
                             if miss
                             else ""
                         )
@@ -1596,8 +1597,13 @@ def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:
         for day in variant.days:
             for violation in (day.schedule or {}).get("violations", []):
                 detail = violation.get("detail") or {}
-                limit, actual = detail.get("limit"), detail.get("actual")
                 field = _LIMIT_FIELDS.get(violation.get("code", ""))
+                # A finish is measured in hours from the day's start, as
+                # check_finish compares it; its limit and actual stay the clock
+                # times the violation quotes.
+                clock = field == "max_finish_time"
+                limit = detail.get("window_h") if clock else detail.get("limit")
+                actual = detail.get("whole_day_h") if clock else detail.get("actual")
                 if field is None or not limit or actual is None:
                     continue
                 excess = (actual - limit) / limit
@@ -1606,8 +1612,19 @@ def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:
                         "variant": variant.variant_id,
                         "day": day.day,
                         "limit_name": field,
-                        "limit": limit,
-                        "actual": round(actual, 3),
+                        "limit": detail["limit"] if clock else limit,
+                        "actual": detail["actual"] if clock else round(actual, 3),
                         "excess": round(excess, 4),
                     }
+                    if clock:
+                        best["over_min"] = detail.get("over_min")
     return best
+
+
+def _miss_text(miss: dict) -> str:
+    """The closest miss as the call's message quotes it: a figure, or a clock time."""
+    if miss["limit_name"] == "max_finish_time":
+        return f"ending {miss['actual']} against {miss['limit']}" + (
+            f", {miss['over_min']} min over" if miss.get("over_min") is not None else ""
+        )
+    return f"at {miss['actual']:g} against {miss['limit']:g}"

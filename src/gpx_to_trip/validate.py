@@ -463,13 +463,18 @@ def _check_trip_is_continuous(plan: Plan) -> CheckResult:
     )
 
 
+# A time check the day's unknown buffer leaves undecided: a limit, or a preference.
+_UNVERIFIABLE_CODES = ("max_day_duration_unverifiable", "preferred_finish_unverifiable")
+
+
 def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     """Re-check every day against the request's limits, independent of stored output.
 
     The day's time holds its stops' detours as riding (D-86). An ascent not
     defined is considered flat and warned of (D-09). A missing buffer is neither zero nor a pass: the day
     without it fails where it is past a time limit and is unverifiable where
-    it is not (D-74).
+    it is not; a preferred finish it does not pass is unverifiable too, never
+    met (D-74).
 
     The day a limit bounds is the day the rider rides, so a stop with no riding
     on one side of it is counted as time off the bike at one end of the day
@@ -545,11 +550,29 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
                     detail={"limit": limits.max_day_duration_h, "actual": None},
                 )
             )
+        # A preference over an unknown buffer is as unknown as a limit: never met.
+        if (
+            buffer_h is None
+            and limits.preferred_finish_time is not None
+            and not any(v.code == "preferred_finish_exceeded" for v in found)
+        ):
+            preferred = limits.preferred_finish_time.isoformat(timespec="minutes")
+            found.append(
+                Issue(
+                    code="preferred_finish_unverifiable",
+                    severity="warning",
+                    message=(
+                        "This day records no buffer, so whether it ends by the preferred "
+                        f"finish of {preferred} cannot be checked."
+                    ),
+                    detail={"limit": preferred, "actual": None},
+                )
+            )
         for violation in found:
             entry = {"day": day.day, **asdict(violation)}
             if violation.severity == "error":
                 errors.append(entry)
-            elif violation.code == "max_day_duration_unverifiable":
+            elif violation.code in _UNVERIFIABLE_CODES:
                 unverifiable.append(entry)
             elif violation.code == "no_elevation":
                 flat.append(entry)
@@ -572,9 +595,19 @@ def _check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         )
     if unverifiable or warnings or flat:
         if unverifiable:
+            hard = sum(e["code"] == "max_day_duration_unverifiable" for e in unverifiable)
+            counted = " and ".join(
+                part
+                for part in (
+                    f"{hard} hard limit check(s)" if hard else "",
+                    f"{len(unverifiable) - hard} preference check(s)"
+                    if len(unverifiable) > hard
+                    else "",
+                )
+                if part
+            )
             message = (
-                f"{len(unverifiable)} hard limit check(s) could not be made, so whether the "
-                "limits are respected is unknown: "
+                f"{counted} could not be made, so whether they are respected is unknown: "
                 + " ".join(f"Day {entry['day']}: {entry['message']}" for entry in unverifiable)
                 + (
                     f" {len(warnings)} preference(s) are exceeded as well and need an explanation."

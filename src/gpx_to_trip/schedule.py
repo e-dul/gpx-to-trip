@@ -27,6 +27,7 @@ nobody defined is considered flat, with a ``no_elevation`` warning (D-09).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import time
@@ -1434,10 +1435,15 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
     buffer and the time off the bike at either end, which is what a train at
     15:00 bounds. A breached preference is a warning, a breached hard limit an
     error, as :func:`check_limits` has them.
+
+    The end is quoted rounded **up** to the minute, with the overrun in whole
+    minutes: a day seconds past 16:40 read "ends at 16:40, after the hard
+    finish of 16:40". ``window_h`` is the hours the finish allows from the
+    start, so a caller measures a miss without parsing a clock time.
     """
     if limits is None:
         return []
-    ends_at, offset = add_hours(start_time, whole_day_h)
+    ends_at, offset = add_hours(start_time, _ceil_minutes(whole_day_h * 60) / 60)
     end = ends_at.isoformat(timespec="minutes") + (f" (+{offset}d)" if offset else "")
     issues = []
     for limit_field, code, severity, kind in (
@@ -1448,12 +1454,13 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
         window = finish_window_h(finish, start_time)
         if finish is None or window is None or whole_day_h <= window:
             continue
+        over_min = _ceil_minutes((whole_day_h - window) * 60)
         issues.append(
             Issue(
                 code=code,
                 severity=severity,
                 message=(
-                    f"The day ends at {end}, after the {kind} finish of "
+                    f"The day ends at {end}, {over_min} min after the {kind} finish of "
                     f"{finish.isoformat(timespec='minutes')}"
                     + (
                         ". This is a preference, not a hard limit, but it needs an explanation."
@@ -1464,11 +1471,18 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
                 detail={
                     "limit": finish.isoformat(timespec="minutes"),
                     "actual": end,
+                    "over_min": over_min,
                     "whole_day_h": round(whole_day_h, 4),
+                    "window_h": round(window, 4),
                 },
             )
         )
     return issues
+
+
+def _ceil_minutes(minutes: float) -> int:
+    """Whole minutes, rounded up; float noise below a microminute is not a minute."""
+    return math.ceil(round(minutes, 6))
 
 
 def check_limits(

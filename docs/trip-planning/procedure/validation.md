@@ -141,6 +141,17 @@ wrong figure or a misread plan, and are why the template says what it says:
   arrival, and its finish and the end of the rider's day with it (a run added
   the buffer to the finish a second time). **What
   the buffer means is said only where it bears on a deadline**: on a day whose
-  room is under one buffer (D-68) say the margin
-  is smaller than the contingency; on a day with more room, "fits with the
-  buffer included" tells the rider nothing and is not said.
+  room is under one buffer (D-68) say the room left is smaller than the
+  buffer; on a day with more room, "fits with the buffer included" tells the
+  rider nothing and is not said.
+- **One name for each of the day's figures**, in the report and in every
+  message before it. The planner's contingency is *the buffer*, never a
+  margin or a safety margin. The time the rider keeps before a fixed point,
+  their minutes to the station (D-69), is theirs and said as theirs. The time
+  left before the deadline is *room*. A day with a deadline is said in one
+  sentence: what it must end by and why, when the plan ends, and the buffer
+  inside that, as in «must end by 16:40 (your 17:00 train less your 20 min);
+  the plan ends 16:36, its 45 min buffer included». A rider who heard the
+  buffer called margin, safety margin and buffer across turns took the
+  planner's 45 min for their own 20 min to the station, and a question
+  round went to what the figures meant.

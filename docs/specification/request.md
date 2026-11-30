@@ -293,7 +293,15 @@ a start and a finish.
   count as riding (D-86). A missing
   buffer is not zero: past a hard time limit without it the day fails, and
   inside one the limit is unverifiable, a warning worded as one and never as
-  a limit respected. Six recorded plans were rechecked
+  a limit respected. A preferred finish is read the same way
+  (`preferred_finish_unverifiable`, a warning): past it without the buffer
+  the preference is exceeded, inside it the preference is unknown and never
+  met (owner, 2026-11-30).
+- **An overrun is quoted past the limit**: the day's end rounded up to the
+  minute, with the overrun in whole minutes, so a day seconds past 16:40 never
+  reads "ends at 16:40, after 16:40". A finish miss is one
+  `no_variant_meets_hard_limits` names as the closest, measured in hours from
+  the day's start against the finish's window. Six recorded plans were rechecked
   1.7–14.4 min short of their own day, and a day ending 16:47 passed a 16:15
   maximum with its buffer removed.
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred

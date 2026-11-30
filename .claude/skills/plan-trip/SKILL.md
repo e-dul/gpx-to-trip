@@ -349,7 +349,10 @@ uv run gpx-to-trip propose-stages --run <run>
   them. `end_arrival` is
   buffer-free, as each stop's `arrival` is; `finish_time` and `day_end_time`
   include the buffer. Quote the one that matches the times beside it, and never
-  add the buffer to either.
+  add the buffer to either. Say a day with a deadline in procedure §9's one
+  sentence, «must end by 16:40 (your 17:00 train less your 20 min); the plan
+  ends 16:36, its 45 min buffer included», and call the buffer by that name
+  alone; `spare_time`'s room is said as room.
 - One variant is `area_based`: the first's split, each break a stretch with
   its best options.
 - **A rider's stop whose place does not serve its purpose** is a `readings`

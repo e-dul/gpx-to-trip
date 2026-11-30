@@ -1301,6 +1301,38 @@ def test_an_unknown_buffer_makes_a_time_limit_unverifiable(limit, schedule):
     assert "records no buffer" in check.message
 
 
+@pytest.mark.parametrize("schedule", [None, {"buffer_h": None}])
+def test_an_unknown_buffer_makes_a_preferred_finish_unverifiable(schedule):
+    """A day ending 15:55 before any buffer read as meeting a 16:00 preference."""
+    plan = _paced(_day(schedule=schedule), preferred_finish_time=time(12, 5))
+
+    check = _check(validate_plan(plan), "hard_limits_respected")
+
+    assert check.status == "warn"
+    (entry,) = check.detail["unverifiable_limits"]
+    assert (entry["code"], entry["severity"]) == ("preferred_finish_unverifiable", "warning")
+    assert check.detail["preference_violations"] == []
+    assert "1 preference check(s) could not be made" in check.message
+    assert "hard limit" not in check.message
+
+
+def test_a_preferred_finish_passed_without_the_buffer_is_exceeded_not_unknown():
+    plan = _paced(_day(schedule=None), preferred_finish_time=time(11, 30))
+
+    check = _check(validate_plan(plan), "hard_limits_respected")
+
+    assert [v["code"] for v in check.detail["preference_violations"]] == [
+        "preferred_finish_exceeded"
+    ]
+    assert check.detail["unverifiable_limits"] == []
+
+
+def test_a_recorded_buffer_decides_a_preferred_finish():
+    plan = _paced(_day(schedule={"buffer_h": 0.0}), preferred_finish_time=time(12, 5))
+
+    assert _checks(validate_plan(plan))["hard_limits_respected"] == "pass"
+
+
 @pytest.mark.parametrize(("limit_h", "status"), [(5.0, "warn"), (4.7, "fail")])
 def test_an_undefined_ascent_is_checked_as_flat_and_warned_of(limit_h, status):
     """D-09: 60 km at 16 km/h and an hour of buffer is 4.75 h, considered flat."""
