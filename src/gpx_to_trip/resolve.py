@@ -36,10 +36,9 @@ from .models.stops import (
     UnresolvedResolution,
     candidate_id,
 )
-from .pacing import DEFAULT_FLAT_SPEED_KMH
+from .pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
 from .places import LABEL_CATEGORIES, Place, priority_rank
 from .result import Issue, Refusal
-from .schedule import AREA_STRETCH_H
 from .settlements import SETTLEMENT_RADIUS_M, distance_m
 from .text import fold
 

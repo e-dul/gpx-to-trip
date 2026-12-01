@@ -1,0 +1,401 @@
+"""What a proposal says about its variants, apart from computing them (D-57, D-68, D-75).
+
+``route_windows`` is every density window along the route with its peak ratio
+(D-58). ``spare_time`` is each day's room before its deadline and whether the
+rider is asked about it (D-68). ``with_daylight`` gives each day the sun's times
+and an info where it ends after dusk (D-75). ``summary_issues`` is the call's one
+verdict on whether a compliant variant exists.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from .clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
+from .day_load import LIMIT_FIELDS
+from .day_split import bounded
+from .models.plan import DayPlan
+from .models.request import DailyLimits, TripRequest
+from .models.stages import (
+    StageVariant,
+)
+from .models.stops import (
+    StopCandidate,
+    StopSpan,
+    UnresolvedResolution,
+)
+from .places import LABEL_CATEGORIES
+from .result import Issue
+from .route_table import DensityBin, ViewBin, density_scan
+from .settlements import (
+    label_span,
+    near_span,
+)
+from .stops import (
+    Discovered,
+)
+
+# The core factor a day's windows are found at: every window at or above the
+# background. A window does not change with the factor, only whether it is
+# accepted, so each carries its ``peak_ratio`` and the reader judges strength
+# from that figure instead of a second run (D-58). D-27's own
+# default stays ``propose-areas``' acceptance.
+WINDOW_CORE_FACTOR = 1.0
+
+
+def route_windows(
+    view: Sequence[ViewBin] | Sequence[DensityBin], discovered: Discovered
+) -> list[StopSpan]:
+    """Every density window along the route, per category, with its peak ratio.
+
+    Only the bins' extent and counts are read, so the route-bins table's own
+    rows serve as well as the view at the trip's pace (``resolve-stops``, which
+    runs before a pace is known).
+
+    Overnight candidates are left out: where a day can end is the overnight
+    areas', and a window of them is not a place to stop on the way. So are the
+    label categories, whose places name a window rather than make one. A
+    category the table never counted has no windows rather than empty ones
+    (D-04).
+    """
+    bins = [DensityBin(from_km=b.from_km, to_km=b.to_km, counts=b.counts) for b in view]
+    left_out = {"overnight"} | LABEL_CATEGORIES
+    categories = sorted({name for b in view for name in b.counts} - left_out)
+    windows: list[StopSpan] = []
+    for category in categories:
+        scan = density_scan(bins, category, core_factor=WINDOW_CORE_FACTOR)
+        if scan is None:
+            continue
+        radius = discovered.radius_m.get(category)
+        for window in scan.accepted:
+            per_km2 = window.per_km2(radius) if radius is not None else None
+            windows.append(
+                StopSpan(
+                    from_km=window.from_km,
+                    to_km=window.to_km,
+                    category=category,
+                    count=window.count,
+                    per_km=None if window.per_km is None else round(window.per_km, 2),
+                    unknown_km=[tuple(edge) for edge in window.unknown_km],
+                    per_km2=None if per_km2 is None else round(per_km2, 2),
+                    peak_ratio=round(window.peak_ratio, 2),
+                    source_ids=list(discovered.source_ids.get(category, [])),
+                    settlements=(
+                        label_span(discovered.places, window.from_km, window.to_km)
+                        if "settlement" in discovered.radius_m
+                        else None
+                    ),
+                    near=near_span(
+                        discovered.places, discovered.radius_m, window.from_km, window.to_km
+                    ),
+                )
+            )
+    return sorted(windows, key=lambda w: (w.from_km, w.category))
+
+
+def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any]]:
+    """Each day's room before its deadline, and whether the rider is asked about it.
+
+    The deadline is the whole day's, the nearest of the rider's
+    ``preferred_finish_time``, ``max_finish_time`` and the day's start plus
+    ``max_day_duration_h``, whether stated or worked out from their words
+    (D-69), against the time the rider is free -- ``day_end_time``, which holds time off
+    the bike at either end (D-39) and the buffer -- because an activity after
+    the ride is still the rider's time. The room is what is left with the
+    buffer included, and the buffer is also the threshold (D-68): room of at
+    least one more buffer is real, which only the rider can choose to fill
+    (*how much a day holds is the rider's*); less is close to the contingency,
+    and the report may suggest a use for it. No constant is fitted to a route.
+
+    Nothing is returned without a finish time or a duration limit -- a deadline nobody stated
+    is not invented -- nor for a day with no room, whose verdict is the
+    limit checks'.
+
+    Each entry lists the day's labelled windows (D-83), the one the day ends in
+    first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
+    against the room it lists (D-68).
+    """
+    finishes = (limits.preferred_finish_time, limits.max_finish_time)
+    if limits.max_day_duration_h is None and all(finish is None for finish in finishes):
+        return []
+    found = []
+    for day in variant.days:
+        schedule = day.schedule or {}
+        total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
+        if total is None or buffer is None:
+            continue
+        # The hours from the day's start to its deadline: each finish time the
+        # rider gave (D-74) and the duration limit, the nearest of them.
+        windows = [
+            hours
+            for hours in (
+                limits.max_day_duration_h,
+                *(
+                    None if day.start_time is None else finish_window_h(finish, day.start_time)
+                    for finish in finishes
+                ),
+            )
+            if hours is not None
+        ]
+        if not windows:
+            continue
+        limit = min(windows)
+        room_h = limit - total
+        if room_h <= 0:
+            continue
+        characteristics = next((c for c in variant.day_characteristics if c.day == day.day), None)
+        entry: dict[str, Any] = {
+            "day": day.day,
+            "deadline": None,
+            "day_end_time": schedule.get("day_end_time"),
+            "buffer_minutes": round(buffer * 60.0),
+            "room_minutes": round(room_h * 60.0),
+            "outcome": "ask" if room_h >= buffer else "suggest",
+            "windows": [
+                {
+                    "label": ", ".join(group.settlements),
+                    "from_km": group.from_km,
+                    "to_km": group.to_km,
+                    "categories": list(group.categories),
+                }
+                for group in sorted(
+                    characteristics.settlements if characteristics else [],
+                    key=lambda g: -g.to_km,
+                )
+            ],
+        }
+        if day.start_time is not None:
+            deadline, offset = add_hours(day.start_time, limit)
+            entry["deadline"] = deadline.isoformat(timespec="minutes") + (
+                f" (+{offset}d)" if offset else ""
+            )
+        found.append(entry)
+    return found
+
+
+# Where a day is along the route, as a position the sun's times are read at:
+# the kilometre to (lat, lon), or None where the track cannot say.
+Locate = Callable[[float], "tuple[float, float] | None"]
+
+
+def with_daylight(
+    variant: StageVariant, request: TripRequest, locate: Locate | None
+) -> StageVariant:
+    """Each day with the sun's times on its date, and an info where it ends after dusk.
+
+    ``schedule.daylight`` holds sunrise at the day's start and sunset and the
+    end of civil twilight at its end, in the request's ``time_zone`` (A-03,
+    computed by :func:`clock.sun_times`). Riding that ends after civil dusk is
+    ``finish_after_dusk``, an info carrying the finish, civil dusk and sunset:
+    a hint the rider may adjust the plan by, worded by the agent, and no limit
+    (D-75). ``finish_time`` is read, the riding day's end with its buffer, the
+    cautious reading; a walk after the ride is off the bike and not counted.
+
+    Unknown, never guessed, where a figure it rests on is missing: no
+    ``time_zone``, no date, no track position, or a sun that does not set.
+    """
+    if request.time_zone is None:
+        reason = "the request names no time_zone, so the route's clock is unknown (A-03)"
+    elif locate is None:
+        reason = "the track could not be read, so the days have no position"
+    else:
+        reason = None
+    days = []
+    for day in variant.days:
+        schedule = dict(day.schedule or {})
+        reading, issues = _day_daylight(day, request, locate, reason)
+        schedule["daylight"] = reading
+        schedule["violations"] = [
+            *(schedule.get("violations") or []),
+            *(issue.to_dict() for issue in issues),
+        ]
+        days.append(day.model_copy(update={"schedule": schedule}))
+    return variant.model_copy(update={"days": days})
+
+
+def _day_daylight(
+    day: DayPlan, request: TripRequest, locate: Locate | None, reason: str | None
+) -> tuple[dict[str, Any], list[Issue]]:
+    on = request.date_of(day.day)
+    if reason is None and on is None:
+        reason = "the request names no start_date, so the day has no date"
+    start = end = None
+    if reason is None and locate is not None:
+        start, end = locate(day.start_km), locate(day.end_km)
+        if start is None or end is None:
+            reason = "the day's ends have no position on the track"
+    if reason is not None or on is None or start is None or end is None:
+        return {"known": False, "reason": reason}, []
+    local = zone(str(request.time_zone))
+    morning, evening = sun_times(*start, on, local), sun_times(*end, on, local)
+
+    def clock(value: dt.time | None) -> str | None:
+        return None if value is None else value.isoformat(timespec="minutes")
+
+    reading = {
+        "known": True,
+        "date": on.isoformat(),
+        "time_zone": request.time_zone,
+        "sunrise": clock(morning.sunrise),
+        "sunset": clock(evening.sunset),
+        "civil_dusk": clock(evening.civil_dusk),
+        "method": SUN_TIMES_METHOD,
+    }
+    finish = (day.schedule or {}).get("finish_time")
+    offset = (day.schedule or {}).get("finish_date_offset_days") or 0
+    dusk = evening.civil_dusk
+    if not isinstance(finish, str) or dusk is None:
+        return reading, []
+    if offset == 0 and dt.time.fromisoformat(finish) <= dusk:
+        return reading, []
+    return reading, [
+        Issue(
+            code="finish_after_dusk",
+            severity="info",
+            message=(
+                f"Day {day.day}'s riding ends at {finish}, buffer included, after civil dusk "
+                f"at {clock(dusk)} (sunset {clock(evening.sunset)}) at km {day.end_km:.1f} on "
+                f"{on.isoformat()}."
+            ),
+            detail={
+                "day": day.day,
+                "finish_time": finish,
+                "civil_dusk": clock(dusk),
+                "sunset": clock(evening.sunset),
+            },
+        )
+    ]
+
+
+def summary_issues(
+    variants: Sequence[StageVariant],
+    request: TripRequest,
+    counts: Sequence[int],
+    candidates: Sequence[StopCandidate] = (),
+) -> list[Issue]:
+    """What the call as a whole answers: can this request be staged within its limits?
+
+    One verdict for the set rather than one per variant, so the status says
+    whether a compliant variant exists: none where every variant meets the hard
+    limits, a warning where some break one, an error where none meets them --
+    naming the closest miss, so the rider is asked about the figure that
+    matters. Each variant's own violations stay in its days.
+    """
+    issues: list[Issue] = []
+    if not variants:
+        issues.append(
+            Issue(
+                code="no_stage_variant",
+                severity="error",
+                message=(
+                    f"No split was found for {', '.join(map(str, counts))} day(s): the route "
+                    "has too few overnight areas to end a day in. Widen the discovery pass's "
+                    "overnight radius, or ask the rider about a different day count."
+                ),
+                detail={"day_counts": list(counts)},
+            )
+        )
+    else:
+        breaking = [v for v in variants if not v.meets_hard_limits]
+        if len(breaking) == len(variants):
+            miss = _closest_miss(breaking)
+            issues.append(
+                Issue(
+                    code="no_variant_meets_hard_limits",
+                    severity="error",
+                    message=(
+                        f"None of {len(variants)} variants meets the hard limits"
+                        + (
+                            f"; the closest, {miss['variant']}, breaks {miss['limit_name']} on "
+                            f"day {miss['day']} {_miss_text(miss)}"
+                            if miss
+                            else ""
+                        )
+                        + ". Every variant is returned as the evidence: ask the rider whether "
+                        "the limit or the day count is the one to change."
+                    ),
+                    detail={"closest": miss, "variants": len(variants)},
+                )
+            )
+        elif breaking:
+            issues.append(
+                Issue(
+                    code="variants_break_hard_limits",
+                    severity="warning",
+                    message=(
+                        f"{len(breaking)} of {len(variants)} variants break a hard limit; they "
+                        "follow the ones that do not, and say on which day and by how much."
+                    ),
+                    detail={"breaking": [v.variant_id for v in breaking]},
+                )
+            )
+    if not bounded(request.limits) and request.days is None:
+        issues.append(
+            Issue(
+                code="day_count_unbounded",
+                severity="warning",
+                message=(
+                    "The request states no distance, ascent or duration limit and no day "
+                    f"count, so nothing bounds how many days the route takes; {', '.join(map(str, counts))} "
+                    "were tried."
+                ),
+                detail={"day_counts": list(counts)},
+            )
+        )
+    for candidate in candidates:
+        if isinstance(candidate.outcome, UnresolvedResolution):
+            issues.append(
+                Issue(
+                    code="stage_constraint_unplaced",
+                    severity="warning",
+                    message=(
+                        f"{candidate.reading.field} line {candidate.reading.line!r} is "
+                        "unresolved, so no variant places it; a day it falls in is "
+                        "provisional until it is."
+                    ),
+                    detail={"candidate_id": candidate.candidate_id},
+                )
+            )
+    return issues
+
+
+def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:
+    """The smallest relative excess over a hard limit among the variants given."""
+    best: dict | None = None
+    for variant in variants:
+        for day in variant.days:
+            for violation in (day.schedule or {}).get("violations", []):
+                detail = violation.get("detail") or {}
+                field = LIMIT_FIELDS.get(violation.get("code", ""))
+                # A finish is measured in hours from the day's start, as
+                # check_finish compares it; its limit and actual stay the clock
+                # times the violation quotes.
+                clock = field == "max_finish_time"
+                limit = detail.get("window_h") if clock else detail.get("limit")
+                actual = detail.get("whole_day_h") if clock else detail.get("actual")
+                if field is None or not limit or actual is None:
+                    continue
+                excess = (actual - limit) / limit
+                if best is None or excess < best["excess"]:
+                    best = {
+                        "variant": variant.variant_id,
+                        "day": day.day,
+                        "limit_name": field,
+                        "limit": detail["limit"] if clock else limit,
+                        "actual": detail["actual"] if clock else round(actual, 3),
+                        "excess": round(excess, 4),
+                    }
+                    if clock:
+                        best["over_min"] = detail.get("over_min")
+    return best
+
+
+def _miss_text(miss: dict) -> str:
+    """The closest miss as the call's message quotes it: a figure, or a clock time."""
+    if miss["limit_name"] == "max_finish_time":
+        return f"ending {miss['actual']} against {miss['limit']}" + (
+            f", {miss['over_min']} min over" if miss.get("over_min") is not None else ""
+        )
+    return f"at {miss['actual']:g} against {miss['limit']:g}"

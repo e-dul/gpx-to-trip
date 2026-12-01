@@ -5,7 +5,7 @@
 Testing § 4, *A sweep*. A metamorphic test: no expected output, only
 relations between runs of the same code. Both cases sweep one rule's inputs,
 the merge of a rider's stop into the day's rule stops
-(`schedule.derive_stop_plan`, D-85):
+(`stop_plan.derive_stop_plan`, D-85):
 
 - the base: a flat 80 km day at 20 km/h, in 1 km legs, under three request
   shapes: the default, a 5-minute break every hour, a 20-minute meal;
@@ -106,9 +106,11 @@ def _longest_gap(at_km: list[float]) -> float:
 
 def outcomes() -> dict[str, Any]:
     """Every case of every shape on the package this process imports."""
+    from gpx_to_trip.legs import Leg
     from gpx_to_trip.models import TripRequest
-    from gpx_to_trip.pacing import trip_pacing
-    from gpx_to_trip.schedule import AREA_STRETCH_H, Leg, StopAddition, derive_stop_plan
+    from gpx_to_trip.pacing import AREA_STRETCH_H, trip_pacing
+    from gpx_to_trip.stop_marks import StopAddition
+    from gpx_to_trip.stop_plan import derive_stop_plan
 
     legs = [Leg(from_km=float(k), to_km=float(k + 1), ascent_m=0.0) for k in range(DAY_KM)]
 

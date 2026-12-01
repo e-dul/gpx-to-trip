@@ -1,0 +1,316 @@
+"""The subcommands that write what the rider takes away: the report and the daily GPX exports (§9)."""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+from typing import Any
+
+from ..assemble import (
+    check_boundaries,
+    parse_boundaries,
+    plan_boundaries,
+)
+from ..geo import path_length_m
+from ..gpx_io import load_track, slice_points, write_gpx
+from ..models.plan import (
+    Plan,
+)
+from ..report import (
+    StopCounts,
+    WrittenContent,
+    backup_lines,
+    claim_lines,
+    failed_searches,
+    not_searched,
+    report_issues,
+    report_sections,
+    report_template,
+)
+from ..result import Result
+from ..runs import (
+    Run,
+    open_run,
+)
+from ..stops import BACKUP_CATEGORIES
+from .support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    plan_pass,
+    plan_versions,
+)
+
+__all__ = ["add_subcommands"]
+
+
+def _plan_boundaries(run: Run) -> tuple[list[float] | None, str | None]:
+    """The day boundaries of the run's current plan version, and which version that is.
+
+    The boundaries the days were decided at, rather than the ones a caller
+    retypes at the last step of the run (D8). A day's ``end_km`` is the cut;
+    the last day's is the end of the track and is not a boundary.
+    """
+    versions = plan_versions(run.path)
+    if not versions:
+        return None, None
+    relative = f"plans/plan-v{versions[-1]}.json"
+    try:
+        plan = Plan.model_validate_json((run.path / relative).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, None
+    return plan_boundaries(plan), relative
+
+
+def _plan_validation(run: Run, plan_relative: str) -> dict[str, Any] | None:
+    """The newest recorded verdict on ``plan_relative``, or None where it has none."""
+    rows = [
+        row
+        for row in run.documents("validation")
+        if plan_relative in (row.get("derived_from") or [])
+    ]
+    if not rows:
+        return None
+    row = max(rows, key=lambda row: row.get("number") or 0)
+    try:
+        status = json.loads((run.path / row["path"]).read_text(encoding="utf-8")).get("status")
+    except (OSError, ValueError):
+        status = None  # unreadable: reported as no usable verdict, never as a pass
+    return {"path": row["path"], "status": status}
+
+
+def _add_save_report(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "save-report",
+        "Write the next version of the run's report: the notice, the headings, and the "
+        "plan it is about.",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_save_report)
+
+
+def _handle_save_report(args: argparse.Namespace) -> Result:
+    """Assign the report a version and write the parts code owns (D-16).
+
+    The report was the last unversioned document in the chain, and the only one
+    whose path and required contents lived in a skill's prose rather than in a
+    tool. The body stays the agent's: it edits the file in place. What this
+    buys beyond a version is run-to-run comparability, because the structure
+    is identical across runs.
+    """
+    run = open_run(args.run)
+    versions = plan_versions(run.path)
+    plan_version = versions[-1] if versions else None
+    plan_relative = f"plans/plan-v{plan_version}.json" if plan_version is not None else None
+    plan_row = next(
+        (row for row in run.documents("plan") if row.get("path") == plan_relative),
+        None,
+    )
+    built_from = list((plan_row or {}).get("derived_from") or [])
+    validation = _plan_validation(run, plan_relative) if plan_relative is not None else None
+
+    issues = report_issues(str(run.path), plan_relative, plan_version, validation)
+
+    discovery = plan_pass(run, built_from)
+    unsearched = None if discovery is None else not_searched(discovery)
+    failed = [] if discovery is None else failed_searches(discovery)
+
+    stops = None
+    backups = None
+    claims = None
+    written = None
+    if plan_relative is not None:
+        try:
+            plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
+            stops = StopCounts.of(plan_document)
+            backups = backup_lines(
+                plan_document, [name for name, _ in failed if name in BACKUP_CATEGORIES]
+            )
+        except (OSError, ValueError):
+            # The header then states no granularity rather than a wrong one.
+            stops = backups = None
+        else:
+            parsed = Plan.model_validate(plan_document)
+            claims = claim_lines(parsed)
+            written = WrittenContent.of(parsed)
+
+    version = len(run.documents("report")) + 1
+    document = run.write_revision(
+        "report",
+        text=report_template(
+            run.run_id,
+            version,
+            plan_relative,
+            plan_version,
+            built_from,
+            stops,
+            unsearched,
+            backups,
+            claims,
+            failed,
+            written,
+        ),
+        directory="",
+        suffix=".md",
+        derived_from=[plan_relative, *([validation["path"]] if validation else [])]
+        if plan_relative
+        else [],
+    )
+    sections, markers = report_sections(stops, backups, claims, written is not None)
+    data = {
+        "path": str(document.path),
+        "version": document.number,
+        "plan": plan_relative,
+        "plan_version": plan_version,
+        "validation": validation,
+        "plan_derived_from": built_from,
+        "not_searched": None if unsearched is None else [name for name, _ in unsearched],
+        "failed_searches": None if discovery is None else [name for name, _ in failed],
+        "sections": sections,
+        "markers": markers,
+        "stops": None
+        if stops is None
+        else {
+            "places": stops.places,
+            "rider_places": stops.rider_places,
+            "areas": stops.areas,
+            "positions": stops.positions,
+            "area_level": stops.area_level,
+        },
+        "note": (
+            "The notice, the header, the plan's figures and stop table, its assumptions, "
+            "the sources and the checklist are written from the plan. The prose is yours: "
+            "edit the file in place and replace each TO WRITE marker, without retyping a "
+            "figure. Nothing here establishes anything about the plan."
+            if written is not None
+            else "The notice, the headings and the header are written. The prose is yours: "
+            "edit the file in place and replace each TO WRITE marker. Nothing here "
+            "establishes anything about the plan."
+        ),
+    }
+    message = (
+        f"Wrote version {document.number} of the report to {document.relative}, naming "
+        + (
+            f"plan version {plan_version} and the {len(built_from)} document(s) it was built from"
+            if plan_version is not None
+            else "no plan version"
+        )
+        + f". {markers} marker(s) are left for the prose."
+    )
+    return Result.from_issues("save-report", message, data, issues)
+
+
+def _add_export_days(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "export-days",
+        "Split a GPX track into one file per riding day at the given boundaries.",
+    )
+    parser.add_argument("gpx", help="Path to the GPX file.")
+    parser.add_argument(
+        "--boundaries-km",
+        default=None,
+        help=(
+            "Comma-separated cumulative distances where days end, excluding the start and "
+            "the end of the track. Example: 62,124. Omit it to take the boundaries from "
+            "the run's current plan version, which is where the days were decided: "
+            "retyping them at the last step of a run is how an export comes to disagree "
+            "with the plan it is supposed to export. State them only for a track the run "
+            "holds no plan for."
+        ),
+    )
+    parser.add_argument("--name-prefix", default="day", help="Filename prefix (default: day).")
+    # Required, and the destination is the run's own exports/: an unchecked
+    # --out-dir could write a day's GPX anywhere while <run>/exports/ stayed
+    # empty, which is what that directory exists for.
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_export_days)
+
+
+def _handle_export_days(args: argparse.Namespace) -> Result:
+    run = open_run(args.run)
+    track = load_track(args.gpx)
+    plan_boundaries, plan_relative = _plan_boundaries(run)
+    if args.boundaries_km is not None:
+        boundaries = parse_boundaries(args.boundaries_km)
+        boundaries_from = "the --boundaries-km given"
+    elif plan_boundaries is not None:
+        boundaries = plan_boundaries
+        boundaries_from = f"the run's current plan version, {plan_relative}"
+    else:
+        return Result.input_error(
+            "export-days",
+            "boundaries_unknown",
+            "This run holds no plan version, so there is nothing to read the day "
+            "boundaries from. Save the plan first, or state --boundaries-km for a track "
+            "this run never planned.",
+            detail={"run": str(run.path)},
+        )
+
+    total_km = path_length_m(track.points) / 1000.0
+    cuts = check_boundaries(boundaries, total_km)
+    # Numbered with the call, so a second export does not overwrite the files
+    # the plan was handed over with (D-43).
+    export = len(list(run.exports_dir.glob(f"{args.name_prefix}-1-*.gpx"))) + 1
+    out_dir = run.exports_dir
+
+    exports: list[dict[str, Any]] = []
+    for index, (start_km, end_km) in enumerate(itertools.pairwise(cuts), start=1):
+        points = slice_points(track.points, start_km * 1000.0, end_km * 1000.0)
+        path = write_gpx(
+            points,
+            out_dir / f"{args.name_prefix}-{index}-{export:03d}.gpx",
+            name=f"{track.name or 'Route'} — day {index}",
+            description=(
+                f"Day {index}: {start_km:.1f}–{end_km:.1f} km of {track.source_path}. "
+                "Boundaries snap to the nearest recorded track point."
+            ),
+        )
+        exports.append(
+            {
+                "day": index,
+                "path": str(path),
+                "requested_start_km": start_km,
+                "requested_end_km": end_km,
+                "exported_distance_km": path_length_m(points) / 1000.0,
+                "point_count": len(points),
+            }
+        )
+
+    data = {
+        "source_path": track.source_path,
+        "track_length_km": total_km,
+        # Which of the two the boundaries came from, said out loud: a silent
+        # override would reintroduce the retyping this change removes.
+        "boundaries_from": boundaries_from,
+        "boundaries_km": list(boundaries),
+        "plan": plan_relative,
+        "export": export,
+        "boundary_note": (
+            "Day boundaries snap to the nearest recorded track point, so exported "
+            "distances differ slightly from the requested boundaries."
+        ),
+        "days": exports,
+    }
+    record = run.write_document(
+        "exports",
+        data,
+        directory="exports",
+        parameters=call_parameters(args, "gpx", "boundaries_km", "name_prefix"),
+        derived_from=[plan_relative] if plan_relative is not None else [],
+    )
+    data["artifact"] = str(record.path)
+    message = (
+        f"Wrote {len(exports)} day files to {out_dir} covering {total_km:.1f} km, with "
+        f"boundaries from {boundaries_from}. "
+        "Boundaries snap to the nearest recorded track point."
+    )
+    return Result.ok("export-days", message, data)
+
+
+def add_subcommands(subparsers: Any) -> None:
+    """Register this module's subcommands on the top-level parser."""
+    _add_save_report(subparsers)
+    _add_export_days(subparsers)

@@ -1,0 +1,469 @@
+"""A variant's day: its schedule assessed, its stops placed and named (D-58, D-61).
+
+``assess_day`` is one day's schedule as ``evaluate_day`` records it, with the
+rider's resolved stops as additions and the overnight's detour folded in as a
+costed distance (D-49). ``place_stops`` puts the day's stops through the one
+placement step (``stops.place_day_stops``, D-40) and ``label_stops`` gives each
+its settlement label (D-83). ``StopContext`` is what placement reads beyond the
+day, so every variant of a proposal is placed under the same rules. A rule-placed
+break is named by ``break_id``, derived from what defines it, so the name holds
+while the rule's marks hold (D-85).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from .assemble import SCHEDULE_ONLY_STOP_FIELDS
+from .day_load import evaluate_day
+from .day_split import Span
+from .models.request import TripRequest
+from .models.stages import (
+    BreakAdjustment,
+    StageArea,
+)
+from .models.stops import (
+    PlaceResolution,
+    PlannedStop,
+    PositionResolution,
+    StopCandidate,
+    StopReading,
+    StretchBackups,
+    UnresolvedResolution,
+)
+from .pacing import AREA_STRETCH_H, TripPacing
+from .places import Place
+from .result import Issue
+from .settlements import (
+    empty_reading,
+    label_point,
+    label_span,
+    near_point,
+    near_span,
+)
+from .stop_marks import StopAddition
+from .stop_plan import derive_stop_plan
+from .stops import (
+    BACKUP_CATEGORIES,
+    DEFAULT_STOP_TARGETS,
+    Discovered,
+    day_backups,
+    only_service_removed,
+    place_day_stops,
+)
+
+
+def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:
+    """Each stop with its settlement label and what is around it (D-83).
+
+    An area break is labelled by span membership, a point stop by the nearest
+    node within the settlement radius; a stop with no position stays
+    unlabelled. The label is None where the pass did not search settlements,
+    so it never reads as no town.
+    """
+    searched = "settlement" in discovered.radius_m
+    labelled = []
+    for stop in stops:
+        if stop.span is not None:
+            names = label_span(discovered.places, stop.span.from_km, stop.span.to_km)
+            near = near_span(
+                discovered.places, discovered.radius_m, stop.span.from_km, stop.span.to_km
+            )
+        elif stop.at_km is not None:
+            names = label_point(discovered.places, stop.at_km)
+            near = near_point(discovered.places, discovered.radius_m, stop.at_km)
+        else:
+            labelled.append(stop)
+            continue
+        settlements = names if searched else None
+        reading = empty_reading(settlements, near)
+        notes = stop.notes
+        if reading is not None:
+            notes = f"{notes} {reading}" if notes else reading
+        labelled.append(
+            stop.model_copy(update={"settlements": settlements, "near": near, "notes": notes})
+        )
+    return labelled
+
+
+def _candidate_km(candidate: StopCandidate) -> float | None:
+    outcome = candidate.outcome
+    if isinstance(outcome, (PlaceResolution, PositionResolution)):
+        return outcome.at_km
+    return None
+
+
+def _stop_name(candidate: StopCandidate) -> str:
+    """What a rider's resolved stop is called in the plan.
+
+    The rider's name, else the place's; a place mapped without a name is called
+    by its category and kilometre, never by the line, whose text holds the
+    minutes and the rider's notes (D-83). A position in a town is
+    called by the town (D-83); any other position has no place, and the line
+    is all there is to call it by.
+    """
+    reading, outcome = candidate.reading, candidate.outcome
+    if reading.name:
+        return reading.name
+    if isinstance(outcome, PlaceResolution):
+        return outcome.name or f"{outcome.category} at km {outcome.at_km:.1f}"
+    if isinstance(outcome, PositionResolution) and outcome.settlement:
+        return outcome.settlement
+    return reading.line
+
+
+# The overnight's detour is ridden out and back, folded into its day as
+# distance (D-49): twice the straight-line offset of the nearest area. Kept
+# as it was built when the stops' reach budget gave way to their detour time
+# (D-86).
+OVERNIGHT_DETOUR_FACTOR = 2.0
+
+
+def _additions(
+    span: Span, candidates: Sequence[StopCandidate], last: bool, pacing: TripPacing
+) -> list[StopAddition]:
+    """The rider's resolved stops inside the day, each with its line's length (D-90).
+
+    The merge of marks then decides what a rule mark folded into one does to
+    that length (D-85).
+    """
+    additions = []
+    for candidate in candidates:
+        at_km = _candidate_km(candidate)
+        if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
+            continue
+        reading = candidate.reading
+        minutes, origin, basis = _line_length(reading, pacing)
+        additions.append(
+            StopAddition(
+                name=_stop_name(candidate),
+                minutes=minutes,
+                placed_by=f"the rider's line, resolved as {candidate.candidate_id}{basis}",
+                at_km=at_km,
+                source_ids=list(reading.minutes_source_ids),
+                kind=reading.kind,
+                ref=candidate.candidate_id,
+                minutes_origin=origin,
+            )
+        )
+    return additions
+
+
+def _line_length(reading: StopReading, pacing: TripPacing) -> tuple[float, str, str]:
+    """A rider's line's minutes, their origin, and the words for a figure not given (D-90).
+
+    A figure with the sources it was read from is the source's, put in the
+    request by the rider's yes (D-60, D-68); a figure alone is the
+    rider's, 0 included -- the rider riding past. Without one a ``meal`` line
+    is a meal with no length, which the day's merge sizes -- the rider's meal
+    length for the day's first meal, else a share of the food owed -- so it
+    leaves here at 0 with origin ``effort``; any other, ``food`` included, is
+    none: zero, and never the effort model's share.
+    """
+    if reading.minutes is not None:
+        return reading.minutes, "source" if reading.minutes_source_ids else "rider", ""
+    if reading.kind == "meal":
+        return 0.0, "effort", "; no length was given, so it takes the day's meal length"
+    return 0.0, "none", "; no length was given, so it counts as 0"
+
+
+def assess_day(
+    span: Span,
+    area: StageArea | None,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    number: int = 1,
+    detour_minutes: float = 0.0,
+) -> tuple[dict, list[Issue]]:
+    """One day's schedule, as ``evaluate_day`` records it, and its violations.
+
+    The same record a plan day has always carried -- the clock times the report
+    reads, the stop budget's derivation, the additions and what placed them,
+    time off the bike at either end (D-38, D-39) -- so a variant's day becomes
+    the plan's with nothing left to compute (D-61).
+
+    The overnight's detour is folded into the day it belongs to as a costed
+    distance (D-49).
+    """
+    detour_m = (
+        OVERNIGHT_DETOUR_FACTOR * area.nearest_offset_m
+        if area is not None and area.nearest_offset_m is not None
+        else 0.0
+    )
+    legs = span.legs()
+    plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last, pacing))
+    additions = plan.additions
+    day = evaluate_day(
+        number,
+        request.start_time_for(number),
+        span.distance_km + detour_m / 1000.0,
+        span.ascent_m,
+        pacing=pacing,
+        limits=request.limits,
+        stop_plan=plan,
+        stop_additions=additions,
+        ride_from_km=span.from_km,
+        ride_to_km=span.to_km,
+        detour_minutes=detour_minutes,
+    )
+    violations = list(day.violations)
+    schedule = {
+        **day.to_dict(),
+        "detour_m": round(detour_m, 1),
+        "violations": [v.to_dict() for v in violations],
+    }
+    return schedule, violations
+
+
+@dataclass(frozen=True)
+class StopContext:
+    """What placing a variant's stops reads beyond the day: the pass and its rules.
+
+    The closest existing type is :class:`~gpx_to_trip.stops.Discovered`, and it
+    cannot hold the invariant this exists for: **one placement setting for
+    every variant of a proposal**, so two variants differ by their splits and
+    their granularity, never by the rules their stops were placed under.
+    """
+
+    discovered: Discovered
+    targets: Mapping[str, Sequence[str]] = field(default_factory=lambda: dict(DEFAULT_STOP_TARGETS))
+    # What the run's research settled something about, by OSM reference. Empty
+    # at §4, which runs before research; §6's adjustment reads the merge (D-87).
+    researched: Collection[tuple[str, int]] = frozenset()
+    # The rider's interest_categories: what the readings name first (D-53, D-65).
+    priority: Sequence[str] = ()
+
+
+def _decided(
+    span: Span,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    discovered: Discovered,
+    pacing: TripPacing,
+    merged: Sequence[Mapping[str, Any]] = (),
+) -> list[dict[str, Any]]:
+    """The rider's resolved stops inside the day, as the stop documents placement takes.
+
+    A place outcome names its OSM reference, so its cost and weight are reported
+    against the place (D-40); a position outcome has no place and keeps the
+    rider's kilometre, its figures unknown. A position in a town cites the
+    discovery source its node came from, which is what established the town is
+    there (D-83). The minutes and purposes are the day's load's own, after the
+    merge of marks (``merged``, the schedule's additions): the line's length
+    (``_line_length``), or a folded mark's where D-85 has it win.
+    """
+    by_ref = {str(a.get("ref")): a for a in merged if a.get("ref") is not None}
+    stops = []
+    for candidate in candidates:
+        at_km = _candidate_km(candidate)
+        if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
+            continue
+        reading, outcome = candidate.reading, candidate.outcome
+        minutes, origin, basis = _line_length(reading, pacing)
+        load = by_ref.get(candidate.candidate_id) or {}
+        duration = float(load.get("minutes", minutes))
+        purposes = list(load.get("purposes") or [reading.kind])
+        # A meal line with no figure is sized by the merge, not kept from a mark.
+        sized = reading.kind == "meal" and reading.minutes is None
+        mark_kept = duration > minutes and not sized
+        stop: dict[str, Any] = {
+            "name": _stop_name(candidate),
+            "kind": reading.kind,
+            "duration_min": duration,
+            "minutes_origin": load.get("minutes_origin") or origin,
+            "at_km": at_km,
+            "candidate_id": candidate.candidate_id,
+            "resolution": outcome.resolution,
+            "purposes": purposes,
+            "notes": f"The rider's line {reading.line!r}"
+            + (f"{basis}, {duration:.0f} minutes" if sized else "" if mark_kept else basis)
+            + (
+                f"; it also serves the {' and '.join(purposes[1:])} mark that folded into it"
+                if len(purposes) > 1
+                else ""
+            )
+            + (f", whose {duration:.0f} minutes it keeps." if mark_kept else "."),
+        }
+        # The sources a sourced figure was read from are the stop's (D-90).
+        stop["source_ids"] = list(reading.minutes_source_ids)
+        if isinstance(outcome, PlaceResolution):
+            stop["osm_type"] = outcome.osm_type
+            stop["osm_id"] = outcome.osm_id
+        elif isinstance(outcome, PositionResolution) and outcome.settlement:
+            stop["source_ids"] += list(discovered.source_ids.get("settlement", []))
+            # Over a settlement the stop is on the route: no detour (D-83, D-86).
+            stop["detour_min"] = 0.0
+        stops.append(stop)
+    return stops
+
+
+def place_stops(
+    span: Span,
+    schedule: Mapping[str, Any],
+    number: int,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    context: StopContext,
+    area_h: float | None,
+    adjustments: Sequence[BreakAdjustment] = (),
+) -> tuple[list[PlannedStop], dict[str, Any], list[StretchBackups]]:
+    """The day's stops through the one placement step (D-40), what it was run with,
+    and the backups between them (D-88).
+
+    The legs are the view's, at the trip's pace -- the same ones that budgeted
+    the day -- so a break moves by the figures that placed it.
+    """
+    legs = span.legs()
+    leg_times = [pacing.speed.riding_time_h(leg.distance_km, leg.ascent_m) for leg in legs]
+    date = request.date_of(number)
+    day = {
+        "start_time": schedule["start_time"],
+        "riding_start_time": schedule["riding_start_time"],
+        "stops": schedule["stops"],
+        "stop_additions": schedule["stop_additions"],
+    }
+    decided = _decided(
+        span, candidates, last, context.discovered, pacing, schedule.get("stop_additions") or ()
+    )
+    places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
+    # A place the rider declined is never placed, as §6's decline is not: the
+    # request's decline holds for every proposal, not only the adjusted one.
+    exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
+    exclude |= request.preferences.declined_keys()
+    index_of = {stop.get("break_id"): i for i, stop in enumerate(schedule["stops"])}
+    settle = {
+        index_of[a.break_id]: places[(a.osm_type, a.osm_id)]
+        for a in adjustments
+        if a.action == "settle"
+    }
+    move = {index_of[a.break_id]: a.at_km for a in adjustments if a.action == "move"}
+    placed = place_day_stops(
+        day,
+        legs,
+        leg_times,
+        context.discovered,
+        context.targets,
+        decided=[("stop-candidates", {"stops": decided})] if decided else (),
+        speed_kmh=pacing.speed.detour_speed_kmh,
+        date=date,
+        area_h=area_h,
+        researched=context.researched,
+        exclude=exclude,
+        settle=settle,
+        move=move,
+        # The readings are for a named variant; an area break already offers its
+        # stretch (D-65).
+        reading_h=None if area_h is not None else AREA_STRETCH_H,
+        priority=context.priority,
+    )
+    stops = label_stops(
+        [
+            PlannedStop.model_validate(
+                {k: v for k, v in stop.items() if k not in SCHEDULE_ONLY_STOP_FIELDS}
+            )
+            for stop in placed.stops
+        ],
+        context.discovered,
+    )
+    record = {
+        "detour_speed_kmh": pacing.speed.detour_speed_kmh,
+        # The rider's interest_categories, which every candidate's weight read
+        # (A-19), so query-break weighs the same places the same way.
+        "priority": list(context.priority),
+        "targets": {kind: list(names) for kind, names in context.targets.items()},
+        "area_h": area_h,
+        "date": date.isoformat() if date else None,
+        # Research runs after §4, so at §4 nothing here was weighed by it.
+        "researched": bool(context.researched),
+        "issues": [issue.to_dict() for issue in placed.issues],
+    }
+    if adjustments:
+        record["adjustments"] = [a.model_dump(mode="json") for a in adjustments]
+    # Cut at the stops as placed, so a move or a settle moves the stretches.
+    backups = day_backups(
+        stops, context.discovered, span.from_km, span.to_km, pacing.speed.detour_speed_kmh
+    )
+    record["issues"] += [
+        issue.to_dict()
+        for issue in only_service_removed(
+            stops,
+            context.discovered,
+            span.from_km,
+            span.to_km,
+            _folded_away(schedule, context.discovered, pacing.merge_window_km),
+        )
+    ]
+    return stops, record, backups
+
+
+def _folded_away(
+    schedule: Mapping[str, Any], discovered: Discovered, window_km: float
+) -> list[tuple[Place, str]]:
+    """The services inside the window of each mark the merge folded into a rider's stop.
+
+    What the fold took a stop away from (D-89): the rest the rider's
+    Platforma stop absorbed was due beside Rabat, the only shop for 45 km.
+    """
+    lost: list[tuple[Place, str]] = []
+    for found in schedule.get("violations") or []:
+        if found.get("code") != "break_absorbed_by_rider_stop":
+            continue
+        detail = found.get("detail") or {}
+        folded = " and ".join(detail.get("folded") or ["rule"])
+        for km in detail.get("folded_at_km") or []:
+            change = (
+                f"the {folded} mark due at km {km:.1f} folded into the rider's "
+                f"{detail.get('rider_stop')} (km {float(detail.get('rider_stop_at_km') or 0):.1f})"
+            )
+            lost += [
+                (place, change)
+                for place in discovered.places
+                if place.category in BACKUP_CATEGORIES and abs(place.at_km - km) <= window_km
+            ]
+    return lost
+
+
+def unresolved_note(candidates: Sequence[StopCandidate]) -> list[str]:
+    """What makes a day provisional: every unresolved line, by its id.
+
+    With no kilometre, every day is one it could fall in.
+    """
+    return [
+        f"{c.reading.field} line {c.reading.line!r} ({c.candidate_id}) is unresolved; "
+        "this day may have to hold it."
+        for c in candidates
+        if isinstance(c.outcome, UnresolvedResolution)
+    ]
+
+
+def break_id(day: int, stop: Mapping[str, Any]) -> str:
+    """A rule-placed break's name: its day, its kind and its riding-time mark.
+
+    Derived from what defines the break, as a stop candidate's id is derived
+    from its line (D-55), so it holds while the rule's marks hold -- a break
+    moved, settled or declined leaves it as it was -- and changes when the
+    marks do: a new pace, a new split, or a rider stop that resets the marks
+    after it (D-85), which is a different break. Riding time excludes stops, so
+    a stop added before the mark does not move it. The position along the
+    route is the fallback for a break with no mark.
+    """
+    kind = str(stop.get("kind", "other"))
+    mark = stop.get("after_h")
+    if isinstance(mark, int | float):
+        return f"d{day}-{kind}-{float(mark):.2f}h"
+    return f"d{day}-{kind}-km{float(stop.get('at_km') or 0.0):.2f}"
+
+
+def name_breaks(stops: Sequence[dict[str, Any]], day: int) -> None:
+    """Give each of a day's rule-placed breaks its ``break_id``, made unique if two coincide."""
+    seen: dict[str, int] = {}
+    for stop in stops:
+        name = break_id(day, stop)
+        seen[name] = seen.get(name, 0) + 1
+        stop["break_id"] = name if seen[name] == 1 else f"{name}-{seen[name]}"

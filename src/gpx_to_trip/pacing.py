@@ -3,7 +3,7 @@
 Every pacing assumption lives here -- the speed model (A-05, A-05a), the rest
 rule (A-12) and the buffer -- so a tool that turns distance into time reads one
 value rather than three arguments it could assemble differently. Nothing here
-calculates a day: ``schedule`` does, given a :class:`TripPacing`.
+calculates a day: ``day_load`` does, given a :class:`TripPacing`.
 
 The example tracks carry no point timestamps, so riding time cannot be measured
 from a track and is always modelled. Each model therefore reports its
@@ -66,6 +66,11 @@ DEFAULT_MEAL_INTERVAL_H = 2.0
 DEFAULT_MEAL_MINUTES = 30.0
 DEFAULT_FOOD_MINUTES_PER_HOUR = DEFAULT_MEAL_MINUTES / DEFAULT_MEAL_INTERVAL_H
 
+# How far apart in riding time two marks may fall and still be one stop: a
+# lower mark inside it folds into the higher one (D-85), and an
+# area break offers what lies inside it either side of its mark (A-18).
+AREA_STRETCH_H = 0.25
+
 
 @dataclass(frozen=True)
 class SpeedModel:
@@ -104,6 +109,11 @@ class SpeedModel:
     def model_name(self) -> str:
         """Which of the two models this is, named the same way everywhere."""
         return self.STATED_AVERAGE_NAME if self.avg_speed_kmh is not None else self.name
+
+    @property
+    def detour_speed_kmh(self) -> float:
+        """The speed a stop's detour is timed at: the rider's own, else the flat speed (D-86)."""
+        return self.avg_speed_kmh or self.flat_speed_kmh
 
     def riding_time_h(self, distance_km: float, ascent_m: float | None) -> float:
         """Estimated riding time in hours, excluding stops and buffer."""
@@ -262,6 +272,11 @@ class TripPacing:
         unknown = set(self.sources) - set(PACING_PARAMETERS)
         if unknown:
             raise ValueError(f"No such pacing parameter: {', '.join(sorted(unknown))}")
+
+    @property
+    def merge_window_km(self) -> float:
+        """``AREA_STRETCH_H`` of riding at the detour speed: the merge of marks' window (A-18, D-85)."""
+        return AREA_STRETCH_H * self.speed.detour_speed_kmh
 
     def source(self, parameter: str) -> PacingSource:
         """Where ``parameter`` came from; unrecorded means the project's default."""

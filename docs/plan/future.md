@@ -44,7 +44,7 @@ what would replace that with something automatic.
 Today every planning figure is a module-level default in the package —
 `DEFAULT_FLAT_SPEED_KMH`, `DEFAULT_ASCENT_PENALTY_H_PER_1000M`,
 `DEFAULT_BUFFER_H` and the A-12 rest and meal parameters in
-`src/gpx_to_trip/schedule.py`, the reach budget, cost weights, density
+`src/gpx_to_trip/day_load.py`, the reach budget, cost weights, density
 factors and `CANDIDATE_WEIGHTS` in `src/gpx_to_trip/places.py`,
 `DEFAULT_STOP_TARGETS` in `src/gpx_to_trip/cli/places.py`, and
 `DEFAULT_LOOK_MINUTES` and `DEFAULT_AREA_ALLOWANCE_MIN` in
@@ -406,7 +406,7 @@ Measured 2026-11-13 on runs 1 and 2 of slice 7e.
       field already. Keep `notes` for what no field holds, and render the rest
       from `placement` where a person reads it — the report. V2 (owner,
       2026-11-22). Still open on 2026-11-20: the repeated sentences are in
-      `schedule.py` (the riding-time mark) and `stops.py` (the mapped-hours
+      `stop_marks.py` (the riding-time mark) and `stops.py` (the mapped-hours
       and OpenStreetMap sentences). A stored shape changes: a minor version.
 
 ### Systematic candidate selection

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from gpx_to_trip.legs import Leg
 from gpx_to_trip.models import RiderFacts, TripRequest
 from gpx_to_trip.pacing import (
     DEFAULT_BUFFER_H,
@@ -14,7 +15,7 @@ from gpx_to_trip.pacing import (
     TripPacing,
     trip_pacing,
 )
-from gpx_to_trip.schedule import Leg, derive_stop_plan
+from gpx_to_trip.stop_plan import derive_stop_plan
 
 
 def _request(avg_speed_kmh: float | None = None) -> TripRequest:
@@ -193,3 +194,73 @@ def test_an_unstated_climbing_figure_is_a12s_and_says_so():
 
     assert pacing.rest.rest_minutes_per_ascent_step == RestModel().rest_minutes_per_ascent_step
     assert pacing.source("rest_minutes_per_climb_step") == "default"
+
+
+def test_riding_time_on_flat_terrain():
+    model = SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=0.0)
+    assert model.riding_time_h(60.0, 0) == pytest.approx(3.0)
+
+
+def test_ascent_penalty_adds_time():
+    model = SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=1.0)
+    assert model.riding_time_h(60.0, 500) == pytest.approx(3.5)
+
+
+def test_unknown_ascent_adds_no_penalty():
+    model = SpeedModel(flat_speed_kmh=20.0, ascent_penalty_h_per_1000m=1.0)
+    assert model.riding_time_h(60.0, None) == pytest.approx(3.0)
+
+
+def test_zero_distance_takes_no_riding_time():
+    assert SpeedModel().riding_time_h(0.0, 0) == 0.0
+
+
+def test_speed_model_rejects_invalid_parameters():
+    with pytest.raises(ValueError, match="flat_speed_kmh"):
+        SpeedModel(flat_speed_kmh=0.0)
+    with pytest.raises(ValueError, match="ascent_penalty"):
+        SpeedModel(ascent_penalty_h_per_1000m=-1.0)
+
+
+def test_riding_time_rejects_negative_distance():
+    with pytest.raises(ValueError, match="distance_km"):
+        SpeedModel().riding_time_h(-1.0, 0)
+
+
+def test_rest_model_rejects_invalid_parameters():
+    with pytest.raises(ValueError, match="meal_interval_h"):
+        RestModel(meal_interval_h=0.0)
+    with pytest.raises(ValueError, match="ascent_step_m"):
+        RestModel(ascent_step_m=0.0)
+    with pytest.raises(ValueError, match="rest_minutes_per_hour"):
+        RestModel(rest_minutes_per_hour=-1.0)
+
+
+def test_a_stated_average_replaces_the_model_rather_than_tuning_it():
+    """P4: the rider's own average already contains what their climbing costs."""
+    stated = SpeedModel(avg_speed_kmh=20.0)
+
+    assert stated.riding_time_h(60.0, 1000.0) == pytest.approx(3.0)
+    # The same distance with no climbing is the same time: the ascent carries
+    # no penalty on top of a figure that already contains it.
+    assert stated.riding_time_h(60.0, None) == pytest.approx(3.0)
+    assert stated.model_name == "stated-average-speed"
+
+    assumptions = stated.assumptions()
+    assert assumptions["model"] == "stated-average-speed"
+    assert assumptions["avg_speed_kmh"] == 20.0
+    assert "flat_speed_kmh" not in assumptions
+    assert "no penalty" in assumptions["basis"]
+
+
+def test_the_default_model_still_reads_distance_and_ascent():
+    default = SpeedModel()
+
+    assert default.riding_time_h(60.0, 1000.0) > default.riding_time_h(60.0, None)
+    assert default.model_name == "flat-speed-with-ascent-penalty"
+    assert default.assumptions()["flat_speed_kmh"] == DEFAULT_FLAT_SPEED_KMH
+
+
+def test_a_stated_average_of_zero_is_refused():
+    with pytest.raises(ValueError):
+        SpeedModel(avg_speed_kmh=0.0)

@@ -37,12 +37,13 @@ import itertools
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
+from .day_load import check_finish, check_limits
+from .legs import ride_position
 from .models.plan import Plan
 from .models.research import WorkerResult
 from .models.stops import PlannedStop, StopCandidate
 from .pacing import TripPacing
 from .result import Issue, Severity
-from .schedule import check_finish, check_limits, ride_position
 from .text import fold
 
 CheckStatus = Literal["pass", "warn", "fail"]

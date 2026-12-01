@@ -1,6 +1,6 @@
 """A plan's day from a stage variant's day: the agent's judgement laid over it.
 
-The figures and the stops are the variant's, computed by ``stages`` and placed
+The figures and the stops are the variant's, computed by ``stage_proposal`` and placed
 by ``stops`` (D-57, D-58), and nothing here recalculates them. What a day gains
 on its way into the plan is what no tool decides -- the overnight area named
 for the rider, the boundary's reason, assumptions and uncertainties -- and

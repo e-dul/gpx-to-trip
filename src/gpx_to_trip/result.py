@@ -14,7 +14,7 @@ call that could not be carried out has no checks to derive them from.
 
 ``Issue(code, severity, message, detail)`` is the one wire format for the three
 things a caller may need to act on -- a data-quality finding from ``route``, a
-constraint violation from ``schedule``, a failed check from ``validate`` -- so
+constraint violation from ``day_load``, a failed check from ``validate`` -- so
 one vocabulary reads the whole package.
 
 The one distinction the three statuses cannot express is a bad call against a

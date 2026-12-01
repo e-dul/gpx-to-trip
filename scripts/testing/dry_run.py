@@ -64,6 +64,7 @@ from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.cli.support import read_discovered
+from gpx_to_trip.day_split import MAX_DAY_COUNTS, day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.geo import cumulative_distances_m, elevation_stats
 from gpx_to_trip.gpx_io import load_track
@@ -74,9 +75,9 @@ from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.places import searched_categories
 from gpx_to_trip.recorded import ENVIRONMENT, recording, recording_name
 from gpx_to_trip.request import set_fields
-from gpx_to_trip.route_table import route_view
+from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
-from gpx_to_trip.stages import MAX_DAY_COUNTS, _ends, _variant, overnight_areas
+from gpx_to_trip.stage_proposal import build_variant
 
 REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
@@ -467,7 +468,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
     """Every split over the permitted day ends put through the proposal's own day assessment.
 
     Each day is assessed against its own start and the request's limits, with
-    the rider's stops, as ``stages._variant`` assesses a variant; a split is
+    the rider's stops, as ``stage_proposal.build_variant`` assesses a variant; a split is
     feasible where no day breaks a hard limit. None for a single day.
     """
     record_row, bins_row = run.newest("request-record"), run.newest("route-bins")
@@ -489,11 +490,11 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
     )
     pacing = trip_pacing(request, buffer_h=None)
     view = route_view(run.json(bins_row["path"]).get("bins") or [], pacing.speed, overnight)
-    ends = _ends(view, overnight_areas(view))
+    ends = day_ends(view, overnight_areas(view))
     feasible, total, first = 0, 0, None
     for split in itertools.combinations([index for index, _ in ends], request.days - 1):
         total += 1
-        variant = _variant(view, ends, split, ["preferred"], request, pacing, candidates)
+        variant = build_variant(view, ends, split, ["preferred"], request, pacing, candidates)
         if variant.meets_hard_limits:
             feasible += 1
             if first is None:

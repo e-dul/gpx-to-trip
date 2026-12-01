@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .geo import ProfileBin
+from .models.stages import StageArea
 from .pacing import SpeedModel
 from .places import CategoryResult, Place, is_sheltered
 
@@ -622,3 +623,26 @@ def service_stretches(
 
 def _served(run: Sequence[DensityBin], categories: Sequence[str]) -> bool:
     return any(b.counts.get(c, 0) > 0 for b in run for c in categories)
+
+
+def overnight_areas(view: Sequence[ViewBin]) -> list[StageArea]:
+    """Every run of adjacent bins holding at least one overnight candidate."""
+    areas: list[StageArea] = []
+    run: list[ViewBin] = []
+    for bin_ in [*view, None]:
+        if bin_ is not None and bin_.counts.get("overnight", 0) > 0:
+            run.append(bin_)
+            continue
+        if run:
+            offsets = [b.overnight_offset_m for b in run if b.overnight_offset_m is not None]
+            areas.append(
+                StageArea(
+                    from_km=run[0].from_km,
+                    to_km=run[-1].to_km,
+                    candidates=sum(b.counts.get("overnight", 0) for b in run),
+                    isolated=len(run) == 1,
+                    nearest_offset_m=min(offsets) if offsets else None,
+                )
+            )
+            run = []
+    return areas

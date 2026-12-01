@@ -14,15 +14,17 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
 
 from .. import research
+from ..day_stops import StopContext
 from ..geo import cumulative_distances_m, point_at_km
 from ..gpx_io import GpxError, load_track
 from ..models.request import RequestRecord, TripRequest
-from ..models.research import MergedCandidates, WorkerResult
+from ..models.research import MergedCandidates, ResearchPlan, WorkerResult
 from ..models.sources import Source
 from ..models.stages import (
     BreakAdjustment,
@@ -33,12 +35,14 @@ from ..models.stages import (
 )
 from ..models.stops import StopCandidates
 from ..output import dumps
-from ..research import WORKER_RESULT
+from ..research import RESEARCH_PLAN, WORKER_RESULT
 from ..result import EXIT_INPUT_ERROR, Issue, Result
 from ..route_table import ViewBin
-from ..runs import DocumentRead, Run, document_read
-from ..stages import StopContext, adjust_variant, with_daylight
+from ..runs import Document, DocumentRead, Run, document_read
+from ..stage_adjust import adjust_variant
+from ..stage_readings import with_daylight
 from ..stops import Discovered, discovered_places
+from ..text import slug
 from ..variants import proposal_pacing, track_unreadable
 
 __all__ = [
@@ -544,3 +548,130 @@ def read_discovered(run: Run, places: Path) -> Discovered:
     """The discovery pass at ``places`` and its register, read back."""
     document = json.loads(places.read_text(encoding="utf-8"))
     return discovered_places(document, discovery_register(run, places))
+
+
+def inside_the_run(run: Run, given: Sequence[str | None]) -> list[str]:
+    """The paths among ``given`` that are documents of this run (D-06d)."""
+    inside = []
+    for name in given:
+        if not name:
+            continue
+        try:
+            inside.append(str(Path(name).resolve().relative_to(run.path.resolve())))
+        except ValueError:
+            continue
+    return inside
+
+
+def research_plans(run: Run, strict: bool = False) -> list[ResearchPlan]:
+    """Every research plan in the run, oldest first, off the manifest rows.
+
+    ``strict`` raises on an unreadable plan; otherwise it is skipped, as
+    :func:`_read_research_plan` treats one.
+    """
+    plans = []
+    for row in run.documents(RESEARCH_PLAN):
+        path = run.path / str(row["path"])
+        try:
+            plans.append(ResearchPlan.model_validate_json(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            if strict:
+                raise
+    return plans
+
+
+def recorded_sources(path: Path) -> dict[str, Source]:
+    """The sources this run's own discovery pass recorded, by id.
+
+    Read rather than required of the worker, which is what settles the
+    disagreement between procedure §5 and D-17 (D-41). A row this cannot
+    validate is skipped: an unreadable register resolves nothing, which leaves
+    the citation dangling and the result refused, rather than resolving it
+    against something no model recognises.
+    """
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    recorded: dict[str, Source] = {}
+    for row in rows if isinstance(rows, list) else []:
+        try:
+            source = Source.model_validate(row)
+        except ValueError:
+            continue
+        recorded[source.id] = source
+    return recorded
+
+
+def write_worker_result(run: Run, result: WorkerResult, derived_from: Sequence[str]) -> Document:
+    """Save one worker's result as the next call of that worker's series.
+
+    A numbered call per worker: a result answers its own plan's topic and
+    stands beside the worker's earlier ones rather than revising them (D-71).
+    The worker is the discriminator, so the name still says who answered.
+    """
+    return run.write_document(
+        WORKER_RESULT,
+        result.model_dump(mode="json"),
+        directory="workers",
+        discriminator=worker_slug(result.worker),
+        parameters={"worker": result.worker, "research_plan": result.research_plan_version},
+        derived_from=derived_from,
+    )
+
+
+def worker_slug(value: str) -> str:
+    """Reduce ``value`` to a lowercase, filesystem-safe slug."""
+    return slug(value, "worker")
+
+
+def plan_versions(run_path: Path) -> list[int]:
+    """Versions already saved in this run, ascending."""
+    versions = []
+    for path in (run_path / "plans").glob("plan-v*.json"):
+        try:
+            versions.append(int(path.stem.removeprefix("plan-v")))
+        except ValueError:
+            # A file someone else dropped in the directory is not a version.
+            continue
+    return sorted(versions)
+
+
+def plan_pass(run: Run, built_from: Sequence[str]) -> dict[str, Any] | None:
+    """The discovery pass behind the plan, or None where none is found.
+
+    Followed back through the manifest's ``derived_from``: to the stage
+    proposal the plan's days come from and on to the pass it read -- the stop
+    candidates may name an earlier one -- and straight to a pass where the plan
+    has no proposal. Never the run's newest, which a later fetch may have
+    written after the plan.
+    """
+    rows = {str(row.get("path")): row for row in run.documents()}
+    stages = nearest_document(rows, built_from, "stages")
+    start = built_from if stages is None else stages.get("derived_from") or []
+    found = nearest_document(rows, start, "places")
+    if found is None:
+        return None
+    try:
+        return json.loads((run.path / str(found["path"])).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def nearest_document(
+    rows: Mapping[str, dict[str, Any]], built_from: Sequence[str], kind: str
+) -> dict[str, Any] | None:
+    """The nearest document of ``kind`` behind ``built_from``, by ``derived_from``."""
+    queue, seen = list(built_from), set()
+    while queue:
+        path = queue.pop(0)
+        if path in seen:
+            continue
+        seen.add(path)
+        row = rows.get(path)
+        if row is None:
+            continue
+        if row.get("kind") == kind:
+            return row
+        queue.extend(row.get("derived_from") or [])
+    return None

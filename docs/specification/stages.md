@@ -291,7 +291,7 @@ they did moved:
 - **A variant day is the full schedule record** — clock times
   (`riding_start_time`, `finish_time`, `day_end_time`), the stop budget's
   derivation, the additions and what placed them, time off the bike at either
-  end — because `stages` builds every day through `schedule.evaluate_day`. The
+  end — because `day_stops` builds every day through `day_load.evaluate_day`. The
   report reads `finish_time` and `day_end_time` off the plan's day.
 - **A rider's stated stop pattern** is the rider's typed minutes (D-54).
 - **A complete run requires** `resolve-stops`, `propose-stages` and

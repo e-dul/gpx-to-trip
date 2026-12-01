@@ -288,7 +288,7 @@ agent works out, under `derived` (D-69). `max_day_duration_h` keeps its own
 meaning, the hours of the riding day (D-39), and is no longer worked out from
 a start and a finish.
 
-- **Checked against the day's end**: `schedule.check_finish` compares the whole
+- **Checked against the day's end**: `day_load.check_finish` compares the whole
   day from the day's start with the clock time — `max_finish_exceeded` an
   error, `preferred_finish_exceeded` a warning — in each day's schedule and in
   `validate-plan`'s `hard_limits_respected`. A finish at or before the start is

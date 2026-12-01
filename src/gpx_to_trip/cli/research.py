@@ -36,7 +36,6 @@ from ..research import PREFETCH, RANKING
 from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import DocumentRead, Run, document_read, open_run
-from ..stages import merge_window_km
 from ..variants import proposal_pacing
 from .support import (
     add_command,
@@ -143,7 +142,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         selection=selection_path,
         variant_id=selected.variant.variant_id,
         # The merge window at the pace the proposal was made at (A-18, D-85).
-        meal_window_km=merge_window_km(proposal_pacing(selected.proposal, request)),
+        meal_window_km=proposal_pacing(selected.proposal, request).merge_window_km,
         declined=preferences.declined_places if preferences else (),
     )
     version = run.next_number(RANKING, directory="places", numbering="version")

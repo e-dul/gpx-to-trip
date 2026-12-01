@@ -42,13 +42,20 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `overpass_cache` | Local cache of Overpass responses |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
-| `route_table` | The per-kilometre route table, the view of it at the trip's pace, and the density rule over it |
-| `schedule` | Day budgets, stop derivation, limit checks; `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `stages` builds every variant day through |
+| `route_table` | The per-kilometre route table, the view of it at the trip's pace, the overnight areas along it, and the density rule over it |
+| `legs` | Where a day's riding time falls along its legs: the riding hour at a kilometre and back, the climbing between two points, a position on or off the ride, and the merge window around one (A-18, D-39, D-85) |
+| `stop_marks` | The merge of marks: the rest, meal and resupply marks the rule derives, merged with the rider's own stops (D-85), each stop's criterion (D-33) |
+| `stop_plan` | A day's stop plan: `derive_stop_plan` places and budgets the rule's stops beside the rider's own, and reads the effort floors (A-12, D-14) |
+| `day_load` | Day budgets and limit checks: `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `day_stops` builds every variant day through |
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40); what serves a stop's purpose near it, read and never applied (D-65) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
-| `stages` | §4's stage variants: overnight areas, the day counts, the strategies' splits, each day's figures, stops and density windows (D-57, D-58); §6's adjustment of one (D-60) |
+| `day_split` | §4's day counts and where each day ends: the permitted counts, the overnight areas a day may end in, the strategies' splits (D-57) |
+| `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |
+| `stage_readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
+| `stage_proposal` | §4's stage variants: every distinct split of each day count, assessed (D-57) |
+| `stage_adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
 | `replan` | §10: a new proposal against the last saved plan, stop by stop: a place it no longer holds read by the breaks' windows, a rider's stop whose minutes changed, the rest told (D-89) |
 | `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's review before it is saved (the brief it answers, the run's records it carries, every check), the prefetch a brief takes, and the merge of the workers' results onto those places |
@@ -79,15 +86,22 @@ the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
 
 `research` has the widest `cli.` fan-out of any module: `cli.stages`,
-`cli.research` and `cli.plan` import it, so a change to the §5 funnel reaches
-three groups.
+`cli.research`, `cli.research_plan`, `cli.worker_results`, `cli.merge_research`
+and `cli.plan` import it, with `cli.support`, so a change to the §5 funnel reaches
+six groups.
 
-The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.stages`,
-`cli.research`, `cli.plan` and `cli.run`. They are a layer, not a level: none
-imports another, each imports `cli.support`, and `cli.app` imports all six.
-`cli.research` holds the funnel's commands before a plan, `rank-candidates`
-and `prefetch-references`; the plan, the results and the merge stay in
-`cli.plan`. `cli.stages` holds the
+The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
+`cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.research_plan`,
+`cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables` and
+`cli.run`. They are a layer, not a level: none imports another, each imports
+`cli.support`, and `cli.app` imports all twelve, registering them in the order
+the commands run. `cli.research` holds the funnel's commands before a plan,
+`rank-candidates` and `prefetch-references`; `cli.research_plan`,
+`cli.worker_results` and `cli.merge_research` hold the research plan, the
+workers' results and their merge; `cli.plan` saves and validates the plan and
+`cli.deliverables` writes the report and the day exports. `cli.stop_candidates`
+holds §3.1's commands (`resolve-stops`, `save-stop-candidates`, `settle-stop`)
+and `cli.query_places` `query-places`. `cli.stages` holds the
 whole-route commands, `propose-stages` and `select-variant` (§4) and
 `adjust-variant` (§6). A handler belongs to the
 group its command is in, and a command moves between groups when what it is
@@ -131,7 +145,7 @@ bytes, with about 4 bytes to a token.
 | §3 | `find-places-along-route` (`discovery`, `survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
 | §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
 | | `resolve-stops` (`resolve`) | tool | the readings, the request, the pass | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
-| §4 | `propose-stages` (`stages`, `variants`, `stops`, `schedule`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
+| §4 | `propose-stages` (`stage_proposal`, `variants`, `stops`, `day_load`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
 | | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
 | | `select-variant` (`variants`) | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |
 | §4.1 | `rank-candidates` (`ranking`) | tool | the selection, the pass, the request | `places/ranking-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
@@ -144,7 +158,7 @@ bytes, with about 4 bytes to a token.
 | | `merge-research` (`research`) | tool | every result, the plan | `workers/merged-candidates-v<N>.json` | 13.2 KB | 3.2 KB |
 | §6 | the adjustments | LLM | the selection's `days`, `query-break` | `stages/adjustment-draft.json` | 0.6 KB | — |
 | | `query-break` | tool | the selection, its adjustment applied again (D-94), the pass | nothing | — | 12.5 KB, 2 calls |
-| | `adjust-variant` (`stages`, `variants`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
+| | `adjust-variant` (`stage_adjust`, `variants`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
 | §7 | the day judgement and the plan draft | LLM | the responses above | `plans/day-1-judgement.json`, `plans/plan-draft.json` | 0.7 + 1.2 KB | — |
 | | `save-plan` (`assemble`) | tool | the draft, the adjustment applied again, the newest merged research, the judgements, the request, the stop candidates | `plans/plan-v<N>.json` | 38 KB | 1.7 KB |
 | §8 | `validate-plan` (`validate`) | tool | the plan, its request, stop candidates and worker results | `validation/validation-<NNN>.json` | 6.1 KB | 6.6 KB |

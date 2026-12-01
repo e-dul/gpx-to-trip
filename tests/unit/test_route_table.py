@@ -10,8 +10,10 @@ from gpx_to_trip.pacing import SpeedModel
 from gpx_to_trip.places import CategoryResult
 from gpx_to_trip.route_table import (
     DensityBin,
+    ViewBin,
     density_scan,
     density_windows,
+    overnight_areas,
     route_bins,
     route_view,
 )
@@ -531,3 +533,29 @@ def test_a_stretch_with_a_bin_never_counted_says_which_category_is_unknown():
 
     assert stretches[-1].unknown == ("food",)
     assert stretches[0].unknown == ()
+
+
+def _view(length_km: int, overnight: dict[int, int] | None = None, ascent=10.0) -> list[ViewBin]:
+    """One bin per kilometre; ``overnight`` maps a bin's start km to its candidates."""
+    overnight = overnight or {}
+    return [
+        ViewBin(
+            from_km=float(km),
+            to_km=float(km + 1),
+            ascent_m=ascent(km) if callable(ascent) else ascent,
+            counts={"overnight": overnight.get(km, 0)},
+            riding_min=3.0,
+            overnight_offset_m=200.0 if overnight.get(km) else None,
+        )
+        for km in range(length_km)
+    ]
+
+
+def test_an_area_is_a_run_of_adjacent_bins_with_overnight_candidates():
+    areas = overnight_areas(_view(10, {2: 1, 3: 4, 7: 2}))
+
+    assert [(a.from_km, a.to_km, a.candidates, a.isolated) for a in areas] == [
+        (2.0, 4.0, 5, False),
+        (7.0, 8.0, 2, True),
+    ]
+    assert areas[0].nearest_offset_m == 200.0

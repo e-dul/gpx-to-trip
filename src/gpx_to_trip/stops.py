@@ -37,6 +37,7 @@ from typing import Any
 from . import hours as hours_reader
 from . import survey
 from .clock import add_hours
+from .legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
 from .models.stops import (
     NearestCandidate,
     PlannedStop,
@@ -51,19 +52,11 @@ from .models.stops import (
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Place, priority_rank
 from .result import Issue
-from .schedule import (
-    AREA_STRETCH_H,
-    Leg,
-    criterion_sentence,
-    km_at_riding_h,
-    ride_position,
-    riding_h_at_km,
-)
+from .stop_marks import criterion_sentence
 from .weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
     "AREA_OPTIONS",
-    "AREA_STRETCH_H",
     "BACKUPS_PER_STRETCH",
     "BACKUP_CATEGORIES",
     "DECIDED_POSITION_TOLERANCE_KM",
@@ -107,32 +100,6 @@ DETOUR_FACTOR = 2.0
 def detour_min(place: Place, speed_kmh: float) -> float:
     """Riding out to ``place`` and back, in minutes at ``speed_kmh``: a lower bound."""
     return DETOUR_FACTOR * place.offset_m / 1000.0 / speed_kmh * 60.0
-
-
-def window_km(
-    at_km: float,
-    speed_kmh: float,
-    legs: Sequence[Leg] = (),
-    leg_times: Sequence[float] = (),
-    mark_h: float | None = None,
-) -> tuple[float, float]:
-    """The merge window around a position: ``AREA_STRETCH_H`` of riding either side.
-
-    Along the day's legs where there are some, from the riding mark (A-18, D-85):
-    the window a rule break may settle in and a lower mark folds within.
-    Without legs -- ``resolve-stops`` reads a rider's line before any day exists
-    -- it is that much riding at ``speed_kmh`` on the flat, the one figure such a
-    caller has.
-    """
-    if legs:
-        h = mark_h if mark_h is not None else riding_h_at_km(at_km, legs, leg_times)
-        if h is not None:
-            low = km_at_riding_h(max(0.0, h - AREA_STRETCH_H), legs, leg_times)
-            high = km_at_riding_h(h + AREA_STRETCH_H, legs, leg_times)
-            if low is not None and high is not None:
-                return (low, high)
-    reach = AREA_STRETCH_H * speed_kmh
-    return (max(0.0, at_km - reach), at_km + reach)
 
 
 # Which categories may answer which kind of stop. Planning guidance rather than

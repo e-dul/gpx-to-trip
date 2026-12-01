@@ -12,9 +12,9 @@ from dataclasses import replace
 import pytest
 
 from gpx_to_trip.clock import add_hours
+from gpx_to_trip.legs import Leg, ride_position
 from gpx_to_trip.models import PlannedStop, StopPlacement
 from gpx_to_trip.places import CATEGORIES, Place
-from gpx_to_trip.schedule import Leg, ride_position
 from gpx_to_trip.stops import (
     BACKUPS_PER_STRETCH,
     Discovered,
@@ -917,7 +917,7 @@ def test_from_a_point_the_smaller_detour_comes_first_then_the_nearer():
 def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_it():
     """A recorded run, `stages-v2`: the rule meal matched at km 39.904 for its 2.00 h mark
     and the rider's lunch at km 39.94 both read 12:14; the lunch is after the meal's 30 min."""
-    from gpx_to_trip.schedule import Leg
+    from gpx_to_trip.legs import Leg
 
     legs = [Leg(from_km=float(i), to_km=float(i + 1), ascent_m=0.0) for i in range(80)]
     leg_times = [0.05] * len(legs)  # 20 km/h
@@ -1041,7 +1041,7 @@ def test_a_supplies_gap_is_read_between_shops_and_unknown_where_none_was_searche
 
 
 def _sixty_km_day(*visits: tuple[str, float, float], stops=(), start="09:00"):
-    """The day and the decided stops as ``stages`` hands them over, at 15 km/h."""
+    """The day and the decided stops as ``day_stops`` hands them over, at 15 km/h."""
     legs = [Leg(float(km), float(km + 1), 0.0) for km in range(60)]
     times = [1 / 15.0] * 60
     additions = [

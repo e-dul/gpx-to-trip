@@ -1,0 +1,358 @@
+"""The subcommands that merge the workers' findings and query what research settled (§5)."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from ..models.ranking import Prefetch
+from ..models.research import (
+    MergedCandidates,
+    ResearchPlan,
+    WorkerResult,
+)
+from ..research import (
+    MERGED_CANDIDATES,
+    PREFETCH,
+    RESEARCH_PLAN,
+    claim_counts,
+    merge_counts,
+    merge_worker_results,
+    query_research,
+    results_missing_issue,
+    spend_report,
+    unanswered_topics,
+)
+from ..result import Result
+from ..route import MAX_REPORTED_ITEMS
+from ..runs import (
+    Run,
+    document_read,
+    inputs_outside,
+    open_run,
+)
+from .support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    inside_the_run,
+    outside_run_issues,
+    read_discovered,
+    recorded_sources,
+    research_plans,
+    worker_result_paths,
+)
+
+__all__ = ["add_subcommands"]
+
+
+CLAIM_STATUSES = ("lead", "confirmed", "contradicted", "not_found", "not_applicable")
+
+
+QUERY_RESEARCH = "query-research"
+
+
+def _prefetched_source_ids(run: Run) -> set[str]:
+    """The ids of every record the prefetch wrote: code's fetches, no worker's spend."""
+    ids: set[str] = set()
+    for row in run.documents(PREFETCH):
+        try:
+            document = Prefetch.model_validate_json(
+                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        ids |= {source.id for source in document.sources}
+    return ids
+
+
+def _add_merge_research(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "merge-research",
+        "Join every worker result in a run into one candidate list, keyed by OSM reference.",
+    )
+    parser.add_argument(
+        "--research-plan",
+        default=None,
+        help=(
+            "The research plan the claims are attributed from (default: the latest in the "
+            "run). Without one, a finding says who answered it and not what it answers."
+        ),
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help="A places.json from find-places-along-route (default: the run's own).",
+    )
+    parser.add_argument(
+        "--run",
+        required=True,
+        help=(
+            "Path to a run directory created by new-run. The merged list is saved inside it "
+            "and the call is recorded in its event log."
+        ),
+    )
+    parser.set_defaults(handler=_handle_merge_research)
+
+
+def _handle_merge_research(args: argparse.Namespace) -> Result:
+    """Join the run's research on the OSM reference, not on a name.
+
+    Two workers researching one place is the normal case -- one asking whether
+    it is worth the detour, the other whether it is open for resupply -- and
+    joining their findings by name string is how a folded or retyped name
+    becomes a fault. Here the name, the categories and the position come off
+    the run's own places artifact, so a worker's spelling cannot reach the plan
+    at all, and each worker's findings stay attributable to the claims its
+    topic was given.
+    """
+    run = open_run(args.run)
+
+    # Only what save-worker-result saved: a result passed by path would be a
+    # copy from anywhere, past the boundary that checked it (D-17).
+    paths = worker_result_paths(run)
+    if not paths:
+        return Result.input_error(
+            "merge-research",
+            "no_worker_results",
+            f"No worker result is saved in {run.path / 'workers'}. There is nothing to merge.",
+        )
+
+    results = []
+    for path in paths:
+        try:
+            results.append(WorkerResult.model_validate_json(path.read_text(encoding="utf-8")))
+        except OSError as exc:
+            return Result.input_error(
+                "merge-research", "result_unreadable", f"Could not read {path}: {exc}"
+            )
+
+    outside = inputs_outside(
+        run,
+        [("places", args.places)],
+    )
+    merge_containment = outside_run_issues("merge-research", outside, str(run.path))
+    if any(row["severity"] == "error" for row in outside):
+        return Result.from_issues("merge-research", "Nothing was merged.", None, merge_containment)
+
+    places_read = document_read(run, "places", args.places)
+    places_path = places_read.path
+    try:
+        if places_path is None:
+            raise ValueError("this run holds no discovery pass")
+        discovered = read_discovered(run, places_path).places
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "merge-research",
+            "places_unreadable",
+            f"Could not read the discovered places from {places_path}: {exc}. A finding is "
+            "joined to the place the run discovered, so there is nothing to join it to.",
+        )
+
+    plan_path = (
+        Path(args.research_plan) if args.research_plan else document_read(run, RESEARCH_PLAN).path
+    )
+    try:
+        # Every plan of the run: the results merged are every result, so the
+        # topics they answer and the cap they spent against are the run's (D-64).
+        plans = (
+            [ResearchPlan.model_validate_json(plan_path.read_text(encoding="utf-8"))]
+            if args.research_plan
+            else research_plans(run, strict=True)
+        )
+    except OSError as exc:
+        return Result.input_error(
+            "merge-research",
+            "research_plan_unreadable",
+            f"Could not read the research plan from {plan_path}: {exc}",
+        )
+
+    # Each day's newest plan must be answered in full before anything is
+    # merged: a refused result left on disk otherwise merges as whatever an
+    # earlier pass saved (D-71). validate-plan applies the same rule.
+    unanswered = unanswered_topics(results, plans)
+    if unanswered:
+        versions = sorted({issue.detail["research_plan"] for issue in unanswered})
+        return Result.from_issues(
+            "merge-research",
+            f"Refused to merge: research plan {', '.join(map(str, versions))} has a topic no "
+            "saved result answers. Nothing was written.",
+            {"results": [str(path) for path in paths], "research_plan": str(plan_path)},
+            unanswered,
+        )
+
+    # A record carried in from the discovery register was no retrieval of the
+    # worker's, so it counts for no candidate's spend.
+    register = {
+        source_id
+        for row in run.documents("sources")
+        for source_id in recorded_sources(run.path / str(row["path"]))
+    } | _prefetched_source_ids(run)
+    spend, spend_findings = spend_report(results, plans, register)
+    merge = merge_worker_results(results, plans, discovered)
+    if merge.refused:
+        return Result.from_issues(
+            "merge-research",
+            "Refused to merge: a candidate names a place this run never discovered. "
+            "Nothing was written.",
+            {"results": [str(path) for path in paths], "places": str(places_path)},
+            merge.issues,
+        )
+
+    # A revision over the results it read: a later merge supersedes the
+    # earlier one, and its row names every result and plan it was made from.
+    version = run.next_number(MERGED_CANDIDATES, directory="workers", numbering="version")
+    merged = MergedCandidates(
+        version=version,
+        run_id=run.run_id,
+        created_at=datetime.now(UTC),
+        research_plan=str(plan_path) if plan_path is not None else None,
+        results=[str(path) for path in paths],
+        candidates=merge.candidates,
+    )
+    document = run.write_revision(
+        MERGED_CANDIDATES,
+        merged.model_dump(mode="json"),
+        directory="workers",
+        parameters=call_parameters(args, "research_plan", "places"),
+        derived_from=inside_the_run(
+            run,
+            [
+                *(str(path) for path in paths),
+                *(
+                    [str(plan_path)]
+                    if args.research_plan
+                    else [str(run.path / str(row["path"])) for row in run.documents(RESEARCH_PLAN)]
+                ),
+                str(places_path),
+            ],
+        ),
+    )
+    path = document.path
+
+    counts = merge_counts(merge.candidates)
+    message = (
+        f"Merged {len(results)} worker results into {counts['candidates']} candidates "
+        f"carrying {counts['findings']} findings, to {path}."
+    )
+    data = {
+        "path": str(path),
+        "version": version,
+        "results": [str(result_path) for result_path in paths],
+        "research_plan": str(plan_path) if plan_path is not None else None,
+        "places": str(places_path),
+        "places_read": places_read.to_dict(),
+        **counts,
+        # Per claim, candidates at each status: a lead is reported as a lead.
+        "claims": claim_counts(merge.candidates),
+        "spend": spend,
+        "note": (
+            "Every merged candidate's name, categories and position were read from the "
+            "places artifact above. A stop takes its name from here; a worker's spelling "
+            "stays on the finding that returned it."
+        ),
+    }
+    return Result.from_issues("merge-research", message, data, [*merge.issues, *spend_findings])
+
+
+def _add_query_research(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        QUERY_RESEARCH,
+        "List what the run's merged research returned per candidate: each claim, the "
+        "retrievals spent, and the failures naming it.",
+    )
+    parser.add_argument(
+        "--merged",
+        default=None,
+        help="A merged research list in the run (default: the run's newest).",
+    )
+    parser.add_argument(
+        "--name",
+        default=None,
+        help="Words a candidate's name contains, folded for case and diacritics.",
+    )
+    parser.add_argument(
+        "--ref",
+        action="append",
+        default=None,
+        help="A candidate by its OSM reference, as node/123 (repeatable).",
+    )
+    parser.add_argument(
+        "--status",
+        choices=CLAIM_STATUSES,
+        default=None,
+        help="Only candidates holding at least one claim at this status.",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_research)
+
+
+def _handle_query_research(args: argparse.Namespace) -> Result:
+    """Per candidate, what research settled, spent and failed on (D-02c, D-76, D-94).
+
+    ``merge-research`` returns counts; the per-candidate view is derived from
+    the merge and the worker results it names, with the spend figured as the
+    merge figures it (``spend_report``). Nothing is written.
+    """
+    run = open_run(args.run)
+    read = document_read(run, MERGED_CANDIDATES, args.merged)
+    if read.path is None:
+        return Result.input_error(
+            QUERY_RESEARCH,
+            "research_missing",
+            "This run holds no merged research. Run merge-research first.",
+        )
+    try:
+        merged = MergedCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
+        names = {Path(path).name for path in merged.results}
+        results = [
+            WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
+            for path in worker_result_paths(run)
+            if path.name in names
+        ]
+        plans = research_plans(run, strict=True)
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            QUERY_RESEARCH,
+            "research_unreadable",
+            f"Could not read the research {read.path} rests on: {exc}",
+        )
+    issues = results_missing_issue(names, len(results))
+    register = {
+        source_id
+        for row in run.documents("sources")
+        for source_id in recorded_sources(run.path / str(row["path"]))
+    } | _prefetched_source_ids(run)
+    spend, _ = spend_report(results, plans, register)
+    found = query_research(
+        merged,
+        results,
+        spend,
+        name=args.name,
+        refs=list(args.ref or []),
+        status=args.status,
+        names={c.ref(): c.name for plan in plans for t in plan.topics for c in t.candidates},
+        limit=MAX_REPORTED_ITEMS,
+    )
+    message = (
+        f"{found.matched} candidate(s) match, {len(found.candidates)} listed"
+        + (f"; {len(found.unreached)} planned and not returned" if found.unreached else "")
+        + "."
+    )
+    data = {
+        "merged_read": read.to_dict(),
+        "research_plan": merged.research_plan,
+        "filters": {"name": args.name, "refs": list(args.ref or []), "status": args.status},
+        **found.to_dict(),
+    }
+    return Result.from_issues(QUERY_RESEARCH, message, data, issues)
+
+
+def add_subcommands(subparsers: Any) -> None:
+    """Register this module's subcommands on the top-level parser."""
+    _add_merge_research(subparsers)
+    _add_query_research(subparsers)

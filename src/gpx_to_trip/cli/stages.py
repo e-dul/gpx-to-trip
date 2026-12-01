@@ -21,7 +21,7 @@ from ..replan import changes_from_plan
 from ..result import Issue, Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import DocumentRead, Run, document_read, inputs_outside, open_run
-from ..stages import spare_time
+from ..stage_readings import spare_time
 from ..variants import (
     break_at,
     break_reach,

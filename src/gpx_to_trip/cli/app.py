@@ -37,12 +37,18 @@ from ..recorded import ENVIRONMENT as RECORDINGS
 from ..recorded import RecordingMissing
 from ..result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from ..runs import RunClosedError, open_run
+from . import deliverables as cli_deliverables
+from . import merge_research as cli_merge_research
 from . import places as cli_places
 from . import plan as cli_plan
+from . import query_places as cli_query_places
 from . import research as cli_research
+from . import research_plan as cli_research_plan
 from . import route as cli_route
 from . import run as cli_run
 from . import stages as cli_stages
+from . import stop_candidates as cli_stop_candidates
+from . import worker_results as cli_worker_results
 from .support import FieldPathError, JsonArgumentParser, add_field_option, emit, project
 
 __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
@@ -192,9 +198,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
     cli_route.add_subcommands(subparsers)
     cli_places.add_subcommands(subparsers)
+    cli_query_places.add_subcommands(subparsers)
+    cli_stop_candidates.add_subcommands(subparsers)
     cli_stages.add_subcommands(subparsers)
     cli_research.add_subcommands(subparsers)
+    cli_research_plan.add_subcommands(subparsers)
+    cli_worker_results.add_subcommands(subparsers)
+    cli_merge_research.add_subcommands(subparsers)
     cli_plan.add_subcommands(subparsers)
+    cli_deliverables.add_subcommands(subparsers)
     cli_run.add_subcommands(subparsers)
 
     # --field is added here, once, for every subcommand a module registered,

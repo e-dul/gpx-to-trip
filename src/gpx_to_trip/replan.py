@@ -29,14 +29,12 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from typing import Any
 
+from .legs import Leg, window_km
 from .models.plan import DayPlan, Plan, PlannedStop
 from .models.stages import StageVariant
 from .pacing import TripPacing
 from .result import Issue
 from .route_table import ViewBin
-from .schedule import Leg
-from .stages import detour_speed_kmh
-from .stops import window_km
 
 __all__ = ["changes_from_plan"]
 
@@ -150,7 +148,7 @@ def _breaks(
 
     An area's own span, else A-18's riding minutes either side of the mark.
     """
-    speed = detour_speed_kmh(pacing)
+    speed = pacing.speed.detour_speed_kmh
     found = []
     for day in variant.days:
         legs = [

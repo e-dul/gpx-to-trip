@@ -1,0 +1,302 @@
+"""Tests for save-report and export-days."""
+
+from __future__ import annotations
+
+import json
+from datetime import time
+from pathlib import Path
+
+import pytest
+from helpers.cli_helpers import (
+    _issue,
+    _issue_codes,
+    _new_run,
+    _record_request,
+    _run,
+    _write,
+)
+
+from gpx_to_trip.models import (
+    DayPlan,
+    Plan,
+    TripRequest,
+)
+from gpx_to_trip.report import REQUIRED_NOTICE
+from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+
+
+def _three_day_plan(tmp_path) -> str:
+    return _write(
+        tmp_path / "plan.json",
+        Plan(
+            title="Two days",
+            request=TripRequest(title="Two days", track="t.gpx", default_start_time=time(9, 0)),
+            days=[
+                DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0, start_time=time(9, 0)),
+                DayPlan(
+                    day=2, start_km=60.0, end_km=120.0, distance_km=60.0, start_time=time(9, 0)
+                ),
+            ],
+        ).model_dump(mode="json"),
+    )
+
+
+def _validated_run(capsys, tmp_path) -> tuple[str, dict]:
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+    _, envelope = _run(capsys, "validate-plan", f"{run}/plans/plan-v1.json", "--run", run)
+    return run, envelope
+
+
+def test_export_days_writes_one_file_per_day_inside_the_run(capsys, tmp_path, multi_day_gpx):
+    """The destination is <run>/exports/, which is what that directory is for."""
+    run = _new_run(capsys, tmp_path)
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "60,120",
+        "--run",
+        run,
+    )
+    assert code == EXIT_OK
+    assert envelope["status"] == "ok"
+    assert len(envelope["data"]["days"]) == 3
+    assert sorted(p.name for p in (Path(run) / "exports").glob("*.gpx")) == [
+        "day-1-001.gpx",
+        "day-2-001.gpx",
+        "day-3-001.gpx",
+    ]
+    assert "3 day files" in envelope["message"]
+    # Which of the two sources the boundaries came from, said out loud.
+    assert envelope["data"]["boundaries_from"] == "the --boundaries-km given"
+    assert "boundaries from the --boundaries-km given" in envelope["message"]
+
+
+def test_export_days_takes_the_boundaries_from_the_runs_plan(capsys, tmp_path, multi_day_gpx):
+    """D8: the days were decided in the plan; retyping them is how the two disagree."""
+    run = _new_run(capsys, tmp_path)
+    plan = _write(
+        tmp_path / "plan.json",
+        Plan(
+            title="Three days",
+            request=TripRequest(title="Three days", track="t.gpx", default_start_time=time(9, 0)),
+            days=[
+                DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0, start_time=time(9, 0)),
+                DayPlan(
+                    day=2, start_km=60.0, end_km=120.0, distance_km=60.0, start_time=time(9, 0)
+                ),
+                DayPlan(
+                    day=3, start_km=120.0, end_km=168.0, distance_km=48.0, start_time=time(9, 0)
+                ),
+            ],
+        ).model_dump(mode="json"),
+    )
+    _record_request(run, plan)
+    _run(capsys, "save-plan", plan, "--run", run)
+
+    _, envelope = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+
+    assert [day["requested_end_km"] for day in envelope["data"]["days"]][:2] == [60.0, 120.0]
+    assert envelope["data"]["boundaries_from"] == (
+        "the run's current plan version, plans/plan-v1.json"
+    )
+    assert envelope["data"]["plan"] == "plans/plan-v1.json"
+    # A second export does not overwrite the files the plan was handed over with.
+    _, again = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+    assert again["data"]["export"] == 2
+    assert (Path(run) / "exports" / "day-1-001.gpx").is_file()
+    assert (Path(run) / "exports" / "day-1-002.gpx").is_file()
+
+
+def test_export_days_without_a_plan_or_boundaries_is_refused(capsys, tmp_path, multi_day_gpx):
+    """Neither source: an export cannot invent where the days end."""
+    run = _new_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"boundaries_unknown"}
+
+
+def test_exported_days_sum_to_the_track_length(capsys, tmp_path, multi_day_gpx):
+    run = _new_run(capsys, tmp_path)
+    _, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "60,120",
+        "--run",
+        run,
+    )
+    data = envelope["data"]
+    total = sum(day["exported_distance_km"] for day in data["days"])
+    assert total == pytest.approx(data["track_length_km"], rel=0.001)
+
+
+def test_export_days_rejects_a_boundary_past_the_track(capsys, tmp_path, single_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(single_day_gpx),
+        "--boundaries-km",
+        "5000",
+        "--run",
+        _new_run(capsys, tmp_path),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "past the track length" in envelope["message"]
+
+
+def test_export_days_rejects_unsorted_boundaries(capsys, tmp_path, multi_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "120,60",
+        "--run",
+        _new_run(capsys, tmp_path),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert "strictly increasing" in envelope["message"]
+
+
+def test_export_days_rejects_nonnumeric_boundaries(capsys, tmp_path, multi_day_gpx):
+    code, envelope = _run(
+        capsys,
+        "export-days",
+        str(multi_day_gpx),
+        "--boundaries-km",
+        "sixty",
+        "--run",
+        _new_run(capsys, tmp_path),
+    )
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"invalid_input"}
+
+
+def test_export_days_reports_an_unwritable_target_as_json(capsys, tmp_path, single_day_gpx):
+    """An I/O failure must not escape as a traceback and print no JSON."""
+    run = _new_run(capsys, tmp_path)
+    exports = Path(run) / "exports"
+    exports.chmod(0o500)
+    try:
+        code, envelope = _run(
+            capsys,
+            "export-days",
+            str(single_day_gpx),
+            "--boundaries-km",
+            "10",
+            "--run",
+            run,
+        )
+        assert code == EXIT_INPUT_ERROR
+        assert _issue_codes(envelope) == {"io_error"}
+    finally:
+        exports.chmod(0o700)
+
+
+def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path):
+    """D-16: the tool writes the template and the structure, the agent the prose."""
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+
+    code, envelope = _run(capsys, "save-report", "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["version"] == 1
+    assert envelope["data"]["plan"] == "plans/plan-v1.json"
+    assert envelope["data"]["plan_version"] == 1
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "Plan version: 1 (`plans/plan-v1.json`)" in written
+    assert REQUIRED_NOTICE.splitlines()[0] in written
+    assert written.count("TO WRITE") == envelope["data"]["markers"]
+    # The plan's sections are written from it: only the prose no document
+    # holds is left, two markers, each asking for it.
+    assert envelope["data"]["markers"] == 2
+    assert "### Day 1" in written and "### Day 2" in written
+    assert "never retype or recompute" in written
+    assert "Map data © OpenStreetMap contributors" in written
+    body = written.split("## Notice", 1)[1]
+    assert "docs/" not in body and "plans/" not in body
+    # A second report is a revision, and says what it supersedes.
+    _, second = _run(capsys, "save-report", "--run", run)
+    assert second["data"]["version"] == 2
+    assert (Path(run) / "report-v1.md").is_file()
+    rows = [
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
+            "documents"
+        ]
+        if row["kind"] == "report"
+    ]
+    assert rows[1]["supersedes"] == "report-v1.md"
+    assert rows[1]["derived_from"] == ["plans/plan-v1.json"]
+
+
+def test_a_report_on_a_validated_plan_names_its_verdict(capsys, tmp_path):
+    run, envelope = _validated_run(capsys, tmp_path)
+    assert envelope["status"] != "error", envelope["issues"]
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert "report_plan_unvalidated" not in _issue_codes(report)
+    assert report["data"]["validation"]["path"] == "validation/validation-001.json"
+    row = next(
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
+        if row["kind"] == "report"
+    )
+    assert row["derived_from"] == ["plans/plan-v1.json", "validation/validation-001.json"]
+
+
+def test_a_report_on_a_plan_never_validated_says_so(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+
+    code, report = _run(capsys, "save-report", "--run", run)
+
+    # Reported, not refused: an unvalidated report still serves the rider.
+    assert code == EXIT_OK
+    issue = _issue(report, "report_plan_unvalidated")
+    assert issue["severity"] == "warning"
+    assert issue["detail"] == {"plan": "plans/plan-v1.json", "validation": None}
+    assert report["data"]["validation"] is None
+
+
+def test_a_verdict_on_an_earlier_version_does_not_cover_the_newest(capsys, tmp_path):
+    run, _ = _validated_run(capsys, tmp_path)
+    _run(capsys, "save-plan", _three_day_plan(tmp_path), "--run", run)
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert report["data"]["plan"] == "plans/plan-v2.json"
+    assert _issue(report, "report_plan_unvalidated")["detail"]["validation"] is None
+
+
+def test_a_failed_verdict_does_not_cover_the_plan(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+    recorded = Path(run) / "validation" / "validation-001.json"
+    _run(capsys, "validate-plan", f"{run}/plans/plan-v1.json", "--run", run)
+    verdict = json.loads(recorded.read_text("utf-8"))
+    recorded.write_text(json.dumps({**verdict, "status": "fail"}), encoding="utf-8")
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    issue = _issue(report, "report_plan_unvalidated")
+    assert issue["detail"]["validation"] == {
+        "path": "validation/validation-001.json",
+        "status": "fail",
+    }

@@ -1,0 +1,466 @@
+"""The subcommand that saves the research plan and writes what it delegates (§5): the briefs, the worker contract and the results of the topics not delegated."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from ..brief import BriefInputs, derive_brief, example_result
+from ..models.ranking import CandidateRanking, Prefetch
+from ..models.request import RequestRecord
+from ..models.research import (
+    DEFAULT_BUDGET_NAME,
+    RESEARCH_BUDGETS,
+    MergedCandidates,
+    ResearchPlan,
+    WorkerResult,
+)
+from ..ranking import apply_ranking
+from ..research import (
+    BRIEF,
+    MERGED_CANDIDATES,
+    PREFETCH,
+    RANKING,
+    RESEARCH_PLAN,
+    allocated_by,
+    assign,
+    declined_issues,
+    not_delegated_result,
+    place_reference,
+    prefetch_state,
+    review_research_plan,
+)
+from ..result import Issue, Result
+from ..runs import (
+    Run,
+    document_read,
+    open_run,
+)
+from ..stops import Discovered
+from .support import (
+    add_command,
+    call_parameters,
+    inside_the_run,
+    read_discovered,
+    research_plans,
+    worker_slug,
+    write_worker_result,
+)
+
+__all__ = ["add_subcommands"]
+
+
+# Where a worker writes its raw result. Nothing reads a file here as a result:
+# only save-worker-result takes one in, and the commands read what it saved
+# (D-17). The worker's hook allows a write only at a path a brief names (D-91).
+INBOX = "workers/inbox"
+
+
+# Where a worker reads the shape of what it returns, written once per run and
+# not a numbered document of it.
+WORKER_CONTRACT = "workers/contract/worker-result.schema.json"
+
+
+WORKER_EXAMPLE = "workers/contract/worker-result.example.json"
+
+
+def _echoed_preferences(preferences: Any, request_path: str | None) -> dict[str, Any] | None:
+    """The rider's prose verbatim, beside the plan it is read against (D-62 amended).
+
+    One tool shows the prose and none matches it: whether a candidate answers
+    "castles and nice viewpoints" is the planner's reading, and the echo puts
+    the words in front of it at the step that spends on them.
+    """
+    if preferences is None:
+        return None
+    return {
+        "request_record": request_path,
+        "interests": list(preferences.interests),
+        "stop_preferences": list(preferences.stop_preferences),
+        "declined_places": list(preferences.declined_places),
+    }
+
+
+def _read_model(run: Run, kind: str, model: Any) -> tuple[Any, str | None]:
+    """The run's newest document of ``kind`` as ``model``, and its path; None where none reads."""
+    row = run.latest_document(kind)
+    if row is None:
+        return None, None
+    try:
+        return model.model_validate_json((run.path / str(row["path"])).read_text("utf-8")), str(
+            row["path"]
+        )
+    except (OSError, ValueError):
+        return None, None
+
+
+def _ride_date(run: Run, day: int) -> Any:
+    """The date day ``day`` is ridden on, from the request; None where it has none."""
+    record, _ = _read_model(run, "request-record", RequestRecord)
+    return record.request.date_of(day) if record is not None else None
+
+
+def _write_briefs(
+    run: Run, plan: ResearchPlan, plan_relative: str, discovered: Discovered, use_prefetch: bool
+) -> tuple[list[dict[str, Any]], list[Issue]]:
+    """Emit one brief per delegated topic, derived from the plan and stored beside it.
+
+    Nothing edits a brief: a wrong one is fixed in the plan and emitted again
+    (D-79). A candidate whose every claim the
+    run's merged research already settled is left out of it, and named.
+
+    The newest prefetch is used only when it was made from the ranking the
+    plan selected from: a re-rank after it would otherwise hand over
+    summaries of another candidate set. A prefetch still running in the
+    background is not in the run yet, and the brief says ``not_run``.
+    """
+    topics = [topic for topic in plan.topics if topic.candidates]
+    if not topics:
+        return [], []
+    prefetch, prefetch_path = _read_model(run, PREFETCH, Prefetch)
+    merged, merged_path = _read_model(run, MERGED_CANDIDATES, MergedCandidates)
+    state, issues = prefetch_state(use_prefetch, prefetch, prefetch_path, plan)
+    inputs = BriefInputs(
+        plan=plan,
+        plan_path=plan_relative,
+        discovered=place_reference(discovered.places),
+        source_ids=discovered.source_ids,
+        ranking=(
+            CandidateRanking.model_validate_json(
+                (run.path / plan.ranking).read_text(encoding="utf-8")
+            )
+            if plan.ranking
+            else None
+        ),
+        prefetch=prefetch,
+        prefetch_state=state,
+        prefetch_path=prefetch_path,
+        merged=merged,
+        ride_date=_ride_date(run, plan.day),
+        example=WORKER_EXAMPLE,
+        contract=WORKER_CONTRACT,
+    )
+    # The worker's Write needs the directory; it holds nothing until one writes.
+    (run.path / INBOX).mkdir(parents=True, exist_ok=True)
+    written = []
+    for topic in topics:
+        worker = worker_slug(topic.worker)
+        brief, settled = derive_brief(
+            topic, inputs, brief_output_path(run, worker, plan.version or 1)
+        )
+        number = run.next_number(
+            BRIEF, directory="workers", discriminator=worker, numbering="version"
+        )
+        brief = brief.model_copy(
+            update={"version": number, "run_id": run.run_id, "created_at": datetime.now(UTC)}
+        )
+        document = run.write_revision(
+            BRIEF,
+            brief.model_dump(mode="json"),
+            directory="workers",
+            discriminator=worker,
+            parameters={"worker": topic.worker, "research_plan": plan.version, "prefetch": state},
+            derived_from=[
+                plan_relative,
+                *([plan.ranking] if plan.ranking else []),
+                *([prefetch_path] if state == "used" and prefetch_path else []),
+                *([merged_path] if merged_path else []),
+            ],
+        )
+        size = len(json.dumps(brief.model_dump(mode="json"), ensure_ascii=False))
+        written.append(
+            {
+                "worker": topic.worker,
+                "path": str(document.path),
+                "candidates": len(brief.candidates),
+                "settled": settled,
+                "prefetch": state,
+                "prefetched": sum(1 for c in brief.candidates if c.prefetched),
+                "output_path": brief.output_path,
+                # Measured against the 65k and 41k worker tokens of a recorded run.
+                "bytes": size,
+            }
+        )
+    return written, issues
+
+
+def _write_not_delegated(
+    run: Run, plan: ResearchPlan, places_path: Path, plan_relative: str
+) -> list[dict[str, Any]]:
+    """Save the outcome of each topic the plan gave no candidates, without a worker.
+
+    Delegating such a brief cost a worker run to return a verdict the planner
+    had already reached from the run's own figures, in a recorded run. The figures are the discovery pass's per-category gaps, so what the
+    saved result says is read rather than retyped (D-70).
+    """
+    empty = [topic for topic in plan.topics if not topic.candidates]
+    if not empty:
+        return []
+    document = json.loads(places_path.read_text(encoding="utf-8"))
+    categories = document.get("categories") or {}
+    written = []
+    for topic in empty:
+        result = not_delegated_result(topic, plan, categories, document.get("water"))
+        saved = write_worker_result(
+            run, result, [plan_relative, *inside_the_run(run, [str(places_path)])]
+        )
+        written.append({"worker": result.worker, "topic": topic.name, "path": str(saved.path)})
+    return written
+
+
+def _write_worker_contract(run: Any) -> Path:
+    """Write the WorkerResult schema into the run, once, for the briefs to name.
+
+    A worker has no shell to run `schema`, and reading models.py for three
+    models cost it 90 KB in a recorded run. The schema comes from the code, so it
+    cannot drift from what save-worker-result checks, and one run is one tool
+    version, so the first plan's copy holds for every later one. The brief's
+    own schema is not written: its fields are named plainly, and no worker
+    opened it (D-79).
+    """
+    # The shape to copy, beside the schema to consult (D-79): the 8a run's
+    # workers read the 16 KB schema before any search.
+    if not (run.path / WORKER_EXAMPLE).exists():
+        run.write_json(WORKER_EXAMPLE, example_result())
+    target = run.path / WORKER_CONTRACT
+    if target.exists():
+        return target
+    return run.write_json(WORKER_CONTRACT, WorkerResult.model_json_schema())
+
+
+def brief_output_path(run: Run, worker: str, plan_version: int) -> str:
+    """Where a worker writes its result: the run's inbox, as an absolute path.
+
+    Absolute, so the worker and its hook read one path whatever directory the
+    run was named from.
+    """
+    return str((run.path / INBOX / f"{worker}-plan-{plan_version}.json").resolve())
+
+
+def _add_save_research_plan(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "save-research-plan",
+        "Distribute a run's retrieval cap across research topics and save the plan in a run.",
+    )
+    parser.add_argument(
+        "plan", help="Path to the research plan JSON. See `schema --model research-plan`."
+    )
+    parser.add_argument(
+        "--places",
+        default=None,
+        help=(
+            "A places.json from find-places-along-route (default: the run's own), read for "
+            "each candidate's name, categories and position. The candidate list is read "
+            "from discovery rather than retyped beside it."
+        ),
+    )
+    parser.add_argument(
+        "--run",
+        required=True,
+        help=(
+            "Path to a run directory created by new-run. The research plan is saved inside "
+            "it and the call is recorded in its event log."
+        ),
+    )
+    parser.add_argument(
+        "--budget",
+        choices=sorted(RESEARCH_BUDGETS),
+        default=DEFAULT_BUDGET_NAME,
+        help=(
+            "Which set of research figures to fill this plan's cap and quotas from "
+            "(default: %(default)s). This is the one place the research budget is set: "
+            "`test` is the small budget for a responsive development run, and the name is "
+            "saved with the plan so a run planned on it is never read as a full one."
+        ),
+    )
+    parser.add_argument(
+        "--prefetch",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "Hand the run's prefetched summaries to the workers in their briefs (default). "
+            "--no-prefetch switches the prefetch off for comparison: the workers get the same "
+            "references as starting points and open them within their quotas. Each brief "
+            "records which."
+        ),
+    )
+    parser.set_defaults(handler=_handle_save_research_plan)
+
+
+def _handle_save_research_plan(args: argparse.Namespace) -> Result:
+    """Record what each worker was asked, and what it may spend, before it spends it.
+
+    The brief used to exist only in the transcript, so nothing in a run
+    recorded what a worker was asked, what it was allowed to spend, or what was
+    deliberately left out. With two workers it is also the only place a shared
+    cap can be enforced: neither can read a counter the other is writing, so
+    the cap of A-17 is pre-allocated here and the sum is checked against it.
+
+    The planner distributes and the worker researches. Nothing here retrieves
+    anything.
+    """
+    run = open_run(args.run)
+    submitted = ResearchPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+
+    places_read = document_read(run, "places", args.places)
+    places_path = places_read.path
+    try:
+        if not places_path:
+            raise ValueError("this run holds no discovery pass")
+        pass_read = read_discovered(run, places_path)
+        discovered = pass_read.places
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-research-plan",
+            "places_unreadable",
+            f"Could not read the discovered places from {places_path}: {exc}. A candidate "
+            "list is resolved against what the run discovered, so there is nothing to "
+            "resolve it against.",
+        )
+
+    budget = RESEARCH_BUDGETS[args.budget]
+    earlier_rows = run.documents(RESEARCH_PLAN)
+    earlier = research_plans(run)
+    review = review_research_plan(
+        submitted,
+        discovered,
+        budget=budget,
+        allocated_before=allocated_by(earlier),
+    )
+    # The cut and the order are the deep pass's precondition: the plan names
+    # the ranking it selected from and states each departure (D-78).
+    ranking_read = document_read(run, RANKING)
+    try:
+        ranking = (
+            CandidateRanking.model_validate_json(ranking_read.path.read_text(encoding="utf-8"))
+            if ranking_read.path
+            else None
+        )
+    except (OSError, ValueError) as exc:
+        return Result.input_error(
+            "save-research-plan",
+            "ranking_unreadable",
+            f"Could not read the ranking {ranking_read.path}: {exc}",
+        )
+    ranked_plan, ranking_issues = apply_ranking(
+        review.plan, ranking, str(ranking_read.row["path"]) if ranking_read.row else None
+    )
+    # The rider's preferences: a declined place refuses the plan, and the prose
+    # is echoed for the planner to read beside it -- no tool matches it (D-62).
+    record, request_path = _read_model(run, "request-record", RequestRecord)
+    preferences = record.request.preferences if record is not None else None
+    declined = declined_issues(
+        review.plan, preferences.declined_places if preferences else [], request_path
+    )
+    issues = [*review.issues, *ranking_issues, *declined]
+    if review.refused or any(issue.severity == "error" for issue in [*ranking_issues, *declined]):
+        refused = review.plan
+        return Result.from_issues(
+            "save-research-plan",
+            f"Refused to save the research plan for day {submitted.day}. Nothing was written.",
+            {
+                "day": submitted.day,
+                "budget": budget.name,
+                # Unknown rather than zero when a quota is unfilled: the
+                # refusal may be the unbudgeted topic itself.
+                "allocated": refused.allocated() if refused.budgeted() else None,
+                "cap": refused.retrieval_cap,
+                "places": str(places_path),
+            },
+            issues,
+        )
+
+    # A numbered call, not a revision: a later plan spends what the earlier
+    # left rather than replacing it (D-64, D-71). The version inside the plan
+    # is the number the run assigns its name.
+    version = run.next_number(RESEARCH_PLAN, directory="workers")
+    plan = assign(ranked_plan, run.run_id, version)
+    document = run.write_document(
+        RESEARCH_PLAN,
+        plan.model_dump(mode="json"),
+        directory="workers",
+        parameters=call_parameters(args, "budget", "places"),
+        # The pass the candidates were resolved against, and the plans whose
+        # allocation this one's cap was checked beside.
+        derived_from=[
+            *inside_the_run(run, [str(places_path)]),
+            *([plan.ranking] if plan.ranking else []),
+            *(str(row["path"]) for row in earlier_rows),
+        ],
+    )
+    path = document.path
+    contract = _write_worker_contract(run)
+    not_delegated = _write_not_delegated(run, plan, places_path, document.relative)
+    briefs, brief_issues = _write_briefs(run, plan, document.relative, pass_read, args.prefetch)
+    issues.extend(brief_issues)
+    run.update_manifest()
+
+    topics = [
+        {
+            "name": topic.name,
+            "worker": topic.worker,
+            "depth": topic.depth,
+            "retrieval_quota": topic.retrieval_quota,
+            "claims": topic.claims,
+            "candidates": len(topic.candidates),
+            "candidate_cap": topic.candidate_cap,
+        }
+        for topic in plan.topics
+    ]
+    message = (
+        f"Saved research plan {version} for day {plan.day} on the {budget.name} budget: "
+        f"{len(plan.topics)} topics, "
+        f"{plan.allocated()} of {plan.retrieval_cap} retrievals allocated, "
+        f"{sum(len(topic.candidates) for topic in plan.topics)} candidates."
+        + (
+            f" {len(not_delegated)} topic(s) with no candidates recorded as not delegated: "
+            + ", ".join(entry["worker"] for entry in not_delegated)
+            + "; brief only the others."
+            if not_delegated
+            else ""
+        )
+        + (
+            f" {len(briefs)} brief(s) written: delegate each worker its brief's path."
+            if briefs
+            else ""
+        )
+    )
+    data = {
+        "path": str(path),
+        "version": version,
+        "run_id": plan.run_id,
+        "day": plan.day,
+        "from_km": plan.from_km,
+        "to_km": plan.to_km,
+        "budget": budget.name,
+        "cap": plan.retrieval_cap,
+        "cap_reason": plan.cap_reason,
+        "allocated": plan.allocated(),
+        "unallocated": plan.retrieval_cap - plan.allocated(),
+        "places": str(places_path),
+        "places_read": places_read.to_dict(),
+        "topics": topics,
+        # A topic with no candidates gets no worker: its outcome is written
+        # here, with the figures it rests on, and only the rest are briefed.
+        "not_delegated": not_delegated,
+        # One per delegated topic, derived from this plan (D-79). The delegation names the worker and the path.
+        "briefs": briefs,
+        "ranking": plan.ranking,
+        "preferences": _echoed_preferences(preferences, request_path),
+        "worker_contract": str(contract),
+        "note": (
+            "Every candidate's name, categories and position were read from the places "
+            "artifact above. Saving records the distribution; it retrieves nothing and "
+            "establishes nothing about whether the quotas are enough."
+        ),
+    }
+    return Result.from_issues("save-research-plan", message, data, issues)
+
+
+def add_subcommands(subparsers: Any) -> None:
+    """Register this module's subcommands on the top-level parser."""
+    _add_save_research_plan(subparsers)

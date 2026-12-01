@@ -1,6 +1,6 @@
 """What §4 and §6 decide about a stage variant, apart from computing it.
 
-``stages`` computes a proposal's variants and adjusts one (D-57, D-60); the
+``stage_proposal`` computes a proposal's variants and ``stage_adjust`` adjusts one (D-57, D-60); the
 stage commands read and write the run. What they decide on the way is here,
 over values (docs/development/tools.md § How a command is built):
 
@@ -42,6 +42,9 @@ from pathlib import Path
 from typing import Any
 
 from .clock import duration_text
+from .day_split import day_counts, minimum_days
+from .day_stops import StopContext
+from .legs import window_km
 from .models.plan import DayPlan
 from .models.request import TripRequest
 from .models.stages import (
@@ -58,22 +61,11 @@ from .models.stops import (
 from .pacing import TripPacing, trip_pacing
 from .ranking import interval_km
 from .result import Issue, Refusal
-from .route_table import ViewBin, route_view
+from .route_table import ViewBin, overnight_areas, route_view
 from .settlements import empty_reading
-from .stages import (
-    StopContext,
-    day_counts,
-    detour_speed_kmh,
-    merge_window_km,
-    minimum_days,
-    overnight_areas,
-    propose_variants,
-    route_windows,
-    spare_time,
-    summary_issues,
-    with_daylight,
-)
-from .stops import Discovered, InReach, in_reach, meal_food_gap, supplies_gaps, window_km
+from .stage_proposal import propose_variants
+from .stage_readings import route_windows, spare_time, summary_issues, with_daylight
+from .stops import Discovered, InReach, in_reach, meal_food_gap, supplies_gaps
 
 __all__ = [
     "BreakReach",
@@ -312,7 +304,7 @@ def variant_readings(
                     "alternatives": [a.name for a in stop.alternatives],
                 }
             )
-    window = merge_window_km(pacing)
+    window = pacing.merge_window_km
     for day in variant.days:
         for stop in day.stops:
             gap = meal_food_gap(stop, discovered, window)
@@ -331,7 +323,7 @@ def _supplies_gap_readings(
     preferences = request.preferences
     if preferences.resupply_every is not None:
         return found
-    speed = detour_speed_kmh(pacing)
+    speed = pacing.speed.detour_speed_kmh
     every = preferences.break_every
     rhythm_km, _ = interval_km(every.every, speed) if every is not None else (speed, None)
     if not rhythm_km:
