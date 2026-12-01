@@ -39,9 +39,9 @@ from .models.sources import Source
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Category, CategoryResult, Place
 from .ranking import interval_km
+from .reach import cheapest_to_reach
 from .result import Issue, Refusal
 from .route_table import DensityBin, ServiceStretch, density_bins_from_rows, service_stretches
-from .stops import cheapest_to_reach
 from .survey import (
     PlaceSurvey,
     centre_tolerance_for,

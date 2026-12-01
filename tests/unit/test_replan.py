@@ -17,13 +17,12 @@ from gpx_to_trip.models import (
     TripRequest,
 )
 from gpx_to_trip.pacing import SpeedModel, TripPacing
-from gpx_to_trip.places import CATEGORIES
+from gpx_to_trip.places import CATEGORIES, Discovered
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.resolve import candidate_id
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stage_adjust import adjust_variant
 from gpx_to_trip.stage_proposal import propose_variants
-from gpx_to_trip.stops import Discovered
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 FASTER = TripPacing(speed=SpeedModel(avg_speed_kmh=25.0))

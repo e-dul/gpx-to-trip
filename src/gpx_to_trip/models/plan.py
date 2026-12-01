@@ -29,10 +29,7 @@ from .request import (
 from .sources import (
     Source,
 )
-from .stops import (
-    PlannedStop,
-    StretchBackups,
-)
+from .stops import PlannedStop, StretchBackups
 
 
 class OvernightArea(StrictModel):

@@ -25,14 +25,12 @@ from .models.stops import (
     StopCandidate,
 )
 from .pacing import AREA_STRETCH_H, TripPacing
+from .places import Discovered
 from .result import Issue
 from .route_table import ViewBin, overnight_areas
 from .stage_proposal import build_variant
 from .stage_readings import route_windows
-from .stops import (
-    Discovered,
-    only_service_removed,
-)
+from .stop_backups import only_service_removed
 
 
 def adjust_variant(

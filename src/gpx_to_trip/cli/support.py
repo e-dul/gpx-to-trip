@@ -35,13 +35,13 @@ from ..models.stages import (
 )
 from ..models.stops import StopCandidates
 from ..output import dumps
+from ..places import Discovered, discovered_places
 from ..research import RESEARCH_PLAN, WORKER_RESULT
 from ..result import EXIT_INPUT_ERROR, Issue, Result
 from ..route_table import ViewBin
 from ..runs import Document, DocumentRead, Run, document_read
 from ..stage_adjust import adjust_variant
 from ..stage_readings import with_daylight
-from ..stops import Discovered, discovered_places
 from ..text import slug
 from ..variants import proposal_pacing, track_unreadable
 

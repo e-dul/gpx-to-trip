@@ -16,8 +16,8 @@ from gpx_to_trip.models import (
     StopPlacement,
     TripRequest,
 )
+from gpx_to_trip.places import Discovered
 from gpx_to_trip.result import Issue, Refusal
-from gpx_to_trip.stops import Discovered
 from gpx_to_trip.variants import (
     break_at,
     candidate_notes,

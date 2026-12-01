@@ -26,15 +26,12 @@ from .models.stops import (
     StopSpan,
     UnresolvedResolution,
 )
-from .places import LABEL_CATEGORIES
+from .places import LABEL_CATEGORIES, Discovered
 from .result import Issue
 from .route_table import DensityBin, ViewBin, density_scan
 from .settlements import (
     label_span,
     near_span,
-)
-from .stops import (
-    Discovered,
 )
 
 # The core factor a day's windows are found at: every window at or above the

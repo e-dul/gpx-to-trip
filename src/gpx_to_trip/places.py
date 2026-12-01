@@ -400,3 +400,66 @@ def is_sheltered(place: Place) -> bool:
     if place.tags.get("amenity") == "shelter":
         return True
     return any(place.tags.get(key) == value for key, value in SHELTER_TAGS)
+
+
+@dataclass(frozen=True)
+class Discovered:
+    """The places a run found, with the radius each category was searched at.
+
+    ``radius_m`` holds the categories the pass answered. ``failed`` names those
+    whose query failed, which a reader says apart from not searched (D-84).
+    """
+
+    places: list[Place]
+    radius_m: dict[str, float]
+    source_ids: dict[str, list[str]]
+    failed: frozenset[str] = frozenset()
+
+
+def discovered_places(
+    document: Mapping[str, Any], recorded: Sequence[Mapping[str, Any]]
+) -> Discovered:
+    """A discovery pass's document and its register, as places, radii and source ids.
+
+    A matched stop's ``source_ids`` name every source of its category rather
+    than the one chunk the place came from: a place carries no chunk index, and
+    naming the category's whole discovery pass is accurate where guessing a
+    chunk would not be.
+
+    ``recorded`` is the register the same pass wrote, which the caller resolves
+    because the run is what resolves a document's path (D-43); an empty one
+    leaves every category without source ids.
+    """
+    found = [
+        Place(
+            osm_type=entry["osm_type"],
+            osm_id=entry["osm_id"],
+            category=entry["category"],
+            name=entry.get("name"),
+            lat=entry["lat"],
+            lon=entry["lon"],
+            at_km=entry["at_km"],
+            offset_m=entry["offset_m"],
+            tags=entry.get("tags", {}),
+        )
+        for entry in document["places"]
+    ]
+    # A category the pass has no answer for -- not searched, or its query
+    # failed -- is left out, which is how every reader of ``radius_m`` reads
+    # it as unknown rather than none found (D-84).
+    categories = document.get("categories") or {}
+    radius = {
+        name: detail["radius_m"]
+        for name, detail in categories.items()
+        if detail.get("radius_m") is not None
+        and detail.get("status") not in ("not_searched", "failed")
+    }
+    failed = frozenset(name for name, d in categories.items() if d.get("status") == "failed")
+
+    ids: dict[str, list[str]] = {}
+    for source in recorded:
+        identifier = source.get("id", "")
+        for name in radius:
+            if identifier.startswith(f"osm-{name}-"):
+                ids.setdefault(name, []).append(identifier)
+    return Discovered(places=found, radius_m=radius, source_ids=ids, failed=failed)

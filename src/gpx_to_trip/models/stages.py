@@ -21,10 +21,7 @@ from .base import (
 from .plan import (
     DayPlan,
 )
-from .stops import (
-    SettlementGroup,
-    StopSpan,
-)
+from .stops import SettlementGroup, StopSpan
 
 StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]
 

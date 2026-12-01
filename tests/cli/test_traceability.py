@@ -18,9 +18,9 @@ from pathlib import Path
 import pytest
 from helpers.cli_helpers import _found, _run, _staged_run
 
+from gpx_to_trip.arrivals import arrival_times
 from gpx_to_trip.models import RunManifest
 from gpx_to_trip.result import EXIT_OK
-from gpx_to_trip.stops import arrival_times
 
 
 def _rows(run: str) -> dict[str, dict]:

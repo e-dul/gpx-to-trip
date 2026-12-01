@@ -59,13 +59,15 @@ from .models.stops import (
     StopCandidates,
 )
 from .pacing import TripPacing, trip_pacing
+from .places import Discovered
 from .ranking import interval_km
+from .reach import InReach, in_reach
 from .result import Issue, Refusal
 from .route_table import ViewBin, overnight_areas, route_view
 from .settlements import empty_reading
 from .stage_proposal import propose_variants
 from .stage_readings import route_windows, spare_time, summary_issues, with_daylight
-from .stops import Discovered, InReach, in_reach, meal_food_gap, supplies_gaps
+from .stop_backups import meal_food_gap, supplies_gaps
 
 __all__ = [
     "BreakReach",

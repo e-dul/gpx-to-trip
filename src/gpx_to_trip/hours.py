@@ -23,8 +23,13 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
+
+from .models.stops import StopHours
+from .places import Place
+from .result import Issue
 
 __all__ = ["Verdict", "evaluate"]
 
@@ -281,3 +286,77 @@ def _moment_text(date: dt.date | None, moment: dt.time) -> str:
     if date is None:
         return clock
     return f"{date.strftime('%a %Y-%m-%d')} {clock}"
+
+
+def stop_hours(place: Place, reading: Verdict | None) -> StopHours | None:
+    """The hours reading as it is recorded on a stop, or None where none was made."""
+    if reading is None:
+        return None
+    return StopHours(
+        opening_hours=place.tags.get("opening_hours"),
+        checked_at=reading.checked_at,
+        reading=reading.reading,
+        reason=reading.reason,
+        rule=reading.rule,
+    )
+
+
+def hours_sentence(reading: Verdict | None, research_ids: Sequence[str] = ()) -> str:
+    """What a stop's note says about its place's mapped hours.
+
+    Said on every reading, including unknown. A note that mentions the hours
+    only when they are inconvenient leaves a reader unable to tell a place
+    checked and open from one never checked at all.
+
+    The reading is of the mapped ``opening_hours`` alone. Where research
+    sources stand behind the stop, the note names them, so an unknown mapped
+    value does not read as the run knowing nothing (a recorded run: a verified
+    opening sat beside "Its opening hours are unknown here").
+    """
+    if reading is None:
+        return ""
+    research = (
+        f" Research sources for this stop, which this reading does not read: "
+        f"{', '.join(research_ids)}."
+        if research_ids
+        else ""
+    )
+    if reading.reading == "unknown":
+        return (
+            f" Its mapped opening hours are unknown: {reading.reason} That is the normal "
+            "case and not a sign the place is shut." + research
+        )
+    if reading.reading == "open":
+        return (
+            f" Its mapped hours have it open when the rider arrives: "
+            f"{reading.reason}. Mapped, not verified -- a crowd-sourced time is a lead." + research
+        )
+    return (
+        f" Its mapped hours say it is shut when the rider arrives: "
+        f"{reading.reason}. Mapped, not verified: the value may be wrong, and it is a lead "
+        "to settle rather than a closure established." + research
+    )
+
+
+def shut_issue(name: str | None, place: Place, reading: Verdict, document: str = "") -> Issue:
+    """One finding per stop whose place the run's own data says is shut then."""
+    return Issue(
+        code="stop_place_mapped_shut_on_arrival",
+        severity="warning",
+        message=(
+            f"{name or place.name or 'A stop'} is mapped "
+            f"{place.tags.get('opening_hours')!r} and that says it is shut when the rider "
+            f"arrives: {reading.reason}. The value is crowd-sourced and may be wrong, so "
+            "this is a lead to settle rather than an established closure -- but the run "
+            "holds it, and a plan that contradicts its own data without saying so is the "
+            "fault this reports."
+        ),
+        detail={
+            "name": name or place.name,
+            "at_km": round(place.at_km, 3),
+            "opening_hours": place.tags.get("opening_hours"),
+            "checked_at": reading.checked_at,
+            "rule": reading.rule,
+            "document": document or None,
+        },
+    )

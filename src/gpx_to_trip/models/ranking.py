@@ -19,9 +19,7 @@ from .base import (
 from .sources import (
     Source,
 )
-from .stops import (
-    StretchBackups,
-)
+from .stops import StretchBackups
 
 
 class RankedPlace(StrictModel):

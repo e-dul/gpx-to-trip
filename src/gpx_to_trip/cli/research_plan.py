@@ -18,6 +18,7 @@ from ..models.research import (
     ResearchPlan,
     WorkerResult,
 )
+from ..places import Discovered
 from ..ranking import apply_ranking
 from ..research import (
     BRIEF,
@@ -39,7 +40,6 @@ from ..runs import (
     document_read,
     open_run,
 )
-from ..stops import Discovered
 from .support import (
     add_command,
     call_parameters,

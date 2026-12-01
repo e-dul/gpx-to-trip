@@ -31,11 +31,11 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
 | `gpx_io` | Reading, slicing, and writing GPX |
 | `route` | Route summaries and data-quality findings |
-| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, what makes a place sheltered |
+| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, `Discovered` (the places a run found), what makes a place sheltered |
 | `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload |
 | `weights` | What a candidate is worth: tag weights and research |
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`; `models` re-exports them and holds `MODELS` |
-| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment |
+| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment, and what a stop records and says of that reading |
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
 | `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request`'s and the worker result's `brief`'s |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
@@ -49,7 +49,13 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `day_load` | Day budgets and limit checks: `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `day_stops` builds every variant day through |
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
-| `stops` | Where a day's stops go: the position, the reach cost and the candidate weight, in one step (D-40); what serves a stop's purpose near it, read and never applied (D-65) |
+| `reach` | What reaching a place costs: the detour in minutes, and the candidates in reach of a stop with the weight and detour each was chosen on (D-86, D-87) |
+| `arrivals` | When the rider reaches each stop of a day, the stop additions counted (D-38, D-39) |
+| `stop_match` | A rule-placed stop matched to a place: the candidates in its window, the one taken, the note and the findings over a day's matches (D-25, D-86) |
+| `stop_backups` | What a day has between and around its stops: backups, supplies and food gaps, the only service a declined place was (D-88, A-20) |
+| `stop_readings` | What could serve a stop better, read and never applied: where a break could move, what serves a rider's stop's purpose (D-65) |
+| `stop_decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
+| `stops` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `day_split` | §4's day counts and where each day ends: the permitted counts, the overnight areas a day may end in, the strategies' splits (D-57) |
 | `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |

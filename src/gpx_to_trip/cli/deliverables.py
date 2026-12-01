@@ -33,7 +33,7 @@ from ..runs import (
     Run,
     open_run,
 )
-from ..stops import BACKUP_CATEGORIES
+from ..stop_backups import BACKUP_CATEGORIES
 from .support import (
     add_command,
     add_run_option,

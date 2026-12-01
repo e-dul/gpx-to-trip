@@ -353,7 +353,7 @@ added by the slice that needed it:
 | Layer | Classes |
 |---|---|
 | `models`, on the wire | `PlannedStop`, `StopAlternative`, and its components `StopSearch`, `StopWeight`, `StopHours`, `StopPlacement`, `StopSpan` |
-| `stop_marks`, `stop_plan`, `day_load` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
+| `stop_marks`, `stop_plan`, `day_load`, `stop_match`, `stop_decided` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
 | place identity | `Place`, `Candidate`, `CandidateFinding`, `MergedCandidate`, `ResearchCandidate`, `NearestCandidate` |
 
 Slice 7e (docs/plan/history.md) task 3 added `StopReading`, `StopCandidate`, its
