@@ -57,52 +57,26 @@
     ],
     "why": "D-59: a plan is built on a variant breaking a hard limit only on the rider's decision"
    }
-  },
+  }
+ ],
+ "left_out": [
   {
    "seq": 2005,
    "command": "save-plan",
    "status": "ok",
-   "place": {
-    "plans/plan-draft-2.json": "../route-2/inputs/060-plan-draft-2.json",
-    "plans/day-1-judgement.json": "../route-2/inputs/060-day-1-judgement.json"
-   },
-   "argv": [
-    "save-plan",
-    "{run}/plans/plan-draft-2.json",
-    "--judgement",
-    "{run}/plans/day-1-judgement.json",
-    "--run",
-    "{run}"
-   ]
+   "why": "its plan was built on route 2's steps after 71, cut at 0.36.0: with the day's food a rate, the meal line «make supply stop at 48km as meal» takes the day's 61 min and the day ends 17:09 past the firm 17:00, so the recorded rider's later turns no longer follow (A-12, D-90); to be re-recorded from a run under that rule"
   },
   {
    "seq": 2006,
    "command": "validate-plan",
    "status": "error",
-   "argv": [
-    "validate-plan",
-    "{run}/plans/plan-v3.json",
-    "--run",
-    "{run}"
-   ],
-   "must": {
-    "codes": [
-     "hard_limits_respected"
-    ],
-    "why": "D-74, D-86: a stop's detour is riding, and the hard finish it breaks fails"
-   }
+   "why": "its plan was built on route 2's steps after 71, cut at 0.36.0: with the day's food a rate, the meal line «make supply stop at 48km as meal» takes the day's 61 min and the day ends 17:09 past the firm 17:00, so the recorded rider's later turns no longer follow (A-12, D-90); to be re-recorded from a run under that rule"
   },
   {
    "seq": 2007,
    "command": "export-days",
    "status": "ok",
-   "argv": [
-    "export-days",
-    "example/single-day-alt.gpx",
-    "--run",
-    "{run}"
-   ]
+   "why": "its plan was built on route 2's steps after 71, cut at 0.36.0: with the day's food a rate, the meal line «make supply stop at 48km as meal» takes the day's 61 min and the day ends 17:09 past the firm 17:00, so the recorded rider's later turns no longer follow (A-12, D-90); to be re-recorded from a run under that rule"
   }
- ],
- "left_out": []
+ ]
 }

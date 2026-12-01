@@ -112,8 +112,8 @@ question now also blocks.
 
 A derived stop's `duration_min` is rounded to the minute and its position to
 the metre, and its note states what the duration is: a share of a budget
-divided between the breaks that share it, or the rest model's meal, which
-sits beside the budget (A-12).
+divided between the breaks that share it, or a share of the day's food
+divided between its meals, beside the budget (A-12).
 
 **Why it is not cosmetic.** `duration_min: 13.785585942258145` was `27.571 /
 2`, a budget's remainder split between two rest stops. Fourteen digits assert a care about the length that nothing in the
@@ -128,8 +128,8 @@ breaks inside it, and every check recomputes the budget from the stops
 `rounding_min` (+0.429) keep the rule's own derivation checkable against the
 parameters that produced it.
 
-**A break that rounds to nothing is reported, not dropped.** A budget too
-small to divide that many ways is a finding — `rest_stops_rounded_away`,
+**A break or a meal that rounds to nothing is reported, not dropped.** A
+budget or a day's food too small to divide that many ways is a finding — `rest_stops_rounded_away`,
 `meal_stops_rounded_away`, severity `warning` — because a break the budget did
 owe disappearing without a word is the shape of fault this project exists to
 avoid.

@@ -5,7 +5,9 @@
 review's open items in § Design, round 2; D decided in § Design, round 3
 (2026-12-01), S-1 (b) and S-2 strict after its sweep; E decided in §
 Design, round 4; F in round 4 and § Sweep, batch F (F-1 to F-3, Q-F1 to
-Q-F4). D, E and F designed; to build F, then D, then E. G moved to V2. Renamed from
+Q-F4), its rules gathered in § Batch F, as decided, **built (0.36.0, uncommitted)**; D and E the same way
+in § Batch D, as decided and § Batch E, as decided, their open points
+decided (owner, 2026-12-01). D split into D1 and D2. D, E and F designed; F built, then D1, D2, then E. G moved to V2. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -67,8 +69,9 @@ built, replayed again, and its as-built record written.
 
 ### Closing runs (owner, 2026-11-30)
 
-Once, at the slice's end, after the last batch: the worker benchmark's live
-trials (testing § 7: `sights-constant` and `services-constant`, read for
+Once, at the slice's end, after the last batch: route 2 re-recorded under
+batch F's food rule, its two scenarios extracted again (cut at step 71 in
+batch F); the worker benchmark's live trials (testing § 7: `sights-constant` and `services-constant`, read for
 `refused_calls`, `refused` and the `brief` digest), then a smoke run
 (testing § 13). They show what no replay can: whether a worker still tries
 a read the brief no longer points to (19), and the day's end and the buffer
@@ -960,6 +963,491 @@ has one.
 
 **Batch F's design is complete.** Built first (round 4, 15), then D, then E.
 
+### Batch F, as decided (draft, 2026-12-01)
+
+The decisions above, gathered as the rules the build implements, with what
+each replaces, checked against the session that decided them (owner,
+2026-12-01). The food suggestion's code and wording decided at the end;
+the rider's food fields revised while building (§ *Revised while
+building*, below), rules 1 to 3 and 8 stated as revised.
+
+**The rules**
+
+1. **The food floor.** A day owes 15 min of food per counted hour of
+   riding: A-12's 30 min per 2 h, the final hour out, or
+   `rider.food_minutes_per_hour` where the rider states it, as
+   `rest_minutes_per_hour` replaces the breaks' figure. A meal rhythm
+   spaces the meals and changes no rate (F-1, Q-F4). Replaces round 1's
+   "the food rate is meal minutes over the meal interval".
+2. **The meal marks.** Without a rhythm, a meal mark falls every 2 h of
+   counted riding (A-12), counted from the last meal (D-85), out of the
+   final hour; a day under one interval gets one in the middle, as a break
+   does (F-1). With `preferences.meal_every`, a `StopRhythm`, the meals are
+   placed as `break_every` places the breaks: at its spacing in km or
+   minutes, into the final hour, no middle meal on a short day (D-81,
+   D-85). The meal clock still counts from the last meal (F-3).
+3. **The meal lengths.** A meal whose length the rider gave keeps it: a
+   meal line's figure, or `meal_every.minutes`, each meal's as a rhythm's
+   minutes are each stop's. The meals without one share equally what the
+   floor leaves (the owner: "at the next meal stop placed without time
+   specification use what left from model"); a share that rounds to 0 is
+   no stop, reported as `meal_stops_rounded_away` (F-2, Q-F2, Q-F3). A
+   placed meal line with no figure takes a share (entry 13's "make supply
+   stop at 48km as meal": 61 min). Replaces round 4's 11, and amends D-90,
+   under which a `meal` line with no minutes takes `meal_minutes`.
+4. **Food time.** Food time is the meal stops plus the rider's stops of
+   kind `food`, `water` and `resupply` and a resupply rhythm's stops. Those
+   add to food time, shorten no meal, and leave the rest floor (round 1,
+   F-1). Replaces round 1's "meal marks take the food budget the rider's
+   food stops left".
+5. **A stop's minutes count once.** A rider stop counts to the purpose
+   heading it (D-85's precedence), and a meal it holds makes it a food stop
+   (round 4, 12, as F-1 corrects it); `meal_part` in `_check_breaks`
+   (`schedule.py`) goes. A break folded into the meal gives its share to
+   the day's other breaks, as today; where none stands, on a day under one
+   interval, the stop keeps both shares, each counted to its own floor
+   (Q-F1: one longer stop in the middle). It is V1's one split; future.md §
+   *A stop serving several needs* records it.
+6. **Food time below the floor** is told at the day's end as a
+   suggestion, never asked (F-2; the owner: "rider clearly stated time
+   don't bother him about that … at end of day you could suggest if total
+   meals time < model"). One reading for every cause: a stated length, a
+   meal folded into a sight. Its own code, `food_time_below_model`, warning
+   severity, so `stop_time_below_effort_floor` is the rest floor's alone and
+   keeps D-14's question; D-14's "a short meal takes the same form" goes.
+   Replaces round 4's 13 (D-14's three choices for food), which F-2 left
+   with no case.
+7. **The final hour.** The model's marks stay out of it; a rider's rhythm
+   runs into it (round 1).
+8. **What the agent records.** A stop the rider lengthens to answer the
+   meal question is recorded with kind `meal` (entry 27); a rider's snack
+   stop holds a break; a meal length stated without a place stays in
+   `stop_preferences`, in the rider's words, and at §4.1 becomes a meal
+   line at the model's meal position at the rider's minutes, so a tool
+   reads it. A procedure step, not a check: skipped, the rider sees the
+   model's share at review (the re-run's five "single stop for a major meal
+   ~30min" runs: 51 min) and corrects it, one exchange.
+
+**What changes outside the day's figures**
+
+| Change | Where | Kind |
+|---|---|---|
+| `rider.food_minutes_per_hour`, quoted, as the rest figures | `models/request.py`, `pacing.py` | stored shape |
+| `preferences.meal_every`, a `StopRhythm` read as `break_every` | `models/request.py`, `pacing.py`, `_merge_marks` | stored shape; replaces round 4's 14 |
+| `rider.meal_minutes` removed; recorded requests carrying it no longer validate, not migrated | `models/request.py`, `RestModel` | stored shape (one run: `20261121T184954Z` v3 to v7) |
+| The food floor beside `break_budget_minutes` in `stop_budget` | `schedule.py`, the day's `assumptions` | response field |
+| `meal_stops_rounded_away`, as `rest_stops_rounded_away` | `derive_stop_plan` | new `Issue` code (decided, Q-F2) |
+| `food_time_below_model`, told at the day's end | `_check_breaks`, skill's day section | new `Issue` code, what the rider is told |
+| Spec: A-12, D-14, D-54, D-81, D-85, D-90 | docs/specification/ | amendments (D-60, D-68 and D-74 are batch E's) |
+| Procedure and skill: rule 8's three sentences, rule 7's rhythm sentence, rule 6's telling | procedure §4.1, §10; skill §4.1 and the day's section | workflow |
+
+**Done when**
+
+- With nothing stated, every day's food time meets its floor, its meals
+  sharing it; a day under one meal interval has one meal in the middle.
+- A short day's middle stop, holding the meal and the only break, reads
+  short on neither floor (Q-F1).
+- A meal length the rider gave is that meal's on every day length, and
+  nothing asks the rider about it; the meals without one share what is left;
+  a share that rounds to 0 places no stop and raises
+  `meal_stops_rounded_away`.
+- Food time below the floor raises `food_time_below_model`, told and never
+  asked; a rest shortfall is still put to the rider as D-14 says.
+- A rider's food, water or resupply stop and a resupply rhythm's stop count
+  as food time, shorten no meal, and count nothing to the rest floor.
+- A rider stop holding the meal counts as food, and `meal_part` is gone.
+- A stated `food_minutes_per_hour` replaces the floor's rate; a
+  `meal_every` places the meals as `break_every` places the breaks (its
+  spacing in km or minutes, into the final hour, no middle meal), its
+  `minutes` each meal's, and changes no floor.
+- Entry 27: a stop recorded as kind `meal` holds the meal at 16 and 19
+  km/h. Entry 13's day, with the rider's lines, has one meal.
+- The replay over the five scenarios (35 days) and the recorded requests in
+  the re-run's table: each difference from today is one the re-run's table
+  lists, or a consequence of the rules above; none unexpected. Records that
+  no longer validate are read from their JSON, as in the re-run.
+- The spec amendments and the procedure and skill sentences above are
+  written; a minor version bump (request fields added and removed, a
+  response field and two codes change what a run records); the as-built
+  record holds the measured figures.
+
+**Decided (owner, 2026-12-01): the food suggestion, (a).** Its own code,
+`food_time_below_model`, as rule 6 says; rejected: kept inside
+`stop_time_below_effort_floor`, which the skill would have to tell in part
+and ask in part. The wording as drafted below, no edit given.
+
+What the rider is told under rule 6. Proposed, in D-14's form without its
+three choices, on `20261121T184954Z` v6 (4.81 h, 20 min stated, 37 below):
+
+> Your meal is 20 min, as you asked. For a day like this the model plans
+> about 57 min of food stops: 15 min for each of the 3 h 49 min of riding
+> it counts, leaving out the last hour. A longer meal or a snack stop would
+> cover the other 37, if you want them.
+
+For a meal folded into a sight, the first sentence names the stop: "The
+meal falls at Pałac w Ostroszowicach, a 5-min stop." (16 km/h, 40.6 below.)
+
+**Revised while building (owner, 2026-12-01).** The rider's food fields,
+put to the owner when the build reached `RiderFacts`:
+
+- **A food rate the rider states**, `rider.food_minutes_per_hour`, added.
+  The owner: no rider stated one because the option did not exist, and no
+  rider stated `rest_minutes_per_climb_step` either (0 of 53 runs; the
+  hourly rest figure 2). Food follows the rest model, so its rate is
+  stateable as rest's is.
+- **The meal spacing is a rhythm**, `preferences.meal_every`, not
+  `rider.meal_interval_h`: a spacing is what `break_every` and
+  `resupply_every` hold (D-81), and the owner asked that meal and rest
+  follow one handling rather than new rules. Read as `break_every` is: its
+  spacing through the same function, into the final hour, no middle meal
+  on a short day, its `minutes` each meal's, without them a share of the
+  food owed. **Reverses round 4's 14** (`rider.meal_interval_h`, "14 ok");
+  amends F-3 (fewer meals are a `meal_every`). Q-F4 holds.
+- **`rider.meal_minutes` removed.** A meal length is a preference or a
+  stop line, not a rider fact: one run of 53 set it (`20261121T184954Z`,
+  "meal breaks at shops, but shorter 20min ones", a per-meal length, now a
+  `meal_every` with `minutes`); the five "single stop for a major meal
+  ~30min" runs kept it in `stop_preferences`, and every rider placed the
+  meal as a line within a round or two. Replaces F-2's "the field stays,
+  narrowed", and with it the first-meal rule and its edge cases. No
+  migration (owner): that run's five request versions stop validating,
+  as older records already do; no fixture carries the field.
+
+**Decided while building (2026-12-01).**
+
+- **A record from before 0.36.0 reads.** Every request record written while
+  `rider.meal_minutes` existed carries it, almost always `null`; removed
+  outright, every fixture and recorded run failed to load (the sweep, the
+  variant derivation, the trial scripts). An unset one is dropped on read; a
+  stated one (one run, `20261121T184954Z`) is still refused (owner: keep
+  it). A pacing recorded before the rate reads back at A-12's rate.
+- **Two faults the new rule exposed, fixed.** A meal line with a figure of
+  its own and no stated origin was resized to the share; a meal line left
+  without a length entered the merge at 0 minutes, was read as a stop nobody
+  rests at, reset no meal clock, and a second meal was placed beside it.
+- **Route 2 cut at step 71** (owner). Its meal line «make supply stop at
+  48km as meal» gives no length; the opening request records the length as
+  asked and not answered. It takes the day's food: 96 km at 19 km/h is 5.06
+  h, 4.06 counted, × 15 = 61 min, the day's one meal (the next would fall in
+  the final hour). With the rider's 40 min of shop stops, which shorten no
+  meal (F-1), the day ends 17:09 against the firm 17:00, and the recorded
+  rider's later turns no longer follow: `route-2` keeps steps to 71,
+  `route-2-finish-by-detours` its 2001 to 2004, the rest listed in
+  `left_out`. Under the rule the rider is told the 61 and corrects it, one
+  exchange more. **Route 2 is re-recorded at the slice's close** (§ Closing
+  runs).
+- **The multi-day dry run's split case**, `stops-before-the-split`: 6.5 h
+  days held no feasible split once meals take the day's food; at 7 h, 14 of
+  325 splits fit and no variant offered meets the limits, the xfail's fault
+  kept (owner: keep it alive).
+- **Two planner trials reworded, not redesigned**: the lake case's premise
+  holds (the rider's «1. 30min» still fits the lake stop alone, now told as
+  20 of the model's 36); the speed re-plan's judge already reads "told, not
+  asked". Their next live trials are the closing ones.
+- **Every scenario's baseline rewritten**: route 1 and its variants move
+  the short-meal reading from `stop_time_below_effort_floor` to
+  `food_time_below_model` and gain it at one step; no route 1 plan figure
+  moves (the rider's lake stop holds the meal); route 2's two differ by the
+  cut alone.
+
+### Batch D, as decided (draft, 2026-12-01)
+
+Round 1's D items, round 2's 1 to 7 as round 3 decided them, R3-1 to R3-4
+and S-1 to S-4, gathered as the rules the build implements and checked
+against the session that decided them (owner, 2026-12-01). Built after F,
+whose stop lengths its arrivals read (round 4, 15). Its three open points
+decided at the end: built as D1 (rules 1, 2) and D2 (rules 3 to 9).
+
+**The rules: arrivals (entry 4)**
+
+1. **Stops are placed in the order they are reached.** A candidate's
+   arrival is the riding time to its own position, plus the minutes and
+   detours of every stop before it, plus half its own detour; the place
+   chosen is read and published at that one arrival (round 3, 1 and 2). A
+   rider stop and a settled stop add their minutes and detour as they are
+   passed; an area break (no place) adds its minutes. Removes the reading
+   at the riding mark (`match_stops`), the re-read before the shift
+   (`place_day_stops`) and the later shift (`_count_earlier_detours`);
+   amends D-86 point 2 ("own detour comes after its arrival", "read a few
+   minutes earlier"). The riding mark stays free of detours: the rest and
+   meal clocks and the merge window read it (round 1).
+2. **A rule break's window is cut at its neighbours**: at a fixed place
+   where one is fixed, else at the neighbour's mark, so the order holds by
+   construction and each stop has one reading (S-1 (b)). Amends D-25.
+
+**The rules: the ride's country and its facts (entry 34)**
+
+3. **`trip.stretches`**, a list of `{country, time_zone}`, one entry in V1;
+   an entry after the first will carry `from_km`, ascending, and two
+   neighbours are never equal; a country may repeat (PL → CZ → PL is three
+   entries). `time_zone` moves into it; a recorded request's `time_zone` is
+   read into a one-entry list with no country. The agent fills the country
+   as it fills the zone today, from the route's country unless the rider
+   names it; readers ask for the stretch at a kilometre (R3-1; A-03, D-75).
+4. **A store of country facts, not a calendar**: one file per country,
+   `src/gpx_to_trip/data/country-facts/<CC>.json`, package data in the
+   repository, every fact carrying its source (URL, title, retrieved) and
+   the run or page it was extracted from. `rules`: the trading ban, the OSM
+   tags it covers, its days, its exceptions. `years.<YYYY>`:
+   `public_holidays`, `trading_sundays`, `early_closing`, each dated, with
+   `complete` and its source. `chains`, keyed by brand. A model and a test
+   check the files (round 3, 4 and 6; R3-2).
+5. **How a date reads.** A year's list is complete only where its source
+   lists the whole year; in a complete year a date is known either way. On
+   a holiday a `PH` rule applies in every category; on a known non-holiday
+   `PH` is dropped. The places the ban covers read unknown on a ban day and
+   on an early-closing day, the reading naming the ban; food places and
+   attractions are untouched. Strict: wherever the ban status is unknown
+   (no country, a year not complete), the places the ban covers read
+   unknown (S-2, D-04). A fact covers its own year. 24 December is a ban
+   day by the facts, not by a rule (S-3). A mapped Sunday closure on a
+   trading Sunday reads shut, as mapped (S-4).
+6. **Chain facts are a lead**, matched on `brand` (and `brand:wikidata`
+   where mapped), read for a shop with no mapped hours and on a ban day:
+   never a verified claim, weighing nothing, the reading still unknown,
+   shown with its source and retrieval date. The services brief carries a
+   candidate's chain facts the same way, so the worker verifies rather than
+   searches (round 3, 5; R3-3).
+7. **A plan cites a country fact** as a day assumption carrying its source
+   URL and retrieval date, and the hours reading names it; it is not in the
+   run's sources register, since no run retrieved it (round 3, 8; D-06d,
+   R-05).
+8. **`query-country-facts`**, read-only, the usual envelope: `<CC>` the
+   country's file, narrowed by `--field` (`rules`, `chains.Żabka`,
+   `years.2026`); `--date <ISO date>` that day's reading (holiday, ban,
+   early closing, ordinary, or unknown and why, with sources); `--run
+   <run>` each day and stretch of the run, read from its request (R3-4).
+9. **The extraction is a development skill** under `.claude/skills/`,
+   invoked by the owner and never by `/plan-trip`. It reads a run's
+   prefetch texts and worker results, or a page the owner names, reads the
+   store through `query-country-facts` first, and proposes a diff of the
+   store, reviewed before it lands. Each run of it needs the owner's go
+   (round 3, 7).
+
+**What changes outside the readings**
+
+| Change | Where | Kind |
+|---|---|---|
+| `trip.stretches`, `time_zone` moved into it, the old field migrated | `models/request.py`, readers of `time_zone` | stored shape (decided, R3-1) |
+| The country-facts files and their model | `src/gpx_to_trip/data/country-facts/`, `models/` | package data (decided, R3-2) |
+| Arrivals read once, in order; the break window cut | `stops.py` | behaviour |
+| Readings naming a ban, an early closing, an unknown status and why | `hours.py`, `stops.py` | response, what the rider is told |
+| Chain facts in the services brief | `brief.py` and its model | what a worker is given (decided, R3-3) |
+| A country fact as a day assumption | the plan's day `assumptions` | stored shape (decided, round 3, 8) |
+| `query-country-facts` | `cli/`, tools.md | new command (decided, R3-4) |
+| The extraction skill | `.claude/skills/` | development workflow (decided, round 3, 7) |
+| Spec: D-86, D-25, A-03 and D-75, D-04, D-06d; a new D- entry for the store and how a date reads | docs/specification/ | amendments |
+| Procedure and skill: the country filled at §1 with the zone; research-worker.md: a chain fact is a lead to verify | docs/trip-planning/, `.claude/` | workflow |
+
+**Done when**
+
+- Each stop is read once, at the arrival it is published with, which
+  counts every earlier stop's minutes and detour and half its own.
+- No stop's arrival counts a stop the rider reaches after it.
+- The replay over every scenario changes no chosen place and no verdict on
+  the recorded runs, as the sweep found; each published arrival moves by
+  half its own detour, the sweep's figures measured again after F.
+- Every row of the sweep's country-facts table reads as its "holidays
+  complete" column on the dates the store covers, and unknown, naming why,
+  where it does not.
+- A non-trading Sunday reads the covered shops unknown, naming the ban; a
+  trading Sunday reads them as mapped.
+- A chain fact appears as a lead in the hours reading and the services
+  brief, never as a verified claim and never in the sources register.
+- `query-country-facts` answers the four forms above.
+- A date the store does not cover reads unknown, naming why, and the
+  services brief says so for the shops it covers; the extraction skill,
+  run with the owner's go on a run whose research established the date,
+  proposes the fact, and a replay of that run reads the date known.
+- The spec amendments and the workflow sentences are written; a minor
+  version bump; the as-built record holds the measured figures.
+
+**Decided (owner, 2026-12-01)**
+
+1. **One batch or two.** Decided: (a), D1 then D2. D holds two rules that share no code: the
+   arrivals (entry 4: `stops.py`, verified by a replay, no data) and the
+   country facts (entry 34: a request field, package data, a command, a
+   skill, the brief, verified on dates the store covers and only after the
+   extraction's first run). Built as one, the arrivals wait on the data.
+   - (a) D1, the arrivals (rules 1 and 2), right after F; D2, the country
+     facts (rules 3 to 9), after it. Two versions, two replays.
+   - (b) One batch, as round 1 sized it.
+   - *Recommended:* (a). Each delivers on its own (§ Batches), and D1 is
+     verified by the replay alone.
+2. **The strict reading ships with its data.** Under S-2, a country with
+   no complete list for the year reads every covered shop unknown on every
+   date: on the routes' ride dates 37 shops (route 1) and 21 (route 2) that
+   read today. The store starts empty, and no run holds a whole-year list
+   of public holidays (round 3). S-2 makes the PL 2026 and 2027 holidays
+   the extraction's first input, from a page the owner names.
+   - *Recommended:* D2's reading ships in the same version as those lists,
+     so no date the store covers reads worse than today. Needed from the
+     owner: the page (a government list of the year's holidays) and the go
+     for the extraction's first run.
+   - **Decided:** neither. A date the store does not cover reads unknown,
+     as the store says, so it needs research in the run, and the next run
+     reads it clearly (owner: "unknown according to that service so need
+     research and next time it should be clear"). No list is fetched ahead
+     of a run. In the run: the services brief names the unknown ban status
+     for each covered shop, and the worker verifies the shop's hours on the
+     date, as it does for any shop with unknown hours; the code's reading
+     stays unknown and the plan cites the worker's finding. After the run:
+     the extraction proposes what the research established, a whole year
+     where the source lists one.
+3. **Requests with no country.** The sweep's "No country: as today" row
+   ran before S-2; under strict, a request with no country reads every
+   covered shop unknown (round 3, 3: "every holiday and ban reading stays
+   unknown"). Every recorded request and both scenario request records
+   carry a zone and no country (route 1, route 2: "Europe/Warsaw"), so a
+   replay would show every shop's hours unknown and hide the rule's own
+   differences.
+   - (a) The scenario fixtures' request records gain `country: "PL"`, as
+     the agent would fill it; the migration leaves a recorded request's
+     country empty, and a recorded run replayed reads unknown, an expected
+     difference.
+   - (b) The migration derives the country from the zone where zone1970.tab
+     lists one country for it (Europe/Warsaw → PL). Round 3 rejected the
+     zone as a country's source (Europe/Berlin covers DE, DK, NO and SE).
+   - (c) No country reads as today. An exception to S-2's one reading.
+   - *Recommended:* (a): one rule, the fixtures say what a current run
+     records, and no source round 3 rejected comes back.
+   - **Decided:** country and time zone are in the request, filled as the
+     time zone is today (owner: "country and time zone defaults should be
+     in request, don't invent another problem"). The scenario fixtures'
+     request records carry the country; no derivation and no exception.
+
+### Batch E, as decided (draft, 2026-12-01)
+
+Round 1's E items and round 2's 8 to 10 as round 4 decided them, gathered
+and checked against the session that decided them (owner, 2026-12-01).
+After A, which named the buffer (0.35.1); independent of F and D. Its open
+point, how stops are counted against the room, decided at the end and
+stated as rules 10 and 11.
+
+**The rules: the buffer (entry 17)**
+
+1. **A buffer the rider states is `limits.buffer_minutes`**, quoted, a
+   stated 0 a known zero (D-74). Where it is set, `propose-stages` and
+   `adjust-variant` read it and refuse `--buffer-h`; where it is empty, the
+   flag is the agent's figure, else the default (`DEFAULT_BUFFER_H`). The
+   selection's `reason` no longer carries it (round 1, entry 17).
+2. **The proposal's `pacing` carries `buffer_h` and its origin**, rider,
+   agent or default, as the other pacing figures carry theirs (round 1).
+3. **The buffer is D-68's threshold**, one figure: the day's buffer, the
+   rider's where stated (round 1). The code already compares the room with
+   the day's buffer (`stages.py`, the `spare_time` entry's `outcome`); the
+   field makes it the rider's.
+4. **"Use 30 min of the buffer for stops"** is one request version: the
+   buffer lowered and a `spare_time_taken` entry (round 1). The entry stays
+   for an answer with a figure (round 4, 8).
+5. **One buffer for every day** while plans are one day; slice 10 holds the
+   rest (round 4, 10, moved).
+
+**The rules: the room filled (entry 35)**
+
+6. **A deferred spare-time answer whose words name stops and their
+   minutes fills the room**, before research: propose, select, rank, fill,
+   research, so research covers the added stops. A deferral without such
+   words is asked again with the plan (round 1; round 4, 8). Amends D-68's
+   "the question is whether, not where; where is the agent's at §6": for
+   the fill, where is chosen at §4.1.
+7. **The fill takes as many ranked places as fit the room after the
+   buffer**, each counted as its minutes plus its detour (D-86), in ranking
+   order, as the pricing call (rule 10) counts them; whatever more the
+   rider asks for is added, its consequences theirs and told by the limit
+   checks (round 4, 9).
+8. **The fill's stops are request lines** like any, the request version
+   quoting the rider's opening words; no `spare_time_taken` entry; the line
+   check guards them (round 4, 8). They enter the research plan as any
+   candidate, the cap unchanged, until slice 9b's filter (round 4, 16,
+   moved).
+9. **The agent proposes the fill knowing what the prefetch found** about
+   each candidate, which procedure §4.1 and the skill state (owner, round
+   4, 8).
+
+**The rules: stops counted against the room (decided at the end)**
+
+10. **The code prices a draft before the rider sees it.** The agent writes
+    the stops it means to propose to a draft file, not a request version,
+    as `resolve-stops` reads its readings draft (`_read_draft`,
+    `cli/places.py`). A read-only call returns each stop's minutes, detour
+    and cost (the two summed), the total, the minutes agreed and how far
+    the total is over them, and the room left after the buffer; for the
+    fill, how many of the draft's stops fit, in order. The agent proposes
+    from those figures and never sums by hand. One call serves a figure
+    the rider agreed and the fill alike; the command's name is chosen at
+    the build (the example below calls it `fit-stops`).
+11. **An agreed figure is day time, detours included.** A
+    `spare_time_taken` entry's minutes are what the day spends on its
+    lines: their minutes plus their detours (D-86, "a stop's detour is
+    time"). `spare_time_not_placed` sums both; the proposal to the rider
+    says both ("Palace A 10 min, Church B 5 min, Viewpoint C 5 min, plus
+    about 11 min riding off the route, about 31 min in all"). Amends D-68;
+    the skill's "adding up to theirs" becomes "as the pricing call totals
+    it".
+
+**What changes**
+
+| Change | Where | Kind |
+|---|---|---|
+| `limits.buffer_minutes`, quoted | `models/request.py`, `pacing.py` | stored shape (decided, round 1) |
+| `--buffer-h` refused where the field is set | `cli/stages.py`, `variants.py` | new refusal code |
+| `buffer_h` and its origin in the proposal's `pacing` | `pacing.py` | response field |
+| The pricing call over an agent's draft (rule 10) | `cli/`, a module beside `stops.py`; tools.md | new command, read-only |
+| `spare_time_not_placed` counts detours (rule 11) | `request.py`, `spare_time_issues` | check, what is refused |
+| The fill at §4.1; the buffer the rider's; the reason without it; proposals priced by the call, said as minutes plus detours | procedure §4.1, §5, §6; skill §4 ("The buffer is yours") and step 5 | workflow, what the rider is told |
+| Spec: D-60, D-68, D-74 | docs/specification/ | amendments |
+
+**Done when**
+
+- Entry 17's case, on a scratch copy at request v6 of the 16 km/h replay
+  with the rider's buffer recorded: `propose-stages` without the flag uses
+  the rider's buffer, the proposal's `pacing` names it as the rider's, and
+  `--buffer-h` is refused.
+- With no buffer stated, the flag and the default behave as today.
+- A `spare_time` entry's outcome compares the room with the rider's buffer
+  where one is stated.
+- The procedure and the skill state the fill (rules 6 to 9) and its order
+  before research, and the skill no longer calls the buffer the agent's.
+- The pricing call gives, for a draft, each stop's minutes, detour and
+  cost, the total, what is over the agreed figure and the room left; for
+  the fill, how many fit in order. No step of the skill sums minutes by
+  hand.
+- `spare_time_not_placed` counts each line's detour with its minutes. The
+  recorded runs with `spare_time_taken`, replayed: each plan the check now
+  refuses, or passes where it refused, is listed with its detours, the
+  evidence of how much day time the minutes-only figure left out.
+- The replay over every scenario shows no difference where no buffer is
+  stated; a minor version bump; the as-built record. The fill is shown only
+  by a driven run: the smoke run at the slice's close (§ Closing runs).
+
+**Decided (owner, 2026-12-01): (a) and (b), rules 10 and 11.** The
+problem: an agreed figure was proposed by a sum the agent did by hand, over
+the stops' own minutes, before any request version held them, so the day
+spent more than the rider approved (their detours, out of the buffer,
+reported only past the deadline), a sum under the figure was caught only at
+`save-plan` after the rider's yes, and one over it never; entry 35's fill
+would have inherited both. Rejected: the fill re-proposing and dropping its
+last line until the day has room (no code, but the hand sum and the
+detour gap stay for a figure the rider agrees); a response field for the
+fill alone. The owner: more complexity, and in return control and better
+evidence.
+
+An example, figures made up. Room 75 min, buffer 30; the rider: "yes, 30
+min".
+
+1. The agent drafts Palace A 10, Church B 5, Viewpoint C 10.
+2. The pricing call: detours 4.2, 0.8, 6.0; cost 14.2, 5.8, 16.0; total
+   36.0, 6.0 over the agreed 30; 39 min of room left.
+3. The agent shortens Viewpoint C to 5 and prices again: total 31.0.
+4. To the rider: "Palace A 10 min, Church B 5 min, Viewpoint C 5 min, plus
+   about 11 min riding off the route, about 31 min in all."
+5. The yes is a request version, the lines named in `spare_time_taken`, as
+   today; `save-plan`'s check sums minutes and detours, 31 against 30.
+
+The fill: the draft is the ranked places in order at the rider's minutes,
+and the call says how many fit after the buffer.
+
 ## Appendix: to sync into other slices
 
 Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
@@ -972,6 +1460,57 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
   contain*, *A stop serving several needs*.
 
 ## As built
+
+### Batch F — meals (0.36.0, 2026-12-01)
+
+Built to § Batch F, as decided, with its § *Revised while building* and §
+*Decided while building*; not committed.
+
+- **Food is a rate.** `RestModel.food_minutes_per_hour`, A-12's 15 per
+  counted hour, or `rider.food_minutes_per_hour` stated; the day's food
+  floor in `stop_budget.food_floor_minutes`. Meals share it, a meal whose
+  length the rider gave keeping it; a day under one interval gets its meal in
+  the middle, the stop keeping the only break's share beside it.
+- **`preferences.meal_every`**, read through the break rhythm's path in
+  `_merge_marks` (`due_after`, into the final hour, no middle meal), its
+  `minutes` each meal's, its `prefer` the meal stop's.
+- **`rider.meal_minutes` and `meal_interval_h` gone**; an unset
+  `meal_minutes` in a record reads, a stated one is refused.
+- **Two readings.** `stop_time_below_effort_floor` is the rest floor's
+  alone, its `meals` detail gone; `food_time_below_model` (warning) carries
+  the food floor, the minutes held, the counted riding and each stop
+  holding the meal with its origin and kind. `meal_stops_rounded_away`
+  reads the share. `meal_part` gone.
+- **A meal line with no figure** leaves `_line_length` at 0, origin
+  `effort`, and the merge sizes it; its note says "takes the day's meal
+  length, N minutes". Off the ride it keeps A-12's 30, or the rhythm's.
+- **A meal folded into a stated stop** is reported with the model's
+  per-meal figure (a regression the two-version replay showed: the lake's
+  fold had stopped being reported, which `only_service_removed` reads).
+- **Documents.** A-12, D-14 (food below its floor told, its wording), D-34,
+  D-54, D-81, D-85, D-90; procedure §3's stop reading, §4.1, §10; the skill's
+  request reading, step 4.1 and §10.
+- **Verified.** `uv run pytest`: 1838 passed, 8 xfailed. The tests pinning
+  the old meal model rewritten to the rules (schedule 22, stages 3, pacing
+  2, the lake trial's summary, a request fixture's expected copy); 12 added
+  (the rest model's shape, the stated rate, the meal rhythm in the merge and
+  through the pacing, food stops off the rest floor, what is left after a
+  long meal line, a later meal rounded away, a meal line on and off the
+  ride, a fold into a stated stop, a pre-0.36 pacing and request read). `replay_versions.py` over every scenario: each holds
+  under the working tree; plan figures move on route 2 alone (plan v1:
+  additions 120 → 151 min, Rabat 30 → 61) and in route 1's fold accounting
+  (`absorbed_minutes` 30 → 36, the lake's folded meal); readings move from
+  `stop_time_below_effort_floor` to `food_time_below_model`, and route 1's
+  first proposal, at the rider's first 29 km/h (1.26 h counted), gains the
+  middle meal folded into the fortress. Synthetic, flat 20 km/h: the
+  decided table holds (2 h: one stop of 25, 15 food and 10 rest; 4.81 h:
+  57; 5.06 h: 2 × 30; 9 h: 4 × 30); a stated 60 at 5 h rounds the second
+  meal away; a 3-h rhythm gives one of 75 at 6 h.
+- **Budgets.** D-14 79 lines (budget 70, was 59), request.md 464 (460),
+  the skill 858 (817, over before); kept, being decided text.
+- **Not shown by a recorded run.** A stated food rate and a meal rhythm (no
+  run has either); the agent turning a meal length with no place into a
+  line, and telling `food_time_below_model`: the closing runs.
 
 ### Batch A — finish time and the buffer (0.35.1, 2026-11-30)
 

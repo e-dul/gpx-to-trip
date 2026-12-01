@@ -33,7 +33,7 @@
     },
     "start_time_overrides": null,
     "limits": {
-     "max_day_duration_h": 6.5
+     "max_day_duration_h": 7.0
     },
     "mandatory_stops": [
      "90 min stop at km 20",
@@ -54,7 +54,7 @@
      "minutes": 90.0
     }
    ],
-   "observe": "two 90-min stops and 6.5 h days; a split that fits exists, and no variant offered meets the limits."
+   "observe": "two 90-min stops and 7 h days (6.5 h until the day's food became a rate, 0.36.0); a split that fits exists, and no variant offered meets the limits."
   },
   {
    "id": "day-1-finish-window",

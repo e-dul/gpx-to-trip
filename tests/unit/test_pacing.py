@@ -111,7 +111,7 @@ def test_a_stated_rest_pattern_replaces_the_hourly_figure_and_keeps_the_rest_of_
 
     assert pacing.rest.rest_minutes_per_hour == 15.0
     assert pacing.rest.rest_minutes_per_ascent_step == RestModel().rest_minutes_per_ascent_step
-    assert pacing.rest.meal_minutes == RestModel().meal_minutes
+    assert pacing.rest.food_minutes_per_hour == RestModel().food_minutes_per_hour
     assert pacing.source("rest_minutes_per_hour") == "request"
     assert trip_pacing(_request()).source("rest_minutes_per_hour") == "default"
     restored = TripPacing.from_assumptions(pacing.assumptions())
@@ -131,20 +131,59 @@ def test_a_stated_climbing_figure_replaces_a12s_and_keeps_the_hourly_one():
     assert restored is not None and restored.rest.rest_minutes_per_ascent_step == 0.0
 
 
-def test_a_stated_meal_length_replaces_a12s_thirty_and_survives_a_reload():
-    """A recorded run: "a major meal ~30min" named no place and had no field."""
-    request = _request().model_copy(update={"rider": RiderFacts(meal_minutes=45.0)})
+def test_a_stated_food_rate_replaces_a12s_fifteen_and_survives_a_reload():
+    """Food follows the rest model: its rate is a figure the rider may state (A-12, D-54)."""
+    request = _request().model_copy(update={"rider": RiderFacts(food_minutes_per_hour=20.0)})
     pacing = trip_pacing(request)
 
-    assert pacing.rest.meal_minutes == 45.0
-    assert pacing.source("meal_minutes") == "request"
-    assert trip_pacing(None).source("meal_minutes") == "default"
+    assert pacing.rest.food_minutes_per_hour == 20.0
+    assert pacing.rest.rest_minutes_per_hour == RestModel().rest_minutes_per_hour
+    assert pacing.source("food_minutes_per_hour") == "request"
+    assert trip_pacing(None).source("food_minutes_per_hour") == "default"
     restored = TripPacing.from_assumptions(pacing.assumptions())
-    assert restored is not None and restored.rest.meal_minutes == 45.0
-    # The rule's meal then holds the rider's minutes, and says whose they are (D-90).
+    assert restored is not None and restored.rest.food_minutes_per_hour == 20.0
+    # 80 km at A-05's 16 km/h is five hours, four counted: eighty minutes of
+    # food over the day's two meals.
     legs = [Leg(from_km=float(km), to_km=float(km + 1), ascent_m=0.0) for km in range(80)]
     meals = [s for s in derive_stop_plan(legs, pacing).stops if s["kind"] == "meal"]
-    assert meals and {(m["duration_min"], m["minutes_origin"]) for m in meals} == {(45.0, "rider")}
+    assert [(m["duration_min"], m["minutes_origin"]) for m in meals] == [(40.0, "effort")] * 2
+
+
+def test_a_meal_rhythm_reaches_the_pacing_and_survives_a_reload():
+    """Read as the break rhythm is, from the request's preferences (D-81)."""
+    request = TripRequest.model_validate(
+        {
+            **_request().model_dump(mode="json"),
+            "preferences": {"meal_every": {"every": {"minutes": 180}, "minutes": 20}},
+        }
+    )
+    pacing = trip_pacing(request)
+
+    assert pacing.meal_every is not None and pacing.meal_every.minutes == 20.0
+    assert pacing.source("meal_every") == "request"
+    assert TripPacing.from_assumptions(pacing.assumptions()) == pacing
+
+
+def test_a_record_from_before_the_food_rate_reads_back_at_a12s_rate():
+    """0.35 recorded a meal length and no rate; no rule reads the length now."""
+    recorded = trip_pacing(None).assumptions()
+    recorded["rest"] = {
+        key: value for key, value in recorded["rest"].items() if key != "food_minutes_per_hour"
+    }
+    recorded["rest"]["meal_minutes"] = 30.0
+    restored = TripPacing.from_assumptions(recorded)
+    assert restored is not None
+    assert restored.rest.food_minutes_per_hour == RestModel().food_minutes_per_hour
+
+
+def test_a_request_from_before_the_field_left_reads_and_a_stated_one_is_refused():
+    """Every 0.35 record carries rider.meal_minutes, almost always unset (D-54)."""
+    record = _request().model_dump(mode="json")
+    record["rider"]["meal_minutes"] = None
+    assert TripRequest.model_validate(record).rider == RiderFacts()
+    record["rider"]["meal_minutes"] = 20.0
+    with pytest.raises(ValueError, match="meal_minutes"):
+        TripRequest.model_validate(record)
 
 
 def test_an_unstated_climbing_figure_is_a12s_and_says_so():

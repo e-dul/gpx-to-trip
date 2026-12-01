@@ -115,8 +115,9 @@ def test_the_summary_gives_the_step_and_the_proposals_issues_and_no_later_word(l
     assert text.startswith(f"/plan-trip Restart run {run.name}.")
     assert "§4.1 Ask the rider before research" in text
     assert "Request v2" in text
-    # What the documents put to the rider: the lake stop holds the meal at 20 against 30.
-    assert "stop_time_below_effort_floor: A stop holding the meal is 20 min" in text
+    # What the documents tell the rider: the lake stop holds the meal, 20 min of
+    # the day's food against the model's 36 (D-14).
+    assert "food_time_below_model: The day's food stops total 20 min" in text
     assert "next stop lake in Bielawa ~20min" in text
     # The rider's answer is after the cut.
     assert "30min" not in text.split("next stop lake in Bielawa", 1)[1].split("\n", 1)[0]

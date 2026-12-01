@@ -24,7 +24,7 @@ from gpx_to_trip.models import (
     UnresolvedResolution,
     candidate_id,
 )
-from gpx_to_trip.pacing import RestModel, SpeedModel, TripPacing
+from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.places import CATEGORIES, Place
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.schedule import Leg, day_load, derive_stop_plan
@@ -756,7 +756,7 @@ def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
     """Route 2: Dino settled 705 m off the track raised nothing (D-86)."""
     context = StopContext(
         # Inside the meal's window (km 40, 15 riding minutes either side), far off the track.
-        _discovered(_food(40.3, 1, name="Bar"), _food(44.0, 3, name="Far", offset_m=5500.0))
+        _discovered(_food(40.3, 1, name="Bar"), _food(44.0, 3, name="Far", offset_m=8000.0))
     )
     named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
 
@@ -766,7 +766,7 @@ def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
 
     meal = _meal(adjusted)
     assert meal.placement.within_stop_time is False
-    assert meal.detour_min == pytest.approx(33.0)  # 2 x 5.5 km at 20 km/h
+    assert meal.detour_min == pytest.approx(48.0)  # 2 x 8 km at 20 km/h, past a 45-min meal
     (issue,) = [i for i in issues if i.code == "detour_exceeds_stop_time"]
     assert issue.severity == "warning"
     assert issue.detail["detour_min"] > issue.detail["minutes"]
@@ -1410,7 +1410,7 @@ def test_each_stop_says_where_its_minutes_came_from():
 
 
 def test_a_fold_gives_a_stop_the_longer_lengths_origin():
-    """A rider line with no minutes beside the meal mark keeps the meal's 30 (D-85)."""
+    """A rider line with no minutes beside the meal mark keeps the meal's share (D-85)."""
     context = StopContext(_discovered(_place(40.0, "attraction", 4, name="Jezioro")))
     (variant,) = [
         v
@@ -1422,7 +1422,7 @@ def test_a_fold_gives_a_stop_the_longer_lengths_origin():
 
     lake = next(s for s in variant.days[0].stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
-    assert (lake.minutes_origin, lake.duration_min) == ("effort", 30.0)
+    assert (lake.minutes_origin, lake.duration_min) == ("effort", 45.0)
 
 
 @pytest.mark.parametrize("minutes", [0, 10])
@@ -1445,21 +1445,27 @@ def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
 
 
 @pytest.mark.parametrize(
-    ("kind", "stated_meal", "expected"),
+    ("kind", "rhythm_minutes", "at_km", "expected"),
     [
-        ("meal", None, ("effort", 30.0)),
-        ("meal", 45.0, ("rider", 45.0)),
-        ("food", None, ("none", 0.0)),
-        ("food", 45.0, ("none", 0.0)),
+        # On the ride, the day's one meal: its share, all 45 of a 3-hour day's food.
+        ("meal", None, 30.0, ("effort", 45.0)),
+        # Off the ride, in no merge and no share: A-12's meal, as before (D-39).
+        ("meal", None, 0.0, ("effort", 30.0)),
+        # A meal rhythm's minutes are each meal's, on the ride or off it.
+        ("meal", 20.0, 30.0, ("rider", 20.0)),
+        ("meal", 20.0, 0.0, ("rider", 20.0)),
+        ("food", None, 30.0, ("none", 0.0)),
+        ("food", 20.0, 0.0, ("none", 0.0)),
     ],
 )
-@pytest.mark.parametrize("at_km", [0.0, 30.0])
-def test_a_meal_line_without_minutes_takes_the_meals_length(kind, stated_meal, expected, at_km):
-    """On the ride or off it; a food line stays a line with no figure (D-90)."""
+def test_a_meal_line_without_minutes_takes_the_days_meal_length(
+    kind, rhythm_minutes, at_km, expected
+):
+    """A food line stays a line with no figure (D-90)."""
     pacing = PACING
-    if stated_meal:
+    if rhythm_minutes:
         pacing = replace(
-            PACING, rest=RestModel(meal_minutes=stated_meal), sources={"meal_minutes": "request"}
+            PACING, meal_every=StopRhythm(every={"minutes": 120}, minutes=rhythm_minutes)
         )
     line = _line("Bar", at_km, 4)
     line = line.model_copy(update={"reading": line.reading.model_copy(update={"kind": kind})})
@@ -1474,7 +1480,11 @@ def test_a_meal_line_without_minutes_takes_the_meals_length(kind, stated_meal, e
     bar = next(s for s in day.stops if s.name == "Bar")
     assert (bar.minutes_origin, bar.duration_min) == expected
     assert day.schedule["stop_addition_minutes"] == expected[1]
-    assert ("takes a meal's" if kind == "meal" else "counts as 0") in bar.notes
+    if kind == "meal":
+        assert f"takes the day's meal length, {expected[1]:.0f} minutes" in bar.notes
+        assert "it keeps" not in bar.notes
+    else:
+        assert "counts as 0" in bar.notes
 
 
 def test_a_rhythm_with_minutes_is_the_riders_and_one_without_is_the_efforts():

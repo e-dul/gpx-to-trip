@@ -61,7 +61,9 @@ SHAPES: dict[str, dict[str, Any]] = {
     "5-min rhythm": {
         "preferences": {"break_every": {"every": {"minutes": 60}, "minutes": 5}},
     },
-    "20-min meal": {"rider": {"meal_minutes": 20}},
+    "20-min meals": {
+        "preferences": {"meal_every": {"every": {"minutes": 120}, "minutes": 20}},
+    },
 }
 MERGE = {
     "stated": "a stated figure is the stop's",

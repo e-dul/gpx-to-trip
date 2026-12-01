@@ -86,7 +86,7 @@ class RiderFacts(StrictModel):
         description=(
             "Minutes the rider says they stop for each hour ridden, where they state a "
             "pattern ('about ten minutes every hour'). It replaces A-12's hourly figure and "
-            "is the breaks' alone: the meal takes its own minutes beside it. None means "
+            "is the breaks' alone: food is its own rate beside it. None means "
             "A-12's ten."
         ),
     )
@@ -98,13 +98,29 @@ class RiderFacts(StrictModel):
             "200 m step stays the project's. None means A-12's five."
         ),
     )
-    meal_minutes: PositiveFloat | None = Field(
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_retired_null(cls, data: Any) -> Any:
+        """Read a record from before 0.36.0, which wrote ``meal_minutes: null``.
+
+        ``meal_minutes`` left the rider's facts: a meal length is a meal line, a
+        meal rhythm's ``minutes``, or the rider's words in ``stop_preferences``
+        (D-54, D-90). Every record written while it existed carries it, almost
+        always unset; an unset one says nothing and is dropped, and a stated one
+        is still refused, since what it meant is not this version's to guess.
+        """
+        if isinstance(data, dict) and "meal_minutes" in data and data["meal_minutes"] is None:
+            return {key: value for key, value in data.items() if key != "meal_minutes"}
+        return data
+
+    food_minutes_per_hour: NonNegativeFloat | None = Field(
         default=None,
         description=(
-            "How long the rider says a meal takes, where they state a length and no place "
-            "('a major meal ~30min'), replacing A-12's 30; a meal at a named place is a "
-            "stop line, which takes this length where it gives none (D-90). None means "
-            "A-12's 30."
+            "Minutes of food stops the rider says each hour ridden takes, where they state "
+            "it ('half an hour of eating every two hours' is 15). It replaces A-12's fifteen "
+            "and is food's alone, as rest_minutes_per_hour is the breaks': the day's meals "
+            "share it. None means A-12's fifteen."
         ),
     )
 
@@ -151,7 +167,7 @@ class StopRhythm(StrictModel):
         description=(
             "The length of each stop, as the rider gave it ('quick 5min stops'). What None "
             "means is the field's: break_every's is the effort budget's share, "
-            "resupply_every's no stop at all."
+            "meal_every's a share of the food owed, resupply_every's no stop at all."
         ),
     )
     prefer: list[CategoryName] = Field(
@@ -195,6 +211,8 @@ class RiderPreferences(StrictModel):
       placement.
     - ``break_every``: stop placement, in place of the effort model's marks
       (D-81).
+    - ``meal_every``: stop placement, in place of the effort model's meal
+      marks, read as ``break_every`` is (D-81).
     """
 
     interests: OneLineList = Field(default_factory=list)
@@ -220,8 +238,10 @@ class RiderPreferences(StrictModel):
         default_factory=list,
         description=(
             "What the rider wants out of the stops themselves, in their own words: long "
-            "visits, or mostly riding along. Never a figure (D-90). A break rhythm or "
-            "length is break_every, a resupply rhythm resupply_every."
+            "visits, or mostly riding along. Never a figure a tool reads (D-90): a meal "
+            "length with no place stays here in their words until it is a meal line. A "
+            "break rhythm or length is break_every, a meal rhythm meal_every, a resupply "
+            "rhythm resupply_every."
         ),
     )
     declined_places: list[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
@@ -250,6 +270,17 @@ class RiderPreferences(StrictModel):
             "[supplies, attraction]}. It places the breaks in place of the effort model's "
             "hourly marks; a rhythm without minutes takes the effort budget's share. None "
             "means the effort model (A-12)."
+        ),
+    )
+    meal_every: StopRhythm | None = Field(
+        default=None,
+        description=(
+            "The rider's meal rhythm: 'meal breaks at shops, but shorter 20min ones, every "
+            "three hours' is {every: {minutes: 180}, minutes: 20, prefer: [supplies]}. It "
+            "places the meals as break_every places the breaks, in place of the effort "
+            "model's two-hourly marks; a rhythm without minutes takes a share of the food "
+            "owed. It spaces the meals and leaves the food owed as it is. None means the "
+            "effort model (A-12)."
         ),
     )
 

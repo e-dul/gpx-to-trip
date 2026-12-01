@@ -170,9 +170,14 @@ edit of that line needs the release (`request_locked_stop_edited`).
   "minutes": 5, "prefer": ["supplies", "attraction"]}`, and *"snack breaks at
   shops"* is `"prefer": ["supplies"]`: a stop's `prefer` replaces
   `interest_categories` for that stop (A-19), so it names only what the rider
-  asked the stop to be. *"a major meal ~30min"*, with no place, is
-  `rider.meal_minutes: 30`; a meal at a named place is a stop line. *"I ride
-  about 20"* is `rider.avg_speed_kmh: 20` (D-54). Never assumed; an empty field means the
+  asked the stop to be. *"Lunch every three hours, 20 min"* is
+  `preferences.meal_every: {"every": {"minutes": 180}, "minutes": 20}`, read
+  as `break_every` is (D-81); *"half an hour of eating every two hours"* is
+  `rider.food_minutes_per_hour: 15`. *"a major meal ~30min"*, with no place
+  and no spacing, is the rider's words in `stop_preferences`, and at step 4.1
+  a `meal` line at the model's meal stop with `minutes: 30`; a meal at a
+  named place is a stop line. *"I ride about 20"* is `rider.avg_speed_kmh: 20`
+  (D-54). Never assumed; an empty field means the
   project's default. *"water every 20 km"* or *"I'll need toilet stops"* is
   `preferences.extra_categories: ["water"]` or `["toilets"]` (D-84); water is
   otherwise answered from shops and food (D-35).
@@ -273,8 +278,10 @@ measured, a number and never "start" or "end", which on a multi-day trip would
 not say whose — a `category` from discovery's names where the words name a kind of
 place, the `kind` of stop, one of `attraction`, `food`, `water`, `resupply`,
 `rest`, `meal` and `other` (`meal` only for a meal, which with no minutes
-takes a meal's length; a snack is `food`, a shop `resupply`, a visit
-`attraction`, D-90), and `minutes` where the line
+takes the day's meal length; a stop the rider lengthened to be the meal is
+`meal`, so the meal stays on it when the day is re-planned; a snack is
+`food`, a shop `resupply`, a visit `attraction`, D-90), and `minutes` where
+the line
 states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
 A town the line names is its own field, `settlement`, never part of `name`:
@@ -408,13 +415,19 @@ without a word). Judgement; nothing checks it.
 - **Each day whose `issues` carry `finish_after_dusk`** (info): tell it as
   D-75's hint from its figures, asking nothing. What the rider says about
   daylight goes to `notes` in their words, never a `limits` field.
-- **Each day whose `issues` carry `stop_time_below_effort_floor`**: tell the
-  rider as D-14 says, from its `detail` (breaks when `shortfall_minutes` is
-  above 0, each of `meals`). More time is a stop line, `break_every.minutes`
-  or `rider.meal_minutes`; other assumptions are `rider.rest_minutes_per_hour`,
-  `rider.rest_minutes_per_climb_step` or `rider.meal_minutes`. Leaving it is
-  their words in `stop_preferences`. `break_absorbed_by_rider_stop` alone asks
-  nothing.
+- **Each day whose `issues` carry `stop_time_below_effort_floor`**: put it to
+  the rider as D-14 says, from its `detail`. More time is a stop line or
+  `break_every.minutes`; other assumptions are `rider.rest_minutes_per_hour`
+  or `rider.rest_minutes_per_climb_step`. Leaving it is their words in
+  `stop_preferences`. `break_absorbed_by_rider_stop` alone asks nothing.
+- **Each day whose `issues` carry `food_time_below_model`**: tell it in D-14's
+  words from its `detail` — the first sentence from `meals`: the rider's
+  length where `minutes_origin` is `rider`, the stop's name where its `kind`
+  is not `meal` — and ask nothing. An answer the rider gives anyway is a
+  stop line's minutes, `meal_every` or `rider.food_minutes_per_hour`.
+- **A meal length the rider gave with no place** (in `stop_preferences`): a
+  `meal` line at the model's meal stop at their minutes, in the same request
+  version as the answers, so the plan holds their figure (D-90).
 
 Where the answers go:
 
@@ -762,7 +775,7 @@ for is §10 inside this run: a request change is a new `save-request`, then
 whatever it reaches — `resolve-stops`, `propose-stages`, `select-variant`,
 `adjust-variant` — and a new plan version, validated and reported again; the
 previous version stays. A new `stop_time_below_effort_floor` is put to the
-rider as at step 4.1. Before `select-variant`, read each variant's days for
+rider and a new `food_time_below_model` told, as at step 4.1. Before `select-variant`, read each variant's days for
 the last saved plan's stops (D-89): `planned_place_reapplicable`,
 `planned_place_out_of_reach` and `planned_stop_minutes_changed` are asked —
 which planned stops they keep, with the break's options and a stop of their

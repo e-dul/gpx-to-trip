@@ -44,7 +44,9 @@
    27,
    "propose-stages",
    "ok",
-   []
+   [
+    "break_absorbed_by_rider_stop"
+   ]
   ],
   [
    28,
@@ -84,7 +86,7 @@
    "ok",
    [
     "break_absorbed_by_rider_stop",
-    "stop_time_below_effort_floor"
+    "food_time_below_model"
    ]
   ],
   [
@@ -126,7 +128,8 @@
    "propose-stages",
    "ok",
    [
-    "break_absorbed_by_rider_stop"
+    "break_absorbed_by_rider_stop",
+    "food_time_below_model"
    ]
   ],
   [
@@ -210,6 +213,7 @@
    "error",
    [
     "break_absorbed_by_rider_stop",
+    "food_time_below_model",
     "max_finish_exceeded",
     "no_variant_meets_hard_limits"
    ]
@@ -231,7 +235,8 @@
    "propose-stages",
    "ok",
    [
-    "break_absorbed_by_rider_stop"
+    "break_absorbed_by_rider_stop",
+    "food_time_below_model"
    ]
   ],
   [
@@ -283,6 +288,7 @@
    "propose-stages",
    "ok",
    [
+    "break_absorbed_by_rider_stop",
     "planned_day_changed"
    ]
   ],
@@ -337,6 +343,7 @@
    "propose-stages",
    "ok",
    [
+    "break_absorbed_by_rider_stop",
     "planned_day_changed"
    ]
   ],

@@ -61,14 +61,20 @@
   {
    "seq": 5005,
    "command": "propose-stages",
-   "status": "ok",
+   "status": "warning",
    "argv": [
     "propose-stages",
     "--buffer-h",
     "0.1667",
     "--run",
     "{run}"
-   ]
+   ],
+   "must": {
+    "codes": [
+     "only_service_removed"
+    ],
+    "why": "A-12, D-89: a day under one meal interval gets its meal in the middle, and its fold into the fortress leaves a stretch's only service to no stop"
+   }
   },
   {
    "seq": 5006,

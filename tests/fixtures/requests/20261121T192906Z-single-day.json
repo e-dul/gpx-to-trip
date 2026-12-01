@@ -226,7 +226,7 @@
       "avg_speed_kmh": 15.0,
       "rest_minutes_per_hour": 5.0,
       "rest_minutes_per_climb_step": null,
-      "meal_minutes": null
+      "food_minutes_per_hour": null
     },
     "preferences": {
       "interests": [
@@ -245,7 +245,8 @@
       ],
       "declined_places": [],
       "resupply_every": null,
-      "break_every": null
+      "break_every": null,
+      "meal_every": null
     },
     "mandatory_stops": [
       "guided tour in Twierdza Srebrna gora is a must; 30 min; Allocate 10min for Twierdza and Fort each",

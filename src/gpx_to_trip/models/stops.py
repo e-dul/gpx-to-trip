@@ -609,7 +609,8 @@ class LineReadingParts(StrictModel):
             "and nothing adjusts it: a revision cannot change it, and a corrected figure is "
             "a new request version. None where the line gives none, never 0 -- 0 is a "
             "rider saying they ride past. A line of kind meal with none takes "
-            "rider.meal_minutes, else 30; any other, food included, is zero (D-90). A range "
+            "the day's meal length (a meal rhythm's minutes, else a share of the food owed); "
+            "any other, food included, is zero (D-90). A range "
             "('an hour or two') is not read: ask the rider for one figure; any tolerance "
             "they add stays in the line's words."
         ),

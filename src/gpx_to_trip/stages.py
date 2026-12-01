@@ -575,14 +575,15 @@ def _line_length(reading: StopReading, pacing: TripPacing) -> tuple[float, str, 
     A figure with the sources it was read from is the source's, put in the
     request by the rider's yes (D-60, D-68); a figure alone is the
     rider's, 0 included -- the rider riding past. Without one a ``meal`` line
-    takes the meal's length, and any other, ``food`` included, is none: zero,
-    and never the effort model's share.
+    is a meal with no length, which the day's merge sizes -- the rider's meal
+    length for the day's first meal, else a share of the food owed -- so it
+    leaves here at 0 with origin ``effort``; any other, ``food`` included, is
+    none: zero, and never the effort model's share.
     """
     if reading.minutes is not None:
         return reading.minutes, "source" if reading.minutes_source_ids else "rider", ""
     if reading.kind == "meal":
-        minutes, origin = pacing.meal_length()
-        return minutes, origin, f"; no length was given, so it takes a meal's {minutes:.0f} minutes"
+        return 0.0, "effort", "; no length was given, so it takes the day's meal length"
     return 0.0, "none", "; no length was given, so it counts as 0"
 
 
@@ -684,7 +685,9 @@ def _decided(
         load = by_ref.get(candidate.candidate_id) or {}
         duration = float(load.get("minutes", minutes))
         purposes = list(load.get("purposes") or [reading.kind])
-        mark_kept = duration > minutes
+        # A meal line with no figure is sized by the merge, not kept from a mark.
+        sized = reading.kind == "meal" and reading.minutes is None
+        mark_kept = duration > minutes and not sized
         stop: dict[str, Any] = {
             "name": _stop_name(candidate),
             "kind": reading.kind,
@@ -695,7 +698,7 @@ def _decided(
             "resolution": outcome.resolution,
             "purposes": purposes,
             "notes": f"The rider's line {reading.line!r}"
-            + ("" if mark_kept else basis)
+            + (f"{basis}, {duration:.0f} minutes" if sized else "" if mark_kept else basis)
             + (
                 f"; it also serves the {' and '.join(purposes[1:])} mark that folded into it"
                 if len(purposes) > 1

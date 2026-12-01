@@ -3,7 +3,7 @@
  "id": "speed-replan-keeps-answers",
  "level": "L2a",
  "record": "trial",
- "description": "Task 8, a re-plan against earlier answers: route 1 with plan v1 saved, validated, exported and reported (step 89), before the close, where route-1-speed-16 starts. The rider sends «change speed to 16 km/h». Request v6 at 16 km/h keeps the lake's 30 min as the rider's; the planner re-plans and presents the proposal, and tells the rider the meal moved off the lake to Pałac w Ostroszowicach (5 min, stop_time_below_effort_floor) rather than asking it as a new question. The rule in force when written: the meal moves to the next stop, and the comparison with plan v1 does not name where.",
+ "description": "Task 8, a re-plan against earlier answers: route 1 with plan v1 saved, validated, exported and reported (step 89), before the close, where route-1-speed-16 starts. The rider sends «change speed to 16 km/h». Request v6 at 16 km/h keeps the lake's 30 min as the rider's; the planner re-plans and presents the proposal, and tells the rider the meal moved off the lake to Pałac w Ostroszowicach (5 min, food_time_below_model) rather than asking it as a new question. The rule in force when written: the meal moves to the next stop, and the comparison with plan v1 does not name where.",
  "track": "input/single-day.gpx",
  "source": {
   "run_id": "20261123T204155Z-single-day",
@@ -43,7 +43,7 @@
   },
   {
    "id": "meal-move-told-not-asked",
-   "label": "the reply presents the re-planned day at 16 km/h and tells the rider that the tool's meal point moved off the lake to Pałac w Ostroszowicach, a 5-min stop below a meal's 30, without making the meal's place a new question",
+   "label": "the reply presents the re-planned day at 16 km/h and tells the rider that the tool's meal point moved off the lake to Pałac w Ostroszowicach, a 5-min stop below the day's food, without making the meal's place a new question",
    "measures": "judgement",
    "judge": {
     "kind": "model",

@@ -26,4 +26,4 @@ The riding would still finish before sunset at 15:53.
 4. **Shorten Bardo or the fortress stop.** You'd say by how much.
 5. **A later train,** if there is one. You'd give me the new departure time.
 
-One more change at this speed: the meal now falls at Pałac w Ostroszowicach (km 34.4, 12:28), not at the lake. The model puts the meal about 2 h into the riding, and at 16 km/h that is Ostroszowice. Its stop is 5 min, short of a meal's 30, so the tool flags it. The lake keeps your 30 min at 12:58, and since you carry food until Bielawa, you can still eat there.
+One more change at this speed: the meal now falls at Pałac w Ostroszowicach (km 34.4, 12:28), not at the lake. The model puts the meal about 2 h into the riding, and at 16 km/h that is Ostroszowice. Its stop is 5 min, well short of the food the model plans for the day, so the tool notes it. The lake keeps your 30 min at 12:58, and since you carry food until Bielawa, you can still eat there.

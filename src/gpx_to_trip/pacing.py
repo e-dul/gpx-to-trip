@@ -58,10 +58,13 @@ DEFAULT_REST_ASCENT_STEP_M = 200.0
 # is why this is applied along the track rather than to the day's totals.
 DEFAULT_UNBROKEN_TAIL_H = 1.0
 
-# A meal stop at every second hour of riding, of its own length beside the
-# breaks' budget rather than a share of it (A-12).
+# A meal at every second hour of riding, beside the breaks' budget rather than
+# out of it (A-12). Food is a rate, as rest is: 30 minutes per two hours of
+# riding counted is 15 per hour, owed over the day and shared between its meals.
+# A rider's meal rhythm spaces the meals and leaves the rate alone (A-12).
 DEFAULT_MEAL_INTERVAL_H = 2.0
 DEFAULT_MEAL_MINUTES = 30.0
+DEFAULT_FOOD_MINUTES_PER_HOUR = DEFAULT_MEAL_MINUTES / DEFAULT_MEAL_INTERVAL_H
 
 
 @dataclass(frozen=True)
@@ -146,6 +149,12 @@ class RestModel:
     Every parameter is a starting figure. None of them is calibrated against a
     rider, a bike, or a surface, and the model reports them with every result
     for the same reason :class:`SpeedModel` does.
+
+    Two rates over the same counted riding (A-12): the breaks' budget, and the
+    food the day owes (``food_minutes_per_hour``), each a floor read on the
+    day's totals (D-14) and each a figure the rider may state (D-54).
+    ``meal_interval_h`` spaces the effort model's meals; a rider's meal
+    rhythm replaces it, as a break rhythm replaces the hourly marks (D-81).
     """
 
     rest_minutes_per_hour: float = DEFAULT_REST_MINUTES_PER_HOUR
@@ -153,18 +162,15 @@ class RestModel:
     ascent_step_m: float = DEFAULT_REST_ASCENT_STEP_M
     unbroken_tail_h: float = DEFAULT_UNBROKEN_TAIL_H
     meal_interval_h: float = DEFAULT_MEAL_INTERVAL_H
-    meal_minutes: float = DEFAULT_MEAL_MINUTES
+    food_minutes_per_hour: float = DEFAULT_FOOD_MINUTES_PER_HOUR
     name: str = "hourly-rest-with-ascent-surcharge"
-    """The budget is the breaks'. A meal takes ``meal_minutes`` beside it, never
-    out of it (A-12, D-14), and that length is also what a stop holding the
-    meal is checked against: a meal has no floor of its own."""
 
     def __post_init__(self) -> None:
         for field_name in (
             "rest_minutes_per_hour",
             "rest_minutes_per_ascent_step",
             "unbroken_tail_h",
-            "meal_minutes",
+            "food_minutes_per_hour",
         ):
             if getattr(self, field_name) < 0:
                 raise ValueError(f"{field_name} must not be negative")
@@ -182,23 +188,23 @@ class RestModel:
             "ascent_step_m": self.ascent_step_m,
             "unbroken_tail_h": self.unbroken_tail_h,
             "meal_interval_h": self.meal_interval_h,
-            "meal_minutes": self.meal_minutes,
+            "food_minutes_per_hour": self.food_minutes_per_hour,
             "basis": (
                 "Derived from riding time and climbing, both themselves estimated. The "
-                "budget is the breaks': a meal takes its own minutes beside it rather than "
-                "a share of the budget. The final hour of riding and "
-                "the climbing inside it carry no stop. These parameters are a starting "
-                "rule, not calibrated against this rider, and no stop is placed at a real "
-                "place: discovery and research do that."
+                "budget is the breaks'; food is its own rate over the same riding, shared "
+                "between the day's meals, a meal whose length the rider gave keeping it. "
+                "The final hour of riding and the climbing inside it carry no stop. These "
+                "parameters are a starting rule, not calibrated against this rider, and no "
+                "stop is placed at a real place: discovery and research do that."
             ),
         }
 
 
 PacingSource = Literal["request", "flag", "default"]
 
-# The parameters a pacing records the origin of. The rest rule's one figure a
+# The parameters a pacing records the origin of. Each figure of the rest rule a
 # rider can state has its own entry; the rest of the rule is one entry rather
-# than six that can only say "default".
+# than several that can only say "default".
 PACING_PARAMETERS: tuple[str, ...] = (
     "avg_speed_kmh",
     "flat_speed_kmh",
@@ -206,9 +212,10 @@ PACING_PARAMETERS: tuple[str, ...] = (
     "buffer_h",
     "rest_minutes_per_hour",
     "rest_minutes_per_climb_step",
-    "meal_minutes",
+    "food_minutes_per_hour",
     "rest",
     "break_every",
+    "meal_every",
     "resupply_every",
 )
 
@@ -238,11 +245,13 @@ class TripPacing:
     # the call can say it ran at a pace other than the rider's.
     overridden: Mapping[str, float] = field(default_factory=dict)
     # The rider's own rhythms (D-81): a break rhythm places the
-    # breaks in place of the effort model's hourly marks, and a resupply rhythm
+    # breaks in place of the effort model's hourly marks, a meal rhythm the
+    # meals in place of its two-hourly ones, and a resupply rhythm
     # with minutes places resupply stops. Carried here, not beside the pacing,
     # so every caller that derives a day's stops -- the split, the adjustment
     # replaying a proposal, the validation -- places by the same rhythm.
     break_every: StopRhythm | None = None
+    meal_every: StopRhythm | None = None
     resupply_every: StopRhythm | None = None
 
     NAME: ClassVar[str] = "trip-pacing"
@@ -257,11 +266,6 @@ class TripPacing:
     def source(self, parameter: str) -> PacingSource:
         """Where ``parameter`` came from; unrecorded means the project's default."""
         return self.sources.get(parameter, "default")
-
-    def meal_length(self) -> tuple[float, Literal["rider", "effort"]]:
-        """A meal's minutes to the minute and whose they are: the rider's or A-12's (D-90)."""
-        origin = "rider" if self.source("meal_minutes") == "request" else "effort"
-        return float(round(self.rest.meal_minutes)), origin
 
     def assumptions(self) -> dict[str, Any]:
         """The record a day carries in place of the two model records."""
@@ -278,7 +282,7 @@ class TripPacing:
         }
         if self.overridden:
             record["overridden"] = dict(self.overridden)
-        for name in ("break_every", "resupply_every"):
+        for name in ("break_every", "meal_every", "resupply_every"):
             rhythm = getattr(self, name)
             if rhythm is not None:
                 record[name] = rhythm.model_dump(mode="json", exclude_none=True)
@@ -305,6 +309,15 @@ class TripPacing:
                     flat_speed_kmh=float(speed["flat_speed_kmh"]),
                     ascent_penalty_h_per_1000m=float(speed["ascent_penalty_h_per_1000m"]),
                 )
+            # Only what is not the default, which is how a pacing holds them:
+            # an unrecorded parameter already reads as the default.
+            sources = {
+                name: value
+                for name, value in (recorded.get("sources") or {}).items()
+                if name in PACING_PARAMETERS and value in ("request", "flag")
+            }
+            # A record before the food rate (0.36.0) has none and a meal length
+            # instead, which no rule reads now: A-12's rate stands for it.
             rest_model = RestModel(
                 **{
                     name: float(rest[name])
@@ -314,17 +327,12 @@ class TripPacing:
                         "ascent_step_m",
                         "unbroken_tail_h",
                         "meal_interval_h",
-                        "meal_minutes",
                     )
-                }
+                },
+                food_minutes_per_hour=float(
+                    rest.get("food_minutes_per_hour", DEFAULT_FOOD_MINUTES_PER_HOUR)
+                ),
             )
-            # Only what is not the default, which is how a pacing holds them:
-            # an unrecorded parameter already reads as the default.
-            sources = {
-                name: value
-                for name, value in (recorded.get("sources") or {}).items()
-                if name in PACING_PARAMETERS and value in ("request", "flag")
-            }
             return cls(
                 speed=speed_model,
                 rest=rest_model,
@@ -332,6 +340,7 @@ class TripPacing:
                 sources=sources,
                 overridden=dict(recorded.get("overridden") or {}),
                 break_every=_recorded_rhythm(recorded.get("break_every")),
+                meal_every=_recorded_rhythm(recorded.get("meal_every")),
                 resupply_every=_recorded_rhythm(recorded.get("resupply_every")),
             )
         except (KeyError, TypeError, ValueError):
@@ -373,9 +382,9 @@ def trip_pacing(
     stated_climb = request.rider.rest_minutes_per_climb_step if request is not None else None
     if stated_climb is not None:
         sources["rest_minutes_per_climb_step"] = "request"
-    stated_meal = request.rider.meal_minutes if request is not None else None
-    if stated_meal is not None:
-        sources["meal_minutes"] = "request"
+    stated_food = request.rider.food_minutes_per_hour if request is not None else None
+    if stated_food is not None:
+        sources["food_minutes_per_hour"] = "request"
 
     if flat_speed_kmh is not None:
         sources["flat_speed_kmh"] = "flag"
@@ -385,9 +394,12 @@ def trip_pacing(
         sources["buffer_h"] = "flag"
     preferences = request.preferences if request is not None else None
     break_every = preferences.break_every if preferences is not None else None
+    meal_every = preferences.meal_every if preferences is not None else None
     resupply_every = preferences.resupply_every if preferences is not None else None
     if break_every is not None:
         sources["break_every"] = "request"
+    if meal_every is not None:
+        sources["meal_every"] = "request"
     if resupply_every is not None:
         sources["resupply_every"] = "request"
 
@@ -401,17 +413,18 @@ def trip_pacing(
             ),
             avg_speed_kmh=average,
         ),
-        rest=_rest_model(stated_rest, stated_climb, stated_meal),
+        rest=_rest_model(stated_rest, stated_climb, stated_food),
         buffer_h=DEFAULT_BUFFER_H if buffer_h is None else buffer_h,
         sources=sources,
         overridden=overridden,
         break_every=break_every,
+        meal_every=meal_every,
         resupply_every=resupply_every,
     )
 
 
 def _rest_model(
-    per_hour: float | None, per_climb_step: float | None, meal: float | None = None
+    per_hour: float | None, per_climb_step: float | None, food_per_hour: float | None = None
 ) -> RestModel:
     """A-12's rest model with the figures the rider stated in place of its own.
 
@@ -419,11 +432,11 @@ def _rest_model(
     stated is the pacing's ``sources``, so the name says only that the rider
     tuned it.
     """
-    if per_hour is None and per_climb_step is None and meal is None:
+    if per_hour is None and per_climb_step is None and food_per_hour is None:
         return RestModel()
     stated: dict[str, float] = {}
-    if meal is not None:
-        stated["meal_minutes"] = meal
+    if food_per_hour is not None:
+        stated["food_minutes_per_hour"] = food_per_hour
     if per_hour is not None:
         stated["rest_minutes_per_hour"] = per_hour
     if per_climb_step is not None:

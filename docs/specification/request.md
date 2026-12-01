@@ -149,11 +149,15 @@ states it, a tool reads it, and neither the route nor the run can derive it**.
 The first is `avg_speed_kmh`, the rider's own average (A-05a); the second
 `rest_minutes_per_hour`, the minutes they say they stop for each hour ridden,
 which replaces A-12's hourly figure; the third `rest_minutes_per_climb_step`,
-which replaces its climbing figure. Either is the breaks' alone: the meal sits
-beside them (A-12). The fourth is `meal_minutes`, a meal's length stated with
-no place ("a major meal ~30min"), which replaces A-12's 30 for the effort
-model's meal; a meal at a named place stays a stop line, which takes this
-length where it states none (D-90). Every field is
+which replaces its climbing figure. Either is the breaks' alone: food is its
+own rate beside them (A-12). The fourth is `food_minutes_per_hour`, the
+minutes of food the rider says each hour ridden takes, which replaces A-12's
+fifteen (D-14): food follows the rest model, so its rate is stateable as
+rest's is (owner, 2026-12-01). A meal's length is no rider fact: with a place
+a stop line (D-90), with a spacing a meal rhythm (D-81), with neither the
+rider's words in `stop_preferences` — as five runs kept "a major meal ~30min"
+and placed it within a round or two. A record carrying `meal_minutes` unset,
+as every one before 0.36.0 does, reads; a stated one is refused. Every field is
 the rider's: `save-request` refuses one recorded as assumed, because an assumed
 rider fact is a figure nobody gave and the project's own model is already the
 default. Provenance is keyed by the group, as it is for `limits`.
@@ -335,18 +339,24 @@ the rider can ride (`limits`) or how they ride (`rider`, D-54).
 | `declined_places` | `save-research-plan`, which refuses a plan carrying one; stop placement, which never takes one; `resolve-stops` and `validate-plan`, which refuse one (D-67) |
 | `resupply_every` | `query-places --stretches`, and whether `propose-stages` reads a supplies gap (D-88); with `minutes`, stop placement |
 | `break_every` | stop placement, in place of the effort model's marks |
+| `meal_every` | stop placement, in place of the effort model's meal marks |
 
 `declined_places` holds OpenStreetMap refs (`way/123`), each once, read by the
 agent from the rider's words, which stay in `stated`. A rhythm's spacing is a
 `RouteInterval`, `km` or `minutes`, exactly one: the unit the rider used, since the runs said
 both; a reader turns minutes into a distance where it needs one and says at
-what speed. **The two rhythms**: `break_every` and `resupply_every` are one shape, `StopRhythm {every, minutes,
-prefer}` — the spacing, the length of each stop, and the categories it should
-settle on. What an unstated length means is the field's: a break rhythm's is
-the effort budget's share (A-12); a resupply rhythm's is no stop at all, the
+what speed. **The three rhythms**: `break_every`, `meal_every` and `resupply_every` are
+one shape, `StopRhythm {every, minutes, prefer}` — the spacing, the length of
+each stop, and the categories it should settle on. A meal rhythm is read as a
+break rhythm is (owner, 2026-12-01: meal and rest follow one handling, not
+rules of their own): its spacing, into the final hour, no stop in the middle of
+a short day, its minutes each meal's (D-85). What an unstated length means is
+the field's: a break rhythm's is the effort budget's share, a meal rhythm's a
+share of the day's food (A-12); a resupply rhythm's is no stop at all, the
 shops listed as backups between the plan's stops, because a stop is time the
 rider did not assign and a shop stop's length is neither a break's nor the
-effort budget's. Every field is the rider's: `save-request` refuses any of them
+effort budget's. A meal rhythm spaces the meals and leaves the food owed as it
+is: "lunch every three hours" asks for fewer, longer meals, not less food. Every field is the rider's: `save-request` refuses any of them
 assumed (`request_decision_assumed`).
 
 **A provenance key may reach one level into `limits`, `rider` or

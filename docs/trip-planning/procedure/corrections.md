@@ -15,8 +15,9 @@ a topic of its own rather than the request's.
   each, which of the rider's stops hold other minutes, and the rest (D-89).
 - **Agent owns:** what the change means, which parts of the plan it touches,
   how far back to re-enter the procedure, what can be preserved as it was, and
-  saying what differs from the previous version (D-95); putting a day the
-  change leaves under the effort floor to the rider, as §4.1 does (D-14).
+  saying what differs from the previous version (D-95); a day the change
+  leaves under a floor, its breaks put to the rider and its food told, as
+  §4.1 does (D-14).
   Before a selection, asking which planned stops the rider keeps where a place
   the plan held is lost or out of reach, or a stop of theirs changed its
   minutes, with the alternatives — a stop of their own with minutes among

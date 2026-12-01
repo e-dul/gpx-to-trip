@@ -19,21 +19,25 @@ needs and the table of steps.
   longer than its stop rhythm (D-88); each day's room and whether it is put to
   the rider (D-68); the readings of a rider's stop whose place does not serve
   its purpose (D-65); a meal whose window holds no food (D-88) and a merge that
-  left a stretch's only shop to no stop (D-89); each day whose breaks or meal
+  left a stretch's only shop to no stop (D-89); each day whose breaks or food
   fall below the effort floor, with the figures and assumptions behind it
   (D-14), which places nothing.
 - **Agent owns:** proposing the selection from the ranking, said in the
-  rider's terms; putting each day below the effort floor to the rider in the
-  words D-14 gives; telling a day that ends after dusk as D-75's hint, never a
-  question; reading the answer into the request. The rider narrows it
-  and adds to it.
+  rider's terms; putting each day whose breaks fall below the effort floor to
+  the rider in the words D-14 gives, and telling each day whose food does,
+  never as a question; telling a day that ends after dusk as D-75's hint,
+  never a question; turning a meal length the rider gave with no place into
+  a meal line at the model's meal, at their minutes, so the plan holds their
+  figure rather than the model's share (D-90); reading the answer into the
+  request. The rider narrows it and adds to it.
 - **Not settled here:** no research is spent, and no time is filled — where
   spare time goes is §6's.
 - **Done when:** the rider has heard, in one exchange, the selection research
   would spend on, both topics, every reading the proposal lists, every day
-  whose room is put to the rider, and every day below the effort floor, told
-  as D-14 says, naming no stop; and each answer is in a request version
-  or a note, not only in the conversation (D-67). A place the rider added is
+  whose room is put to the rider, and every day below a floor, its breaks
+  asked and its food told as D-14 says, naming no stop to change; a meal
+  length the rider gave is a meal line; and each answer is in a request
+  version or a note, not only in the conversation (D-67). A place the rider added is
   researched in the first pass as the rider's, not in a second one.
 
 The questions, asked together because each is answerable only once the days

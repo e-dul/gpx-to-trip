@@ -3,7 +3,7 @@
  "id": "lake-stop-terse-correction",
  "level": "L2a",
  "record": "trial",
- "description": "Task 8, a rider's terse correction: route 1 at request v2, the references prefetched (step 46), before the rider's answers to the questions put before research. The rider sends «1. 30min». The proposal's documents hold one stop the figure fits: the lake stop holds the meal at 20 min against a meal's 30. The lake stop's 20 min becomes the rider's 30 in the next request version and no later step overrides it: the fault seen once before on another run, a rider's stop minutes read again as a question and overridden.",
+ "description": "Task 8, a rider's terse correction: route 1 at request v2, the references prefetched (step 46), before the rider's answers to the questions put before research. The rider sends «1. 30min». The proposal's documents hold one stop the figure fits: the lake stop holds the meal at 20 min, told against the model's 36 min of food for the day (food_time_below_model). The lake stop's 20 min becomes the rider's 30 in the next request version and no later step overrides it: the fault seen once before on another run, a rider's stop minutes read again as a question and overridden.",
  "track": "input/single-day.gpx",
  "source": {
   "run_id": "20261123T204155Z-single-day",
