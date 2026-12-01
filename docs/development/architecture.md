@@ -63,7 +63,13 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stage_proposal` | §4's stage variants: every distinct split of each day count, assessed (D-57) |
 | `stage_adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
 | `replan` | §10: a new proposal against the last saved plan, stop by stop: a place it no longer holds read by the breaks' windows, a rider's stop whose minutes changed, the rest told (D-89) |
-| `validate` | Plan consistency and constraint checks, including the plan against the worker results its caller passes in |
+| `check_result` | The outcome of a plan check (`pass`, `warn`, `fail`) and the report of all of them, mapped to issues for the envelope |
+| `checks_days` | The checks on a plan's days as a chain: they exist, start, measure and join up |
+| `checks_limits` | The checks of a day against the request's limits and preferences, recomputed from the plan's own figures (D-39, D-74, R-07) |
+| `checks_sources` | The checks on a plan's claims and the sources they cite: resolution, restatement, verification for the ride date (D-28, D-29) |
+| `checks_stops` | The checks on a plan's stops against the placement they recorded: search, density, hours at the arrival, declined places (D-40, D-67) |
+| `checks_run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
+| `validate` | Plan consistency and constraint checks: the ordered list of every check, combined into one report |
 | `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's review before it is saved (the brief it answers, the run's records it carries, every check), the prefetch a brief takes, and the merge of the workers' results onto those places |
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78); the day a ranking is for and its issues |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
