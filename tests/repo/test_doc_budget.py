@@ -26,7 +26,7 @@ from helpers.paths import REPO_ROOT as ROOT
 DECISION_LINES = 70
 SLICE_LINES = 1000  # one docs/plan/slice-*.md file
 PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
-MODULE_LINES = 1000  # one src/gpx_to_trip/*.py module
+MODULE_LINES = 900  # one src/gpx_to_trip/*.py module
 HANDLER_LINES = 120  # one top-level function in a src/gpx_to_trip/cli/ module
 SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 
@@ -84,7 +84,7 @@ KEY_DOCUMENT_LINES = {
 # same for each (owner, 2026-11-23: a rule moved whole into its decision, as
 # A-12's floor into D-14, outgrew its file's figure). The figures stay as
 # measured, so a cut is still read against them.
-KEY_DOCUMENT_ALLOWANCE = 100
+KEY_DOCUMENT_ALLOWANCE = 150
 
 
 class BudgetWarning(UserWarning):

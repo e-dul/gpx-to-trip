@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,11 +15,19 @@ from ..models.research import (
     WorkerResult,
 )
 from ..research_constants import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
-from ..research_merge import claim_counts, merge_counts, merge_worker_results, unanswered_topics
+from ..research_merge import (
+    Merge,
+    claim_counts,
+    merge_counts,
+    merge_worker_results,
+    unanswered_topics,
+)
 from ..research_query import query_research
-from ..result import Result
+from ..result import Refusal, Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import (
+    Document,
+    DocumentRead,
     Run,
     document_read,
     inputs_outside,
@@ -102,25 +111,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     topic was given.
     """
     run = open_run(args.run)
-
-    # Only what save-worker-result saved: a result passed by path would be a
-    # copy from anywhere, past the boundary that checked it (D-17).
-    paths = worker_result_paths(run)
-    if not paths:
-        return Result.input_error(
-            "merge-research",
-            "no_worker_results",
-            f"No worker result is saved in {run.path / 'workers'}. There is nothing to merge.",
-        )
-
-    results = []
-    for path in paths:
-        try:
-            results.append(WorkerResult.model_validate_json(path.read_text(encoding="utf-8")))
-        except OSError as exc:
-            return Result.input_error(
-                "merge-research", "result_unreadable", f"Could not read {path}: {exc}"
-            )
+    paths, results = _saved_results(run)
 
     outside = inputs_outside(
         run,
@@ -130,6 +121,80 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     if any(row["severity"] == "error" for row in outside):
         return Result.from_issues("merge-research", "Nothing was merged.", None, merge_containment)
 
+    inputs = _read_merge_inputs(run, args)
+
+    # Each day's newest plan must be answered in full before anything is
+    # merged: a refused result left on disk otherwise merges as whatever an
+    # earlier pass saved (D-71). validate-plan applies the same rule.
+    unanswered = unanswered_topics(results, inputs.plans)
+    if unanswered:
+        versions = sorted({issue.detail["research_plan"] for issue in unanswered})
+        return Result.from_issues(
+            "merge-research",
+            f"Refused to merge: research plan {', '.join(map(str, versions))} has a topic no "
+            "saved result answers. Nothing was written.",
+            {"results": [str(path) for path in paths], "research_plan": str(inputs.plan_path)},
+            unanswered,
+        )
+
+    # A record carried in from the discovery register was no retrieval of the
+    # worker's, so it counts for no candidate's spend.
+    register = {
+        source_id
+        for row in run.documents("sources")
+        for source_id in recorded_sources(run.path / str(row["path"]))
+    } | _prefetched_source_ids(run)
+    spend, spend_findings = spend_report(results, inputs.plans, register)
+    merge = merge_worker_results(results, inputs.plans, inputs.discovered)
+    if merge.refused:
+        return Result.from_issues(
+            "merge-research",
+            "Refused to merge: a candidate names a place this run never discovered. "
+            "Nothing was written.",
+            {"results": [str(path) for path in paths], "places": str(inputs.places_path)},
+            merge.issues,
+        )
+
+    document = _write_merge(run, args, merge, inputs, paths)
+    return Result.from_issues(
+        "merge-research",
+        _merged_message(results, merge, document),
+        _merged_data(merge, inputs, paths, document, spend),
+        [*merge.issues, *spend_findings],
+    )
+
+
+def _saved_results(run: Run) -> tuple[list[Path], list[WorkerResult]]:
+    """Every result ``save-worker-result`` saved, as paths and as read."""
+    # Only what save-worker-result saved: a result passed by path would be a
+    # copy from anywhere, past the boundary that checked it (D-17).
+    paths = worker_result_paths(run)
+    if not paths:
+        raise Refusal(
+            "no_worker_results",
+            f"No worker result is saved in {run.path / 'workers'}. There is nothing to merge.",
+        )
+    results = []
+    for path in paths:
+        try:
+            results.append(WorkerResult.model_validate_json(path.read_text(encoding="utf-8")))
+        except OSError as exc:
+            raise Refusal("result_unreadable", f"Could not read {path}: {exc}") from exc
+    return paths, results
+
+
+@dataclass(frozen=True)
+class _MergeInputs:
+    """The discovery pass and the research plans the results are merged against."""
+
+    places_read: DocumentRead
+    places_path: Path | None
+    discovered: list
+    plan_path: Path | None
+    plans: list[ResearchPlan]
+
+
+def _read_merge_inputs(run: Run, args: argparse.Namespace) -> _MergeInputs:
     places_read = document_read(run, "places", args.places)
     places_path = places_read.path
     try:
@@ -137,12 +202,11 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             raise ValueError("this run holds no discovery pass")
         discovered = read_discovered(run, places_path).places
     except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "merge-research",
+        raise Refusal(
             "places_unreadable",
             f"Could not read the discovered places from {places_path}: {exc}. A finding is "
             "joined to the place the run discovered, so there is nothing to join it to.",
-        )
+        ) from exc
 
     plan_path = (
         Path(args.research_plan) if args.research_plan else document_read(run, RESEARCH_PLAN).path
@@ -156,44 +220,16 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             else research_plans(run, strict=True)
         )
     except OSError as exc:
-        return Result.input_error(
-            "merge-research",
-            "research_plan_unreadable",
-            f"Could not read the research plan from {plan_path}: {exc}",
-        )
+        raise Refusal(
+            "research_plan_unreadable", f"Could not read the research plan from {plan_path}: {exc}"
+        ) from exc
+    return _MergeInputs(places_read, places_path, discovered, plan_path, plans)
 
-    # Each day's newest plan must be answered in full before anything is
-    # merged: a refused result left on disk otherwise merges as whatever an
-    # earlier pass saved (D-71). validate-plan applies the same rule.
-    unanswered = unanswered_topics(results, plans)
-    if unanswered:
-        versions = sorted({issue.detail["research_plan"] for issue in unanswered})
-        return Result.from_issues(
-            "merge-research",
-            f"Refused to merge: research plan {', '.join(map(str, versions))} has a topic no "
-            "saved result answers. Nothing was written.",
-            {"results": [str(path) for path in paths], "research_plan": str(plan_path)},
-            unanswered,
-        )
 
-    # A record carried in from the discovery register was no retrieval of the
-    # worker's, so it counts for no candidate's spend.
-    register = {
-        source_id
-        for row in run.documents("sources")
-        for source_id in recorded_sources(run.path / str(row["path"]))
-    } | _prefetched_source_ids(run)
-    spend, spend_findings = spend_report(results, plans, register)
-    merge = merge_worker_results(results, plans, discovered)
-    if merge.refused:
-        return Result.from_issues(
-            "merge-research",
-            "Refused to merge: a candidate names a place this run never discovered. "
-            "Nothing was written.",
-            {"results": [str(path) for path in paths], "places": str(places_path)},
-            merge.issues,
-        )
-
+def _write_merge(
+    run: Run, args: argparse.Namespace, merge: Merge, inputs: _MergeInputs, paths: list[Path]
+) -> Document:
+    """Save the merge as a revision over the results and plans it read."""
     # A revision over the results it read: a later merge supersedes the
     # earlier one, and its row names every result and plan it was made from.
     version = run.next_number(MERGED_CANDIDATES, directory="workers", numbering="version")
@@ -201,11 +237,11 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         version=version,
         run_id=run.run_id,
         created_at=datetime.now(UTC),
-        research_plan=str(plan_path) if plan_path is not None else None,
+        research_plan=str(inputs.plan_path) if inputs.plan_path is not None else None,
         results=[str(path) for path in paths],
         candidates=merge.candidates,
     )
-    document = run.write_revision(
+    return run.write_revision(
         MERGED_CANDIDATES,
         merged.model_dump(mode="json"),
         directory="workers",
@@ -215,29 +251,39 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             [
                 *(str(path) for path in paths),
                 *(
-                    [str(plan_path)]
+                    [str(inputs.plan_path)]
                     if args.research_plan
                     else [str(run.path / str(row["path"])) for row in run.documents(RESEARCH_PLAN)]
                 ),
-                str(places_path),
+                str(inputs.places_path),
             ],
         ),
     )
-    path = document.path
 
+
+def _merged_message(results: list[WorkerResult], merge: Merge, document: Document) -> str:
     counts = merge_counts(merge.candidates)
-    message = (
+    return (
         f"Merged {len(results)} worker results into {counts['candidates']} candidates "
-        f"carrying {counts['findings']} findings, to {path}."
+        f"carrying {counts['findings']} findings, to {document.path}."
     )
-    data = {
-        "path": str(path),
-        "version": version,
+
+
+def _merged_data(
+    merge: Merge,
+    inputs: _MergeInputs,
+    paths: list[Path],
+    document: Document,
+    spend: Any,
+) -> dict[str, Any]:
+    return {
+        "path": str(document.path),
+        "version": document.number,
         "results": [str(result_path) for result_path in paths],
-        "research_plan": str(plan_path) if plan_path is not None else None,
-        "places": str(places_path),
-        "places_read": places_read.to_dict(),
-        **counts,
+        "research_plan": str(inputs.plan_path) if inputs.plan_path is not None else None,
+        "places": str(inputs.places_path),
+        "places_read": inputs.places_read.to_dict(),
+        **merge_counts(merge.candidates),
         # Per claim, candidates at each status: a lead is reported as a lead.
         "claims": claim_counts(merge.candidates),
         "spend": spend,
@@ -247,7 +293,6 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             "stays on the finding that returned it."
         ),
     }
-    return Result.from_issues("merge-research", message, data, [*merge.issues, *spend_findings])
 
 
 def _add_query_research(subparsers: Any) -> None:

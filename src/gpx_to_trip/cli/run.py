@@ -16,6 +16,7 @@ from ..result import Issue, Result
 from ..runs import (
     DEFAULT_RUNS_DIR,
     REQUIRED_FOR_COMPLETE,
+    Document,
     close_run,
     create_run,
     missing_required_commands,
@@ -334,28 +335,38 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         # it names that version; a whole record stands on its own.
         derived_from=[previous_path] if args.amend and previous_path else (),
     )
-    path = document.path
-    relative = document.relative
+    return Result.from_issues(
+        "save-request",
+        _saved_message(record, document),
+        _saved_data(record, document, resolved, previous_path),
+        issues,
+    )
 
-    accounted = set_fields(record.request)
-    message = (
+
+def _saved_message(record: RequestRecord, document: Document) -> str:
+    return (
         f"Saved the request for {record.request.title!r}: "
         f"{len(record.stated)} field(s) and "
         f"{sum(len(items) for items in record.quotes.values())} list item(s) in the rider's "
         "own words, "
         f"{len(record.derived)} worked out from their words, "
         f"{len(record.assumed)} assumed and labelled, "
-        f"{len(record.open_questions)} question(s) still open. Written to {relative}."
+        f"{len(record.open_questions)} question(s) still open. Written to {document.relative}."
     )
-    data = {
-        "path": str(path),
+
+
+def _saved_data(
+    record: RequestRecord, document: Document, resolved: Path, previous_path: str | None
+) -> dict[str, Any]:
+    return {
+        "path": str(document.path),
         "version": document.number,
         "request": record.request.model_dump(mode="json"),
         # The resolved path as well as the rider's own spelling of it: the
         # request records what they gave (§1), and a later call needs one that
         # works from wherever it runs.
         "track": {"given": record.request.track, "resolved": str(resolved.resolve())},
-        "fields_with_a_value": accounted,
+        "fields_with_a_value": set_fields(record.request),
         "stated": sorted(record.stated),
         "quoted_items": {key: len(items) for key, items in sorted(record.quotes.items())},
         "replaces": [entry.model_dump(mode="json") for entry in record.replaces],
@@ -374,7 +385,6 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
             "an assumption recorded here still has to reach the plan's own assumptions."
         ),
     }
-    return Result.from_issues("save-request", message, data, issues)
 
 
 def add_subcommands(subparsers: Any) -> None:

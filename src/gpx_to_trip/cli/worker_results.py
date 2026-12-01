@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -18,11 +19,13 @@ from ..research_constants import BRIEF, PREFETCH, RESEARCH_PLAN
 from ..research_plan_review import place_reference
 from ..result import Result
 from ..runs import (
+    Document,
+    DocumentRead,
     Run,
     document_read,
     open_run,
 )
-from ..worker_review import answered_brief, candidate_spend, review_worker_result
+from ..worker_review import WorkerReview, answered_brief, candidate_spend, review_worker_result
 from .support import (
     add_command,
     inside_the_run,
@@ -118,8 +121,56 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     """
     run = open_run(args.run)
     result = WorkerResult.model_validate_json(Path(args.result).read_text(encoding="utf-8"))
+    inputs = _read_review_inputs(run, result, args.places)
+    review = review_worker_result(
+        result,
+        references=inputs.references,
+        places_read=inputs.places_read,
+        places_path=inputs.places_path,
+        recorded=inputs.recorded,
+        register_path=inputs.sources_read.path,
+        plan=inputs.plan,
+        brief=inputs.brief,
+        brief_path=inputs.brief_relative,
+    )
+    if review.refused:
+        return Result.from_issues(
+            "save-worker-result",
+            f"Refused to save {review.result.worker!r}'s result: {review.reason}. "
+            "Nothing was written.",
+            None,
+            review.issues,
+        )
+    document = _write(run, review, inputs)
+    return Result.from_issues(
+        "save-worker-result",
+        _saved_message(review),
+        _saved_data(review, inputs, document),
+        review.issues,
+    )
 
-    places_document = document_read(run, "places", args.places)
+
+@dataclass(frozen=True)
+class _ReviewInputs:
+    """What the run holds that a worker's result is reviewed against, and where each came from."""
+
+    places_document: DocumentRead
+    places_path: Path | None
+    references: dict[tuple[str, int], list[Any]]
+    places_read: bool
+    plan_row: Mapping[str, Any] | None
+    plan: ResearchPlan | None
+    brief: WorkerBrief | None
+    brief_relative: str | None
+    sources_read: DocumentRead
+    recorded: dict[str, Source]
+
+
+def _read_review_inputs(
+    run: Run, result: WorkerResult, places_argument: str | None
+) -> _ReviewInputs:
+    """The discovery pass, the plan, the brief and the source register a result is checked with."""
+    places_document = document_read(run, "places", places_argument)
     places_path = places_document.path
     references: dict[tuple[str, int], list[Any]] = {}
     places_read = False
@@ -157,52 +208,50 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     recorded = recorded_sources(sources_read.path) if sources_read.path else {}
     if brief is not None:
         recorded = {**recorded, **_brief_prefetch_sources(run, brief, brief_row)}
-    review = review_worker_result(
-        result,
-        references=references,
-        places_read=places_read,
-        places_path=places_path,
-        recorded=recorded,
-        register_path=sources_read.path,
-        plan=plan,
-        brief=brief,
-        brief_path=brief_relative,
+    return _ReviewInputs(
+        places_document,
+        places_path,
+        references,
+        places_read,
+        plan_row,
+        plan,
+        brief,
+        brief_relative,
+        sources_read,
+        recorded,
     )
-    result, saved, carried, topic, issues = (
-        review.result,
-        review.saved,
-        review.carried,
-        review.topic,
-        review.issues,
-    )
-    if review.refused:
-        return Result.from_issues(
-            "save-worker-result",
-            f"Refused to save {result.worker!r}'s result: {review.reason}. Nothing was written.",
-            None,
-            issues,
-        )
 
-    document = write_worker_result(
+
+def _write(run: Run, review: WorkerReview, inputs: _ReviewInputs) -> Document:
+    """Save the reviewed result, deriving it from the documents it was checked against."""
+    return write_worker_result(
         run,
-        saved,
+        review.saved,
         [
             # The plan this result answers when one could be read, its brief,
             # the pass its references were checked against, and the register.
-            *([str(plan_row["path"])] if plan is not None and plan_row else []),
-            *([brief_relative] if brief_relative else []),
+            *(
+                [str(inputs.plan_row["path"])]
+                if inputs.plan is not None and inputs.plan_row
+                else []
+            ),
+            *([inputs.brief_relative] if inputs.brief_relative else []),
             *inside_the_run(
                 run,
                 [
-                    str(places_path) if places_read else None,
-                    str(sources_read.path) if carried and sources_read.path else None,
+                    str(inputs.places_path) if inputs.places_read else None,
+                    str(inputs.sources_read.path)
+                    if review.carried and inputs.sources_read.path
+                    else None,
                 ],
             ),
         ],
     )
-    path = document.path
 
-    message = (
+
+def _saved_message(review: WorkerReview) -> str:
+    result, saved, carried = review.result, review.saved, review.carried
+    return (
         f"Saved {result.worker!r}'s result for {result.task!r}: "
         f"{len(result.candidates)} candidates, {len(saved.sources)} sources"
         + (
@@ -212,21 +261,25 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         )
         + f", {len(result.failed_research)} unsuccessful searches."
     )
-    data = {
-        "path": str(path),
+
+
+def _saved_data(review: WorkerReview, inputs: _ReviewInputs, document: Document) -> dict[str, Any]:
+    result, saved, topic = review.result, review.saved, review.topic
+    return {
+        "path": str(document.path),
         "worker": result.worker,
         "task": result.task,
         "candidates": len(result.candidates),
         "sources": len(saved.sources),
         # Named rather than only counted: a reader has to be able to tell a
         # worker's own record from one the run already held.
-        "carried_sources": [source.id for source in carried],
+        "carried_sources": [source.id for source in review.carried],
         "uncertainties": len(result.uncertainties),
         "failed_research": len(result.failed_research),
         # Which discovery pass the candidates' references were resolved
         # against, so a reference accepted here can be checked against the
         # document that held it (D-43).
-        "places_read": places_document.to_dict(),
+        "places_read": inputs.places_document.to_dict(),
         "retrievals_spent": result.retrievals_spent,
         "topic": topic.name if topic else None,
         "retrieval_quota": topic.retrieval_quota if topic else None,
@@ -239,7 +292,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         # Per candidate, from the records that name it: the worker's own, since
         # nothing carried in from the register was spent (D-64).
         "spend": candidate_spend(result, topic, planned=review.planned),
-        "brief": brief_relative,
+        "brief": inputs.brief_relative,
         "budget_note": result.budget_note,
         "note": (
             "Saving checks the result's structure and that its citations resolve, in the "
@@ -247,7 +300,6 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
             "about whether the research was any good."
         ),
     }
-    return Result.from_issues("save-worker-result", message, data, issues)
 
 
 def add_subcommands(subparsers: Any) -> None:

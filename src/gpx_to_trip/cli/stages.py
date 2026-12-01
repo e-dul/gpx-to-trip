@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -15,12 +16,14 @@ from ..models.stages import (
     StageAdjustment,
     StageProposal,
     StageSelection,
+    StageVariant,
 )
 from ..models.stops import StopCandidates
+from ..places import Discovered
 from ..replan import changes_from_plan
-from ..result import Issue, Result
+from ..result import Issue, Refusal, Result
 from ..route import MAX_REPORTED_ITEMS
-from ..runs import DocumentRead, Run, document_read, inputs_outside, open_run
+from ..runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from ..stage_readings import spare_time
 from ..variants import (
     break_at,
@@ -46,6 +49,7 @@ from .support import (
     current_variant,
     outside_run_issues,
     read_discovered,
+    read_model,
     read_selected,
     track_locator,
 )
@@ -99,11 +103,11 @@ def _add_propose_stages(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_propose_stages)
 
 
-def _read_json(read: DocumentRead, code: str, what: str) -> Any | Result:
+def _read_json(read: DocumentRead, code: str, what: str) -> Any:
     try:
         return json.loads(read.path.read_text(encoding="utf-8"))  # type: ignore[union-attr]
     except (OSError, ValueError) as exc:
-        return Result.input_error(COMMAND, code, f"Could not read {what} {read.path}: {exc}")
+        raise Refusal(code, f"Could not read {what} {read.path}: {exc}") from exc
 
 
 def _relative(read: DocumentRead) -> str | None:
@@ -126,104 +130,25 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
     if any(row["severity"] == "error" for row in outside):
         return Result.from_issues(COMMAND, "Nothing was proposed.", None, containment)
 
-    request_read = document_read(run, "request-record", args.request)
-    if request_read.path is None:
-        return Result.input_error(
-            COMMAND,
-            "request_missing",
-            "This run holds no request record, so there are no limits to stage against. "
-            "Run save-request first.",
-        )
-    record = _read_json(request_read, "request_unreadable", "the request record")
-    if isinstance(record, Result):
-        return record
-    request = RequestRecord.model_validate(record).request
-
-    bins_read = document_read(run, "route-bins", args.bins)
-    if bins_read.path is None:
-        return Result.input_error(
-            COMMAND,
-            "route_bins_missing",
-            "This run holds no route-bins table. Run find-places-along-route first; a stage "
-            "cannot end where nothing was searched.",
-        )
-    table = _read_json(bins_read, "route_bins_unreadable", "the route-bins table")
-    if isinstance(table, Result):
-        return table
-
-    places_read = _places_for(run, args.places, bins_read)
-    if places_read.path is None:
-        return Result.input_error(
-            COMMAND,
-            "places_unreadable",
-            "No discovery pass was found for the route-bins table. Name one with --places.",
-        )
-    try:
-        discovered = read_discovered(run, places_read.path)
-    except (OSError, ValueError, KeyError) as exc:
-        return Result.input_error(
-            COMMAND, "places_unreadable", f"Could not read {places_read.path}: {exc}"
-        )
-    check_overnight(request, discovered, str(places_read.path))
-
-    candidates_read = document_read(run, "stop-candidates", args.candidates)
-    candidates, notes = _candidates(candidates_read, request_read, request)
-    if isinstance(candidates, Result):
-        return candidates
-
+    inputs = _read_propose_inputs(run, args)
+    request = inputs.request
     locate = track_locator(request)
     proposed = propose(
         request,
-        table.get("bins") or [],
-        discovered,
-        candidates,
+        inputs.table.get("bins") or [],
+        inputs.discovered,
+        inputs.candidates,
         buffer_h=args.buffer_h,
         locate=locate,
-        bins_path=str(bins_read.path),
+        bins_path=str(inputs.bins_read.path),
     )
-    pacing, minimum, counts, variants = (
-        proposed.pacing,
-        proposed.minimum,
-        proposed.counts,
-        proposed.variants,
-    )
-    issues = [*proposed.issues, *notes, *containment]
+    issues = [*proposed.issues, *inputs.notes, *containment]
     if locate is None:
         issues.append(track_unreadable(request.track))
-    # Against the plan the rider last saw, where there is one: what each variant
-    # moved, shrank or took away is in its days' issues before a selection (D-89).
-    plan_read = document_read(run, "plan")
-    if plan_read.path is not None:
-        try:
-            saved = Plan.model_validate_json(plan_read.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            issues.append(
-                Issue(
-                    code="plan_unreadable",
-                    severity="warning",
-                    message=(
-                        f"The last saved plan {_relative(plan_read)} could not be read, so no "
-                        f"variant is compared with it: {str(exc).splitlines()[0]}"
-                    ),
-                    detail={"plan": _relative(plan_read)},
-                )
-            )
-        else:
-            lines = {c.candidate_id for c in candidates}
-            variants = [changes_from_plan(saved, v, proposed.view, pacing, lines) for v in variants]
+    variants, plan_issues = _compared_with_plan(run, proposed, inputs.candidates)
+    issues.extend(plan_issues)
 
-    proposal = StageProposal(
-        request_record=_relative(request_read) or str(request_read.path),
-        places=_relative(places_read) or str(places_read.path),
-        route_bins=_relative(bins_read) or str(bins_read.path),
-        pacing=pacing.assumptions(),
-        minimum_days=minimum,
-        day_counts=counts,
-        areas=proposed.areas,
-        view=[bin_.to_dict() for bin_ in proposed.view],
-        windows=proposed.windows,
-        variants=variants,
-    )
+    proposal = _proposal(inputs, proposed, variants)
     written = run.write_revision(
         "stages",
         proposal.model_dump(mode="json"),
@@ -232,37 +157,159 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         derived_from=[
             path
             for path in (
-                _relative(request_read),
-                _relative(places_read),
-                _relative(bins_read),
-                _relative(candidates_read),
+                _relative(inputs.request_read),
+                _relative(inputs.places_read),
+                _relative(inputs.bins_read),
+                _relative(inputs.candidates_read),
             )
             if path
         ],
     )
+    return Result.from_issues(
+        COMMAND,
+        _proposed_message(proposal, written),
+        _proposed_data(inputs, proposed, variants, written),
+        issues,
+    )
 
-    compliant = sum(1 for v in variants if v.meets_hard_limits is True)
-    message = (
-        f"Proposed {len(variants)} variant(s) over {', '.join(map(str, counts))} day(s) "
+
+@dataclass(frozen=True)
+class _ProposeInputs:
+    """What the run holds that a proposal is made from, and each document's read."""
+
+    request: TripRequest
+    request_read: DocumentRead
+    table: Any
+    bins_read: DocumentRead
+    discovered: Discovered
+    places_read: DocumentRead
+    candidates_read: DocumentRead
+    candidates: list
+    notes: list[Issue]
+
+
+def _read_propose_inputs(run: Run, args: argparse.Namespace) -> _ProposeInputs:
+    request_read = document_read(run, "request-record", args.request)
+    if request_read.path is None:
+        raise Refusal(
+            "request_missing",
+            "This run holds no request record, so there are no limits to stage against. "
+            "Run save-request first.",
+        )
+    record = _read_json(request_read, "request_unreadable", "the request record")
+    request = RequestRecord.model_validate(record).request
+
+    bins_read = document_read(run, "route-bins", args.bins)
+    if bins_read.path is None:
+        raise Refusal(
+            "route_bins_missing",
+            "This run holds no route-bins table. Run find-places-along-route first; a stage "
+            "cannot end where nothing was searched.",
+        )
+    table = _read_json(bins_read, "route_bins_unreadable", "the route-bins table")
+
+    places_read = _places_for(run, args.places, bins_read)
+    if places_read.path is None:
+        raise Refusal(
+            "places_unreadable",
+            "No discovery pass was found for the route-bins table. Name one with --places.",
+        )
+    try:
+        discovered = read_discovered(run, places_read.path)
+    except (OSError, ValueError, KeyError) as exc:
+        raise Refusal("places_unreadable", f"Could not read {places_read.path}: {exc}") from exc
+    check_overnight(request, discovered, str(places_read.path))
+
+    candidates_read = document_read(run, "stop-candidates", args.candidates)
+    candidates, notes = _candidates(candidates_read, request_read, request)
+    return _ProposeInputs(
+        request,
+        request_read,
+        table,
+        bins_read,
+        discovered,
+        places_read,
+        candidates_read,
+        candidates,
+        notes,
+    )
+
+
+def _compared_with_plan(
+    run: Run, proposed: Any, candidates: list
+) -> tuple[list[StageVariant], list[Issue]]:
+    """The variants against the plan the rider last saw, where there is one, and what that found."""
+    # What each variant moved, shrank or took away is in its days' issues
+    # before a selection (D-89).
+    variants = proposed.variants
+    plan_read = document_read(run, "plan")
+    if plan_read.path is None:
+        return variants, []
+    try:
+        saved = Plan.model_validate_json(plan_read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return variants, [
+            Issue(
+                code="plan_unreadable",
+                severity="warning",
+                message=(
+                    f"The last saved plan {_relative(plan_read)} could not be read, so no "
+                    f"variant is compared with it: {str(exc).splitlines()[0]}"
+                ),
+                detail={"plan": _relative(plan_read)},
+            )
+        ]
+    lines = {c.candidate_id for c in candidates}
+    return [
+        changes_from_plan(saved, v, proposed.view, proposed.pacing, lines) for v in variants
+    ], []
+
+
+def _proposal(inputs: _ProposeInputs, proposed: Any, variants: list[StageVariant]) -> StageProposal:
+    return StageProposal(
+        request_record=_relative(inputs.request_read) or str(inputs.request_read.path),
+        places=_relative(inputs.places_read) or str(inputs.places_read.path),
+        route_bins=_relative(inputs.bins_read) or str(inputs.bins_read.path),
+        pacing=proposed.pacing.assumptions(),
+        minimum_days=proposed.minimum,
+        day_counts=proposed.counts,
+        areas=proposed.areas,
+        view=[bin_.to_dict() for bin_ in proposed.view],
+        windows=proposed.windows,
+        variants=variants,
+    )
+
+
+def _proposed_message(proposal: StageProposal, written: Document) -> str:
+    compliant = sum(1 for v in proposal.variants if v.meets_hard_limits is True)
+    return (
+        f"Proposed {len(proposal.variants)} variant(s) over "
+        f"{', '.join(map(str, proposal.day_counts))} day(s) "
         f"from {len(proposal.areas)} overnight area(s); {compliant} meet every hard limit. "
         f"Written to {written.relative}."
     )
-    data = {
+
+
+def _proposed_data(
+    inputs: _ProposeInputs, proposed: Any, variants: list[StageVariant], written: Document
+) -> dict[str, Any]:
+    return {
         "path": str(written.path),
         "version": written.number,
-        "request_record": request_read.to_dict(),
-        "route_bins": bins_read.to_dict(),
-        "places_read": places_read.to_dict(),
-        "stop_candidates": candidates_read.to_dict(),
-        "pacing": pacing.assumptions(),
-        "minimum_days": minimum,
-        "day_counts": counts,
+        "request_record": inputs.request_read.to_dict(),
+        "route_bins": inputs.bins_read.to_dict(),
+        "places_read": inputs.places_read.to_dict(),
+        "stop_candidates": inputs.candidates_read.to_dict(),
+        "pacing": proposed.pacing.assumptions(),
+        "minimum_days": proposed.minimum,
+        "day_counts": proposed.counts,
         # A summary per variant with its days as compact rows; every other
         # figure is in the document, which is sized for the next step rather
         # than for a model's context (D-02d).
-        "variants": [variant_summary(v, request, pacing, discovered) for v in variants],
+        "variants": [
+            variant_summary(v, inputs.request, proposed.pacing, inputs.discovered) for v in variants
+        ],
     }
-    return Result.from_issues(COMMAND, message, data, issues)
 
 
 def _places_for(run: Run, given: str | None, bins_read: DocumentRead) -> DocumentRead:
@@ -285,19 +332,11 @@ def _places_for(run: Run, given: str | None, bins_read: DocumentRead) -> Documen
 
 def _candidates(
     read: DocumentRead, request_read: DocumentRead, request: TripRequest
-) -> tuple[list | Result, list[Issue]]:
+) -> tuple[list, list[Issue]]:
     """The candidates §3.1 resolved, and what is wrong with reading them here."""
     if read.path is None:
         return [], candidate_notes(None, request, _relative(request_read))
-    try:
-        document = StopCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return (
-            Result.input_error(
-                COMMAND, "stop_candidates_unreadable", f"Could not read {read.path}: {exc}"
-            ),
-            [],
-        )
+    document = read_model(read.path, StopCandidates, "stop_candidates_unreadable", str(read.path))
     return list(document.candidates), candidate_notes(document, request, _relative(request_read))
 
 
@@ -328,14 +367,9 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
     against, so the refusal names the violations to take to the rider.
     """
     run = open_run(args.run)
-    try:
-        selection = StageSelection.model_validate_json(
-            Path(args.selection).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            SELECT, "selection_invalid", f"Could not read the selection draft: {exc}"
-        )
+    selection = read_model(
+        Path(args.selection), StageSelection, "selection_invalid", "the selection draft"
+    )
 
     stages_read = document_read(run, "stages")
     if stages_read.path is None or stages_read.row is None:
@@ -344,12 +378,9 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
             "stages_missing",
             "This run holds no stage proposal to choose from. Run propose-stages first.",
         )
-    try:
-        proposal = StageProposal.model_validate_json(stages_read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            SELECT, "stages_unreadable", f"Could not read {stages_read.path}: {exc}"
-        )
+    proposal = read_model(
+        stages_read.path, StageProposal, "stages_unreadable", str(stages_read.path)
+    )
     stages_relative = str(stages_read.row["path"])
     newest_request = run.latest_document("request-record")
     chosen, issues = check_selection(
@@ -417,17 +448,10 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     differing. The run's newest research merge weighs the candidates (D-87).
     """
     run = open_run(args.run)
-    try:
-        draft = StageAdjustment.model_validate_json(
-            Path(args.adjustment).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            ADJUST, "adjustment_invalid", f"Could not read the adjustment draft: {exc}"
-        )
-    selected = read_selected(run, ADJUST)
-    if isinstance(selected, Result):
-        return selected
+    draft = read_model(
+        Path(args.adjustment), StageAdjustment, "adjustment_invalid", "the adjustment draft"
+    )
+    selected = read_selected(run)
     selection_read, proposal, request = (
         selected.selection_read,
         selected.proposal,
@@ -452,10 +476,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         return Result.from_issues(
             ADJUST, "Refused to adjust: the newest research is not merged.", None, [unmerged]
         )
-    applied = apply_adjustments(run, selected, draft.adjustments, research_path, ADJUST)
-    if isinstance(applied, Result):
-        return applied
-    adjusted, issues = applied
+    adjusted, issues = apply_adjustments(run, selected, draft.adjustments, research_path)
     if adjusted is None:
         raise unapplied(issues)
     pacing = proposal_pacing(proposal, request)
@@ -516,18 +537,11 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     takes is the adjust step's, through ``adjust-variant``.
     """
     run = open_run(args.run)
-    selected = read_selected(run, QUERY_BREAK)
-    if isinstance(selected, Result):
-        return selected
-    current = current_variant(run, selected, QUERY_BREAK)
-    if isinstance(current, Result):
-        return current
-    variant, adjustment = current
+    selected = read_selected(run)
+    variant, adjustment = current_variant(run, selected)
     source = adjustment or str(selected.selection_read.row["path"])
     day, stop, kind, at_km, placement = break_at(variant, args.break_id)
     researched = _researched(run)
-    if isinstance(researched, Result):
-        return researched
     arrival = stop.arrival if stop is not None else None
     found = break_reach(
         selected.discovered, day, stop, kind, at_km, placement, researched, args.break_id
@@ -568,7 +582,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     return Result.from_issues(QUERY_BREAK, message, data, [])
 
 
-def _researched(run: Run) -> set[tuple[str, int]] | Result:
+def _researched(run: Run) -> set[tuple[str, int]]:
     """The OSM references the run's newest research merge settled something about (D-87)."""
     path = document_read(run, research_constants.MERGED_CANDIDATES).path
     if path is None:
@@ -577,11 +591,9 @@ def _researched(run: Run) -> set[tuple[str, int]] | Result:
         merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
         return set(research_merge.researched(merged).source_ids)
     except (OSError, ValueError) as exc:
-        return Result.input_error(
-            QUERY_BREAK,
-            "research_unreadable",
-            f"Could not read the run's research from {path}: {exc}.",
-        )
+        raise Refusal(
+            "research_unreadable", f"Could not read the run's research from {path}: {exc}."
+        ) from exc
 
 
 def _in_reach_row(

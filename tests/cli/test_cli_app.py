@@ -9,6 +9,7 @@ in the ``test_cli_*`` module for the command group they exercise.
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import pytest
@@ -264,3 +265,20 @@ def test_the_projection_does_not_change_what_the_run_records(capsys, tmp_path, s
     assert projected["status"] == full["status"]
     assert projected["issue_codes"] == full["issue_codes"]
     assert projected["response_bytes"] == full["response_bytes"]
+
+
+def test_a_refusal_a_handler_raises_becomes_the_input_error_it_carries():
+    """A handler may raise ``Refusal`` rather than return the ``Result``; the dispatcher builds it."""
+    from gpx_to_trip.cli.app import _dispatch
+    from gpx_to_trip.result import Refusal
+
+    def handler(args):
+        raise Refusal("places_unreadable", "Could not read the pass.", {"path": "places/x.json"})
+
+    result = _dispatch(argparse.Namespace(command="rank-candidates", handler=handler))
+
+    assert result.command == "rank-candidates"
+    assert result.exit_code == EXIT_INPUT_ERROR
+    (issue,) = result.issues
+    assert (issue.code, issue.message) == ("places_unreadable", "Could not read the pass.")
+    assert issue.detail == {"path": "places/x.json"}

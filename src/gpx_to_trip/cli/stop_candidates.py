@@ -24,7 +24,7 @@ from ..resolve import (
     settled_outcome,
     stop_window_km,
 )
-from ..result import Result
+from ..result import Refusal, Result
 from ..route_table import density_bins_from_rows
 from ..runs import DocumentRead, Run, document_read, inputs_outside, open_run
 from ..stage_readings import route_windows
@@ -34,49 +34,41 @@ from .support import (
     call_parameters,
     outside_run_issues,
     read_discovered,
+    read_model,
     run_sources,
 )
 
 __all__ = ["add_subcommands"]
 
 
-def _read_draft(command: str, path: str, model: Any) -> Any:
-    """The agent's draft, or the input error that says why it is not one."""
+def _read_draft(path: str, model: Any) -> Any:
+    """The agent's draft, or the refusal that says why it is not one."""
     try:
         document = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        return Result.input_error(command, "draft_unreadable", f"Could not read {path}: {exc}")
+        raise Refusal("draft_unreadable", f"Could not read {path}: {exc}") from exc
     payload = document.get("data", document) if isinstance(document, dict) else document
     return model.model_validate(payload)
 
 
-def _read_request(
-    command: str, run: Run, given: str | None
-) -> tuple[DocumentRead, TripRequest] | Result:
+def _read_request(run: Run, given: str | None) -> tuple[DocumentRead, TripRequest]:
     read = document_read(run, "request-record", given)
     if read.path is None:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "request_missing",
             "This run holds no request record, so there is no line to resolve. Run "
             "save-request first.",
         )
-    try:
-        record = RequestRecord.model_validate_json(read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            command, "request_unreadable", f"Could not read the request record {read.path}: {exc}"
-        )
+    record = read_model(
+        read.path, RequestRecord, "request_unreadable", f"the request record {read.path}"
+    )
     return read, record.request
 
 
-def _read_pass(
-    command: str, run: Run, given: str | Path | None
-) -> tuple[DocumentRead, list] | Result:
+def _read_pass(run: Run, given: str | Path | None) -> tuple[DocumentRead, list]:
     read = document_read(run, "places", given)
     if read.path is None:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "places_unreadable",
             "This run holds no discovery pass, so there is nothing to resolve a stop against. "
             "Run find-places-along-route first.",
@@ -84,11 +76,9 @@ def _read_pass(
     try:
         return read, read_discovered(run, read.path).places
     except (OSError, ValueError, KeyError) as exc:
-        return Result.input_error(
-            command,
-            "places_unreadable",
-            f"Could not read discovered places from {read.path}: {exc}",
-        )
+        raise Refusal(
+            "places_unreadable", f"Could not read discovered places from {read.path}: {exc}"
+        ) from exc
 
 
 def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
@@ -177,9 +167,7 @@ def _write_candidates(
     return Result.from_issues(command, message, data, resolution.issues)
 
 
-def _previous_candidates(
-    command: str, run: Run
-) -> tuple[DocumentRead | None, StopCandidates | None] | Result:
+def _previous_candidates(run: Run) -> tuple[DocumentRead | None, StopCandidates | None]:
     """The run's newest stop candidates, whose decided outcomes a new call keeps.
 
     None where the run holds none yet. An unreadable version is refused rather
@@ -188,21 +176,18 @@ def _previous_candidates(
     read = document_read(run, "stop-candidates")
     if read.path is None:
         return None, None
-    try:
-        previous = StopCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            command,
-            "stop_candidates_unreadable",
-            f"Could not read the previous stop candidates {read.path}, whose decisions this "
-            f"call keeps: {exc}",
-        )
+    previous = read_model(
+        read.path,
+        StopCandidates,
+        "stop_candidates_unreadable",
+        f"the previous stop candidates {read.path}, whose decisions this call keeps",
+    )
     return read, previous
 
 
 def _line_successors(
-    command: str, run: Run, previous: StopCandidates | None, request_read: DocumentRead
-) -> dict[tuple[str, str], str] | Result:
+    run: Run, previous: StopCandidates | None, request_read: DocumentRead
+) -> dict[tuple[str, str], str]:
     """Where each line the previous stop candidates read went, by the request versions' edits.
 
     The versions after the one ``previous`` read, up to the one this call
@@ -217,18 +202,15 @@ def _line_successors(
         return {}
     start = paths.index(previous.request_record)
     end = paths.index(str(request_read.row.get("path")))
-    records = []
-    for path in paths[start + 1 : end + 1]:
-        try:
-            text = (run.path / path).read_text(encoding="utf-8")
-            records.append(RequestRecord.model_validate_json(text))
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                command,
-                "request_unreadable",
-                f"Could not read the request record {path}, whose edits say which line a "
-                f"decided stop is now: {exc}",
-            )
+    records = [
+        read_model(
+            run.path / path,
+            RequestRecord,
+            "request_unreadable",
+            f"the request record {path}, whose edits say which line a decided stop is now",
+        )
+        for path in paths[start + 1 : end + 1]
+    ]
     return line_successors(records)
 
 
@@ -243,21 +225,16 @@ def _revised_version(
 
     previous_read = document_read(run, "stop-candidates", given)
     if previous_read.path is None or previous_read.row is None:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "stop_candidates_missing",
             "This run holds no stop candidates to revise. Run resolve-stops first.",
         )
-    try:
-        previous = StopCandidates.model_validate_json(
-            previous_read.path.read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            command,
-            "stop_candidates_unreadable",
-            f"Could not read the stop candidates {previous_read.path}: {exc}",
-        )
+    previous = read_model(
+        previous_read.path,
+        StopCandidates,
+        "stop_candidates_unreadable",
+        f"the stop candidates {previous_read.path}",
+    )
     return previous_read, previous
 
 
@@ -273,14 +250,8 @@ def _save_revision(
 
     # A revision is resolved against what the version it supersedes read: a
     # newer request or pass is a new resolve-stops call, not a revision.
-    request = _read_request(command, run, str(run.path / previous.request_record))
-    if isinstance(request, Result):
-        return request
-    request_read, trip = request
-    found = _read_pass(command, run, run.path / previous.places)
-    if isinstance(found, Result):
-        return found
-    places_read, places = found
+    request_read, trip = _read_request(run, str(run.path / previous.request_record))
+    places_read, places = _read_pass(run, run.path / previous.places)
 
     resolution = revise_candidates(
         previous,
@@ -396,36 +367,23 @@ def _add_settle_stop(subparsers: Any) -> None:
 def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     command = "resolve-stops"
     run = open_run(args.run)
-    drafts = _read_draft(command, args.readings, StopReadings)
-    if isinstance(drafts, Result):
-        return drafts
+    drafts = _read_draft(args.readings, StopReadings)
 
     outside = inputs_outside(run, [("request", args.request), ("places", args.places)])
     containment = outside_run_issues(command, outside, str(run.path))
     if any(row["severity"] == "error" for row in outside):
         return Result.from_issues(command, "Nothing was resolved.", None, containment)
 
-    request = _read_request(command, run, args.request)
-    if isinstance(request, Result):
-        return request
-    request_read, trip = request
+    request_read, trip = _read_request(run, args.request)
     readings, unread = read_lines(drafts.readings, trip)
     held, _ = run_sources(run)
     refused = unread or minutes_source_issues(readings, held)
     if refused:
         return Result.from_issues(command, "Nothing was resolved.", None, refused)
-    found = _read_pass(command, run, args.places)
-    if isinstance(found, Result):
-        return found
-    places_read, places = found
-    found_previous = _previous_candidates(command, run)
-    if isinstance(found_previous, Result):
-        return found_previous
-    previous_read, previous = found_previous
+    places_read, places = _read_pass(run, args.places)
+    previous_read, previous = _previous_candidates(run)
 
-    successors = _line_successors(command, run, previous, request_read)
-    if isinstance(successors, Result):
-        return successors
+    successors = _line_successors(run, previous, request_read)
 
     resolution = resolve_stops(
         readings,
@@ -459,9 +417,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
 def _handle_save_stop_candidates(args: argparse.Namespace) -> Result:
     command = "save-stop-candidates"
     run = open_run(args.run)
-    draft = _read_draft(command, args.candidates_draft, StopCandidates)
-    if isinstance(draft, Result):
-        return draft
+    draft = _read_draft(args.candidates_draft, StopCandidates)
     revised = _revised_version(command, run, args.candidates)
     if isinstance(revised, Result):
         return revised
@@ -495,10 +451,7 @@ def _handle_settle_stop(args: argparse.Namespace) -> Result:
     place = parse_place_ref(args.place) if args.place is not None else None
     places: list = []
     if place is not None and args.position is None:
-        found = _read_pass(command, run, run.path / previous.places)
-        if isinstance(found, Result):
-            return found
-        places = found[1]
+        _, places = _read_pass(run, run.path / previous.places)
     outcome = settled_outcome(
         place=place,
         position=args.position,

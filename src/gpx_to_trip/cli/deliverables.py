@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from ..assemble import (
@@ -117,24 +118,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     unsearched = None if discovery is None else not_searched(discovery)
     failed = [] if discovery is None else failed_searches(discovery)
 
-    stops = None
-    backups = None
-    claims = None
-    written = None
-    if plan_relative is not None:
-        try:
-            plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
-            stops = StopCounts.of(plan_document)
-            backups = backup_lines(
-                plan_document, [name for name, _ in failed if name in BACKUP_CATEGORIES]
-            )
-        except (OSError, ValueError):
-            # The header then states no granularity rather than a wrong one.
-            stops = backups = None
-        else:
-            parsed = Plan.model_validate(plan_document)
-            claims = claim_lines(parsed)
-            written = WrittenContent.of(parsed)
+    parts = _plan_parts(run, plan_relative, failed)
 
     version = len(run.documents("report")) + 1
     document = run.write_revision(
@@ -145,12 +129,12 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             plan_relative,
             plan_version,
             built_from,
-            stops,
+            parts.stops,
             unsearched,
-            backups,
-            claims,
+            parts.backups,
+            parts.claims,
             failed,
-            written,
+            parts.written,
         ),
         directory="",
         suffix=".md",
@@ -158,7 +142,9 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         if plan_relative
         else [],
     )
-    sections, markers = report_sections(stops, backups, claims, written is not None)
+    sections, markers = report_sections(
+        parts.stops, parts.backups, parts.claims, parts.written is not None
+    )
     data = {
         "path": str(document.path),
         "version": document.number,
@@ -170,25 +156,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "failed_searches": None if discovery is None else [name for name, _ in failed],
         "sections": sections,
         "markers": markers,
-        "stops": None
-        if stops is None
-        else {
-            "places": stops.places,
-            "rider_places": stops.rider_places,
-            "areas": stops.areas,
-            "positions": stops.positions,
-            "area_level": stops.area_level,
-        },
-        "note": (
-            "The notice, the header, the plan's figures and stop table, its assumptions, "
-            "the sources and the checklist are written from the plan. The prose is yours: "
-            "edit the file in place and replace each TO WRITE marker, without retyping a "
-            "figure. Nothing here establishes anything about the plan."
-            if written is not None
-            else "The notice, the headings and the header are written. The prose is yours: "
-            "edit the file in place and replace each TO WRITE marker. Nothing here "
-            "establishes anything about the plan."
-        ),
+        "stops": _stop_counts(parts.stops),
+        "note": _report_note(parts.written is not None),
     }
     message = (
         f"Wrote version {document.number} of the report to {document.relative}, naming "
@@ -200,6 +169,57 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         + f". {markers} marker(s) are left for the prose."
     )
     return Result.from_issues("save-report", message, data, issues)
+
+
+@dataclass(frozen=True)
+class _PlanParts:
+    """What the saved plan gives the report; None throughout where it cannot be read."""
+
+    stops: StopCounts | None = None
+    backups: Any = None
+    claims: Any = None
+    written: WrittenContent | None = None
+
+
+def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts:
+    if plan_relative is None:
+        return _PlanParts()
+    try:
+        plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
+        stops = StopCounts.of(plan_document)
+        backups = backup_lines(
+            plan_document, [name for name, _ in failed if name in BACKUP_CATEGORIES]
+        )
+    except (OSError, ValueError):
+        # The header then states no granularity rather than a wrong one.
+        return _PlanParts()
+    parsed = Plan.model_validate(plan_document)
+    return _PlanParts(stops, backups, claim_lines(parsed), WrittenContent.of(parsed))
+
+
+def _stop_counts(stops: StopCounts | None) -> dict[str, Any] | None:
+    if stops is None:
+        return None
+    return {
+        "places": stops.places,
+        "rider_places": stops.rider_places,
+        "areas": stops.areas,
+        "positions": stops.positions,
+        "area_level": stops.area_level,
+    }
+
+
+def _report_note(from_the_plan: bool) -> str:
+    return (
+        "The notice, the header, the plan's figures and stop table, its assumptions, "
+        "the sources and the checklist are written from the plan. The prose is yours: "
+        "edit the file in place and replace each TO WRITE marker, without retyping a "
+        "figure. Nothing here establishes anything about the plan."
+        if from_the_plan
+        else "The notice, the headings and the header are written. The prose is yours: "
+        "edit the file in place and replace each TO WRITE marker. Nothing here "
+        "establishes anything about the plan."
+    )
 
 
 def _add_export_days(subparsers: Any) -> None:

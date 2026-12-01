@@ -158,6 +158,42 @@ def test_save_worker_result_writes_it_into_the_run(capsys, tmp_path):
     assert Path(envelope["data"]["path"]).name == "worker-result-research-sights-001.json"
 
 
+def test_the_saved_response_carries_these_fields(capsys, tmp_path):
+    """What a caller reads back from a save, named so a change to it is seen."""
+    run = _discovery_run(capsys, tmp_path)
+    result = _worker_result(
+        candidates=[_researched()],
+        sources=[Source(id="s1", title="Municipal heritage register", tier="official")],
+    )
+
+    code, envelope = _run(
+        capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run
+    )
+
+    assert code == EXIT_OK
+    assert set(envelope["data"]) == {
+        "path",
+        "worker",
+        "task",
+        "candidates",
+        "sources",
+        "carried_sources",
+        "uncertainties",
+        "failed_research",
+        "places_read",
+        "retrievals_spent",
+        "topic",
+        "retrieval_quota",
+        "cost",
+        "spend",
+        "brief",
+        "budget_note",
+        "note",
+    }
+    assert set(envelope["data"]["cost"]) == {"retrievals_spent", "elapsed_since_plan_s"}
+    assert envelope["message"].startswith("Saved 'research-sights'")
+
+
 def test_a_candidate_naming_a_place_the_run_never_discovered_is_refused(capsys, tmp_path):
     """Null is how a worker says discovery did not have a place; a wrong id is a fault."""
     run = _discovery_run(capsys, tmp_path)

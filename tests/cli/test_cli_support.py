@@ -7,6 +7,7 @@ import argparse
 import json
 
 import pytest
+from helpers.paths import FIXTURES
 
 from gpx_to_trip.cli.support import (
     FieldPathError,
@@ -17,8 +18,10 @@ from gpx_to_trip.cli.support import (
     outside_run_issues,
     project,
     read_discovered,
+    read_model,
 )
-from gpx_to_trip.result import EXIT_INPUT_ERROR
+from gpx_to_trip.models import StageSelection
+from gpx_to_trip.result import EXIT_INPUT_ERROR, Refusal
 from gpx_to_trip.runs import create_run
 
 
@@ -156,3 +159,31 @@ def test_a_pass_without_a_recorded_register_has_no_source_ids(tmp_path):
 
     assert [place.osm_id for place in discovered.places] == [1]
     assert discovered.source_ids == {}
+
+
+def test_read_model_returns_the_document_as_its_model(tmp_path):
+    draft = FIXTURES / "scenarios" / "route-1" / "inputs" / "066-selection-draft.json"
+
+    selection = read_model(draft, StageSelection, "selection_invalid", "the draft")
+
+    assert selection == StageSelection.model_validate_json(draft.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [(None, "No such file"), ("{not json", "Invalid JSON"), ("{}", "validation error")],
+    ids=["missing", "not-json", "wrong-shape"],
+)
+def test_read_model_refuses_what_it_cannot_read_under_the_code_it_was_given(
+    tmp_path, content, reason
+):
+    path = tmp_path / "draft.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(Refusal) as refused:
+        read_model(path, StageSelection, "selection_invalid", "the selection draft")
+
+    assert refused.value.code == "selection_invalid"
+    assert refused.value.message.startswith("Could not read the selection draft: ")
+    assert reason in refused.value.message

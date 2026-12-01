@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from ..models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
     MergedCandidates,
+    ResearchBudget,
     ResearchPlan,
     WorkerResult,
 )
@@ -22,14 +24,17 @@ from ..places import Discovered
 from ..ranking import apply_ranking
 from ..research_constants import BRIEF, MERGED_CANDIDATES, PREFETCH, RANKING, RESEARCH_PLAN
 from ..research_plan_review import (
+    ResearchPlanReview,
     assign,
     declined_issues,
     not_delegated_result,
     place_reference,
     review_research_plan,
 )
-from ..result import Issue, Result
+from ..result import Issue, Refusal, Result
 from ..runs import (
+    Document,
+    DocumentRead,
     Run,
     document_read,
     open_run,
@@ -40,6 +45,7 @@ from .support import (
     call_parameters,
     inside_the_run,
     read_discovered,
+    read_model,
     research_plans,
     worker_slug,
     write_worker_result,
@@ -300,26 +306,60 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     """
     run = open_run(args.run)
     submitted = ResearchPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
+    places_read, pass_read = _read_places(run, args.places)
+    places_path = places_read.path
+    budget = RESEARCH_BUDGETS[args.budget]
+    earlier_rows = run.documents(RESEARCH_PLAN)
 
-    places_read = document_read(run, "places", args.places)
+    checked = _check_plan(run, submitted, pass_read.places, budget, research_plans(run))
+    if checked.refused:
+        return _refusal(submitted, budget, checked, places_path)
+
+    saved = _save_plan(run, args, checked, pass_read, places_path, earlier_rows)
+    return Result.from_issues(
+        "save-research-plan",
+        _saved_message(saved, budget),
+        _saved_data(saved, checked, budget, places_read, places_path),
+        [*checked.issues, *saved.issues],
+    )
+
+
+def _read_places(run: Run, given: str | None) -> tuple[DocumentRead, Discovered]:
+    """The discovery pass a plan's candidate lists are resolved against."""
+    places_read = document_read(run, "places", given)
     places_path = places_read.path
     try:
         if not places_path:
             raise ValueError("this run holds no discovery pass")
-        pass_read = read_discovered(run, places_path)
-        discovered = pass_read.places
+        return places_read, read_discovered(run, places_path)
     except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "save-research-plan",
+        raise Refusal(
             "places_unreadable",
             f"Could not read the discovered places from {places_path}: {exc}. A candidate "
             "list is resolved against what the run discovered, so there is nothing to "
             "resolve it against.",
-        )
+        ) from exc
 
-    budget = RESEARCH_BUDGETS[args.budget]
-    earlier_rows = run.documents(RESEARCH_PLAN)
-    earlier = research_plans(run)
+
+@dataclass(frozen=True)
+class _CheckedPlan:
+    """The submitted plan after the budget, the ranking and the rider's declined places."""
+
+    review: ResearchPlanReview
+    ranked_plan: ResearchPlan
+    issues: list[Issue]
+    refused: bool
+    preferences: Any
+    request_path: str | None
+
+
+def _check_plan(
+    run: Run,
+    submitted: ResearchPlan,
+    discovered: list,
+    budget: ResearchBudget,
+    earlier: list[ResearchPlan],
+) -> _CheckedPlan:
     review = review_research_plan(
         submitted,
         discovered,
@@ -329,18 +369,16 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     # The cut and the order are the deep pass's precondition: the plan names
     # the ranking it selected from and states each departure (D-78).
     ranking_read = document_read(run, RANKING)
-    try:
-        ranking = (
-            CandidateRanking.model_validate_json(ranking_read.path.read_text(encoding="utf-8"))
-            if ranking_read.path
-            else None
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "save-research-plan",
+    ranking = (
+        read_model(
+            ranking_read.path,
+            CandidateRanking,
             "ranking_unreadable",
-            f"Could not read the ranking {ranking_read.path}: {exc}",
+            f"the ranking {ranking_read.path}",
         )
+        if ranking_read.path
+        else None
+    )
     ranked_plan, ranking_issues = apply_ranking(
         review.plan, ranking, str(ranking_read.row["path"]) if ranking_read.row else None
     )
@@ -351,29 +389,67 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     declined = declined_issues(
         review.plan, preferences.declined_places if preferences else [], request_path
     )
-    issues = [*review.issues, *ranking_issues, *declined]
-    if review.refused or any(issue.severity == "error" for issue in [*ranking_issues, *declined]):
-        refused = review.plan
-        return Result.from_issues(
-            "save-research-plan",
-            f"Refused to save the research plan for day {submitted.day}. Nothing was written.",
-            {
-                "day": submitted.day,
-                "budget": budget.name,
-                # Unknown rather than zero when a quota is unfilled: the
-                # refusal may be the unbudgeted topic itself.
-                "allocated": refused.allocated() if refused.budgeted() else None,
-                "cap": refused.retrieval_cap,
-                "places": str(places_path),
-            },
-            issues,
-        )
+    refused = review.refused or any(
+        issue.severity == "error" for issue in [*ranking_issues, *declined]
+    )
+    return _CheckedPlan(
+        review,
+        ranked_plan,
+        [*review.issues, *ranking_issues, *declined],
+        refused,
+        preferences,
+        request_path,
+    )
 
+
+def _refusal(
+    submitted: ResearchPlan,
+    budget: ResearchBudget,
+    checked: _CheckedPlan,
+    places_path: Path | None,
+) -> Result:
+    refused = checked.review.plan
+    return Result.from_issues(
+        "save-research-plan",
+        f"Refused to save the research plan for day {submitted.day}. Nothing was written.",
+        {
+            "day": submitted.day,
+            "budget": budget.name,
+            # Unknown rather than zero when a quota is unfilled: the
+            # refusal may be the unbudgeted topic itself.
+            "allocated": refused.allocated() if refused.budgeted() else None,
+            "cap": refused.retrieval_cap,
+            "places": str(places_path),
+        },
+        checked.issues,
+    )
+
+
+@dataclass(frozen=True)
+class _SavedPlan:
+    """The plan as written, and the documents written beside it."""
+
+    plan: ResearchPlan
+    document: Document
+    contract: Path
+    not_delegated: list[dict[str, Any]]
+    briefs: list[dict[str, Any]]
+    issues: list[Issue]
+
+
+def _save_plan(
+    run: Run,
+    args: argparse.Namespace,
+    checked: _CheckedPlan,
+    pass_read: Discovered,
+    places_path: Path | None,
+    earlier_rows: list[dict],
+) -> _SavedPlan:
     # A numbered call, not a revision: a later plan spends what the earlier
     # left rather than replacing it (D-64, D-71). The version inside the plan
     # is the number the run assigns its name.
     version = run.next_number(RESEARCH_PLAN, directory="workers")
-    plan = assign(ranked_plan, run.run_id, version)
+    plan = assign(checked.ranked_plan, run.run_id, version)
     document = run.write_document(
         RESEARCH_PLAN,
         plan.model_dump(mode="json"),
@@ -387,27 +463,17 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
             *(str(row["path"]) for row in earlier_rows),
         ],
     )
-    path = document.path
     contract = _write_worker_contract(run)
     not_delegated = _write_not_delegated(run, plan, places_path, document.relative)
     briefs, brief_issues = _write_briefs(run, plan, document.relative, pass_read, args.prefetch)
-    issues.extend(brief_issues)
     run.update_manifest()
+    return _SavedPlan(plan, document, contract, not_delegated, briefs, brief_issues)
 
-    topics = [
-        {
-            "name": topic.name,
-            "worker": topic.worker,
-            "depth": topic.depth,
-            "retrieval_quota": topic.retrieval_quota,
-            "claims": topic.claims,
-            "candidates": len(topic.candidates),
-            "candidate_cap": topic.candidate_cap,
-        }
-        for topic in plan.topics
-    ]
-    message = (
-        f"Saved research plan {version} for day {plan.day} on the {budget.name} budget: "
+
+def _saved_message(saved: _SavedPlan, budget: ResearchBudget) -> str:
+    plan, not_delegated, briefs = saved.plan, saved.not_delegated, saved.briefs
+    return (
+        f"Saved research plan {plan.version} for day {plan.day} on the {budget.name} budget: "
         f"{len(plan.topics)} topics, "
         f"{plan.allocated()} of {plan.retrieval_cap} retrievals allocated, "
         f"{sum(len(topic.candidates) for topic in plan.topics)} candidates."
@@ -424,9 +490,31 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
             else ""
         )
     )
-    data = {
-        "path": str(path),
-        "version": version,
+
+
+def _saved_data(
+    saved: _SavedPlan,
+    checked: _CheckedPlan,
+    budget: ResearchBudget,
+    places_read: DocumentRead,
+    places_path: Path | None,
+) -> dict[str, Any]:
+    plan = saved.plan
+    topics = [
+        {
+            "name": topic.name,
+            "worker": topic.worker,
+            "depth": topic.depth,
+            "retrieval_quota": topic.retrieval_quota,
+            "claims": topic.claims,
+            "candidates": len(topic.candidates),
+            "candidate_cap": topic.candidate_cap,
+        }
+        for topic in plan.topics
+    ]
+    return {
+        "path": str(saved.document.path),
+        "version": plan.version,
         "run_id": plan.run_id,
         "day": plan.day,
         "from_km": plan.from_km,
@@ -441,19 +529,18 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
         "topics": topics,
         # A topic with no candidates gets no worker: its outcome is written
         # here, with the figures it rests on, and only the rest are briefed.
-        "not_delegated": not_delegated,
+        "not_delegated": saved.not_delegated,
         # One per delegated topic, derived from this plan (D-79). The delegation names the worker and the path.
-        "briefs": briefs,
+        "briefs": saved.briefs,
         "ranking": plan.ranking,
-        "preferences": _echoed_preferences(preferences, request_path),
-        "worker_contract": str(contract),
+        "preferences": _echoed_preferences(checked.preferences, checked.request_path),
+        "worker_contract": str(saved.contract),
         "note": (
             "Every candidate's name, categories and position were read from the places "
             "artifact above. Saving records the distribution; it retrieves nothing and "
             "establishes nothing about whether the quotas are enough."
         ),
     }
-    return Result.from_issues("save-research-plan", message, data, issues)
 
 
 def add_subcommands(subparsers: Any) -> None:

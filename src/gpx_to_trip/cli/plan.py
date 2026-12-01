@@ -41,8 +41,9 @@ from ..report import (
 from ..request import plan_input_issues, spare_time_issues
 from ..research_constants import MERGED_CANDIDATES
 from ..research_merge import researched, unanswered_topics
-from ..result import Issue, Result
+from ..result import Issue, Refusal, Result
 from ..runs import (
+    Document,
     DocumentRead,
     Run,
     document_read,
@@ -59,6 +60,7 @@ from .support import (
     outside_run_issues,
     plan_pass,
     plan_versions,
+    read_model,
     read_selected,
     research_plans,
     run_sources,
@@ -120,38 +122,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     nobody applied, and a version is assigned rather than taken on trust (R-06).
     """
     run = open_run(args.run)
-    try:
-        document = json.loads(Path(args.plan).read_text(encoding="utf-8"))
-    except ValueError as exc:
-        # The code stays ``invalid_plan``: a file that is not JSON is a plan
-        # that cannot be read, which is what the caller was told before the
-        # plan was parsed in two steps rather than one.
-        return Result.input_error("save-plan", "invalid_plan", f"Could not read the plan: {exc}")
-
-    # Built from the run's selection where nothing else gives the days: the
-    # variant the agent chose at the end of §4 (D-59).
-    selection_read: DocumentRead | None = None
-    variant_id: str | None = None
-    adjustment_path: str | None = None
-    research_path: str | None = None
-    research_cited: list[str] = []
-    if not document.get("days"):
-        selection_read = document_read(run, "selection")
-        if selection_read.path is not None:
-            built = _selected_days(run, list(args.judgement or []))
-            if isinstance(built, Result):
-                return built
-            document["days"], document["pacing"] = built.days, built.pacing
-            variant_id, adjustment_path = built.variant_id, built.adjustment
-            research_path, research_cited = built.research, built.research_cited
-    if args.judgement and variant_id is None:
-        return Result.input_error(
-            "save-plan",
-            "judgement_without_selection",
-            "--judgement lays a judgement over a selected variant's day, and this call builds "
-            "no plan from a selection: the plan lists its own days, or the run holds no "
-            "selection. Run select-variant, and leave the days out of the plan.",
-        )
+    document, basis = _draft(run, args)
 
     # A judgement and the request documents are the run's, so one from
     # elsewhere would put text in the plan this run cannot show (D-43).
@@ -171,25 +142,112 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
             outside_run_issues("save-plan", outside, str(run.path)),
         )
 
+    answers = _read_answers(run, args, document)
+    refused = plan_input_issues(
+        answers.submitted.request,
+        answers.record,
+        answers.request_relative,
+        answers.candidates_request,
+    )
+    refused += spare_time_issues(answers.record.request, answers.submitted.days)
+    if refused:
+        return Result.from_issues(
+            "save-plan", f"Refused: {refused[0].message} Nothing was saved.", None, refused
+        )
+
+    previous = plan_versions(run.path)
+    plan, written = _write_plan(run, args, answers, basis, previous)
+    issues = saved_plan_issues(answers.submitted.version, plan)
+    if basis.variant_id and basis.selection_read is not None and basis.selection_read.row:
+        issues += settles_not_carried(
+            plan,
+            _earlier_settles(run, str(basis.selection_read.row["path"]), basis.adjustment_path),
+        )
+    return Result.from_issues(
+        "save-plan",
+        _saved_message(plan, basis, written),
+        _saved_data(plan, basis, answers, previous, written),
+        issues,
+    )
+
+
+@dataclass(frozen=True)
+class _Basis:
+    """Where a plan's days came from: the run's selection, or the plan's own list."""
+
+    selection_read: DocumentRead | None
+    variant_id: str | None
+    adjustment_path: str | None
+    research_path: str | None
+    research_cited: list[str]
+
+
+def _draft(run: Run, args: argparse.Namespace) -> tuple[dict[str, Any], _Basis]:
+    """The plan the caller submitted, with its days built from the selection where it has none."""
+    try:
+        document = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+    except ValueError as exc:
+        # The code stays ``invalid_plan``: a file that is not JSON is a plan
+        # that cannot be read, which is what the caller was told before the
+        # plan was parsed in two steps rather than one.
+        raise Refusal("invalid_plan", f"Could not read the plan: {exc}") from exc
+
+    # Built from the run's selection where nothing else gives the days: the
+    # variant the agent chose at the end of §4 (D-59).
+    selection_read: DocumentRead | None = None
+    variant_id: str | None = None
+    adjustment_path: str | None = None
+    research_path: str | None = None
+    research_cited: list[str] = []
+    if not document.get("days"):
+        selection_read = document_read(run, "selection")
+        if selection_read.path is not None:
+            built = _selected_days(run, list(args.judgement or []))
+            document["days"], document["pacing"] = built.days, built.pacing
+            variant_id, adjustment_path = built.variant_id, built.adjustment
+            research_path, research_cited = built.research, built.research_cited
+    if args.judgement and variant_id is None:
+        raise Refusal(
+            "judgement_without_selection",
+            "--judgement lays a judgement over a selected variant's day, and this call builds "
+            "no plan from a selection: the plan lists its own days, or the run holds no "
+            "selection. Run select-variant, and leave the days out of the plan.",
+        )
+    return document, _Basis(
+        selection_read, variant_id, adjustment_path, research_path, research_cited
+    )
+
+
+@dataclass(frozen=True)
+class _Answers:
+    """The request version and stop candidates the plan answers, and the plan as submitted."""
+
+    request_read: DocumentRead
+    request_relative: str
+    record: RequestRecord
+    candidates_read: DocumentRead
+    candidates_request: str | None
+    submitted: Plan
+    sources_filled: Any
+
+
+def _read_answers(run: Run, args: argparse.Namespace, document: dict[str, Any]) -> _Answers:
     # The request version the plan answers and the candidates its stops answer,
     # named in the version's row (D-56): a plan is checked against what it
     # answered, and a later revision of either is visible as one.
     request_read = document_read(run, "request-record", args.request)
     if request_read.path is None or request_read.row is None:
-        return Result.input_error(
-            "save-plan",
+        raise Refusal(
             "request_missing",
             "This run holds no request record, so there is nothing the plan answers. Run "
             "save-request first; it takes a rider's own request file as well as a drafted one.",
         )
-    try:
-        record = RequestRecord.model_validate_json(request_read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            "save-plan",
-            "request_unreadable",
-            f"Could not read the request record {request_read.path}: {exc}",
-        )
+    record = read_model(
+        request_read.path,
+        RequestRecord,
+        "request_unreadable",
+        f"the request record {request_read.path}",
+    )
     # The request is the record's, copied by the tool rather than retyped by
     # the agent (every run before it copied it into the draft by hand).
     # A draft that carries one is still compared with the record.
@@ -202,36 +260,47 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
     candidates_read = document_read(run, "stop-candidates", args.candidates)
     candidates_request = None
     if candidates_read.path is not None:
-        try:
-            candidates_request = StopCandidates.model_validate_json(
-                candidates_read.path.read_text(encoding="utf-8")
-            ).request_record
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                "save-plan",
-                "stop_candidates_unreadable",
-                f"Could not read the stop candidates {candidates_read.path}: {exc}",
-            )
-    request_relative = str(request_read.row["path"])
-    refused = plan_input_issues(submitted.request, record, request_relative, candidates_request)
-    refused += spare_time_issues(record.request, submitted.days)
-    if refused:
-        return Result.from_issues(
-            "save-plan", f"Refused: {refused[0].message} Nothing was saved.", None, refused
-        )
-    answered = [request_relative] + (
-        [str(candidates_read.row["path"])] if candidates_read.row is not None else []
+        candidates_request = read_model(
+            candidates_read.path,
+            StopCandidates,
+            "stop_candidates_unreadable",
+            f"the stop candidates {candidates_read.path}",
+        ).request_record
+    return _Answers(
+        request_read,
+        str(request_read.row["path"]),
+        record,
+        candidates_read,
+        candidates_request,
+        submitted,
+        sources_filled,
     )
 
-    previous = plan_versions(run.path)
+
+def _write_plan(
+    run: Run,
+    args: argparse.Namespace,
+    answers: _Answers,
+    basis: _Basis,
+    previous: list[int],
+) -> tuple[Plan, Document]:
+    """The plan as the next version, derived from every document it was built from."""
+    answered = [answers.request_relative] + (
+        [str(answers.candidates_read.row["path"])]
+        if answers.candidates_read.row is not None
+        else []
+    )
     version = (previous[-1] if previous else 0) + 1
-    plan = submitted.model_copy(update={"version": version, "created_at": datetime.now(UTC)})
+    plan = answers.submitted.model_copy(
+        update={"version": version, "created_at": datetime.now(UTC)}
+    )
     # The version in the document and the number the run assigns it are the
     # same count, by the same rule over the same files.
 
     # The plan version's row is what the manifest's mapping is read off: it
     # names the day documents this version was built from, each of which names
     # the documents behind it (D-45).
+    selection_read = basis.selection_read
     document = run.write_revision(
         "plan",
         plan.model_dump(mode="json"),
@@ -239,46 +308,56 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         parameters=call_parameters(args, "plan", "judgement", "request", "candidates"),
         derived_from=[
             *answered,
-            *([str(selection_read.row["path"])] if variant_id and selection_read.row else []),
-            *([adjustment_path] if adjustment_path else []),
-            *([research_path] if research_path else []),
+            *(
+                [str(selection_read.row["path"])]
+                if basis.variant_id and selection_read and selection_read.row
+                else []
+            ),
+            *([basis.adjustment_path] if basis.adjustment_path else []),
+            *([basis.research_path] if basis.research_path else []),
             *inside_the_run(run, list(args.judgement or [])),
         ],
     )
-    path = document.path
+    return plan, document
 
-    issues = saved_plan_issues(submitted.version, plan)
-    if variant_id and selection_read is not None and selection_read.row is not None:
-        issues += settles_not_carried(
-            plan, _earlier_settles(run, str(selection_read.row["path"]), adjustment_path)
+
+def _saved_message(plan: Plan, basis: _Basis, document: Document) -> str:
+    return (
+        f"Saved version {plan.version} of {plan.title!r} with {len(plan.days)} days to {document.path}."
+        + (
+            f" Built from {basis.variant_id}, as the run's selection chose it"
+            + (f" and {basis.adjustment_path} adjusted it." if basis.adjustment_path else ".")
+            if basis.variant_id
+            else ""
         )
-    message = f"Saved version {version} of {plan.title!r} with {len(plan.days)} days to {path}." + (
-        f" Built from {variant_id}, as the run's selection chose it"
-        + (f" and {adjustment_path} adjusted it." if adjustment_path else ".")
-        if variant_id
-        else ""
     )
-    data = {
-        "path": str(path),
-        "version": version,
+
+
+def _saved_data(
+    plan: Plan, basis: _Basis, answers: _Answers, previous: list[int], document: Document
+) -> dict[str, Any]:
+    return {
+        "path": str(document.path),
+        "version": plan.version,
         "previous_versions": previous,
         "title": plan.title,
         "days": len(plan.days),
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
-        "selection": selection_read.to_dict() if variant_id and selection_read else None,
-        "variant_id": variant_id,
-        "adjustment": adjustment_path,
-        "research": research_path,
-        "research_cited": research_cited,
-        "request_record": request_read.to_dict(),
-        "stop_candidates": candidates_read.to_dict(),
-        "sources_filled": sources_filled,
+        "selection": basis.selection_read.to_dict()
+        if basis.variant_id and basis.selection_read
+        else None,
+        "variant_id": basis.variant_id,
+        "adjustment": basis.adjustment_path,
+        "research": basis.research_path,
+        "research_cited": basis.research_cited,
+        "request_record": answers.request_read.to_dict(),
+        "stop_candidates": answers.candidates_read.to_dict(),
+        "sources_filled": answers.sources_filled,
         "note": (
             "Saving checks the plan's structure, not its truth. Run validate-plan for the "
             "constraint and consistency checks."
         ),
     }
-    return Result.from_issues("save-plan", message, data, issues)
 
 
 def _earlier_settles(
@@ -302,7 +381,7 @@ def _earlier_settles(
     return earlier_settles(read)
 
 
-def _selected_days(run: Run, judgements: list[str]) -> SelectedDays | Result:
+def _selected_days(run: Run, judgements: list[str]) -> SelectedDays:
     """The selected variant's days with a judgement over each, and the trip's pacing.
 
     The proposal is the one the selection names in its row, not the run's
@@ -313,13 +392,8 @@ def _selected_days(run: Run, judgements: list[str]) -> SelectedDays | Result:
     the plan records once rather than per day. Each stop then cites what the
     run's newest merged research found about its place (D-64), adjusted or not.
     """
-    selected = read_selected(run, "save-plan")
-    if isinstance(selected, Result):
-        return selected
-    current = current_variant(run, selected, "save-plan")
-    if isinstance(current, Result):
-        return current
-    variant, adjustment = current
+    selected = read_selected(run)
+    variant, adjustment = current_variant(run, selected)
     merged_read = document_read(run, MERGED_CANDIDATES)
     merged_path: str | None = None
     cited: list[str] = []
@@ -329,18 +403,14 @@ def _selected_days(run: Run, judgements: list[str]) -> SelectedDays | Result:
                 merged_read.path.read_text(encoding="utf-8")
             )
         except (OSError, ValueError) as exc:
-            return Result.input_error(
-                "save-plan",
+            raise Refusal(
                 "research_unreadable",
                 f"Could not read the run's research from {merged_read.path}: {exc}.",
-            )
+            ) from exc
         by_ref = {f"{t}/{i}": ids for (t, i), ids in researched(merged).source_ids.items()}
         variant, cited = cite_research(variant, by_ref)
         merged_path = str(merged_read.row["path"])
-    judged = _judged(variant, judgements, adjustment)
-    if isinstance(judged, Result):
-        return judged
-    days, variant_id, adjustment = judged
+    days, variant_id, adjustment = _judged(variant, judgements, adjustment)
     return SelectedDays(days, variant_id, adjustment, selected.proposal.pacing, merged_path, cited)
 
 
@@ -358,23 +428,20 @@ class SelectedDays:
 
 def _judged(
     variant: StageVariant, judgements: list[str], adjustment: str | None
-) -> tuple[list[dict[str, Any]], str, str | None] | Result:
+) -> tuple[list[dict[str, Any]], str, str | None]:
     """A variant's days with one judgement laid over each, in riding order."""
     read: list[DayJudgement] = []
     for name in judgements:
-        try:
-            read.append(DayJudgement.model_validate_json(Path(name).read_text(encoding="utf-8")))
-        except (OSError, ValueError) as exc:
-            return Result.input_error(
-                "save-plan", "judgement_unreadable", f"Could not read the judgement {name}: {exc}"
-            )
+        read.append(
+            read_model(Path(name), DayJudgement, "judgement_unreadable", f"the judgement {name}")
+        )
     days = [day.model_dump(mode="json") for day in judged_days(variant, read)]
     return days, variant.variant_id, adjustment
 
 
 def _plan_answers(
     args: argparse.Namespace,
-) -> tuple[Any, list[dict[str, str]] | None, list[str] | None]:
+) -> tuple[list | None, list[dict[str, str]] | None, list[str] | None]:
     """The candidates, the superseded inputs and the failed categories of a plan the run saved.
 
     All are None where there is no run or the plan is not one of its
@@ -394,20 +461,12 @@ def _plan_answers(
     named = [path for path in answered if (rows.get(path) or {}).get("kind") == "stop-candidates"]
     candidates: list = []
     for path in named:
-        try:
-            candidates = StopCandidates.model_validate_json(
-                (run.path / path).read_text(encoding="utf-8")
-            ).candidates
-        except (OSError, ValueError) as exc:
-            return (
-                Result.input_error(
-                    "validate-plan",
-                    "stop_candidates_unreadable",
-                    f"Could not read the stop candidates {path} the plan names: {exc}",
-                ),
-                None,
-                None,
-            )
+        candidates = read_model(
+            run.path / path,
+            StopCandidates,
+            "stop_candidates_unreadable",
+            f"the stop candidates {path} the plan names",
+        ).candidates
     document = plan_pass(run, answered)
     failed = None if document is None else [name for name, _ in failed_searches(document)]
     return candidates, superseded_inputs(run, relative[0]), failed
@@ -499,8 +558,6 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
     # (D-56): a plan is checked against the request version and candidates it
     # names, and a revision of either since is reported as one.
     stop_candidates, superseded, failed_categories = _plan_answers(args)
-    if isinstance(stop_candidates, Result):
-        return stop_candidates
 
     report = validate_plan(
         plan,

@@ -12,15 +12,19 @@ from __future__ import annotations
 
 import argparse
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+from ..models.plan import DayPlan
 from ..models.ranking import CandidateRanking, Prefetch, PrefetchedReference, RankedPlace
 from ..models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
+    ResearchBudget,
 )
 from ..models.sources import Source
+from ..places import Discovered
 from ..prefetch import (
     DEFAULT_LIMIT,
     chosen,
@@ -33,15 +37,17 @@ from ..prefetch import (
 from ..ranking import query_checks, query_ranking, rank_candidates, ranked_day, ranking_issues
 from ..recorded import from_environment
 from ..research_constants import PREFETCH, RANKING
-from ..result import Result
+from ..result import Refusal, Result
 from ..route import MAX_REPORTED_ITEMS
-from ..runs import DocumentRead, Run, document_read, open_run
+from ..runs import Document, DocumentRead, Run, document_read, open_run
 from ..variants import proposal_pacing
 from .support import (
+    Selected,
     add_command,
     add_run_option,
     call_parameters,
     read_discovered,
+    read_model,
     read_selected,
 )
 
@@ -90,36 +96,68 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
     A run with no selection is refused -- research spends on the days the rider
     rides, which exist once one is chosen (procedure §5).
     """
-    command = "rank-candidates"
     run = open_run(args.run)
-    selected = read_selected(run, command)
-    if isinstance(selected, Result):
-        if selected.issues and selected.issues[0].code == "selection_missing":
-            return Result.input_error(
-                command,
-                "ranking_without_selection",
-                "This run holds no selection. Run propose-stages and select-variant first: "
-                "the ranking takes the selected day's span, and its meal and backups trigger "
-                "the services (D-88).",
-            )
-        return selected
+    try:
+        selected = read_selected(run)
+    except Refusal as refusal:
+        if refusal.code != "selection_missing":
+            raise
+        raise Refusal(
+            "ranking_without_selection",
+            "This run holds no selection. Run propose-stages and select-variant first: "
+            "the ranking takes the selected day's span, and its meal and backups trigger "
+            "the services (D-88).",
+        ) from refusal
     day_plan = ranked_day(selected.variant, args.day)
-    read = document_read(run, "places", args.places)
+    read, discovered = _read_places(run, args.places)
+    budget = RESEARCH_BUDGETS[args.budget]
+
+    ranked = _rank_and_write(run, args, selected, day_plan, read, discovered, budget)
+    topics = _topic_rows(ranked.ranking)
+    return Result.from_issues(
+        "rank-candidates",
+        _ranked_message(ranked, topics),
+        _ranked_data(ranked, topics, budget, read),
+        ranking_issues(day_plan, ranked.ranking),
+    )
+
+
+def _read_places(run: Run, given: str | None) -> tuple[DocumentRead, Discovered]:
+    """The discovery pass the day's candidates are ranked from."""
+    read = document_read(run, "places", given)
     if read.path is None:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "places_unreadable",
             "This run holds no discovery pass. Run find-places-along-route first.",
         )
     try:
-        discovered = read_discovered(run, read.path)
+        return read, read_discovered(run, read.path)
     except (OSError, ValueError, KeyError) as exc:
-        return Result.input_error(
-            command, "places_unreadable", f"Could not read the pass {read.path}: {exc}"
-        )
-    from_km, to_km = day_plan.start_km, day_plan.end_km
+        raise Refusal("places_unreadable", f"Could not read the pass {read.path}: {exc}") from exc
 
-    budget = RESEARCH_BUDGETS[args.budget]
+
+@dataclass(frozen=True)
+class _Ranked:
+    """The ranking as written, with what it was made from."""
+
+    ranking: CandidateRanking
+    document: Document
+    from_km: float
+    to_km: float
+    priority: list[str]
+    selection_path: str
+
+
+def _rank_and_write(
+    run: Run,
+    args: argparse.Namespace,
+    selected: Selected,
+    day_plan: DayPlan,
+    read: DocumentRead,
+    discovered: Discovered,
+    budget: ResearchBudget,
+) -> _Ranked:
+    from_km, to_km = day_plan.start_km, day_plan.end_km
     # The request the selection was proposed from, so the priority is the one
     # the day's stops were weighed with.
     request = selected.request
@@ -156,8 +194,11 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         parameters={**call_parameters(args, "day", "budget"), "from_km": from_km, "to_km": to_km},
         derived_from=[places_relative, request_path, selection_path],
     )
+    return _Ranked(ranking, document, from_km, to_km, priority, selection_path)
 
-    issues = ranking_issues(day_plan, ranking)
+
+def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
+    """Each topic's funnel as the response shows it."""
     topics = []
     for topic in ranking.topics:
         ranked = topic.ranked()
@@ -204,16 +245,36 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
                 ],
             }
         )
+    return topics
+
+
+def _ranked_message(ranked: _Ranked, topics: list[dict[str, Any]]) -> str:
+    ranking = ranked.ranking
+    return (
+        f"Ranked day {ranking.day}, km {ranked.from_km:g}-{ranked.to_km:g}: "
+        + "; ".join(
+            f"{t['worker']} {t['ranked']} ranked, {sum(t['cut'].values())} cut, "
+            f"{len(t['clusters'])} clusters"
+            for t in topics
+        )
+        + f"; {len(ranking.pass_by)} pass-by."
+    )
+
+
+def _ranked_data(
+    ranked: _Ranked, topics: list[dict[str, Any]], budget: ResearchBudget, read: DocumentRead
+) -> dict[str, Any]:
+    ranking = ranked.ranking
     to_see = ranking.topic("research-sights")
-    data = {
-        "path": str(document.path),
-        "version": version,
+    return {
+        "path": str(ranked.document.path),
+        "version": ranking.version,
         "day": ranking.day,
-        "from_km": from_km,
-        "to_km": to_km,
+        "from_km": ranked.from_km,
+        "to_km": ranked.to_km,
         "budget": budget.name,
-        "priority": priority,
-        "selection": selection_path,
+        "priority": ranked.priority,
+        "selection": ranked.selection_path,
         "variant_id": ranking.variant_id,
         "places_read": read.to_dict(),
         "cluster_factor": ranking.cluster_factor,
@@ -226,16 +287,6 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
             "cluster states why in its note. The cut places stay in the ranking document."
         ),
     }
-    message = (
-        f"Ranked day {ranking.day}, km {from_km:g}-{to_km:g}: "
-        + "; ".join(
-            f"{t['worker']} {t['ranked']} ranked, {sum(t['cut'].values())} cut, "
-            f"{len(t['clusters'])} clusters"
-            for t in topics
-        )
-        + f"; {len(ranking.pass_by)} pass-by."
-    )
-    return Result.from_issues(command, message, data, issues)
 
 
 def _named(place: RankedPlace | None) -> dict[str, Any]:
@@ -285,15 +336,51 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         return Result.input_error(
             command, "ranking_missing", "This run holds no ranking. Run rank-candidates first."
         )
-    try:
-        ranking = CandidateRanking.model_validate_json(read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            command, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"
-        )
+    ranking = read_model(
+        read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"
+    )
     lang = args.lang or ranking_lang(ranking)
     picked, skipped = chosen(ranking, lang, args.limit)
 
+    fetched, elapsed = _fetch(picked, lang)
+    number = run.next_number(PREFETCH, directory="workers")
+    names = {p.ref: p.name for p in picked}
+    entries, sources = _store_fetches(run, fetched, number, names)
+    document = Prefetch(
+        version=number,
+        run_id=run.run_id,
+        created_at=datetime.now(UTC),
+        ranking=str(read.row["path"]) if read.row else str(read.path),
+        ranking_version=ranking.version,
+        limit=args.limit,
+        fetched=entries,
+        sources=sources,
+        made=len(fetched),
+        failed=sum(1 for fetch in fetched if not fetch.ok),
+        elapsed_s=elapsed,
+        skipped=skipped,
+    )
+    written = run.write_document(
+        PREFETCH,
+        document.model_dump(mode="json"),
+        directory="workers",
+        parameters={**call_parameters(args, "limit"), "lang": lang},
+        derived_from=[
+            document.ranking,
+            *dict.fromkeys(path for e in entries for path in (e.raw, e.text) if path),
+        ],
+    )
+    return Result.from_issues(
+        command,
+        f"Prefetched {document.made} references for {len(picked)} ranked candidates in "
+        f"{elapsed:.1f} s, {document.failed} failed.",
+        _prefetch_data(document, written, read, lang, len(picked), names, elapsed),
+        prefetch_issues(document.made, document.failed, entries),
+    )
+
+
+def _fetch(picked: list, lang: str) -> tuple[list, float]:
+    """The picked candidates' references fetched, and how long that took."""
     started = time.perf_counter()
     # A replay answers in place of the HTTP call (D-100).
     replay = from_environment()
@@ -304,10 +391,13 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         if replay is not None
         else prefetch(picked, lang=lang)
     )
-    elapsed = round(time.perf_counter() - started, 3)
+    return fetched, round(time.perf_counter() - started, 3)
 
-    number = run.next_number(PREFETCH, directory="workers")
-    names = {p.ref: p.name for p in picked}
+
+def _store_fetches(
+    run: Run, fetched: list, number: int, names: dict[str, str]
+) -> tuple[list[PrefetchedReference], list[Source]]:
+    """Save each fetch's raw response and text, and a Source per fetch that returned one."""
     entries: list[PrefetchedReference] = []
     sources: list[Source] = []
     for index, fetch in enumerate(fetched, start=1):
@@ -343,35 +433,19 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
             source_id = f"prefetch-{number}-{index}"
             sources.append(fetch_source(fetch, source_id, names))
         entries.extend(fetch_entries(fetch, source_id, raw, text))
+    return entries, sources
 
-    ranking_relative = str(read.row["path"]) if read.row else str(read.path)
-    document = Prefetch(
-        version=number,
-        run_id=run.run_id,
-        created_at=datetime.now(UTC),
-        ranking=ranking_relative,
-        ranking_version=ranking.version,
-        limit=args.limit,
-        fetched=entries,
-        sources=sources,
-        made=len(fetched),
-        failed=sum(1 for fetch in fetched if not fetch.ok),
-        elapsed_s=elapsed,
-        skipped=skipped,
-    )
-    written = run.write_document(
-        PREFETCH,
-        document.model_dump(mode="json"),
-        directory="workers",
-        parameters={**call_parameters(args, "limit"), "lang": lang},
-        derived_from=[
-            ranking_relative,
-            *dict.fromkeys(path for e in entries for path in (e.raw, e.text) if path),
-        ],
-    )
 
-    issues = prefetch_issues(document.made, document.failed, entries)
-    data = {
+def _prefetch_data(
+    document: Prefetch,
+    written: Document,
+    read: DocumentRead,
+    lang: str,
+    candidates: int,
+    names: dict[str, str],
+    elapsed: float,
+) -> dict[str, Any]:
+    return {
         "path": str(written.path),
         "ranking_read": read.to_dict(),
         "lang": lang,
@@ -380,8 +454,8 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         "made": document.made,
         "failed": document.failed,
         "elapsed_s": elapsed,
-        "candidates": len(picked),
-        "skipped": len(skipped),
+        "candidates": candidates,
+        "skipped": len(document.skipped),
         "fetched": [
             {
                 "candidate_ref": e.candidate_ref,
@@ -393,18 +467,13 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
                 "first_line": e.first_line,
                 "error": e.error,
             }
-            for e in entries
+            for e in document.fetched
         ],
         "note": (
             "A fetch is not a finding: the summaries reach the workers as sources the run "
             "holds, and the claim stays theirs. Wikipedia is crowd_sourced (D-29)."
         ),
     }
-    message = (
-        f"Prefetched {document.made} references for {len(picked)} ranked candidates in "
-        f"{elapsed:.1f} s, {document.failed} failed."
-    )
-    return Result.from_issues(command, message, data, issues)
 
 
 QUERY_RANKING = "query-ranking"
@@ -468,12 +537,9 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
             "ranking_missing",
             "This run holds no ranking. Run rank-candidates first.",
         )
-    try:
-        ranking = CandidateRanking.model_validate_json(read.path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            QUERY_RANKING, "ranking_unreadable", f"Could not read the ranking {read.path}: {exc}"
-        )
+    ranking = read_model(
+        read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"
+    )
     query_checks(ranking, args.topic, args.from_rank)
     found = query_ranking(
         ranking,

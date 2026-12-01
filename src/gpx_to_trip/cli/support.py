@@ -17,7 +17,9 @@ import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, NoReturn, TypeVar
+
+from pydantic import BaseModel
 
 from .. import research_merge
 from ..day_stops import StopContext
@@ -37,7 +39,7 @@ from ..models.stops import StopCandidates
 from ..output import dumps
 from ..places import Discovered, discovered_places
 from ..research_constants import RESEARCH_PLAN, WORKER_RESULT
-from ..result import EXIT_INPUT_ERROR, Issue, Result
+from ..result import EXIT_INPUT_ERROR, Issue, Refusal, Result
 from ..route_table import ViewBin
 from ..runs import Document, DocumentRead, Run, document_read
 from ..stage_adjust import adjust_variant
@@ -302,7 +304,7 @@ class Selected:
     variant: StageVariant
 
 
-def read_selected(run: Run, command: str) -> Selected | Result:
+def read_selected(run: Run) -> Selected:
     """The selection's variant, and the proposal, request, pass and candidates behind it.
 
     Read from what the selection names rather than from the run's newest of
@@ -310,11 +312,7 @@ def read_selected(run: Run, command: str) -> Selected | Result:
     """
     selection_read = document_read(run, "selection")
     if selection_read.path is None or selection_read.row is None:
-        return Result.input_error(
-            command,
-            "selection_missing",
-            "This run holds no selection. Run select-variant first.",
-        )
+        raise Refusal("selection_missing", "This run holds no selection. Run select-variant first.")
     try:
         selection = StageSelection.model_validate_json(
             selection_read.path.read_text(encoding="utf-8")
@@ -346,15 +344,13 @@ def read_selected(run: Run, command: str) -> Selected | Result:
             else []
         )
     except (OSError, ValueError, KeyError, IndexError) as exc:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "selection_inputs_unreadable",
             f"Could not read what the selection {selection_read.path} rests on: {exc}",
-        )
+        ) from exc
     variant = next((v for v in proposal.variants if v.variant_id == selection.variant_id), None)
     if variant is None:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "variant_not_found",
             f"{stages_path} holds no variant {selection.variant_id!r}, which the selection names.",
         )
@@ -386,8 +382,7 @@ def apply_adjustments(
     selected: Selected,
     adjustments: list[BreakAdjustment],
     research_path: Path | None,
-    command: str,
-) -> tuple[StageVariant | None, list[Issue]] | Result:
+) -> tuple[StageVariant | None, list[Issue]]:
     """The selected variant with ``adjustments`` applied, and what applying them found.
 
     One computation for ``adjust-variant``, which records the adjustments, and
@@ -403,11 +398,10 @@ def apply_adjustments(
                 MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
             ).source_ids
         except (OSError, ValueError) as exc:
-            return Result.input_error(
-                command,
+            raise Refusal(
                 "research_unreadable",
                 f"Could not read the run's research from {research_path}: {exc}.",
-            )
+            ) from exc
     proposal, request = selected.proposal, selected.request
     # The pacing the proposal was made at, buffer included, rather than one
     # decided again: the adjusted days differ from the proposed ones by the
@@ -434,9 +428,7 @@ def apply_adjustments(
     return adjusted, issues
 
 
-def current_variant(
-    run: Run, selected: Selected, command: str
-) -> tuple[StageVariant, str | None] | Result:
+def current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str | None]:
     """The selection's variant as its newest adjustment leaves it, and that adjustment's path.
 
     The path is None where nothing adjusted the selection. The adjustment
@@ -452,22 +444,11 @@ def current_variant(
         return selected.variant, None
     newest = max(rows, key=lambda row: row.get("number") or 0)
     source = str(newest["path"])
-    try:
-        adjustment = StageAdjustment.model_validate_json(
-            (run.path / source).read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError) as exc:
-        return Result.input_error(
-            command, "adjustment_unreadable", f"Could not read {source}: {exc}"
-        )
+    adjustment = read_model(run.path / source, StageAdjustment, "adjustment_unreadable", source)
     research_path = next((run.path / str(p) for p in (newest.get("derived_from") or [])[1:]), None)
-    applied = apply_adjustments(run, selected, adjustment.adjustments, research_path, command)
-    if isinstance(applied, Result):
-        return applied
-    variant, issues = applied
+    variant, issues = apply_adjustments(run, selected, adjustment.adjustments, research_path)
     if variant is None:
-        return Result.input_error(
-            command,
+        raise Refusal(
             "adjustment_not_applicable",
             f"{source} no longer applies to the selected variant: "
             + " ".join(issue.message for issue in issues if issue.severity == "error"),
@@ -542,6 +523,21 @@ def discovery_register(run: Run, places: Path) -> list[dict[str, Any]]:
     except (OSError, ValueError):
         return []
     return [entry for entry in recorded if isinstance(entry, dict)]
+
+
+M = TypeVar("M", bound=BaseModel)
+
+
+def read_model(path: Path, model: type[M], code: str, what: str) -> M:
+    """``path`` read as ``model``, or a ``Refusal`` under ``code`` saying what could not be read.
+
+    The refusal is the dispatcher's to turn into the ``input_error``, so a
+    command that cannot go on without the document stops where it reads it.
+    """
+    try:
+        return model.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise Refusal(code, f"Could not read {what}: {exc}") from exc
 
 
 def read_discovered(run: Run, places: Path) -> Discovered:
