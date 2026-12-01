@@ -203,6 +203,27 @@ days only.
 - **Proposed home.** This slice (owner, 2026-11-30, from slice 9d #36),
   with MD-5.
 
+## From slice 9d (2026-12-01)
+
+### One buffer for every day
+
+- **What happens.** Slice 9d's batch E makes a buffer the rider states a
+  request field, `limits.buffer_minutes`, and lets the rider spend part of
+  it on stops ("use 30 min of the buffer for stops": the buffer lowered, a
+  `spare_time_taken` entry). `TripRequest.limits` is trip-wide
+  (`src/gpx_to_trip/models/request.py`, `DailyLimits`), so a buffer lowered
+  to spend on day 1 is lowered on every day.
+- **Case.** Slice 9d's entry 17 (slice 8e's second closing run,
+  `20261123T204155Z-single-day`): «use 30min of buffers to allocate to stops
+  along way», then «2 + 3», the buffer down to about 10 min. One day, so
+  nothing else moved.
+- **Cost.** On a multi-day trip a decision about one day's spare time
+  changes every day's contingency without the rider saying so.
+- **Fix, proposed.** A buffer per day where the rider sets one for a day,
+  as `start_time_overrides` does for the start. A stated 0 is a known zero, not an unknown (D-74).
+- **Proposed home.** This slice (owner, 2026-12-01, from slice 9d's
+  § Design, round 4, item 10: accepted while plans are one day).
+
 ## Not decided
 
 Its order against slices 8a and 8b — the settlement work in 8b is the

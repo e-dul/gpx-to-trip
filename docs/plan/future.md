@@ -524,6 +524,19 @@ Each needs a run that shows it matters before it is designed.
   hours (A-12), so a rider's "a **single** stop for a major meal" holds only on
   a day of four counted hours or less (slice 8d's closing run, route 2).
 
+#### A stop serving several needs
+
+From slice 9d (owner, 2026-12-01, § Design, round 4, item 12). A stop can
+hold rest and resupply (a resupply mark folded into a break), rest and the
+meal, or a visit holding the meal; its minutes count once. V1 credits them
+to one purpose, the one heading the stop by D-85's precedence (rider stop >
+meal > break > resupply; a rider stop holding the meal counts as food), and
+`meal_part`'s split goes. One pair takes both shares in V1: a short day's
+middle meal holding the day's only break, each share to its own floor (slice
+9d, Q-F1). V2: a stop's minutes divided between the rest floor and the food
+floor by what each of its purposes is owed. Needs a run where crediting one
+purpose misleads a rider before it is designed.
+
 #### The final hour's rules are to be reviewed together
 
 Raised 2026-11-12 (owner), while designing `propose-stages`, which applies them

@@ -568,6 +568,33 @@ above).
   designed with item 1: both decide what a prefetch fetches given what the
   run already holds.
 
+## From slice 9d (2026-12-01)
+
+### A candidate the prefetch already settles still takes research
+
+- **What happens.** Every candidate a research plan carries takes a share
+  of the research cap (D-36, A-17), whatever its stop needs. For a short
+  stop at a roadside sight, a 5-min look, what the stop needs is that the
+  place exists and can be reached; it needs no hours. The prefetch (run
+  before §4.1) often holds that already, and research then retrieves it
+  again.
+- **Case.** Entry 35 of slice 9d (run `20261130T123033Z-single-day-alt`,
+  route 2, 0.35.0): the rider asked for "many small stops for attractions",
+  5 min each, and named 11 of them for plan v2, 1 h 40 min. Under slice 9d's
+  batch E the fill places such stops before research (round 4, items 8 and
+  9), so they all enter the research plan, and the cap spreads over 11 more
+  candidates.
+- **Cost.** A quota spent confirming what the run holds, taken from the
+  candidates whose hours or access are in question.
+- **Fix, proposed.** A filter after the prefetch: a candidate whose
+  prefetch already confirms what its stop needs (it exists, it can be
+  reached) takes no further research and no quota. Until it is built, slice
+  9d's fill stops enter the research plan as any candidate, the cap
+  unchanged.
+- **Proposed home.** This slice (owner, 2026-12-01, from slice 9d's
+  § Design, round 4, item 16): it decides what reaches research, as item 1
+  and *Every re-rank fetches the same references again* do.
+
 ## Not decided
 
 Its design, its order against 9, and its *Done when* — a request-level
