@@ -1,0 +1,67 @@
+"""The names and figures the research modules share.
+
+The run files by kind, the least a candidate is given, and the reasons a worker
+result may be refused.
+"""
+
+from __future__ import annotations
+
+__all__ = [
+    "BRIEF",
+    "CANDIDATE_CAP_REASON",
+    "CANDIDATE_FLOOR",
+    "MERGED_CANDIDATES",
+    "PREFETCH",
+    "RANKING",
+    "REFUSAL_REASONS",
+    "RESEARCH_PLAN",
+    "WORKER_RESULT",
+]
+
+
+# The floor is one retrieval per candidate, spent on every candidate before
+# any candidate's second (D-77); a stage-3 prefetched
+# summary meets it without the quota.
+CANDIDATE_FLOOR = 1
+
+
+CANDIDATE_CAP_REASON = (
+    "max(2, 2 x ceil(quota / candidates)): a starting figure (owner, 2026-11-17), so one "
+    "candidate cannot take the topic's quota once every candidate has had its one."
+)
+
+
+# The kinds of the research documents, as their manifest rows name them. A
+# reader finds them through the rows rather than a glob over ``workers/``, which
+# also holds the contract and anything an agent drops there (D-22): the
+# agent's ``research-plan-draft.json`` crashed ``save-research-plan`` twice
+# while the plans were counted off the directory.
+RESEARCH_PLAN = "research-plan"
+WORKER_RESULT = "worker-result"
+MERGED_CANDIDATES = "merged-candidates"
+
+
+# The funnel's documents before a plan, and the brief a plan emits per topic
+# (D-78–D-80): ``places/ranking-v<N>``, ``workers/prefetch-<NNN>`` and
+# ``workers/brief-<worker>-v<N>``.
+RANKING = "ranking"
+PREFETCH = "prefetch"
+BRIEF = "brief"
+
+
+# Why a refused result was refused, in the terms of the check that refused it.
+REFUSAL_REASONS = {
+    "worker_candidate_ref_unknown": (
+        "a record names a candidate that is in neither the brief nor the result"
+    ),
+    "worker_source_ids_resolve": (
+        "its citations resolve neither within it nor in the run's own discovery register"
+    ),
+    "worker_candidate_not_discovered": "a candidate names a place this run never discovered",
+    "worker_candidate_positioned_without_identity": (
+        "a candidate carries a position without the reference it would have come from"
+    ),
+    "worker_candidate_unverifiable_reference": (
+        "its candidates name discovered places and there is nothing to check them against"
+    ),
+}

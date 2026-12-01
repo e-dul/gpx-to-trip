@@ -32,7 +32,7 @@ from ..prefetch import (
 )
 from ..ranking import query_checks, query_ranking, rank_candidates, ranked_day, ranking_issues
 from ..recorded import from_environment
-from ..research import PREFETCH, RANKING
+from ..research_constants import PREFETCH, RANKING
 from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import DocumentRead, Run, document_read, open_run

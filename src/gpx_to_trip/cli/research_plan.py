@@ -20,18 +20,12 @@ from ..models.research import (
 )
 from ..places import Discovered
 from ..ranking import apply_ranking
-from ..research import (
-    BRIEF,
-    MERGED_CANDIDATES,
-    PREFETCH,
-    RANKING,
-    RESEARCH_PLAN,
-    allocated_by,
+from ..research_constants import BRIEF, MERGED_CANDIDATES, PREFETCH, RANKING, RESEARCH_PLAN
+from ..research_plan_review import (
     assign,
     declined_issues,
     not_delegated_result,
     place_reference,
-    prefetch_state,
     review_research_plan,
 )
 from ..result import Issue, Result
@@ -40,6 +34,7 @@ from ..runs import (
     document_read,
     open_run,
 )
+from ..worker_review import allocated_by, prefetch_state
 from .support import (
     add_command,
     call_parameters,

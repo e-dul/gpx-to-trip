@@ -70,7 +70,11 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `checks_stops` | The checks on a plan's stops against the placement they recorded: search, density, hours at the arrival, declined places (D-40, D-67) |
 | `checks_run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
 | `validate` | Plan consistency and constraint checks: the ordered list of every check, combined into one report |
-| `research` | A research plan resolved against the run's discovered places, the checks on its quotas and its topics, a worker result's review before it is saved (the brief it answers, the run's records it carries, every check), the prefetch a brief takes, and the merge of the workers' results onto those places |
+| `research_constants` | The names and figures the research modules share: the run files by kind, the candidate floor and cap reason, the reasons a worker result may be refused |
+| `research_plan_review` | A research plan resolved against the run's discovered places: the budget and each topic's cap, the checks on its quotas, workers, claims and spans, declined places, the result of a topic not delegated |
+| `research_merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
+| `worker_review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its spend, floor and references, the prefetch a brief takes |
+| `research_query` | The query over merged research: what a place or a topic holds |
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78); the day a ranking is for and its issues |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-52, D-67, D-84) |
@@ -97,10 +101,11 @@ where it is, and passes the parsed model in. Which document a command reads is
 the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
 
-`research` has the widest `cli.` fan-out of any module: `cli.stages`,
-`cli.research`, `cli.research_plan`, `cli.worker_results`, `cli.merge_research`
-and `cli.plan` import it, with `cli.support`, so a change to the §5 funnel reaches
-six groups.
+The research modules (`research_constants`, `research_plan_review`,
+`research_merge`, `worker_review`) have the widest `cli.` fan-out of any:
+`cli.stages`, `cli.research`, `cli.research_plan`, `cli.worker_results`,
+`cli.merge_research` and `cli.plan` import them, with `cli.support`, so a change
+to the §5 funnel reaches six groups.
 
 The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
 `cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.research_plan`,

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
 
-from .. import research
+from .. import research_merge
 from ..day_stops import StopContext
 from ..geo import cumulative_distances_m, point_at_km
 from ..gpx_io import GpxError, load_track
@@ -36,7 +36,7 @@ from ..models.stages import (
 from ..models.stops import StopCandidates
 from ..output import dumps
 from ..places import Discovered, discovered_places
-from ..research import RESEARCH_PLAN, WORKER_RESULT
+from ..research_constants import RESEARCH_PLAN, WORKER_RESULT
 from ..result import EXIT_INPUT_ERROR, Issue, Result
 from ..route_table import ViewBin
 from ..runs import Document, DocumentRead, Run, document_read
@@ -399,7 +399,7 @@ def apply_adjustments(
     researched: dict[tuple[str, int], list[str]] = {}
     if research_path is not None:
         try:
-            researched = research.researched(
+            researched = research_merge.researched(
                 MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
             ).source_ids
         except (OSError, ValueError) as exc:

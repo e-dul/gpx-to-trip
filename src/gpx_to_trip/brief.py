@@ -35,7 +35,8 @@ from .models.research import (
 )
 from .models.sources import Source
 from .places import Place
-from .research import CANDIDATE_FLOOR, label_for
+from .research_constants import CANDIDATE_FLOOR
+from .research_plan_review import label_for
 
 __all__ = [
     "SETTLED",

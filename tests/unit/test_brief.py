@@ -18,7 +18,7 @@ from gpx_to_trip.models import (
     ResearchTopic,
     Source,
 )
-from gpx_to_trip.research import place_reference
+from gpx_to_trip.research_plan_review import place_reference
 
 TAGS = {
     "historic": "castle",

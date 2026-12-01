@@ -12,7 +12,7 @@ because a bare multiplier would be a score the project cannot justify. A weight
 orders candidates; admissibility stays on the detour (D-86). ``researched`` is
 the one component that is not a tag, so the caller supplies it as a collection
 of OSM references with ``is_researched`` as the membership test;
-``research.researched`` reads them out of a merged-candidates document, a
+``research_merge.researched`` reads them out of a merged-candidates document, a
 candidate counting where a worker's finding about it cites a source, and
 ``adjust-variant`` reads the run's newest (D-60).
 """

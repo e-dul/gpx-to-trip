@@ -23,7 +23,7 @@ from helpers.cli_helpers import (
 from helpers.paths import REPO_ROOT
 from pydantic import ValidationError
 
-from gpx_to_trip import research
+from gpx_to_trip import research_constants
 from gpx_to_trip.models import (
     Candidate,
     ClaimFinding,
@@ -1130,7 +1130,7 @@ def test_save_plan_brings_in_a_conflicting_worker_source_no_stop_cites(capsys, t
         ],
     )
     open_run(run).write_document(
-        research.WORKER_RESULT,
+        research_constants.WORKER_RESULT,
         result.model_dump(mode="json"),
         directory="workers",
         discriminator=result.worker,

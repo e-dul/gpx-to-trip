@@ -39,11 +39,8 @@ from ..report import (
     failed_searches,
 )
 from ..request import plan_input_issues, spare_time_issues
-from ..research import (
-    MERGED_CANDIDATES,
-    researched,
-    unanswered_topics,
-)
+from ..research_constants import MERGED_CANDIDATES
+from ..research_merge import researched, unanswered_topics
 from ..result import Issue, Result
 from ..runs import (
     DocumentRead,

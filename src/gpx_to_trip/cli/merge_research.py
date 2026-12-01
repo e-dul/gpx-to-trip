@@ -13,18 +13,9 @@ from ..models.research import (
     ResearchPlan,
     WorkerResult,
 )
-from ..research import (
-    MERGED_CANDIDATES,
-    PREFETCH,
-    RESEARCH_PLAN,
-    claim_counts,
-    merge_counts,
-    merge_worker_results,
-    query_research,
-    results_missing_issue,
-    spend_report,
-    unanswered_topics,
-)
+from ..research_constants import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
+from ..research_merge import claim_counts, merge_counts, merge_worker_results, unanswered_topics
+from ..research_query import query_research
 from ..result import Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import (
@@ -33,6 +24,7 @@ from ..runs import (
     inputs_outside,
     open_run,
 )
+from ..worker_review import results_missing_issue, spend_report
 from .support import (
     add_command,
     add_run_option,

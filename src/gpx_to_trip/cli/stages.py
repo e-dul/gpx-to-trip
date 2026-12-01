@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .. import research
+from .. import research_constants, research_merge
 from ..models.plan import Plan
 from ..models.request import RequestRecord, TripRequest
 from ..models.research import MergedCandidates
@@ -435,8 +435,8 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     )
     discovered, variant = selected.discovered, selected.variant
 
-    research_path = document_read(run, research.MERGED_CANDIDATES).path
-    plan_path = document_read(run, research.RESEARCH_PLAN).path
+    research_path = document_read(run, research_constants.MERGED_CANDIDATES).path
+    plan_path = document_read(run, research_constants.RESEARCH_PLAN).path
     readable, merged_for = _merged_for(research_path) if research_path else (True, None)
     # An unreadable merged list is reported by the read that follows.
     unmerged = (
@@ -570,12 +570,12 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
 
 def _researched(run: Run) -> set[tuple[str, int]] | Result:
     """The OSM references the run's newest research merge settled something about (D-87)."""
-    path = document_read(run, research.MERGED_CANDIDATES).path
+    path = document_read(run, research_constants.MERGED_CANDIDATES).path
     if path is None:
         return set()
     try:
         merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
-        return set(research.researched(merged).source_ids)
+        return set(research_merge.researched(merged).source_ids)
     except (OSError, ValueError) as exc:
         return Result.input_error(
             QUERY_BREAK,

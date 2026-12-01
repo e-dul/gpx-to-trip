@@ -14,21 +14,15 @@ from ..models.research import (
     WorkerResult,
 )
 from ..models.sources import Source
-from ..research import (
-    BRIEF,
-    PREFETCH,
-    RESEARCH_PLAN,
-    answered_brief,
-    candidate_spend,
-    place_reference,
-    review_worker_result,
-)
+from ..research_constants import BRIEF, PREFETCH, RESEARCH_PLAN
+from ..research_plan_review import place_reference
 from ..result import Result
 from ..runs import (
     Run,
     document_read,
     open_run,
 )
+from ..worker_review import answered_brief, candidate_spend, review_worker_result
 from .support import (
     add_command,
     inside_the_run,
