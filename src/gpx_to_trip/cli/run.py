@@ -23,7 +23,7 @@ from ..runs import (
     open_run,
     slug_for_track,
 )
-from .support import add_command, add_run_option, call_parameters
+from .support import add_command, add_run_option, call_parameters, revision_unchanged
 
 __all__ = ["add_subcommands"]
 
@@ -339,7 +339,7 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         "save-request",
         _saved_message(record, document),
         _saved_data(record, document, resolved, previous_path),
-        issues,
+        [*issues, *revision_unchanged(document)],
     )
 
 
@@ -351,7 +351,7 @@ def _saved_message(record: RequestRecord, document: Document) -> str:
         "own words, "
         f"{len(record.derived)} worked out from their words, "
         f"{len(record.assumed)} assumed and labelled, "
-        f"{len(record.open_questions)} question(s) still open. Written to {document.relative}."
+        f"{len(record.open_questions)} question(s) still open. {document.stated}."
     )
 
 

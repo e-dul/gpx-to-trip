@@ -25,11 +25,11 @@ from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 
 
-def _three_day_plan(tmp_path) -> str:
+def _three_day_plan(tmp_path, title: str = "Two days") -> str:
     return _write(
         tmp_path / "plan.json",
         Plan(
-            title="Two days",
+            title=title,
             request=TripRequest(title="Two days", track="t.gpx", default_start_time=time(9, 0)),
             days=[
                 DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0, start_time=time(9, 0)),
@@ -275,7 +275,8 @@ def test_a_report_on_a_plan_never_validated_says_so(capsys, tmp_path):
 
 def test_a_verdict_on_an_earlier_version_does_not_cover_the_newest(capsys, tmp_path):
     run, _ = _validated_run(capsys, tmp_path)
-    _run(capsys, "save-plan", _three_day_plan(tmp_path), "--run", run)
+    # A changed plan: an unchanged one is no new version (D-44).
+    _run(capsys, "save-plan", _three_day_plan(tmp_path, "Two days, revised"), "--run", run)
 
     _, report = _run(capsys, "save-report", "--run", run)
 

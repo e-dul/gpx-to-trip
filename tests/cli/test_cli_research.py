@@ -324,8 +324,9 @@ def test_a_prefetch_of_another_ranking_is_not_handed_over(capsys, tmp_path, offl
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)
-    # Re-ranked after the prefetch: the summaries are of the first ranking.
-    _run(capsys, "rank-candidates", "--run", run)
+    # Re-ranked after the prefetch, differently: the summaries are of the first
+    # ranking. An identical re-rank is no new version (D-44).
+    _run(capsys, "rank-candidates", "--budget", "test", "--run", run)
 
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
@@ -599,11 +600,26 @@ def test_query_ranking_carries_the_prefetched_first_line_of_its_own_ranking_only
     assert lines["node/11"] == "Zamek is a ruined castle."
     assert lines["node/12"] is None
 
-    # Re-ranked after the prefetch: its lines describe another candidate set.
-    _run(capsys, "rank-candidates", "--run", run)
+    # Re-ranked after the prefetch, differently: its lines describe another
+    # candidate set. An identical re-rank is no new version (D-44).
+    _run(capsys, "rank-candidates", "--budget", "test", "--run", run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
     assert envelope["data"]["prefetch"] == "other_ranking"
     assert "first_line" not in envelope["data"]["topics"][0]["entries"][0]
+
+
+def test_an_identical_re_rank_keeps_the_prefetch(capsys, tmp_path, offline_fetch):
+    """D-44: re-ranking to read the ranking again writes nothing, so nothing goes stale."""
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    _run(capsys, "prefetch-references", "--run", run)
+
+    _, ranked = _run(capsys, "rank-candidates", "--run", run)
+    _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
+
+    assert ranked["data"]["version"] == 1
+    assert "revision_unchanged" in _issue_codes(ranked)
+    assert envelope["data"]["prefetch"] == "used"
 
 
 def test_query_ranking_without_a_ranking_is_refused(capsys, tmp_path):

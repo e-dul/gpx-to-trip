@@ -54,6 +54,7 @@ from .support import (
     read_discovered,
     read_model,
     read_selected,
+    revision_unchanged,
     track_locator,
 )
 
@@ -177,7 +178,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         COMMAND,
         _proposed_message(proposal, written),
         _proposed_data(inputs, proposed, variants, written),
-        issues,
+        [*issues, *revision_unchanged(written)],
     )
 
 
@@ -294,7 +295,7 @@ def _proposed_message(proposal: StageProposal, written: Document) -> str:
         f"Proposed {len(proposal.variants)} variant(s) over "
         f"{', '.join(map(str, proposal.day_counts))} day(s) "
         f"from {len(proposal.areas)} overnight area(s); {compliant} meet every hard limit. "
-        f"Written to {written.relative}."
+        f"{written.stated}."
     )
 
 
@@ -407,7 +408,7 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
     )
     message = (
         f"Selected {selection.variant_id} from {stages_relative}, "
-        f"{chosen.day_count} day(s). Written to {written.relative}."
+        f"{chosen.day_count} day(s). {written.stated}."
     )
     data = {
         "path": str(written.path),
@@ -418,7 +419,7 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
         "meets_hard_limits": chosen.meets_hard_limits,
         "area_based": chosen.area_based,
     }
-    return Result.from_issues(SELECT, message, data, issues)
+    return Result.from_issues(SELECT, message, data, [*issues, *revision_unchanged(written)])
 
 
 def _add_adjust_variant(subparsers: Any) -> None:
@@ -502,8 +503,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         derived_from=[str(selection_read.row["path"]), *filter(None, [research_relative])],
     )
     message = (
-        f"Applied {len(draft.adjustments)} adjustment(s) to {variant.variant_id}. "
-        f"Written to {written.relative}."
+        f"Applied {len(draft.adjustments)} adjustment(s) to {variant.variant_id}. {written.stated}."
     )
     data = {
         "path": str(written.path),
@@ -517,7 +517,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "spare_time": spare_time(adjusted, request.limits),
         "days": day_rows(adjusted),
     }
-    return Result.from_issues(ADJUST, message, data, issues)
+    return Result.from_issues(ADJUST, message, data, [*issues, *revision_unchanged(written)])
 
 
 def _add_query_break(subparsers: Any) -> None:

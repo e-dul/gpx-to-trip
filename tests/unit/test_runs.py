@@ -275,6 +275,77 @@ def test_a_revision_supersedes_and_a_number_does_not(tmp_path):
     )
 
 
+def test_a_revision_equal_to_the_current_one_is_not_written(tmp_path):
+    """D-44: a recorded run re-proposed one proposal three times, each a version."""
+    run = create_run("unchanged", runs_dir=tmp_path)
+    request = run.write_revision("request-record", {"r": 1}, directory="input")
+    first = run.write_revision(
+        "stages",
+        {"version": 1, "created_at": "09:00", "days": [1]},
+        directory="stages",
+        derived_from=[request.relative],
+    )
+
+    again = run.write_revision(
+        "stages",
+        {"version": 2, "created_at": "09:05", "days": [1]},
+        directory="stages",
+        derived_from=[request.relative],
+    )
+
+    assert first.written and not again.written
+    assert (again.relative, again.number) == ("stages/stages-v1.json", 1)
+    assert again.stated == "Unchanged: stages/stages-v1.json is current, so nothing was written"
+    assert not (run.path / "stages" / "stages-v2.json").exists()
+    assert [row["path"] for row in run.documents("stages")] == ["stages/stages-v1.json"]
+
+
+def test_a_revision_is_written_when_its_content_or_its_inputs_moved(tmp_path):
+    """Equal content over a newer request is written: the row names what it answers."""
+    run = create_run("moved", runs_dir=tmp_path)
+    v1 = run.write_revision("request-record", {"r": 1}, directory="input")
+    run.write_revision("ranking", {"top": ["a"]}, directory="places", derived_from=[v1.relative])
+    v2 = run.write_revision("request-record", {"r": 2}, directory="input")
+
+    over_new_inputs = run.write_revision(
+        "ranking", {"top": ["a"]}, directory="places", derived_from=[v2.relative]
+    )
+    changed = run.write_revision(
+        "ranking", {"top": ["b"]}, directory="places", derived_from=[v2.relative]
+    )
+    text = run.write_revision("report", text="draft", directory=".", suffix=".md")
+    same_text = run.write_revision("report", text="draft", directory=".", suffix=".md")
+
+    assert over_new_inputs.written and over_new_inputs.number == 2
+    assert over_new_inputs.row["derived_from"] == ["input/request-record-v2.json"]
+    assert changed.written and changed.number == 3
+    assert text.written and not same_text.written
+
+
+def test_a_chained_revision_compares_its_inputs_less_the_version_it_revises(tmp_path):
+    """Stop candidates name their predecessor, so that input is never equal."""
+    run = create_run("chained", runs_dir=tmp_path)
+    request = run.write_revision("request-record", {"r": 1}, directory="input")
+    first = run.write_revision(
+        "stop-candidates", {"c": []}, directory="stops", derived_from=[request.relative]
+    )
+    second = run.write_revision(
+        "stop-candidates",
+        {"c": [1]},
+        directory="stops",
+        derived_from=[request.relative, first.relative],
+    )
+
+    again = run.write_revision(
+        "stop-candidates",
+        {"c": [1]},
+        directory="stops",
+        derived_from=[request.relative, second.relative],
+    )
+
+    assert not again.written and again.number == 2
+
+
 def test_derived_from_outside_the_run_is_refused(tmp_path):
     """A run names its own documents only (D-06d)."""
     run = create_run("provenance", runs_dir=tmp_path)

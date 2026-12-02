@@ -455,11 +455,29 @@ def test_each_save_writes_the_next_version(capsys, tmp_path):
     path = _write(tmp_path / "record.json", _record_document())
 
     _run(capsys, "save-request", path, "--run", run)
+    _write(tmp_path / "record.json", _record_document(source="a correction"))
     _, envelope = _run(capsys, "save-request", path, "--run", run)
 
     assert envelope["data"]["version"] == 2
     assert (Path(run) / "input" / "request-record-v1.json").exists()
     assert (Path(run) / "input" / "request-record-v2.json").exists()
+
+
+def test_saving_the_same_request_again_writes_nothing(capsys, tmp_path):
+    """D-44: no version that supersedes nothing; the call names the current one."""
+    run = _new_run(capsys, tmp_path)
+    path = _write(tmp_path / "record.json", _record_document())
+
+    _run(capsys, "save-request", path, "--run", run)
+    code, envelope = _run(capsys, "save-request", path, "--run", run)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["version"] == 1
+    assert "Unchanged: input/request-record-v1.json is current" in envelope["message"]
+    (unchanged,) = [i for i in envelope["issues"] if i["code"] == "revision_unchanged"]
+    assert unchanged["severity"] == "info"
+    assert unchanged["detail"] == {"current": "input/request-record-v1.json", "version": 1}
+    assert not (Path(run) / "input" / "request-record-v2.json").exists()
 
 
 def test_each_version_has_a_manifest_row_naming_what_it_supersedes(capsys, tmp_path):
@@ -468,6 +486,7 @@ def test_each_version_has_a_manifest_row_naming_what_it_supersedes(capsys, tmp_p
     path = _write(tmp_path / "record.json", _record_document())
 
     _run(capsys, "save-request", path, "--run", run)
+    _write(tmp_path / "record.json", _record_document(source="a correction"))
     _run(capsys, "save-request", path, "--run", run)
 
     manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))

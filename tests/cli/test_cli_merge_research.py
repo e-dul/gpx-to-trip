@@ -503,8 +503,11 @@ def test_merge_research_does_not_merge_its_own_artifacts(capsys, tmp_path):
     _, envelope = _run(capsys, "merge-research", "--run", run)
 
     assert len(envelope["data"]["results"]) == 2
-    assert envelope["data"]["version"] == 2
-    assert Path(envelope["data"]["path"]).name == "merged-candidates-v2.json"
+    # Had it read its own list, the merge would differ; it equals the first, so
+    # no version is written (D-44).
+    assert envelope["data"]["version"] == 1
+    assert Path(envelope["data"]["path"]).name == "merged-candidates-v1.json"
+    assert "revision_unchanged" in {issue["code"] for issue in envelope["issues"]}
 
 
 def test_merge_research_records_the_call_in_the_run(capsys, tmp_path):

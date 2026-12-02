@@ -43,6 +43,7 @@ from .support import (
     read_discovered,
     recorded_sources,
     research_plans,
+    revision_unchanged,
     worker_result_paths,
 )
 
@@ -160,7 +161,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         "merge-research",
         _merged_message(results, merge, document),
         _merged_data(merge, inputs, paths, document, spend),
-        [*merge.issues, *spend_findings],
+        [*merge.issues, *spend_findings, *revision_unchanged(document)],
     )
 
 
@@ -265,7 +266,7 @@ def _merged_message(results: list[WorkerResult], merge: Merge, document: Documen
     counts = merge_counts(merge.candidates)
     return (
         f"Merged {len(results)} worker results into {counts['candidates']} candidates "
-        f"carrying {counts['findings']} findings, to {document.path}."
+        f"carrying {counts['findings']} findings. {document.stated}."
     )
 
 

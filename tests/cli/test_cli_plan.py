@@ -561,6 +561,10 @@ def test_save_plan_assigns_the_next_version_rather_than_overwriting(capsys, tmp_
 
     _record_request(run, str(plan_path))
     _run(capsys, "save-plan", str(plan_path), "--run", run)
+    plan_path.write_text(
+        _sound_plan().model_copy(update={"assumptions": ["revised"]}).model_dump_json(indent=2),
+        encoding="utf-8",
+    )
     _, second = _run(capsys, "save-plan", str(plan_path), "--run", run)
 
     assert second["data"]["version"] == 2
@@ -1163,7 +1167,7 @@ def test_validate_plan_fails_a_dropped_stop_and_warns_on_a_newer_request(
 ):
     run, plan, _ = _resolved_run(capsys, tmp_path, single_day_gpx)
     _, saved = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
-    _record_request(run, plan)  # the rider corrected the request since
+    _record_request(run, plan, source="a correction")  # the rider corrected it since
 
     _, envelope = _run(capsys, "validate-plan", saved["data"]["path"], "--run", run)
 
@@ -1183,7 +1187,7 @@ def test_save_plan_refuses_candidates_resolved_against_another_request(
     capsys, tmp_path, single_day_gpx
 ):
     run, plan, _ = _resolved_run(capsys, tmp_path, single_day_gpx)
-    _record_request(run, plan)  # v2; the candidates answer v1
+    _record_request(run, plan, source="a correction")  # v2; the candidates answer v1
 
     code, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
 

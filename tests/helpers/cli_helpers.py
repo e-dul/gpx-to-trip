@@ -178,16 +178,18 @@ def _write(path: Path, document: dict) -> str:
     return str(path)
 
 
-def _record_request(run: str, plan: str | Path | dict) -> str:
+def _record_request(run: str, plan: str | Path | dict, source: str = "test") -> str:
     """Record the plan's request as the run's request record, and return its path.
 
     `save-plan` refuses a plan with no record to answer, or one whose request
     differs from it (D-56). A test about something else writes the record
     through the run's own helper, as `_searched_run` writes a pass, rather than
     driving `save-request`, whose review a fixture's bare request would fail.
+    A second record of the same request needs another ``source``: an equal
+    one is no new version (D-44).
     """
     document = plan if isinstance(plan, dict) else json.loads(Path(plan).read_text("utf-8"))
-    record = RequestRecord(request=TripRequest.model_validate(document["request"]), source="test")
+    record = RequestRecord(request=TripRequest.model_validate(document["request"]), source=source)
     written = open_run(run).write_revision(
         "request-record", record.model_dump(mode="json"), directory="input"
     )

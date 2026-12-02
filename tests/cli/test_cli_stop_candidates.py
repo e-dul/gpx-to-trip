@@ -212,14 +212,17 @@ def test_resolve_stops_keeps_what_save_stop_candidates_decided(capsys, tmp_path,
     code, envelope = _resolve(capsys, tmp_path, run)
 
     assert code == EXIT_OK
-    assert _issue_codes(envelope) == set()
+    # Kept, the decision leaves the candidates as v2 holds them, so v2 stays
+    # current and no version is written (D-44).
+    assert _issue_codes(envelope) == {"revision_unchanged"}
     data = envelope["data"]
     assert data["carried"] == [chosen_id]
     chosen = next(c for c in data["candidates"] if c["candidate_id"] == chosen_id)
     assert chosen["outcome"]["osm_id"] == 3
-    assert Path(data["path"]).name == "stop-candidates-v3.json"
-    row = open_run(run).latest_document("stop-candidates")
-    assert row["derived_from"][-1] == "stops/stop-candidates-v2.json"
+    assert Path(data["path"]).name == "stop-candidates-v2.json"
+    assert open_run(run).latest_document("stop-candidates")["path"] == (
+        "stops/stop-candidates-v2.json"
+    )
 
 
 def test_a_decision_follows_its_line_through_two_edits(capsys, tmp_path, single_day_gpx):

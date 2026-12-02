@@ -92,6 +92,29 @@ class Document:
     number: int
     numbering: Literal["call", "version"]
     row: dict[str, Any] = field(default_factory=dict)
+    # False where a revision equal to the current version wrote nothing and
+    # this is the current version (D-44): a response says "unchanged" then,
+    # never "written".
+    written: bool = True
+
+    @property
+    def stated(self) -> str:
+        """What the call did with the document, for its response's message."""
+        if self.written:
+            return f"Written to {self.relative}"
+        return f"Unchanged: {self.relative} is current, so nothing was written"
+
+
+# What a revision carries that differs on every call: its own number and the
+# time it was written. Neither is a change to what it says (D-44).
+_CALL_FIELDS = frozenset({"version", "created_at"})
+
+
+def _revision_body(document: Any) -> Any:
+    """A revision's document as it is compared with the current version."""
+    if isinstance(document, dict):
+        return {key: value for key, value in document.items() if key not in _CALL_FIELDS}
+    return document
 
 
 @dataclass(frozen=True)
@@ -237,6 +260,15 @@ class Run:
         already applies to a plan: a revision is assigned its version here so
         it cannot overwrite what it revises, and the row says which document
         it supersedes.
+
+        A revision that would supersede nothing is not written (D-44): where
+        the document and its inputs equal the current version's, the current
+        version comes back with ``written`` false. The document is compared
+        less its own ``version`` and ``created_at``, which differ on every
+        call; the inputs are ``derived_from`` less the version each revises.
+        Equal content over moved inputs is written, so a row always names the
+        inputs its document answers. A recorded run re-proposed one stage
+        proposal three times to read other fields of it, each a new version.
         """
         return self._write_document(
             kind,
@@ -326,6 +358,13 @@ class Run:
         relative = f"{folder}/{stem}-{counter}{suffix}" if folder else f"{stem}-{counter}{suffix}"
 
         sources = [self._run_relative(source) for source in derived_from]
+        if numbering == "version" and number > 1:
+            current = self._unchanged_revision(
+                folder, stem, suffix, number - 1, data, text, sources
+            )
+            if current is not None:
+                self._refuse_if_closed(current.relative)
+                return current
         row = {
             "path": relative,
             "kind": kind,
@@ -351,6 +390,43 @@ class Run:
             number=number,
             numbering=numbering,
             row=row,
+        )
+
+    def _unchanged_revision(
+        self,
+        folder: str,
+        stem: str,
+        suffix: str,
+        number: int,
+        data: Any,
+        text: str | None,
+        sources: Sequence[str],
+    ) -> Document | None:
+        """The current version, where a new one would equal it; else None."""
+        name = f"{stem}-v{number}{suffix}"
+        relative = f"{folder}/{name}" if folder else name
+        row = next((r for r in self.documents() if r.get("path") == relative), None)
+        target = self.path / relative
+        if row is None or not target.is_file():
+            return None
+        if sorted(set(sources) - {relative}) != sorted(
+            set(row.get("derived_from") or []) - {row.get("supersedes")}
+        ):
+            return None
+        held = target.read_text(encoding="utf-8")
+        if text is not None:
+            if held != text:
+                return None
+        elif _revision_body(json.loads(dumps(data))) != _revision_body(json.loads(held)):
+            return None
+        return Document(
+            path=target,
+            relative=relative,
+            kind=row.get("kind") or stem,
+            number=number,
+            numbering="version",
+            row=row,
+            written=False,
         )
 
     def _next_number(

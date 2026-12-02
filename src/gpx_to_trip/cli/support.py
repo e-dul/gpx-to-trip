@@ -148,6 +148,28 @@ def progress(message: str) -> None:
     print(f"... {message}", file=sys.stderr, flush=True)
 
 
+def revision_unchanged(*documents: Document) -> list[Issue]:
+    """An info issue per revision a call left as it was (D-44).
+
+    Info, never a warning: nothing failed, the run already held the answer.
+    The code reaches the event log, so how often a call re-asks what a run
+    holds can be counted across runs.
+    """
+    return [
+        Issue(
+            code="revision_unchanged",
+            severity="info",
+            message=(
+                f"{document.relative} already holds this {document.kind} over the same "
+                "inputs, so no new version was written."
+            ),
+            detail={"current": document.relative, "version": document.number},
+        )
+        for document in documents
+        if not document.written
+    ]
+
+
 class FieldPathError(ValueError):
     """A ``--field`` path that does not resolve against a response's data."""
 

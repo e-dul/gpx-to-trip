@@ -49,6 +49,7 @@ from .support import (
     read_discovered,
     read_model,
     read_selected,
+    revision_unchanged,
 )
 
 __all__ = ["add_subcommands"]
@@ -118,7 +119,7 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         "rank-candidates",
         _ranked_message(ranked, topics),
         _ranked_data(ranked, topics, budget, read),
-        ranking_issues(day_plan, ranked.ranking),
+        [*ranking_issues(day_plan, ranked.ranking), *revision_unchanged(ranked.document)],
     )
 
 
@@ -194,6 +195,9 @@ def _rank_and_write(
         parameters={**call_parameters(args, "day", "budget"), "from_km": from_km, "to_km": to_km},
         derived_from=[places_relative, request_path, selection_path],
     )
+    if not document.written:
+        # The run already holds this ranking: its version, not this call's (D-44).
+        ranking = CandidateRanking.model_validate_json(document.path.read_text(encoding="utf-8"))
     return _Ranked(ranking, document, from_km, to_km, priority, selection_path)
 
 
@@ -258,6 +262,7 @@ def _ranked_message(ranked: _Ranked, topics: list[dict[str, Any]]) -> str:
             for t in topics
         )
         + f"; {len(ranking.pass_by)} pass-by."
+        + ("" if ranked.document.written else f" {ranked.document.stated}.")
     )
 
 

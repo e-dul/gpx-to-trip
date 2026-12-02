@@ -130,10 +130,26 @@ nothing: `areas-cafe-002` answers a different question from `-001` rather than
 correcting it. `Run.write_revision` assigns the first, `write_document` the
 second.
 
+**A revision that would supersede nothing is not written** (owner,
+2026-12-02). Where a call's document and its inputs equal the current
+version's, the call answers with the current version and says so
+(`revision_unchanged`, info). The document is compared less its own
+`version` and `created_at`, which differ on every call; the inputs are its
+row's `derived_from`, less the version it revises. The same content over
+moved inputs is written, so a row always names the inputs its document
+answers, which `plan_inputs_are_current` (D-56) walks. A report never
+matches: its text names its own version.
+
 Reason: two punctuations, two meanings, applied to every document a tool writes,
 so a reader needs no per-tool convention to tell a correction from another call
 — and a consumer that wants the latest asks the run rather than deciding which
-set is current.
+set is current. A version that differs from its predecessor in nothing breaks
+that meaning: one run re-proposed a stage proposal three times to read other
+fields of it, four versions of one proposal. Over every recorded run at
+2026-12-02, 9 of 321 versions were such copies and 4 more held the same
+content over a newer input. Comparing content alone would have skipped those
+4 too, leaving rows naming a request the run had replaced; mending the row
+instead would overwrite it (D-43).
 
 ### D-45 — The manifest carries a row per document
 

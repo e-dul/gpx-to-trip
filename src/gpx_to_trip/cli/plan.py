@@ -63,6 +63,7 @@ from .support import (
     read_model,
     read_selected,
     research_plans,
+    revision_unchanged,
     run_sources,
     worker_result_paths,
 )
@@ -167,7 +168,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         "save-plan",
         _saved_message(plan, basis, written),
         _saved_data(plan, basis, answers, previous, written),
-        issues,
+        [*issues, *revision_unchanged(written)],
     )
 
 
@@ -318,18 +319,24 @@ def _write_plan(
             *inside_the_run(run, list(args.judgement or [])),
         ],
     )
+    if not document.written:
+        # The run already holds this plan: report the version it holds, not
+        # the one this call would have written (D-44).
+        plan = Plan.model_validate_json(document.path.read_text(encoding="utf-8"))
     return plan, document
 
 
 def _saved_message(plan: Plan, basis: _Basis, document: Document) -> str:
     return (
-        f"Saved version {plan.version} of {plan.title!r} with {len(plan.days)} days to {document.path}."
-        + (
-            f" Built from {basis.variant_id}, as the run's selection chose it"
-            + (f" and {basis.adjustment_path} adjusted it." if basis.adjustment_path else ".")
-            if basis.variant_id
-            else ""
-        )
+        f"Saved version {plan.version} of {plan.title!r} with {len(plan.days)} days "
+        f"to {document.path}."
+        if document.written
+        else f"Version {plan.version} of {plan.title!r}: {document.stated}."
+    ) + (
+        f" Built from {basis.variant_id}, as the run's selection chose it"
+        + (f" and {basis.adjustment_path} adjusted it." if basis.adjustment_path else ".")
+        if basis.variant_id
+        else ""
     )
 
 

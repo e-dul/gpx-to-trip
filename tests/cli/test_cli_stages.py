@@ -65,8 +65,13 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
         "places/places-001.json",
         "places/route-bins-001.json",
     ]
+    # Proposed again over the same inputs: the run already holds it (D-44).
     _, again = _run(capsys, "propose-stages", "--run", run)
-    assert Path(again["data"]["path"]).name == "stages-v2.json"
+    assert Path(again["data"]["path"]).name == "stages-v1.json"
+    assert "revision_unchanged" in _issue_codes(again)
+    assert (
+        "Unchanged: stages/stages-v1.json is current, so nothing was written." in (again["message"])
+    )
 
 
 def test_the_stage_responses_say_each_days_room_before_its_deadline(
@@ -850,8 +855,12 @@ def _settled_on_dino(capsys, tmp_path, single_day_gpx) -> str:
 
 
 def _proposed_again(capsys, tmp_path, run: str) -> None:
-    """§10's correction: a new proposal and a new selection, the adjustment left behind."""
-    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    """§10's correction: a new proposal and a new selection, the adjustment left behind.
+
+    The proposal changes (another buffer): an unchanged one is no new version
+    (D-44), and the adjustment would stay the current selection's.
+    """
+    _, proposed = _run(capsys, "propose-stages", "--buffer-minutes", "25", "--run", run)
     _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
 
 

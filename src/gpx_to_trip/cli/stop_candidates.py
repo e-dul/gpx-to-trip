@@ -35,6 +35,7 @@ from .support import (
     outside_run_issues,
     read_discovered,
     read_model,
+    revision_unchanged,
     run_sources,
 )
 
@@ -153,7 +154,7 @@ def _write_candidates(
             if counts["unresolved"]
             else ""
         )
-        + f". Written to {written.relative}."
+        + f". {written.stated}."
     )
     data = {
         **resolution.to_dict(),
@@ -164,7 +165,9 @@ def _write_candidates(
         "window_km": window_km,
         **extra,
     }
-    return Result.from_issues(command, message, data, resolution.issues)
+    return Result.from_issues(
+        command, message, data, [*resolution.issues, *revision_unchanged(written)]
+    )
 
 
 def _previous_candidates(run: Run) -> tuple[DocumentRead | None, StopCandidates | None]:

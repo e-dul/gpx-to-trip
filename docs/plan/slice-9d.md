@@ -4,8 +4,9 @@
 A (0.35.1), B (0.35.2), C (0.35.3), F (0.36.0), D1 (0.37.0) and D2 (0.38.0)
 built and committed, D2's store holding PL from its first extraction; E
 built and committed (0.39.0, 44708d3). Added 2026-12-02 from the owner's
-run of that day: batches H (37–39, local; built, 0.40.0, uncommitted) and I
-(40, a rule). Next: I, then the slice's closing runs (§ Closing runs), on the owner's go. G
+run of that day: batches H (37–39, local; built, 0.40.0) and I (40, a
+rule; decided and built, 0.41.0), neither committed. Next: the slice's
+closing runs (§ Closing runs), on the owner's go. G
 moved to V2. The design rounds that decided D to F are kept
 below: round 2's open items, round 3 (D, S-1 (b) and S-2 strict after its
 sweep), round 4 and § Sweep, batch F (E and F). Renamed from
@@ -1571,6 +1572,56 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
   contain*, *A stop serving several needs*.
 
 ## As built
+
+### Batch I — revisions that change nothing (0.41.0, 2026-12-02)
+
+Decided (owner, 2026-12-02): 1 (a), content and inputs; 2, all ten kinds,
+architecture.md saying so; 3, the message and `revision_unchanged`. Built to
+§ Design, batch I; not committed.
+
+- **The rule** (`runs.py`): `_write_document` asks `_unchanged_revision`
+  before it numbers a revision. The current version, `-v<N-1>`, is kept
+  where its row exists, its inputs equal the call's (each less the version
+  revised), and its file equals the call's: text as is, JSON less top-level
+  `version` and `created_at` (`_CALL_FIELDS`), compared as written
+  (`dumps`). Then the current `Document` comes back with `written` false,
+  no file and no row are written, and a closed run still refuses.
+  `Document.stated` is "Written to <path>" or "Unchanged: <path> is current,
+  so nothing was written".
+- **The callers** (`cli/`): `revision_unchanged(*documents)`
+  (`cli/support.py`) gives the info issue, `detail` `{current, version}`.
+  It is added by propose-stages, select-variant, adjust-variant,
+  resolve-stops, save-request, save-plan, rank-candidates and
+  merge-research, each message using `stated`. `save-plan` and
+  `rank-candidates` read the held document back where nothing was written,
+  so their response's `version` is the one the run holds. merge-research
+  already reported the document's number.
+- **Decided while building.** A report never matches (its text's first
+  line is "# Trip report — version N"), so `save-report` is unchanged and
+  architecture.md and D-44 say so. Briefs carry their research plan's
+  output path, which changes with every research plan; their response
+  already names the document returned, so `save-research-plan` is
+  unchanged. `save-stop-candidates` and `settle-stop` share resolve-stops'
+  write (`cli/stop_candidates.py`).
+- **Tests whose premise was a duplicate save**, made real or turned to the
+  rule (11). A second request or plan now differs (`source`, `assumptions`;
+  `_record_request` takes a `source`). A re-rank after the prefetch uses
+  `--budget test`, and §10's re-proposal another buffer. The second
+  propose-stages, merge-research and resolve-stops after a kept decision now
+  assert the current version and `revision_unchanged`. Added: the rule in
+  `test_runs.py` (an equal revision, moved content or inputs, a chained
+  revision's own predecessor ignored, text), an unchanged `save-request` at
+  the CLI, and an identical re-rank keeping the prefetch `used`.
+- **Verified.** `uv run pytest`: 1969 passed, 8 xfailed; ruff clean.
+  `replay_versions.py --ref HEAD`: the route 1 scenarios hold every
+  document. Route 2's two differ only in local facts (3 → 4 items) and chain
+  facts (1 → 2), from the store's staged PL.json, not this batch; no
+  scenario lost or renumbered a document. On a scratch copy of
+  `20261202T151921Z-single-day-alt`: propose-stages wrote v8 (today's code
+  over the new facts), then answered v8 unchanged; resolve-stops twice left
+  v9 current, `revision_unchanged` each time.
+- **Shown only by a driven run.** Whether the planner, told "unchanged",
+  reads on rather than calling again.
 
 ### Batch H — what the rider and the planner are told (0.40.0, 2026-12-02)
 

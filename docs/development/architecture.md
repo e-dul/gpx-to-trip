@@ -189,6 +189,16 @@ bytes, with about 4 bytes to a token.
 | | `export-days` (`assemble`, `gpx_io`) | tool | the track, the plan | `exports/day-<n>-<NNN>.gpx` | 168 KB | 0.9 KB |
 | | `close-run` (`runs`) | tool | the event log | the manifest's status | — | 4.3 KB |
 
+Ten kinds of document are revisions, `-v<N>`, written through
+`Run.write_revision` (D-44): the request record, stop candidates, stages,
+selection, adjustment, ranking, brief, merged candidates, plan and report.
+Every other document is a numbered call, `-<NNN>`. A revision whose content
+and inputs equal the current version's is not written, whichever of the ten
+it is: the call answers with the current version and `revision_unchanged`.
+The rider-facing four follow the same rule. A request record or a plan saved
+again unchanged names its current version. A report never matches, since its
+text names its own version, so each `save-report` writes one.
+
 What the coordinator carries besides: SKILL.md (50 KB) and the procedure
 (72 KB, cited by section), and every response above, 142 KB over 38 calls in
 that run. The largest documents are written for the next tool, not for a

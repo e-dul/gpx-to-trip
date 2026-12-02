@@ -1188,6 +1188,18 @@ it.
 | **Save and fill** | a draft naming references | resolves each reference against the run — a name and a position come from the discovery pass, never from the draft — and refuses one the run never produced | a revision, or a numbered call where each answers a different question (D-44) | `save-plan`, `save-research-plan`, `save-worker-result` |
 | **Compute, then revise** | the readings the computation takes | computes the outcome; the agent changes it through a save command, which revises the outcome and fills a place from the pass | `-v1`, then each revision `-v<N>` | `resolve-stops` → `save-stop-candidates` or `settle-stop` (D-55) |
 
+**A revision equal to the current one is not written** (D-44). Where a
+call's document, less its own `version` and `created_at`, and its inputs,
+less the version it revises, equal the current version's, nothing is
+written and no row is added. The response names the current version: its
+`path` and `version`, "Unchanged: <path> is current, so nothing was
+written" where it would say "Written to", and `revision_unchanged` (info)
+with the path. So a call made again to read another part of its response
+costs no version. Equal content over moved inputs is written, so each row
+names what its document answers. `Run.write_revision` holds the rule; a
+command that puts its version inside the document reports the version
+returned, never the one it computed.
+
 **A draft carries the agent's judgement, never the documents it was made
 from.** A run document a command reads — the request record, a discovery
 pass, the version a revision supersedes — is named by a flag whose default is
