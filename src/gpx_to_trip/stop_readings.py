@@ -10,12 +10,12 @@ Nothing here touches the network.
 
 from __future__ import annotations
 
-import datetime as dt
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from . import hours as hours_reader
 from . import survey
+from .clock import Moment
 from .hours import hours_sentence
 from .legs import Leg, km_at_riding_h, riding_h_at_km
 from .models.stops import StopAlternative, StopSpan
@@ -136,7 +136,7 @@ def purpose_reading(
     discovered: Discovered,
     categories: Sequence[str],
     window: tuple[float, float] | None,
-    at_time: dt.datetime | dt.time | None = None,
+    at_time: Moment | None = None,
     researched: Collection[tuple[str, int]] = (),
     priority: Sequence[str] = (),
 ) -> tuple[list[dict[str, Any]], str] | None:

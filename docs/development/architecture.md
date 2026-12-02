@@ -26,7 +26,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 |---|---|
 | `geo` | Distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre |
 | `text` | Text as the package compares it: `fold`, a name with case, diacritics and spacing folded away (D-55) |
-| `clock` | Clock arithmetic every module shares (`add_hours`, `finish_window_h`, `duration_text`), IANA zones, and the sun's times at a position on a date (D-75) |
+| `clock` | Clock arithmetic every module shares (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known), IANA zones, and the sun's times at a position on a date (D-75) |
 | `result` | The response envelope and the `Issue` wire format |
 | `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
 | `gpx_io` | Reading, slicing, and writing GPX |
@@ -50,7 +50,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `reach` | What reaching a place costs: the detour in minutes, and the candidates in reach of a stop with the weight and detour each was chosen on (D-86, D-87) |
-| `arrivals` | When the rider reaches each stop of a day, the stop additions counted (D-38, D-39) |
+| `arrivals` | When the rider reaches each stop of a day: `DayClock`, advanced by the placement pass in the order the stops are reached, each arrival the riding time to its position plus the minutes and detours of the stops before it and half its own detour (D-86), the stop additions counted where strictly earlier (D-38, D-39) |
 | `stop_match` | A rule-placed stop matched to a place: the candidates in its window, the one taken, the note and the findings over a day's matches (D-25, D-86) |
 | `stop_backups` | What a day has between and around its stops: backups, supplies and food gaps, the only service a declined place was (D-88, A-20) |
 | `stop_readings` | What could serve a stop better, read and never applied: where a break could move, what serves a rider's stop's purpose (D-65) |

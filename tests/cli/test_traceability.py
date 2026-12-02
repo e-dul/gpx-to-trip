@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 from helpers.cli_helpers import _found, _run, _staged_run
 
-from gpx_to_trip.arrivals import arrival_times
+from gpx_to_trip.arrivals import DayClock
 from gpx_to_trip.models import RunManifest
 from gpx_to_trip.result import EXIT_OK
 
@@ -128,25 +128,47 @@ def test_a_published_distance_re_derives_from_the_artifact_its_row_names(planned
 
 
 def test_a_published_arrival_re_derives_from_the_schedule_its_row_names(planned_run):
-    """P3's figure, re-derived from the document the rows name rather than by hand.
+    """P3's figure, re-derived from the documents the rows name rather than by hand.
 
     Pass 2 published an arrival estimated by re-running a day on a sub-span, and
-    the run could not show where the figure came from. Here the same arithmetic
-    runs over the proposal's own schedule for the day, and it reproduces every
-    arrival the plan published for a rule-placed break.
+    the run could not show where the figure came from. Here the day's clock runs
+    over the proposal's own schedule for the day and the stops as the plan
+    holds them, in order, each counting what the ones before it took and half
+    its own detour (D-86), and it reproduces every arrival the plan published
+    for a rule-placed break.
     """
     plan = _document(planned_run, "plans/plan-v1.json")
-    published = sorted(
-        stop["arrival"]
-        for stop in plan["days"][0]["stops"]
-        if stop.get("arrival") and not stop.get("candidate_id")
-    )
+    stops = plan["days"][0]["stops"]
+    published = [
+        stop["arrival"] for stop in stops if stop.get("arrival") and not stop.get("candidate_id")
+    ]
     assert published, "the plan published no arrival to re-derive"
 
     schedule = _variant_day(planned_run)["schedule"]
-    re_derived = sorted(t.strftime("%H:%M") for t in arrival_times(schedule).values())
+    # The plan drops the riding mark (SCHEDULE_ONLY_STOP_FIELDS); the
+    # schedule's breaks hold it, in the same order. No place was discovered
+    # here, so each break is reached at its mark.
+    marks = iter(stop["after_h"] for stop in schedule["stops"])
+    clock = DayClock(schedule)
+    re_derived = []
+    for stop in stops:
+        detour = stop.get("detour_min") or 0.0
+        if stop.get("candidate_id"):
+            clock.passed(detour_min=detour)
+            continue
+        at = clock.at(next(marks), detour / 2)
+        if at is not None:
+            re_derived.append(at.strftime("%H:%M"))
+        clock.passed(stop.get("duration_min") or 0.0, detour)
 
-    assert published == re_derived
+    # Within the minute: the plan holds each detour to a tenth and each
+    # arrival truncated to the minute.
+    def minutes(clock: str) -> int:
+        return int(clock[:2]) * 60 + int(clock[3:])
+
+    assert len(published) == len(re_derived)
+    for shown, derived in zip(published, re_derived, strict=True):
+        assert minutes(shown) == pytest.approx(minutes(derived), abs=1)
 
 
 def test_every_row_in_the_chain_says_which_call_wrote_it(planned_run):

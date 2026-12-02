@@ -150,7 +150,10 @@ def test_a_day_with_no_start_time_reads_every_candidate_s_hours_as_unknown():
 
 def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_it():
     """A recorded run, `stages-v2`: the rule meal matched at km 39.904 for its 2.00 h mark
-    and the rider's lunch at km 39.94 both read 12:14; the lunch is after the meal's 30 min."""
+    and the rider's lunch at km 39.94 both read 12:14; the lunch is after the meal's 30 min.
+
+    The mark now sits before the lunch: a break's window ends at the stop after
+    it (D-25), so a mark past the lunch could not take a place before it."""
     from gpx_to_trip.legs import Leg
 
     legs = [Leg(from_km=float(i), to_km=float(i + 1), ascent_m=0.0) for i in range(80)]
@@ -161,7 +164,7 @@ def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_i
         "day": 1,
         "start_time": "09:00",
         "riding_start_time": "09:00",
-        "stops": [{**_derived(40.0), "after_h": 2.0}],
+        "stops": [{**_derived(39.9), "after_h": 1.995}],
     }
     lunch = {
         "kind": "meal",
@@ -187,7 +190,8 @@ def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_i
     rider = placed.decided[0].stop
     # 39.904 km at 20 km/h is 1.995 h of riding; 39.94 km 1.997 h.
     assert meal["arrival"] == "10:59"
-    assert rider["arrival"] == "11:29"
+    # 30 minutes later, and the ride out to the bar and half the one to the lake.
+    assert rider["arrival"] == "11:30"
 
 
 @pytest.mark.parametrize("how", ["matched", "settled"])
@@ -285,9 +289,10 @@ def test_an_after_ride_visit_counts_the_detour_of_the_one_before_it():
 
     museum, square = placed.stops
     assert (museum["name"], square["name"]) == ("Muzeum", "Rynek")
-    # 30 minutes there and the 12 out to it and back.
+    # 30 minutes there and the 12 out to it and back, less the half of the
+    # ride out the museum's own arrival already counts (D-86).
     assert _minutes_of(square["arrival"]) - _minutes_of(museum["arrival"]) == pytest.approx(
-        42, abs=1
+        36, abs=1
     )
 
 

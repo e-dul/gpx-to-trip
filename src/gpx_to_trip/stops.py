@@ -30,8 +30,8 @@ from typing import Any
 
 from . import hours as hours_reader
 from . import survey
-from .arrivals import arrival_times, day_start, decided_arrival, order_mark
-from .clock import add_hours
+from .arrivals import DayClock, order_mark
+from .clock import Moment
 from .hours import hours_sentence
 from .legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
 from .models.stops import (
@@ -40,8 +40,9 @@ from .models.stops import (
 )
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Discovered, Place
+from .reach import detour_min
 from .result import Issue
-from .stop_decided import DecidedStop, place_decided
+from .stop_decided import DecidedStop, decided_place, place_decided
 from .stop_match import (
     AREA_OPTIONS,
     StopMatch,
@@ -49,7 +50,8 @@ from .stop_match import (
     apply_match,
     hours_issues,
     match_issues,
-    match_stops,
+    match_stop,
+    places_by_category,
 )
 from .stop_readings import break_reading, purpose_reading
 from .weights import candidate_weight, is_researched, purpose_of
@@ -173,104 +175,235 @@ def place_day_stops(
             discovered,
             places=[p for p in discovered.places if (p.osm_type, p.osm_id) not in excluded],
         )
-    # The legs come first: an arrival counts the day's additions, whose mark is
-    # a position along the route rather than a riding hour (D-38).
-    arrivals = arrival_times(day, date, legs, leg_times)
+    clock = DayClock(day, date, legs, leg_times)
+    passes = _day_pass(stops, decided, discovered, settle, legs, leg_times, clock)
+    by_category = places_by_category(discovered.places)
+    claimed: set[tuple[str, int, str]] = set()
+    arrivals: dict[int, Moment] = {}
     areas: dict[int, dict[str, Any]] = {}
-    if area_h is not None:
-        for index, stop in enumerate(stops):
-            if index in settle:
-                continue
-            area = _area_stop(
-                stop,
-                legs,
-                leg_times,
-                discovered,
-                tuple(targets.get(str(stop.get("kind", "other")), ())),
-                area_h,
-                researched,
-                arrivals.get(index),
-                priority,
-            )
-            if area is not None:
-                areas[index] = area
+    ruled: dict[int, StopMatch] = {}
+    settled: dict[int, StopMatch] = {}
+    issues: list[Issue] = []
+    placed_decided: list[DecidedStop] = []
+    # The stops as the pass leaves them, by where they are reached; the
+    # breaks are rewritten after it, so they are kept by index.
+    out: dict[str, list[dict[str, Any] | int]] = {
+        "before_ride": [],
+        "on_ride": [],
+        "after_ride": [],
+        "none": [],
+    }
+    # What the rider's lines taken before one at the same position take: they
+    # follow each other in the documents' order, which is the request's
+    # (D-39), and no stop counts its own minutes. Keyed by the position's
+    # riding hour, or ``before_ride`` and ``after_ride``.
+    earlier_min: dict[str | float, float] = {}
 
     def mark_of(stop: Mapping[str, Any]) -> float | None:
         mark = stop.get("after_h")
         return float(mark) if isinstance(mark, int | float) else None
 
-    positions = [
-        StopPosition(
+    def position_of(index: int, at_time: Moment | None, window: tuple[float, float] | None):
+        stop = stops[index]
+        return StopPosition(
             index=index,
             kind=str(stop.get("kind", "other")),
-            at_km=at_km,
-            at_time=arrivals.get(index),
+            at_km=float(stop["at_km"]),
+            at_time=at_time,
             minutes=float(stop.get("duration_min") or 0.0),
-            window=window_km(at_km, speed_kmh, legs, leg_times, mark_of(stop)),
+            window=window,
             prefer=tuple(stop.get("prefer") or ()),
             priority=tuple(priority),
         )
-        for index, stop in enumerate(stops)
-        if (at_km := stop.get("at_km")) is not None and index not in areas
-    ]
-    matches = match_stops(
-        [position for position in positions if position.index not in settle],
-        discovered.places,
-        targets,
-        speed_kmh=speed_kmh,
-        researched=researched,
-    )
 
-    # A break is reached where its place is, not at its mark, whether the rule
-    # matched the place or a decision settled it: a decision may settle a place
-    # well past the mark (a recorded run: km 39.4 for a break at km 36.0 kept
-    # the mark's 12:15), and the rule may match one anywhere in its window
-    # (route 2: Rabat at km 48.08 for a mark at km 44.0 kept the
-    # mark's 10:24, about 11 riding minutes early). So every arrival is read
-    # again over the breaks as placed, and the place's hours at that arrival.
-    # The rule ranked its candidates on hours read at the mark, which is the
-    # only time it has before it has chosen.
-    reached = [dict(stop) for stop in stops]
-    if legs:
-        taken = {match.stop.index: match.place for match in matches if match.place is not None}
-        for index, place in (taken | settle).items():
-            mark = riding_h_at_km(place.at_km, legs, leg_times)
-            if 0 <= index < len(reached) and mark is not None:
-                reached[index].update(at_km=place.at_km, after_h=mark)
-    placed_day = {**day, "stops": reached}
-    arrivals = arrival_times(placed_day, date, legs, leg_times)
+    def detour_of(place: Place | None) -> float:
+        return detour_min(place, speed_kmh) if place is not None else 0.0
 
-    for i, match in enumerate(matches):
-        if match.place is not None:
-            at_time = arrivals.get(match.stop.index)
-            matches[i] = replace(
-                match,
-                stop=replace(match.stop, at_time=at_time),
-                hours=hours_reader.evaluate(match.place.tags.get("opening_hours"), at_time),
-            )
-    for position in positions:
-        place = settle.get(position.index)
-        if place is not None:
-            at_time = arrivals.get(position.index)
-            matches.append(
-                StopMatch(
-                    stop=replace(position, at_time=at_time),
+    # Every stop in the order the rider reaches it (D-86): the visits before
+    # the ride, the stops on it along the route with a break first at one
+    # position, then the visits after it. Each is read and published at one
+    # arrival -- the riding time to its own position, what the stops before it
+    # took, half its own detour -- and then counted for the stops after it.
+    # A rule break's window is cut at its neighbours, the place the one before
+    # took and the next one's fixed place or mark (D-25), so the order holds
+    # by construction and no stop is read twice.
+    ended_h = 0.0
+    last_km: float | None = None
+    for i, (where, riding_h, what) in enumerate(passes):
+        if isinstance(what, int):
+            index, stop = what, stops[what]
+            minutes = float(stop.get("duration_min") or 0.0)
+            place = settle.get(index)
+            if place is not None:
+                detour = detour_of(place)
+                at = clock.at(riding_h, detour / 2)
+                settled[index] = StopMatch(
+                    stop=position_of(
+                        index,
+                        at,
+                        window_km(stop["at_km"], speed_kmh, legs, leg_times, mark_of(stop)),
+                    ),
                     categories=(place.category,),
                     place=place,
                     nearest=(),
                     researched=is_researched(place, researched),
-                    hours=hours_reader.evaluate(place.tags.get("opening_hours"), at_time),
+                    hours=hours_reader.evaluate(place.tags.get("opening_hours"), at),
                     decided=True,
                     speed_kmh=speed_kmh,
                 )
-            )
+                last_km = place.at_km
+            elif riding_h is None:
+                # No riding mark: matched as it stands, its hours unknown, and
+                # nothing after it can count what it takes.
+                if stop.get("at_km") is not None:
+                    ruled[index] = match_stop(
+                        position_of(index, None, None),
+                        by_category,
+                        targets,
+                        claimed,
+                        speed_kmh=speed_kmh,
+                        researched=researched,
+                    )
+                out["on_ride" if stop.get("at_km") is not None else "none"].append(index)
+                continue
+            else:
+                detour = 0.0
+                at = clock.at(riding_h)
+                area = (
+                    _area_stop(
+                        stop,
+                        legs,
+                        leg_times,
+                        discovered,
+                        tuple(targets.get(str(stop.get("kind", "other")), ())),
+                        area_h,
+                        researched,
+                        at,
+                        priority,
+                    )
+                    if area_h is not None
+                    else None
+                )
+                if area is not None:
+                    areas[index] = area
+                    last_km = float(stop["at_km"]) if stop.get("at_km") is not None else last_km
+                elif stop.get("at_km") is not None:
+                    low, high = window_km(stop["at_km"], speed_kmh, legs, leg_times, mark_of(stop))
+                    if last_km is not None:
+                        low = max(low, last_km)
+                    next_km = _next_km(passes, i, stops, settle)
+                    if next_km is not None:
+                        high = min(high, next_km)
+                    mark_h = riding_h
+                    match = match_stop(
+                        position_of(index, at, (low, high)),
+                        by_category,
+                        targets,
+                        claimed,
+                        speed_kmh=speed_kmh,
+                        researched=researched,
+                        arrival=lambda p, h=mark_h: clock.at(
+                            clock.riding_h(p.at_km, h), detour_of(p) / 2
+                        ),
+                    )
+                    if match.place is not None:
+                        detour = detour_of(match.place)
+                        at = match.stop.at_time
+                        last_km = match.place.at_km
+                    else:
+                        last_km = float(stop["at_km"])
+                    ruled[index] = match
+            if at is not None:
+                arrivals[index] = at
+            clock.passed(minutes, detour)
+            reached_h = clock.riding_h(last_km, riding_h)
+            ended_h = max(ended_h, reached_h if reached_h is not None else riding_h)
+            out["on_ride" if stop.get("at_km") is not None else "none"].append(index)
+            continue
 
-    rewritten = [areas.get(index, dict(stop)) for index, stop in enumerate(stops)]
+        document_path, stop, place = what
+        detour = (
+            detour_of(place)
+            if place is not None
+            else float(stop["detour_min"])
+            if isinstance(stop.get("detour_min"), int | float)
+            else 0.0
+        )
+        group: str | float | None
+        if where == "before_ride":
+            group = "before_ride"
+            earlier = earlier_min.get(group, 0.0)
+            decided_at = clock.at_start(earlier + detour / 2)
+        else:
+            mark = riding_h
+            if where == "after_ride" and mark is not None:
+                # Every break is before the after-ride stops, which are reached
+                # no earlier than the one before them: going back 70 m is not
+                # riding.
+                ended_h = mark = max(ended_h, mark)
+            group = "after_ride" if where == "after_ride" else mark
+            earlier = earlier_min.get(group, 0.0) if group is not None else 0.0
+            decided_at = clock.at(mark, earlier + detour / 2)
+            if where != "after_ride" and mark is not None:
+                ended_h = max(ended_h, mark)
+        if group is not None:
+            line = stop.get("duration_min")
+            earlier_min[group] = earlier + (float(line) if isinstance(line, int | float) else 0.0)
+        if decided_at is not None:
+            stop["arrival"] = decided_at.strftime("%H:%M")
+        found_place, found = place_decided(
+            stop,
+            discovered,
+            speed_kmh=speed_kmh,
+            researched=researched,
+            legs=legs,
+            leg_times=leg_times,
+            document=document_path,
+            at_time=decided_at,
+            priority=priority,
+        )
+        if group is not None:
+            # The rider's lines' minutes are the day's additions; the detour is
+            # theirs alone to add.
+            clock.passed(detour_min=detour)
+        issues.extend(found)
+        if found_place is not None:
+            _cite_research(stop, found_place, researched)
+        if reading_h is not None:
+            stop_km = stop.get("at_km")
+            offered = purpose_reading(
+                stop,
+                found_place,
+                discovered,
+                tuple(targets.get(str(stop.get("kind", "other")), ())),
+                (
+                    window_km(float(stop_km), speed_kmh, legs, leg_times)
+                    if isinstance(stop_km, int | float)
+                    else None
+                ),
+                decided_at,
+                researched,
+                priority,
+            )
+            if offered is not None:
+                stop["alternatives"], sentence = offered
+                stop["notes"] = f"{stop.get('notes') or ''} {sentence}".strip()
+        placed_decided.append(DecidedStop(stop=stop, place=found_place, document=document_path))
+        if where in ("before_ride", "after_ride"):
+            out[where].append(stop)
+        else:
+            out["on_ride" if stop.get("at_km") is not None else "none"].append(stop)
+        if place is not None:
+            last_km = place.at_km
+        elif isinstance(stop.get("at_km"), int | float) and where == "on_ride":
+            last_km = float(stop["at_km"])
+
+    matches = [ruled[i] for i in sorted(ruled)] + [settled[i] for i in sorted(settled)]
+    rewritten = {index: areas.get(index, dict(stops[index])) for index in range(len(stops))}
     # The name an adjustment gives this break (BreakAdjustment.break_id),
-    # carried through the sort below so a reader never matches a break to its
-    # mark: a moved or settled break no longer sits at it, and an area break
-    # is a new record.
-    for index, stop in enumerate(rewritten):
+    # carried so a reader never matches a break to its mark: a moved or
+    # settled break no longer sits at it, and an area break is a new record.
+    for index, stop in rewritten.items():
         if stops[index].get("break_id") is not None:
             stop["break_id"] = stops[index]["break_id"]
     # About when the rider gets here, on the day's own figures and buffer-free
@@ -305,26 +438,67 @@ def place_day_stops(
             if offered is not None:
                 rewritten[index]["alternatives"] = [offered]
 
-    issues = match_issues(matches) + hours_issues(matches)
-    placed_decided: list[DecidedStop] = []
-    # A decided stop is reached after the day's breaks as they were placed, each
-    # at the riding hour of the place it took, not at its mark: a meal matched
-    # at km 39.904 for the 2.00 h mark is reached before a rider's lunch at
-    # km 39.94, and its minutes count against the lunch's arrival (a
-    # recorded run: both read 12:14 where the lunch is 12:44). Stops taken one
-    # after another -- before the ride, after it, or at one position on it --
-    # follow each other in the documents' order, which is the request's
-    # (D-39): ``earlier_min`` is what that group's earlier lines take, and
-    # no stop counts its own minutes.
-    earlier_min: dict[str | float, float] = {}
-    # Every break is before the after-ride stops, which are reached no earlier
-    # than the one before them: going back 70 m is not riding.
-    ended_h = max(
-        (h for s in reached if (h := order_mark(s, legs, leg_times)) is not None), default=0.0
+    issues = match_issues(matches) + hours_issues(matches) + issues
+
+    # The order they are reached in, the pass's. The stops on the ride are
+    # already in route order, which the stable sort keeps at a shared
+    # kilometre; it places only a stop the pass could not time. A stop with
+    # no position keeps the order it arrived in after them: sorting None
+    # against a kilometre would invent a position for it.
+    def final(group: str) -> list[dict[str, Any]]:
+        return [rewritten[s] if isinstance(s, int) else s for s in out[group]]
+
+    return Placed(
+        stops=[
+            *final("before_ride"),
+            *sorted(final("on_ride"), key=lambda stop: stop["at_km"]),
+            *final("after_ride"),
+            *final("none"),
+        ],
+        matches=matches,
+        decided=placed_decided,
+        issues=issues,
     )
-    before_ride: list[dict[str, Any]] = []
-    on_ride: list[dict[str, Any]] = []
-    after_ride: list[dict[str, Any]] = []
+
+
+# One stop of the pass: where it is reached (``before_ride``, ``on_ride``,
+# ``after_ride``, or ``unknown`` with no riding hour), the riding hour of its
+# position, and what it is -- a break of the day by its index, or a decided
+# stop as its document's path, the stop and the place it names.
+_Pass = tuple[str, float | None, "int | tuple[str, dict[str, Any], Place | None]"]
+
+
+def _day_pass(
+    stops: Sequence[dict[str, Any]],
+    decided: Sequence[tuple[str, Mapping[str, Any]]],
+    discovered: Discovered,
+    settle: Mapping[int, Place],
+    legs: Sequence[Leg],
+    leg_times: Sequence[float],
+    clock: DayClock,
+) -> list[_Pass]:
+    """The day's stops in the order the rider reaches them.
+
+    The visits before the ride in the documents' order, then the breaks and
+    the stops on the ride by the riding hour of their position (a settled
+    break's place, else its mark), a break first at one position and the
+    rider's lines in the documents' order (D-39), then the visits after it.
+    A stop with no riding hour comes last.
+    """
+    before: list[_Pass] = []
+    on_ride: list[tuple[tuple[float, int, int], _Pass]] = []
+    after: list[_Pass] = []
+    unknown: list[_Pass] = []
+    for index, stop in enumerate(stops):
+        place = settle.get(index)
+        h = clock.riding_h(place.at_km) if place is not None else None
+        if h is None:
+            h = order_mark(stop, legs, leg_times)
+        if h is None:
+            unknown.append(("unknown", None, index))
+        else:
+            on_ride.append(((h, 0, index), ("on_ride", h, index)))
+    seq = 0
     for document_path, document in decided:
         for entry in document.get("stops") or []:
             if not isinstance(entry, dict):
@@ -336,103 +510,37 @@ def place_day_stops(
                 if legs and isinstance(at_km, int | float)
                 else "unknown"
             )
-            mark = order_mark(entry, legs, leg_times)
-            if where == "after_ride" and mark is not None:
-                ended_h = mark = max(ended_h, mark)
-            group = where if where in ("before_ride", "after_ride") else mark
-            earlier = earlier_min.get(group, 0.0) if group is not None else 0.0
-            if where == "before_ride":
-                # Reached when the day starts, not when the riding does (D-39):
-                # a run on route 2 gave a 20-minute walk from 08:00 the arrival
-                # 08:20, its end.
-                decided_at = day_start(day, date, earlier)
+            h = order_mark(entry, legs, leg_times)
+            what = (document_path, stop, decided_place(stop, discovered))
+            if where in ("before_ride", "after_ride"):
+                (before if where == "before_ride" else after).append((where, h, what))
+            elif h is None:
+                unknown.append(("unknown", None, what))
             else:
-                decided_at = decided_arrival(mark, earlier, placed_day, date, legs, leg_times)
-            if group is not None:
-                minutes = entry.get("duration_min")
-                earlier_min[group] = earlier + (
-                    float(minutes) if isinstance(minutes, int | float) else 0.0
-                )
-            {"before_ride": before_ride, "after_ride": after_ride}.get(where, on_ride).append(stop)
-            if decided_at is not None:
-                stop["arrival"] = decided_at.strftime("%H:%M")
-            place, found = place_decided(
-                stop,
-                discovered,
-                speed_kmh=speed_kmh,
-                researched=researched,
-                legs=legs,
-                leg_times=leg_times,
-                document=document_path,
-                at_time=decided_at,
-                priority=priority,
-            )
-            issues.extend(found)
-            if place is not None:
-                _cite_research(stop, place, researched)
-            if reading_h is not None:
-                stop_km = stop.get("at_km")
-                offered = purpose_reading(
-                    stop,
-                    place,
-                    discovered,
-                    tuple(targets.get(str(stop.get("kind", "other")), ())),
-                    (
-                        window_km(float(stop_km), speed_kmh, legs, leg_times)
-                        if isinstance(stop_km, int | float)
-                        else None
-                    ),
-                    decided_at,
-                    researched,
-                    priority,
-                )
-                if offered is not None:
-                    stop["alternatives"], sentence = offered
-                    stop["notes"] = f"{stop.get('notes') or ''} {sentence}".strip()
-            placed_decided.append(DecidedStop(stop=stop, place=place, document=document_path))
-
-    riding = [*rewritten, *on_ride]
-    # The order they are reached in: the visits before the ride, the stops on
-    # it along the route with a break first at one position, then the visits
-    # after it. An unplaced stop keeps the order it arrived in: sorting None
-    # against a kilometre would invent a position for it.
-    ordered = [
-        *before_ride,
-        *sorted(
-            (stop for stop in riding if stop.get("at_km") is not None),
-            key=lambda stop: stop["at_km"],
-        ),
-        *after_ride,
-    ]
-    _count_earlier_detours(ordered)
-    return Placed(
-        stops=[*ordered, *(stop for stop in riding if stop.get("at_km") is None)],
-        matches=matches,
-        decided=placed_decided,
-        issues=issues,
-    )
+                on_ride.append(((h, 1, seq), ("on_ride", h, what)))
+            seq += 1
+    return [*before, *(item for _, item in sorted(on_ride, key=lambda e: e[0])), *after, *unknown]
 
 
-def _count_earlier_detours(ordered: Sequence[dict[str, Any]]) -> None:
-    """Move each stop's arrival later by the detours of the stops before it.
+def _next_km(
+    passes: Sequence[_Pass], i: int, stops: Sequence[Mapping[str, Any]], settle: Mapping[int, Place]
+) -> float | None:
+    """Where the stop after ``passes[i]`` on the ride is: where a rule break's window ends (D-25).
 
-    The arrivals above are read off riding time and the earlier stops' minutes,
-    and a detour is only known once a stop has taken its place, so it is added
-    here, over the day's final stops in the order they are reached. The day's end already
-    counts every detour as riding (D-86); without this an arrival did not, and
-    a recorded run published Pałac Kornów at 13:11 against 13:14 with
-    the three earlier detours. A stop's own detour is not counted: the rider is
-    there when they reach it. The hours were read at the arrival before this
-    shift, minutes earlier, which is the reading's own tolerance.
+    Its kilometre where it is fixed -- a settled break's place, a decided
+    stop's place or position -- else its mark; None where no stop follows on
+    the ride.
     """
-    spent = 0.0
-    for stop in ordered:
-        arrival = stop.get("arrival")
-        if spent and isinstance(arrival, str):
-            clock, _ = add_hours(dt.time.fromisoformat(arrival), spent / 60.0)
-            stop["arrival"] = clock.strftime("%H:%M")
-        detour = stop.get("detour_min")
-        spent += float(detour) if isinstance(detour, int | float) else 0.0
+    if i + 1 >= len(passes) or passes[i + 1][0] != "on_ride":
+        return None
+    what = passes[i + 1][2]
+    if isinstance(what, int):
+        place = settle.get(what)
+        at_km = place.at_km if place is not None else stops[what].get("at_km")
+    else:
+        _, stop, place = what
+        at_km = place.at_km if place is not None else stop.get("at_km")
+    return float(at_km) if isinstance(at_km, int | float) else None
 
 
 def _cite_research(
@@ -460,7 +568,7 @@ def _area_stop(
     categories: Sequence[str],
     area_h: float,
     researched: Collection[tuple[str, int]],
-    at_time: dt.datetime | dt.time | None,
+    at_time: Moment | None,
     priority: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """A rule-placed break as a stretch with its options, or None where it cannot be one.

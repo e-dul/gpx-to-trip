@@ -235,9 +235,10 @@ def test_a_stop_after_a_detour_arrives_later_by_that_detour():
 
     near_meal, near_after = arrivals["near"]
     far_meal, far_after = arrivals["far"]
-    # The meal itself is reached at the same time; its own detour is after it.
-    assert near_meal.arrival == far_meal.arrival
     extra = far_meal.detour_min - near_meal.detour_min  # 33.0 - 0.3 minutes
+    # The meal is reached half its ride out later (D-86), the stop after it
+    # the whole of it.
+    assert clock(far_meal.arrival) - clock(near_meal.arrival) == pytest.approx(extra / 2, abs=1)
     assert clock(far_after.arrival) - clock(near_after.arrival) == pytest.approx(extra, abs=1)
 
 

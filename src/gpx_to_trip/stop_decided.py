@@ -10,12 +10,12 @@ Nothing here touches the network.
 
 from __future__ import annotations
 
-import datetime as dt
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from . import hours as hours_reader
+from .clock import Moment
 from .hours import hours_sentence, shut_issue, stop_hours
 from .legs import Leg, riding_h_at_km
 from .models.stops import StopPlacement, StopWeight
@@ -29,6 +29,7 @@ from .weights import candidate_weight, is_researched, purpose_of
 __all__ = [
     "DECIDED_POSITION_TOLERANCE_KM",
     "DecidedStop",
+    "decided_place",
     "place_decided",
 ]
 
@@ -66,7 +67,7 @@ def place_decided(
     legs: Sequence[Leg] = (),
     leg_times: Sequence[float] = (),
     document: str = "",
-    at_time: dt.datetime | dt.time | None = None,
+    at_time: Moment | None = None,
     priority: Sequence[str] = (),
 ) -> tuple[Place | None, list[Issue]]:
     """Report what a decided stop's place takes to reach and is worth, rewriting the stop.
@@ -90,7 +91,7 @@ def place_decided(
     plan and saying nothing is the fault this exists to remove.
     """
     stated_km = stop.get("at_km")
-    place = _decided_place(stop, discovered)
+    place = decided_place(stop, discovered)
     if place is None:
         stop["placement"] = StopPlacement(
             placed_by="decision",
@@ -224,7 +225,7 @@ def _stop_references(stop: Mapping[str, Any]) -> set[tuple[str, int]]:
     return references
 
 
-def _decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | None:
+def decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | None:
     """The discovered place a decided stop names, if the run holds it.
 
     The join is the OSM reference and nothing else, for the reason the research

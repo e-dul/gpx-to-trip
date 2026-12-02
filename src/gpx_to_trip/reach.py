@@ -11,11 +11,11 @@ Pure: places come in as values.
 
 from __future__ import annotations
 
-import datetime as dt
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
 from . import hours as hours_reader
+from .clock import Moment
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import Place
 from .weights import CandidateWeight, candidate_weight, is_researched, purpose_of
@@ -66,7 +66,7 @@ def in_reach(
     window: tuple[float, float],
     speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
-    at_time: dt.datetime | dt.time | None = None,
+    at_time: Moment | None = None,
     *,
     kind: str = "rest",
     priority: Collection[str] = (),

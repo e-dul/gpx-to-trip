@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .clock import duration_text
+from .clock import Moment, duration_text
 from .day_split import day_counts, minimum_days
 from .day_stops import StopContext
 from .legs import window_km
@@ -703,7 +703,7 @@ def break_reach(
     )
 
 
-def _moment(day: DayPlan, arrival: str | None) -> dt.datetime | dt.time | None:
+def _moment(day: DayPlan, arrival: str | None) -> Moment | None:
     """The arrival on the day's date, the hour alone without one, or None without either."""
     if not arrival:
         return None

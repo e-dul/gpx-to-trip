@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 __all__ = [
     "SUN_TIMES_METHOD",
+    "Moment",
     "SunTimes",
     "add_hours",
     "duration_text",
@@ -26,6 +27,11 @@ __all__ = [
     "sun_times",
     "zone",
 ]
+
+# When something happens on a day: a full moment where the day's date is
+# known, so a weekday or a month in a mapped value can be read, else the
+# clock time alone.
+Moment = datetime | time
 
 # The zenith angles of the two events, in degrees: the sun's upper limb on the
 # horizon after refraction for sunrise and sunset, and 6 degrees below it for

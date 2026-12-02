@@ -91,7 +91,11 @@ place — kept, declined, or settled to another — and, by the agent's `move`
 within A-18's reach of the mark, the position (D-65); never its length
 (procedure §6, D-60). The rule keeps the position it gave a stop and takes a
 place only if one inside its window has a detour that fits its minutes (D-86);
-the rule never moves a stop to find one.
+the rule never moves a stop to find one. **A rule break's window is cut at
+its neighbours** (amended, owner, 2026-12-01): it starts at
+the place the stop before it took and ends at the next stop's fixed place (a
+settled break, a rider's stop), else at its mark, so the stops are placed in
+the order they are reached (D-86) and each is read once.
 
 A match rewrites the stop whole: `derived` becomes false, `source_ids` gain the
 category's discovery sources, `at_km` becomes the place's, the riding time it
@@ -623,11 +627,17 @@ Supersedes D-31 (owner, 2026-11-18).
    clean, and summed into the day's riding time
    (`assumptions.stop_detours`). A straight line, so a lower bound, and
    labelled so. The day table reads it as "XYZ 15 min (5 min detour)".
-   **An arrival counts the detours of the stops before it**: where the day's
-   end did and an arrival did not, a recorded run published Pałac Kornów at
-   13:11 against 13:14. A stop's
-   own detour comes after its arrival. The hours a place was chosen on were
-   read before the shift, a few minutes earlier.
+   **Stops are placed in the order they are reached** (amended, owner,
+   2026-12-01): a candidate's arrival is the riding time to
+   its own position, plus the minutes and detours of every stop before it,
+   plus half its own detour, the ride out; the place chosen is read and
+   published at that one arrival. A break, a settled break and a rider's stop
+   add their minutes and detour as they are passed, an area break its
+   minutes. The riding mark stays free of detours: the rest and meal clocks
+   and the merge window read it. Before, the hours were read at the mark,
+   again at an arrival without the detours, and the published arrival
+   shifted after both; a recorded run read a Żabka at 14:47 and published
+   15:00 minus its own detour, 14:58.
 3. **A decided stop's detour longer than its minutes** is
    `detour_exceeds_stop_time` (warning), put to the rider; their yes keeps it
    with the time counted.

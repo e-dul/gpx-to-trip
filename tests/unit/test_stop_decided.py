@@ -236,7 +236,8 @@ def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
     )
 
     visit = placed.decided[0].stop
-    assert visit["placement"]["hours"]["checked_at"] == "Fri 2026-11-06 14:50"
+    # 14:50 over the breaks, and half the 3.5-minute ride out to it (D-86).
+    assert visit["placement"]["hours"]["checked_at"] == "Fri 2026-11-06 14:52"
     # The riding time alone would have read 13:52 -- the same midday gap, but
     # not the hour the rider is there, and on another value a different answer.
     assert visit["placement"]["hours"]["reading"] == "shut"

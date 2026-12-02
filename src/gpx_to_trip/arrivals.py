@@ -1,10 +1,11 @@
 """When the rider reaches each stop of a day, from the day's own figures.
 
-``arrival_times`` reads the riding start, the riding hours a stop falls after
-and what the rider has already spent by then, the stop additions included
-(D-38, D-39). ``decided_arrival`` reads the same for a stop a decision placed,
-which is not in the day's own list, and ``day_start`` is the day's own start.
-An arrival nothing derived is unknown (D-04), never placed at the start.
+``DayClock`` is the day's clock as a pass over its stops in the order they are
+reached (D-86): an arrival is the riding time to the stop's own position, plus
+what the rider has spent at every stop before it -- its minutes and its detour
+-- plus half its own detour, the ride out to it. The day's stop additions are
+the rider's lines' minutes, counted where strictly earlier (D-38, D-39). An
+arrival nothing derived is unknown (D-04), never placed at the start.
 
 Pure: the day, the legs and their times come in as values.
 """
@@ -15,91 +16,104 @@ import datetime as dt
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from .clock import add_hours
+from .clock import Moment, add_hours
 from .legs import Leg, riding_h_at_km
 
-__all__ = [
-    "arrival_times",
-    "day_start",
-    "decided_arrival",
-    "order_mark",
-]
+__all__ = ["DayClock", "order_mark"]
 
 
-def arrival_times(
-    day: Mapping[str, Any],
-    date: dt.date | None = None,
-    legs: Sequence[Leg] = (),
-    leg_times: Sequence[float] = (),
-) -> dict[int, dt.datetime | dt.time]:
-    """When the rider reaches each of the day's stops, by its index.
+class DayClock:
+    """The day's clock, advanced by the placement pass as it passes each stop.
 
-    From the day's own figures and nothing else: the riding start, the riding
-    hours the stop falls after, and everything the rider has already spent by
-    the time they get there. A stop the day gives no ``after_h`` is absent from
-    the result rather than placed at the start -- an arrival nothing derived is
-    unknown (D-04), and an unknown arrival reads every candidate's hours as
-    unknown.
-
-    What is spent before a stop is the day's earlier breaks **and its stop
-    additions** (D-38): a researched visit taken at km 10 is an hour the rider
-    has spent by km 30, and a day's additions are a separate list from its
-    stops, so reading the stops alone reported an hour the rider passes well
-    before. An addition counts where it is strictly earlier than the stop, so
-    at one position the break comes first and the rider's lines after it
-    (D-39); those follow each other by ``place_day_stops``' running total, and
-    no stop counts its own minutes. Which is earlier is read from the position
-    where the legs give one (``order_mark``), never from a rounded
-    ``after_h``, which the clock alone reads. An addition done before or after
-    the ride is already in ``riding_start_time`` or after every break, so
-    neither is counted here.
-
-    An addition whose riding mark cannot be derived -- no ``after_h``, and no
-    ``at_km`` to read against ``legs`` -- makes **every** arrival unknown and
-    the result empty. The day holds minutes spent at a position nothing
-    recorded, and an arrival that cannot count them is not a figure.
+    ``spent_min`` is what the stops already passed took beyond the stop
+    additions: a break's minutes, and every stop's detour. The pass reads an
+    arrival with ``at`` before it passes a stop and calls ``passed`` after,
+    so no stop counts its own minutes and each counts half its own detour,
+    given as ``extra_min``.
 
     ``riding_start_time`` is preferred over ``start_time`` where the day has
     one, because a before-ride activity pushes every arrival after it back
-    (D-39). With a ``date`` the result is a full moment, so a weekday or a
+    (D-39). With a ``date`` an arrival is a full moment, so a weekday or a
     month in a mapped value can be read; without one it is the hour alone.
+
+    The closest existing type is the day's schedule mapping itself, which
+    holds marks and minutes but not the order the stops are passed in nor
+    what each one's place cost: the total here is only right when it is
+    advanced in that order, one stop at a time.
+
+    An addition whose riding mark cannot be derived -- no ``after_h``, and no
+    ``at_km`` to read against the legs -- makes **every** arrival on the ride
+    unknown: the day holds minutes spent at a position nothing recorded, and an
+    arrival that cannot count them is not a figure.
     """
-    started = day.get("riding_start_time") or day.get("start_time")
-    if not isinstance(started, str):
-        return {}
-    try:
-        start = dt.time.fromisoformat(started)
-    except ValueError:
-        return {}
 
-    additions = _addition_marks(day, legs, leg_times)
-    if additions is None:
-        return {}
+    def __init__(
+        self,
+        day: Mapping[str, Any],
+        date: dt.date | None = None,
+        legs: Sequence[Leg] = (),
+        leg_times: Sequence[float] = (),
+    ) -> None:
+        self.date = date
+        self.legs = legs
+        self.leg_times = leg_times
+        self.ride_start = _clock(day.get("riding_start_time") or day.get("start_time"))
+        self.day_start = _clock(day.get("start_time"))
+        self.additions = _addition_marks(day, legs, leg_times)
+        self.spent_min = 0.0
 
-    stops = [stop for stop in (day.get("stops") or []) if isinstance(stop, dict)]
-    order = sorted(
-        (
-            (position_h, index, stop)
-            for index, stop in enumerate(stops)
-            if isinstance(stop.get("after_h"), int | float)
-            and (position_h := order_mark(stop, legs, leg_times)) is not None
-        ),
-        key=lambda entry: entry[:2],
-    )
-    arrivals: dict[int, dt.datetime | dt.time] = {}
-    spent_min = 0.0
-    for position_h, index, stop in order:
-        mark = float(stop["after_h"])
-        before_min = spent_min + sum(minutes for at_h, minutes in additions if at_h < position_h)
-        clock, rollover = add_hours(start, mark + before_min / 60.0)
-        arrivals[index] = (
-            dt.datetime.combine(date + dt.timedelta(days=rollover), clock)
-            if date is not None
-            else clock
+    def riding_h(self, at_km: float | None, after_h: float | None = None) -> float | None:
+        """The riding hour of a position: read off the legs, else ``after_h`` as given."""
+        if self.legs and at_km is not None:
+            reached = riding_h_at_km(at_km, self.legs, self.leg_times)
+            if reached is not None:
+                return reached
+        return after_h
+
+    def at(self, riding_h: float | None, extra_min: float = 0.0) -> Moment | None:
+        """When a stop at ``riding_h`` of riding is reached, ``extra_min`` past the pass's total.
+
+        The additions count where strictly earlier: at one position the break
+        comes first and the rider's lines after it (D-39), which follow each
+        other by the minutes the caller gives in ``extra_min``.
+        """
+        if self.ride_start is None or self.additions is None or riding_h is None:
+            return None
+        before_min = (
+            self.spent_min
+            + sum(minutes for at_h, minutes in self.additions if at_h < riding_h)
+            + extra_min
         )
-        duration = stop.get("duration_min")
-        spent_min += float(duration) if isinstance(duration, int | float) else 0.0
-    return arrivals
+        return self._moment(self.ride_start, riding_h + before_min / 60.0)
+
+    def at_start(self, extra_min: float = 0.0) -> Moment | None:
+        """A stop before the ride, reached when the day starts (D-39), ``extra_min`` on.
+
+        Their minutes are already in ``riding_start_time``; what the pass has
+        spent by then is the detours of the visits before it.
+        """
+        if self.day_start is None:
+            return None
+        return self._moment(self.day_start, (self.spent_min + extra_min) / 60.0)
+
+    def passed(self, minutes: float = 0.0, detour_min: float = 0.0) -> None:
+        """Count a stop the rider has left: its minutes where no addition holds them, its detour."""
+        self.spent_min += minutes + detour_min
+
+    def _moment(self, start: dt.time, hours: float) -> Moment:
+        clock, rollover = add_hours(start, hours)
+        if self.date is None:
+            return clock
+        return dt.datetime.combine(self.date + dt.timedelta(days=rollover), clock)
+
+
+def _clock(value: Any) -> dt.time | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return dt.time.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 def _addition_marks(
@@ -123,8 +137,8 @@ def _addition_marks(
         if not isinstance(entry, dict):
             continue
         # Before the ride it is already in riding_start_time, and after it no
-        # break follows; the visits after it follow each other by the running
-        # total of ``place_day_stops``.
+        # break follows; the visits after it follow each other by the minutes
+        # the pass gives.
         if entry.get("position") in ("before_ride", "after_ride"):
             continue
         minutes = entry.get("minutes")
@@ -151,50 +165,3 @@ def order_mark(
         return riding_h_at_km(float(at_km), legs, leg_times)
     after_h = entry.get("after_h")
     return float(after_h) if isinstance(after_h, int | float) else None
-
-
-def day_start(
-    day: Mapping[str, Any], date: dt.date | None, after_min: float = 0.0
-) -> dt.datetime | dt.time | None:
-    """The day's own start, ``after_min`` later; None where the day states none."""
-    started = day.get("start_time")
-    if not isinstance(started, str):
-        return None
-    try:
-        clock, rollover = add_hours(dt.time.fromisoformat(started), after_min / 60.0)
-    except ValueError:
-        return None
-    return dt.datetime.combine(date + dt.timedelta(days=rollover), clock) if date else clock
-
-
-def decided_arrival(
-    mark: float | None,
-    earlier_min: float,
-    day: Mapping[str, Any],
-    date: dt.date | None,
-    legs: Sequence[Leg],
-    leg_times: Sequence[float],
-) -> dt.datetime | dt.time | None:
-    """When the rider reaches a decided stop, from the day's own figures.
-
-    The stop is not in the day's own list, so it is read at ``mark``, the
-    riding hour of its position (``order_mark``); None is unknown.
-    ``earlier_min`` is what the rider's lines taken before it at that position
-    take.
-    """
-    if mark is None:
-        return None
-    # Every stop earlier in the day counts, because the rider has already spent
-    # those minutes by the time they get here. A probe holding this stop alone
-    # reads the riding time as the arrival and so reports an hour the rider
-    # passes well before: on a recorded run it put a stop at the end of a
-    # 64 km day at 13:52 rather than 14:51, which is a different answer from
-    # the same mapped opening hours.
-    probe_stops = [
-        *(entry for entry in (day.get("stops") or []) if isinstance(entry, dict)),
-        # After the breaks at that position, and then after the lines before it.
-        {"after_h": mark, "duration_min": earlier_min},
-        {"after_h": mark, "duration_min": 0.0},
-    ]
-    probe = {**day, "stops": probe_stops}
-    return arrival_times(probe, date, legs, leg_times).get(len(probe_stops) - 1)

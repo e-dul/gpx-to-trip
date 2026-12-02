@@ -27,6 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
+from .clock import Moment
 from .models.stops import StopHours
 from .places import Place
 from .result import Issue
@@ -107,7 +108,7 @@ class Verdict:
         }
 
 
-def evaluate(value: str | None, when: dt.datetime | dt.time | None) -> Verdict:
+def evaluate(value: str | None, when: Moment | None) -> Verdict:
     """Read ``value`` against ``when``.
 
     ``when`` may be a full moment or a bare time. A bare time can only answer

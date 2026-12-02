@@ -7,7 +7,7 @@ review's open items in § Design, round 2; D decided in § Design, round 3
 Design, round 4; F in round 4 and § Sweep, batch F (F-1 to F-3, Q-F1 to
 Q-F4), its rules gathered in § Batch F, as decided, **built (0.36.0, uncommitted)**; D and E the same way
 in § Batch D, as decided and § Batch E, as decided, their open points
-decided (owner, 2026-12-01). D split into D1 and D2. D, E and F designed; F built, then D1, D2, then E. G moved to V2. Renamed from
+decided (owner, 2026-12-01). D split into D1 and D2. D, E and F designed; F built, D1 built (0.37.0, uncommitted), then D2, then E. G moved to V2. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -1460,6 +1460,52 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
   contain*, *A stop serving several needs*.
 
 ## As built
+
+### Batch D1 — arrivals (0.37.0, 2026-12-02)
+
+Built to § Batch D, as decided, rules 1 and 2; not committed.
+
+- **One pass in the order reached.** `place_day_stops` (`stops.py`) walks
+  the day's stops once: the visits before the ride, the breaks and the
+  rider's stops on it by the riding hour of their position (a settled
+  break's place, else its mark; a break first at one position, the rider's
+  lines in the documents' order), then the visits after it. `DayClock`
+  (`arrivals.py`) is the running total: a break adds its minutes and
+  detour, a rider's stop its detour (its minutes are the day's additions,
+  counted where strictly earlier, as before), an area break its minutes.
+  Each candidate is read at the riding time to its own position plus that
+  total plus half its own detour (`match_stop`'s `arrival`), and the place
+  taken is published at that arrival. Gone: `arrival_times`,
+  `decided_arrival`, `day_start`, `_count_earlier_detours`, the re-read.
+- **The window cut.** A rule break's window starts at the place the stop
+  before it took and ends at the next stop's fixed place (settled, a
+  rider's stop), else its mark (`_next_km`).
+- **`match_stop`** split out of `match_stops` (`stop_match.py`), which
+  stays a loop over it; `decided_place` public in `stop_decided.py`.
+- **Decided while building.** A rider's stop keeps its stated kilometre
+  for its order and for which additions are earlier, as before: with its
+  place's, a place past the stated position would count its own minutes.
+- **Documents.** D-86 point 2 and D-25 amended. No procedure or skill text
+  described the reading.
+- **Verified.** `uv run pytest`: all pass. Tests changed to the rule: a
+  break's own arrival is half its detour later (`test_stage_adjust`, the far
+  meal +16 min; `test_stop_decided`, 14:50 → 14:52); an after-ride visit
+  follows a museum by 36 min, not 42; a test whose rider stop sat 0.06 km
+  before the break's mark (a day the merge cannot produce, D-85) moved the
+  mark before it; the traceability re-derivation walks the plan's stops
+  through `DayClock`, within the minute; `test_arrivals` through
+  `DayClock`, one added (the earlier detours and half its own).
+  `replay_versions.py` over every scenario: both versions hold; no chosen
+  place, name, position, verdict or issue changes; published arrivals move
+  later, +1 min (491), +2 (157), +3 (15), +4 (2), +6 (8), +7 (2), +8 (2),
+  stages and plans counted together; the hours' `checked_at` and the
+  notes' and alternatives' clock times move with them (route 2 by up to
+  +23 min where the hours were read at the mark, as the sweep found:
+  13:25 → 13:48), every other word unchanged.
+- **Not shown by a recorded run.** A flip from open to shut near a closing
+  time, and a break choosing another place because of it: no recorded
+  candidate near a mark has mapped hours that close in the window (the
+  sweep's synthetic table stands).
 
 ### Batch F — meals (0.36.0, 2026-12-01)
 

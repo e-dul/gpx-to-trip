@@ -16,13 +16,13 @@ Nothing here touches the network.
 
 from __future__ import annotations
 
-import datetime as dt
-from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Any
 
 from . import hours as hours_reader
 from . import survey
+from .clock import Moment
 from .hours import hours_sentence, shut_issue, stop_hours
 from .legs import Leg, riding_h_at_km, window_km
 from .models.stops import NearestCandidate, StopAlternative, StopPlacement, StopSearch, StopWeight
@@ -41,7 +41,9 @@ __all__ = [
     "detour_issue",
     "hours_issues",
     "match_issues",
+    "match_stop",
     "match_stops",
+    "places_by_category",
     "stop_search",
     "unmatched_note",
 ]
@@ -68,7 +70,7 @@ class StopPosition:
     # it. It is here because the third thing a candidate is weighed on is what
     # its mapped hours say at that moment, and None is unknown: a stop with no
     # arrival reads every candidate's hours as unknown rather than as open.
-    at_time: dt.datetime | dt.time | None = None
+    at_time: Moment | None = None
     # The stop's own minutes, which a rule break's detour must fit inside to
     # settle on its own (D-86), and the stretch it may settle in, [from, to] km.
     minutes: float = 0.0
@@ -181,15 +183,49 @@ def match_stops(
 ) -> list[StopMatch]:
     """Resolve each rule-placed stop against the places discovered near it (D-86).
 
+    ``match_stop`` over ``stops`` in their order, one place to one stop: where
+    two stops reach the same place the first takes it and the second records
+    that the nearest candidate was taken, rather than both claiming it. Each
+    candidate's hours are read at its stop's ``at_time``; the placement pass
+    reads each at its own arrival instead (``match_stop``'s ``arrival``).
+    """
+    by_category = places_by_category(places)
+    claimed: set[tuple[str, int, str]] = set()
+    return [
+        match_stop(stop, by_category, targets, claimed, speed_kmh=speed_kmh, researched=researched)
+        for stop in stops
+    ]
+
+
+def places_by_category(places: Sequence[Place]) -> dict[str, list[Place]]:
+    """The discovered places grouped by category, the pool ``match_stop`` reads."""
+    by_category: dict[str, list[Place]] = {}
+    for place in places:
+        by_category.setdefault(place.category, []).append(place)
+    return by_category
+
+
+def match_stop(
+    stop: StopPosition,
+    by_category: Mapping[str, Sequence[Place]],
+    targets: Mapping[str, Sequence[str]],
+    claimed: set[tuple[str, int, str]],
+    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
+    researched: Collection[tuple[str, int]] = (),
+    arrival: Callable[[Place], Moment | None] | None = None,
+) -> StopMatch:
+    """Resolve one rule-placed stop against the places discovered near it (D-86).
+
     A candidate is admissible where it lies inside the stop's window -- a
-    quarter hour of riding either side of its mark (A-18), its ``window`` --
-    and the category radius discovery searched; along the window it costs
-    nothing, the rider rides it either way. The candidates are ordered by what
-    they are worth, then by the smaller detour, and the stop takes the first
-    whose detour fits inside its own minutes: a 5-minute break is not sent on
-    a 12-minute ride out and back. A tie goes to the place nearer the stop's
-    own position. A better candidate past that bound is
-    offered as an option in ``beyond``, never placed silently.
+    quarter hour of riding either side of its mark (A-18), its ``window``,
+    which the placement pass cuts at the stop's neighbours (D-25) -- and the
+    category radius discovery searched; along the window it costs nothing, the
+    rider rides it either way. The candidates are ordered by what they are
+    worth, then by the smaller detour, and the stop takes the first whose
+    detour fits inside its own minutes: a 5-minute break is not sent on a
+    12-minute ride out and back. A tie goes to the place nearer the stop's own
+    position. A better candidate past that bound is offered as an option in
+    ``beyond``, never placed silently.
 
     It does not hunt: moving a stop until it reaches a place would distort a
     schedule the riding time determined, and naming a place nothing
@@ -199,81 +235,67 @@ def match_stops(
     ``targets`` maps a stop kind to the categories admissible for it. It is a
     parameter rather than a table in this module because which category may
     answer which kind is planning guidance, not arithmetic -- the same boundary
-    candidate ranking draws.
-
-    One place matches one stop. Where two stops reach the same place the first
-    in ``stops`` takes it and the second records that the nearest candidate was
-    taken, rather than both claiming it.
+    candidate ranking draws. ``claimed`` holds the places earlier stops took,
+    and gains this one's.
 
     ``researched`` is the OSM references the run's research settled something
     about: one more component of the candidate weight (D-87). Each candidate's
-    own mapped ``opening_hours`` is read against ``stop.at_time`` the same way:
-    a mapped closure at the hour the day arrives orders it behind an open one.
-    An absent or unreadable value is unknown and weighs nothing (D-04, D-40).
+    own mapped ``opening_hours`` is read at ``arrival(candidate)``, when the
+    rider would reach that candidate (D-86), or at ``stop.at_time`` without
+    one: a mapped closure at that hour orders it behind an open one. An absent
+    or unreadable value is unknown and weighs nothing (D-04, D-40).
     """
-    by_category: dict[str, list[Place]] = {}
-    for place in places:
-        by_category.setdefault(place.category, []).append(place)
+    categories = tuple(targets.get(stop.kind, ()))
+    pool = [place for name in categories for place in by_category.get(name, [])]
+    low, high = stop.window or window_km(stop.at_km, speed_kmh)
 
-    claimed: set[tuple[str, int, str]] = set()
-    matches: list[StopMatch] = []
-    for stop in stops:
-        categories = tuple(targets.get(stop.kind, ()))
-        pool = [place for name in categories for place in by_category.get(name, [])]
-        low, high = stop.window or window_km(stop.at_km, speed_kmh)
+    nearest: list[Place] = []
+    for name in categories:
+        candidates = by_category.get(name)
+        if candidates:
+            nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
 
-        nearest: list[Place] = []
-        for name in categories:
-            candidates = by_category.get(name)
-            if candidates:
-                nearest.append(min(candidates, key=lambda p: (abs(p.at_km - stop.at_km), p.key)))
-
-        in_window = [p for p in pool if low <= p.at_km <= high]
-        readings = {
-            place.key: hours_reader.evaluate(place.tags.get("opening_hours"), stop.at_time)
-            for place in in_window
-        }
-
-        def rank(
-            place: Place,
-            at_km: float = stop.at_km,
-            read: Mapping[tuple[str, int, str], hours_reader.Verdict] = readings,
-            position: StopPosition = stop,
-        ) -> tuple[float, float, float, tuple[str, int, str]]:
-            # The weight, then the smaller detour, then -- a tie -- the nearer
-            # the break's own position, so a break the agent moved takes what
-            # it was moved to.
-            weight = position.weight(place, is_researched(place, researched), read[place.key].shut)
-            return (-weight.value, place.offset_m, abs(place.at_km - at_km), place.key)
-
-        ordered = sorted(in_window, key=rank)
-        free = [p for p in ordered if p.key not in claimed]
-        fits = [p for p in free if detour_min(p, speed_kmh) <= stop.minutes + 1e-9]
-        chosen = fits[0] if fits else None
-        if chosen is not None:
-            claimed.add(chosen.key)
-        beyond = tuple(
-            p
-            for p in free[: free.index(chosen) if chosen is not None else len(free)]
-            if detour_min(p, speed_kmh) > stop.minutes + 1e-9
-        )[:AREA_OPTIONS]
-        taken = ordered[0] if chosen is None and ordered and not free else None
-
-        matches.append(
-            StopMatch(
-                stop=stop,
-                categories=categories,
-                place=chosen,
-                nearest=tuple(nearest),
-                taken_elsewhere=taken,
-                researched=chosen is not None and is_researched(chosen, researched),
-                in_reach=len(in_window),
-                hours=readings.get(chosen.key) if chosen is not None else None,
-                beyond=beyond,
-                speed_kmh=speed_kmh,
-            )
+    in_window = [p for p in pool if low <= p.at_km <= high]
+    readings = {
+        place.key: hours_reader.evaluate(
+            place.tags.get("opening_hours"),
+            arrival(place) if arrival is not None else stop.at_time,
         )
-    return matches
+        for place in in_window
+    }
+
+    def rank(place: Place) -> tuple[float, float, float, tuple[str, int, str]]:
+        # The weight, then the smaller detour, then -- a tie -- the nearer
+        # the break's own position, so a break the agent moved takes what
+        # it was moved to.
+        weight = stop.weight(place, is_researched(place, researched), readings[place.key].shut)
+        return (-weight.value, place.offset_m, abs(place.at_km - stop.at_km), place.key)
+
+    ordered = sorted(in_window, key=rank)
+    free = [p for p in ordered if p.key not in claimed]
+    fits = [p for p in free if detour_min(p, speed_kmh) <= stop.minutes + 1e-9]
+    chosen = fits[0] if fits else None
+    if chosen is not None:
+        claimed.add(chosen.key)
+    beyond = tuple(
+        p
+        for p in free[: free.index(chosen) if chosen is not None else len(free)]
+        if detour_min(p, speed_kmh) > stop.minutes + 1e-9
+    )[:AREA_OPTIONS]
+    taken = ordered[0] if chosen is None and ordered and not free else None
+
+    return StopMatch(
+        stop=stop if chosen is None or arrival is None else replace(stop, at_time=arrival(chosen)),
+        categories=categories,
+        place=chosen,
+        nearest=tuple(nearest),
+        taken_elsewhere=taken,
+        researched=chosen is not None and is_researched(chosen, researched),
+        in_reach=len(in_window),
+        hours=readings.get(chosen.key) if chosen is not None else None,
+        beyond=beyond,
+        speed_kmh=speed_kmh,
+    )
 
 
 def apply_match(
