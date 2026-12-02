@@ -40,7 +40,7 @@ INPUTS = SCENARIO / "inputs"
 def _argv(command: str, run: Path) -> list[str]:
     """One call of ``command`` that succeeds against the replayed run."""
     arguments = {
-        "propose-stages": ["--buffer-h", "0.1667"],
+        "propose-stages": ["--buffer-minutes", "10"],
         "select-variant": [str(INPUTS / "066-selection-draft.json")],
         "save-research-plan": [str(INPUTS / "042-research-plan-draft.json")],
         "save-worker-result": [str(INPUTS / "044-research-services-plan-1.json")],

@@ -18,6 +18,7 @@ BUILDERS = {
     "research-plan": examples.example_research_plan,
     "stage-adjustment": examples.example_stage_adjustment,
     "stage-selection": examples.example_stage_selection,
+    "stop-fit": examples.example_stop_fit,
     "stop-readings": examples.example_stop_readings,
 }
 

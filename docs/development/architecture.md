@@ -79,6 +79,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `research_query` | The query over merged research: what a place or a topic holds |
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78); the day a ranking is for and its issues |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
+| `stop_fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-52, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80); which candidates a call fetches, and each fetch's source record and entries |
@@ -172,6 +173,7 @@ bytes, with about 4 bytes to a token.
 | §4.1 | `rank-candidates` (`ranking`) | tool | the selection, the pass, the request | `places/ranking-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
 | | `prefetch-references` (`prefetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
 | | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
+| | `fit-stops` (`stop_fit`), for a day's room or a figure the rider agreed (also at §5) | tool | the stops drafted, the selection, its adjustment applied again, the pass | nothing | — | not measured |
 | §5 | selecting what to research | LLM | the responses above | `workers/research-plan-draft.json` | 2.0 KB | — |
 | | `save-research-plan` (`research`, `brief`) | tool | the draft, the ranking, the pass, the prefetch, the merged research | `workers/research-plan-<NNN>.json`, a brief per topic, the worker contract | 5.7 KB; briefs 3.0 and 10.5 KB; contract 33 KB | 8.7 KB, 2 calls |
 | | researching a topic | LLM, a worker | its brief, the contract, the page text it names; research-worker.md 16 KB and its definition 3–5 KB | `workers/inbox/<worker>-plan-<v>.json` | 3.3 and 13.3 KB | — |

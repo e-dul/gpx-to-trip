@@ -17,7 +17,8 @@ needs and the table of steps.
   meal, then each stretch between its stops whose backups hold one option
   (D-88); where a request silent on resupply leaves a day a supplies gap
   longer than its stop rhythm (D-88); each day's room and whether it is put to
-  the rider (D-68); the readings of a rider's stop whose place does not serve
+  the rider (D-68); what a draft of stops costs the day and how many fit its
+  room (D-68); the readings of a rider's stop whose place does not serve
   its purpose (D-65); a meal whose window holds no food (D-88) and a merge that
   left a stretch's only shop to no stop (D-89); each day whose breaks or food
   fall below the effort floor, with the figures and assumptions behind it
@@ -28,10 +29,11 @@ needs and the table of steps.
   never as a question; telling a day that ends after dusk as D-75's hint,
   never a question; turning a meal length the rider gave with no place into
   a meal line at the model's meal, at their minutes, so the plan holds their
-  figure rather than the model's share (D-90); reading the answer into the
-  request. The rider narrows it and adds to it.
-- **Not settled here:** no research is spent, and no time is filled — where
-  spare time goes is §6's.
+  figure rather than the model's share (D-90); the fill's places, from the
+  ranking; reading the answer into the request. The rider narrows it and
+  adds to it.
+- **Not settled here:** no research is spent, and no time is filled but the
+  fill below — where agreed spare time goes is §5's proposal.
 - **Done when:** the rider has heard, in one exchange, the selection research
   would spend on, both topics, every reading the proposal lists, every day
   whose room is put to the rider, and every day below a floor, its breaks
@@ -70,7 +72,19 @@ exist and before research spends anything:
   — so the figure is asked in the same question. A yes is recorded in
   the request — the day, the minutes, the rider's words — and its lines follow
   from §5's proposal (D-68). A day whose room is under one buffer is not asked
-  about: the report says what its room could go to.
+  about: the report says what its room could go to. A buffer the rider
+  spends ("use 30 min of the buffer for stops") is one request version: the
+  buffer lowered in `limits.buffer_minutes` and a `spare_time_taken` entry
+  (D-74).
+- **The fill** (D-68): where the rider deferred the room and their words
+  already name stops and their minutes ("many small stops, 5 min each"), fill
+  it here, before research, rather than ask: as many ranked places at those
+  minutes as fit the room, in ranking order, chosen knowing what the prefetch
+  found about each, and more only where the rider asks. Code says how many
+  fit, each costing its minutes and its detour. The stops are request
+  lines quoting the rider's words, with no `spare_time_taken` entry, and enter
+  the research plan as any candidate. A deferral without such words is asked
+  again with the plan.
 
 ## 5. Research selected stops and services
 
@@ -160,8 +174,9 @@ A merged result that contradicts the rider's interests — a castle that is a
 fenced ruin, a palace park closed on the date — is put to the rider right
 after the merge, before §6, while nothing is scheduled. The same message
 carries the proposal for a day the rider agreed to fill at §4.1: where the
-minutes go, as stops with their minutes, starting from the dense stretch the
-day ends in, and phrased so a yes is an answer. The yes is the rider's words
+minutes go, as stops with their minutes and the riding off the route they
+cost, priced by code and never summed by hand, starting from the dense
+stretch the day ends in, and phrased so a yes is an answer. The yes is the rider's words
 the request lines quote, since a day's minutes reach it only from the request
 (D-60). So placing them costs no exchange of its own. The proposal starts from
 the labelled windows the day's room lists, the one the day ends in first, and

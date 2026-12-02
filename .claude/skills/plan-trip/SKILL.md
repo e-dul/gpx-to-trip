@@ -140,8 +140,8 @@ edit of that line needs the release (`request_locked_stop_edited`).
   question and the reply in that line's `quotes`.
 - **A finish is a clock time** (D-74). "Finish 15:00 at latest" is
   `limits.max_finish_time` under `stated`; a soft one is
-  `limits.preferred_finish_time`. Never turn a finish into
-  `max_day_duration_h`: that field is the hours of the riding day.
+  `limits.preferred_finish_time`; a buffer they state, `limits.buffer_minutes`.
+  Never turn a finish into `max_day_duration_h`, the riding day's hours.
 - **A value you worked out is derived, not quoted.** "Train at 17:00, 30 min
   from the end" gives a 16:30 finish: that is `derived`, keyed
   `limits.max_finish_time`, with the quote in `from_words` and the step in
@@ -342,10 +342,9 @@ uv run gpx-to-trip propose-stages --run <run>
 - It reads the saved request, the route table and the pass it was built from,
   and the stop candidates `resolve-stops` wrote. Limits and pace come from the
   request; there are no flags for them (D-54, D-57).
-- **The buffer is yours** (procedure §6): one figure for the whole trip,
-  `--buffer-h`, judged from the profile, its missing elevation and how much of
-  the plan is provisional; omitted, the default applies. Say why in the
-  selection's reason.
+- **The buffer**: the rider's where stated, `limits.buffer_minutes`, the flag
+  then refused (D-74); else yours, `--buffer-minutes`, one figure for the trip,
+  judged from the profile, missing elevation and how provisional the plan is.
 - Every variant comes back, one breaking a limit included, compliant ones
   first. Each day is complete: its load, its clock times, its stops already
   placed (D-58), and in `day_characteristics` the figures it is compared by
@@ -413,7 +412,13 @@ without a word). Judgement; nothing checks it.
   many minutes, never where —
   where is your proposal at step 5c, from the entry's labelled `windows`, the
   one the day ends in first. `suggest` is not asked about; the report
-  says what that room could go to.
+  says what that room could go to. Where the rider deferred it and their
+  words name stops and minutes ("many small stops, 5 min each"), do not ask:
+  fill it now, before research (D-68) — the ranked places, knowing what the
+  prefetch found, in a draft at their minutes (`fit-stops <draft> --run <run>`,
+  its shape `schema --model stop-fit --example`); propose the first
+  `fit_count` as request lines quoting their words, no `spare_time_taken`
+  entry.
 - **Each day whose `issues` carry `finish_after_dusk`** (info): tell it as
   D-75's hint from its figures, asking nothing. What the rider says about
   daylight goes to `notes` in their words, never a `limits` field.
@@ -451,6 +456,7 @@ Where the answers go:
   `{day, minutes, stated}` with their words, no `stated` key of its own (D-68);
   a later agreement on the same day is a second entry, never merged into the first
   — and carry its minutes to the exchange right after the merge (step 5c).
+  "Use 30 min of the buffer" also lowers `limits.buffer_minutes` (D-74).
   That is where the minutes are placed, not a second question about where.
 
 ### 5. Research — §5
@@ -584,7 +590,8 @@ uv run gpx-to-trip append-note --run <run> --phase research --text "..."
 
 **Then one message to the rider, before step 6** (procedure §5): what research
 found, a contradiction of their interests first, and for a day they agreed to
-fill, each stop by name and kilometre with its minutes, adding up to theirs.
+fill, each stop by name and kilometre with its minutes, then the riding off
+the route and the total as `fit-stops` prices them (D-68), never your sum.
 Phrase it so "ok" is an answer. Their reply is a new request version
 with each line in `mandatory_stops`, the reply in its `quotes`, and the lines named
 in that day's `spare_time_taken.lines`, then

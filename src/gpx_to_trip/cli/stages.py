@@ -18,6 +18,7 @@ from ..models.stages import (
     StageProposal,
     StageSelection,
     StageVariant,
+    StopFit,
 )
 from ..models.stops import StopCandidates
 from ..places import Discovered
@@ -26,6 +27,7 @@ from ..result import Issue, Refusal, Result
 from ..route import MAX_REPORTED_ITEMS
 from ..runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from ..stage_readings import spare_time
+from ..stop_fit import price_stops
 from ..variants import (
     break_at,
     break_reach,
@@ -63,6 +65,7 @@ COMMAND = "propose-stages"
 SELECT = "select-variant"
 ADJUST = "adjust-variant"
 QUERY_BREAK = "query-break"
+FIT_STOPS = "fit-stops"
 
 
 def _add_propose_stages(subparsers: Any) -> None:
@@ -90,14 +93,15 @@ def _add_propose_stages(subparsers: Any) -> None:
         help="The stop candidates §3.1 resolved, in the run (default: the newest).",
     )
     parser.add_argument(
-        "--buffer-h",
+        "--buffer-minutes",
         type=float,
         default=None,
         help=(
-            "The contingency every day carries, in hours: the planner's margin for this "
-            "trip, one figure for all of it (procedure §6). Recorded in the proposal's pacing "
-            "as the call's own setting; omitted, the project's default applies. Not a "
-            "rider fact, so not in the request (D-54)."
+            "The contingency every day carries, in minutes: the planner's margin for this "
+            "trip where the rider states none, one figure for all of it (procedure §6). "
+            "Recorded in the proposal's pacing as the call's own setting; omitted, the "
+            "project's default applies. Refused where the request states the rider's "
+            "(limits.buffer_minutes), which the proposal reads instead (D-74)."
         ),
     )
     add_run_option(parser, required=True)
@@ -116,7 +120,7 @@ def _relative(read: DocumentRead) -> str | None:
 
 
 def _handle_propose_stages(args: argparse.Namespace) -> Result:
-    check_buffer(args.buffer_h)
+    check_buffer(args.buffer_minutes)
     run = open_run(args.run)
     outside = inputs_outside(
         run,
@@ -133,13 +137,14 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
 
     inputs = _read_propose_inputs(run, args)
     request = inputs.request
+    check_buffer(args.buffer_minutes, request)
     locate = track_locator(request)
     proposed = propose(
         request,
         inputs.table.get("bins") or [],
         inputs.discovered,
         inputs.candidates,
-        buffer_h=args.buffer_h,
+        buffer_minutes=args.buffer_minutes,
         locate=locate,
         bins_path=str(inputs.bins_read.path),
     )
@@ -154,7 +159,9 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         "stages",
         proposal.model_dump(mode="json"),
         directory="stages",
-        parameters=call_parameters(args, "request", "bins", "places", "candidates", "buffer_h"),
+        parameters=call_parameters(
+            args, "request", "bins", "places", "candidates", "buffer_minutes"
+        ),
         derived_from=[
             path
             for path in (
@@ -626,9 +633,91 @@ def _in_reach_row(
     }
 
 
+def _add_fit_stops(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        FIT_STOPS,
+        "Price the stops the agent means to propose for a day: each stop's minutes and "
+        "detour, the total, and how they fit the day's room and the rider's figure.",
+    )
+    parser.add_argument(
+        "draft",
+        help=(
+            "The day, the minutes the rider agreed where they gave a figure, and the stops in "
+            "the order proposed, each a place of the pass or a kilometre. See `schema --model "
+            "stop-fit --example`."
+        ),
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_fit_stops)
+
+
+def _handle_fit_stops(args: argparse.Namespace) -> Result:
+    """The draft's stops priced against the selected variant's day (D-68).
+
+    Read-only. The day is the selection's as its newest adjustment leaves it,
+    its room recomputed from it as ``adjust-variant`` reports it, and each
+    detour at the proposal's detour speed, so the figures are the ones the
+    plan will hold.
+    """
+    run = open_run(args.run)
+    draft = read_model(Path(args.draft), StopFit, "fit_draft_invalid", "the fit-stops draft")
+    selected = read_selected(run)
+    variant, adjustment = current_variant(run, selected)
+    day = next((d for d in variant.days if d.day == draft.day), None)
+    if day is None:
+        raise Refusal(
+            "fit_stop_day_unknown",
+            f"The selected variant {variant.variant_id} has no day {draft.day}.",
+            detail={"day": draft.day, "days": [d.day for d in variant.days]},
+        )
+    room = next(
+        (e for e in spare_time(variant, selected.request.limits) if e["day"] == day.day), None
+    )
+    speed = proposal_pacing(selected.proposal, selected.request).speed.detour_speed_kmh
+    pricing = price_stops(draft, day, selected.discovered.places, speed, room)
+    data = {
+        "variant_id": variant.variant_id,
+        "read_from": adjustment or str(selected.selection_read.row["path"]),
+        **pricing.to_dict(),
+    }
+    fits = pricing.fit_count
+    message = (
+        f"Day {day.day}: {len(pricing.stops)} stop(s), {data['minutes']:g} min and "
+        f"{data['detour_min']:g} min of detours, {data['total_min']:g} min in all"
+        + (
+            f"; {data['over_agreed_min']:+g} min against the agreed {draft.agreed_minutes:g}"
+            if draft.agreed_minutes is not None
+            else ""
+        )
+        + (
+            f"; {fits} of them fit the {pricing.room_minutes:g} min of room"
+            if fits is not None
+            else ""
+        )
+        + "."
+    )
+    issues = []
+    if room is None:
+        issues.append(
+            Issue(
+                code="fit_room_unknown",
+                severity="info",
+                message=(
+                    f"Day {day.day} has no spare_time entry: the rider stated no finish or "
+                    "duration, or the day has no room left, which its limit checks say. "
+                    "What fits is not counted."
+                ),
+                detail={"day": day.day},
+            )
+        )
+    return Result.from_issues(FIT_STOPS, message, data, issues)
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_propose_stages(subparsers)
     _add_select_variant(subparsers)
     _add_adjust_variant(subparsers)
     _add_query_break(subparsers)
+    _add_fit_stops(subparsers)

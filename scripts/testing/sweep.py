@@ -142,7 +142,7 @@ def outcomes() -> dict[str, Any]:
 
     out: dict[str, Any] = {}
     for name, shape in SHAPES.items():
-        pacing = trip_pacing(TripRequest.model_validate(_request(shape)), buffer_h=None)
+        pacing = trip_pacing(TripRequest.model_validate(_request(shape)), buffer_minutes=None)
         # A-18's window, in km at the day's speed: how far a mark may move.
         window_km = AREA_STRETCH_H * SPEED_KMH
         cases = []

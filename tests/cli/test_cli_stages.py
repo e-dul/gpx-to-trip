@@ -464,7 +464,7 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
         limits={"max_distance_km": 80.0},
     )
 
-    code, proposed = _run(capsys, "propose-stages", "--buffer-h", "1.5", "--run", run)
+    code, proposed = _run(capsys, "propose-stages", "--buffer-minutes", "90", "--run", run)
 
     assert code == EXIT_OK, proposed
     proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
@@ -474,7 +474,7 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
             assert "pacing" not in day.schedule["assumptions"]
     # One pacing per trip, on the proposal (§6).
     assert proposal.pacing["sources"]["buffer_h"] == "flag"
-    assert open_run(run).latest_document("stages")["parameters"]["buffer_h"] == 1.5
+    assert open_run(run).latest_document("stages")["parameters"]["buffer_minutes"] == 90
 
     _select(capsys, tmp_path, run, proposal.variants[0].variant_id)
     draft = tmp_path / "adjustment.json"
@@ -509,10 +509,49 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
     assert "Bistro" in names and "Bar" not in names
 
 
+def test_the_riders_buffer_is_read_from_the_request_and_the_flag_refused(
+    capsys, tmp_path, single_day_gpx
+):
+    """Entry 17: a buffer the rider states is theirs, and the room is measured by it."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        60,
+        days=1,
+        limits={"max_day_duration_h": 8.0, "buffer_minutes": 10},
+    )
+
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_OK, proposed
+    proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
+    assert proposal.pacing["buffer_h"] == 10 / 60
+    assert proposal.pacing["sources"]["buffer_h"] == "request"
+    entry = proposed["data"]["variants"][0]["spare_time"][0]
+    assert entry["buffer_minutes"] == 10
+    assert entry["outcome"] == ("ask" if entry["room_minutes"] >= 10 else "suggest")
+
+    code, refused = _run(capsys, "propose-stages", "--buffer-minutes", "30", "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(refused) == {"buffer_stated_by_rider"}
+
+
+def test_a_stated_zero_buffer_is_a_known_zero(capsys, tmp_path, single_day_gpx):
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 60, days=1, limits={"buffer_minutes": 0})
+
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_OK, proposed
+    proposal = StageProposal.model_validate_json(Path(proposed["data"]["path"]).read_text())
+    assert proposal.pacing["buffer_h"] == 0
+    assert proposal.pacing["sources"]["buffer_h"] == "request"
+
+
 def test_a_negative_buffer_is_refused(capsys, tmp_path, single_day_gpx):
     run = _staged_run(capsys, tmp_path, single_day_gpx, 60)
 
-    code, envelope = _run(capsys, "propose-stages", "--buffer-h", "-1", "--run", run)
+    code, envelope = _run(capsys, "propose-stages", "--buffer-minutes", "-1", "--run", run)
 
     assert code == EXIT_INPUT_ERROR
     assert "buffer_invalid" in _issue_codes(envelope)
@@ -921,10 +960,19 @@ def test_propose_stages_reports_a_fold_off_the_only_shop_once_with_its_variants(
 # --- spare time the rider agreed (D-68) ----------------------
 
 
-def _spare_time_run(capsys, tmp_path, single_day_gpx, taken: dict, lines=(), resolve=()) -> str:
+def _spare_time_run(
+    capsys, tmp_path, single_day_gpx, taken: dict, lines=(), resolve=(), minutes=20, offset_m=100.0
+) -> str:
     """A 60 km day with room; the rider agreed 20 minutes; ``resolve`` places lines."""
     places = [
-        _found("Rynek", 50.0, category="attraction", osm_id=951, tags={"tourism": "attraction"})
+        _found(
+            "Rynek",
+            50.0,
+            offset_m=offset_m,
+            category="attraction",
+            osm_id=951,
+            tags={"tourism": "attraction"},
+        )
     ]
     run = _staged_run(
         capsys,
@@ -941,10 +989,18 @@ def _spare_time_run(capsys, tmp_path, single_day_gpx, taken: dict, lines=(), res
         StopCandidate(
             candidate_id=candidate_id("mandatory_stops", line),
             reading=StopReading(
-                field="mandatory_stops", line=line, name="Rynek", kind="attraction", minutes=20
+                field="mandatory_stops",
+                line=line,
+                name="Rynek",
+                kind="attraction",
+                minutes=minutes,
             ),
             outcome=PlaceResolution(
-                osm_type="node", osm_id=951, category="attraction", at_km=50.0, offset_m=100.0
+                osm_type="node",
+                osm_id=951,
+                category="attraction",
+                at_km=50.0,
+                offset_m=offset_m,
             ),
         )
         for line in resolve
@@ -987,6 +1043,107 @@ def test_save_plan_takes_agreed_minutes_a_stop_line_holds(capsys, tmp_path, sing
 
     assert code == EXIT_OK, envelope
     assert "spare_time_not_placed" not in _issue_codes(envelope)
+
+
+def test_agreed_minutes_are_day_time_a_stops_detour_included(capsys, tmp_path, single_day_gpx):
+    """Rule 11: 15 min at a place 1.5 km off the route holds a 20-min agreement."""
+    line = "15 min in Rynek"
+    taken = {**AGREED, "lines": [line]}
+    run = _spare_time_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        taken,
+        lines=[line],
+        resolve=[line],
+        minutes=15,
+        offset_m=1500.0,
+    )
+
+    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert "spare_time_not_placed" not in _issue_codes(envelope)
+
+
+def test_agreed_minutes_short_even_with_the_detour_are_refused_naming_it(
+    capsys, tmp_path, single_day_gpx
+):
+    line = "10 min in Rynek"
+    taken = {**AGREED, "lines": [line]}
+    run = _spare_time_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        taken,
+        lines=[line],
+        resolve=[line],
+        minutes=10,
+        offset_m=500.0,
+    )
+
+    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
+    assert code != EXIT_OK
+    detail = _issue(envelope, "spare_time_not_placed")["detail"]
+    assert 0 < detail["detour_minutes"] < 10
+    assert detail["placed_minutes"] == round(10 + detail["detour_minutes"], 1)
+
+
+def _fit(capsys, tmp_path, run: str, **draft) -> tuple[int, dict]:
+    path = tmp_path / "fit.json"
+    path.write_text(json.dumps({"day": 1, **draft}))
+    return _run(capsys, "fit-stops", str(path), "--run", run)
+
+
+def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
+    capsys, tmp_path, single_day_gpx
+):
+    """Rule 10: each stop's minutes and detour, the total, and what fits, from code."""
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED, offset_m=1500.0)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    room = proposed["data"]["variants"][0]["spare_time"][0]["room_minutes"]
+    stops = [
+        {"place": "node/951", "minutes": 10},
+        {"at_km": 30.0, "minutes": 5, "name": "Church B"},
+    ]
+
+    code, envelope = _fit(capsys, tmp_path, run, agreed_minutes=20, stops=stops)
+
+    assert code == EXIT_OK, envelope
+    data = envelope["data"]
+    rynek, church = data["stops"]
+    assert rynek["name"] == "Rynek" and rynek["detour_min"] > 0
+    assert rynek["cost_min"] == round(10 + rynek["detour_min"], 1)
+    assert church["detour_min"] == 0 and church["cost_min"] == 5
+    assert data["total_min"] == round(15 + rynek["detour_min"], 1)
+    assert data["over_agreed_min"] == round(data["total_min"] - 20, 1)
+    assert data["room_minutes"] == room
+    assert data["room_left_min"] == round(room - data["total_min"], 1)
+    assert data["fit_count"] == 2
+
+
+def test_fit_stops_counts_the_stops_that_fit_the_room_in_order(capsys, tmp_path, single_day_gpx):
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    room = proposed["data"]["variants"][0]["spare_time"][0]["room_minutes"]
+    stops = [{"at_km": 10.0 + i, "minutes": room / 2 - 1} for i in range(4)]
+
+    _, envelope = _fit(capsys, tmp_path, run, stops=stops)
+
+    assert envelope["data"]["fit_count"] == 2
+    assert envelope["data"]["over_agreed_min"] is None
+
+
+def test_fit_stops_refuses_a_place_off_the_pass_or_outside_the_day(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+
+    code, unknown = _fit(capsys, tmp_path, run, stops=[{"place": "node/1234", "minutes": 5}])
+    assert code == EXIT_INPUT_ERROR and _issue_codes(unknown) == {"fit_stop_place_unknown"}
+    code, outside = _fit(capsys, tmp_path, run, stops=[{"at_km": 70.0, "minutes": 5}])
+    assert code == EXIT_INPUT_ERROR and _issue_codes(outside) == {"fit_stop_outside_the_day"}
 
 
 def test_save_plan_takes_agreed_minutes_the_rider_released_in_their_words(

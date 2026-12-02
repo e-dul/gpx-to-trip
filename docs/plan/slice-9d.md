@@ -1,13 +1,12 @@
 # Slice 9d — the open findings of slice 8e and its closing runs
 
-**Status: in progress** (owner, 2026-11-30): batches A (0.35.1), B
-(0.35.2) and C (0.35.3) built and committed; D to F designed, their
-review's open items in § Design, round 2; D decided in § Design, round 3
-(2026-12-01), S-1 (b) and S-2 strict after its sweep; E decided in §
-Design, round 4; F in round 4 and § Sweep, batch F (F-1 to F-3, Q-F1 to
-Q-F4), its rules gathered in § Batch F, as decided, **built (0.36.0, uncommitted)**; D and E the same way
-in § Batch D, as decided and § Batch E, as decided, their open points
-decided (owner, 2026-12-01). D split into D1 and D2. D, E and F designed; F built, D1 built (0.37.0), D2 built (0.38.0, uncommitted), then E. G moved to V2. Renamed from
+**Status: in progress** (owner, 2026-11-30; updated 2026-12-02): batches
+A (0.35.1), B (0.35.2), C (0.35.3), F (0.36.0), D1 (0.37.0) and D2 (0.38.0)
+built and committed, D2's store holding PL from its first extraction; E
+built (0.39.0, uncommitted). Next: the slice's closing runs (§ Closing runs),
+on the owner's go. G moved to V2. The design rounds that decided D to F are kept
+below: round 2's open items, round 3 (D, S-1 (b) and S-2 strict after its
+sweep), round 4 and § Sweep, batch F (E and F). Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -1461,10 +1460,77 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
 
 ## As built
 
+### Batch E — the buffer and the room (0.39.0, 2026-12-02)
+
+Built to § Batch E, as decided, rules 1 to 11; not committed.
+
+- **The rider's buffer** (rules 1–5, D-74): `limits.buffer_minutes`, quoted
+  like any limit, 0 a known zero. `trip_pacing` reads it with source
+  `request`; `propose-stages` refuses its flag where it is set
+  (`buffer_stated_by_rider`, `variants.check_buffer`). The flag is renamed
+  `--buffer-h` → `--buffer-minutes` (owner, 2026-12-02): one unit at the
+  boundary, field and flag both reaching `trip_pacing` as `buffer_minutes`,
+  turned into the pacing's `buffer_h` there alone; the stored `buffer_h`
+  stays. The scenario scripts' `0.1667` and `0.25` became `10` and `15`. The proposal's
+  `pacing` already carried `buffer_h` and its source (flag/default), so rule
+  2 is the third origin. `spare_time`'s threshold is the day's
+  `schedule.buffer_h`, now the rider's where stated: no code change (rule 3).
+- **Detours in the agreed minutes** (rule 11): `spare_time_issues` sums each
+  answering stop's `duration_min` and `detour_min`; the issue's `detail`
+  gains `detour_minutes`. A stop with no place taken has no detour.
+- **`fit-stops`** (rule 10, `stop_fit.py`, `cli/stages.py`): read-only. The
+  draft (`StopFit`, `schema --model stop-fit --example`) holds the day, the
+  agreed minutes or none for the fill, and the stops in order, each a place
+  of the selection's pass (TYPE/ID) or a kilometre. Read against the
+  selection as its newest adjustment leaves it, as `query-break` reads it;
+  the room is `spare_time` recomputed on that variant, the detour speed the
+  proposal's. Returns per stop minutes, detour, cost and running total; the
+  total, `over_agreed_min` (signed), `room_minutes`, `room_left_min` and
+  `fit_count`. Refuses a place not in the pass, a stop outside the day and a
+  day the variant does not hold; a day with no `spare_time` entry is
+  `fit_room_unknown` (info) and `fit_count` null, never 0.
+- **Documents.** D-74 (the buffer), D-68 (threshold, the fill, priced by
+  code, detours counted), D-60 (the buffer a rider fact); procedure §4.1 (the
+  spent buffer, the fill, code owns the price), §5 (the proposal priced), §6
+  (the agent's buffer only where the rider states none); the skill's §1
+  field, §4 buffer, §4.1 fill with the call, step 5c's priced message;
+  tools.md section; architecture.md rows; `example/request.full.json`.
+- **Decided while building (by recommendation).** `adjust-variant` has no
+  buffer flag and reads the proposal's pacing, which holds the rider's
+  buffer since `propose-stages` read it; a changed buffer is a new request
+  version and proposal (D-60), so no refusal is needed there. A draft stop
+  is a place or a kilometre, not a request line: the draft precedes the
+  lines. `over_agreed_min` is signed, so under the figure reads negative.
+- **Verified.** `uv run pytest`: 1961 passed, 8 xfailed; ruff clean. Added:
+  the rider's buffer read and the flag refused, a stated 0, the pacing's
+  source and read-back; 15 min 1.5 km off the route holding a 20-min
+  agreement, and a short one refused naming its detour; `fit-stops` through
+  `main` (prices, the room, the count in order, three refusals) and its pure
+  module. `replay_versions.py` against `681c634` (0.38.0), before the
+  rename: every scenario holds under both, the only difference
+  `limits.buffer_minutes: null` in each request and plan — no buffer is
+  stated in any. After it (0.38.0 cannot read the new flag), each scenario
+  replayed by HEAD on HEAD's scripts and by the worktree on the new ones:
+  no difference past 1e-3 in any document; `buffer_h` 0.1667 → 0.16667, every
+  clock time the same.
+- **Entry 17's case**, a scratch replay of `route-1-speed-16` (request v6, 16
+  km/h) amended to v7 with the rider's 10 min (`buffer_minutes`, «use 30min
+  of buffers…», «2 + 3»): `propose-stages` without the flag paces at 10 min
+  from `request` and the day ends 17:09, as `--buffer-h 0.1667` gave (17:44
+  without it before); with the flag, `buffer_stated_by_rider`.
+- **The recorded `spare_time_taken` plans**, minutes alone against minutes
+  and detours: `20261121T181202Z` plan v1 (40 agreed, 100 + 0.1) and
+  `20261123T204155Z` plan v1 and route-1's replay (70 agreed, 70 + 3.4) pass
+  both ways. No plan's outcome changes; the evidence is the 3.4 min of
+  riding off the route the rider's 70 never counted, taken from the buffer.
+- **Budgets** (warnings): `models/request.py` 910 (900, 901 before).
+- **Shown only by a driven run**: the fill at §4.1 and the priced proposal
+  as the rider hears them — the smoke run at the slice's close.
+
 ### Batch D2 — the ride's country and its facts (0.38.0, 2026-12-02)
 
 Built to § Batch D, as decided, rules 3 to 9, with the decisions of the build
-session below; not committed. D-101.
+session below; committed (owner, `681c634`). D-101.
 
 - **`stretches`** (`models/request.py`, `Stretch`): `{country, time_zone,
   from_km}`, ordered, no neighbour repeated; `stretch_at(km)`. A recorded
@@ -1562,9 +1628,10 @@ session below; not committed. D-101.
   shop and the like), decision 2's priced cost; no `PH` value changes, no
   holiday list being held. On the new records route 2's services brief
   names the unknown ban status for Dino, Rabat and the other shops.
-- **Not done, needs the owner's go.** The extraction skill's first run, and
-  a replay of that run reading its date known (the *Done when*'s last
-  item); the worker trials and smoke run are the slice's closing runs.
+- **Open.** The *Done when*'s last item, route 2's date read known, waits
+  on a 2026 early-closing list for PL (a page the owner names, through the
+  extraction skill); the worker trials and smoke run are the slice's
+  closing runs.
 
 ### Batch D1 — arrivals (0.37.0, 2026-12-02)
 

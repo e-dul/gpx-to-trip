@@ -63,6 +63,15 @@ class DailyLimits(StrictModel):
             "the bike and the buffer included (D-74)."
         ),
     )
+    buffer_minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "The contingency each riding day carries, in minutes, where the rider states it "
+            "or spends part of it ('use 30 min of the buffer for stops'); 0 is a known zero. "
+            "Set, propose-stages reads it and refuses --buffer-minutes; None leaves the figure to "
+            "the agent's flag or the project's default (D-74)."
+        ),
+    )
 
 
 class RiderFacts(StrictModel):

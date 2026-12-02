@@ -92,7 +92,7 @@ def test_a_route_without_bins_is_not_staged():
         [],
         discovered,
         [],
-        buffer_h=None,
+        buffer_minutes=None,
         locate=None,
         bins_path="places/route-bins-001.json",
     )

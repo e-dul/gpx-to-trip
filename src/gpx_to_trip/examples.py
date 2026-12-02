@@ -20,7 +20,7 @@ from .models.country_facts import CountryFacts
 from .models.plan import DayJudgement, OvernightArea
 from .models.request import RequestAmendment
 from .models.research import ResearchCandidate, ResearchPlan, ResearchTopic
-from .models.stages import BreakAdjustment, StageAdjustment, StageSelection
+from .models.stages import BreakAdjustment, StageAdjustment, StageSelection, StopFit
 from .models.stops import LineReading, StopReadings, candidate_id
 
 __all__ = [
@@ -33,6 +33,7 @@ __all__ = [
     "example_research_plan",
     "example_stage_adjustment",
     "example_stage_selection",
+    "example_stop_fit",
     "example_stop_readings",
 ]
 
@@ -124,6 +125,20 @@ def example_stage_adjustment() -> dict[str, Any]:
         ]
     )
     return adjustment.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_stop_fit() -> dict[str, Any]:
+    """Three stops for a day the rider agreed 30 min of: two places, one kilometre."""
+    fit = StopFit(
+        day=1,
+        agreed_minutes=30,
+        stops=[
+            {"place": "node/31", "minutes": 10, "name": "Example Castle"},
+            {"place": "way/32", "minutes": 5},
+            {"at_km": 63.4, "minutes": 10, "name": "the viewpoint above Example Village"},
+        ],
+    )
+    return fit.model_dump(mode="json", exclude_defaults=True)
 
 
 def example_research_plan() -> dict[str, Any]:

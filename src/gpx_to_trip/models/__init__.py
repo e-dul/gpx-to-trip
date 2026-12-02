@@ -147,12 +147,14 @@ from .sources import (
 from .stages import (
     BreakAdjustment,
     DayCharacteristics,
+    FitStop,
     StageAdjustment,
     StageArea,
     StageProposal,
     StageSelection,
     StageStrategy,
     StageVariant,
+    StopFit,
 )
 from .stops import (
     CANDIDATE_SLUG_CHARS,
@@ -229,6 +231,7 @@ __all__ = [
     "DayPlan",
     "Derivation",
     "FailedResearch",
+    "FitStop",
     "LineReading",
     "LineReplacement",
     "LockRelease",
@@ -277,6 +280,7 @@ __all__ = [
     "StopAlternative",
     "StopCandidate",
     "StopCandidates",
+    "StopFit",
     "StopHours",
     "StopKind",
     "StopLineField",
@@ -348,6 +352,8 @@ MODELS: dict[str, type[StrictModel]] = {
     "stage-proposal": StageProposal,
     "stage-selection": StageSelection,
     "stage-adjustment": StageAdjustment,
+    # The stops fit-stops prices before the rider hears them (D-68).
+    "stop-fit": StopFit,
     "source": Source,
     "trip-request": TripRequest,
     "worker-result": WorkerResult,

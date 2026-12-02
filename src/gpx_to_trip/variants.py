@@ -6,8 +6,9 @@ over values (docs/development/tools.md § How a command is built):
 
 - **Proposing.** ``propose`` stages the route at the request's pacing and
   returns every figure the proposal stores, refusing a route with no bins;
-  ``check_buffer`` and ``check_overnight`` refuse a negative contingency and
-  a multi-day request whose pass never searched overnight (D-84).
+  ``check_buffer`` and ``check_overnight`` refuse a negative contingency or
+  one the rider already stated (D-74), and a multi-day request whose pass
+  never searched overnight (D-84).
   ``candidate_notes`` says the request's stops are unaccounted for, or were
   resolved against another request version. ``removed_services`` lists each
   merge that removed a day's only service once, naming its variants (D-89).
@@ -94,10 +95,19 @@ __all__ = [
 # --- Proposing --------------------------------------------------------------
 
 
-def check_buffer(buffer_h: float | None) -> None:
-    """Refuse a negative contingency."""
-    if buffer_h is not None and buffer_h < 0:
-        raise Refusal("buffer_invalid", "--buffer-h must not be negative.")
+def check_buffer(buffer_minutes: float | None, request: TripRequest | None = None) -> None:
+    """Refuse a negative contingency, and a flag where the rider stated the buffer (D-74)."""
+    if buffer_minutes is not None and buffer_minutes < 0:
+        raise Refusal("buffer_invalid", "--buffer-minutes must not be negative.")
+    stated = request.limits.buffer_minutes if request is not None else None
+    if buffer_minutes is not None and stated is not None:
+        raise Refusal(
+            "buffer_stated_by_rider",
+            f"The request states the rider's buffer, {stated:g} min (limits.buffer_minutes), "
+            "so --buffer-minutes has nothing to set. Drop the flag; a changed buffer is the "
+            "rider's, a new request version (D-74).",
+            detail={"buffer_minutes": stated, "flag": buffer_minutes},
+        )
 
 
 def check_overnight(request: TripRequest, discovered: Discovered, places: str) -> None:
@@ -155,12 +165,12 @@ def propose(
     discovered: Discovered,
     candidates: Sequence[StopCandidate],
     *,
-    buffer_h: float | None,
+    buffer_minutes: float | None,
     locate: Callable[[float], tuple[float, float]] | None,
     bins_path: str,
 ) -> Proposed:
     """The route staged at the request's pacing: the day counts, the variants, the issues."""
-    pacing = trip_pacing(request, buffer_h=buffer_h)
+    pacing = trip_pacing(request, buffer_minutes=buffer_minutes)
     overnight = [p for p in discovered.places if p.category == "overnight"]
     view = route_view(bins, pacing.speed, overnight)
     if not view:

@@ -149,18 +149,18 @@ and the **decisions** it implements. Then its help.
 <!-- help:schema -->
 ```text
 usage: gpx-to-trip schema [-h] --model
-                          {candidate,candidate-finding,candidate-ranking,country-facts,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
+                          {candidate,candidate-finding,candidate-ranking,country-facts,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-fit,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
                           [--example] [--field PATH]
 
 options:
   -h, --help            show this help message and exit
-  --model {candidate,candidate-finding,candidate-ranking,country-facts,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
+  --model {candidate,candidate-finding,candidate-ranking,country-facts,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-fit,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
                         Which model to describe.
   --example             Print a small valid document of the model instead of its schema, built
                         from the models: country-facts, day-judgement, plan, request-amendment,
                         request-record, research-plan, stage-adjustment, stage-selection, stop-
-                        readings, worker-result. Copy its shape, never its places, which are
-                        placeholders.
+                        fit, stop-readings, worker-result. Copy its shape, never its places, which
+                        are placeholders.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
                         relative to data, with list indexes, as in stops.0.at_km, or * for every
                         item of a list, as in days.*.stops.*.name, which gives a list per list.
@@ -424,8 +424,8 @@ options:
 <!-- help:propose-stages -->
 ```text
 usage: gpx-to-trip propose-stages [-h] [--request REQUEST] [--bins BINS] [--places PLACES]
-                                  [--candidates CANDIDATES] [--buffer-h BUFFER_H] --run RUN
-                                  [--field PATH]
+                                  [--candidates CANDIDATES] [--buffer-minutes BUFFER_MINUTES]
+                                  --run RUN [--field PATH]
 
 options:
   -h, --help            show this help message and exit
@@ -435,10 +435,12 @@ options:
                         built from).
   --candidates CANDIDATES
                         The stop candidates §3.1 resolved, in the run (default: the newest).
-  --buffer-h BUFFER_H   The contingency every day carries, in hours: the planner's margin for this
-                        trip, one figure for all of it (procedure §6). Recorded in the proposal's
-                        pacing as the call's own setting; omitted, the project's default applies.
-                        Not a rider fact, so not in the request (D-54).
+  --buffer-minutes BUFFER_MINUTES
+                        The contingency every day carries, in minutes: the planner's margin for
+                        this trip where the rider states none, one figure for all of it (procedure
+                        §6). Recorded in the proposal's pacing as the call's own setting; omitted,
+                        the project's default applies. Refused where the request states the
+                        rider's (limits.buffer_minutes), which the proposal reads instead (D-74).
   --run RUN             Path to a run directory created by new-run. The call is recorded in the
                         run's event log.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
@@ -527,6 +529,34 @@ options:
                     envelope is unchanged -- status, command, message and issues are all still
                     there -- and the run records the call, not the view. A path that does not
                     resolve is an error, so a mistyped field cannot read as a missing figure.
+```
+<!-- /help -->
+
+### fit-stops
+
+- **Reads:** the agent's draft (`schema --model stop-fit --example`); the newest adjustment of the selection, or the selection; its pass
+- **Writes:** nothing
+- **Decisions:** D-68, D-86
+
+<!-- help:fit-stops -->
+```text
+usage: gpx-to-trip fit-stops [-h] --run RUN [--field PATH] draft
+
+positional arguments:
+  draft         The day, the minutes the rider agreed where they gave a figure, and the stops in
+                the order proposed, each a place of the pass or a kilometre. See `schema --model
+                stop-fit --example`.
+
+options:
+  -h, --help    show this help message and exit
+  --run RUN     Path to a run directory created by new-run. The call is recorded in the run's
+                event log.
+  --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
+                status, command, message and issues are all still there -- and the run records the
+                call, not the view. A path that does not resolve is an error, so a mistyped field
+                cannot read as a missing figure.
 ```
 <!-- /help -->
 

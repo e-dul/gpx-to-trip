@@ -65,7 +65,7 @@ def test_a_flag_repeating_the_stated_figure_overrides_nothing():
 
 
 def test_every_parameter_records_its_source():
-    pacing = trip_pacing(_request(), flat_speed_kmh=18.0, buffer_h=0.5)
+    pacing = trip_pacing(_request(), flat_speed_kmh=18.0, buffer_minutes=30)
     sources = pacing.assumptions()["sources"]
 
     assert sources["flat_speed_kmh"] == "flag"
@@ -79,7 +79,7 @@ def test_a_recorded_pacing_reads_back_as_the_same_pacing():
     """What re-derives a day -- a stop moved, a limit rechecked -- uses the pacing that built it."""
     for pacing in (
         trip_pacing(_request(avg_speed_kmh=20.0)),
-        trip_pacing(None, flat_speed_kmh=18.0, ascent_penalty_h_per_1000m=0.5, buffer_h=0.25),
+        trip_pacing(None, flat_speed_kmh=18.0, ascent_penalty_h_per_1000m=0.5, buffer_minutes=15),
         trip_pacing(_request(avg_speed_kmh=20.0), avg_speed_kmh=17.0),
     ):
         assert TripPacing.from_assumptions(pacing.assumptions()) == pacing
@@ -98,6 +98,19 @@ def test_a_recorded_pacing_reads_back_as_the_same_pacing():
 def test_a_record_that_is_not_a_pacing_reads_as_none_rather_than_a_default(recorded):
     """The caller then says which pacing it used; a default here would be a silent guess."""
     assert TripPacing.from_assumptions(recorded) is None
+
+
+def test_a_stated_buffer_is_the_riders_and_reads_back():
+    """Entry 17: the rider's buffer reaches the pacing from the request, 0 a known zero."""
+    for minutes in (20.0, 0.0):
+        request = _request().model_copy(
+            update={"limits": _request().limits.model_copy(update={"buffer_minutes": minutes})}
+        )
+        pacing = trip_pacing(request)
+
+        assert pacing.buffer_h == minutes / 60.0
+        assert pacing.source("buffer_h") == "request"
+        assert TripPacing.from_assumptions(pacing.assumptions()) == pacing
 
 
 def test_a_negative_buffer_is_refused():

@@ -16,6 +16,7 @@ from ..examples import (
     example_research_plan,
     example_stage_adjustment,
     example_stage_selection,
+    example_stop_fit,
     example_stop_readings,
 )
 from ..geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
@@ -43,6 +44,7 @@ EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
     "research-plan": example_research_plan,
     "stage-adjustment": example_stage_adjustment,
     "stage-selection": example_stage_selection,
+    "stop-fit": example_stop_fit,
     "stop-readings": example_stop_readings,
     "worker-result": example_result,
 }

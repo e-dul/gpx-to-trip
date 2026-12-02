@@ -264,8 +264,9 @@ break's minutes and is reported, `visit_exceeds_break`, with the extra
 minutes as the question to put. Once approved it is a request line with its
 minutes, which §3.1 resolves and `propose-stages` counts in the day's load —
 so D-38's additions beside the budget now arrive from the request, and a
-visit's minutes have one way in. Speed and stop pattern are rider facts
-(D-54): a change is a request version and a new proposal, not an adjustment.
+visit's minutes have one way in. Speed, stop pattern and a buffer the rider
+states are rider facts (D-54, D-74): a change is a request version and a new
+proposal, not an adjustment.
 No adjustment moves a boundary; re-staging is another selection, or a new
 proposal. An adjustment naming a day, a break or a place the variant and the
 pass do not hold applies nothing.
@@ -320,8 +321,8 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   against `day_end_time`, which holds the buffer and time off the bike at
   either end (D-39) — an activity after the ride is still the rider's time.
   Neither set, no deadline and no entry.
-- **The room** is the limit less the whole day, the buffer included. Room of at
-  least one buffer is `ask`: the rider is asked whether to fill it (procedure
+- **The room** is the limit less the whole day, the buffer included — the
+  rider's where stated (D-74). Room of at least one buffer is `ask`: the rider is asked whether to fill it (procedure
   §4.1). Room under one buffer is `suggest`: close to the contingency, and the
   report may say what it could go to. No room is no entry — the limit check
   speaks.
@@ -329,6 +330,16 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   where the time goes is the agent's proposal at §6, first the dense stretch
   the day ends in. A conflict a filled hour causes is reported when it happens,
   by `adjust-variant`'s day verdict and `off_ride_time_passes_the_day_limit`.
+- **The fill** (owner, 2026-12-01): a deferred answer naming stops and their
+  minutes ("many small stops, 5 min each") fills the room at §4.1, before
+  research: as many ranked places as fit, in ranking order, more where the
+  rider asks. Its stops are request lines quoting those words, no
+  `spare_time_taken` entry. A deferral without such words is asked again with
+  the plan. A run's plan v1 left 2 h 13 min unused and was rejected.
+- **Priced by code**: a stop costs its minutes and its detour (D-86), so an
+  agreed figure is day time. `fit-stops` prices the agent's draft — each
+  stop's cost, the total against the figure agreed and the room, how many fit
+  in order — and the rider hears those figures, never the agent's own sum.
 - **The answer is a typed record**: `TripRequest.spare_time_taken`, one entry per agreement — the minutes the rider
   agreed, their words, and the `mandatory_stops` lines placing them, which
   quote the entry itself rather than a `stated` key. A second agreement on a
@@ -340,7 +351,7 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   day's labelled windows (D-83), the one the day ends in first, so the
   proposal names a place ("20 min in Świdnica") against the room. `save-plan`
   refuses a plan whose stops answering those lines, joined by `candidate_id`,
-  hold fewer minutes than agreed (`spare_time_not_placed`), unless the entry
+  hold fewer minutes than agreed, their detours counted (`spare_time_not_placed`), unless the entry
   carries the rider's release in their own words, as a released lock does
   (D-72). A recorded run turned "yes, 20 min" into four lines spread
   along the route that the rider saw only in the final stop table, and nothing

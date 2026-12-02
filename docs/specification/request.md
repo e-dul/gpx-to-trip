@@ -308,6 +308,15 @@ a start and a finish.
   the day's start against the finish's window. Six recorded plans were rechecked
   1.7–14.4 min short of their own day, and a day ending 16:47 passed a 16:15
   maximum with its buffer removed.
+- **A buffer the rider states is theirs** (owner, 2026-12-01):
+  `limits.buffer_minutes`, quoted, a stated 0 a known zero. Set,
+  `propose-stages` reads it, its pacing names it `request`, and refuses
+  `--buffer-minutes` (`buffer_stated_by_rider`); empty, the flag is the
+  agent's figure, in minutes as the field is, else the default. "Use 30 min of the buffer for stops" is one
+  request version: the buffer lowered and a `spare_time_taken` entry (D-68).
+  One buffer for every day while plans are one day. A run spent the rider's
+  buffer through `--buffer-h 0.1667`, its 10 min turned into hours by hand; a
+  proposal without the flag went back to 45 min and said nothing.
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred
   finish, the maximum finish and the duration limit.
 - **The split and the fewest days** read day 1's start against

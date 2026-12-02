@@ -514,7 +514,8 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
     """Each day's agreed spare minutes a plan does not place (D-68).
 
     The day's stops answering the entry's lines -- joined by ``candidate_id``,
-    never by name -- hold the minutes it agreed, or the plan is refused,
+    never by name -- hold the minutes it agreed, each stop's minutes and its
+    detour, since an agreed figure is day time (D-86), or the plan is refused,
     ``spare_time_not_placed``. A plan that dropped a line, or never got one,
     reads otherwise as a plan with fewer stops. An entry the rider released in
     their own words needs no placing (D-72's release).
@@ -526,11 +527,12 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
             continue
         ids = {candidate_id("mandatory_stops", line) for line in taken.lines}
         day = by_day.get(taken.day)
-        placed = sum(
-            stop.duration_min
-            for stop in (day.stops if day is not None else [])
-            if stop.candidate_id in ids
-        )
+        answering = [
+            stop for stop in (day.stops if day is not None else []) if stop.candidate_id in ids
+        ]
+        # A stop with no place taken is a position on the route: no detour.
+        detours = sum(stop.detour_min or 0.0 for stop in answering)
+        placed = sum(stop.duration_min for stop in answering) + detours
         if placed + 0.5 >= taken.minutes:
             continue
         issues.append(
@@ -545,14 +547,15 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
                         if taken.lines
                         else "no line, since spare_time_taken names none"
                     )
-                    + f" hold {placed:g}. Place them as stop lines (§5's proposal, the "
+                    + f" hold {placed:.0f}, their detours' {detours:.0f} included. Place them as stop lines (§5's proposal, the "
                     "rider's yes), or record the rider's release in their words in "
                     "spare_time_taken.released."
                 ),
                 detail={
                     "day": taken.day,
                     "agreed_minutes": taken.minutes,
-                    "placed_minutes": placed,
+                    "placed_minutes": round(placed, 1),
+                    "detour_minutes": round(detours, 1),
                     "lines": list(taken.lines),
                 },
             )

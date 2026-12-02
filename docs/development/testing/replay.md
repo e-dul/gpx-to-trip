@@ -153,7 +153,8 @@ The method:
 3. **Re-run the deterministic commands on the copy** from the scratch
    directory, with `uv --project <repo> run gpx-to-trip <command> --run run`.
    Copy `example/` beside it so the request's track resolves, and give each
-   call the flags `events.jsonl` recorded (`--buffer-h`). Each writes a new
+   call the flags `events.jsonl` recorded (`--buffer-minutes`; a run before
+   0.39.0 recorded `--buffer-h` in hours). Each writes a new
    revision, so before and after sit side by side.
 4. **Read a library function's outcome without writing it** where a command
    would also record: a scratch script loads the run's documents, calls the

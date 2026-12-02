@@ -13,6 +13,7 @@ from pydantic import (
 )
 
 from .base import (
+    PLACE_REF_PATTERN,
     BoundedText,
     OneLine,
     OsmType,
@@ -280,4 +281,57 @@ class StageSelection(StrictModel):
             "Per other variant_id, what it gives up against the chosen one. Keyed by id so "
             "a reader can find the variant the sentence is about."
         ),
+    )
+
+
+class FitStop(StrictModel):
+    """One stop the agent means to propose, at a discovered place or a kilometre.
+
+    The closest existing type is a ``StopReading``, and it cannot hold the
+    invariant this exists for: **a stop not yet the rider's** -- a reading
+    names a request line, while this precedes any line and names only where
+    the stop is and how long, which is all its price needs.
+    """
+
+    name: OneLine | None = Field(
+        default=None,
+        description="How the proposal names it; a place's own name is read from the pass.",
+    )
+    place: OneLine | None = Field(
+        default=None,
+        pattern=PLACE_REF_PATTERN,
+        description="A place of the selection's discovery pass, as TYPE/ID: node/123.",
+    )
+    at_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="A kilometre on the route, for a stop with no place: no detour.",
+    )
+    minutes: NonNegativeFloat = Field(description="The stop's own minutes, the rider's figure.")
+
+    @model_validator(mode="after")
+    def _one_position(self) -> FitStop:
+        if (self.place is None) == (self.at_km is None):
+            raise ValueError("a stop names a place or an at_km, exactly one of them")
+        return self
+
+
+class StopFit(StrictModel):
+    """The stops the agent means to put to the rider for one day, to be priced (D-68).
+
+    The closest existing type is a request's ``mandatory_stops`` lines, and it
+    cannot hold the invariant this exists for: **a proposal priced before the
+    rider hears it** -- lines are what the rider said yes to, while this is
+    written before, read by ``fit-stops`` and stored nowhere.
+    """
+
+    day: PositiveInt
+    agreed_minutes: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "The minutes the rider agreed to fill, where they gave a figure ('yes, 30 min'); "
+            "None for the fill, whose count is the room's."
+        ),
+    )
+    stops: list[FitStop] = Field(
+        min_length=1, description="In the order proposed: for the fill, the ranking's."
     )
