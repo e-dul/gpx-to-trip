@@ -159,12 +159,15 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
     nothing.
 
     The envelope keeps its five keys and only ``data`` narrows. A path that
-    does not resolve replaces the response with a usage error, because a
-    projection that answered a mistyped path with silence is the failure this
-    option exists to remove. A call that carries no data -- a refusal -- has
-    nothing to project and is returned as it is: replacing it put
-    ``field_unknown`` where ``run_closed`` was, and the caller retried other
-    paths instead of stopping.
+    does not resolve is a usage error, because a projection that answered a
+    mistyped path with silence is the failure this option exists to remove.
+    The call has run by then, and may have written a document, so the error
+    keeps the call's own message and issues beside ``field_unknown``: a reply
+    that read only as an error sent the caller calling again, each call a new
+    version of what the first had written. A call that carries no data -- a
+    refusal -- has nothing to project and is returned as it is: replacing it
+    put ``field_unknown`` where ``run_closed`` was, and the caller retried
+    other paths instead of stopping.
     """
     paths = getattr(args, "field", None)
     if not paths or result.data is None:
@@ -173,7 +176,18 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
     try:
         data = project(result.data, list(paths))
     except FieldPathError as exc:
-        failed = Result.input_error(result.command, "field_unknown", str(exc), run_id=result.run_id)
+        failed = Result(
+            command=result.command,
+            status="error",
+            message=f"{exc} The call itself ran ({result.status}): {result.message}",
+            data=None,
+            issues=[
+                *result.issues,
+                Issue(code="field_unknown", severity="error", message=str(exc)),
+            ],
+            exit_code=EXIT_INPUT_ERROR,
+            run_id=result.run_id,
+        )
         return failed.to_dict(), failed.exit_code
 
     response = result.to_dict()

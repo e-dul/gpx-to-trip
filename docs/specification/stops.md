@@ -50,8 +50,12 @@ the rider gave or placed makes it short. The code reports the figures; the words
 the agent's. They hold the minutes held, the model's figure and the
 assumptions it comes from, then three choices — more time, reviewing those
 assumptions, or leaving it — with a changed day recomputed, and name no stop
-and promise no minutes: an added 6-minute break left a 5.9-minute shortfall as
-it was or made it 19.9. Approved on a recorded run with Twierdza ridden past
+to change and promise no minutes: an added 6-minute break left a 5.9-minute
+shortfall as it was or made it 19.9. They follow the day's stops, shown
+first, and say which of them the breaks are, by the split above, which each
+stop's kind carries: a rider told "two 5 min breaks" of a day never shown asked how
+the figure was known before any stop was set, and their shop stops, which
+count as food, left it where it was (owner, 2026-12-02). Approved on a recorded run with Twierdza ridden past
 (owner, 2026-11-22):
 
 > Your breaks total 35 min. The model suggests about 41 for this day: 10 min

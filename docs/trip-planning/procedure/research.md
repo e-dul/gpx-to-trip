@@ -21,8 +21,9 @@ needs and the table of steps.
   room (D-68); the readings of a rider's stop whose place does not serve
   its purpose (D-65); a meal whose window holds no food (D-88) and a merge that
   left a stretch's only shop to no stop (D-89); each day whose breaks or food
-  fall below the effort floor, with the figures and assumptions behind it
-  (D-14), which places nothing.
+  fall below the effort floor, with the figures and assumptions behind it,
+  and which of a day's stops count as its breaks (D-14), which places
+  nothing.
 - **Agent owns:** proposing the selection from the ranking, said in the
   rider's terms; putting each day whose breaks fall below the effort floor to
   the rider in the words D-14 gives, and telling each day whose food does,
@@ -34,16 +35,20 @@ needs and the table of steps.
   adds to it.
 - **Not settled here:** no research is spent, and no time is filled but the
   fill below — where agreed spare time goes is §5's proposal.
-- **Done when:** the rider has heard, in one exchange, the selection research
+- **Done when:** the rider has heard, in one exchange, each selected day's
+  stops, before anything asked about them, then the selection research
   would spend on, both topics, every reading the proposal lists, every day
   whose room is put to the rider, and every day below a floor, its breaks
-  asked and its food told as D-14 says, naming no stop to change; a meal
+  asked and its food told as D-14 says, which of the shown stops its breaks
+  are, and naming no stop to change; a meal
   length the rider gave is a meal line; and each answer is in a request
   version or a note, not only in the conversation (D-67). A place the rider added is
   researched in the first pass as the rider's, not in a second one.
 
 The questions, asked together because each is answerable only once the days
-exist and before research spends anything:
+exist and before research spends anything. They follow each selected day's
+stops, shown first, since several are about stops the rider has not yet
+seen:
 
 - **What research spends on** — the funnel's research question (D-67). Show what
   the first steps left: how many places of each kind, then the places research

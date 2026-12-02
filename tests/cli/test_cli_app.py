@@ -238,8 +238,35 @@ def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_da
             capsys, "inspect-route", str(single_day_gpx), "--field", path, "--run", scratch_run
         )
         assert code == EXIT_INPUT_ERROR, path
-        assert _issue_codes(envelope) == {"field_unknown"}, path
+        assert envelope["status"] == "error", path
+        assert "field_unknown" in _issue_codes(envelope), path
         assert envelope["data"] is None, path
+
+
+def test_an_unresolved_field_keeps_what_the_call_did(capsys, single_day_gpx, tmp_path):
+    """A call that wrote says so: one run re-ran each write it read as failed."""
+    plain = _run(capsys, "inspect-route", str(single_day_gpx))[1]
+    _, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--field", "kilometres")
+
+    assert plain["message"] in envelope["message"]
+    assert _issue_codes(envelope) == _issue_codes(plain) | {"field_unknown"}
+
+    runs = tmp_path / "runs"
+    _, made = _run(capsys, "new-run", "--slug", "x", "--runs-dir", str(runs), "--field", "run_path")
+    assert made["status"] == "error"
+    assert "The call itself ran (ok)" in made["message"]
+    assert len(list(runs.iterdir())) == 1
+
+
+def test_a_field_naming_the_envelope_says_where_it_is(capsys, single_day_gpx):
+    """`--field message` asked for what every response already prints."""
+    _, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--field", "message")
+    (unknown,) = [i for i in envelope["issues"] if i["code"] == "field_unknown"]
+    assert "'message' is in every response's envelope" in unknown["message"]
+
+    _, deeper = _run(capsys, "inspect-route", str(single_day_gpx), "--field", "start.message")
+    (unknown,) = [i for i in deeper["issues"] if i["code"] == "field_unknown"]
+    assert "envelope" not in unknown["message"]
 
 
 def test_a_field_on_a_refused_call_keeps_the_refusal(capsys, tmp_path):

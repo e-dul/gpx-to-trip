@@ -152,6 +152,12 @@ class FieldPathError(ValueError):
     """A ``--field`` path that does not resolve against a response's data."""
 
 
+# The envelope's keys besides ``data``. A path naming one is the caller
+# reaching for the envelope, which ``--field`` never narrows: the error says
+# so, since one run asked for ``message`` five times in one call.
+ENVELOPE_KEYS = frozenset({"status", "command", "run_id", "message", "issues"})
+
+
 def add_field_option(parser: argparse.ArgumentParser) -> None:
     """Add ``--field``, the read-only projection over a response's ``data``.
 
@@ -205,10 +211,15 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
     here = ".".join(walked)
     if isinstance(current, dict):
         if step not in current:
+            envelope = (
+                f" {step!r} is in every response's envelope, beside data, whatever --field names."
+                if len(walked) == 1 and step in ENVELOPE_KEYS
+                else ""
+            )
             raise FieldPathError(
                 f"{path!r} does not resolve: {here!r} is not a field of this "
                 f"response's data. Available at that level: "
-                f"{', '.join(sorted(map(str, current))) or 'nothing'}."
+                f"{', '.join(sorted(map(str, current))) or 'nothing'}.{envelope}"
             )
         return _resolve(current[step], path, rest, walked)
     if isinstance(current, list):

@@ -96,7 +96,12 @@ uv run gpx-to-trip inspect-route example/single-day.gpx \
 - A path that does not resolve is an **error** — `field_unknown`, exit `1`,
   `data: null` — and the message lists the fields available at the step that
   failed. A mistyped path never comes back as a figure the response does not
-  carry.
+  carry. The call has already run, and may have written a document, so the
+  error keeps the call's own message, after "The call itself ran (status)",
+  and its issues beside `field_unknown`: an error that dropped them was read
+  as a failed write and the write was made again. A path naming an envelope
+  key (`message`, `issues`, `status`, `command`, `run_id`) says that key is
+  in every response.
 - A call that carries no data, a refusal, is returned **unprojected**, its own
   code and exit status kept: there is nothing to narrow, and a `field_unknown`
   in its place sent a caller retrying paths instead of reading why it was

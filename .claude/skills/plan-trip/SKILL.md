@@ -165,9 +165,14 @@ edit of that line needs the release (`request_locked_stop_edited`).
   every 30 min as optional"* is `{"every": {"minutes": 30}}`, the rider's unit
   kept and no `minutes`, so the shops are backups, not stops; only *"stop to
   shop every 25 km, 10 min"* adds `"minutes": 10`, a stop of the rider's
-  length. *"Snack breaks joined with resupply or viewpoint every 28km"* with
-  *"quick 5min stops"* is `preferences.break_every: {"every": {"km": 28},
-  "minutes": 5, "prefer": ["supplies", "attraction"]}`, and *"snack breaks at
+  length. *"Snack breaks joined with resupply or viewpoint every 28km"* is
+  `preferences.break_every: {"every": {"km": 28}, "prefer": ["supplies",
+  "attraction"]}` with no `minutes`, the breaks' length the model's;
+  only words about those breaks give it one (*"snack breaks every 28km, 5 min
+  each"* adds `"minutes": 5`). A length said of other stops, *"quick 5min
+  stops in interesting places"*, is the sights': their words in
+  `stop_preferences`, never the breaks' `minutes`. In the read-back, a rhythm
+  with no length says the model sizes it. *"Snack breaks at
   shops"* is `"prefer": ["supplies"]`: a stop's `prefer` replaces
   `interest_categories` for that stop (A-19), so it names only what the rider
   asked the stop to be. *"Lunch every three hours, 20 min"* is
@@ -387,6 +392,12 @@ is never cut to fit**: split it over two questions, or name what you left out
 in the question itself (a recorded run: Żmigród dropped from a five-way choice
 without a word). Judgement; nothing checks it.
 
+**Open with each selected day's stops**, before any question: arrival, km,
+name and minutes of every stop, read from the proposal's response as step 4
+reads it, then the day's end against its deadline. The questions below are about these stops; a
+recorded rider, told of "two 5 min breaks" of a day never shown, asked how
+the figure was known before any stop was set.
+
 - **What research spends on** (D-67), from step 5a's ranking and prefetch
   (run them first). Show the counts per category the ranking left, then the
   names you would take from its top, each with its prefetched `first_line`
@@ -423,7 +434,13 @@ without a word). Judgement; nothing checks it.
   D-75's hint from its figures, asking nothing. What the rider says about
   daylight goes to `notes` in their words, never a `limits` field.
 - **Each day whose `issues` carry `stop_time_below_effort_floor`**: put it to
-  the rider as D-14 says, from its `detail`. More time is a stop line or
+  the rider as D-14 says, from its `detail` (the day's
+  `schedule.violations` entry; `issues` lists it without one). Say which of
+  the shown stops its `break_minutes` are, by each stop's `kind` as D-14
+  splits them: `meal`, `food`, `water` and `resupply` are food, every other
+  kind a break; a meal holding the day's only break is the one stop in
+  both. Name them as what is counted, never as stops to lengthen.
+  More time is a stop line or
   `break_every.minutes`; other assumptions are `rider.rest_minutes_per_hour`
   or `rider.rest_minutes_per_climb_step`. Leaving it is their words in
   `stop_preferences`. `break_absorbed_by_rider_stop` alone asks nothing.

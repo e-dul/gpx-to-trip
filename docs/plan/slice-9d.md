@@ -3,8 +3,10 @@
 **Status: in progress** (owner, 2026-11-30; updated 2026-12-02): batches
 A (0.35.1), B (0.35.2), C (0.35.3), F (0.36.0), D1 (0.37.0) and D2 (0.38.0)
 built and committed, D2's store holding PL from its first extraction; E
-built (0.39.0, uncommitted). Next: the slice's closing runs (§ Closing runs),
-on the owner's go. G moved to V2. The design rounds that decided D to F are kept
+built and committed (0.39.0, 44708d3). Added 2026-12-02 from the owner's
+run of that day: batches H (37–39, local; built, 0.40.0, uncommitted) and I
+(40, a rule). Next: I, then the slice's closing runs (§ Closing runs), on the owner's go. G
+moved to V2. The design rounds that decided D to F are kept
 below: round 2's open items, round 3 (D, S-1 (b) and S-2 strict after its
 sweep), round 4 and § Sweep, batch F (E and F). Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
@@ -31,6 +33,7 @@ the buffer.
 | **A. Finish time and the buffer** | 1, 20, 26, 18 | `schedule.check_finish`, `stages._closest_miss`, `validate`'s hard-limits check; skill §4.1, procedure validation.md | slice 8e's second closing run and its 16 km/h replay |
 | **B. What reaches research** | 2, 12, 19 | `discovery.stretch_view`, `ranking`, `brief` and its model | route 2's runs: `food` failed, Grób and Krzyż pokutny declined |
 | **C. Responses and records** | 3, 21, 24, 30 | `cli/app.py`'s projection, `models/request.py`, `stops`, `validate`'s `source_ids_resolve` | the two-version replay over every scenario (testing § 6) |
+| **H. What the rider and the planner are told** (2026-12-02) | 37, 38, 39 | skill and procedure §4.1, skill §1, `cli/app.py`'s projection, tools.md | run `20261202T151921Z-single-day-alt`, on a scratch copy |
 
 *Done when*, by batch:
 
@@ -52,6 +55,11 @@ the buffer.
   stored: 21's (the skill names the merge, or an entry per agreement summed
   by day) and 30's (the plan copies what it cites, or the check reads the
   run's registers).
+- **H.** §4.1 shows the selected day's stops before it asks about the
+  effort floor, and the shortfall says which shown stops count as rest; a
+  rhythm's minutes come only from words about that rhythm; a call that ran
+  and wrote keeps its message and issues beside `field_unknown`, and a path
+  naming an envelope key says so.
 
 ### Rules
 
@@ -61,6 +69,7 @@ the buffer.
 | **E. The buffer and the room** | 17, 35 | what of the day's time the rider owns (D-60, D-68); after A |
 | **F. Meals** | 13, 27 | A-12's meal interval and D-85's fold across a re-plan |
 | **G. Stale inputs** | 31 | moved to V2 (owner, 2026-11-30, § Design, round 1) |
+| **I. Revisions that change nothing** (2026-12-02) | 40 | whether a revision equal to the current one is written (D-44, `Run.write_revision`) |
 
 *Done when*, for each: the rule in a sentence, swept over its inputs and
 replayed on the recorded runs its entries name, decided by the owner; then
@@ -1447,6 +1456,109 @@ min".
 The fill: the draft is the ranked places in order at the rider's minutes,
 and the call says how many fit after the buffer.
 
+### Design, batch I: revisions that change nothing (2026-12-02)
+
+Entry 40. For the owner's decision; nothing is built.
+
+**The rule in a sentence.** A revision whose document and whose inputs
+equal the current version's is not written: the call answers with the
+current version and says so. The document is compared less its own `version`
+and `created_at`. The inputs are its row's `derived_from`, less the version
+it revises.
+
+**Where.** `Run.write_revision`, the one function every revision goes
+through: request record, stop candidates, ranking, stages, selection,
+adjustment, brief, merged candidates, plan and report. D-44 is amended:
+`-v<N>` still means a document superseded an earlier one, and a call that
+would supersede nothing writes nothing.
+
+**The sweep** (every run under runs/ at 2026-12-02, 321 consecutive version
+pairs; script in the session's scratchpad, not kept):
+
+| Kind | Pairs | Content equal (less `version`, `created_at`) | Skipped by the rule | Content equal, inputs moved: written |
+|---|---|---|---|---|
+| stages | 58 | 4 | 4 | 0 |
+| stop candidates | 96 | 2 | 2 | 0 |
+| ranking | 12 | 3 | 1 | 2 |
+| adjustment | 16 | 2 | 1 | 1 |
+| selection | 43 | 1 | 0 | 1 |
+| merged candidates | 1 | 1 | 1 | 0 |
+| request record, plan, report, brief | 95 | 0 | 0 | 0 |
+| **all** | **321** | **13** | **9** | **4** |
+
+- The 9 skipped: today's run, stages v2–v4 onto v1 and stop candidates v7
+  onto v6; `20261130T123033Z`, merged candidates v2, adjustment v2 and stop
+  candidates v10; `20261118T165839Z`, stages v2; `20261120T075846Z`,
+  ranking v2. A skipped document's later readers are mapped onto the
+  version it equals, so a selection made from a skipped proposal compares
+  as made from the one kept.
+- The 4 written: two rankings (`20261118T111127Z`, `20261118T172107Z`) whose
+  request moved from v1 to v2 and whose content did not; a selection
+  (`20261116T191702Z`) made from a new proposal; an adjustment
+  (`20261121T184954Z`) over a new selection.
+- `version` sits inside the document for plan, ranking, merged candidates
+  and brief, always equal to the name's number. `created_at` sits in the
+  same four. Without excluding both, no version of those kinds could ever
+  equal another.
+
+**The options, each with the cases it adds and removes.**
+
+1. **Content and inputs equal (recommended).** Removes 9 of 321 versions
+   in the recorded runs: re-calls to read, and retries. Adds one comparison
+   in `write_revision`, and a response that can say "unchanged". The 4
+   versions whose inputs moved stay, so each row still names the inputs
+   that are current, and `plan_inputs_are_current` (D-56) sees what it sees
+   today.
+2. **Content alone.** Skips all 13. Adds a false stale warning: the two
+   rankings above would keep rows naming request v1 while the run holds v2,
+   and a plan built on them would warn `plan_inputs_are_current`. That is
+   the false alarm entry 31 already moved to V2. Mending it means rewriting
+   the kept row's `derived_from`, which D-43 forbids (no output is
+   overwritten). Rejected.
+3. **No rule, a read command for proposals.** Removes the stages re-reads
+   only. The retries (gone since batch H) and the other kinds' duplicates
+   stay. Adds a command. Set aside 2026-12-02 for a rule in the revision
+   tools (entry 40).
+
+**Scope: all ten kinds, or not the rider's.** The recorded runs hold no
+equal pair of request record, plan, report or brief, so including them
+changes no recorded run. Recommended: all ten, one rule (the owner's
+standing preference: one rule, no exceptions). A plan saved again unchanged then
+answers "plan v1 is current", which is true. A report the planner already
+edited in place differs from its template, so `save-report` writes a new
+version as it does today.
+
+**What the response says** (recommended). The call's message names the
+current version in place of "Written to …" ("Unchanged: stages/stages-v1.json
+is current"), and an info issue, `revision_unchanged`, carries the path.
+Only the code reaches the event log, so the case can be counted across
+runs. Neither is an error: nothing failed.
+
+**Built with it.**
+
+- The four callers that put the version inside the document (plan,
+  ranking, merged candidates, brief) compute it with `next_number` before
+  writing, and report it from their own object: `save-plan` says "Saved
+  version {plan.version}". On a skipped write that would name a version
+  that does not exist. They report the version of the document
+  `write_revision` returns.
+- Comparison is on the JSON as it would be written, against the current
+  version's file, so a float or a tuple does not read as a difference.
+- The manifest gets no row for a skipped call; `events.jsonl` records the
+  call with its code, as any call.
+
+**Done when.** A call whose revision and inputs equal the current version's
+writes no file and no manifest row, answers with the current version's path
+and number, and carries `revision_unchanged`. A call with changed content,
+or the same content over moved inputs, writes as today. No caller reports a
+version it did not write. D-44 states the rule.
+
+**Expected differences in the replays.** None in the 12 scenarios: their
+two source runs (`20261123T204155Z`, `20261123T200022Z`) hold no case. On a
+scratch copy of `20261202T151921Z-single-day-alt` with its calls replayed:
+stages v2–v4 and stop candidates v7 not written, and every later version
+number of those two kinds lower. Any other difference reopens the design.
+
 ## Appendix: to sync into other slices
 
 Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
@@ -1459,6 +1571,59 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
   contain*, *A stop serving several needs*.
 
 ## As built
+
+### Batch H — what the rider and the planner are told (0.40.0, 2026-12-02)
+
+Built to entries 37–39; not committed.
+
+- **37, the day before the floor.** Procedure research.md §4.1: the
+  questions follow each selected day's stops, shown first; *Done when*
+  adds the stops, and which of them the breaks are. The skill's §4.1 opens
+  with the day's stop table, read from the proposal's response as step 4
+  reads it. The floor bullet says which shown stops the `break_minutes`
+  are, by `kind` (`meal`, `food`, `water`, `resupply` food, every other kind
+  a break). It names them as counted, never as stops to lengthen, and says
+  where the `detail` is: the day's `schedule.violations`, since `issues`
+  lists the code without it. D-14 amended: the words follow the shown stops
+  and say which are the breaks, still naming no stop *to change*.
+- **38, a rhythm's minutes.** The skill's §1 example was the source: it
+  mapped *"snack breaks … every 28km"* with *"quick 5min stops"* to
+  `"minutes": 5`, and the run's rider wrote exactly those phrases. Earlier
+  route 2 runs given the same text (`20261116T120150Z`,
+  `20261116T191702Z`, `20261118T073335Z`, `20261118T111127Z`) left
+  `break_every` without the minutes; the example arrived in 8e8a1d7. Now
+  the rhythm has no `minutes` unless words about those breaks give one; a
+  length said of other stops goes to `stop_preferences`; the read-back says
+  the model sizes a rhythm with no length.
+- **39, a failed view.** `_projected` (`cli/app.py`): a call with data and
+  a path that does not resolve is still `error`, exit 1, `data: null`, its
+  message the path's, then "The call itself ran (<status>): <its message>",
+  and its issues kept with `field_unknown` added. `_resolve`
+  (`cli/support.py`): a first step naming an envelope key (`ENVELOPE_KEYS`)
+  adds that it is in every response's envelope. tools.md § `--field`.
+- **Decided while building.** A `rest_stops` list in the floor's `detail`
+  was built and reverted. The floor is computed before placement, so it
+  named the rule's marks ("Rest stop", km 27 and 71) where the rider is
+  shown the placed stops (Platforma widokowa km 24.0, lamus dworski km
+  75.0). Each placed stop's `kind` already carries D-14's split. The skill
+  names the food kinds once, and `tests/repo/test_skill_food_kinds.py`
+  fails if they drift from `stop_plan._FOOD_KINDS`.
+- **Verified.** `uv run pytest`: 1964 passed, 8 xfailed; ruff clean. Added:
+  a failed view keeps the call's message and issues, and a writing call
+  (`new-run`) says it ran and leaves its run; an envelope key is named as
+  such and a deeper `message` step is not; the food-kinds sync test.
+  Changed: the unresolved-path test asserts `field_unknown` among the
+  call's own issues. On a scratch copy of `20261202T151921Z-single-day-alt`,
+  request v1 saved again with its empty readings: the floor reads 10 of 38
+  min. The day's stops are Platforma widokowa (km 24.0, 5, `rest`), Dino
+  (48.0, 51, `meal`) and lamus dworski (75.0, 5, `rest`), so the two `rest`
+  stops are its 10. `propose-stages --field days`, the run's 15:21:56 call,
+  now reads "The call itself ran (ok): … Written to stages/stages-v9.json"
+  where it read only the path error. `query-places --field message` names
+  the envelope. No stored document changed, so no scenario replay.
+- **Shown only by a driven run.** §4.1 opening with the day's stops, and the
+  shortfall worded from them; whether a planner told "the call itself ran"
+  stops calling again. Both are for the smoke run at the slice's close.
 
 ### Batch E — the buffer and the room (0.39.0, 2026-12-02)
 
@@ -2238,3 +2403,104 @@ a ride date is, from one calendar.
   is asked again with the plan. A rule with interacting inputs: designed
   and swept before it is built.
 - **Proposed home.** This slice (from slice 9e's as-built record).
+
+## From the run of 2026-12-02 (0.39.0)
+
+Run `20261202T151921Z-single-day-alt` (route 2, driven by the owner, plan
+v1 accepted at its first version). The owner asked for all four here
+(2026-12-02).
+
+### 37. The rest-time shortfall is put before the rider has seen the day
+
+- **What happens.** Procedure §4.1 puts a day below the effort floor
+  (`stop_time_below_effort_floor`, D-14) to the rider in the same exchange
+  as the research question. Neither the procedure nor the skill has the
+  planner show the selected day's stops first. So the shortfall names
+  breaks the rider has never been shown.
+- **Case.** At 15:23 the planner said only "the day as selected runs 10:00
+  to 15:27", then "your plan has only 10 min, from two 5 min breaks"
+  against the model's 38. The rider asked: "how you get that witout setting
+  any stops yet?" Answering it took a second explanation at 15:30. The
+  rider's 15 + 20 min shop stops count as food under D-14, so they left the
+  shortfall where it was, which the rider was not told until then.
+- **Cost.** A question the rider cannot read, one exchange spent
+  explaining it, and the floor's rule (food stops are not rest) learnt
+  only after the rider's answer did not move it.
+- **Fix.** Local (owner, 2026-12-02: the stop table first, not moving the
+  question after research): §4.1 shows the selected day's stop table
+  (arrival, km, stop, minutes, kind) before its questions, and the
+  shortfall's words say which of the shown stops count as rest. Procedure
+  research.md §4.1 *Done when* and the skill's §4.1.
+- **Proposed home.** This slice, batch H.
+
+### 38. A stop length said about sights becomes the break length
+
+- **What happens.** At §1 the planner read a minutes figure the rider gave
+  for one kind of stop as the length of the rule's breaks.
+- **Case.** The rider wrote "quick 5min stops in interesting places" and,
+  separately, "snack breaks joined with resupply or viewpoint every 27km",
+  with no length for the snack breaks. Request v1 set `break_every` to 27
+  km at 5 min, quoting both phrases. Two 5-min breaks gave the 10 min that
+  fell 28 short of the floor (entry 37).
+- **Cost.** A shortfall the rider did not set up, put back to them as
+  their own. A snack break left without a length is A-12's to size.
+- **Fix.** Local: the skill's §1 says a rhythm's minutes come only from
+  words about that rhythm. Otherwise the length is left unset for the model
+  and the request's table says so.
+- **Proposed home.** This slice, batch H.
+
+### 39. A failed `--field` view hides a write that succeeded
+
+- **What happens.** `_projected` (`src/gpx_to_trip/cli/app.py`) projects
+  after the call has run and been recorded. A path that does not resolve
+  replaces the whole response with `field_unknown`, `data: null` and exit
+  1. On a writing command the write has already happened, but the reply
+  says error and drops the message that names what was written. Batch C
+  (entry 3) kept a refused call's own code. A call that ran is still
+  replaced.
+- **Case.** Seven `field_unknown` in the run, on paths the planner guessed
+  (`days`, `variants.*.reason`, `issues`, `mandatory_stops`, `message` ×5
+  in one call, `candidates.*.outcome.name`, `exports`). Six were on
+  writing commands, and each wrote anyway: stages v2 and v3, stop
+  candidates v6, request v3, a prefetch and the day GPX. Stages v1–v4 are
+  identical but for their number, and so are stop candidates v6 and v7. At
+  15:30 the planner read `events.jsonl` to learn whether the prefetch had
+  run. The planner's own notes record the same lesson (notes.md, lines 20
+  and 32).
+- **Cost.** Duplicate versions from retries, a run log that reads `ok`
+  where the reply said `error`, and calls spent learning what happened.
+- **Fix.** Local: a call that returned data and has a path that does not
+  resolve keeps its own message and issues, with `field_unknown` added
+  beside them. The status and exit stay those of an error, so a typo is
+  never silent. `field_unknown` on `message`, `status` or `issues` adds
+  that they are in every response's envelope, not in `data`. tools.md
+  § `--field` states both.
+- **Proposed home.** This slice, batch H.
+
+### 40. Reading a proposal again writes a new version
+
+- **What happens.** `propose-stages` has no read view: `query-ranking`,
+  `query-research` and `query-break` read their documents, and nothing
+  reads a stage proposal. To see another part of the response, the planner
+  calls `propose-stages` again, which writes a new version identical to the
+  current one. Every document `Run.write_revision` writes is written on
+  every call: request record, stop candidates, ranking, stages, selection,
+  adjustment, brief, merged candidates, plan and report.
+- **Case.** In the run, stages v4 (15:22:08) was a re-call with other
+  fields after v1, identical to it, and v4 is what selection-v1 names. With
+  entry 39's two retries, four versions held one proposal.
+- **Cost.** Version numbers that count calls rather than changes, against
+  D-44: `-v<N>` means a document superseded an earlier one. A reader
+  following `derived_from` meets a version that differs from its
+  predecessor in nothing.
+- **Fix.** A rule (owner, 2026-12-02: a revision tool's own rule, not a new
+  read command): a revision tool whose result equals its current version
+  writes nothing and returns that version, its path and number. Every such
+  tool writes through `Run.write_revision`, so the rule has one place and
+  D-44 is amended. To sweep:
+  what "equal" compares, the content alone or the content and
+  `derived_from` (a proposal from request v3 identical to one from v2),
+  every revision tool's inputs, and whether the documents a rider is shown
+  or answers (request record, plan, report) take the rule at all. A replay
+  of every scenario, expecting only fewer versions.
+- **Proposed home.** This slice, batch I. Designed in § Design, batch I.
