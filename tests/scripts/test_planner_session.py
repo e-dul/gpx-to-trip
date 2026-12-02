@@ -56,5 +56,14 @@ def test_the_launch_reaches_any_host_and_reads_no_other_session():
     sandbox = settings["sandbox"]
     assert sandbox["network"]["allowedDomains"] == session.DOMAINS
     assert sandbox["failIfUnavailable"] and not sandbox["allowUnsandboxedCommands"]
-    assert len(settings["permissions"]["deny"]) == len(sandbox["filesystem"]["denyRead"])
+    reads = [rule for rule in settings["permissions"]["deny"] if rule.startswith("Read(")]
+    assert len(reads) == len(sandbox["filesystem"]["denyRead"])
     assert session.TOOLS[: len(session.PLANNING_TOOLS)] == session.PLANNING_TOOLS
+
+
+def test_the_launch_refuses_the_commands_that_write_the_store_of_local_facts():
+    """D-101: the store grows by a reviewed extraction, never from a planning session."""
+    deny = session.launch_settings(REPO_ROOT)["permissions"]["deny"]
+    for command in ("save-local-facts", "merge-local-facts"):
+        assert f"Bash(uv run gpx-to-trip {command}:*)" in deny
+        assert f"Bash(gpx-to-trip {command}:*)" in deny

@@ -611,6 +611,20 @@ to.
 
 ### Runtime and integration
 
+#### Where an installation keeps its working data
+
+Owner, 2026-12-02 (slice 9d, batch D2). Everything assumes the package runs
+from a checkout. `runs/` and the Overpass cache under it resolve against the
+current directory (`DEFAULT_RUNS_DIR = "runs"`, `--runs-dir` to move it), so an
+installed wheel scatters runs wherever a command starts; nothing fails.
+`merge-local-facts` writes the store of local facts, package data, which in a
+wheel is site-packages: not writable, or lost on the next install, so it
+refuses there. One question covers all three: where an installation keeps
+its working data. Candidates: a configured home (an environment variable or
+the user's data directory) for runs, the cache and pending fact proposals,
+the reviewed store staying package data that only a checkout changes. Nothing
+in V1 needs it: every session runs from the repository.
+
 #### The command line is a large share of the work
 
 Owner's observation, 2026-11-13: the CLI feels like a burden next to a graph

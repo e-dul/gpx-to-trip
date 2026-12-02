@@ -250,6 +250,10 @@ KEPT_TAGS: tuple[str, ...] = (
     "shelter",
     "covered",
     "bench",
+    # The chain a shop belongs to, which the store of local facts' chain facts
+    # are matched on (D-101). In the Overpass answer already.
+    "brand",
+    "brand:wikidata",
 )
 
 

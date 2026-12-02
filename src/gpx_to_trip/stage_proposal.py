@@ -145,6 +145,7 @@ def build_variant(
                 ascent_m=span.ascent_m,
                 stops=stops,
                 backups=backups,
+                local_facts=(schedule.get("placement") or {}).pop("local_facts", []),
                 schedule=schedule,
                 provisional=bool(unresolved),
                 uncertainties=unresolved,

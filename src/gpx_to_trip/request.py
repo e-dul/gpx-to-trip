@@ -42,6 +42,7 @@ from .models.request import (
     RouteInterval,
     SpareTimeTaken,
     StopRhythm,
+    Stretch,
     TripRequest,
     list_items,
 )
@@ -963,7 +964,7 @@ def example_record() -> dict[str, Any]:
             start_date=dt.date(2026, 6, 6),
             days=1,
             default_start_time=dt.time(9, 0),
-            time_zone="Europe/Warsaw",
+            stretches=[Stretch(country="PL", time_zone="Europe/Warsaw")],
             limits=DailyLimits(preferred_distance_km=80, max_day_duration_h=8),
             rider=RiderFacts(avg_speed_kmh=18),
             preferences=RiderPreferences(
@@ -1008,7 +1009,7 @@ def example_record() -> dict[str, Any]:
             "preferences.interest_categories": "castles would be nice",
             "notes": "I have food until lunch",
         },
-        assumed={"time_zone": "The route is in Poland; the rider named no zone."},
+        assumed={"stretches": "The route is in Poland; the rider named no country or zone."},
         derived={
             "limits.max_day_duration_h": Derivation(
                 from_words=["starting around 9:00", "train home ~17:00"],

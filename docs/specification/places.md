@@ -486,3 +486,74 @@ two calls already parameters); the cache with its expiry off (the
 confirmation would be answered by the entry the first attempt wrote, D-20); a
 live request on a miss (a test would pass on today's web and fail on
 tomorrow's).
+
+### D-101 — What a ride date is, read from a store of local facts
+
+Decided (owner, 2026-12-01; point 4, 2026-12-02).
+
+1. **The ride's country** is on the request beside its zone, as
+   `stretches`: a list of stretches of the route, each a `country` (ISO
+   3166-1 alpha-2) and a `time_zone`, one in V1; a later entry starts at a
+   `from_km`, ascending, and two neighbours never hold the same pair, so PL,
+   CZ, PL is three. The agent fills the country as it fills the zone, from
+   the route's country unless the rider names it (A-03, D-75). A reader asks
+   for the stretch at a kilometre. A request recorded with one `time_zone`
+   reads as one stretch with no country.
+2. **A store of local facts, not a calendar**: one file per country in the
+   package (`src/gpx_to_trip/data/local-facts/<CC>.json`), every fact with
+   its page, title, retrieval date and the run or page it was extracted
+   from. `rules` holds the trading ban: the OSM tags it covers, its days
+   (Sundays not trading Sundays, public holidays), its exceptions.
+   `years.<YYYY>` holds `public_holidays`, `trading_sundays` and
+   `early_closing`, each date with its own page, `complete` only where a
+   page listing the whole year is named (`complete_source`). `chains` is keyed by OSM `brand`. A fact covers its own
+   year. The store's model and a test check every file.
+3. **How a date reads.** In a complete year's list a date is known either
+   way; elsewhere it is unknown (D-04). A `PH` rule of a mapped value
+   applies on a holiday in every category and is dropped on a known
+   non-holiday; where the holiday status is unknown and the rule decides,
+   the whole value is unknown. The places a ban covers read unknown, the
+   reading naming why, on a ban day, an early-closing day, and wherever the
+   status is unknown: no country, no file, a list not complete (strict).
+   Food places and attractions are untouched. A mapped Sunday closure on a
+   trading Sunday reads shut, as mapped.
+4. **Where no rule is stored** — no country, no file, no `rules` — a ban may
+   cover the supplies category (supermarket, convenience, bakery,
+   greengrocer, marketplace), so an unknown ban reads those shops unknown
+   rather than open. The country's stored rule replaces it once extracted.
+5. **A chain's facts are leads**, matched on `brand` (and `brand:wikidata`
+   where both are mapped), added to the hours reading of a shop with no
+   mapped hours or whose mapped hours do not hold that day: never verified,
+   weighing nothing, the reading still unknown, shown with page and date.
+   The services brief carries a candidate's chain facts and, for a shop the
+   date's rule may close, why its hours may not hold, so the worker settles
+   its hours on the date as for any shop whose hours are unknown.
+6. **A plan cites a local fact as a day assumption**: each fact a day's
+   hours readings rest on is held once on the day (`local_facts`, with an
+   id), and the readings cite it by id. Not in the run's sources register:
+   no run retrieved it (D-06d, R-05).
+7. **`query-local-facts`**, read-only: a country's file, narrowed by
+   `--field`; `--date` one date's reading, its status and why; `--run` each
+   day and stretch of the run's request.
+8. **The store grows by extraction only**: a development skill, invoked by
+   the owner and never by a planning run, each run of it on the owner's go.
+   After a run closes it checks the countries and ride dates its request
+   names: a date the store cannot place is taken from the run's research,
+   then from the authority's page for the year, fetched (amended, owner,
+   2026-12-02). Or from a page the owner names. `save-local-facts` labels each
+   fact new, held or a conflict and writes it for review; `merge-local-facts`
+   adds the new, never a conflict. Nothing is fetched while a run plans.
+
+Reason: `opening_hours` knew no calendar. A `PH` value read unknown on
+every day, so Auchan's `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off` lost an
+ordinary Friday's verdict, and a value without one read a Dino open on a
+non-trading Sunday the law closed it. The sweep (owner's design rounds,
+2026-12-01) found the ban works on data the runs hold, and the `PH` fix needs
+a whole year's holidays.
+
+Rejected: a calendar computed from the statute's rule, or kept by hand; the
+country from OSM's boundaries (a new query and data layer) or from the zone
+(Europe/Berlin covers DE, DK, NO and SE); a store under `runs/` (unreviewed,
+unversioned, a fresh checkout reading every holiday unknown); a store runs
+write, workers reporting facts typed, a chain's hours derived from OSM
+(docs/plan/future.md § Research).

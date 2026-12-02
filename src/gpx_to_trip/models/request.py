@@ -338,6 +338,51 @@ class SpareTimeTaken(StrictModel):
     )
 
 
+class Stretch(StrictModel):
+    """A stretch of the route in one country and one time zone (A-03, D-75).
+
+    The closest existing type is the request's former ``time_zone``, one zone
+    for the whole route, and it cannot hold the invariant this exists for:
+    **the country and the clock are facts of a position on the route**, so a
+    reader asks for the stretch at a kilometre and a route crossing a border
+    changes the data, never the readers. An entry is a stretch, not a country:
+    PL, CZ, PL is three entries.
+    """
+
+    country: str | None = Field(
+        default=None,
+        pattern=r"^[A-Z]{2}$",
+        description=(
+            "The ISO 3166-1 alpha-2 code of the country the stretch is in, e.g. 'PL': "
+            "whose public holidays and trading rules its dates read (D-04). None leaves "
+            "every holiday and trading-ban reading unknown. Filled from the route's country "
+            "unless the rider names it, as the zone is."
+        ),
+    )
+    time_zone: OneLine | None = Field(
+        default=None,
+        description=(
+            "The IANA zone every clock time on the stretch is in, e.g. 'Europe/Warsaw' "
+            "(A-03). Read where a time is computed rather than given -- the sun's -- and "
+            "None leaves those unknown."
+        ),
+    )
+    from_km: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "Where the stretch starts along the route. None on the first, which starts at "
+            "the route's start; set on every later one, ascending."
+        ),
+    )
+
+    @field_validator("time_zone")
+    @classmethod
+    def _known_zone(cls, value: str | None) -> str | None:
+        if value is not None:
+            zone(value)  # raises with the reason where the system knows no such zone
+        return value
+
+
 class TripRequest(StrictModel):
     """The user's request: route, dates, limits, and fixed decisions.
 
@@ -359,12 +404,13 @@ class TripRequest(StrictModel):
         default_factory=dict,
         description="Day number to start time, for days that differ from the default.",
     )
-    time_zone: OneLine | None = Field(
-        default=None,
+    stretches: list[Stretch] = Field(
+        default_factory=list,
         description=(
-            "The IANA zone every clock time of the trip is in, e.g. 'Europe/Warsaw' (A-03). "
-            "Read where a time is computed rather than given -- the sun's -- and None leaves "
-            "those unknown. Assumed from the route's country unless the rider names it."
+            "The route's country and IANA zone, as stretches of the route: one entry in V1, "
+            "[{'country': 'PL', 'time_zone': 'Europe/Warsaw'}]. Assumed from the route's "
+            "country unless the rider names it. A later entry, where a route crosses a "
+            "border, carries from_km; two neighbours never hold the same country and zone."
         ),
     )
     limits: DailyLimits = Field(default_factory=DailyLimits)
@@ -422,12 +468,51 @@ class TripRequest(StrictModel):
             )
         return self
 
-    @field_validator("time_zone")
+    @model_validator(mode="before")
     @classmethod
-    def _known_zone(cls, value: str | None) -> str | None:
-        if value is not None:
-            zone(value)  # raises with the reason where the system knows no such zone
+    def _zone_into_stretches(cls, data: Any) -> Any:
+        """Read a request from before 0.38.0, whose one ``time_zone`` covered the route.
+
+        It becomes the one stretch's zone, with no country: what the record did
+        not say is not this version's to fill (D-04).
+        """
+        if isinstance(data, dict) and "time_zone" in data:
+            data = dict(data)
+            zone_name = data.pop("time_zone")
+            if zone_name is not None and not data.get("stretches"):
+                data["stretches"] = [{"time_zone": zone_name}]
+        return data
+
+    @field_validator("stretches")
+    @classmethod
+    def _stretches_in_order(cls, value: list[Stretch]) -> list[Stretch]:
+        for i, stretch in enumerate(value):
+            if i == 0 and stretch.from_km is not None:
+                raise ValueError("stretches[0] starts at the route's start: it takes no from_km")
+            if i == 0:
+                continue
+            before = value[i - 1]
+            if stretch.from_km is None or (
+                before.from_km is not None and stretch.from_km <= before.from_km
+            ):
+                raise ValueError(
+                    f"stretches[{i}] needs a from_km past the stretch before it: they are "
+                    "listed in order along the route"
+                )
+            if (stretch.country, stretch.time_zone) == (before.country, before.time_zone):
+                raise ValueError(
+                    f"stretches[{i}] holds the country and zone of the stretch before it: "
+                    "they are one stretch"
+                )
         return value
+
+    def stretch_at(self, km: float | None = None) -> Stretch | None:
+        """The stretch the route is in at ``km``, the first where no kilometre is given."""
+        found = None
+        for stretch in self.stretches:
+            if stretch.from_km is None or (km is not None and km >= stretch.from_km):
+                found = stretch
+        return found
 
     def date_of(self, day: int) -> dt.date | None:
         """The date riding day ``day`` (from 1) falls on; None where no start date is given."""
@@ -768,6 +853,22 @@ class RequestRecord(StrictModel):
             "its quotes and a stop decided for it follow the edit (D-42, D-55)."
         ),
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _zone_key_into_stretches(cls, data: Any) -> Any:
+        """A record from before 0.38.0 accounts for ``time_zone``: it accounts for ``stretches``."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        for account in ("stated", "assumed", "derived"):
+            held = data.get(account)
+            if isinstance(held, dict) and "time_zone" in held and "stretches" not in held:
+                data[account] = {
+                    ("stretches" if key == "time_zone" else key): value
+                    for key, value in held.items()
+                }
+        return data
 
     @field_validator("stated", "assumed")
     @classmethod

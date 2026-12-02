@@ -73,6 +73,7 @@ from .base import (
     StopVerdict,
     StrictModel,
 )
+from .country_facts import CountryFacts
 from .manifest import (
     ManifestDocument,
     RunManifest,
@@ -107,6 +108,7 @@ from .request import (
     RouteInterval,
     SpareTimeTaken,
     StopRhythm,
+    Stretch,
     TripRequest,
     list_items,
 )
@@ -287,6 +289,7 @@ __all__ = [
     "StopSpan",
     "StopVerdict",
     "StopWeight",
+    "Stretch",
     "StretchBackups",
     "StrictModel",
     "TopicRanking",
@@ -352,4 +355,6 @@ MODELS: dict[str, type[StrictModel]] = {
     # contract folder (D-79).
     "worker-brief": WorkerBrief,
     "candidate-ranking": CandidateRanking,
+    # The store of local facts' file, and the draft save-local-facts takes (D-101).
+    "country-facts": CountryFacts,
 }

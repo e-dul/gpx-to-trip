@@ -15,6 +15,7 @@ from gpx_to_trip.models import (
     PositionResolution,
     StopCandidate,
     StopReading,
+    Stretch,
     TripRequest,
     UnresolvedResolution,
     candidate_id,
@@ -328,7 +329,7 @@ def test_the_suns_times_are_unknown_without_a_zone_a_date_or_a_track():
     assert no_zone == {"known": False, "reason": no_zone["reason"]}
     assert "time_zone" in no_zone["reason"]
 
-    zoned = _request().model_copy(update={"time_zone": "Europe/Warsaw"})
+    zoned = _request().model_copy(update={"stretches": [Stretch(time_zone="Europe/Warsaw")]})
     no_track = with_daylight(variant, zoned, None).days[0].schedule["daylight"]
     assert "track" in no_track["reason"]
 

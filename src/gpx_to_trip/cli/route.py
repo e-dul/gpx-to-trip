@@ -9,6 +9,7 @@ from typing import Any
 
 from ..brief import example_result
 from ..examples import (
+    example_country_facts,
     example_day_judgement,
     example_plan,
     example_request_amendment,
@@ -34,6 +35,7 @@ __all__ = ["add_subcommands"]
 # test to the command that saves it. An example is the shape a writer copies;
 # the schema is for a field the example does not show.
 EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
+    "country-facts": example_country_facts,
     "day-judgement": example_day_judgement,
     "plan": example_plan,
     "request-amendment": example_request_amendment,

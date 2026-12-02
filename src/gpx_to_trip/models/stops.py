@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 from typing import Annotated, Literal
 
@@ -26,6 +27,7 @@ from .base import (
     StrictModel,
     _one_line,
 )
+from .country_facts import FactSource
 
 
 class NearestCandidate(StrictModel):
@@ -134,6 +136,35 @@ class StopWeight(StrictModel):
     )
 
 
+class LocalFactCited(StrictModel):
+    """A local fact a reading rests on, as a plan cites it: its words, page and date (D-101).
+
+    The closest existing type is ``FactSource``, the page alone, and it cannot
+    hold the invariant this exists for: **the statement a reading used, beside
+    the page it came from**, so a plan's assumption says what was read, not
+    only where. A day holds each once and the stops' hours readings cite it
+    by ``id``, so a fact read at every shop of a ban day is stored once.
+    """
+
+    id: str = Field(pattern=r"^lf-[0-9a-f]{8}$")
+    statement: str
+    url: str
+    title: str
+    retrieved: dt.date
+
+    @classmethod
+    def of(cls, statement: str, source: FactSource) -> LocalFactCited:
+        """The fact as cited, its id derived from what it says and where: one id on every day."""
+        key = f"{statement}|{source.url}|{source.retrieved.isoformat()}"
+        return cls(
+            id="lf-" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:8],
+            statement=statement,
+            url=str(source.url),
+            title=source.title,
+            retrieved=source.retrieved,
+        )
+
+
 class StopHours(StrictModel):
     """What the run's own mapped hours say about the moment the day arrives.
 
@@ -169,6 +200,15 @@ class StopHours(StrictModel):
     )
     rule: str | None = Field(
         default=None, description="The part of the value that decided it, where one did."
+    )
+    local_facts: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The ids of the local facts the reading rests on (D-101): a public holiday, a "
+            "trading-ban day, a chain's hours as a lead, each held once in the day's "
+            "local_facts. Package data, not a source this run retrieved, so never in the "
+            "run's sources register."
+        ),
     )
 
 

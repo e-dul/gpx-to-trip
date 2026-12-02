@@ -34,6 +34,7 @@ from .arrivals import DayClock, order_mark
 from .clock import Moment
 from .hours import hours_sentence
 from .legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
+from .local_facts import LocalFacts
 from .models.stops import (
     StopAlternative,
     StopSpan,
@@ -106,6 +107,7 @@ def place_day_stops(
     move: Mapping[int, float] | None = None,
     reading_h: float | None = None,
     priority: Sequence[str] = (),
+    local_facts: LocalFacts | None = None,
 ) -> Placed:
     """Place every stop of one day against the position, the cost and the weight.
 
@@ -147,6 +149,8 @@ def place_day_stops(
     ``date`` is the day the ride happens, which the schedule does not carry: a
     weekday or a month in a mapped ``opening_hours`` cannot be read without it,
     and without it those values are reported unknown rather than guessed at.
+    ``local_facts`` reads that date where the route is: a public holiday, a
+    trading-ban day, a chain's facts (D-101).
 
     ``reading_h`` adds D-65's readings, never applied: each
     rule-placed break that is not an area reads its kilometre against the best
@@ -247,7 +251,7 @@ def place_day_stops(
                     place=place,
                     nearest=(),
                     researched=is_researched(place, researched),
-                    hours=hours_reader.evaluate(place.tags.get("opening_hours"), at),
+                    hours=hours_reader.read_place(place, at, local_facts),
                     decided=True,
                     speed_kmh=speed_kmh,
                 )
@@ -280,6 +284,7 @@ def place_day_stops(
                         researched,
                         at,
                         priority,
+                        local_facts,
                     )
                     if area_h is not None
                     else None
@@ -305,6 +310,7 @@ def place_day_stops(
                         arrival=lambda p, h=mark_h: clock.at(
                             clock.riding_h(p.at_km, h), detour_of(p) / 2
                         ),
+                        local_facts=local_facts,
                     )
                     if match.place is not None:
                         detour = detour_of(match.place)
@@ -361,6 +367,7 @@ def place_day_stops(
             document=document_path,
             at_time=decided_at,
             priority=priority,
+            local_facts=local_facts,
         )
         if group is not None:
             # The rider's lines' minutes are the day's additions; the detour is
@@ -384,6 +391,7 @@ def place_day_stops(
                 decided_at,
                 researched,
                 priority,
+                local_facts,
             )
             if offered is not None:
                 stop["alternatives"], sentence = offered
@@ -570,6 +578,7 @@ def _area_stop(
     researched: Collection[tuple[str, int]],
     at_time: Moment | None,
     priority: Sequence[str] = (),
+    local_facts: LocalFacts | None = None,
 ) -> dict[str, Any] | None:
     """A rule-placed break as a stretch with its options, or None where it cannot be one.
 
@@ -602,7 +611,7 @@ def _area_stop(
 
     weighed = []
     for place in found.values():
-        reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
+        reading = hours_reader.read_place(place, at_time, local_facts)
         weight = candidate_weight(
             place,
             is_researched(place, researched),

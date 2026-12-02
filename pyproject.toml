@@ -1,6 +1,6 @@
 [project]
 name = "gpx-to-trip"
-version = "0.37.0"
+version = "0.38.0"
 description = "Turn a GPX track into a researched cycling trip plan."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,6 +26,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# The store of local facts (D-101): one reviewed file per country.
+gpx_to_trip = ["data/local-facts/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

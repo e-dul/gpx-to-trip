@@ -2,9 +2,16 @@
 
 Deliberately small, and deliberately quick to give up. The syntax is large and
 this reads the part of it that routinely appears on the places a cycling day
-stops at: weekday and month selectors with time ranges, ``24/7``, and ``off``.
-Anything else -- public holidays, sunrise, week numbers, comments, fallback
-rules -- makes the whole value unreadable, which is reported as unknown.
+stops at: weekday and month selectors with time ranges, ``24/7``, ``off``, and
+``PH`` where the day's holiday status is known (D-101). Anything else --
+school holidays, sunrise, week numbers, comments, fallback rules -- makes the
+whole value unreadable, which is reported as unknown.
+
+``read_place`` reads a place's value on a ride date where the route is: the
+date's holiday status from the store of local facts, and a place a trading
+ban may close read unknown on a day the ban closes it, a day shops close
+early, or a day whose status the store cannot place, the reading naming why
+(D-101). A chain's facts are added as leads, never as a verdict.
 
 That asymmetry is the point. A value this cannot parse is a value this says
 nothing about: an absent or unreadable ``opening_hours`` leaves a candidate
@@ -28,11 +35,12 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .clock import Moment
-from .models.stops import StopHours
+from .local_facts import LocalFacts, chain_leads, covered
+from .models.stops import LocalFactCited, StopHours
 from .places import Place
 from .result import Issue
 
-__all__ = ["Verdict", "evaluate"]
+__all__ = ["Verdict", "evaluate", "read_place"]
 
 Reading = Literal["open", "shut", "unknown"]
 
@@ -58,7 +66,6 @@ _MONTHS: tuple[str, ...] = (
 # this module has no rule for, and guessing at any of them is how a plan comes
 # to assert an opening time nobody established.
 _UNREADABLE = (
-    "ph",
     "sh",
     "sunrise",
     "sunset",
@@ -93,6 +100,9 @@ class Verdict:
     # check it: the date and the hour, or the hour alone where no date was
     # given, or None where there was no moment to read it at.
     checked_at: str | None = None
+    # The local facts the reading rests on: the date's holiday or ban status,
+    # and a chain's facts as leads (D-101).
+    facts: tuple[LocalFactCited, ...] = ()
 
     @property
     def shut(self) -> bool:
@@ -105,16 +115,26 @@ class Verdict:
             "reason": self.reason,
             "rule": self.rule,
             "checked_at": self.checked_at,
+            "local_facts": [fact.model_dump(mode="json") for fact in self.facts],
         }
 
 
-def evaluate(value: str | None, when: Moment | None) -> Verdict:
+class _HolidayUnknown(Exception):
+    """A ``PH`` rule decides the reading and whether the date is a holiday is unknown."""
+
+
+def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None) -> Verdict:
     """Read ``value`` against ``when``.
 
     ``when`` may be a full moment or a bare time. A bare time can only answer
     rules that name no weekday and no month, because a Tuesday rule says
     nothing about an unknown day; those rules are reported unknown rather than
     skipped, so a missing date never looks like a missing closure.
+
+    ``holiday`` is whether the date is a public holiday, None unknown. A ``PH``
+    selector selects the date where it is one; where that is unknown and the
+    rule's other selectors do not select the date, the whole value is unknown
+    (D-04, D-101).
     """
     if value is None or not value.strip():
         return Verdict("unknown", "No opening_hours is mapped for this place.")
@@ -139,7 +159,15 @@ def evaluate(value: str | None, when: Moment | None) -> Verdict:
     for rule in (part.strip() for part in text.split(";")):
         if not rule:
             continue
-        read = _read_rule(rule, date, moment)
+        try:
+            read = _read_rule(rule, date, moment, holiday)
+        except _HolidayUnknown:
+            return Verdict(
+                "unknown",
+                f"{rule!r} in {text!r} applies on public holidays, and whether "
+                f"{checked_at} falls on one is unknown, so the whole value is unknown.",
+                checked_at=checked_at,
+            )
         if read is None:
             return Verdict(
                 "unknown",
@@ -188,7 +216,9 @@ def evaluate(value: str | None, when: Moment | None) -> Verdict:
     )
 
 
-def _read_rule(rule: str, date: dt.date | None, moment: dt.time) -> tuple[bool | None, bool] | None:
+def _read_rule(
+    rule: str, date: dt.date | None, moment: dt.time, holiday: bool | None = None
+) -> tuple[bool | None, bool] | None:
     """One ``;``-separated rule: whether it applies, and whether it is open.
 
     Returns None where the rule is not one this reads -- which makes the whole
@@ -199,6 +229,7 @@ def _read_rule(rule: str, date: dt.date | None, moment: dt.time) -> tuple[bool |
     tokens = rule.replace(",", " , ").split()
     months: set[int] | None = None
     days: set[int] | None = None
+    public_holiday = False
     ranges: list[tuple[dt.time, dt.time]] = []
     closed = False
 
@@ -213,6 +244,9 @@ def _read_rule(rule: str, date: dt.date | None, moment: dt.time) -> tuple[bool |
             closed = True
             continue
         if lowered == "open":
+            continue
+        if lowered == "ph":
+            public_holiday = True
             continue
         if _TIME_RANGE.match(token):
             span = _time_range(token)
@@ -236,12 +270,20 @@ def _read_rule(rule: str, date: dt.date | None, moment: dt.time) -> tuple[bool |
 
     if not ranges and not closed:
         return None
-    if (months is not None or days is not None) and date is None:
+    if (months is not None or days is not None or public_holiday) and date is None:
         return None, False
     if months is not None and date is not None and date.month not in months:
         return False, False
-    if days is not None and date is not None and date.weekday() not in days:
-        return False, False
+    # A weekday and PH in one selector are either: "Su,PH off" is shut on a
+    # Sunday and on a holiday.
+    in_days = days is not None and date is not None and date.weekday() in days
+    if date is not None and (days is not None or public_holiday) and not in_days:
+        if not public_holiday:
+            return False, False
+        if holiday is None:
+            raise _HolidayUnknown
+        if not holiday:
+            return False, False
     if closed and not ranges:
         return True, False
     return True, any(start <= moment < end for start, end in ranges)
@@ -289,6 +331,54 @@ def _moment_text(date: dt.date | None, moment: dt.time) -> str:
     return f"{date.strftime('%a %Y-%m-%d')} {clock}"
 
 
+def read_place(place: Place, when: Moment | None, local_facts: LocalFacts | None = None) -> Verdict:
+    """``place``'s mapped hours at ``when``, on the date where the route is (D-101).
+
+    Without local facts or a date, the value alone, as ``evaluate`` reads it.
+    With both, the date's holiday status reads a ``PH`` rule; a place the
+    day's trading rule may close (``covered``) reads unknown on a ban day, an
+    early-closing day, or a day whose status is unknown, the reason naming
+    why and the mapped value's own reading beside it, never shut. A chain's
+    facts are added as leads where the place maps no hours or its mapped
+    hours do not hold that day: a lead, weighing nothing, never verified.
+    """
+    value = place.tags.get("opening_hours")
+    on = when.date() if isinstance(when, dt.datetime) else None
+    if local_facts is None or on is None:
+        return evaluate(value, when)
+    day = local_facts.day(place.at_km, on)
+    verdict = evaluate(value, when, day.holiday)
+    holiday_read = (
+        day.holiday is not None and bool(value) and "ph" in value.lower().replace(",", " ").split()
+    )
+    restricted = covered(place, day) and day.restricts
+    leads = tuple(chain_leads(place, day.country)) if restricted or not value else ()
+    lead_words = "".join(
+        f" A lead about its chain, not verified: {lead.statement} ({lead.title}, "
+        f"retrieved {lead.retrieved})."
+        for lead in leads
+    )
+    for fact in (*day.facts, *leads):
+        local_facts.cited.setdefault(fact.id, fact)
+    if restricted:
+        return Verdict(
+            "unknown",
+            f"{day.restriction()}: the mapped value read alone says {verdict.reading} "
+            f"({verdict.reason}).{lead_words}",
+            checked_at=verdict.checked_at,
+            facts=(*day.facts, *leads),
+        )
+    if not holiday_read and not leads:
+        return verdict
+    return Verdict(
+        verdict.reading,
+        verdict.reason + lead_words,
+        rule=verdict.rule,
+        checked_at=verdict.checked_at,
+        facts=(*(day.facts if holiday_read else ()), *leads),
+    )
+
+
 def stop_hours(place: Place, reading: Verdict | None) -> StopHours | None:
     """The hours reading as it is recorded on a stop, or None where none was made."""
     if reading is None:
@@ -299,6 +389,7 @@ def stop_hours(place: Place, reading: Verdict | None) -> StopHours | None:
         reading=reading.reading,
         reason=reading.reason,
         rule=reading.rule,
+        local_facts=[fact.id for fact in reading.facts],
     )
 
 

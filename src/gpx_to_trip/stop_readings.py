@@ -18,6 +18,7 @@ from . import survey
 from .clock import Moment
 from .hours import hours_sentence
 from .legs import Leg, km_at_riding_h, riding_h_at_km
+from .local_facts import LocalFacts
 from .models.stops import StopAlternative, StopSpan
 from .places import CATEGORIES, Discovered, Place, priority_rank
 from .stop_match import AREA_OPTIONS
@@ -139,6 +140,7 @@ def purpose_reading(
     at_time: Moment | None = None,
     researched: Collection[tuple[str, int]] = (),
     priority: Sequence[str] = (),
+    local_facts: LocalFacts | None = None,
 ) -> tuple[list[dict[str, Any]], str] | None:
     """What serves a rider's stop's purpose near the place they named (D-65).
 
@@ -179,7 +181,7 @@ def purpose_reading(
     # either (D-94), and an unnamed boundary stone offered for a rest at a
     # pass asked the rider about nothing they could pick. It is still counted.
     for candidate in (c for c in found.values() if c.name):
-        reading = hours_reader.evaluate(candidate.tags.get("opening_hours"), at_time)
+        reading = hours_reader.read_place(candidate, at_time, local_facts)
         weight = candidate_weight(
             candidate,
             is_researched(candidate, researched),

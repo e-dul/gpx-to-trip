@@ -17,6 +17,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from .local_facts import LocalFacts, chain_leads, covered
 from .models.ranking import CandidateRanking, Prefetch
 from .models.research import (
     BriefCandidate,
@@ -34,6 +35,7 @@ from .models.research import (
     WorkerResult,
 )
 from .models.sources import Source
+from .models.stops import LocalFactCited
 from .places import Place
 from .research_constants import CANDIDATE_FLOOR
 from .research_plan_review import label_for
@@ -72,6 +74,9 @@ class BriefInputs:
     ride_date: dt.date | None
     example: str
     contract: str
+    # The ride date where the route is: a shop's trading day and its chain's
+    # facts (D-101). None reads neither.
+    local_facts: LocalFacts | None = None
 
 
 def prefetched_refs(prefetch: Prefetch | None) -> set[str]:
@@ -132,6 +137,18 @@ def _candidate(
             if entry.candidate_ref == ref and entry.ok and entry.source_id
         ]
 
+    trading_day = None
+    chain_facts: list[LocalFactCited] = []
+    if inputs.local_facts is not None and found:
+        place = found[0]
+        country = inputs.local_facts.country_at(place.at_km)
+        chain_facts = chain_leads(place, country)
+        if inputs.ride_date is not None:
+            day = inputs.local_facts.day(place.at_km, inputs.ride_date)
+            if any(covered(p, day) for p in found) and day.restricts:
+                said = day.restriction()
+                trading_day = f"{said[0].upper()}{said[1:]}: settle its hours on the date."
+
     return BriefCandidate(
         ref=ref,
         name=candidate.name or (label_for(found) if found else ref),
@@ -146,6 +163,8 @@ def _candidate(
         claims=claims,  # type: ignore[arg-type]
         prefetched=prefetched,
         cluster=cluster,
+        trading_day=trading_day,
+        chain_facts=chain_facts,
     )
 
 

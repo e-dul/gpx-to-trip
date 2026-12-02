@@ -6,7 +6,7 @@
   "days": 1,
   "default_start_time": "09:00:00",
   "start_time_overrides": {},
-  "time_zone": "Europe/Warsaw",
+  "stretches": [{"country": "PL", "time_zone": "Europe/Warsaw"}],
   "limits": {
    "preferred_distance_km": null,
    "max_distance_km": 80.0,
@@ -56,7 +56,7 @@
   "preferences.interest_categories": "If there are interesting historic places close to my path let me know"
  },
  "assumed": {
-  "time_zone": "The route is in Poland (Bardo to Świdnica); the rider named no zone."
+  "stretches": "The route is in Poland (Bardo to Świdnica); the rider named no country or zone."
  },
  "derived": {
   "limits.max_finish_time": {

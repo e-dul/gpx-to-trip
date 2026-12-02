@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
+from .models.country_facts import CountryFacts
 from .models.plan import DayJudgement, OvernightArea
 from .models.request import RequestAmendment
 from .models.research import ResearchCandidate, ResearchPlan, ResearchTopic
@@ -25,6 +26,7 @@ from .models.stops import LineReading, StopReadings, candidate_id
 __all__ = [
     "EXAMPLE_STOP_LINES",
     "PLAN_TOOL_FIELDS",
+    "example_country_facts",
     "example_day_judgement",
     "example_plan",
     "example_request_amendment",
@@ -227,3 +229,56 @@ def example_request_amendment() -> dict[str, Any]:
         stated={"rider.avg_speed_kmh": "I'm slower on hills, say 16 km/h"},
     )
     return amendment.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_country_facts() -> dict[str, Any]:
+    """A draft of local facts for ``save-local-facts``: one rule, one year's lists, one chain.
+
+    Placeholder country and pages only (D-79): XX is no country, and every
+    source quotes the page's own words, which the command requires.
+    """
+    page = {
+        "url": "https://example.org/holidays-2026",
+        "title": "Public holidays 2026 (Example Ministry)",
+        "retrieved": "2026-12-02",
+        "extracted_from": "20261202T090000Z-example",
+    }
+    facts = CountryFacts.model_validate(
+        {
+            "country": "XX",
+            "rules": {
+                "trading_ban": {
+                    "covers": ["shop=supermarket", "shop=convenience"],
+                    "days": ["sunday", "public_holiday"],
+                    "exceptions": ["petrol stations"],
+                    "source": {**page, "quote": "Shops are closed on Sundays and holidays."},
+                }
+            },
+            "years": {
+                "2026": {
+                    "public_holidays": {
+                        "dates": [
+                            {
+                                "date": "2026-11-11",
+                                "name": "Example Day",
+                                "source": {**page, "quote": "11 November - Example Day"},
+                            }
+                        ],
+                        "complete": True,
+                        "complete_source": {**page, "quote": "All public holidays in 2026:"},
+                    }
+                }
+            },
+            "chains": {
+                "Example Mart": {
+                    "facts": [
+                        {
+                            "statement": "most shops open on Sundays 10:00-18:00",
+                            "source": {**page, "quote": "Our shops open on Sundays."},
+                        }
+                    ]
+                }
+            },
+        }
+    )
+    return facts.model_dump(mode="json", exclude_none=True)

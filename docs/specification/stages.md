@@ -373,7 +373,7 @@ question per day (one exchange, §4.1).
 
 `propose-stages` and `adjust-variant` give each day `schedule.daylight`:
 sunrise at the day's start point, sunset and the end of civil twilight at its
-end point, on the day's date, in the request's `time_zone`, with the method and
+end point, on the day's date, in the zone of the request's stretch at each, with the method and
 its limits stated. The arithmetic is NOAA's sunrise algorithm, within a few
 minutes between the polar circles.
 
@@ -395,9 +395,9 @@ minutes between the polar circles.
   rather finish in daylight." What the rider says about daylight stays in their
   words, in the request's `notes`, and the agent weighs it; no finish time or
   other typed value is derived from it.
-- **`TripRequest.time_zone`** is an IANA name, refused where the system knows no
-  such zone. The agent assumes it from the route's country, labelled, unless
-  the rider names it.
+- **A stretch's `time_zone`** (`TripRequest.stretches`, D-101) is an IANA name,
+  refused where the system knows no such zone. The agent assumes it from the
+  route's country, labelled, unless the rider names it.
 
 Reason: three recorded runs printed a sunset from
 model knowledge ("about 15:50", "dark around 16:00"), the one kind of figure the

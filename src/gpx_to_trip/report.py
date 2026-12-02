@@ -602,9 +602,20 @@ def assumption_lines(plan: Plan) -> list[str]:
     def dayed(day: int, text: str) -> str:
         return f"- Day {day}: {text}" if several else f"- {text}"
 
-    assumptions = [f"- {a}" for a in plan.assumptions] + [
-        dayed(d.day, a) for d in plan.days for a in d.assumptions
-    ]
+    assumptions = (
+        [f"- {a}" for a in plan.assumptions]
+        + [dayed(d.day, a) for d in plan.days for a in d.assumptions]
+        # A local fact the day's hours readings rest on: package data, cited
+        # with its page and the day it was read (D-101).
+        + [
+            dayed(
+                d.day,
+                f"{f.statement} (local facts: {f.title}, {f.url}, read {f.retrieved}).",
+            )
+            for d in plan.days
+            for f in d.local_facts
+        ]
+    )
     uncertainties = [dayed(d.day, u) for d in plan.days for u in d.uncertainties]
     unresolved = [f"- {stop.reason}" for stop in plan.unresolved_stops]
     return [

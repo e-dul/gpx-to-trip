@@ -11,7 +11,7 @@ Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
 imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` touch the network
 (`recorded` imports `urllib.error` alone, D-100),
-only `runs`, `gpx_io`, `overpass_cache` and `recorded` read or write files, `geo` stands
+only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `geo` stands
 alone, nothing calls a model, and this table lists every module below what it
 imports — are asserted by
 `tests/repo/test_architecture.py`.
@@ -34,8 +34,10 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, `Discovered` (the places a run found), what makes a place sheltered |
 | `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload |
 | `weights` | What a candidate is worth: tag weights and research |
-| `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`; `models` re-exports them and holds `MODELS` |
-| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment, and what a stop records and says of that reading |
+| `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |
+| `local_facts_store` | The store of local facts as package data, the one place it is read or written: the countries it holds, one country's file, a proposal's facts labelled against it, written for review and merged (D-101) |
+| `local_facts` | What a ride date is where the route is: `LocalFacts` over the request's stretches, a date's holiday, ban and early-closing status, the places a ban covers, a chain's facts as leads, a run's days (D-101) |
+| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment, `PH` against the date's holiday status, a place on a ride date where the route is (`read_place`), and what a stop records and says of that reading (D-101) |
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
 | `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request`'s and the worker result's `brief`'s |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
@@ -109,10 +111,12 @@ to the §5 funnel reaches six groups.
 
 The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
 `cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.research_plan`,
-`cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables` and
-`cli.run`. They are a layer, not a level: none imports another, each imports
-`cli.support`, and `cli.app` imports all twelve, registering them in the order
-the commands run. `cli.research` holds the funnel's commands before a plan,
+`cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables`,
+`cli.run` and `cli.local_facts`. They are a layer, not a level: none imports
+another, each imports `cli.support`, and `cli.app` imports all thirteen,
+registering them in the order the commands run, `cli.local_facts`'s
+`query-local-facts`, `save-local-facts` and `merge-local-facts`, the store of
+local facts', last. `cli.research` holds the funnel's commands before a plan,
 `rank-candidates` and `prefetch-references`; `cli.research_plan`,
 `cli.worker_results` and `cli.merge_research` hold the research plan, the
 workers' results and their merge; `cli.plan` saves and validates the plan and

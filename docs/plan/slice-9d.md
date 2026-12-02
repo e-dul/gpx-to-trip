@@ -7,7 +7,7 @@ review's open items in § Design, round 2; D decided in § Design, round 3
 Design, round 4; F in round 4 and § Sweep, batch F (F-1 to F-3, Q-F1 to
 Q-F4), its rules gathered in § Batch F, as decided, **built (0.36.0, uncommitted)**; D and E the same way
 in § Batch D, as decided and § Batch E, as decided, their open points
-decided (owner, 2026-12-01). D split into D1 and D2. D, E and F designed; F built, D1 built (0.37.0, uncommitted), then D2, then E. G moved to V2. Renamed from
+decided (owner, 2026-12-01). D split into D1 and D2. D, E and F designed; F built, D1 built (0.37.0), D2 built (0.38.0, uncommitted), then E. G moved to V2. Renamed from
 slice-8xx.md, the holding file for findings with no slice. Its entries are the
 ones the triage of 2026-11-23 left here: local fixes, and rules to design
 before they are built. An entry says what goes wrong, a case, what it costs,
@@ -1460,6 +1460,111 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
   contain*, *A stop serving several needs*.
 
 ## As built
+
+### Batch D2 — the ride's country and its facts (0.38.0, 2026-12-02)
+
+Built to § Batch D, as decided, rules 3 to 9, with the decisions of the build
+session below; not committed. D-101.
+
+- **`stretches`** (`models/request.py`, `Stretch`): `{country, time_zone,
+  from_km}`, ordered, no neighbour repeated; `stretch_at(km)`. A recorded
+  `time_zone`, and a record's `stated`/`assumed`/`derived` key for it, read
+  as one stretch with no country. The daylight reading takes each end's
+  zone. The example and both scenario request records carry
+  `{"country": "PL", "time_zone": "Europe/Warsaw"}` (decision 3).
+- **The store** (`models/country_facts.py`, `local_facts_store.py`): one file per
+  country under `src/gpx_to_trip/data/local-facts/`, package data, empty;
+  `local_facts_store` is the one module reading it, added to the architecture
+  tests' file modules.
+- **How a date reads** (`local_facts.py`, `hours.py`): `day_facts` gives a
+  date's holiday, ban and early-closing status, each unknown where no
+  complete list says; `PH` parsed, read on a known status and unknown where
+  it decides; `read_place` reads a covered place unknown, naming why, on a
+  ban day, an early closing, or an unknown status. Every hours reader goes
+  through it (`stop_match`, `stops`, `stop_decided`, `stop_readings`,
+  `reach`, `query-break`).
+- **Decided while building (owner, 2026-12-02).** Where no rule is stored —
+  no country, no file, no `rules` — a ban may cover the supplies category
+  (option a, D-101 point 4). The reader is `LocalFacts`, not a calendar
+  (owner's name). A day holds each fact once (`DayPlan.local_facts`, with
+  an id derived from the fact) and a stop's hours cite ids, not copies
+  (owner: once per day); the report lists them among the assumptions.
+  Naming (owner): `CountryFacts` only for the store's models
+  (`models/country_facts.py`); the rest is *local facts* — `LocalFacts`,
+  `local_facts.py`, `local_facts_store.py`, `data/local-facts/`,
+  `query-local-facts`, `extract-local-facts`, the `local_facts` fields and
+  one cited type, `LocalFactCited` (ids `lf-…`). The extraction checks a
+  closed run's request (owner): its stretches' countries and ride dates, from
+  the run's research and then the authority's pages fetched for what it left
+  unknown (D-101 point 8 amended).
+- **Save and merge** (owner, 2026-12-02). The extraction writes a draft,
+  never the store: `save-local-facts <draft>` validates it against
+  `CountryFacts` (now in `MODELS`, with a placeholder example), refuses a
+  fact without the page's words (`FactSource.quote`), labels each fact
+  `new`, `held` or `conflict` against the store and writes
+  `local-facts-proposals/<CC>-<NNN>.json` (git-ignored); after review,
+  `merge-local-facts <proposal>` labels it again and adds the new facts,
+  refused while any conflicts and outside a checkout. Both are denied to a
+  planning session (`planner_session.py`, `DEVELOPMENT_COMMANDS`). The store's
+  shape changed for it: each date carries its own `source`, and a list is
+  complete exactly where `complete_source` names the whole year's page, so
+  two runs' partial lists merge with both citations. The skill ends at the
+  saved proposal. Where an installation keeps runs, the cache and proposals
+  is a note in docs/plan/future.md.
+- **The first extraction** (owner's go, 2026-12-02), on route 2's closing run
+  with PL named (a run recorded before `stretches`): PL-001, the 2026 public
+  holidays (14, complete) and trading Sundays (8, complete) and the trading
+  ban, from zielonalinia.gov.pl; PL-002, Dino's and Biedronka's chain facts
+  from the run's own prefetched pages; both merged. No 2026 early-closing
+  list was established (the ministry's page failed on its certificate), so
+  under the strict reading route 2's Fri 27 Nov still reads its shops
+  unknown, now naming the early closing.
+- **Found by its replay, fixed.** Discovery dropped `brand` and
+  `brand:wikidata` (`survey.KEPT_TAGS`), so no chain fact could match a place:
+  both kept now, in the Overpass answer already. A covered shop's reason named
+  the trading ban where the ban was known clear and the early closing was not:
+  it names what is unknown now. The scenarios replayed with and without the
+  store: no reading changes; route 2's day cites three facts (not a holiday,
+  the ban's rule, Dino's chain hours), its Dino stops carry the chain lead,
+  Auchan's `PH off` reads against a known non-holiday, and the services
+  brief carries Dino's facts.
+- **Budgets** (warnings, kept): tools.md 1272 lines (1211), the three
+  commands' sections; `models/stops.py` 944 (900), `models/request.py` 901
+  (900).
+- **Decided while building (by recommendation).** A chain's facts are added
+  to a reading where the shop maps no hours or its mapped hours do not hold
+  that day, which covers rule 6's ban day and the unknown status the brief
+  names. The services brief carries `trading_day` and `chain_facts` per
+  candidate.
+- **`query-local-facts`** (`cli/local_facts.py`): a country's file, `--date`,
+  `--run`; tools.md section.
+- **The extraction skill**: `.claude/skills/extract-local-facts/SKILL.md`.
+- **Documents.** D-101 new; A-03, D-75, D-06d amended; procedure request.md,
+  the skill's request reading, research-worker.md's brief fields;
+  architecture.md.
+- **Verified.** `uv run pytest`: 1945 passed, 8 xfailed. Added: each merge
+  rule (two partial lists from two pages, a whole-year list completing a
+  partial one, the three date conflicts, the trading rule, a chain fact held,
+  an unquoted fact), save and merge through `main`, the planning session's
+  deny rules; and the sweep's
+  country-facts table row by row on a fixture store (ordinary weekday,
+  non-trading and trading Sunday, holiday, Holy Saturday, a year with no
+  list), no country, a country with no file, a ban day citing its facts, a
+  chain lead matched on brand and wikidata, the store's model and files, the
+  command's four forms through `main`, the brief's trading day and chain
+  facts, a fact two stops rest on held once on the day, the recorded
+  `time_zone` migration and the stretches' order. `replay_versions.py`
+  against 0.37.0 (`13feb09`), on the scenarios' pre-D2 request records
+  (0.37.0 cannot read `stretches`): every scenario holds under both; the
+  documents gain `local_facts` (empty), `trading_day` and `chain_facts`,
+  the requests move `time_zone` into `stretches`; 34 hours readings move
+  open → unknown, every one a supplies stop (route 1's `Mo-Sa 06:00-22:30`
+  shop and the like), decision 2's priced cost; no `PH` value changes, no
+  holiday list being held. On the new records route 2's services brief
+  names the unknown ban status for Dino, Rabat and the other shops.
+- **Not done, needs the owner's go.** The extraction skill's first run, and
+  a replay of that run reading its date known (the *Done when*'s last
+  item); the worker trials and smoke run are the slice's closing runs.
 
 ### Batch D1 — arrivals (0.37.0, 2026-12-02)
 

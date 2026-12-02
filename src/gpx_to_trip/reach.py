@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from . import hours as hours_reader
 from .clock import Moment
+from .local_facts import LocalFacts
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import Place
 from .weights import CandidateWeight, candidate_weight, is_researched, purpose_of
@@ -71,6 +72,7 @@ def in_reach(
     kind: str = "rest",
     priority: Collection[str] = (),
     prefer: Collection[str] = (),
+    local_facts: LocalFacts | None = None,
 ) -> list[InReach]:
     """The places of ``categories`` inside ``window``, best first, as ``match_stops`` orders them.
 
@@ -82,7 +84,7 @@ def in_reach(
     for place in places:
         if place.category not in categories or not low <= place.at_km <= high:
             continue
-        verdict = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
+        verdict = hours_reader.read_place(place, at_time, local_facts)
         weight = candidate_weight(
             place,
             is_researched(place, researched),

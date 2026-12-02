@@ -8,7 +8,7 @@
     "1": "10:00",
     "3": "07:30"
   },
-  "time_zone": "Europe/Warsaw",
+  "stretches": [{"country": "PL", "time_zone": "Europe/Warsaw"}],
   "limits": {
     "preferred_distance_km": 65.0,
     "max_distance_km": 85.0,

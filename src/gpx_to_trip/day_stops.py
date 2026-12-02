@@ -19,6 +19,7 @@ from typing import Any
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS
 from .day_load import evaluate_day
 from .day_split import Span
+from .local_facts import LocalFacts
 from .models.request import TripRequest
 from .models.stages import (
     BreakAdjustment,
@@ -337,6 +338,7 @@ def place_stops(
         if a.action == "settle"
     }
     move = {index_of[a.break_id]: a.at_km for a in adjustments if a.action == "move"}
+    local_facts = LocalFacts(request)
     placed = place_day_stops(
         day,
         legs,
@@ -355,6 +357,7 @@ def place_stops(
         # stretch (D-65).
         reading_h=None if area_h is not None else AREA_STRETCH_H,
         priority=context.priority,
+        local_facts=local_facts,
     )
     stops = label_stops(
         [
@@ -365,7 +368,17 @@ def place_stops(
         ],
         context.discovered,
     )
+    # Each local fact the stops' readings cite, once for the day (D-101).
+    cited = list(
+        dict.fromkeys(
+            fact_id
+            for stop in stops
+            if stop.placement is not None and stop.placement.hours is not None
+            for fact_id in stop.placement.hours.local_facts
+        )
+    )
     record = {
+        "local_facts": [local_facts.cited[i].model_dump(mode="json") for i in cited],
         "detour_speed_kmh": pacing.speed.detour_speed_kmh,
         # The rider's interest_categories, which every candidate's weight read
         # (A-19), so query-break weighs the same places the same way.

@@ -45,7 +45,10 @@ reason to wait.
 
 Every time is the route's local time. A route crossing a time-zone boundary is
 out of scope in this version (*V1 boundaries*): assume the track does not cross
-one, and do not plan around the possibility.
+one, and do not plan around the possibility. Record the route's country with its
+zone, both from where the route is unless the rider names them: the country is
+whose holidays and trading rules a ride date is read by (D-101), and without it
+every shop such a rule may close reads unknown.
 
 Record what the rider wants out of the stops themselves — long visits, or
 mostly riding along — in their words too. It is a preference, not a

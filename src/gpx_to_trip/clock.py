@@ -2,7 +2,7 @@
 
 Times in this project are the route's local time (A-03), so a time is a
 ``datetime.time`` with no zone, and the request names the zone it is in
-(``TripRequest.time_zone``). What lives here is what more than one module needs
+(each ``Stretch.time_zone`` of the request). What lives here is what more than one module needs
 and none of them owns: adding hours to a clock time, the hours to a clock-time
 deadline, a duration as it is quoted, and the sun's times at a position on a
 date.

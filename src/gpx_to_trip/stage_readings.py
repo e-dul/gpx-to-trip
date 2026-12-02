@@ -183,7 +183,8 @@ def with_daylight(
     """Each day with the sun's times on its date, and an info where it ends after dusk.
 
     ``schedule.daylight`` holds sunrise at the day's start and sunset and the
-    end of civil twilight at its end, in the request's ``time_zone`` (A-03,
+    end of civil twilight at its end, each in the zone of the request's stretch
+    it lies in (A-03,
     computed by :func:`clock.sun_times`). Riding that ends after civil dusk is
     ``finish_after_dusk``, an info carrying the finish, civil dusk and sunset:
     a hint the rider may adjust the plan by, worded by the agent, and no limit
@@ -191,11 +192,9 @@ def with_daylight(
     cautious reading; a walk after the ride is off the bike and not counted.
 
     Unknown, never guessed, where a figure it rests on is missing: no
-    ``time_zone``, no date, no track position, or a sun that does not set.
+    zone, no date, no track position, or a sun that does not set.
     """
-    if request.time_zone is None:
-        reason = "the request names no time_zone, so the route's clock is unknown (A-03)"
-    elif locate is None:
+    if locate is None:
         reason = "the track could not be read, so the days have no position"
     else:
         reason = None
@@ -223,10 +222,14 @@ def _day_daylight(
         start, end = locate(day.start_km), locate(day.end_km)
         if start is None or end is None:
             reason = "the day's ends have no position on the track"
+    first, last = request.stretch_at(day.start_km), request.stretch_at(day.end_km)
+    if first is None or last is None or first.time_zone is None or last.time_zone is None:
+        reason = "the request names no time_zone, so the route's clock is unknown (A-03)"
     if reason is not None or on is None or start is None or end is None:
         return {"known": False, "reason": reason}, []
-    local = zone(str(request.time_zone))
-    morning, evening = sun_times(*start, on, local), sun_times(*end, on, local)
+    assert first is not None and last is not None and first.time_zone and last.time_zone
+    morning = sun_times(*start, on, zone(first.time_zone))
+    evening = sun_times(*end, on, zone(last.time_zone))
 
     def clock(value: dt.time | None) -> str | None:
         return None if value is None else value.isoformat(timespec="minutes")
@@ -234,7 +237,7 @@ def _day_daylight(
     reading = {
         "known": True,
         "date": on.isoformat(),
-        "time_zone": request.time_zone,
+        "time_zone": last.time_zone,
         "sunrise": clock(morning.sunrise),
         "sunset": clock(evening.sunset),
         "civil_dusk": clock(evening.civil_dusk),

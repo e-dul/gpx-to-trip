@@ -32,6 +32,7 @@ from .base import (
 from .sources import (
     Source,
 )
+from .stops import LocalFactCited
 
 # The research budget: A-17's cap and the per-worker quotas that fit inside it.
 # It is here, as figures, and not in the skill as prose, because it is the one
@@ -793,6 +794,23 @@ class BriefCandidate(StrictModel):
     claims: list[Claim] = Field(description="The claims to settle: only those still open.")
     prefetched: list[BriefPrefetched] = Field(default_factory=list)
     cluster: BriefCluster | None = None
+    trading_day: str | None = Field(
+        default=None,
+        description=(
+            "Where the ride date's trading rule may close this shop, why its mapped hours may "
+            "not hold that day: a ban day, an early closing, or a status the store of country "
+            "facts cannot place (D-101). Settle its hours on the ride date as for any shop "
+            "whose hours are unknown."
+        ),
+    )
+    chain_facts: list[LocalFactCited] = Field(
+        default_factory=list,
+        description=(
+            "What the store of local facts holds about the shop's chain, with its page and "
+            "date (D-101): leads to verify for this shop, never findings to repeat. Cite the "
+            "page you read, not this."
+        ),
+    )
 
 
 class WorkerBrief(StrictModel):

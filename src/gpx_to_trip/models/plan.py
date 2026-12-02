@@ -29,7 +29,7 @@ from .request import (
 from .sources import (
     Source,
 )
-from .stops import PlannedStop, StretchBackups
+from .stops import LocalFactCited, PlannedStop, StretchBackups
 
 
 class OvernightArea(StrictModel):
@@ -83,6 +83,15 @@ class DayPlan(StrictModel):
         default=None, description="Output of evaluate_day, including its assumptions."
     )
     assumptions: BoundedTextList = Field(default_factory=list)
+    local_facts: list[LocalFactCited] = Field(
+        default_factory=list,
+        description=(
+            "Each local fact the day's stops' hours readings cite, once (D-101): a holiday, "
+            "a trading-ban day, a chain's hours as a lead, with its page and the day it was "
+            "read. Day assumptions from the store of local facts, not sources this run "
+            "retrieved."
+        ),
+    )
     uncertainties: BoundedTextList = Field(default_factory=list)
     provisional: bool = Field(
         default=False,

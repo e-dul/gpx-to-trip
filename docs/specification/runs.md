@@ -66,8 +66,10 @@ the planning agent works from the run it opened, and does not read another
 run's plans, reports, notes or worker results.
 
 What crosses between runs is promoted by a person — a lesson in
-docs/trip-planning/lessons.md, which procedure §7 reads by design, or a
-decision here. Both are reviewed; a run directory is not.
+docs/trip-planning/lessons.md, which procedure §7 reads by design, a
+decision here, or a local fact in the package's store (D-101), extracted
+from a run and landed as a reviewed diff. All are reviewed; a run directory
+is not.
 
 Reason: D-20's first rule, one level up. A cache hit was never the problem,
 because it carries the age of the answer it held; the problem is reuse that

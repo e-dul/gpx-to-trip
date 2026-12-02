@@ -45,6 +45,7 @@ from .clock import Moment, duration_text
 from .day_split import day_counts, minimum_days
 from .day_stops import StopContext
 from .legs import window_km
+from .local_facts import LocalFacts
 from .models.plan import DayPlan
 from .models.request import TripRequest
 from .models.stages import (
@@ -665,6 +666,7 @@ def break_reach(
     placement: Mapping[str, Any],
     researched: set[tuple[str, int]],
     break_id: str,
+    local_facts: LocalFacts | None = None,
 ) -> BreakReach:
     """The candidates in reach of one break, best first (D-60, D-86, D-87).
 
@@ -687,6 +689,7 @@ def break_reach(
         kind=kind,
         priority=tuple(placement.get("priority") or ()),
         prefer=tuple(mark.get("prefer") or ()),
+        local_facts=local_facts,
     )
     taken = (
         (stop.name, round(stop.at_km, 3))

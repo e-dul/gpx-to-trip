@@ -223,6 +223,8 @@ __marimo__/
 
 # Generated run artifacts: plans, reports, worker results, and exports.
 runs/
+# Proposals of local facts awaiting review (save-local-facts, D-101).
+local-facts-proposals/
 
 # Private trip inputs. Personal GPX tracks and requests must stay out of the
 # repository; only public-safe material belongs in example/.

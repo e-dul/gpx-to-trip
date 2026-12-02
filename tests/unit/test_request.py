@@ -18,6 +18,7 @@ from gpx_to_trip.models import (
     RiderPreferences,
     RouteInterval,
     StopRhythm,
+    Stretch,
     TripRequest,
 )
 from gpx_to_trip.request import amend_record, lock_issues, set_fields
@@ -1038,7 +1039,9 @@ def test_run_3s_amendments_keep_every_earlier_quote_of_the_meal_line():
         said += amendment.quotes.get("mandatory_stops", {}).get(meal, [])
         record = amended
 
-    assert record.request.model_dump(mode="json") == fixture["expected_request"]
+    # The run's own v5, read as this version reads a recorded request.
+    expected = TripRequest.model_validate(fixture["expected_request"]).model_dump(mode="json")
+    assert record.request.model_dump(mode="json") == expected
     assert record.quotes["mandatory_stops"][meal] == said
     assert len(said) == 3 and "(project default 30 min)" in said[0]
 
@@ -1059,3 +1062,59 @@ def test_an_amendment_leaving_an_invalid_request_is_refused_with_the_models_reas
     assert amended is None
     assert [i.code for i in issues] == ["amend_invalid"]
     assert issues[0].detail["errors"]
+
+
+def test_a_recorded_time_zone_reads_as_one_stretch_with_no_country():
+    """A request and its record from before 0.38.0, as a run stored them (A-03)."""
+    record = RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "One day",
+                "track": "input/route.gpx",
+                "default_start_time": "09:00",
+                "time_zone": "Europe/Warsaw",
+            },
+            "assumed": {"time_zone": "The route is in Poland; the rider named no zone."},
+        }
+    )
+
+    assert record.request.stretches == [Stretch(time_zone="Europe/Warsaw")]
+    assert record.request.stretch_at(12.0).country is None
+    assert set(record.assumed) == {"stretches"}
+
+
+@pytest.mark.parametrize(
+    "stretches",
+    [
+        [{"country": "PL", "from_km": 0.0}],
+        [{"country": "PL"}, {"country": "CZ"}],
+        [{"country": "PL"}, {"country": "CZ", "from_km": 40.0}, {"country": "PL", "from_km": 30.0}],
+        [{"country": "PL"}, {"country": "PL", "from_km": 40.0}],
+        [{"country": "pl"}],
+    ],
+)
+def test_stretches_are_ordered_along_the_route_and_never_repeat_a_neighbour(stretches):
+    with pytest.raises(ValidationError):
+        TripRequest(title="t", track="t.gpx", default_start_time="09:00", stretches=stretches)
+
+
+def test_the_stretch_at_a_kilometre_is_the_last_one_started_by_then():
+    """PL, CZ, PL is three stretches, two of them PL."""
+    request = TripRequest(
+        title="t",
+        track="t.gpx",
+        default_start_time="09:00",
+        stretches=[
+            {"country": "PL", "time_zone": "Europe/Warsaw"},
+            {"country": "CZ", "time_zone": "Europe/Prague", "from_km": 40.0},
+            {"country": "PL", "time_zone": "Europe/Warsaw", "from_km": 55.0},
+        ],
+    )
+
+    assert [request.stretch_at(km).country for km in (0.0, 39.9, 40.0, 54.0, 80.0)] == [
+        "PL",
+        "PL",
+        "CZ",
+        "CZ",
+        "PL",
+    ]

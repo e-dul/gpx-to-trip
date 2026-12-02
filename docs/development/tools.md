@@ -149,17 +149,18 @@ and the **decisions** it implements. Then its help.
 <!-- help:schema -->
 ```text
 usage: gpx-to-trip schema [-h] --model
-                          {candidate,candidate-finding,candidate-ranking,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
+                          {candidate,candidate-finding,candidate-ranking,country-facts,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
                           [--example] [--field PATH]
 
 options:
   -h, --help            show this help message and exit
-  --model {candidate,candidate-finding,candidate-ranking,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
+  --model {candidate,candidate-finding,candidate-ranking,country-facts,daily-limits,day-judgement,day-plan,manifest,manifest-document,merged-candidates,overnight-area,plan,planned-stop,request-amendment,request-record,research-candidate,research-plan,research-topic,source,stage-adjustment,stage-proposal,stage-selection,stop-alternative,stop-candidate,stop-candidates,stop-hours,stop-placement,stop-reading,stop-readings,trip-request,worker-brief,worker-result}
                         Which model to describe.
   --example             Print a small valid document of the model instead of its schema, built
-                        from the models: day-judgement, plan, request-amendment, request-record,
-                        research-plan, stage-adjustment, stage-selection, stop-readings, worker-
-                        result. Copy its shape, never its places, which are placeholders.
+                        from the models: country-facts, day-judgement, plan, request-amendment,
+                        request-record, research-plan, stage-adjustment, stage-selection, stop-
+                        readings, worker-result. Copy its shape, never its places, which are
+                        placeholders.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
                         relative to data, with list indexes, as in stops.0.at_km, or * for every
                         item of a list, as in days.*.stops.*.name, which gives a list per list.
@@ -1007,6 +1008,107 @@ options:
                         still there -- and the run records the call, not the view. A path that
                         does not resolve is an error, so a mistyped field cannot read as a missing
                         figure.
+```
+<!-- /help -->
+
+### query-local-facts
+
+- **Reads:** the package's store of local facts; with `--run` and no country, the run's newest request
+- **Writes:** nothing
+- **Decisions:** D-101, D-04, D-06d
+
+A country's file, narrowed by `--field` through the store's own tree (`rules`,
+`chains.<brand>`, `years.<YYYY>`); `--date` that date's reading, its `status`
+one of `ban`, `early_closing`, `holiday`, `ordinary` or `unknown` with
+`unknown_why`, and the facts it rests on; `--run` alone, each day and stretch
+of the run's request, an `info` per day whose status is unknown.
+
+<!-- help:query-local-facts -->
+```text
+usage: gpx-to-trip query-local-facts [-h] [--date DATE] [--run RUN] [--field PATH] [country]
+
+positional arguments:
+  country       A country's ISO code, as the request's stretches hold it (PL): its file, narrowed
+                by --field (rules, chains.Żabka, years.2026). Omitted with --run: the run's days.
+
+options:
+  -h, --help    show this help message and exit
+  --date DATE   With a country, an ISO date: that day's reading -- holiday, ban, early closing,
+                ordinary, or unknown and why -- with the facts it rests on.
+  --run RUN     Path to a run directory created by new-run. The call is recorded in the run's
+                event log, and goes unrecorded when omitted.
+  --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
+                status, command, message and issues are all still there -- and the run records the
+                call, not the view. A path that does not resolve is an error, so a mistyped field
+                cannot read as a missing figure.
+```
+<!-- /help -->
+
+### save-local-facts
+
+- **Reads:** a draft (`country-facts`, `schema --model country-facts --example`), the store
+- **Writes:** `local-facts-proposals/<CC>-<NNN>.json`, git-ignored; never the store
+- **Decisions:** D-101
+
+A development command, denied to a planning session. Each proposed fact is
+labelled against the store: `new`, `held`, or `conflict` (a held date under
+another name, a date a held whole-year list leaves out, a whole-year list
+missing a held date, another trading rule, another `brand_wikidata`), each
+conflict a `local_fact_conflict` warning. Refused without writing where the
+draft is not a `country-facts` document (`local_facts_draft_invalid`) or a
+fact's source lacks the page's words in `quote` (`local_fact_unquoted`).
+
+<!-- help:save-local-facts -->
+```text
+usage: gpx-to-trip save-local-facts [-h] [--proposals-dir PROPOSALS_DIR] [--field PATH] draft
+
+positional arguments:
+  draft                 A country-facts document holding only the facts to propose, each source
+                        with the page's own words in quote (schema country-facts --example).
+
+options:
+  -h, --help            show this help message and exit
+  --proposals-dir PROPOSALS_DIR
+                        Where the proposal is written, as <CC>-<NNN>.json (default: local-facts-
+                        proposals).
+  --field PATH          Print only these paths of the response's data, repeatable: a dotted path
+                        relative to data, with list indexes, as in stops.0.at_km, or * for every
+                        item of a list, as in days.*.stops.*.name, which gives a list per list.
+                        The envelope is unchanged -- status, command, message and issues are all
+                        still there -- and the run records the call, not the view. A path that
+                        does not resolve is an error, so a mistyped field cannot read as a missing
+                        figure.
+```
+<!-- /help -->
+
+### merge-local-facts
+
+- **Reads:** a proposal `save-local-facts` wrote, the store
+- **Writes:** `src/gpx_to_trip/data/local-facts/<CC>.json`, in a checkout only
+- **Decisions:** D-101
+
+A development command, denied to a planning session. Labels the proposal
+again against the store as it stands and adds its `new` facts; refused,
+writing nothing, while any conflicts (`local_facts_conflict`), and where the
+package is installed rather than checked out (`local_facts_store_not_writable`).
+
+<!-- help:merge-local-facts -->
+```text
+usage: gpx-to-trip merge-local-facts [-h] [--field PATH] proposal
+
+positional arguments:
+  proposal      A proposal save-local-facts wrote.
+
+options:
+  -h, --help    show this help message and exit
+  --field PATH  Print only these paths of the response's data, repeatable: a dotted path relative
+                to data, with list indexes, as in stops.0.at_km, or * for every item of a list, as
+                in days.*.stops.*.name, which gives a list per list. The envelope is unchanged --
+                status, command, message and issues are all still there -- and the run records the
+                call, not the view. A path that does not resolve is an error, so a mistyped field
+                cannot read as a missing figure.
 ```
 <!-- /help -->
 

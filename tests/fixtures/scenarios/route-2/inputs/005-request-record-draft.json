@@ -5,7 +5,7 @@
   "start_date": "2026-11-27",
   "days": 1,
   "default_start_time": "08:00:00",
-  "time_zone": "Europe/Warsaw",
+  "stretches": [{"country": "PL", "time_zone": "Europe/Warsaw"}],
   "limits": {
    "max_finish_time": "17:00:00"
   },
@@ -43,7 +43,7 @@
   "preferences.break_every": "Stop for rest about every 1h. ... 10 min rests at attractions"
  },
  "assumed": {
-  "time_zone": "The route is in Poland (Lower Silesia); the rider named no zone."
+  "stretches": "The route is in Poland (Lower Silesia); the rider named no country or zone."
  },
  "open_questions": [
   "Whether the rider wants a sit-down meal, and how long; asked at the request read-back and not answered."

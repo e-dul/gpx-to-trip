@@ -200,9 +200,14 @@ def test_only_runs_lists_a_run_directory():
 
     A second *newest* beside ``Run.latest_document`` is how an agent's draft in
     ``workers/`` was once counted as a research plan. ``runs`` alone may list
-    the directory: it assigns the numbers the rows record.
+    the directory: it assigns the numbers the rows record. ``local_facts_store``
+    lists the package's own store of local facts, no run's (D-101).
     """
-    listing = {module: calls for module in CORE - {"runs"} if (calls := _listings(PATHS[module]))}
+    listing = {
+        module: calls
+        for module in CORE - {"runs", "local_facts_store"}
+        if (calls := _listings(PATHS[module]))
+    }
     assert not listing
 
 
@@ -224,7 +229,7 @@ FILE_IO = {
     "copytree",
     "move",
 }
-FILE_MODULES = {"runs", "gpx_io", "overpass_cache", "recorded"}
+FILE_MODULES = {"runs", "gpx_io", "overpass_cache", "recorded", "local_facts_store"}
 
 
 def _file_calls(path: Path) -> set[str]:
@@ -243,8 +248,9 @@ def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
     """The core computes on what it is handed; the command line reads the documents.
 
     ``runs`` names, writes and records a run's documents, ``gpx_io`` reads and
-    writes a track, ``overpass_cache`` keeps the cache, and ``recorded`` reads a
-    test's recordings (D-100). A core module that
+    writes a track, ``overpass_cache`` keeps the cache, ``recorded`` reads a
+    test's recordings (D-100), and ``local_facts_store`` reads the package's store of
+    local facts (D-101). A core module that
     opened a document itself would also decide which one it reads, which is the
     run's to resolve (D-43).
     """

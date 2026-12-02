@@ -38,6 +38,7 @@ from ..recorded import RecordingMissing
 from ..result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from ..runs import RunClosedError, open_run
 from . import deliverables as cli_deliverables
+from . import local_facts as cli_local_facts
 from . import merge_research as cli_merge_research
 from . import places as cli_places
 from . import plan as cli_plan
@@ -208,6 +209,7 @@ def _build_parser() -> argparse.ArgumentParser:
     cli_plan.add_subcommands(subparsers)
     cli_deliverables.add_subcommands(subparsers)
     cli_run.add_subcommands(subparsers)
+    cli_local_facts.add_subcommands(subparsers)
 
     # --field is added here, once, for every subcommand a module registered,
     # rather than by each parser declaring it: it is a property of the

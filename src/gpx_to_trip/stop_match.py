@@ -25,6 +25,7 @@ from . import survey
 from .clock import Moment
 from .hours import hours_sentence, shut_issue, stop_hours
 from .legs import Leg, riding_h_at_km, window_km
+from .local_facts import LocalFacts
 from .models.stops import NearestCandidate, StopAlternative, StopPlacement, StopSearch, StopWeight
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import CATEGORIES, Discovered, Place
@@ -213,6 +214,7 @@ def match_stop(
     speed_kmh: float = DEFAULT_FLAT_SPEED_KMH,
     researched: Collection[tuple[str, int]] = (),
     arrival: Callable[[Place], Moment | None] | None = None,
+    local_facts: LocalFacts | None = None,
 ) -> StopMatch:
     """Resolve one rule-placed stop against the places discovered near it (D-86).
 
@@ -242,8 +244,9 @@ def match_stop(
     about: one more component of the candidate weight (D-87). Each candidate's
     own mapped ``opening_hours`` is read at ``arrival(candidate)``, when the
     rider would reach that candidate (D-86), or at ``stop.at_time`` without
-    one: a mapped closure at that hour orders it behind an open one. An absent
-    or unreadable value is unknown and weighs nothing (D-04, D-40).
+    one, on the date where the route is (``local_facts``, D-101): a mapped
+    closure at that hour orders it behind an open one. An absent or unreadable
+    value is unknown and weighs nothing (D-04, D-40).
     """
     categories = tuple(targets.get(stop.kind, ()))
     pool = [place for name in categories for place in by_category.get(name, [])]
@@ -257,9 +260,8 @@ def match_stop(
 
     in_window = [p for p in pool if low <= p.at_km <= high]
     readings = {
-        place.key: hours_reader.evaluate(
-            place.tags.get("opening_hours"),
-            arrival(place) if arrival is not None else stop.at_time,
+        place.key: hours_reader.read_place(
+            place, arrival(place) if arrival is not None else stop.at_time, local_facts
         )
         for place in in_window
     }

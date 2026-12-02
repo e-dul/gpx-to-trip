@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ..brief import BriefInputs, derive_brief, example_result
+from ..local_facts import LocalFacts
 from ..models.ranking import CandidateRanking, Prefetch
 from ..models.request import RequestRecord
 from ..models.research import (
@@ -98,10 +99,15 @@ def _read_model(run: Run, kind: str, model: Any) -> tuple[Any, str | None]:
         return None, None
 
 
-def _ride_date(run: Run, day: int) -> Any:
-    """The date day ``day`` is ridden on, from the request; None where it has none."""
+def _ride_date(run: Run, day: int) -> tuple[Any, LocalFacts | None]:
+    """The date day ``day`` is ridden on, and the route's local facts, from the request.
+
+    None for either where the run holds no request record, or it no start date.
+    """
     record, _ = _read_model(run, "request-record", RequestRecord)
-    return record.request.date_of(day) if record is not None else None
+    if record is None:
+        return None, None
+    return record.request.date_of(day), LocalFacts(record.request)
 
 
 def _write_briefs(
@@ -124,6 +130,7 @@ def _write_briefs(
     prefetch, prefetch_path = _read_model(run, PREFETCH, Prefetch)
     merged, merged_path = _read_model(run, MERGED_CANDIDATES, MergedCandidates)
     state, issues = prefetch_state(use_prefetch, prefetch, prefetch_path, plan)
+    ride_date, local_facts = _ride_date(run, plan.day)
     inputs = BriefInputs(
         plan=plan,
         plan_path=plan_relative,
@@ -140,9 +147,10 @@ def _write_briefs(
         prefetch_state=state,
         prefetch_path=prefetch_path,
         merged=merged,
-        ride_date=_ride_date(run, plan.day),
+        ride_date=ride_date,
         example=WORKER_EXAMPLE,
         contract=WORKER_CONTRACT,
+        local_facts=local_facts,
     )
     # The worker's Write needs the directory; it holds nothing until one writes.
     (run.path / INBOX).mkdir(parents=True, exist_ok=True)

@@ -49,6 +49,13 @@ Two fields carry a standing, and the standing is the rule:
 - **`leads`** — every other tag, such as a mapped `opening_hours`: a claim to
   confirm or contradict, never one to repeat as found.
 
+A shop may also carry **`trading_day`**: why its mapped hours may not hold on
+the ride date — a trading ban, an early closing, or a date nothing has placed
+(D-101). Settle its hours on that date as for any shop whose hours are
+unknown. Its **`chain_facts`** are what is known about its chain, each with
+the page it came from: a lead to verify for this shop, never a finding to
+repeat. Cite the page you read, not the chain fact.
+
 A candidate's **`prefetched`** entries are pages the run already fetched for
 it — its Wikipedia summary, its website — each with the `source_id` the run
 already holds. A website's entry names a `text` file: the page as a

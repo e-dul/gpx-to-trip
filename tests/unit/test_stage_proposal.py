@@ -17,6 +17,7 @@ from gpx_to_trip.models import (
     StopCandidate,
     StopReading,
     StopRhythm,
+    Stretch,
     TripRequest,
     UnresolvedResolution,
     candidate_id,
@@ -123,7 +124,7 @@ def _ZMIGROD(km: float) -> tuple[float, float]:
 
 def _daylight_day(length_km: int, on: date, **request):
     request = _request().model_copy(
-        update={"start_date": on, "time_zone": "Europe/Warsaw", **request}
+        update={"start_date": on, "stretches": [Stretch(time_zone="Europe/Warsaw")], **request}
     )
     (variant,) = propose_variants(_view(length_km), request, PACING, [1])
     return with_daylight(variant, request, _ZMIGROD).days[0].schedule
@@ -458,3 +459,68 @@ def test_the_merge_window_is_a_quarter_hour_of_riding_at_the_detour_speed():
     assert PACING.merge_window_km == AREA_STRETCH_H * 20.0
     flat = TripPacing(speed=SpeedModel(flat_speed_kmh=16.0))
     assert flat.merge_window_km == AREA_STRETCH_H * 16.0
+
+
+def test_a_country_fact_two_stops_rest_on_is_held_once_on_the_day(monkeypatch):
+    """D-101: the stops' hours cite it by id; the day holds it once, with its page."""
+    from gpx_to_trip import local_facts
+    from gpx_to_trip.models.country_facts import CountryFacts
+
+    source = {
+        "url": "https://example.gov.pl/sundays",
+        "title": "Trading Sundays 2026",
+        "retrieved": "2026-11-20",
+        "extracted_from": "page",
+    }
+    store = CountryFacts.model_validate(
+        {
+            "country": "PL",
+            "rules": {
+                "trading_ban": {
+                    "covers": ["shop=convenience"],
+                    "days": ["sunday"],
+                    "source": source,
+                }
+            },
+            "years": {
+                "2026": {
+                    "trading_sundays": {
+                        "dates": [{"date": "2026-12-13", "source": source}],
+                        "complete": True,
+                        "complete_source": source,
+                    }
+                }
+            },
+        }
+    )
+    monkeypatch.setattr(local_facts, "load", lambda country: store if country == "PL" else None)
+    shops = StopContext(
+        _discovered(
+            _place(20.3, "supplies", 31, name="Sklep A", tags={"shop": "convenience"}),
+            _place(40.3, "supplies", 32, name="Sklep B", tags={"shop": "convenience"}),
+        )
+    )
+    request = _request().model_copy(
+        update={
+            "start_date": date(2026, 11, 22),  # a non-trading Sunday
+            "stretches": [Stretch(country="PL", time_zone="Europe/Warsaw")],
+        }
+    )
+
+    variant, *_ = propose_variants(_view(80), request, PACING, [1], context=shops)
+
+    day = variant.days[0]
+    cited = [
+        stop.placement.hours.local_facts
+        for stop in day.stops
+        if stop.placement is not None and stop.placement.hours is not None
+    ]
+    assert len([ids for ids in cited if ids]) == 2
+    assert cited[0] == cited[1]
+    assert [fact.id for fact in day.local_facts] == cited[0]
+    assert {fact.url for fact in day.local_facts} == {source["url"]}
+    assert all(
+        stop.placement.hours.reading == "unknown"
+        for stop in day.stops
+        if stop.placement is not None and stop.placement.hours is not None
+    )

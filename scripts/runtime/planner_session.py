@@ -13,6 +13,8 @@ run measures the session a rider gets:
   prefetch opens each candidate's own website (D-80), whose domain no list
   names in advance, and an unlisted host is a prompt per domain in a
   rider's session and a silent failure in a headless one;
+- **what it may not run**: the development commands writing the store of
+  local facts (`DEVELOPMENT_COMMANDS`, D-101);
 - **what it may not read** (`denied`): every other project's transcript
   folder and every other project's scratch; in its own, every transcript
   and every session's scratch already there when it starts, the development
@@ -85,12 +87,27 @@ def denied(cwd: Path, projects: Path = PROJECTS, scratch: Path = SCRATCH) -> lis
     return paths
 
 
+# The development commands a planning session never runs: they write the store of
+# local facts, which grows by a reviewed extraction only (D-101).
+DEVELOPMENT_COMMANDS = ["save-local-facts", "merge-local-facts"]
+
+
+def command_rules(commands: list[str] = DEVELOPMENT_COMMANDS) -> list[str]:
+    """The permission rules refusing each command to Bash, called through uv or directly."""
+    return [
+        rule
+        for command in commands
+        for rule in (f"Bash(uv run gpx-to-trip {command}:*)", f"Bash(gpx-to-trip {command}:*)")
+    ]
+
+
 def launch_settings(cwd: Path = REPO) -> dict:
-    """The settings a rider's session runs under: the sandbox, live, and the read rules."""
+    """The settings a rider's session runs under: the sandbox, live, the read rules, and the
+    development commands refused."""
     paths = denied(cwd)
     return {
         **sandbox_settings(paths, DOMAINS),
-        "permissions": {"deny": read_rules(paths)},
+        "permissions": {"deny": [*read_rules(paths), *command_rules()]},
     }
 
 

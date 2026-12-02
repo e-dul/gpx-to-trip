@@ -252,3 +252,72 @@ def test_the_example_result_names_no_real_place():
     words = {w for name in route_words for w in re.split(r"[-\s]+", name) if len(w) > 3}
     text = json.dumps(example, ensure_ascii=False)
     assert not [w for w in words if w in text]
+
+
+def test_a_shop_the_ride_dates_rule_may_close_carries_why_and_its_chains_leads(monkeypatch):
+    """D-101: the worker settles the shop's hours on the date, from its chain's facts."""
+    from gpx_to_trip import local_facts
+    from gpx_to_trip.local_facts import LocalFacts
+    from gpx_to_trip.models import Stretch, TripRequest
+    from gpx_to_trip.models.country_facts import CountryFacts
+
+    source = {
+        "url": "https://example.org/zabka",
+        "title": "Example chain page",
+        "retrieved": "2026-11-20",
+        "extracted_from": "page",
+    }
+    store = CountryFacts.model_validate(
+        {
+            "country": "PL",
+            "chains": {"Żabka": {"facts": [{"statement": "opens on Sundays", "source": source}]}},
+        }
+    )
+    monkeypatch.setattr(local_facts, "load", lambda country: store if country == "PL" else None)
+    shop_tags = {"shop": "convenience", "brand": "Żabka", "opening_hours": "Mo-Su 06:00-23:00"}
+    topic = ResearchTopic(
+        name="services",
+        worker="research-services",
+        depth="shallow",
+        retrieval_quota=2,
+        claims=["hours"],
+        candidates=[ResearchCandidate(osm_type="node", osm_id=7, name="Żabka", at_km=3.0, rank=1)],
+    )
+    request = TripRequest(
+        title="t",
+        track="t.gpx",
+        default_start_time="09:00",
+        stretches=[Stretch(country="PL", time_zone="Europe/Warsaw")],
+    )
+    inputs = BriefInputs(
+        plan=ResearchPlan(version=1, day=1, from_km=0.0, to_km=60.0, topics=[topic]),
+        plan_path="workers/research-plan-001.json",
+        discovered=place_reference([_place(3.0, "supplies", 7, name="Żabka", tags=shop_tags)]),
+        source_ids={"supplies": ["osm-supplies-1"]},
+        ranking=None,
+        prefetch=None,
+        prefetch_state="not_run",
+        prefetch_path=None,
+        merged=None,
+        ride_date=dt.date(2026, 11, 22),
+        example="workers/contract/worker-result.example.json",
+        contract="workers/contract/worker-result.schema.json",
+        local_facts=LocalFacts(request),
+    )
+
+    brief, _ = derive_brief(topic, inputs, "/tmp/out.json")
+
+    (candidate,) = brief.candidates
+    # The store holds no trading rule for PL: the ban is unknown, strictly.
+    assert "is unknown" in candidate.trading_day
+    assert "settle its hours on the date" in candidate.trading_day
+    assert [(f.statement, f.url) for f in candidate.chain_facts] == [
+        ("Żabka: opens on Sundays", "https://example.org/zabka")
+    ]
+
+
+def test_a_sight_carries_no_trading_day():
+    brief, _ = derive_brief(_topic(), _inputs(_topic()), "/tmp/out.json")
+
+    assert brief.candidates[0].trading_day is None
+    assert brief.candidates[0].chain_facts == []

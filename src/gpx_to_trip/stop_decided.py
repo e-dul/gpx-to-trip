@@ -18,6 +18,7 @@ from . import hours as hours_reader
 from .clock import Moment
 from .hours import hours_sentence, shut_issue, stop_hours
 from .legs import Leg, riding_h_at_km
+from .local_facts import LocalFacts
 from .models.stops import StopPlacement, StopWeight
 from .pacing import DEFAULT_FLAT_SPEED_KMH
 from .places import Discovered, Place
@@ -69,6 +70,7 @@ def place_decided(
     document: str = "",
     at_time: Moment | None = None,
     priority: Sequence[str] = (),
+    local_facts: LocalFacts | None = None,
 ) -> tuple[Place | None, list[Issue]]:
     """Report what a decided stop's place takes to reach and is worth, rewriting the stop.
 
@@ -128,7 +130,7 @@ def place_decided(
 
     at_km = stated_km if stated_km is not None else place.at_km
     weighed = is_researched(place, researched)
-    reading = hours_reader.evaluate(place.tags.get("opening_hours"), at_time)
+    reading = hours_reader.read_place(place, at_time, local_facts)
     weight = candidate_weight(
         place,
         weighed,

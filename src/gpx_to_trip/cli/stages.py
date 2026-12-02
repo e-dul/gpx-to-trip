@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import research_constants, research_merge
+from ..local_facts import LocalFacts
 from ..models.plan import Plan
 from ..models.request import RequestRecord, TripRequest
 from ..models.research import MergedCandidates
@@ -544,7 +545,15 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     researched = _researched(run)
     arrival = stop.arrival if stop is not None else None
     found = break_reach(
-        selected.discovered, day, stop, kind, at_km, placement, researched, args.break_id
+        selected.discovered,
+        day,
+        stop,
+        kind,
+        at_km,
+        placement,
+        researched,
+        args.break_id,
+        LocalFacts(selected.request),
     )
     reach, taken, minutes, speed, window, categories = (
         found.reach,

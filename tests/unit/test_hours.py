@@ -134,4 +134,5 @@ def test_a_verdict_says_what_it_read_and_when():
         "reason": verdict.reason,
         "rule": "Mo-Th off",
         "checked_at": "Thu 2026-11-05 11:30",
+        "local_facts": [],
     }

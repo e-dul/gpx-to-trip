@@ -186,9 +186,11 @@ edit of that line needs the release (`request_locked_stop_edited`).
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
   plan's `assumptions` and not only in the notes.
-- **`time_zone` is the route's IANA zone** (A-03, D-75): `assumed` from the
-  route's country, with the reason, unless the rider names one. Without it the
-  days' sun times are unknown.
+- **`stretches` holds the route's country and IANA zone**, one entry
+  `{"country": "PL", "time_zone": "Europe/Warsaw"}` (A-03, D-75, D-101):
+  `assumed` from where the route is, with the reason, unless the rider names
+  them. Without the zone the days' sun times are unknown; without the country
+  every shop a trading ban may close reads unknown.
 - **An open question is carried, not answered**: `open_questions` travels into
   the plan.
 - A rider who did hand you a file still gets the read-back in point 2,
