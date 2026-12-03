@@ -5,7 +5,7 @@ What a test serves in place of HTTP (D-100): one file per request key, read by
 
 | Folder | Holds |
 |---|---|
-| `single-day/` | Discovery's Overpass answers over `example/single-day.gpx`, from a closing run on 0.31.0 (2026-11-23) |
+| `single-day/` | Discovery's Overpass answers over `example/single-day.gpx`, from a discovery run on 0.42.0 (2026-12-03) |
 | `single-day-alt/` | The same over `example/single-day-alt.gpx` |
 
 Each answer is OpenStreetMap data, © OpenStreetMap contributors, under the

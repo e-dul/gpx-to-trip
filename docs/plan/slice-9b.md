@@ -1,8 +1,9 @@
 # Slice 9b — discovery and ranking: what reaches research
 
-**Status: not started; its items decided, its design not made** (owner,
-2026-11-18). A placeholder holding the research-funnel findings of pass 8b-1
-so they survive until the slice is designed. Its place in the sequence is
+**Status: in progress.** Batch A (tasks 1, 2) built 2026-12-03; its live
+time and what the rider sees are read at the driven run at the slice's close
+(§ *Batches*). Batches B–G not started. Filed 2026-11-18 (owner) as the
+research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
 **Scope** (owner, 2026-11-27, 2026-11-30): what reaches research — the
@@ -31,8 +32,9 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
 ## How a task reads
 
 One numbered list, grouped by where in the funnel the change lands. Each
-task carries its **status**: *designed* (a decided rule and how it is
-built, agreed with the owner), *decided* (owner, 2026-11-18, pass 8b-1's
+task carries its **status**: *built* (designed, then built, with the date: the
+suite green and the scenarios replayed; the driven run still to read it),
+*designed* (a decided rule and how it is built, agreed with the owner), *decided* (owner, 2026-11-18, pass 8b-1's
 items), *proposed* (a finding filed here with a proposed fix, not yet
 decided) or *to be clarified* (a finding with no fix yet). The trailing tag
 names where it came from: `item N` is this file's numbering before
@@ -62,11 +64,12 @@ before it produces. G's tasks wait on nothing and go in any gap.
 **A's re-recording needs no planning run** (2026-12-03). Each scenario's
 script runs discovery once, after `new-run` and before any request, so a
 recording holds the default categories only. Per track — `example/single-day.gpx`
-(`tests/fixtures/recordings/single-day/`), `example/single-day-alt.gpx`
-(`single-day-alt/`) and route-1-sparse-points' `inputs/sparse.gpx` (its own
-`recordings/`) — `new-run`, `find-places-along-route --no-cache`, then
+(`tests/fixtures/recordings/single-day/`) and `example/single-day-alt.gpx`
+(`single-day-alt/`) — `new-run`, `find-places-along-route --no-cache`, then
 `scripts/testing/record_responses.py` (refused when a probe place is missed)
-and the recordings' diff, reviewed apart. Then, offline and as a separate
+and the recordings' diff, reviewed apart. route-1-sparse-points' recordings
+are not live: `scripts/testing/derive_variants.py` authors them from route
+1's, so it is rerun after route 1 is recorded (corrected 2026-12-03). Then, offline and as a separate
 reviewed change, the 12 scenarios replayed and their baselines rewritten;
 a prefetch stand-in is added only where a replay stops on
 `recording_missing` for a URL. The prefetch recordings are keyed by URL and
@@ -90,7 +93,7 @@ events, and every batch's rider-visible outcome from the same run.
 
 ### 1. Discovery queries circles where boxes answer faster and miss less
 
-*Designed* (owner, 2026-12-03; proposed 2026-11-27, from slice 9d #28;
+*Built* 2026-12-03 (designed: owner, 2026-12-03; proposed 2026-11-27, from slice 9d #28;
 the Overpass review, 2026-11-26). The design is § *Design* at the end of
 the task.
 
@@ -192,9 +195,62 @@ centre tolerance. The open questions above, answered:
 - *The decisions it restates:* D-11 (how it queries), D-52 (replaced; its
   known limitation closed), D-24 (the reason), D-20 (every key moves once).
 
-The order inside batch A: (1) the sweep, done 2026-12-03 (below); (2) task 1
-built, decisions first; (3) task 2 built; (4) one minor version, then the
-re-recording and the baselines (§ *Batches*).
+The order inside batch A: (1) the sweep, done 2026-12-03 (below); route 2's
+probe file added (`tests/fixtures/probes/single-day-alt.json`); the
+decisions rewritten 2026-12-03 (D-11, D-24, D-84, D-83, D-78; D-52 retired);
+(2) task 1 built 2026-12-03, its replays red until (4); (3) task 2 built 2026-12-03;
+(4) one minor version, then the re-recording and the baselines (§ *Batches*),
+done 2026-12-03.
+
+**Task 1 as built** (2026-12-03). The rectangles are `geo.track_segments`
+and `geo.padded_box` (pure, so `discovery` builds them without importing the
+network module), chunked and written by `overpass.chunk_segments` and
+`build_query`. The pass records `segment_km`; `vertex_spacing_m` and
+`query_radius_m` are gone from it, and the `overpass_query` event carries
+`boxes` for `vertices`. `--segment-km` replaced `--vertex-spacing-m`. The
+bench keeps its own circles builder. Every replay of a recorded scenario,
+the refusal cases, the planner and smoke fixtures and the dry runs stop at
+discovery until the recordings are made again (58 errors, 29 failures,
+all at `find-places-along-route`). Two findings for (4):
+`route-1-discovery-faults` injects a fault into "one chunk of two", and every
+category of route 1 is now one request, so that case needs another way to
+fail one request of two (a smaller `--query-budget` in its script); and
+three CLI tests that wanted two requests now pass a budget that splits.
+
+**Task 2 as built** (2026-12-03). The name filters are a `Narrowing` on the
+tag group, written into the query by `overpass._tag_filters`
+(`nwr["historic"]["historic"!="building"]`, a second statement for named
+`historic=building`, and named `natural=water` without the five excluded
+water values). The minor kinds are set aside after the fetch by
+`places.set_aside` unless `extra_categories` names them; those names are now
+accepted there (`OnDemandCategory`). The pass keeps the set-aside places
+(`set_aside` in the detail, counts in the summary, `kept_kinds` on the pass
+row), so a later request that names a kind gets it back from the carry with
+no query (`test_a_minor_kind_is_set_aside_named_and_restored_without_a_query`).
+The response's `left_out` lists categories not searched and kinds set aside,
+and the message adds one sentence; the skill and the procedure say it once in
+the first summary. The ranking's minor-kind cut, `Funnel.minor_kinds` and
+`minor_kinds_cut` are gone (D-78). Its replays, too, wait for (4): the query
+text changed again.
+
+**Step (4) as done** (2026-12-03). 0.42.0. Both routes recorded live
+(`--no-cache`, six requests each, probes held); route-1-sparse-points
+derived again, its six stale recordings removed. `route-1-discovery-faults`
+step 3002 runs at `--query-budget 40`, which splits attraction, rest and
+natural into two requests each; those six are recorded live into the
+scenario's own `recordings/`. Two prefetch stand-ins added. Two findings,
+both settled by the owner the same day:
+(a) the recorded worker results cite prefetch pages by position, and the
+new ranking moves them: four citations renumbered by URL, `osm-food-2` read
+as `osm-food-1` (food is one request now), and the Bielawa manor page, which
+the third prefetch no longer fetches, carried into the sights result as the
+record the run held (D-41), so `test_worker_trial` counts 6 sources, not 5;
+(b) a stop the rider names was lost when its kind was set aside (route 2's
+"Smok Podróżnik", `tourism=artwork`): `resolve-stops` now matches a name
+among the set-aside places too, never a nameless line's options, and a stop
+matched there is found by reference (`Discovered.set_aside`, D-84 amended).
+All 12 scenarios replay with every step as recorded; baselines rewritten
+(one request per category; route 2's prefetch holds 15 texts, not 17).
 
 **Measured 2026-12-03** (the sweep). `bench_endpoints.py --endpoint
 https://ovp.dresel.systems/api/interpreter --pause-s 5 --geometry-form around
@@ -258,7 +314,7 @@ their own radius. One reading each.
 
 ### 2. Discovery's defaults
 
-*Designed* (owner, 2026-12-03; decided 2026-11-22, slice 9a's triage: in
+*Built* 2026-12-03 (designed: owner, 2026-12-03; decided 2026-11-22, slice 9a's triage: in
 V1, built here). Item 13.
 
 - **Fix.** The minor kinds kept on demand, the two name filters, and the

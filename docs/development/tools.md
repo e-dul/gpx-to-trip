@@ -221,7 +221,7 @@ options:
 
 - **Reads:** the track, the run's newest request and pass, `.cache/overpass/`
 - **Writes:** `places/query-*`, `raw-*`, `places-<NNN>.json`, `route-bins-<NNN>.json`, `sources-<NNN>.json`
-- **Decisions:** D-10, D-11, D-20–D-23, D-27, D-35, D-50–D-52, D-73, D-83, D-84
+- **Decisions:** D-10, D-11, D-20–D-23, D-27, D-35, D-50, D-51, D-73, D-83, D-84
 
 <!-- help:find-places-along-route -->
 ```text
@@ -229,10 +229,9 @@ usage: gpx-to-trip find-places-along-route [-h] [--radius CATEGORY=METRES] [--bi
                                            [--ascent-threshold-m ASCENT_THRESHOLD_M]
                                            [--route-bin-km ROUTE_BIN_KM]
                                            [--gap-warning-km GAP_WARNING_KM]
-                                           [--vertex-spacing-m VERTEX_SPACING_M]
-                                           [--query-budget QUERY_BUDGET] [--endpoint ENDPOINT]
-                                           [--cache-dir CACHE_DIR] [--no-cache] [--refresh] --run
-                                           RUN [--field PATH]
+                                           [--segment-km SEGMENT_KM] [--query-budget QUERY_BUDGET]
+                                           [--endpoint ENDPOINT] [--cache-dir CACHE_DIR]
+                                           [--no-cache] [--refresh] --run RUN [--field PATH]
                                            gpx
 
 positional arguments:
@@ -254,17 +253,15 @@ options:
   --gap-warning-km GAP_WARNING_KM
                         A stretch longer than this with nothing found is reported as a warning
                         (default: 30.0).
-  --vertex-spacing-m VERTEX_SPACING_M
-                        Track points closer together than this are dropped from the query
-                        geometry. Derived per category when not given: the margin of the 1200 m
-                        query floor for a small radius, which covers the radius on any track
-                        shape, and 0.75 of the radius otherwise. One value here applies to every
+  --segment-km SEGMENT_KM
+                        Route kilometres per rectangle queried: each stretch's bounding box,
+                        padded by the category's radius (default: 10). One value applies to every
                         category searched.
   --query-budget QUERY_BUDGET
-                        Overpass statements per request, one per exact tag filter per vertex
+                        Overpass statements per request, one per exact tag filter per rectangle
                         (default: 420). How much route a request covers is derived from this and
-                        the category's own spacing, so a category with more filters is split into
-                        more chunks over the same track.
+                        the segment length, so a category with more filters is split into more
+                        requests over the same track.
   --endpoint ENDPOINT   Overpass API endpoint.
   --cache-dir CACHE_DIR
                         Where Overpass responses are cached. Defaults to .cache/overpass beside

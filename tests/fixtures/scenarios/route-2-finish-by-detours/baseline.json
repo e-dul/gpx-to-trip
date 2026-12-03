@@ -11,7 +11,8 @@
    "find-places-along-route",
    "warning",
    [
-    "long_service_gap"
+    "long_service_gap",
+    "places_outside_radius"
    ]
   ],
   [
@@ -364,10 +365,10 @@
   "plan": 1,
   "prefetch": 2,
   "prefetch-raw": 25,
-  "prefetch-text": 17,
-  "query": 8,
+  "prefetch-text": 15,
+  "query": 6,
   "ranking": 2,
-  "raw": 8,
+  "raw": 6,
   "report": 1,
   "request-record": 5,
   "research-plan": 1,

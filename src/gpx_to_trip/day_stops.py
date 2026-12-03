@@ -326,7 +326,7 @@ def place_stops(
     decided = _decided(
         span, candidates, last, context.discovered, pacing, schedule.get("stop_additions") or ()
     )
-    places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
+    places = context.discovered.by_reference()
     # A place the rider declined is never placed, as §6's decline is not: the
     # request's decline holds for every proposal, not only the adjusted one.
     exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}

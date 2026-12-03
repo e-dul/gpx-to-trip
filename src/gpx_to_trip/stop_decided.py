@@ -244,7 +244,7 @@ def decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | No
     decided stop, in a plan whose figures were otherwise sound.
     """
     references = _stop_references(stop)
-    for place in discovered.places:
+    for place in discovered.named:
         if (place.osm_type, place.osm_id) in references:
             return place
     return None

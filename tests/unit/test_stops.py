@@ -319,6 +319,39 @@ def test_a_failed_category_is_not_a_searched_one():
     assert "failed in this run for rest" in notes
 
 
+def test_a_place_set_aside_is_found_by_its_reference_and_nowhere_else():
+    """D-84: a stop matched to a set-aside place is looked up; nothing lists it."""
+
+    def entry(osm_id, name, tags):
+        return {
+            "osm_type": "node",
+            "osm_id": osm_id,
+            "category": "attraction",
+            "name": name,
+            "lat": 51.47,
+            "lon": 16.90,
+            "at_km": 0.1,
+            "offset_m": 20.0,
+            "tags": tags,
+        }
+
+    kept = entry(1, "Zamek", {"historic": "castle"})
+    discovered = discovered_places(
+        {
+            "places": [kept],
+            "set_aside": [entry(9, "Smok", {"tourism": "artwork"}), {**kept, "name": "again"}],
+            "categories": {"attraction": {"radius_m": 2500.0, "status": "ok"}},
+        },
+        [],
+    )
+
+    assert [p.osm_id for p in discovered.places] == [1]
+    assert [p.osm_id for p in discovered.set_aside] == [9, 1]
+    found = discovered.by_reference()
+    assert set(found) == {("node", 1), ("node", 9)}
+    assert found[("node", 1)].name == "Zamek"  # a kept place wins
+
+
 def test_a_break_with_only_a_failed_category_claims_no_search():
     discovered = discovered_places(
         {"places": [], "categories": {"rest": {"radius_m": 400.0, "status": "failed"}}}, []

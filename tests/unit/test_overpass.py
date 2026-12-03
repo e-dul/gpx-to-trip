@@ -12,17 +12,24 @@ import json
 import subprocess
 import sys
 import urllib.error
+from math import asin, atan2, cos, degrees, radians, sin
 from pathlib import Path
 
 import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.paths import REPO_ROOT
 
-from gpx_to_trip.geo import Point, cumulative_distances_m, decimate, decimate_indices
+from gpx_to_trip.geo import (
+    BoundingBox,
+    Point,
+    cumulative_distances_m,
+    haversine_m,
+    padded_box,
+    track_segments,
+)
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     BODY_HEAD_CHARS,
-    DEFAULT_QUERY_BUDGET,
     DEFAULT_RETRY_AFTER_S,
     RETRY_DELAYS_S,
     OverpassError,
@@ -30,19 +37,25 @@ from gpx_to_trip.overpass import (
     OverpassRateLimited,
     OverpassUnavailable,
     build_query,
-    chunk_track,
+    chunk_segments,
     fetch,
     filter_count,
-    max_vertices_for,
+    group_queries,
+    max_boxes_for,
 )
 from gpx_to_trip.places import CATEGORIES
-from gpx_to_trip.survey import vertex_spacing_for
 
 FIXTURES = TEST_FIXTURES / "overpass"
 
 
 def _line(count: int = 10) -> list[Point]:
     return [Point(49.4717 + i * 0.0018, 20.0192) for i in range(count)]
+
+
+def _boxes(count: int = 2) -> list[BoundingBox]:
+    """``count`` rectangles over consecutive pairs of ``_line`` points, at 400 m."""
+    line = _line(count + 1)
+    return [padded_box(line[i : i + 2], 400.0) for i in range(count)]
 
 
 def _http_error(code: int, headers: dict | None = None) -> urllib.error.HTTPError:
@@ -58,55 +71,42 @@ def _http_error(code: int, headers: dict | None = None) -> urllib.error.HTTPErro
 # --- query building ----------------------------------------------------------
 
 
-def test_query_searches_a_circle_around_every_vertex():
-    """One request per stretch, and inside it one circle per vertex.
-
-    The linestring form of ``around`` is accepted and matches nothing against
-    this server, so the corridor is built as a union of circles instead.
-    """
-    query = build_query(CATEGORIES["toilets"], _line(4))
+def test_query_searches_one_rectangle_per_stretch_per_filter():
+    """One statement per exact filter per rectangle, in ``(south,west,north,east)`` (D-11)."""
+    boxes = _boxes(4)
+    query = build_query(CATEGORIES["toilets"], boxes)
 
     assert "[out:json][timeout:120];" in query
-    assert "(around:1200,49.471700,20.019200);" in query
-    assert "(around:1200,49.473500,20.019200);" in query
-    # One statement per vertex per exact filter, not one per tag filter.
-    assert query.count("around:") == 4 * filter_count(CATEGORIES["toilets"])
+    assert "around:" not in query
+    assert query.count("nwr[") == 4 * filter_count(CATEGORIES["toilets"])
+    assert 'nwr["amenity"="toilets"](49.468102,20.013663,49.477098,20.024737);' in query
+
+
+def test_a_rectangles_edges_are_rounded_outward():
+    """Rounding to six decimals never takes a point out of a rectangle."""
+    box = BoundingBox(
+        min_lat=50.1234567, min_lon=16.1234561, max_lat=50.2234561, max_lon=16.2234567
+    )
+    query = build_query(CATEGORIES["toilets"], [box])
+    assert "(50.123456,16.123456,50.223457,16.223457);" in query
 
 
 def test_every_value_is_matched_exactly_never_by_regex():
     """A regex selected the same objects at up to 17 times the cost (D-51)."""
     for name, category in CATEGORIES.items():
-        query = build_query(category, _line(2))
+        query = build_query(category, _boxes(2))
         assert "~" not in query, name
-        assert query.count("around:") == 2 * filter_count(category), name
+        assert query.count("nwr[") == 2 * filter_count(category), name
 
-    water = build_query(CATEGORIES["water"], _line(1))
+    water = build_query(CATEGORIES["water"], _boxes(1))
     assert '["amenity"="drinking_water"]' in water
     assert '["amenity"="water_point"]' in water
     assert '["man_made"="water_tap"]' in water
 
 
-def test_a_small_radius_is_queried_at_the_floor_and_a_given_radius_as_given():
-    """The floor is the default; a caller stating the radius gets that radius (D-52)."""
-    assert "(around:1200," in build_query(CATEGORIES["water"], _line(1))
-    assert "(around:2500," in build_query(CATEGORIES["attraction"], _line(1))
-    assert "(around:400," in build_query(CATEGORIES["water"], _line(1), radius_m=400.0)
-
-
-def test_a_vertex_is_never_folded_into_a_linestring():
-    """The regression this shape exists to prevent."""
-    query = build_query(CATEGORIES["water"], _line(4))
-
-    for statement in query.splitlines():
-        if "around:" not in statement:
-            continue
-        coordinates = statement.split("around:")[1].rstrip(");").split(",")
-        assert len(coordinates) == 3, statement  # radius, lat, lon -- one point
-
-
 def test_query_asks_for_ways_and_relations_by_their_centre():
     """A node-only query would miss most campsites and many guest houses."""
-    query = build_query(CATEGORIES["overnight"], _line(3))
+    query = build_query(CATEGORIES["overnight"], _boxes(3))
 
     assert query.startswith("[out:json]")
     assert "nwr[" in query
@@ -115,161 +115,164 @@ def test_query_asks_for_ways_and_relations_by_their_centre():
 
 
 def test_a_value_free_filter_matches_any_value():
-    query = build_query(CATEGORIES["attraction"], _line(2))
-    assert 'nwr["historic"](around:' in query
+    query = build_query(CATEGORIES["attraction"], _boxes(2))
+    assert 'nwr["historic"]["historic"!="building"](' in query
     assert '["tourism"="viewpoint"]' in query
 
 
-def test_query_needs_a_line():
+def test_what_is_never_researched_is_left_out_by_the_query():
+    """Unnamed water and unnamed historic buildings are not fetched (D-84).
+
+    A narrowing is part of its filter's statement and adds none (D-51).
+    """
+    natural = build_query(CATEGORIES["natural"], _boxes(1))
+    assert (
+        'nwr["natural"="water"]["name"]["water"!="wastewater"]["water"!="basin"]'
+        '["water"!="river"]["water"!="stream"]["water"!="canal"]('
+    ) in natural
+    assert 'nwr["natural"="peak"](' in natural
+    attraction = build_query(CATEGORIES["attraction"], _boxes(1))
+    assert 'nwr["historic"="building"]["name"](' in attraction
+    assert filter_count(CATEGORIES["attraction"]) == 6
+    assert attraction.count("nwr[") == 6
+
+
+def test_query_needs_a_rectangle():
     with pytest.raises(ValueError):
         build_query(CATEGORIES["water"], [])
 
 
-# --- chunking ----------------------------------------------------------------
-
-
-def test_chunks_cover_the_route_without_a_seam():
-    """Consecutive chunks share a vertex, so no place falls between them."""
-    line = [Point(49.0 + i * 0.01, 20.0) for i in range(60)]  # about 66 km
-    chunks = chunk_track(line, max_vertices=20)
-
-    assert len(chunks) > 1
-    assert chunks[0].from_km == 0.0
-    for earlier, later in itertools.pairwise(chunks):
-        assert earlier.to_km == pytest.approx(later.from_km)
-        assert earlier.line[-1] == later.line[0]
-    assert chunks[-1].line[-1] == line[-1]
-
-
-def test_a_short_route_is_one_chunk():
-    chunks = chunk_track(_line(5), max_vertices=152)
-    assert len(chunks) == 1
-    assert chunks[0].line == _line(5)
+# --- rectangles --------------------------------------------------------------
 
 
 def _wiggly_track(count: int = 400) -> list[Point]:
-    """A track that bends, so thinning it genuinely loses length.
-
-    A straight line thins without shortening, which is why a synthetic
-    straight track cannot show the fault this guards against: the loss comes
-    from cutting corners.
-    """
+    """A track that bends, so a rectangle has corners the track does not reach."""
     return [
         Point(49.4717 + i * 0.00018, 20.0192 + (0.0012 if i % 2 else -0.0012)) for i in range(count)
     ]
 
 
-def test_a_chunk_reports_where_it_is_on_the_route_not_how_long_its_geometry_was():
-    """The span is route kilometres, the same measure as a place's ``at_km``.
-
-    Thinning a track loses length -- the more so the wider the search radius --
-    so the thinned line's own distances understate where a chunk sits, and by a
-    different amount for every category.
-    """
-    track = _wiggly_track()
-    route_m = cumulative_distances_m(track)
-    kept = decimate_indices(track, min_spacing_m=900.0)
-    line = [track[index] for index in kept]
-
-    spans = chunk_track(line, max_vertices=3, positions_m=[route_m[i] for i in kept])
-    thinned = chunk_track(line, max_vertices=3)
-
-    # The last chunk ends where the route ends, whatever the spacing was.
-    assert spans[-1].to_km == pytest.approx(route_m[-1] / 1000.0)
-    assert thinned[-1].to_km < spans[-1].to_km
-    assert [chunk.line for chunk in spans] == [chunk.line for chunk in thinned]
+def test_a_padded_box_holds_every_point_within_the_radius_of_the_track():
+    """Every point at the radius from a track point, in every direction, is inside."""
+    track = [Point(50.5, 16.6), Point(50.55, 16.7), Point(50.62, 16.65)]
+    radius_m = 2500.0
+    box = padded_box(track, radius_m)
+    for point in track:
+        for bearing in range(0, 360, 15):
+            # A point radius_m away from ``point`` on ``bearing``, on the sphere.
+            d = radius_m * (1 - 1e-9) / 6371008.8
+            lat1, lon1, b = radians(point.lat), radians(point.lon), radians(bearing)
+            lat2 = asin(sin(lat1) * cos(d) + cos(lat1) * sin(d) * cos(b))
+            lon2 = lon1 + atan2(sin(b) * sin(d) * cos(lat1), cos(d) - sin(lat1) * sin(lat2))
+            edge = Point(degrees(lat2), degrees(lon2))
+            assert haversine_m(point, edge) <= radius_m
+            assert box.min_lat <= edge.lat <= box.max_lat, bearing
+            assert box.min_lon <= edge.lon <= box.max_lon, bearing
 
 
-def test_two_spacings_over_one_route_report_the_same_finish():
-    """The regression: `attraction` reported a 48 km route and `water` 58 km."""
-    track = _wiggly_track()
-    route_m = cumulative_distances_m(track)
+def test_segments_cover_the_route_without_a_seam():
+    """Consecutive stretches share their boundary point, so no place falls between them."""
+    track = _wiggly_track(2000)
+    distances = cumulative_distances_m(track)
+    segments = track_segments(track, distances, 600.0, segment_km=5.0)
 
-    finishes = set()
-    for spacing in (300.0, 1875.0):
-        kept = decimate_indices(track, min_spacing_m=spacing)
-        chunks = chunk_track(
-            [track[index] for index in kept],
-            max_vertices=152,
-            positions_m=[route_m[i] for i in kept],
-        )
-        finishes.add(round(chunks[-1].to_km, 6))
-
-    assert len(finishes) == 1
-    assert finishes.pop() == pytest.approx(route_m[-1] / 1000.0)
+    assert len(segments) > 1
+    assert segments[0].from_km == 0.0
+    for earlier, later in itertools.pairwise(segments):
+        assert earlier.to_km == pytest.approx(later.from_km)
+        assert earlier.to_km - earlier.from_km <= 5.0 + 1e-9
+    assert segments[-1].to_km == pytest.approx(distances[-1] / 1000.0)
 
 
-def test_positions_must_match_the_points_they_describe():
+def test_every_track_point_lies_a_radius_inside_its_rectangle():
+    track = _wiggly_track(2000)
+    distances = cumulative_distances_m(track)
+    radius_m = 600.0
+    for segment in track_segments(track, distances, radius_m, segment_km=5.0):
+        inside = [
+            p
+            for p, at_m in zip(track, distances, strict=True)
+            if segment.from_km * 1000.0 <= at_m <= segment.to_km * 1000.0
+        ]
+        assert inside
+        for point in inside:
+            assert segment.box.min_lat < point.lat < segment.box.max_lat
+            assert segment.box.min_lon < point.lon < segment.box.max_lon
+
+
+def test_a_gap_longer_than_a_stretch_still_joins_its_two_points():
+    track = [Point(50.0, 16.0), Point(50.2, 16.0), Point(50.21, 16.0)]  # 22 km, then 1 km
+    segments = track_segments(track, cumulative_distances_m(track), 400.0, segment_km=10.0)
+    assert [(round(s.from_km), round(s.to_km)) for s in segments] == [(0, 22), (22, 23)]
+
+
+def test_a_single_point_is_one_rectangle():
+    segments = track_segments([Point(50.0, 16.0)], [0.0], 400.0, segment_km=10.0)
+    assert len(segments) == 1 and segments[0].from_km == segments[0].to_km == 0.0
+
+
+def test_segments_refuse_what_is_not_a_track():
+    with pytest.raises(ValueError, match="positive"):
+        track_segments(_line(3), [0.0, 1.0, 2.0], 400.0, segment_km=0.0)
     with pytest.raises(ValueError, match="one distance per point"):
-        chunk_track(_line(10), max_vertices=20, positions_m=[0.0, 1.0])
+        track_segments(_line(3), [0.0], 400.0, segment_km=10.0)
+    with pytest.raises(ValueError, match="at least one"):
+        track_segments([], [], 400.0, segment_km=10.0)
 
 
-def test_chunking_rejects_a_chunk_too_short_to_be_a_corridor():
-    with pytest.raises(ValueError, match="at least 2"):
-        chunk_track(_line(), max_vertices=1)
+# --- chunking ----------------------------------------------------------------
+
+
+def test_chunks_take_the_segments_in_order_and_report_their_span():
+    track = _wiggly_track(2000)
+    segments = track_segments(track, cumulative_distances_m(track), 600.0, segment_km=2.0)
+    chunks = chunk_segments(segments, max_boxes=5)
+
+    assert len(chunks) > 1
+    assert [box for chunk in chunks for box in chunk.boxes] == [s.box for s in segments]
+    assert all(len(chunk.boxes) <= 5 for chunk in chunks)
+    for earlier, later in itertools.pairwise(chunks):
+        assert earlier.to_km == pytest.approx(later.from_km)
+    assert chunks[-1].to_km == segments[-1].to_km
+    assert [chunk.index for chunk in chunks] == list(range(1, len(chunks) + 1))
 
 
 def test_a_chunk_holds_no_more_statements_than_the_budget_allows():
     """The budget is per request, so every chunk of every category obeys it.
 
-    ``build_query`` emits one ``around`` per tag filter per vertex, so the
-    statement count is counted off the query itself rather than recomputed from
-    the same arithmetic the split used.
+    Counted off the query itself rather than recomputed from the same
+    arithmetic the split used.
     """
-    track = _wiggly_track(2000)
-    budget = DEFAULT_QUERY_BUDGET
-
+    track = _wiggly_track(4000)
+    distances = cumulative_distances_m(track)
     for name, category in CATEGORIES.items():
-        kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(category.radius_m))
-        chunks = chunk_track(
-            [track[index] for index in kept],
-            max_vertices=max_vertices_for(category, budget),
-        )
-        for chunk in chunks:
-            statements = build_query(category, chunk.line).count("(around:")
-            assert statements <= budget, f"{name} chunk {chunk.index}"
+        segments = track_segments(track, distances, category.radius_m, segment_km=1.0)
+        for request in group_queries(category, segments, query_budget=60):
+            assert request.query.count("nwr[") <= 60, f"{name} chunk {request.chunk.index}"
 
 
-def test_a_budget_too_small_for_a_corridor_is_refused():
-    """Not a one-vertex chunk: a single circle is not a corridor.
-
-    ``rest`` carries the most tag filters, so it is the category a low budget
-    starves first.
-    """
-    with pytest.raises(ValueError, match="not a corridor"):
-        max_vertices_for(CATEGORIES["rest"], query_budget=len(CATEGORIES["rest"].tags))
+def test_a_budget_too_small_for_one_rectangle_is_refused():
+    """``rest`` carries the most tag filters, so a low budget starves it first."""
+    filters = filter_count(CATEGORIES["rest"])
+    assert max_boxes_for(CATEGORIES["rest"], query_budget=filters) == 1
+    with pytest.raises(ValueError, match="cannot hold one rectangle"):
+        max_boxes_for(CATEGORIES["rest"], query_budget=filters - 1)
 
 
 def test_the_split_of_the_example_track_is_the_one_the_cache_was_built_for():
     """The cache is keyed on the query text, so a split change strands entries.
 
-    D-51 and D-52 stranded every entry once, deliberately. These are the splits
-    of ``example/single-day.gpx`` under them, so a later change that moves one
-    -- and silently re-queries a free public service -- fails here first and
-    says which category moved. Vertex counts rather than digests, so the test
-    says what changed when it fails.
+    D-11's rectangles stranded every entry once, deliberately. These are the
+    rectangle counts of ``example/single-day.gpx``, so a later change that
+    moves one -- and silently re-queries a free public service -- fails here
+    first and says which category moved.
     """
     track = load_track("example/single-day.gpx").points
-    route_m = cumulative_distances_m(track)
-    expected = {
-        "attraction": [27],
-        "supplies": [44],
-        "water": [66],
-        "rest": [70, 20],  # amenity=bench no longer queried (D-73)
-        "toilets": [89],
-        "natural": [27],
-        "settlement": [44],  # D-83
-    }
-
-    for name, counts in expected.items():
-        category = CATEGORIES[name]
-        kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(category.radius_m))
-        chunks = chunk_track(
-            [track[index] for index in kept],
-            max_vertices=max_vertices_for(category, DEFAULT_QUERY_BUDGET),
-            positions_m=[route_m[index] for index in kept],
-        )
-        assert [len(chunk.line) for chunk in chunks] == counts, name
+    distances = cumulative_distances_m(track)
+    for name, category in CATEGORIES.items():
+        segments = track_segments(track, distances, category.radius_m, segment_km=10.0)
+        requests = group_queries(category, segments)
+        assert [len(r.chunk.boxes) for r in requests] == [7], name
 
 
 def test_a_tag_group_is_named_after_its_category():
@@ -681,7 +684,7 @@ def test_live_endpoint_answers_a_small_query():
     """Run deliberately: `uv run pytest -m network`. Hits a public server."""
     from gpx_to_trip.overpass import DEFAULT_ENDPOINT
 
-    parsed, _ = fetch(DEFAULT_ENDPOINT, build_query(CATEGORIES["water"], _line(5)))
+    parsed, _ = fetch(DEFAULT_ENDPOINT, build_query(CATEGORIES["water"], _boxes(2)))
     assert "elements" in parsed
 
 
@@ -695,31 +698,29 @@ def test_live_endpoint_answers_a_small_query():
 
 def _query_digest_script(gpx: Path) -> str:
     return (
-        "from gpx_to_trip.geo import decimate\n"
+        "from gpx_to_trip.geo import cumulative_distances_m, track_segments\n"
         "from gpx_to_trip.gpx_io import load_track\n"
-        "from gpx_to_trip.overpass import build_query, chunk_track, max_vertices_for\n"
+        "from gpx_to_trip.overpass import group_queries\n"
         "from gpx_to_trip.places import CATEGORIES\n"
-        "from gpx_to_trip.survey import vertex_spacing_for\n"
         "import hashlib\n"
-        f"track = load_track({str(gpx)!r})\n"
+        f"points = load_track({str(gpx)!r}).points\n"
         "category = CATEGORIES['water']\n"
-        "line = decimate(track.points, vertex_spacing_for(category.radius_m))\n"
-        "bodies = [build_query(category, chunk.line) for chunk in chunk_track(line, max_vertices_for(category))]\n"
+        "segments = track_segments(points, cumulative_distances_m(points), category.radius_m, 10.0)\n"
+        "bodies = [r.query for r in group_queries(category, segments)]\n"
         "print(hashlib.sha256('\\n'.join(bodies).encode()).hexdigest())\n"
     )
 
 
 def test_the_same_track_builds_the_same_query_text(single_day_gpx):
-    """Thinning, chunking, and formatting are all deterministic."""
+    """Segmenting, chunking, and formatting are all deterministic."""
     category = CATEGORIES["water"]
-    spacing = vertex_spacing_for(category.radius_m)
 
     def build() -> list[str]:
-        line = decimate(load_track(single_day_gpx).points, spacing)
-        return [
-            build_query(category, chunk.line)
-            for chunk in chunk_track(line, max_vertices_for(category))
-        ]
+        points = load_track(single_day_gpx).points
+        segments = track_segments(
+            points, cumulative_distances_m(points), category.radius_m, segment_km=10.0
+        )
+        return [request.query for request in group_queries(category, segments)]
 
     assert build() == build()
 

@@ -14,17 +14,17 @@
     "{run}"
    ],
    "faults": {
-    "overpass-f3d05a7042eb885d.json": [
+    "overpass-f7d8dfebf1f3f3de.json": [
      {
       "status": 504
      },
      "answer"
     ],
-    "overpass-66ef9da8331425c7.json": [
+    "overpass-605b0808ac4a7ad7.json": [
      "empty",
      "answer"
     ],
-    "overpass-eac6cf629f23aa54.json": [
+    "overpass-c498cf37f01cd50f.json": [
      {
       "error": "timed out"
      },
@@ -37,11 +37,11 @@
     ],
     "data": {
      "categories.food.status": "ok",
-     "categories.food.found": 113,
+     "categories.food.found": 143,
      "categories.settlement.status": "ok",
-     "categories.settlement.found": 28,
+     "categories.settlement.found": 43,
      "categories.rest.status": "ok",
-     "categories.rest.found": 284
+     "categories.rest.found": 261
     },
     "why": "D-20: a 504, a lost connection and an empty answer each asked again recover the answer the run had"
    }
@@ -54,11 +54,13 @@
     "find-places-along-route",
     "example/single-day.gpx",
     "--refresh",
+    "--query-budget",
+    "40",
     "--run",
     "{run}"
    ],
    "faults": {
-    "overpass-a8125886bf66afab.json": [
+    "overpass-21114ebc70074a68.json": [
      {
       "error": "timed out"
      },
@@ -72,13 +74,13 @@
       "error": "timed out"
      }
     ],
-    "overpass-8feb9c6a8f308c9c.json": [
+    "overpass-d436d883a3fb1531.json": [
      "remark"
     ],
-    "overpass-eac6cf629f23aa54.json": [
+    "overpass-8d42b4c41e502c66.json": [
      "broken"
     ],
-    "overpass-a4c456aadae68275.json": [
+    "overpass-90494ee4ce1ce199.json": [
      "empty",
      {
       "status": 504
@@ -143,7 +145,7 @@
     "{run}"
    ],
    "faults": {
-    "overpass-f3d05a7042eb885d.json": [
+    "overpass-f7d8dfebf1f3f3de.json": [
      {
       "status": 504
      },

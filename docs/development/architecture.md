@@ -24,7 +24,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 
 | Module | Responsibility |
 |---|---|
-| `geo` | Distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre |
+| `geo` | Distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries (D-11) |
 | `text` | Text as the package compares it: `fold`, a name with case, diacritics and spacing folded away (D-55) |
 | `clock` | Clock arithmetic every module shares (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known), IANA zones, and the sun's times at a position on a date (D-75) |
 | `result` | The response envelope and the `Issue` wire format |
@@ -32,7 +32,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `gpx_io` | Reading, slicing, and writing GPX |
 | `route` | Route summaries and data-quality findings |
 | `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, `Discovered` (the places a run found), what makes a place sheltered |
-| `survey` | The discovery pass: reading Overpass elements into places, query radius and vertex spacing, dedup, what a place is called, service gaps, the survey payload |
+| `survey` | The discovery pass: reading Overpass elements into places, the centre tolerance, dedup, what a place is called, service gaps, the survey payload |
 | `weights` | What a candidate is worth: tag weights and research |
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |
 | `local_facts_store` | The store of local facts as package data, the one place it is read or written: the countries it holds, one country's file, a proposal's facts labelled against it, written for review and merged (D-101) |
@@ -80,7 +80,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by priority and spread, the pass-by list; and a plan's departures from it (D-78); the day a ranking is for and its issues |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
 | `stop_fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
-| `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-52, D-67, D-84) |
+| `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80); which candidates a call fetches, and each fetch's source record and entries |
 | `runs` | Run directories and manifests |

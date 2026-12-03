@@ -4,15 +4,14 @@ One of the two network modules (the other is ``prefetch``), imported by
 ``cli.places`` alone. What it returns is parsed by ``survey``, which stays
 testable without a connection.
 
-One request covers a corridor as a union of one ``around`` per thinned vertex:
-the linestring form of ``around`` is valid Overpass and matches nothing against
-the server (D-11), so do not simplify it back. Vertex spacing comes from each
-category's radius (``survey.vertex_spacing_for``). ``nwr`` with ``out center``,
-because campsites and guest houses are often ways or relations. One query per
-category per chunk: a combined query would lose every category to one timeout.
-A ``Chunk``'s ``from_km``/``to_km`` are route kilometres, from ``positions_m``
-via ``geo.decimate_indices``, while where to split is decided on the thinned
-line, which is what the server's work scales with. ``fetch_cached`` returns a
+A corridor is a union of padded rectangles, one per ``DEFAULT_SEGMENT_KM`` of
+track (D-11): each stretch's bounding box widened by the category's radius,
+which covers the radius on any track shape. The answer holds more than the
+corridor and is filtered back to the radius by the caller. ``nwr`` with
+``out center``, because campsites and guest houses are often ways or
+relations. One query per tag group per chunk of rectangles: a combined query
+would lose every category to one timeout. A ``Chunk``'s ``from_km``/``to_km``
+are route kilometres, the span its rectangles cover. ``fetch_cached`` returns a
 ``FetchResult`` carrying ``retrieved_at`` and ``cached``; a caller takes the
 retrieval time from it rather than a clock, since on a hit it is the entry's
 own fetch time (D-20).
@@ -40,6 +39,7 @@ caller backs off on one and tries elsewhere on the other.
 from __future__ import annotations
 
 import json
+import math
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
@@ -48,9 +48,8 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from . import __version__
-from .geo import Point, cumulative_distances_m
+from .geo import BoundingBox, Segment
 from .places import Category, TagGroup
-from .survey import query_radius_for
 
 # Measured 2026-11-10 against `overpass-api.de`, over two runs of three
 # interleaved rounds on `example/single-day.gpx`: this instance answered the
@@ -73,19 +72,13 @@ DEFAULT_HTTP_TIMEOUT_S = 180.0
 # exceed the server's time budget, and one failure then costs the entire route,
 # so a route is split until each request fits under this budget.
 #
-# The server's work is bound by the number of statements it runs, which is one
-# ``around`` per exact tag filter per vertex -- so the budget is stated in the
-# unit the limit is actually in, and the route length per request is derived
-# from it rather than configured. A route kilometre is the wrong unit for the
-# same limit: vertex spacing is derived from each category's radius, so one
-# width spanned 18 statements for ``overnight`` and 560 for ``rest`` at 50 km.
-#
-# Counted in exact-match statements (D-51), which cost 0.05-0.075 s each on the
-# default endpoint whatever the radius; the regex statements this budget was
-# first set in cost 0.1 s to 1 s, which is what made the old figure a poor
-# predictor. 420 is the largest exact request measured: ``rest`` over 60
-# vertices at seven filters, 28 s in the bench and up to 104 s in live runs,
-# where the declared timeout is near what a full request takes (D-24).
+# A query holds one statement per exact tag filter per rectangle, so the
+# rectangles a request carries are the budget divided by the group's filter
+# count (D-24). Since rectangles the statement count no longer predicts the
+# time -- a rectangle's cost follows its area and what it holds -- and the
+# budget stays as the cap on one request's size: at 10 km a rectangle it holds
+# 600 km of ``rest``'s seven filters, so every category of a single-day route
+# is one request. 420 was the largest exact request measured as circles.
 DEFAULT_QUERY_BUDGET = 420
 
 # The pause before an empty answer is asked again (D-20), and the first retry's
@@ -215,140 +208,92 @@ class FetchResult:
 
 @dataclass(frozen=True)
 class Chunk:
-    """One stretch of route queried in a single request.
-
-    ``from_km`` and ``to_km`` are kilometres along the *route*, the same
-    measure as a place's ``at_km``, so a chunk's span can be read beside the
-    places it contains. They are not the length of the geometry sent: a thinned
-    line is shorter than the route it follows, and how much shorter depends on
-    the category's spacing.
-    """
+    """The rectangles queried in a single request, and the route span they cover."""
 
     index: int
     from_km: float
     to_km: float
-    line: list[Point]
+    boxes: list[BoundingBox]
 
 
-def max_vertices_for(
-    category: Category | TagGroup, query_budget: int = DEFAULT_QUERY_BUDGET
-) -> int:
-    """How many vertices of a tag group's corridor fit in one request.
+def max_boxes_for(category: Category | TagGroup, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:
+    """How many rectangles of a tag group fit in one request (D-24).
 
-    ``build_query`` emits one ``around`` per exact filter per vertex, so a
-    category with ten values reaches the budget on a tenth of the vertices a
-    single-value one does. The budget is per request and global, because the
-    limit it stands for is the server's rather than the category's.
+    ``build_query`` emits one statement per exact filter per rectangle. The
+    budget is per request and global, because the limit it stands for is the
+    server's rather than the category's.
     """
     filters = filter_count(category)
-    if query_budget < filters * 2:
+    if query_budget < filters:
         raise ValueError(
-            f"A query budget of {query_budget} cannot hold two vertices of "
-            f"{filters} tag filters; a chunk of one vertex is not a corridor"
+            f"A query budget of {query_budget} cannot hold one rectangle of {filters} tag filters"
         )
     return query_budget // filters
 
 
-def chunk_track(
-    points: Sequence[Point],
-    max_vertices: int,
-    positions_m: Sequence[float] | None = None,
-) -> list[Chunk]:
-    """Split already-thinned ``points`` into stretches of at most ``max_vertices``.
+def chunk_segments(segments: Sequence[Segment], max_boxes: int) -> list[Chunk]:
+    """Consecutive ``segments`` grouped into requests of at most ``max_boxes`` rectangles.
 
-    Consecutive chunks share their boundary vertex, so the corridor has no seam
-    at which a place could fall outside every chunk. The overlap is why results
-    are deduplicated, and it is why a chunk advances by ``max_vertices - 1``.
-
-    Splitting on the vertex count rather than on a route or thinned length is
-    what makes the request bound exact instead of proportional: the server's
-    work follows the statements it runs, and ``max_vertices_for`` converts the
-    statement budget into this figure. The chunks are filled in order rather
-    than equalised in size -- equalising gives the same number of requests,
-    since both take ``ceil((n - 1) / (max_vertices - 1))``, so it would change
-    every query's text for no saving.
-
-    ``positions_m`` gives each vertex's distance along the original track --
-    from ``geo.decimate_indices`` -- and is what the reported span is taken
-    from. Without it the span falls back to the thinned line's own distances,
-    which understates where a chunk actually is.
+    Filled in order rather than equalised in size: both take the same number
+    of requests, so equalising would change every query's text, and with it
+    every cache key, for no saving (D-24).
     """
-    if max_vertices < 2:
-        raise ValueError("max_vertices must be at least 2")
-    if positions_m is not None and len(positions_m) != len(points):
-        raise ValueError("positions_m must give one distance per point")
-    if len(points) < 2:
-        at_km = (positions_m[0] / 1000.0) if positions_m else 0.0
-        return [Chunk(index=1, from_km=at_km, to_km=at_km, line=list(points))]
-
-    reported = positions_m if positions_m is not None else cumulative_distances_m(points)
-
-    chunks: list[Chunk] = []
-    start = 0
-    while start < len(points) - 1:
-        end = min(start + max_vertices - 1, len(points) - 1)
-        chunks.append(
-            Chunk(
-                index=len(chunks) + 1,
-                from_km=reported[start] / 1000.0,
-                to_km=reported[end] / 1000.0,
-                line=list(points[start : end + 1]),
-            )
+    if max_boxes < 1:
+        raise ValueError("max_boxes must be at least 1")
+    return [
+        Chunk(
+            index=number,
+            from_km=part[0].from_km,
+            to_km=part[-1].to_km,
+            boxes=[segment.box for segment in part],
         )
-        start = end
-
-    return chunks
+        for number, start in enumerate(range(0, len(segments), max_boxes), start=1)
+        for part in [segments[start : start + max_boxes]]
+    ]
 
 
 def filter_count(category: Category | TagGroup) -> int:
-    """Exact-match filters per vertex: one per value, one for a key-only filter."""
+    """Exact-match filters per rectangle: one per value, one for a key-only filter."""
     return sum(len(values) if values else 1 for _, values in category.tags)
 
 
 def build_query(
     category: Category | TagGroup,
-    line: Sequence[Point],
+    boxes: Sequence[BoundingBox],
     timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
-    radius_m: float | None = None,
 ) -> str:
-    """An Overpass QL query for ``category`` within ``radius_m`` of ``line``.
+    """An Overpass QL query for ``category`` inside ``boxes`` (D-11).
 
-    ``radius_m`` defaults to ``survey.query_radius_for`` of the category's
-    radius, which is wider than it for a category under the query floor
-    (D-52); the caller filters the answer back to the category's own radius.
-
-    One exact-match statement per value, never a value regex (D-51). The two
-    select the same objects, and the regex was the dominant cost measured:
-    ``natural`` took 52 s as a regex and 3 s as exact matches over the same ten
-    vertices.
-
-    One ``around`` per vertex, unioned, rather than one ``around`` carrying the
-    whole line. The linestring form is documented and accepted, and against
-    this server it matched nothing: 27 correct vertices at a 2500 m radius
-    returned no elements while a single one of those same vertices returned 36.
-    A union of circles is the form that answers. The vertices are thinned
-    against the radius rather than to a fixed spacing -- see
-    ``survey.vertex_spacing_for``, which guarantees the category's radius under
-    the query floor and holds roughly 93% of it on a straight track elsewhere.
+    One exact-match statement per value per rectangle, never a value regex
+    (D-51): the two select the same objects, and the regex was the dominant
+    cost measured. A rectangle's edges are rounded outward to the sixth
+    decimal, so the rounding never takes a point out of it.
 
     ``nwr`` and ``out center`` rather than ``node`` and ``out``: campsites and
     many guest houses are mapped as ways or relations, and a node-only query
     would miss most of them. ``center`` gives each one a single coordinate to
     position against the route.
     """
-    if not line:
-        raise ValueError("Cannot build a query for an empty line")
-
-    if radius_m is None:
-        if not isinstance(category, Category):
-            raise ValueError("A tag group's query needs its category's radius_m")
-        radius_m = query_radius_for(category.radius_m)
+    if not boxes:
+        raise ValueError("Cannot build a query for no rectangle")
     statements = "\n".join(
-        f"  nwr{tag_filter}(around:{radius_m:.0f},{point.lat:.6f},{point.lon:.6f});"
+        f"  nwr{tag_filter}({_bounds(box)});"
         for tag_filter in _tag_filters(category)
-        for point in line
+        for box in boxes
     )
     return f"[out:json][timeout:{timeout_s}];\n(\n{statements}\n);\nout center tags;"
+
+
+def _bounds(box: BoundingBox) -> str:
+    """``south,west,north,east`` at six decimals, each rounded away from the box's inside."""
+
+    def down(value: float) -> str:
+        return f"{math.floor(value * 1e6) / 1e6:.6f}"
+
+    def up(value: float) -> str:
+        return f"{math.ceil(value * 1e6) / 1e6:.6f}"
+
+    return f"{down(box.min_lat)},{down(box.min_lon)},{up(box.max_lat)},{up(box.max_lon)}"
 
 
 def _tag_filters(category: Category | TagGroup) -> list[str]:
@@ -356,12 +301,19 @@ def _tag_filters(category: Category | TagGroup) -> list[str]:
 
     A key with no value list accepts any value, which is how ``historic=*``
     covers the many kinds of historic site without listing them; it is a
-    key lookup, not a regex, so it stays one filter.
+    key lookup, not a regex, so it stays one filter. A filter's narrowing --
+    a key it must carry, a value it must not -- is appended to its own
+    statement and adds none (D-84).
     """
+    groups = category.groups if isinstance(category, Category) else (category,)
     return [
-        f'["{key}"]' if values is None else f'["{key}"="{value}"]'
-        for key, values in category.tags
+        (f'["{key}"]' if value is None else f'["{key}"="{value}"]')
+        + "".join(f'["{required}"]' for required in narrowing.required)
+        + "".join(f'["{other}"!="{excluded}"]' for other, excluded in narrowing.excluded)
+        for group in groups
+        for key, values in group.tags
         for value in (values or [None])
+        for narrowing in [group.narrowing_for(key, value)]
     ]
 
 
@@ -376,26 +328,21 @@ class GroupQuery:
 
 def group_queries(
     category: Category,
-    points: Sequence[Point],
-    positions_m: Sequence[float],
-    radius_m: float,
+    segments: Sequence[Segment],
     query_budget: int = DEFAULT_QUERY_BUDGET,
     timeout_s: int = DEFAULT_QUERY_TIMEOUT_S,
 ) -> list[GroupQuery]:
     """Every request one category's pass sends, group by group (D-24).
 
-    ``points`` is the track already thinned for the category, and
-    ``positions_m`` each vertex's distance along the original track. Each
+    ``segments`` are the category's rectangles, padded by its radius. Each
     group is chunked from its own filter count, so a group's chunk boundaries
     and query text depend on that group alone: a group added to a category
     adds its own requests and changes no other's (D-24).
     """
     return [
-        GroupQuery(group, chunk, build_query(group, chunk.line, timeout_s, radius_m=radius_m))
+        GroupQuery(group, chunk, build_query(group, chunk.boxes, timeout_s))
         for group in category.groups
-        for chunk in chunk_track(
-            points, max_vertices_for(group, query_budget), positions_m=positions_m
-        )
+        for chunk in chunk_segments(segments, max_boxes_for(group, query_budget))
     ]
 
 

@@ -214,7 +214,6 @@ def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
                 "spans": topic.spans,
                 "ranked": len(ranked),
                 "cut": topic.cut_counts,
-                "minor_kinds_cut": topic.minor_kinds_cut,
                 # Funnel B: the selected day's stretches whose backups hold one
                 # option or none (D-88).
                 "thin_stretches": [

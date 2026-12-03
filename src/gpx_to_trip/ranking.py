@@ -4,7 +4,8 @@ Code ranks and the planner selects (D-78). Per
 topic, over one day's span:
 
 1. **The cut, on facts discovery already holds.** Declined by the rider
-   (D-67), a minor kind, or -- for the places to see -- unnamed. What the cut
+   (D-67), or -- for the places to see -- unnamed. A minor kind is no reason:
+   the pass holds one only where the request asked for it (D-84). What the cut
    drops is not deleted: it stays in the ranking with its reason, a discovery
    candidate eligible for placement and for the pass-by list, and the planner
    may still take one with a note -- all but a declined place, which nothing
@@ -21,9 +22,8 @@ stretch between its stops whose backups hold one (``sole_backup``). A stretch
 whose backups hold none is reported with nothing to research. The trigger is
 the ranking's, not the worker's.
 
-Two figures here are starting figures, kept unfitted after two
-runs on route 2 (D-78 records what the runs showed): ``CLUSTER_FACTOR`` and
-the minor kinds. No offset cuts a place: the category radius discovery
+``CLUSTER_FACTOR`` is a starting figure, kept unfitted after two runs on
+route 2 (D-78 records what the runs showed). No offset cuts a place: the category radius discovery
 searched is the one bound (D-86).
 No file or network input or output: the caller reads the documents.
 """
@@ -43,14 +43,13 @@ from .models.research import ResearchPlan, ResearchTopic
 from .models.stages import StageVariant
 from .models.stops import PlannedStop, StretchBackups
 from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import MINOR_KINDS, Place, minor_kind, priority_rank
+from .places import Place, priority_rank
 from .result import Issue, Refusal
 from .text import fold
 
 __all__ = [
     "CLUSTER_FACTOR",
     "FUNNELS",
-    "MINOR_KINDS",
     "PASS_BY_PER_DAY",
     "Funnel",
     "RankingQuery",
@@ -109,7 +108,6 @@ class Funnel:
     # Funnel B: a drinking-water tap is unnamed and still the answer, so it
     # stays and ranks below a named shop.
     unnamed_is_cut: bool
-    minor_kinds: bool
     clusters: bool
     # Funnel B: the selected day's meal and thin stretches trigger, and a shop
     # ranks before a tap.
@@ -123,14 +121,12 @@ FUNNELS: dict[str, Funnel] = {
         name="places_to_see",
         categories=("attraction", "natural"),
         unnamed_is_cut=True,
-        minor_kinds=True,
         clusters=True,
     ),
     "research-services": Funnel(
         name="services",
         categories=("food", "supplies", "water"),
         unnamed_is_cut=False,
-        minor_kinds=False,
         clusters=False,
         resupply=True,
     ),
@@ -253,11 +249,6 @@ def _entries(
     return sorted(entries, key=lambda e: (e.at_km, e.osm_id))
 
 
-def _minor_kind(entry: RankedPlace) -> str | None:
-    """The minor-kind tag this place carries, as ``key=value``, or None."""
-    return minor_kind(entry.tags)
-
-
 def _cut(entry: RankedPlace, funnel: Funnel, declined: frozenset[str]) -> str | None:
     """The cut's reason for keeping ``entry`` out of research, or None.
 
@@ -265,8 +256,6 @@ def _cut(entry: RankedPlace, funnel: Funnel, declined: frozenset[str]) -> str | 
     """
     if entry.ref in declined:
         return "declined"
-    if funnel.minor_kinds and _minor_kind(entry) is not None:
-        return "minor_kind"
     if funnel.unnamed_is_cut and not entry.name:
         return "unnamed"
     return None
@@ -307,14 +296,11 @@ def _rank_topic(
     inside = [e for e in everything if from_km <= e.at_km <= to_km]
 
     cut_counts: Counter[str] = Counter()
-    minor: Counter[str] = Counter()
     entries: list[RankedPlace] = []
     for entry in inside:
         reason = _cut(entry, funnel, declined)
         if reason is not None:
             cut_counts[reason] += 1
-            if reason == "minor_kind":
-                minor[_minor_kind(entry) or ""] += 1
         entries.append(entry.model_copy(update={"cut": reason}))
 
     clusters, cluster_bins, threshold = (
@@ -391,7 +377,6 @@ def _rank_topic(
         cluster_threshold=threshold,
         cluster_bins=cluster_bins,
         cut_counts=dict(sorted(cut_counts.items())),
-        minor_kinds_cut=dict(sorted(minor.items())),
         outside_span=len(everything) - len(inside),
         thin_stretches=thin,
     )

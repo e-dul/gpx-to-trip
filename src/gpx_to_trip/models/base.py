@@ -11,7 +11,7 @@ from pydantic import (
     Field,
 )
 
-from ..places import CATEGORIES, ON_DEMAND
+from ..places import CATEGORIES, MINOR_KIND_NAMES, ON_DEMAND
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 OsmType = Literal["node", "way", "relation"]
@@ -114,8 +114,10 @@ def _bounded_lines(values: list[str], field: str) -> list[str]:
 # what is accepted rather than learning it from a refusal (D-53).
 CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 
-# A category discovery fetches only where the request asks for it (D-84); the first pass is searched whatever the request says.
-OnDemandCategory = Literal[ON_DEMAND]  # type: ignore[valid-type]
+# What a request may ask discovery for beyond the first pass (D-84): a category
+# fetched only on demand, or a minor kind the pass keeps instead of setting it
+# aside. The first pass is searched whatever the request says.
+OnDemandCategory = Literal[(*ON_DEMAND, *MINOR_KIND_NAMES)]  # type: ignore[valid-type]
 
 # An OpenStreetMap object as a ranking and a research candidate name it.
 PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"

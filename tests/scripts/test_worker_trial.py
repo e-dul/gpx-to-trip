@@ -136,8 +136,11 @@ def test_a_recorded_result_measures_as_task_6_did(tmp_path):
     worker = record["worker"]
     assert record["save"]["status"] == "warning"
     assert "worker_not_breadth_first" in record["save"]["codes"]
-    assert worker["sources_written"] == 5 and worker["retrievals_spent"] == 12
-    assert worker["sources_per_retrieval"] == 0.42
+    # Task 6 measured 5 and 0.42. The sixth is the prefetched page on the Bielawa
+    # manor, carried into the result when 0.42.0's prefetch stopped fetching it
+    # (D-41, D-84): the record the run held, not a retrieval.
+    assert worker["sources_written"] == 6 and worker["retrievals_spent"] == 12
+    assert worker["sources_per_retrieval"] == 0.5
     assert worker["brief_candidates"] == 11
     assert worker["trace"] is None  # no transcript read
     assert record["labels"] == {"S-7": True}

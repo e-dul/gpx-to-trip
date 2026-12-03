@@ -13,8 +13,10 @@ replayed by an authored scenario after route 1's own chain:
   track, so every pair of points is a straight line longer than the gap
   threshold. Its queries are other ones, never fetched, so each is answered
   from route 1's own recorded places (`authored_answer`): the elements of the
-  recordings with the same tag filters and radius that lie within that radius
-  of one of the query's vertices, which is what Overpass's `around` selects.
+  recordings with the same tag filters whose position lies inside one of the
+  query's rectangles, which is what Overpass's bounding box selects. Route 1's
+  rectangles cover every one of its points padded by the radius, so a sparse
+  rectangle's corner past them can hold a place route 1 never fetched.
   The places stay the ones the rider's stops were named after. The rider's
   readings are route 1's last, each kilometre moved to the same spot on the
   sparse track (`moved_readings`), as a rider drawing it would have given it.
@@ -44,7 +46,7 @@ READINGS = SCENARIOS / "route-1" / "inputs" / "064-readings.json"
 ELEVATION_GAP_KM = (20.0, 40.0)
 SPARSE_SPACING_M = 800.0
 RECORDINGS = REPO / "tests" / "fixtures" / "recordings" / "single-day"
-AROUND = re.compile(r"nwr(\[[^(]*\])\(around:([\d.]+),([-\d.]+),([-\d.]+)\)")
+BOX = re.compile(r"nwr(\[[^(]*\])\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)")
 AUTHORED_AT = "2026-11-25T00:00:00+00:00"
 POINT = re.compile(r'<trkpt lat="([-\d.]+)" lon="([-\d.]+)">.*?</trkpt>\n?', re.DOTALL)
 ELEVATION = re.compile(r"\s*<ele>[^<]*</ele>")
@@ -96,39 +98,37 @@ def sparse(text: str, spacing_m: float) -> str:
     return _rewritten(text, lambda index, m, km: m.group(0) if index in kept else None)
 
 
-def _query(text: str) -> tuple[tuple[str, ...], float, list[Point]]:
-    """A query's tag filters, its radius and its vertices."""
-    found = AROUND.findall(text)
+def _query(text: str) -> tuple[tuple[str, ...], list[tuple[float, float, float, float]]]:
+    """A query's tag filters and its rectangles, each ``(south, west, north, east)``."""
+    found = BOX.findall(text)
     filters = tuple(sorted({f for f, *_ in found}))
-    radius = float(found[0][1]) if found else 0.0
-    vertices = list({(lat, lon) for _, _, lat, lon in found})
-    return filters, radius, [Point(lat=float(a), lon=float(b)) for a, b in sorted(vertices)]
+    boxes = sorted({tuple(float(v) for v in bounds) for _, *bounds in found})
+    return filters, boxes
 
 
 def recorded_elements() -> dict[tuple, dict[tuple, dict]]:
-    """Route 1's recorded elements, by the tag filters and radius of the query that found them."""
+    """Route 1's recorded elements, by the tag filters of the query that found them."""
     out: dict[tuple, dict[tuple, dict]] = {}
     for path in sorted(RECORDINGS.glob("overpass-*.json")):
         document = json.loads(path.read_text(encoding="utf-8"))
-        filters, radius, _ = _query(document["key"])
+        filters, _ = _query(document["key"])
         bodies = [a["body"] for a in document["attempts"] if "body" in a]
         for element in json.loads(bodies[-1])["elements"] if bodies else []:
-            out.setdefault((filters, radius), {})[(element["type"], element["id"])] = element
+            out.setdefault(filters, {})[(element["type"], element["id"])] = element
     return out
 
 
 def authored_answer(query: str, recorded: dict[tuple, dict[tuple, dict]]) -> list[dict]:
-    """The recorded elements a query selects: within its radius of one of its vertices."""
-    filters, radius, vertices = _query(query)
-    if (filters, radius) not in recorded:
-        raise ValueError(f"route 1 recorded no query with the filters {filters} at {radius} m")
+    """The recorded elements a query selects: inside one of its rectangles."""
+    filters, boxes = _query(query)
+    if filters not in recorded:
+        raise ValueError(f"route 1 recorded no query with the filters {filters}")
     out = []
-    for element in recorded[(filters, radius)].values():
+    for element in recorded[filters].values():
         where = element if "lat" in element else element.get("center") or {}
         if "lat" not in where:
             continue
-        here = Point(lat=where["lat"], lon=where["lon"])
-        if any(haversine_m(here, vertex) <= radius for vertex in vertices):
+        if any(s <= where["lat"] <= n and w <= where["lon"] <= e for s, w, n, e in boxes):
             out.append(element)
     return sorted(out, key=lambda e: (e["type"], e["id"]))
 
@@ -150,12 +150,8 @@ def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
     recorded = recorded_elements()
     out = {}
     for category in select_categories(wanted, []).values():
-        _, radius_m, line, line_km = category_geometry(
-            category, points, distances, vertex_spacing_m=None
-        )
-        for query in group_queries(
-            category, line, line_km, radius_m=radius_m, query_budget=DEFAULT_QUERY_BUDGET
-        ):
+        segments = category_geometry(category, points, distances)
+        for query in group_queries(category, segments, query_budget=DEFAULT_QUERY_BUDGET):
             elements = authored_answer(query.query, recorded)
             body = json.dumps(
                 {

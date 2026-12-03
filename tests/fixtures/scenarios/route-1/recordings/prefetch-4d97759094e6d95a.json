@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Pa%C5%82ac_w_Nowi%C5%BAnie",
+ "recorded_at": "2026-12-03T14:02:43.865910Z",
+ "note": "An authored stand-in for a page the 0.42.0 discovery's ranking asks for (D-11, D-84); not fetched.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Pałac w Nowiźnie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-03T14:02:43.865910Z"
+  }
+ ]
+}

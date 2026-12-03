@@ -6,40 +6,48 @@ of decisions, are in [index.md](index.md).
 
 ### D-24 — A request is bounded by its statement count, not by a route length
 
-The discovery pass splits a category's thinned corridor into chunks of at most
-a query budget of Overpass statements, **420** by default. A query holds one
-`around` per exact tag filter per vertex (D-51), so the vertices a chunk may
-carry are the budget divided by the filter count, and the route length per
-request is derived from that and the category's own spacing. There is no per-category setting: the cap
-belongs to the server, so one global budget expresses it.
+The discovery pass splits a category's rectangles (D-11) into requests of at
+most a query budget of Overpass statements, **420** by default. A query holds
+one statement per exact tag filter per rectangle (D-51), so the rectangles a
+request may carry are the budget divided by the filter count: at 10 km a
+rectangle, 600 km of `rest`'s seven filters and 420 km of `overnight`'s ten.
+There is no per-category setting: the cap belongs to the server, so one
+global budget expresses it.
 
-Reason: a chunk length in kilometres is the same limit in the wrong unit. Vertex
-spacing is already derived per category from its radius, and the filter count varies from one to five, so a single width of 50 km spanned
-18 statements for `overnight` and 560 for `rest` — a 31-fold spread under one
-number nothing could justify. Worse, the width is part of the cache key (D-20),
-so a run naming categories cached at different widths re-queried the mismatched
-ones live; that cost one abandoned run.
+Reason: a chunk length in kilometres was the same limit in the wrong unit
+while the circles' vertex spacing followed each category's radius and the
+filter count varied from one to five: a single width of 50 km spanned 18
+statements for `overnight` and 560 for `rest`, a 31-fold spread under one
+number nothing could justify. Worse, the width is part of the cache key
+(D-20), so a run naming categories cached at different widths re-queried the
+mismatched ones live; that cost one abandoned run.
 
-420 is the largest exact request measured: `rest` over 60 vertices at seven
-values, in 28 s on the default endpoint in the bench. Live runs are slower: at
-420 statements `rest` answered in 104 s and timed out at 121 s (2026-11-18),
-so the declared 120 s is near what a full request takes, and the timeout stays
-where it is. An
-exact statement cost 0.05–0.075 s from 600 to 2000 m, so the statement count is
-a fair predictor; a regex statement's cost varied tenfold (D-51). A slower endpoint is not covered:
+420 is the largest exact request measured as circles: `rest` over 60 vertices
+at seven values, in 28 s on the default endpoint in the bench. Live runs are
+slower: at 420 statements `rest` answered in 104 s and timed out at 121 s
+(2026-11-18), so the declared 120 s stays where it is until a driven run
+reads the rectangles' live times. A slower endpoint is not covered:
 `overpass-api.de` was about 12× slower on one exact query.
 
-Chunks are filled in order rather than equalised in size. Both take
-`ceil((n - 1) / (max_vertices - 1))` requests, so equalising saves nothing and
-would change every query's text — and with it every cache key.
+**Since rectangles the statement count no longer predicts the time**
+(owner, 2026-12-03). An exact `around` statement cost 0.05–0.075 s from 600
+to 2000 m; a rectangle's cost follows its area and what it holds:
+`overnight` at 4000 m took 30.9 s in 200 statements of 5 km rectangles and
+5.4 s in 100 of 10 km. The budget stays as the server's cap on one
+request's size; on both example routes every category is one request. A
+failed request fails its whole category, so more requests bound each one's
+time, not what a failure loses.
 
-A budget too small to hold two vertices of a category's filters is refused
-rather than quietly sending a single circle, which is not a corridor.
+Rectangles are filled into requests in order rather than equalised in size:
+both take the same number of requests, so equalising saves nothing and would
+change every query's text — and with it every cache key.
+
+A budget too small to hold one rectangle of a category's filters is refused.
 
 **The query unit is a tag group.** A category is one or more tag groups at the
-category's radius and spacing, and each group is chunked from its own filter
-count. A group added to a category adds its own requests and changes no other
-group's query text or chunk boundaries, and so strands no cache entry; what the
+category's radius and segment length, and each group is split into
+requests from its own filter count. A group added to a category adds its own
+requests and changes no other group's query text or request boundaries, and so strands no cache entry; what the
 groups find is one category's places, deduplicated. A category's first group is
 named after it, any other `<category>-<what it adds>`, and that name is what the
 group's evidence files and source ids carry.

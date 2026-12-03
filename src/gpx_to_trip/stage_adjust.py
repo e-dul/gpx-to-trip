@@ -55,7 +55,7 @@ def adjust_variant(
     the variant and the pass do not hold: the set is applied whole or not at all.
     """
     issues: list[Issue] = []
-    places = {(p.osm_type, p.osm_id): p for p in context.discovered.places}
+    places = context.discovered.by_reference()
     # A day's end_km is the bin's own end, rounded as DayPlan records it.
     index_at = {round(b.to_km, 3): i for i, b in enumerate(view)}
     split = tuple(index_at[round(day.end_km, 3)] for day in variant.days[:-1])
@@ -186,7 +186,7 @@ def _adjustments_removed(
     moved break 1 from Rabat (km 22.3), the only shop before the
     meal, to a pond shore, and nothing said so.
     """
-    places = {f"{p.osm_type}/{p.osm_id}": p for p in discovered.places}
+    places = {f"{t}/{i}": p for (t, i), p in discovered.by_reference().items()}
     issues: list[Issue] = []
     for number, adjustments in by_day.items():
         old = next((d for d in before.days if d.day == number), None)

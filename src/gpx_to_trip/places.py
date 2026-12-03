@@ -26,13 +26,26 @@ here, and it reads only tags that establish a roof.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 # Tag filters per category. The value is the list of accepted values for that
 # key, or None to accept any value the key carries.
 TagFilter = tuple[str, list[str] | None]
+
+
+@dataclass(frozen=True)
+class Narrowing:
+    """What one filter's statement also asks, so the server leaves the rest out (D-84).
+
+    ``required`` keys the object must carry (a ``name``); ``excluded``
+    ``(key, value)`` pairs it must not. Neither adds a statement: they narrow
+    the one the filter already is (D-51).
+    """
+
+    required: tuple[str, ...] = ()
+    excluded: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -49,6 +62,13 @@ class TagGroup:
 
     name: str
     tags: list[TagFilter]
+    # Per filter, ``key=value`` or a bare ``key`` for a key-only one: what its
+    # statement also asks (D-84). A filter with none is sent as it stands.
+    narrowing: Mapping[str, Narrowing] = field(default_factory=dict)
+
+    def narrowing_for(self, key: str, value: str | None) -> Narrowing:
+        """The narrowing of one filter, or none."""
+        return self.narrowing.get(key if value is None else f"{key}={value}", Narrowing())
 
 
 @dataclass(frozen=True)
@@ -156,7 +176,18 @@ CATEGORIES: dict[str, Category] = {
         groups=(
             TagGroup(
                 "attraction",
-                [("tourism", ["attraction", "viewpoint", "museum", "artwork"]), ("historic", None)],
+                [
+                    ("tourism", ["attraction", "viewpoint", "museum", "artwork"]),
+                    ("historic", None),
+                    ("historic", ["building"]),
+                ],
+                # An unnamed historic building is never researched (87 of 107
+                # on route 1), so it is not fetched (D-84): every other
+                # historic value, and a historic building only with a name.
+                narrowing={
+                    "historic": Narrowing(excluded=(("historic", "building"),)),
+                    "historic=building": Narrowing(required=("name",)),
+                },
             ),
         ),
         description="Attractions, viewpoints, museums, artworks and anything tagged historic",
@@ -231,6 +262,18 @@ CATEGORIES: dict[str, Category] = {
                     ("landuse", ["reservoir"]),
                     ("mountain_pass", ["yes"]),
                 ],
+                # Water only with a name, and not a channel or a basin: 92-96%
+                # of what was found was unnamed and none of it researched; a
+                # rider asks for a lake by name (D-84).
+                narrowing={
+                    "natural=water": Narrowing(
+                        required=("name",),
+                        excluded=tuple(
+                            ("water", value)
+                            for value in ("wastewater", "basin", "river", "stream", "canal")
+                        ),
+                    )
+                },
             ),
         ),
         description="Lakes, reservoirs, summits, mountain passes and beaches",
@@ -269,10 +312,9 @@ def searched_categories(days: int | None, extra: Sequence[str], has_request: boo
     return [name for name in CATEGORIES if name in wanted]
 
 
-# A place of a kind that is a glance, not a visit: research spends nothing on
-# it (D-78), and a settlement's names leave it out while its counts keep it
-# (D-83). Counted per tag in the ranking, so a wrong cut is visible; a rider's
-# interest restores one through the plan's note.
+# A place of a kind that is a glance, not a visit. The pass sets it aside unless
+# the request names its kind in ``extra_categories`` (D-84); a settlement's
+# names leave it out (D-83), and a stop's weight gives it no kind term (A-19).
 MINOR_KINDS: tuple[tuple[str, str], ...] = (
     ("historic", "wayside_cross"),
     ("historic", "wayside_shrine"),
@@ -280,12 +322,43 @@ MINOR_KINDS: tuple[tuple[str, str], ...] = (
     ("tourism", "artwork"),
 )
 
+# Each minor kind by the name a request gives it -- the tag's value -- with
+# what it holds, as the response names a kind it set aside (D-84).
+MINOR_KIND_DESCRIPTIONS: dict[str, str] = {
+    "wayside_cross": "Roadside crosses",
+    "wayside_shrine": "Roadside shrines and chapels",
+    "memorial": "Memorials and plaques",
+    "artwork": "Artwork: sculptures, murals and statues",
+}
+MINOR_KIND_NAMES: tuple[str, ...] = tuple(value for _, value in MINOR_KINDS)
+
 
 def minor_kind(tags: Mapping[str, str]) -> str | None:
     """The minor-kind tag ``tags`` carry, as ``key=value``, or None."""
     for key, value in MINOR_KINDS:
         if tags.get(key) == value:
             return f"{key}={value}"
+    return None
+
+
+def set_aside(places: Sequence[Place], kept: Collection[str]) -> tuple[list[Place], list[Place]]:
+    """``places`` split into those the pass keeps and those it sets aside (D-84)."""
+    keep: list[Place] = []
+    aside: list[Place] = []
+    for place in places:
+        (aside if set_aside_kind(place.tags, kept) else keep).append(place)
+    return keep, aside
+
+
+def set_aside_kind(tags: Mapping[str, str], kept: Collection[str]) -> str | None:
+    """The minor kind a place is set aside as, by name, or None where it stays (D-84).
+
+    ``kept`` are the kinds the request names; a place of any other minor kind
+    is set aside.
+    """
+    for key, value in MINOR_KINDS:
+        if tags.get(key) == value and value not in kept:
+            return value
     return None
 
 
@@ -331,6 +404,21 @@ class Place:
             "tags": self.tags,
         }
 
+    @classmethod
+    def from_dict(cls, entry: Mapping[str, Any]) -> Place:
+        """A place as ``to_dict`` wrote it into a pass."""
+        return cls(
+            osm_type=entry["osm_type"],
+            osm_id=entry["osm_id"],
+            category=entry["category"],
+            name=entry.get("name"),
+            lat=entry["lat"],
+            lon=entry["lon"],
+            at_km=entry["at_km"],
+            offset_m=entry["offset_m"],
+            tags=entry.get("tags", {}),
+        )
+
 
 @dataclass(frozen=True)
 class CategoryResult:
@@ -346,16 +434,26 @@ class CategoryResult:
     radius_m: float
     places: list[Place] | None
     error: str | None = None
-    # The spacing of the geometry this category was queried with, derived from
-    # its own radius. Recorded because it is what the corridor's shape rests on.
-    vertex_spacing_m: float | None = None
-    # The radius actually sent, wider than ``radius_m`` under the query floor
-    # (D-52); places beyond ``radius_m`` were filtered out locally.
-    query_radius_m: float | None = None
+    # The route kilometres per rectangle this category was queried with (D-11);
+    # None for a category not fetched. A pass is carried only at the same one.
+    segment_km: float | None = None
     # False for a category this pass was not asked for (D-84):
     # ``places`` is None, and it reads as not searched -- neither none found
     # nor a failure.
     searched: bool = True
+    # The minor kinds the pass set aside, which no reader reads but the carry
+    # (D-84): searched, so never *not searched*, and out of ``places``.
+    set_aside: list[Place] = field(default_factory=list)
+
+    @property
+    def set_aside_counts(self) -> dict[str, int]:
+        """How many were set aside, per kind name."""
+        counts: dict[str, int] = {}
+        for place in self.set_aside:
+            kind = set_aside_kind(place.tags, ())
+            if kind is not None:
+                counts[kind] = counts.get(kind, 0) + 1
+        return dict(sorted(counts.items()))
 
     @property
     def status(self) -> str:
@@ -408,12 +506,29 @@ class Discovered:
 
     ``radius_m`` holds the categories the pass answered. ``failed`` names those
     whose query failed, which a reader says apart from not searched (D-84).
+    ``set_aside`` holds the minor kinds the pass left out unless asked for: a
+    rider naming one by name asks for it, so a stop line can match it, and a
+    stop matched to one is looked up in ``by_reference`` (D-84). Nothing else
+    counts or lists them.
     """
 
     places: list[Place]
     radius_m: dict[str, float]
     source_ids: dict[str, list[str]]
     failed: frozenset[str] = frozenset()
+    set_aside: list[Place] = field(default_factory=list)
+
+    @property
+    def named(self) -> list[Place]:
+        """Every place a stop can be matched to: the kept places, then those set aside."""
+        return [*self.places, *self.set_aside]
+
+    def by_reference(self) -> dict[tuple[str, int], Place]:
+        """Each place a stop can name, by OSM reference; a kept place wins."""
+        found: dict[tuple[str, int], Place] = {}
+        for place in self.named:
+            found.setdefault((place.osm_type, place.osm_id), place)
+        return found
 
 
 def discovered_places(
@@ -430,20 +545,7 @@ def discovered_places(
     because the run is what resolves a document's path (D-43); an empty one
     leaves every category without source ids.
     """
-    found = [
-        Place(
-            osm_type=entry["osm_type"],
-            osm_id=entry["osm_id"],
-            category=entry["category"],
-            name=entry.get("name"),
-            lat=entry["lat"],
-            lon=entry["lon"],
-            at_km=entry["at_km"],
-            offset_m=entry["offset_m"],
-            tags=entry.get("tags", {}),
-        )
-        for entry in document["places"]
-    ]
+    found = [Place.from_dict(entry) for entry in document["places"]]
     # A category the pass has no answer for -- not searched, or its query
     # failed -- is left out, which is how every reader of ``radius_m`` reads
     # it as unknown rather than none found (D-84).
@@ -462,4 +564,5 @@ def discovered_places(
         for name in radius:
             if identifier.startswith(f"osm-{name}-"):
                 ids.setdefault(name, []).append(identifier)
-    return Discovered(places=found, radius_m=radius, source_ids=ids, failed=failed)
+    aside = [Place.from_dict(entry) for entry in document.get("set_aside") or []]
+    return Discovered(places=found, radius_m=radius, source_ids=ids, failed=failed, set_aside=aside)

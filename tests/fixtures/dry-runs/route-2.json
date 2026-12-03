@@ -47,8 +47,8 @@
    "case": "base",
    "figure": "query_budget",
    "path": "chunks.food",
-   "value": 2,
-   "why": "food in 2 (2026-11-16)"
+   "value": 1,
+   "why": "food in 2 (2026-11-16); in 1 since D-11's rectangles (2026-12-03), which hold the whole route in one request"
   },
   {
    "case": "base",

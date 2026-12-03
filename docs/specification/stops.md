@@ -695,7 +695,7 @@ cases, each reproduced from its run's own places).
 (D-53) was an order the readings named first and nothing the weight read;
 the weight reads it, and D-65's readings keep their order beside it. A
 break rhythm's `prefer` is the stop's own request and weighs more. Neither
-lifts a minor kind (D-78): an artwork is a glance, not a stop.
+lifts a minor kind (D-84): an artwork is a glance, not a stop.
 
 **What carries over from D-32.** `researched` is the one component that is not
 the place's own — a worker settled something about it, citing a source,

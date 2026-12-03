@@ -7,9 +7,10 @@ built):
 
 - **The pass.** ``select_categories`` applies ``--radius`` to the categories
   the request asks for (D-84); ``carries`` and ``carried_results`` say whether
-  a previous pass is carried and what it carries; ``category_result`` filters
-  one category's answer back to its radius (D-52) and counts what came back
-  from beyond the query's; ``overpass_source`` is one query's source record
+  a previous pass is carried and what it carries; ``category_geometry`` is a
+  category's rectangles, padded by its radius (D-11); ``category_result``
+  filters its answer back to the radius and ``outside_boxes`` counts what came
+  back from outside a request's rectangles; ``overpass_source`` is one query's source record
   (R-05), dated by the answer and never by the clock (D-12).
 - **Its checks.** ``place_issues`` says what the caller must act on or not
   mistake for a fact: a failed category is unknown, not absent; nothing found
@@ -33,11 +34,11 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from .geo import Point, decimate_indices
+from .geo import BoundingBox, Point, Segment, track_segments
 from .models.request import RouteInterval
 from .models.sources import Source
 from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import CATEGORIES, Category, CategoryResult, Place
+from .places import CATEGORIES, Category, CategoryResult, Place, set_aside
 from .ranking import interval_km
 from .reach import cheapest_to_reach
 from .result import Issue, Refusal
@@ -47,14 +48,13 @@ from .survey import (
     centre_tolerance_for,
     dedupe,
     query_places,
-    query_radius_for,
     tag_breakdown,
-    vertex_spacing_for,
     within_radius,
 )
 
 __all__ = [
     "CARRY_PARAMETERS",
+    "DEFAULT_SEGMENT_KM",
     "WATER_SOURCE_NAMES",
     "PlacesAnswer",
     "StretchView",
@@ -66,6 +66,7 @@ __all__ = [
     "check_categories",
     "discarded_issues",
     "nothing_retrieved",
+    "outside_boxes",
     "overpass_source",
     "place_issues",
     "places_answer",
@@ -102,7 +103,12 @@ def select_categories(names: Sequence[str], radius: Sequence[str]) -> dict[str, 
 
 # The parameters a pass's places depend on: a previous pass is carried only
 # where every one of them matches this call's.
-CARRY_PARAMETERS: tuple[str, ...] = ("radius", "vertex_spacing_m", "query_budget", "endpoint")
+CARRY_PARAMETERS: tuple[str, ...] = ("radius", "segment_km", "query_budget", "endpoint")
+
+# Route kilometres per rectangle (D-11): the fastest of 2.5, 5 and 10 km for
+# every category on both example routes (2026-12-03), since shorter stretches
+# at a wide radius overlap and the server scans the same ground again.
+DEFAULT_SEGMENT_KM = 10.0
 
 
 def carries(previous: Mapping[str, Any], current: Mapping[str, Any]) -> bool:
@@ -113,22 +119,31 @@ def carries(previous: Mapping[str, Any], current: Mapping[str, Any]) -> bool:
 
 
 def carried_results(
-    document: Mapping[str, Any], places: Sequence[Place], register: Sequence[Source]
+    document: Mapping[str, Any],
+    places: Sequence[Place],
+    register: Sequence[Source],
+    kept_kinds: Collection[str] = (),
 ) -> dict[str, tuple[CategoryResult, list[Source]]]:
     """The categories a previous pass answered (``ok``), with their places and sources.
 
     One that failed or was not searched is never carried: it is asked again.
+    The places it held and those it set aside are split again by the kinds
+    this call's request keeps, so a kind asked for later comes back with no
+    query (D-84).
     """
+    aside = [Place.from_dict(entry) for entry in document.get("set_aside") or []]
     carried: dict[str, tuple[CategoryResult, list[Source]]] = {}
     for name, entry in (document.get("categories") or {}).items():
         if name not in CATEGORIES or entry.get("status") != "ok":
             continue
+        pool = [place for place in [*places, *aside] if place.category == name]
+        keep, left = set_aside(pool, kept_kinds)
         result = CategoryResult(
             name=name,
             radius_m=entry["radius_m"],
-            places=[place for place in places if place.category == name],
-            vertex_spacing_m=entry.get("vertex_spacing_m"),
-            query_radius_m=entry.get("query_radius_m"),
+            places=dedupe(keep),
+            segment_km=entry.get("segment_km"),
+            set_aside=dedupe(left),
         )
         carried[name] = (result, [s for s in register if s.id.startswith(f"osm-{name}-")])
     return carried
@@ -140,27 +155,43 @@ def category_result(
     places: Sequence[Place],
     *,
     failure: str | None,
-    spacing_m: float,
-    query_radius_m: float,
-) -> tuple[CategoryResult, int]:
-    """One category's answer filtered back to its radius, and how many came from beyond.
+    segment_km: float,
+    kept_kinds: Collection[str] = (),
+) -> CategoryResult:
+    """One category's answer filtered back to its radius (D-11), its minor kinds set aside.
 
-    Past the category's radius but inside the query's is the floor working as
-    designed (D-52). Only a place past what was asked for says the endpoint
-    answered a different query, which is the count returned.
+    The rectangles queried hold more than the corridor, so a place past the
+    radius is expected and dropped; what says the endpoint answered another
+    query is ``outside_boxes``, counted per request. A place of a minor kind
+    the request did not name is set aside, out of ``places`` (D-84).
     """
-    tolerance_m = centre_tolerance_for(category.radius_m)
-    inside, outside = within_radius(places, category.radius_m, tolerance_m)
-    unasked = [place for place in outside if place.offset_m > query_radius_m + tolerance_m]
-    result = CategoryResult(
+    inside, _ = within_radius(places, category.radius_m, centre_tolerance_for(category.radius_m))
+    keep, left = set_aside(dedupe(inside), kept_kinds)
+    return CategoryResult(
         name=name,
         radius_m=category.radius_m,
-        places=None if failure else dedupe(inside),
+        places=None if failure else keep,
         error=failure,
-        vertex_spacing_m=spacing_m,
-        query_radius_m=query_radius_m,
+        segment_km=segment_km,
+        set_aside=[] if failure else left,
     )
-    return result, len(unasked)
+
+
+def outside_boxes(places: Sequence[Place], boxes: Sequence[BoundingBox]) -> int:
+    """How many of one request's places lie outside every rectangle it asked for.
+
+    A way or relation reported by its centre can account for one: it entered
+    a rectangle while its centre stayed outside. More than a few say the
+    answer does not match the query.
+    """
+    return sum(
+        1
+        for place in places
+        if not any(
+            box.min_lat <= place.lat <= box.max_lat and box.min_lon <= place.lon <= box.max_lon
+            for box in boxes
+        )
+    )
 
 
 def category_geometry(
@@ -168,26 +199,14 @@ def category_geometry(
     points: Sequence[Point],
     distances_m: Sequence[float],
     *,
-    vertex_spacing_m: float | None,
-) -> tuple[float, float, list[Point], list[float]]:
-    """How one category is searched: its vertex spacing, query radius and thinned line.
+    segment_km: float = DEFAULT_SEGMENT_KM,
+) -> list[Segment]:
+    """How one category is searched: its rectangles, padded by its own radius (D-11).
 
-    Each category is thinned for its own radius: a four-hundred-metre water
-    search needs the track followed closely, while a four-kilometre overnight
-    search does not, and sending it the close geometry anyway buys nothing and
-    costs the server a great deal. The query radius is wider than the
-    category's under the floor (D-52); ``category_result`` filters the answer
-    back. The kept vertices carry the original track's distances, not the
-    thinned geometry's, so a chunk reports where it is on the route.
+    The category's radius is what is sent; the rectangles' corners reach past
+    it and ``category_result`` filters the answer back.
     """
-    spacing_m = vertex_spacing_m or vertex_spacing_for(category.radius_m)
-    kept = decimate_indices(points, min_spacing_m=spacing_m)
-    return (
-        spacing_m,
-        query_radius_for(category.radius_m),
-        [points[index] for index in kept],
-        [distances_m[index] for index in kept],
-    )
+    return track_segments(points, distances_m, category.radius_m, segment_km)
 
 
 def nothing_retrieved(results: Sequence[CategoryResult]) -> str | None:
@@ -252,14 +271,12 @@ def answer_age_s(cached: bool, retrieved_at: datetime, now: datetime | None = No
 # --- Its checks -------------------------------------------------------------
 
 
-def discarded_issues(
-    discarded: Mapping[str, int], categories: Mapping[str, Category]
-) -> list[Issue]:
-    """Report places the server returned from outside the radius it was asked for.
+def discarded_issues(discarded: Mapping[str, int]) -> list[Issue]:
+    """Report places the server returned from outside every rectangle it was asked for.
 
     Worth saying out loud rather than dropping quietly, though it is not on its
     own evidence of a misbehaving endpoint: a way or relation reported by its
-    centre can have entered the corridor while its centre stayed outside. Many
+    centre can have entered a rectangle while its centre stayed outside. Many
     of them, or any at all for a category of nodes, is the signal that the
     answer does not match the query.
     """
@@ -268,8 +285,7 @@ def discarded_issues(
             code="places_outside_radius",
             severity="warning",
             message=(
-                f"{count} {name} places were further from the track than the "
-                f"{query_radius_for(categories[name].radius_m):.0f} m searched and were "
+                f"{count} {name} places lay outside every rectangle searched and were "
                 "discarded. A way or "
                 "relation reported by its centre can account for a few; more than that means "
                 "the endpoint is not answering the query as sent."

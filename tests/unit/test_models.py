@@ -470,9 +470,17 @@ def test_an_extra_category_is_one_discovery_fetches_only_on_demand():
         {**base, "preferences": {"extra_categories": ["water", "toilets"]}}
     )
     assert request.preferences.extra_categories == ["water", "toilets"]
-    for refused in (["food"], ["settlement"], ["water", "water"]):
+    for refused in (["food"], ["settlement"], ["water", "water"], ["shrines"]):
         with pytest.raises(ValidationError):
             TripRequest.model_validate({**base, "preferences": {"extra_categories": refused}})
+
+
+def test_an_extra_category_may_name_a_minor_kind_the_pass_would_set_aside():
+    """D-84: 'murals' is artwork, 'roadside shrines' wayside_shrine."""
+    base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
+    kinds = ["artwork", "memorial", "wayside_cross", "wayside_shrine"]
+    request = TripRequest.model_validate({**base, "preferences": {"extra_categories": kinds}})
+    assert request.preferences.extra_categories == kinds
 
 
 def test_a_riding_day_falls_on_the_start_date_plus_its_number_less_one():

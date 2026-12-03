@@ -583,11 +583,10 @@ The funnel's five steps, by name:
 | the research question | procedure §4.1 (D-67) | the rider's narrowing, additions and declines, in the request | none: the rider's input is the filter |
 | the selection | procedure §5, `save-research-plan` (D-77, D-79) | the research plan, its briefs, the workers' research | every other claim, at D-29's bar |
 
-- **The cut is on facts discovery holds**: a minor kind
-  (`historic=wayside_cross`, `wayside_shrine`, `memorial`, `tourism=artwork`;
-  sights only), or unnamed (sights only — an unnamed shop stays and ranks
-  below a named one). A cut place is kept in the ranking with its reason,
-  counted per reason and per minor kind. Its offset is no reason (D-86): the
+- **The cut is on facts discovery holds**: unnamed (sights only — an
+  unnamed shop stays and ranks below a named one). A cut place is kept in the
+  ranking with its reason, counted per reason. A minor kind is not cut
+  (owner, 2026-12-03): the pass holds one only where the rider asked (D-84). Its offset is no reason (D-86): the
   category radius is the one bound, and a place 1.6 km
   off is a visit's to weigh by its detour, not the ranking's to cut.
 - **The order is by the rider's priority, then spread**, never by a tag
@@ -596,7 +595,7 @@ The funnel's five steps, by name:
   day is cut into one equal span per retrieval of the topic's budgeted quota
   and the spans are filled round-robin. A run of consecutive 1 km bins each
   holding at least `CLUSTER_FACTOR` (3) times the day's median per occupied
-  kilometre, **counted in reach** (cut by kind or name or not), is a cluster
+  kilometre, **counted in reach** (cut by name or not), is a cluster
   when the cut kept at least two of its places: one ranking entry with its
   span, its members and a representative, which carries its rank — the first
   member in the order that carries a `wikipedia` or `wikidata` tag the prefetch
@@ -632,12 +631,13 @@ unfitted, because two runs on one route can fit nothing:
   km 56–57, the three centres expected. The km 24 cluster stood for its
   museum rather than its viewpoint, a choice of representative, not of factor.
 - *The minor kinds.* 52 cut on route 2 (wayside crosses 15, shrines 15,
-  artworks 14, memorials 8); neither rider asked for one.
+  artworks 14, memorials 8); neither rider asked for one. Moved into the
+  pass, 2026-12-03 (D-84).
 
 Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
 live query); a tag-prominence score; dropping cut places from the document
 (the pass-by list and a rider's interest both read them); a request field
-restoring a minor kind (the plan's note is the departure); density over every
+restoring a minor kind (reversed 2026-12-03: D-84's request names them); density over every
 place the corridor holds (off-track hills raised route 1's median to 9.5, made
 a pass a cluster and left the fortress out at every factor).
 

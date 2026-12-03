@@ -43,6 +43,11 @@ changes, invite more, and then plan with whatever arrived. It is a hint, not a
 form: an unanswered one is a labelled assumption or an open question, never a
 reason to wait.
 
+Say, in the same opening, what discovery leaves out unless asked — the
+kinds of place it did not search and those it set aside, as it reports them
+— in one line. A rider who wants water taps or roadside shrines can then ask
+for them, and the request records the kind with their words (D-84).
+
 Every time is the route's local time. A route crossing a time-zone boundary is
 out of scope in this version (*V1 boundaries*): assume the track does not cross
 one, and do not plan around the possibility. Record the route's country with its

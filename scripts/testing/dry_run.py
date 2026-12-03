@@ -190,12 +190,8 @@ def synthetic_recordings(track: Path, request: dict, out: Path, every_km: float)
     wanted = searched_categories(parsed.days, parsed.preferences.extra_categories, has_request=True)
     written, ident = 0, 0
     for offset, (name, category) in enumerate(select_categories(wanted, []).items()):
-        _, radius_m, line, line_km = category_geometry(
-            category, points, distances, vertex_spacing_m=None
-        )
-        for query in group_queries(
-            category, line, line_km, radius_m=radius_m, query_budget=DEFAULT_QUERY_BUDGET
-        ):
+        segments = category_geometry(category, points, distances)
+        for query in group_queries(category, segments, query_budget=DEFAULT_QUERY_BUDGET):
             key, values = query.group.tags[0]
             last = query.chunk.to_km >= length_km - 1e-6
             elements, km = [], (offset * 0.9) % every_km

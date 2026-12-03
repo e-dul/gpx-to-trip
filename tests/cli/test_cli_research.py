@@ -113,8 +113,9 @@ def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(caps
     data = envelope["data"]
     assert Path(data["path"]).name == "ranking-v1.json"
     sights = next(t for t in data["topics"] if t["worker"] == "research-sights")
-    assert [p["ref"] for p in sights["top"]] == ["node/11", "node/12"]
-    assert sights["cut"] == {"minor_kind": 1, "unnamed": 1}
+    # The cross ranks: a minor kind in the pass is one the rider asked for (D-84).
+    assert [p["ref"] for p in sights["top"]] == ["node/11", "node/13", "node/12"]
+    assert sights["cut"] == {"unnamed": 1}
     assert [p["ref"] for p in data["pass_by"]] == ["node/14"]
     row = open_run(run).latest_document("ranking")
     assert row["derived_from"] == [
@@ -137,14 +138,15 @@ def test_the_plan_names_its_ranking_and_a_departure_without_a_note_is_reported(c
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
 
-    code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 13))
+    # The palace, third, ahead of the cross it skipped.
+    code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
     assert code == EXIT_OK
     assert envelope["data"]["ranking"] == "places/ranking-v1.json"
     assert "research_departure_unexplained" in _issue_codes(envelope)
     plan = json.loads(Path(envelope["data"]["path"]).read_text("utf-8"))
     assert plan["ranking_version"] == 1
-    assert [c["rank"] for c in plan["topics"][0]["candidates"]] == [1, None]
+    assert [c["rank"] for c in plan["topics"][0]["candidates"]] == [1, 3]
 
 
 def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
@@ -576,7 +578,7 @@ def test_query_ranking_pages_the_order_and_refuses_an_unknown_topic(
     code, envelope = _run(capsys, "query-ranking", "--ref", "node/13", "--run", run)
     sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
     (cross,) = sights["entries"]
-    assert (cross["standing"], cross["cut"]) == ("cut", "minor_kind")
+    assert cross["standing"] == "ranked" and cross["cut"] is None
 
     code, envelope = _run(capsys, "query-ranking", "--topic", "research-food", "--run", run)
     assert "unknown_topic" in _issue_codes(envelope)

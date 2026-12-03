@@ -56,16 +56,15 @@ def test_a_sparse_track_keeps_its_ends_and_a_point_every_800_m_along_the_origina
     assert len(points) < len(original) / 20
 
 
-def test_an_authored_answer_holds_what_is_in_reach_of_a_vertex_and_nothing_else():
+def test_an_authored_answer_holds_what_is_inside_a_rectangle_and_nothing_else():
     query = (
-        'nwr["amenity"="cafe"](around:500,50.0,16.0);\nnwr["amenity"="cafe"](around:500,50.1,16.0);'
+        'nwr["amenity"="cafe"](49.99,15.99,50.01,16.01);\n'
+        'nwr["amenity"="cafe"](50.09,15.99,50.11,16.01);'
     )
-    near = {"type": "node", "id": 1, "lat": 50.003, "lon": 16.0}  # about 330 m
-    far = {"type": "node", "id": 2, "lat": 50.05, "lon": 16.0}  # about 5.5 km from both
-    way = {"type": "way", "id": 3, "center": {"lat": 50.1, "lon": 16.002}}  # about 140 m
-    recorded = {
-        (('["amenity"="cafe"]',), 500.0): {("node", 1): near, ("node", 2): far, ("way", 3): way}
-    }
+    near = {"type": "node", "id": 1, "lat": 50.003, "lon": 16.0}
+    far = {"type": "node", "id": 2, "lat": 50.05, "lon": 16.0}  # between the two
+    way = {"type": "way", "id": 3, "center": {"lat": 50.1, "lon": 16.002}}
+    recorded = {('["amenity"="cafe"]',): {("node", 1): near, ("node", 2): far, ("way", 3): way}}
     assert derive_variants.authored_answer(query, recorded) == [near, way]
 
 

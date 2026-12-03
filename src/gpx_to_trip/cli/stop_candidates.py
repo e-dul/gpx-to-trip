@@ -10,6 +10,7 @@ from typing import Any
 
 from ..models.request import RequestRecord, TripRequest
 from ..models.stops import StopCandidates, StopReadings
+from ..places import Discovered
 from ..request import line_successors
 from ..resolve import (
     Resolution,
@@ -66,7 +67,7 @@ def _read_request(run: Run, given: str | None) -> tuple[DocumentRead, TripReques
     return read, record.request
 
 
-def _read_pass(run: Run, given: str | Path | None) -> tuple[DocumentRead, list]:
+def _read_pass(run: Run, given: str | Path | None) -> tuple[DocumentRead, Discovered]:
     read = document_read(run, "places", given)
     if read.path is None:
         raise Refusal(
@@ -75,7 +76,7 @@ def _read_pass(run: Run, given: str | Path | None) -> tuple[DocumentRead, list]:
             "Run find-places-along-route first.",
         )
     try:
-        return read, read_discovered(run, read.path).places
+        return read, read_discovered(run, read.path)
     except (OSError, ValueError, KeyError) as exc:
         raise Refusal(
             "places_unreadable", f"Could not read discovered places from {read.path}: {exc}"
@@ -254,7 +255,8 @@ def _save_revision(
     # A revision is resolved against what the version it supersedes read: a
     # newer request or pass is a new resolve-stops call, not a revision.
     request_read, trip = _read_request(run, str(run.path / previous.request_record))
-    places_read, places = _read_pass(run, run.path / previous.places)
+    places_read, discovered = _read_pass(run, run.path / previous.places)
+    places = discovered.named
 
     resolution = revise_candidates(
         previous,
@@ -383,7 +385,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     refused = unread or minutes_source_issues(readings, held)
     if refused:
         return Result.from_issues(command, "Nothing was resolved.", None, refused)
-    places_read, places = _read_pass(run, args.places)
+    places_read, discovered = _read_pass(run, args.places)
     previous_read, previous = _previous_candidates(run)
 
     successors = _line_successors(run, previous, request_read)
@@ -391,11 +393,12 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
     resolution = resolve_stops(
         readings,
         trip,
-        places,
+        discovered.places,
         newer_request=_newer_request(run, request_read),
         previous=previous,
         successors=successors,
         windows=_pass_windows(run, places_read),
+        aside=discovered.set_aside,
     )
     return _write_candidates(
         command,
@@ -454,7 +457,7 @@ def _handle_settle_stop(args: argparse.Namespace) -> Result:
     place = parse_place_ref(args.place) if args.place is not None else None
     places: list = []
     if place is not None and args.position is None:
-        _, places = _read_pass(run, run.path / previous.places)
+        places = _read_pass(run, run.path / previous.places)[1].named
     outcome = settled_outcome(
         place=place,
         position=args.position,

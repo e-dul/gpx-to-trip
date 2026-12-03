@@ -13,6 +13,7 @@ from typing import Any
 
 from ..discovery import (
     CARRY_PARAMETERS,
+    DEFAULT_SEGMENT_KM,
     answer_age_s,
     carried_results,
     carries,
@@ -20,6 +21,7 @@ from ..discovery import (
     category_result,
     discarded_issues,
     nothing_retrieved,
+    outside_boxes,
     overpass_source,
     place_issues,
     select_categories,
@@ -47,19 +49,19 @@ from ..overpass import (
     group_queries,
 )
 from ..overpass_cache import FileCache, cache_key
-from ..places import CATEGORIES, CategoryResult, TagGroup, searched_categories
+from ..places import (
+    CATEGORIES,
+    MINOR_KIND_DESCRIPTIONS,
+    MINOR_KIND_NAMES,
+    CategoryResult,
+    TagGroup,
+    searched_categories,
+)
 from ..recorded import from_environment
 from ..result import Result
 from ..route_table import route_bins
 from ..runs import Document, Run, open_run
-from ..survey import (
-    DEFAULT_GAP_WARNING_KM,
-    QUERY_RADIUS_FLOOR_M,
-    VERTEX_SPACING_FRACTION,
-    PlaceSurvey,
-    place_from_element,
-    query_radius_for,
-)
+from ..survey import DEFAULT_GAP_WARNING_KM, PlaceSurvey, place_from_element
 from .support import (
     add_command,
     add_run_option,
@@ -130,15 +132,13 @@ def _add_find_places(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
-        "--vertex-spacing-m",
+        "--segment-km",
         type=float,
-        default=None,
+        default=DEFAULT_SEGMENT_KM,
         help=(
-            "Track points closer together than this are dropped from the query geometry. "
-            "Derived per category when not given: the margin of the "
-            f"{QUERY_RADIUS_FLOOR_M:.0f} m query floor for a small radius, which covers the "
-            f"radius on any track shape, and {VERTEX_SPACING_FRACTION} of the radius "
-            "otherwise. One value here applies to every category searched."
+            "Route kilometres per rectangle queried: each stretch's bounding box, padded "
+            f"by the category's radius (default: {DEFAULT_SEGMENT_KM:g}). One value applies "
+            "to every category searched."
         ),
     )
     parser.add_argument(
@@ -146,10 +146,10 @@ def _add_find_places(subparsers: Any) -> None:
         type=int,
         default=DEFAULT_QUERY_BUDGET,
         help=(
-            "Overpass statements per request, one per exact tag filter per vertex "
+            "Overpass statements per request, one per exact tag filter per rectangle "
             f"(default: {DEFAULT_QUERY_BUDGET}). How much route a request covers is "
-            "derived from this and the category's own spacing, so a category with "
-            "more filters is split into more chunks over the same track."
+            "derived from this and the segment length, so a category with more filters "
+            "is split into more requests over the same track."
         ),
     )
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Overpass API endpoint.")
@@ -190,9 +190,15 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         has_request=request is not None,
     )
     categories = select_categories(wanted, args.radius)
-    carried, carried_from = _carried(run, args)
+    # The minor kinds the request keeps; every other is set aside (D-84).
+    kept_kinds = [
+        name
+        for name in (request.preferences.extra_categories if request is not None else [])
+        if name in MINOR_KIND_NAMES
+    ]
+    carried, carried_from = _carried(run, args, kept_kinds)
 
-    found = _search(run, args, track, categories, carried, carried_from, request_path)
+    found = _search(run, args, track, categories, carried, carried_from, request_path, kept_kinds)
     results = found.results
     error = nothing_retrieved(results)
     if error is not None:
@@ -211,7 +217,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         results=results,
         gap_warning_km=args.gap_warning_km,
     )
-    places_doc, sources_doc = _write_pass(run, args, survey, found, carried_from)
+    places_doc, sources_doc = _write_pass(run, args, survey, found, carried_from, kept_kinds)
     data = survey.to_dict()
     data["detail"] = {
         "path": str(places_doc.path),
@@ -222,14 +228,17 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         "derived_from": places_doc.row["derived_from"],
     }
     data["route_bins"] = _write_route_bins(args, run, track.points, results, places_doc)
+    data["left_out"] = _left_out(results)
 
     return Result.from_issues(
         "find-places-along-route",
-        _places_message(survey) + _fetch_sentence(found.fetch_log, len(carried), carried_from),
+        _places_message(survey)
+        + _set_aside_sentence(results)
+        + _fetch_sentence(found.fetch_log, len(carried), carried_from),
         data,
         [
             *place_issues(survey),
-            *discarded_issues(found.discarded, categories),
+            *discarded_issues(found.discarded),
         ],
     )
 
@@ -259,6 +268,7 @@ def _search(
     carried: dict[str, tuple[CategoryResult, list[Source]]],
     carried_from: str | None,
     request_path: str | None,
+    kept_kinds: Sequence[str],
 ) -> _Search:
     """Every category of the pass: carried from the previous one, skipped, or fetched."""
     # A replay answers below the cache, which is off for it (D-100).
@@ -297,7 +307,9 @@ def _search(
             )
             continue
         found.fetched.append(name)
-        _fetch_category(run, args, name, categories[name], track, index, cache, replayed, found)
+        _fetch_category(
+            run, args, name, categories[name], track, index, cache, replayed, found, kept_kinds
+        )
     return found
 
 
@@ -311,17 +323,17 @@ def _fetch_category(
     cache: FileCache | None,
     replayed: dict[str, Any],
     found: _Search,
+    kept_kinds: Sequence[str],
 ) -> None:
     """Query every chunk of one category and add its answer, or its failure, to ``found``."""
-    spacing_m, query_radius_m, line, line_km = category_geometry(
-        category, track.points, index.distances_m, vertex_spacing_m=args.vertex_spacing_m
+    segments = category_geometry(
+        category, track.points, index.distances_m, segment_km=args.segment_km
     )
     # Each tag group is chunked from its own filter count (D-24).
-    requests = group_queries(
-        category, line, line_km, radius_m=query_radius_m, query_budget=args.query_budget
-    )
+    requests = group_queries(category, segments, query_budget=args.query_budget)
     in_group = Counter(request.group.name for request in requests)
     places = []
+    unasked = 0
     failure: str | None = None
     for request in requests:
         group, chunk, query = request.group, request.chunk, request.query
@@ -331,13 +343,8 @@ def _fetch_category(
         found.evidence.append(_keep(run, "query", query, name, group, chunk, suffix=".overpassql"))
         progress(
             f"{group.name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
-            f"({chunk.index}/{in_group[group.name]}), {len(chunk.line)} points "
-            f"within {query_radius_m:.0f} m"
-            + (
-                f", kept within {category.radius_m:.0f} m"
-                if query_radius_m > category.radius_m
-                else ""
-            )
+            f"({chunk.index}/{in_group[group.name]}), {len(chunk.boxes)} rectangles "
+            f"within {category.radius_m:.0f} m"
         )
         started = time_module.perf_counter()
         attempts: list[dict[str, str]] = []
@@ -397,23 +404,26 @@ def _fetch_category(
                 answer.elements,
             )
         )
-        places.extend(
+        answered = [
             place
             for element in answer.parsed["elements"]
             if (place := place_from_element(element, name, category.tags, index)) is not None
-        )
+        ]
+        places.extend(answered)
+        unasked += outside_boxes(answered, chunk.boxes)
 
-    result, unasked = category_result(
-        name,
-        category,
-        places,
-        failure=failure,
-        spacing_m=spacing_m,
-        query_radius_m=query_radius_m,
-    )
     if unasked:
         found.discarded[name] = unasked
-    found.results.append(result)
+    found.results.append(
+        category_result(
+            name,
+            category,
+            places,
+            failure=failure,
+            segment_km=args.segment_km,
+            kept_kinds=kept_kinds,
+        )
+    )
 
 
 def _keep(
@@ -443,6 +453,7 @@ def _write_pass(
     survey: PlaceSurvey,
     found: _Search,
     carried_from: str | None,
+    kept_kinds: Sequence[str],
 ) -> tuple[Document, Document]:
     """Save the pass and the register of the sources it rests on."""
     searched = [result for result in found.results if result.searched]
@@ -457,6 +468,8 @@ def _write_pass(
         "categories": ",".join(result.name for result in searched),
         "fetched": ",".join(found.fetched),
         "carried_from": carried_from,
+        # The minor kinds the request kept; every other was set aside (D-84).
+        "kept_kinds": ",".join(kept_kinds),
     }
     places_doc = run.write_document(
         "places",
@@ -525,7 +538,7 @@ def _write_route_bins(
 
 
 def _carried(
-    run: Run, args: argparse.Namespace
+    run: Run, args: argparse.Namespace, kept_kinds: Sequence[str]
 ) -> tuple[dict[str, tuple[CategoryResult, list[Source]]], str | None]:
     """The categories the run's newest pass already answered, to carry into this one.
 
@@ -544,7 +557,7 @@ def _carried(
     except ValueError:
         register = []
     places = read_discovered(run, path).places
-    return carried_results(document, places, register), str(row["path"])
+    return carried_results(document, places, register, kept_kinds), str(row["path"])
 
 
 def _places_cache(args: argparse.Namespace, run: Run) -> FileCache | None:
@@ -603,12 +616,11 @@ def _log_query(
         "chunk": chunk.index,
         "from_km": round(chunk.from_km, 3),
         "to_km": round(chunk.to_km, 3),
-        "vertices": len(chunk.line),
-        # What the server's run time is actually bound by, and what the chunk
-        # count was chosen against: one ``around`` per tag filter per vertex.
-        "statements": len(chunk.line) * filter_count(group),
+        "boxes": len(chunk.boxes),
+        # What the chunk count was chosen against: one statement per tag
+        # filter per rectangle (D-24).
+        "statements": len(chunk.boxes) * filter_count(group),
         "radius_m": category.radius_m,
-        "query_radius_m": query_radius_for(category.radius_m),
         "digest": cache_key(args.endpoint, query)[:12],
         "duration_ms": round(elapsed_s * 1000.0, 1),
         "attempts": list(attempts),
@@ -674,6 +686,44 @@ def _places_message(survey: PlaceSurvey) -> str:
         f"{total} place{'' if total == 1 else 's'} along {survey.length_km:.1f} km"
         f"{': ' + ', '.join(found) if found else ''}.{gap}{_water_sentence(survey)}{missing}"
     )
+
+
+def _left_out(results: Sequence[CategoryResult]) -> list[dict[str, Any]]:
+    """What the pass leaves out unless the request asks, each with what it holds (D-84).
+
+    The categories not searched, then the minor kinds set aside with their
+    count: what §1's first summary says in one line, from the code rather
+    than from the procedure.
+    """
+    unsearched = [
+        {"name": r.name, "kind": "not_searched", "description": CATEGORIES[r.name].description}
+        for r in results
+        if not r.searched
+    ]
+    counts: dict[str, int] = {}
+    for result in results:
+        for kind, count in result.set_aside_counts.items():
+            counts[kind] = counts.get(kind, 0) + count
+    aside = [
+        {
+            "name": kind,
+            "kind": "set_aside",
+            "description": MINOR_KIND_DESCRIPTIONS[kind],
+            "count": counts[kind],
+        }
+        for kind in MINOR_KIND_NAMES
+        if kind in counts
+    ]
+    return unsearched + aside
+
+
+def _set_aside_sentence(results: Sequence[CategoryResult]) -> str:
+    """The minor kinds set aside, by name and count, for the message (D-84)."""
+    aside = [entry for entry in _left_out(results) if entry["kind"] == "set_aside"]
+    if not aside:
+        return ""
+    named = ", ".join(f"{entry['count']} {entry['name']}" for entry in aside)
+    return f" Set aside unless asked for: {named}."
 
 
 def _fetch_sentence(

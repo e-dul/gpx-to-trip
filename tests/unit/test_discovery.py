@@ -14,6 +14,7 @@ from gpx_to_trip.discovery import (
     category_result,
     check_categories,
     nothing_retrieved,
+    outside_boxes,
     overpass_source,
     place_issues,
     places_answer,
@@ -21,7 +22,7 @@ from gpx_to_trip.discovery import (
     select_categories,
     stretch_view,
 )
-from gpx_to_trip.geo import Point
+from gpx_to_trip.geo import BoundingBox, Point
 from gpx_to_trip.models import RouteInterval, Source
 from gpx_to_trip.places import CATEGORIES, CategoryResult, Place
 from gpx_to_trip.result import Refusal
@@ -54,11 +55,20 @@ def test_select_categories_applies_a_radius_override_and_refuses_an_unsearched_o
 
 
 def test_a_pass_is_carried_only_with_the_same_track_and_parameters():
-    previous = {"gpx": "a.gpx", "radius": [], "vertex_spacing_m": None, "query_budget": 4}
+    previous = {"gpx": "a.gpx", "radius": [], "segment_km": 10.0, "query_budget": 4}
 
     assert carries(previous, {**previous, "endpoint": None})
     assert not carries(previous, {**previous, "gpx": "b.gpx"})
     assert not carries(previous, {**previous, "query_budget": 8})
+    assert not carries(previous, {**previous, "segment_km": 5.0})
+
+
+def test_a_pass_of_the_circles_geometry_is_not_carried():
+    """A pass written before rectangles has a vertex spacing and no segment length (D-11)."""
+    circles = {"gpx": "a.gpx", "radius": [], "vertex_spacing_m": None, "query_budget": 420}
+    current = {"gpx": "a.gpx", "radius": [], "segment_km": 10.0, "query_budget": 420}
+
+    assert not carries(circles, current)
 
 
 def test_only_a_category_answered_is_carried_with_its_own_sources():
@@ -81,21 +91,28 @@ def test_only_a_category_answered_is_carried_with_its_own_sources():
     assert [s.id for s in sources] == ["osm-food-1"]
 
 
-def test_a_category_result_keeps_its_radius_and_counts_what_the_query_never_asked_for():
+def test_a_category_result_keeps_what_is_within_its_radius_and_the_segment_length():
     category = CATEGORIES["water"]
-    places = [_place(1, 1.0, 100.0, "water"), _place(2, 2.0, 900.0, "water")]
-    places.append(_place(3, 3.0, 50_000.0, "water"))
+    places = [_place(1, 1.0, 100.0, "water"), _place(2, 2.0, 650.0, "water")]
+    places.append(_place(3, 3.0, 900.0, "water"))
 
-    result, unasked = category_result(
-        "water", category, places, failure=None, spacing_m=50.0, query_radius_m=1200.0
-    )
+    result = category_result("water", category, places, failure=None, segment_km=10.0)
 
-    assert [p.osm_id for p in result.places] == [1]
-    assert unasked == 1
-    failed, _ = category_result(
-        "water", category, places, failure="timeout", spacing_m=50.0, query_radius_m=1200.0
-    )
+    # 400 m and the 300 m centre tolerance: 650 m is a way's centre, 900 m is past it.
+    assert [p.osm_id for p in result.places] == [1, 2]
+    assert result.segment_km == 10.0
+    failed = category_result("water", category, places, failure="timeout", segment_km=10.0)
     assert failed.places is None and failed.error == "timeout"
+
+
+def test_a_place_outside_every_rectangle_of_its_request_is_counted():
+    box = BoundingBox(min_lat=49.9, min_lon=15.9, max_lat=50.1, max_lon=16.1)
+    far = BoundingBox(min_lat=51.0, min_lon=17.0, max_lat=51.1, max_lon=17.1)
+    inside = _place(1, 1.0, 100.0)
+
+    assert outside_boxes([inside], [box]) == 0
+    assert outside_boxes([inside], [far]) == 1
+    assert outside_boxes([inside], [far, box]) == 0
 
 
 def test_nothing_retrieved_names_the_first_error_only_when_every_search_failed():
@@ -235,16 +252,66 @@ def test_nothing_left_to_roll_up_is_no_stretch_not_an_unserved_route():
     assert (view.failed, view.not_searched) == (["food"], ["water"])
 
 
-def test_a_category_is_thinned_for_its_own_radius_and_keeps_the_tracks_distances():
-    points = [Point(50.0, 16.0 + i * 0.0001) for i in range(200)]
-    distances = [float(i * 7) for i in range(200)]
+def test_a_category_is_searched_in_rectangles_padded_by_its_own_radius():
+    points = [Point(50.0, 16.0 + i * 0.001) for i in range(300)]
+    distances = [float(i * 71.5) for i in range(300)]
 
-    spacing, query_radius, line, line_m = category_geometry(
-        CATEGORIES["overnight"], points, distances, vertex_spacing_m=None
+    narrow = category_geometry(CATEGORIES["water"], points, distances)
+    wide = category_geometry(CATEGORIES["overnight"], points, distances)
+    short = category_geometry(CATEGORIES["water"], points, distances, segment_km=5.0)
+
+    assert len(narrow) == len(wide) == 3
+    assert len(short) == 5
+    assert narrow[0].box.max_lat < wide[0].box.max_lat
+    assert narrow[-1].to_km == pytest.approx(distances[-1] / 1000.0)
+
+
+def _kind(osm_id: int, tags: dict[str, str]) -> Place:
+    return Place(
+        osm_type="node",
+        osm_id=osm_id,
+        category="attraction",
+        name=f"Place {osm_id}",
+        lat=50.0,
+        lon=16.0,
+        at_km=float(osm_id),
+        offset_m=100.0,
+        tags=tags,
     )
 
-    assert spacing > 7.0 and len(line) < len(points)
-    assert query_radius >= CATEGORIES["overnight"].radius_m
-    assert all(distances[points.index(p)] == m for p, m in zip(line, line_m, strict=True))
-    fixed, *_ = category_geometry(CATEGORIES["water"], points, distances, vertex_spacing_m=30.0)
-    assert fixed == 30.0
+
+def test_a_minor_kind_the_request_did_not_name_is_set_aside():
+    """Searched, so never not searched; out of the places every reader reads (D-84)."""
+    places = [
+        _kind(1, {"historic": "castle"}),
+        _kind(2, {"historic": "memorial"}),
+        _kind(3, {"tourism": "artwork"}),
+    ]
+    category = CATEGORIES["attraction"]
+
+    result = category_result("attraction", category, places, failure=None, segment_km=10.0)
+    assert [p.osm_id for p in result.places] == [1]
+    assert result.set_aside_counts == {"artwork": 1, "memorial": 1}
+    assert result.status == "ok"
+
+    kept = category_result(
+        "attraction", category, places, failure=None, segment_km=10.0, kept_kinds=["memorial"]
+    )
+    assert [p.osm_id for p in kept.places] == [1, 2]
+    assert kept.set_aside_counts == {"artwork": 1}
+
+
+def test_a_kind_asked_for_later_comes_back_from_the_carried_pass_with_no_query():
+    castle, memorial = _kind(1, {"historic": "castle"}), _kind(2, {"historic": "memorial"})
+    document = {
+        "categories": {"attraction": {"status": "ok", "radius_m": 2500.0, "segment_km": 10.0}},
+        "set_aside": [memorial.to_dict()],
+    }
+
+    (before,) = carried_results(document, [castle], []).values()
+    assert [p.osm_id for p in before[0].places] == [1]
+    assert before[0].set_aside_counts == {"memorial": 1}
+
+    (after,) = carried_results(document, [castle], [], ["memorial"]).values()
+    assert [p.osm_id for p in after[0].places] == [1, 2]
+    assert after[0].set_aside == []

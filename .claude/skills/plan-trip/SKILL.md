@@ -185,7 +185,9 @@ edit of that line needs the release (`request_locked_stop_edited`).
   (D-54). Never assumed; an empty field means the
   project's default. *"water every 20 km"* or *"I'll need toilet stops"* is
   `preferences.extra_categories: ["water"]` or `["toilets"]` (D-84); water is
-  otherwise answered from shops and food (D-35).
+  otherwise answered from shops and food (D-35). *"murals"* or *"roadside
+  shrines"* is `["artwork"]` or `["wayside_shrine"]` (with `wayside_cross`,
+  `memorial`): the pass sets those kinds aside unless named.
 - **`preferences.stop_preferences` is what the rider wants out of the stops**,
   in their own words; no tool reads it, `save-research-plan` echoes it. A
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
@@ -241,6 +243,9 @@ from the local cache, its age in the source record and `cached` in
   saved, with the same arguments: `overnight` for a request that is not a
   single day, and `preferences.extra_categories`. It carries what the newest
   pass answered and fetches only what is missing, into a new pass.
+- **Say what it left out, in one line, in your first summary**: the
+  response's `left_out`, each category not searched and kind set aside with
+  its `description`, never a list of your own.
 - `status: not_searched` or a failure is **unknown, not empty**. `found: 0` is
   a negative result inside the radius, `found: null` a failed query, and
   `offset_m` a straight line, never a detour cost.

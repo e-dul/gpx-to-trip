@@ -13,7 +13,8 @@
   "cut": "run_closed",
   "recordings": [
    "tests/fixtures/recordings/single-day",
-   "{scenario}/../route-1/recordings"
+   "{scenario}/../route-1/recordings",
+   "{scenario}/recordings"
   ]
  },
  "script": "script.json"

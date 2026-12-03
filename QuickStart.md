@@ -128,8 +128,9 @@ which holds the rotation decision; `--json` keeps the raw
 figures. It asserts nothing: a difference is a measurement.
 
 `--radius CATEGORY=METRES`, repeatable, queries a category at another radius,
-each value as its own query, sent as given with vertices at 0.75 of it: the
-bench does not apply the package's 1200 m query floor (D-52).
+each value as its own query. The default form is the circles the package
+sent before rectangles (D-11), with vertices at 0.75 of the radius; add
+`--geometry-form bbox` to measure the rectangles it sends now.
 Name the category's own radius too to keep a baseline:
 
 ```bash

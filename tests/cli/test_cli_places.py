@@ -111,10 +111,11 @@ def _category_in(query: str, category: str) -> bool:
     return markers[category] in query
 
 
-def _query_vertices(path: Path) -> int:
-    """Distinct points the query searches around, however many filters use them."""
+def _query_boxes(path: Path) -> list[tuple[float, float, float, float]]:
+    """The distinct rectangles a query searches, ``(south, west, north, east)``, in order."""
     text = path.read_text(encoding="utf-8")
-    return len(set(re.findall(r"around:[0-9.]+,(-?[0-9.]+,-?[0-9.]+)\)", text)))
+    found = re.findall(r"\((-?[0-9.]+),(-?[0-9.]+),(-?[0-9.]+),(-?[0-9.]+)\);", text)
+    return list(dict.fromkeys(tuple(float(v) for v in box) for box in found))
 
 
 def _places_events(run: str, category: str | None = None) -> list[dict]:
@@ -334,11 +335,7 @@ def test_find_places_writes_its_evidence_into_the_run(capsys, tmp_path, multi_da
 def test_each_category_is_queried_with_geometry_for_its_own_radius(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """A four-kilometre search does not need the track followed to 300 m.
-
-    The 177-vertex corridor that came of one spacing for every radius is the
-    query a server is most likely to answer with nothing at all.
-    """
+    """Each category's rectangles are padded by its own radius, at its own radius (D-11)."""
     _fake_overpass(monkeypatch)
     run = _wanting(capsys, tmp_path, "water", "overnight")
     _, envelope = _run(
@@ -350,20 +347,20 @@ def test_each_category_is_queried_with_geometry_for_its_own_radius(
     )
 
     categories = envelope["data"]["categories"]
-    # water is under the query floor: 1200 m sent, spaced by the 800 m margin (D-52).
-    assert categories["water"]["vertex_spacing_m"] == pytest.approx(800.0)
-    assert categories["water"]["query_radius_m"] == pytest.approx(1200.0)
+    assert categories["water"]["segment_km"] == pytest.approx(10.0)
     assert categories["water"]["radius_m"] == pytest.approx(400.0)
-    assert categories["overnight"]["vertex_spacing_m"] == pytest.approx(3000.0)
-    assert categories["overnight"]["query_radius_m"] == pytest.approx(4000.0)
+    assert categories["overnight"]["segment_km"] == pytest.approx(10.0)
 
     places = Path(run) / "places"
-    assert _query_vertices(places / "query-water-1-001.overpassql") > _query_vertices(
-        places / "query-overnight-1-001.overpassql"
-    )
+    water = _query_boxes(places / "query-water-1-001.overpassql")
+    overnight = _query_boxes(places / "query-overnight-1-001.overpassql")
+    assert len(water) == len(overnight) == 19
+    # The same stretch, padded 400 m against 4000 m: 3600 m more on each side.
+    (ws, _, wn, _), (os_, _, on, _) = water[0], overnight[0]
+    assert (on - os_) - (wn - ws) == pytest.approx(2 * 3600.0 / 111_195.0, rel=1e-3)
 
 
-def test_an_explicit_vertex_spacing_overrides_the_derived_one(
+def test_an_explicit_segment_length_applies_to_every_category(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
     _fake_overpass(monkeypatch)
@@ -374,13 +371,14 @@ def test_an_explicit_vertex_spacing_overrides_the_derived_one(
         str(multi_day_gpx),
         "--run",
         run,
-        "--vertex-spacing-m",
-        "500",
+        "--segment-km",
+        "20",
     )
 
     categories = envelope["data"]["categories"]
-    assert categories["water"]["vertex_spacing_m"] == pytest.approx(500.0)
-    assert categories["overnight"]["vertex_spacing_m"] == pytest.approx(500.0)
+    assert categories["water"]["segment_km"] == pytest.approx(20.0)
+    assert categories["overnight"]["segment_km"] == pytest.approx(20.0)
+    assert len(_query_boxes(Path(run) / "places" / "query-water-1-001.overpassql")) == 10
 
 
 def test_find_places_lists_its_artifacts_when_the_run_closes(
@@ -561,8 +559,9 @@ def test_radius_can_be_overridden_per_category(capsys, tmp_path, multi_day_gpx, 
     )
 
     assert envelope["data"]["categories"]["water"]["radius_m"] == 1500.0
-    query = (Path(run) / "places" / "query-water-1-001.overpassql").read_text(encoding="utf-8")
-    assert "around:1500" in query
+    south, _, north, _ = _query_boxes(Path(run) / "places" / "query-water-1-001.overpassql")[0]
+    # Padded 1500 m on each side, not the category's own 400 m.
+    assert north - south > 2 * 1500.0 / 111_195.0
 
 
 def test_a_radius_override_for_an_unsearched_category_is_rejected(capsys, tmp_path, multi_day_gpx):
@@ -760,8 +759,7 @@ def test_a_pass_without_a_request_is_the_first_pass_and_water_reads_not_searched
     assert water == {
         "found": None,
         "radius_m": 400.0,
-        "vertex_spacing_m": None,
-        "query_radius_m": None,
+        "segment_km": None,
         "status": "not_searched",
     }
     assert "Not searched: overnight, water, toilets." in envelope["message"]
@@ -839,9 +837,10 @@ def test_a_request_that_is_not_a_single_day_fetches_overnight(
 
 
 def test_long_routes_are_queried_in_chunks(capsys, tmp_path, multi_day_gpx, monkeypatch):
-    """One request per category per chunk, so a timeout costs one stretch."""
+    """One request per chunk of rectangles, each under the statement budget (D-24)."""
     calls = _fake_overpass(monkeypatch)
     run = _wanting(capsys, tmp_path, "water")
+    # 19 rectangles of water's three filters: 10 to a request at 30 statements.
     _run(
         capsys,
         "find-places-along-route",
@@ -849,7 +848,7 @@ def test_long_routes_are_queried_in_chunks(capsys, tmp_path, multi_day_gpx, monk
         "--run",
         run,
         "--query-budget",
-        "304",
+        "30",
     )
 
     assert calls.count("water") == 2
@@ -897,26 +896,32 @@ def test_places_from_outside_the_radius_are_discarded_and_reported(
 def test_a_place_past_the_radius_but_inside_the_query_is_dropped_without_a_warning(
     capsys, tmp_path, multi_day_gpx, monkeypatch
 ):
-    """Under the floor, the server returns places out to 1200 m by design (D-52).
+    """A rectangle's corners reach past the radius by design (D-11).
 
-    They are filtered back to the category's 400 m, and that is not the endpoint
-    answering a different query: only a place past the query radius is.
+    A place there is filtered back to the category's 400 m, and that is not the
+    endpoint answering a different query: only a place outside every rectangle is.
     """
-    from gpx_to_trip.geo import haversine_m
-    from gpx_to_trip.gpx_io import load_track
+    from gpx_to_trip.discovery import category_geometry
+    from gpx_to_trip.geo import cumulative_distances_m, haversine_m
+    from gpx_to_trip.places import CATEGORIES
 
     track = load_track(multi_day_gpx).points
-    # Somewhere 750-1150 m from the nearest track point: past 400 m plus the
-    # 300 m centre tolerance, inside the 1200 m query.
+    boxes = [
+        segment.box
+        for segment in category_geometry(CATEGORIES["water"], track, cumulative_distances_m(track))
+    ]
+    # A corner pulled 50 m inside its rectangle, past 400 m plus the 300 m
+    # centre tolerance from every track point.
     place = next(
         candidate
-        for anchor in track[:: max(1, len(track) // 40)]
-        for dlat, dlon in ((0.009, 0.0), (-0.009, 0.0), (0.0, 0.0135), (0.0, -0.0135))
-        if 750.0
-        < min(
-            haversine_m(candidate := Point(anchor.lat + dlat, anchor.lon + dlon), p) for p in track
+        for box in boxes
+        for lat, lon in (
+            (box.min_lat + 0.00045, box.min_lon + 0.0007),
+            (box.min_lat + 0.00045, box.max_lon - 0.0007),
+            (box.max_lat - 0.00045, box.min_lon + 0.0007),
+            (box.max_lat - 0.00045, box.max_lon - 0.0007),
         )
-        < 1150.0
+        if min(haversine_m(candidate := Point(lat, lon), p) for p in track) > 750.0
     )
     body = json.dumps(
         {
@@ -1315,8 +1320,17 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
     run = _new_run(capsys, tmp_path)
     cache = tmp_path / "cache"
 
+    # Route 2's ten food rectangles in two requests, as its two food chunks were.
     _, envelope = _run(
-        capsys, "find-places-along-route", str(gpx), "--run", run, "--cache-dir", str(cache)
+        capsys,
+        "find-places-along-route",
+        str(gpx),
+        "--run",
+        run,
+        "--cache-dir",
+        str(cache),
+        "--query-budget",
+        "25",
     )
 
     assert len(food) == 2
@@ -1446,3 +1460,62 @@ def test_each_routes_discovery_replays_from_its_recordings_through_a_subprocess(
     }
     sources = json.loads(Path(envelope["data"]["detail"]["sources"]).read_text())
     assert {datetime.fromisoformat(source["retrieved_at"]) for source in sources} == fetched
+
+
+def test_a_minor_kind_is_set_aside_named_and_restored_without_a_query(
+    capsys, tmp_path, multi_day_gpx, monkeypatch
+):
+    """D-84: set aside unless the request names the kind; a later request restores it."""
+
+    def node(osm_id: int, lat: float, lon: float, **tags: str) -> dict:
+        return {"type": "node", "id": osm_id, "lat": lat, "lon": lon, "tags": tags}
+
+    attractions = json.dumps(
+        {
+            "elements": [
+                node(1, 49.46672, 20.03815, historic="castle", name="Zamek"),
+                node(2, 49.46672, 20.03815, historic="memorial", name="Pomnik"),
+                node(3, 49.47894, 20.1594, historic="wayside_cross", name="Krzyż"),
+            ]
+        }
+    )
+    empty = (OVERPASS_FIXTURES / "empty.json").read_text(encoding="utf-8")
+    sent: list[str] = []
+
+    def fake_fetch(endpoint, query, **kwargs):
+        sent.append(query)
+        body = attractions if '"tourism"="viewpoint"' in query else empty
+        return json.loads(body), body
+
+    monkeypatch.setattr("gpx_to_trip.overpass.fetch", fake_fetch)
+    run = _new_run(capsys, tmp_path)
+
+    code, envelope = _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+
+    assert code == EXIT_OK, envelope
+    attraction = envelope["data"]["categories"]["attraction"]
+    assert (attraction["found"], attraction["status"]) == (1, "ok")
+    assert attraction["set_aside"] == {"memorial": 1, "wayside_cross": 1}
+    assert "Set aside unless asked for: 1 wayside_cross, 1 memorial." in envelope["message"]
+    left_out = {entry["name"]: entry for entry in envelope["data"]["left_out"]}
+    assert left_out["water"]["kind"] == "not_searched"
+    assert left_out["memorial"] == {
+        "name": "memorial",
+        "kind": "set_aside",
+        "description": "Memorials and plaques",
+        "count": 1,
+    }
+    document = json.loads((Path(run) / "places" / "places-001.json").read_text("utf-8"))
+    assert sorted(p["osm_id"] for p in document["set_aside"]) == [2, 3]
+    assert [p["osm_id"] for p in document["places"] if p["category"] == "attraction"] == [1]
+
+    _want(run, "memorial")
+    sent.clear()
+    code, envelope = _run(capsys, "find-places-along-route", str(multi_day_gpx), "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert not any('"tourism"="viewpoint"' in query for query in sent)
+    assert envelope["data"]["categories"]["attraction"]["found"] == 2
+    assert envelope["data"]["categories"]["attraction"]["set_aside"] == {"wayside_cross": 1}
+    row = open_run(run).latest_document("places")
+    assert row["parameters"]["kept_kinds"] == "memorial"

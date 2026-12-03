@@ -9,14 +9,14 @@
    "osm_id": 1358292982,
    "at_km": 1.597,
    "source_ids": [
-    "prefetch-2-1",
+    "prefetch-2-8",
     "research-sights-1-zmigrod"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-2-1"
+      "prefetch-2-8"
      ],
      "value": "Ruins of a Baroque palace and a Gothic residential tower in a park, at Żmigród on the Barycz"
     },

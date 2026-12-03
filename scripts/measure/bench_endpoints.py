@@ -44,17 +44,18 @@ What it measures, and why each figure is here:
   when its centre lies within the radius of a track point of the span. The
   coverage table compares that against the ``around`` answer from the same
   endpoint: what the boxes missed, what they found within the radius that the
-  circles did not (the coverage gap of D-52), and how much was sent back only
-  to be discarded.
+  circles did not (the coverage gap that retired the circles, D-11), and how
+  much was sent back only to be discarded.
+- **The name filters against cost**, with ``--named-filters``: beside each
+  box query of ``natural`` and ``attraction``, the same boxes with the
+  filters that leave out unnamed water and unnamed historic buildings
+  (``NAMED_FILTERS``, D-84). Its *Missed* in the coverage table is what the
+  filters leave out, not a loss of the geometry.
 
-- **Task 2's filters against cost**, with ``--named-filters``: beside each
-  box query of ``natural`` and ``attraction``, the same boxes with slice 9b
-  task 2's query filters (``NAMED_FILTERS``). Its *Missed* in the coverage
-  table is what the filters leave out, not a loss of the geometry.
-
-The radius given is the radius sent, with vertices at ``VERTEX_SPACING_FRACTION``
-of it: the bench measures a query as stated, so the package's query floor and
-its spacing (D-52) are not applied here.
+The ``around`` form is the circles the package sent before rectangles replaced
+them (D-11), kept here so the two can be measured against each other. The
+radius given is the radius sent, with vertices at ``VERTEX_SPACING_FRACTION``
+of it: the bench measures a query as stated.
 
 It is not a test and asserts nothing: a difference is a measurement to record,
 not a failure. Paste the table into docs/plan/future.md § Rotating Overpass
@@ -97,13 +98,15 @@ from gpx_to_trip.overpass import (
     DEFAULT_QUERY_BUDGET,
     DEFAULT_QUERY_TIMEOUT_S,
     USER_AGENT,
-    build_query,
-    chunk_track,
+    filter_count,
     http_transport,
-    max_vertices_for,
 )
 from gpx_to_trip.places import CATEGORIES, Category
-from gpx_to_trip.survey import VERTEX_SPACING_FRACTION
+
+# The circles' vertex spacing as a fraction of the radius, as the package sent
+# them before rectangles replaced them (D-11). Bench-only, so the two forms
+# can still be measured against each other.
+VERTEX_SPACING_FRACTION = 0.75
 
 # The instances under comparison: the one the CLI defaults to, then
 # `overpass-api.de`, the main public instance it was benched against
@@ -234,6 +237,47 @@ def parse_radius_overrides(overrides: list[str], names: list[str]) -> dict[str, 
 FILTER_FORMS = ("regex", "exact")
 
 
+@dataclass(frozen=True)
+class CircleChunk:
+    """The first request of circles the package sent before rectangles (D-11)."""
+
+    from_km: float
+    to_km: float
+    line: list[Point]
+
+
+def first_circle_chunk(
+    points: list[Point], distances_m: list[float], radius_m: float, filters: int, query_budget: int
+) -> CircleChunk:
+    """The thinned track's first ``query_budget // filters`` vertices, and their route span."""
+    if query_budget < filters * 2:
+        raise ValueError(
+            f"A query budget of {query_budget} cannot hold two vertices of {filters} tag filters"
+        )
+    kept = decimate_indices(points, min_spacing_m=radius_m * VERTEX_SPACING_FRACTION)
+    kept = kept[: query_budget // filters]
+    return CircleChunk(
+        from_km=distances_m[kept[0]] / 1000.0,
+        to_km=distances_m[kept[-1]] / 1000.0,
+        line=[points[index] for index in kept],
+    )
+
+
+def build_around_query(category: Category, line: list[Point], radius_m: float) -> str:
+    """One exact ``around`` per filter per vertex, as the package sent before rectangles."""
+    filters = [
+        f'["{key}"]' if values is None else f'["{key}"="{value}"]'
+        for key, values in category.tags
+        for value in (values or [None])
+    ]
+    statements = "\n".join(
+        f"  nwr{tag_filter}(around:{radius_m:.0f},{point.lat:.6f},{point.lon:.6f});"
+        for tag_filter in filters
+        for point in line
+    )
+    return f"[out:json][timeout:{DEFAULT_QUERY_TIMEOUT_S}];\n(\n{statements}\n);\nout center tags;"
+
+
 def build_regex_query(category: Category, line: list[Point]) -> str:
     """``overpass.build_query`` with each value list as one regex, as before D-51.
 
@@ -257,8 +301,8 @@ def build_regex_query(category: Category, line: list[Point]) -> str:
 GEOMETRY_FORMS = ("around", "bbox")
 DEFAULT_BBOX_KM = 5.0
 
-# Slice 9b task 2's query filters, per category, in place of the category's
-# own: water only with a name and not a channel or a basin, and a historic
+# The name filters, per category, in place of the category's own (D-84):
+# water only with a name and not a channel or a basin, and a historic
 # building only with a name. ``--named-filters`` adds one box query of this
 # form beside each box query of a category listed here, so the coverage table
 # reads its *Missed* as what the filter leaves out.
@@ -395,9 +439,8 @@ def build_queries(
 ) -> list[BenchQuery]:
     """One query per category, radius, filter form and geometry.
 
-    The ``around`` queries are the first chunk of each, which is the same
-    geometry the CLI would send first: a query composed for the bench would
-    measure a query no run makes. A ``bbox`` query covers that chunk's route
+    The ``around`` queries are the first chunk of each, the geometry the CLI
+    sent first before rectangles replaced it (D-11). A ``bbox`` query covers that chunk's route
     span, so the two forms answer for the same stretch of track; it is always
     in the exact form (D-51). A category without an override is queried at its
     own radius only, and in the exact form only unless ``forms`` asks for more.
@@ -408,14 +451,9 @@ def build_queries(
     for name in names:
         for radius_m in (radii or {}).get(name) or [CATEGORIES[name].radius_m]:
             category = replace(CATEGORIES[name], radius_m=radius_m)
-            spacing_m = radius_m * VERTEX_SPACING_FRACTION
-            kept = decimate_indices(track.points, min_spacing_m=spacing_m)
-            chunks = chunk_track(
-                [track.points[index] for index in kept],
-                max_vertices=max_vertices_for(category, query_budget),
-                positions_m=[distances_m[index] for index in kept],
+            chunk = first_circle_chunk(
+                track.points, distances_m, radius_m, filter_count(category), query_budget
             )
-            chunk = chunks[0]
             # The span is part of the label because a wider spacing reaches
             # further along the route inside one budget: two radii whose first
             # chunks cover different lengths are not the same question.
@@ -433,7 +471,7 @@ def build_queries(
                         if form == "regex":
                             query = build_regex_query(category, chunk.line)
                         else:
-                            query = build_query(category, chunk.line, radius_m=radius_m)
+                            query = build_around_query(category, chunk.line, radius_m)
                         label = (
                             f"{name} @ {radius_m:.0f} m {form} ({len(chunk.line)} vertices, "
                             f"{statement_count(query)} statements, {span_km:.1f} km)"
@@ -748,7 +786,7 @@ def coverage_table(attempts: list[Attempt], queries: list[BenchQuery]) -> list[s
     lines.append(
         "\nThe circles' own s/km is the latency table's figure over the span in their "
         "label. *Missed* above zero is the boxes losing an object the circles matched, "
-        "and refutes the form; *Gained* is coverage the circles lack (D-52)."
+        "and refutes the form; *Gained* is coverage the circles lack (D-11)."
     )
     return lines
 
@@ -836,8 +874,8 @@ def main(argv: list[str] | None = None) -> int:
         "--named-filters",
         action="store_true",
         help=(
-            "Beside each bbox query of a category in NAMED_FILTERS, one with slice 9b "
-            "task 2's filters: named water only, a historic building only with a name."
+            "Beside each bbox query of a category in NAMED_FILTERS, one with the name "
+            "filters (D-84): named water only, a historic building only with a name."
         ),
     )
     parser.add_argument("--json", default=None, help="Also write the raw figures to this path.")

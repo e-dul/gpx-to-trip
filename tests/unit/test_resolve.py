@@ -83,6 +83,27 @@ def test_one_place_of_the_name_is_a_match_and_says_which_name_matched():
     assert resolution.issues == []
 
 
+def test_a_place_set_aside_is_matched_when_the_rider_names_it_and_never_listed_otherwise():
+    """Route 2: the rider named a dragon sculpture, an artwork the pass set aside (D-84).
+
+    Naming it asks for it, so the name finds it; a line naming no place is
+    offered only what the pass kept, and a decision on the match finds it too.
+    """
+    sculpture = _place("Smok Podróżnik", 0.1, osm_id=9, tags={"tourism": "artwork"})
+    kept = _place("Zamek w Żmigrodzie", 1.6, osm_id=1)
+    named = _reading("Smok Podróżnik 5 min", name="Smok Podróżnik", category="attraction")
+    nearby = _reading("something to see near km 0", at_km=0.0, category="attraction")
+
+    resolution = _one([named, nearby], [kept], aside=[sculpture])
+
+    matched, listed = (c.outcome for c in resolution.candidates)
+    assert isinstance(matched, PlaceResolution) and matched.osm_id == 9
+    assert isinstance(listed, PositionResolution)
+    assert [p.osm_id for p in listed.considered] == [1]
+    assert "stop_place_not_in_pass" not in _codes(resolution)
+    assert isinstance(_one([named], [kept]).candidates[0].outcome, UnresolvedResolution)
+
+
 def test_a_line_naming_a_place_the_request_declines_is_refused():
     """A recorded run: the request says both stop there and not there."""
     places = [_place("Zamek Grodno", 38.0, osm_id=1)]

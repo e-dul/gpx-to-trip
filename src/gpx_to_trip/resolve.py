@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .geo import Point, haversine_m
@@ -266,6 +266,17 @@ class _Town:
             return any(w.from_km <= at_km <= w.to_km for w in self.spans)
         return distance_m(self.node, at_km) <= SETTLEMENT_RADIUS_M
 
+    def within(self, places: Sequence[Place]) -> list[Place]:
+        """The services among ``places`` inside the town: in one of its windows,
+        or within the settlement radius of its node where it has none."""
+        services = [p for p in places if p.category not in LABEL_CATEGORIES]
+        if self.spans:
+            return [p for p in services if any(w.from_km <= p.at_km <= w.to_km for w in self.spans)]
+        origin = Point(self.node.lat, self.node.lon)
+        return [
+            p for p in services if haversine_m(origin, Point(p.lat, p.lon)) <= SETTLEMENT_RADIUS_M
+        ]
+
     def extent(self) -> str:
         if self.spans:
             return f"km {min(w.from_km for w in self.spans):g}-{max(w.to_km for w in self.spans):g}"
@@ -311,15 +322,8 @@ def _town(
     (node,) = nodes.values()
     label = fold(node.name or "")
     spans = [w for w in windows if any(fold(name) == label for name in w.settlements or [])]
-    services = [p for p in places if p.category not in LABEL_CATEGORIES]
-    if spans:
-        members = [p for p in services if any(w.from_km <= p.at_km <= w.to_km for w in spans)]
-    else:
-        origin = Point(node.lat, node.lon)
-        members = [
-            p for p in services if haversine_m(origin, Point(p.lat, p.lon)) <= SETTLEMENT_RADIUS_M
-        ]
-    return _Town(node=node, spans=spans, members=members)
+    town = _Town(node=node, spans=spans, members=[])
+    return replace(town, members=town.within(places))
 
 
 def _resolve_one(
@@ -328,14 +332,21 @@ def _resolve_one(
     priority: Sequence[str],
     window_km: float,
     windows: Sequence[StopSpan] = (),
+    aside: Sequence[Place] = (),
 ) -> StopResolution:
+    """One reading against the pass.
+
+    ``aside`` is what the pass set aside (D-84): a line naming one of those
+    places by name asks for it, so it joins the places a name is matched
+    against and never the options listed for a line that names no place.
+    """
     at_km = reading.at_km
     where = ""
     if reading.settlement is not None:
         town = _town(reading, places, windows)
         if isinstance(town, UnresolvedResolution):
             return town
-        node, places = town.node, town.members
+        node, places, aside = town.node, town.members, town.within(aside)
         where = f" in {node.name}"
         if reading.name is None:
             # The town itself, labelling a position: the kilometre the reading
@@ -395,9 +406,13 @@ def _resolve_one(
         )
         return PositionResolution(at_km=at_km, considered=options.listed)
 
+    by_name = [
+        *pool,
+        *(p for p in aside if reading.category is None or p.category == reading.category),
+    ]
     wanted = fold(reading.name)
     exact: dict[tuple[str, int], list[tuple[Place, NameTag]]] = {}
-    for place in pool:
+    for place in by_name:
         tag = next((tag for tag, name in _names(place) if name == wanted), None)
         if tag is not None:
             exact.setdefault(_key(place), []).append((place, tag))
@@ -461,7 +476,7 @@ def _resolve_one(
             options.append((place, why))
     words = _words(wanted)
     exact_keys = set(exact)
-    for place in pool:
+    for place in by_name:
         if _key(place) in exact_keys:
             continue
         if words and any(words & _words(name) for _, name in _names(place)):
@@ -685,8 +700,12 @@ def resolve_stops(
     previous: StopCandidates | None = None,
     successors: Mapping[tuple[str, str], str] | None = None,
     windows: Sequence[StopSpan] = (),
+    aside: Sequence[Place] = (),
 ) -> Resolution:
     """Resolve each reading against the pass, or refuse the batch.
+
+    ``aside`` is what the pass set aside (D-84), matched by name only; a
+    decision kept or checked finds its place in either.
 
     ``windows`` are the pass's labelled D-27 windows, a town's extent along
     the route; where a town has none, its places are those near its node.
@@ -722,10 +741,12 @@ def resolve_stops(
                 list(request.preferences.interest_categories),
                 stop_window_km(request),
                 windows,
+                aside,
             ),
         )
         for reading in ordered
     ]
+    places = [*places, *aside]
     carried: list[str] = []
     kept: list[Issue] = []
     if previous is not None:

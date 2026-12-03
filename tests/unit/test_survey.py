@@ -13,10 +13,10 @@ from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.place_helpers import _candidate, _fixture, _line, _place
 
 from gpx_to_trip.cli.places import _water_sentence
-from gpx_to_trip.geo import Point, TrackIndex
+from gpx_to_trip.geo import TrackIndex
 from gpx_to_trip.places import CATEGORIES, CategoryResult, Place
 from gpx_to_trip.survey import (
-    VERTEX_SPACING_FRACTION,
+    CENTRE_TOLERANCE_FRACTION,
     PlaceSurvey,
     centre_tolerance_for,
     dedupe,
@@ -24,9 +24,7 @@ from gpx_to_trip.survey import (
     longest_gap,
     place_from_element,
     query_places,
-    query_radius_for,
     tag_breakdown,
-    vertex_spacing_for,
     within_radius,
 )
 
@@ -190,65 +188,16 @@ def test_longest_gap_of_nothing_is_none():
     assert longest_gap([]) is None
 
 
-def test_vertex_spacing_follows_the_search_radius():
-    """Spacing is meaningful against the radius, not in absolute metres."""
-    assert vertex_spacing_for(4000.0) == pytest.approx(3000.0)
-    assert vertex_spacing_for(1200.0) == pytest.approx(900.0)
-    assert vertex_spacing_for(2500.0) < 2500.0
-
-
-def test_a_small_radius_is_spaced_by_the_floor_margin():
-    """Under the floor the spacing is ``1200 - radius``, which covers the radius (D-52)."""
-    assert query_radius_for(400.0) == pytest.approx(1200.0)
-    assert vertex_spacing_for(400.0) == pytest.approx(800.0)
-    assert query_radius_for(600.0) == pytest.approx(1200.0)
-    assert vertex_spacing_for(600.0) == pytest.approx(600.0)
-
-
-def test_the_floor_never_makes_a_query_denser_than_the_default():
-    """Just under 1200 m the margin would vanish; such a radius is queried as it stands."""
-    assert query_radius_for(700.0) == pytest.approx(700.0)
-    assert vertex_spacing_for(700.0) == pytest.approx(525.0)
-    for radius in (100.0, 400.0, 600.0, 685.0, 700.0, 1100.0, 1200.0, 2500.0):
-        assert vertex_spacing_for(radius) >= radius * VERTEX_SPACING_FRACTION - 1e-9, radius
-
-
-def test_under_the_floor_every_place_within_the_radius_is_inside_a_circle():
-    """The guarantee, on a track that winds: no place near the track falls between circles.
-
-    Every skipped track point is within the spacing of a kept vertex, so a place
-    within ``radius`` of any track point is within ``query radius`` of a vertex.
-    Checked directly: places are put at ``radius`` off every track point.
-    """
-    from gpx_to_trip.geo import decimate_indices, haversine_m
-
-    track = [
-        Point(49.47 + i * 0.0009, 20.02 + (0.004 if (i // 3) % 2 else -0.004)) for i in range(120)
-    ]
-    radius = 400.0
-    query = query_radius_for(radius)
-    kept = [track[index] for index in decimate_indices(track, vertex_spacing_for(radius))]
-    metres_per_degree_lon = 111_320.0 * 0.6494  # cos(49.5 deg)
-    for point in track:
-        place = Point(point.lat, point.lon + radius / metres_per_degree_lon)
-        assert min(haversine_m(place, vertex) for vertex in kept) <= query + 1.0
-
-
-def test_a_way_centre_keeps_the_tolerance_it_had_before_the_floor():
-    """A wider query must not widen what a category accepts."""
+def test_a_way_centre_is_kept_within_three_quarters_of_the_radius_past_it():
+    """What a category accepts, whatever shape the query had (D-11)."""
     assert centre_tolerance_for(400.0) == pytest.approx(300.0)
     assert centre_tolerance_for(4000.0) == pytest.approx(3000.0)
+    assert CENTRE_TOLERANCE_FRACTION == 0.75
 
 
-def test_a_wider_search_is_thinned_further():
-    """Every category in CATEGORIES gets geometry proportional to its radius."""
-    spacings = {name: vertex_spacing_for(c.radius_m) for name, c in CATEGORIES.items()}
-    assert spacings["water"] < spacings["food"] < spacings["attraction"] < spacings["overnight"]
-
-
-def test_a_radius_of_zero_has_no_spacing_to_derive():
+def test_a_radius_of_zero_has_no_tolerance_to_derive():
     with pytest.raises(ValueError):
-        vertex_spacing_for(0.0)
+        centre_tolerance_for(0.0)
 
 
 def test_a_place_keeps_the_tags_that_say_how_significant_it_is():

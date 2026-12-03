@@ -128,7 +128,7 @@ def place_class(place: Place) -> str | None:
     """What a place is, in the terms ``KIND_WEIGHTS`` prices: None for a minor kind.
 
     A minor kind -- an artwork, a wayside cross or shrine, a memorial -- is a
-    glance, not a stop (D-78, places.MINOR_KINDS): a break at an artwork was
+    glance, not a stop (A-19, places.MINOR_KINDS): a break at an artwork was
     the one rider verdict against a pick outright (A-19's fifth case).
     """
     tags = place.tags

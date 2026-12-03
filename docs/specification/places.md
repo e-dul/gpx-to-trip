@@ -24,20 +24,19 @@ service, and it sends the route's coordinates to a third party.
 
 How it queries, and why:
 
-- One query per category per route chunk, holding a union of one `around` per
-  thinned vertex. Thousands of separate requests would mean overlapping
-  corridors and a request per point; one combined query would lose every
-  category to a single timeout. The linestring form of `around` is valid
-  Overpass, is accepted by this endpoint, and matches nothing — two successful runs on route 1 reported no attractions in
-  their first 50 km, every figure consistent, until a reader who knew the area
-  caught it — so the
-  union of circles is the form that answers.
-- Vertex spacing is derived per category from its own radius, so a query's
-  size scales with how narrow the search is rather than with a fixed step: the
-  query floor's margin for a small radius, which covers it on any track shape,
-  and 0.75 of the radius otherwise (D-52).
+- **Padded rectangles over 10 km of track.** Each 10 km stretch's bounding
+  box, over every track point in it and padded by the category's own radius,
+  is one rectangle, which covers the radius on any track shape; a request is
+  one tag group's union of one statement per exact filter per rectangle. One
+  query for every category would lose them all to a single timeout.
+- **The answer is filtered back to the radius** by each place's centre, with
+  a tolerance of 0.75 × the radius for a way reported by its centre. A place
+  past the radius is expected, the corners reaching past it; one whose centre
+  lies outside every rectangle of its request is `places_outside_radius`.
 - Tag values are matched exactly, one statement per value, never by regex
-  (D-51); a request holds at most the statement budget (D-24).
+  (D-51); a request holds at most the statement budget (D-24). Each category
+  is queried at its own radius: a rectangle has no vertices for D-52's 1200 m
+  floor to space apart.
 - `nwr` with `out center`, because campsites and many guest houses are mapped as
   ways or relations and a node-only query misses most of them.
 - A radius per category: four kilometres is a reasonable detour to an overnight
@@ -69,6 +68,17 @@ arbitrary track. Overpass is free, needs no account, and its fair-use limits are
 compatible with a few dozen requests per planning run. Revisit if a run's
 request count becomes a problem, at which point a local extract or a
 self-hosted instance is the documented route rather than querying harder.
+
+**Rectangles replaced circles** (owner, 2026-12-03; measured in slice 9b
+task 1). The circles, one `around` per vertex spaced 0.75 × the radius,
+stood for the linestring form, which matched nothing, and left part of the
+radius uncovered. On both example routes rectangles lost no place the circles
+found in 73 comparisons, found places within the radius they missed (up to
+48 a category), and answered 2–10× faster; 10 km was the fastest stretch for
+every category, since shorter ones at a wide radius overlap and the server
+scans the same ground again. The cost is transfer filtered locally, up to
+60% of an answer.
+
 The retries answer what the public instance did: of 252 queries in 52 runs,
 246 answered, 3 failed on a 502 or 504 after the single retry then made, 2 on
 a body that was not JSON and 1 on a timeout remark; none drew a 429
@@ -78,8 +88,8 @@ a body that was not JSON and 1 on a timeout remark; none drew a 429
 
 Responses from Overpass are cached on disk, keyed on
 `sha256(cache_format_version, endpoint, query_body)`. The query body already
-encodes the category's tags, its radius and the thinned corridor for that
-chunk, so geometry and tags are in the key by construction and a change to the
+encodes the category's tags, its radius and the rectangles of that request,
+so geometry and tags are in the key by construction and a change to the
 query misses rather than answering a question that was never asked. It is
 deliberately *not* keyed on the request: one request makes many queries, and a
 request digest also changes with the title or the start date, which affect no
@@ -141,9 +151,9 @@ is why §5 retrievals are not cached.
 
 ### D-21 — Every Overpass query is its own event in the run log
 
-`events.jsonl` carries an `overpass_query` event per category per chunk,
-alongside the `tool_call` event for the subcommand: the category, the chunk and
-its span, the vertex count, the statement count, the radius, a short digest of
+`events.jsonl` carries an `overpass_query` event per category per request,
+alongside the `tool_call` event for the subcommand: the category, the request
+and its span, the rectangle count, the statement count, the radius, a short digest of
 the query, the duration, the outcome, `attempts` — each request the query
 took, retries and confirmations included, with its own outcome, so an answer
 after a 504 does not log as one that came first time — and, for a cache hit,
@@ -151,7 +161,7 @@ which took none, `cached: true` with the entry's age in seconds. A query refused
 and `rejected_elements`, the count it returned and the pass discarded.
 
 Reason: one call to `find-places-along-route` sends a query per category per
-chunk, so a single `tool_call` record cannot say what any one of them cost.
+request, so a single `tool_call` record cannot say what any one of them cost.
 Without the per-query event a cache hit appears in the log as a
 two-millisecond Overpass query that never happened, and the measured cost of a
 category — the figure D-20 rests on — exists only in whatever
@@ -279,26 +289,6 @@ Exact loses only where many values
 meet few vertices (`overnight` 5.6 s against 7.2 s); one rule is kept over a
 per-category choice worth about 12 s a pass, paid once per track.
 
-### D-52 — A small radius is queried at 1200 m and filtered back
-
-A category whose radius is at most about 686 m — `water`, `rest`, `toilets` —
-is queried at 1200 m, with vertices spaced `1200 − radius` apart, and its
-answer filtered to its own radius with a centre tolerance of 0.75 × radius.
-Above that the radius is sent as it stands, at 0.75 × radius spacing. A place
-is outside the search only past the query radius.
-
-Reason: an exact statement costs the same at 600 m and 1200 m, so the wider
-circle is nearly free and buys sparser vertices — measured per km, `water` 2.4×
-and `rest` 1.8× faster at 0.75 × R spacing. Spaced by the margin, every track
-point is within it of a vertex, so every place within the radius of the track
-is inside a circle however the track winds; the 0.75 × r rule only covers ~93%
-of the radius on a straight track, and missed 5 `attraction` objects on a
-winding one. The ~686 m limit is where the margin stops being wider than the
-default spacing, so the floor never adds vertices.
-
-**Known limitation:** categories at or above the limit keep the uncovered
-0.75 × r spacing. Closing it needs R > r for them too, unmeasured in exact form.
-
 ### D-73 — Discovery does not query a bare bench
 
 The `rest` category matches `amenity=shelter`, `tourism=picnic_site`,
@@ -339,7 +329,8 @@ within the settlement radius. No node, no label: an empty label is a kilometre
 range, never a town, and a pass that did not search settlements leaves it
 unknown. Beside it, each searched service category gives a count and up to
 three names — inside the span, or within the radius of a point stop, nearest
-first. D-78's minor kinds are counted and never named: Świdnica's and Bardo's
+first. A minor kind the pass set aside (D-84) is not in it, so it is not
+counted; one the request asked for is counted and never named: Świdnica's and Bardo's
 names had been led by memorials. A window keeps its span, its position and its
 cost: the label adds no reach point and no radius. A day's windows carrying one
 label are grouped under one name, listed only where one of its windows is a
@@ -389,23 +380,37 @@ Rejected: an administrative boundary or `addr:city` as membership
 `rest`, `attraction`, `natural`, `settlement` — whatever the request says, and
 before one exists. The rest is fetched on demand, and **the trigger is the
 request record, never a flag** (D-54's rule for a rider-owned fact):
-`overnight` for any request that is not a
-single day (`days != 1`), and the categories in
-`preferences.extra_categories`, which the agent maps the rider's words onto
-(*water every 20 km*, *toilet stops*), the words in `stated`; only an
-on-demand category is accepted there.
+`overnight` for any request that is not a single day (`days != 1`), and the
+categories in `preferences.extra_categories`, which the agent maps the
+rider's words onto (*water every 20 km*, *toilet stops*), the words in
+`stated`; only an on-demand category or a minor kind is accepted there.
+
+**What is never researched stays out** (owner, 2026-12-03). The query
+leaves out unnamed `natural=water` and `water` of `wastewater`, `basin`,
+`river`, `stream` or `canal`, and unnamed `historic=building`; a rider asks
+for a lake by name. The minor kinds (`MINOR_KINDS`: artwork, wayside crosses
+and shrines, memorials) come back with `historic=*` whatever is asked, so the
+pass sets them aside after the fetch, in each category's `set_aside`, counted
+per kind; nothing lists or counts them. A kind the request names (`artwork`,
+`memorial`, `wayside_cross`, `wayside_shrine`, from *murals*, *roadside
+shrines*) stays; a later request naming one restores it from the carried
+`set_aside` with no query. A stop line naming a place asks for it: its name
+is matched among them too, never a nameless line's options, and the stop is
+found by reference. Searched, so never *not searched*.
 
 **A call carries what the run's newest pass answered and fetches what is
 missing**, into a new pass: a category it answered (`ok`) with the same track,
-radius overrides, spacing, query budget and endpoint is carried with its
+radius overrides, segment length, query budget and endpoint is carried with its
 source records; one that failed, was not searched or was searched otherwise is
 fetched. The row names `fetched` and `carried_from`, and the pass is derived
 from the carried pass and the request record. A refresh carries nothing.
 
-The response's message says what the call fetched beside the counts: how
-many categories came from the cache, with the entries' age range, how many
-were queried, with their time, and how many were carried. A recorded run had
-told the rider a pass was all cached while `rest` was queried for 125 s.
+The response's message says what the call fetched: how many categories came
+from the cache, with the entries' age range, how many were queried, with their
+time, how many were carried (a run had called a pass cached while `rest` was
+queried for 125 s).
+It names the categories not searched and the kinds set aside with their
+descriptions from the code, which §1's first summary says in one line.
 
 **A category not searched reads as not searched, never as none found** (D-04),
 with no figure in the pass or the route table: unknown inside every gap and
@@ -428,14 +433,16 @@ later pass mended.
 
 Reason: route 2 reported a 95.7 km water gap from one
 broken tap while 52 shops and 32 food places stood inside it, and queried 10
-toilets nothing reads; every run re-used one track and single-day requests,
-where `overnight` is not read. A later trigger from a reading — a long gap on a
-hot day — needs a weather or season input that does not exist.
+toilets nothing reads; the minor kinds, 160 and 151 places, were all cut
+and none researched; every run re-used one track and single-day requests,
+where `overnight` is not read; route 2's rider named a set-aside sculpture.
+A trigger from a reading (a long gap on a hot day) needs a weather input.
 
 Rejected: a tool flag for the categories (the request is where a rider-owned
-fact lives, and a flag is a second path to the same choice); a pass that
-re-queries what the previous one answered (the cache serves it, but an expired
-or disabled cache would send it again for nothing); a no-op without a new pass
+fact lives, and a flag is a second path to the same choice); a flag on each
+set-aside place (every reader would filter it: D-73's two readings of one
+pass); re-querying what the previous pass answered (an expired or disabled
+cache would send it again for nothing); a no-op without a new pass
 when nothing is missing (one path, and every pass names what it holds).
 
 ### D-100 — A test answers the network from recordings, below the cache

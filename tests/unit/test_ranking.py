@@ -43,8 +43,11 @@ def _sights(ranking):
     return ranking.topic("research-sights")
 
 
-def test_stage_one_cuts_by_minor_kind_and_name_and_counts_each():
-    """No offset cuts a place: the category radius is the one bound (D-86)."""
+def test_stage_one_cuts_by_name_and_never_by_minor_kind():
+    """No offset cuts a place: the category radius is the one bound (D-86).
+
+    A minor kind in the pass is one the rider asked for, so it ranks (D-84).
+    """
     places = [
         _place(5.0, "attraction", 1, name="Zamek"),
         _place(6.0, "attraction", 2, name="Far palace", offset_m=650.0),
@@ -54,9 +57,8 @@ def test_stage_one_cuts_by_minor_kind_and_name_and_counts_each():
     ]
     topic = _sights(_rank(places))
 
-    assert {p.ref for p in topic.ranked()} == {"node/1", "node/2", "node/5"}
-    assert topic.cut_counts == {"minor_kind": 1, "unnamed": 1}
-    assert topic.minor_kinds_cut == {"historic=wayside_cross": 1}
+    assert {p.ref for p in topic.ranked()} == {"node/1", "node/2", "node/3", "node/5"}
+    assert topic.cut_counts == {"unnamed": 1}
     # Cut is not deleted: every place stays in the document with its reason.
     assert {p.ref: p.cut for p in topic.places}["node/4"] == "unnamed"
 
@@ -203,18 +205,20 @@ def test_a_departure_without_a_note_is_reported_and_with_one_is_not():
     ranking = _rank(
         [
             _place(5.0, "attraction", 1, name="Zamek"),
-            _place(6.0, "attraction", 2, name="Krzyż", tags={"historic": "memorial"}),
+            _place(6.0, "attraction", 2, name=None, tags={"historic": "memorial"}),
         ]
     )
     cut = ResearchCandidate(osm_type="node", osm_id=2)
 
     _, issues = apply_ranking(_plan(cut), ranking, "r")
-    assert [i.code for i in issues] == ["research_departure_unexplained"]
-    assert issues[0].detail["departures"][0]["departure"] == "cut: minor_kind"
+    # An unnamed place is also unsearchable, reported beside the departure.
+    unexplained = next(i for i in issues if i.code == "research_departure_unexplained")
+    assert unexplained.detail["departures"][0]["departure"] == "cut: unnamed"
 
     noted = cut.model_copy(update={"note": "The rider asked about war memorials."})
     _, issues = apply_ranking(_plan(noted), ranking, "r")
-    assert [i.code for i in issues] == ["research_departures"]
+    assert "research_departure_unexplained" not in [i.code for i in issues]
+    assert "research_departures" in [i.code for i in issues]
 
 
 def test_skipping_a_higher_rank_is_a_departure_and_a_riders_candidate_is_not():
@@ -488,7 +492,7 @@ def test_a_ref_finds_a_cut_entry_with_its_reason():
     (topic,) = query_ranking(ranking, topic="research-sights", refs=["node/200"]).topics
 
     (entry,) = topic["entries"]
-    assert (entry["standing"], entry["cut"]) == ("cut", "minor_kind")
+    assert (entry["standing"], entry["cut"]) == ("cut", "unnamed")
 
 
 def test_a_ranking_names_a_day_without_backups_and_a_stretch_whose_backups_found_none():

@@ -209,8 +209,9 @@ class RiderPreferences(StrictModel):
       matches the prose; ``save-research-plan`` echoes it.
     - ``interest_categories``: ``resolve-stops``, ``rank-candidates`` and the
       stop proposals order by it (D-53).
-    - ``extra_categories``: ``find-places-along-route`` fetches them beside
-      the first pass (D-84).
+    - ``extra_categories``: ``find-places-along-route`` fetches the
+      categories beside the first pass and keeps the minor kinds it would
+      otherwise set aside (D-84).
     - ``declined_places``: ``rank-candidates`` cuts one (``declined``),
       ``save-research-plan`` refuses a plan carrying one,
       stop placement never takes one, ``resolve-stops`` refuses a line naming
@@ -237,10 +238,12 @@ class RiderPreferences(StrictModel):
     extra_categories: list[OnDemandCategory] = Field(
         default_factory=list,
         description=(
-            "The on-demand categories the rider's words ask discovery for, beside the first "
-            "pass it always searches: the agent maps them ('water every 20 km' is water, "
-            "'toilet stops' is toilets) and the words stay in 'stated' (D-84). overnight "
-            "needs no naming. Empty means the first pass."
+            "The on-demand categories and minor kinds the rider's words ask discovery for, "
+            "beside the first pass it always searches: the agent maps them ('water every 20 "
+            "km' is water, 'toilet stops' is toilets, 'murals' is artwork, 'roadside "
+            "shrines' is wayside_shrine) and the words stay in 'stated' (D-84). A minor "
+            "kind not named is set aside by the pass. overnight needs no naming. Empty "
+            "means the first pass."
         ),
     )
     stop_preferences: OneLineList = Field(

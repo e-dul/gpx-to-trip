@@ -42,63 +42,22 @@ DEFAULT_GAP_WARNING_KM = 30.0
 WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
 
 
-# Query geometry is thinned to this fraction of the category's search radius.
-# A corridor is a buffer around the thinned line, so spacing has to be read
-# against the radius and not in metres: between two vertices this far apart the
-# corridor's half-width still holds about 93% of the radius on a straight
-# track. That is not a guarantee: a winding track leaves the line between two
-# vertices, and a place within the radius of the track can fall outside every
-# circle (measured: 5 `attraction` objects). It is the rule wherever the query floor below does not apply.
-VERTEX_SPACING_FRACTION = 0.75
-
-
-# A category searched within less than this is queried at this radius and
-# filtered back to its own (D-52). Below about a kilometre an exact-match
-# statement costs the same whatever its radius, so the wider circle is nearly
-# free, and its margin over the category's radius buys sparse vertices with a
-# guarantee: spaced ``query - radius`` apart, every track point is within the
-# margin of a vertex, so every place within the radius of the track is within
-# the query radius of a vertex, however the track winds.
-QUERY_RADIUS_FLOOR_M = 1200.0
-
-
-def query_radius_for(radius_m: float) -> float:
-    """The radius sent to the server when searching within ``radius_m`` (D-52).
-
-    The floor applies only where its guaranteed spacing, ``floor - radius``, is
-    no denser than the default ``VERTEX_SPACING_FRACTION`` of the radius,
-    which holds up to about 686 m. Just under the floor the margin would shrink towards zero
-    and the vertex count grow without bound, so a radius there, as from a
-    ``--radius`` override, is queried as it stands.
-    """
-    if radius_m <= 0:
-        raise ValueError("radius_m must be positive")
-    margin = QUERY_RADIUS_FLOOR_M - radius_m
-    return QUERY_RADIUS_FLOOR_M if margin >= radius_m * VERTEX_SPACING_FRACTION else radius_m
-
-
-def vertex_spacing_for(radius_m: float) -> float:
-    """How far apart query vertices may be when searching within ``radius_m``.
-
-    The query floor's margin where the floor applies, which guarantees the
-    radius is covered (D-52); ``VERTEX_SPACING_FRACTION`` of the radius
-    elsewhere, which does not.
-    """
-    query_m = query_radius_for(radius_m)
-    if query_m > radius_m:
-        return query_m - radius_m
-    return radius_m * VERTEX_SPACING_FRACTION
+# How far past its radius a way's reported centre may lie, as a fraction of
+# the radius: what a category accepts, not a property of the query's shape
+# (D-11). It was the circles' vertex spacing until the two were separated.
+CENTRE_TOLERANCE_FRACTION = 0.75
 
 
 def centre_tolerance_for(radius_m: float) -> float:
     """How far past ``radius_m`` a way's reported centre may lie and still be kept.
 
-    ``within_radius``'s allowance for an object reported by its centre. It was
-    the vertex spacing until D-52 separated the two; it stays at the fraction
-    of the radius it always was, so a wider query does not widen what a
-    category accepts.
+    ``within_radius``'s allowance for an object reported by its centre: a
+    long wall or a large estate can reach into the corridor while its centre
+    stays outside it (D-11).
     """
-    return radius_m * VERTEX_SPACING_FRACTION
+    if radius_m <= 0:
+        raise ValueError("radius_m must be positive")
+    return radius_m * CENTRE_TOLERANCE_FRACTION
 
 
 @dataclass(frozen=True)
@@ -288,12 +247,10 @@ def within_radius(
     ten kilometres away into a four-hundred-metre category, and every figure
     derived from it would be wrong while looking reasonable.
 
-    The tolerance exists because the two distances are not the same
-    measurement. Every vertex queried is a recorded track point, so a matched
-    node cannot be further from the track than the radius -- but ``out center``
-    reports a way or relation by its centre, and a long wall or a large estate
-    can enter the corridor while its centre stays outside it. The tolerance is
-    the room given to that, not to the query's geometry.
+    The rectangles queried hold more than the corridor, so a place past the
+    radius is expected and dropped here (D-11). The tolerance is the room given
+    to a way or relation reported by its centre (``out center``): a long wall
+    or a large estate can enter the corridor while its centre stays outside it.
     """
     limit = radius_m + tolerance_m
     inside, outside = [], []
@@ -412,10 +369,12 @@ class PlaceSurvey:
             entry: dict[str, Any] = {
                 "found": result.found,
                 "radius_m": result.radius_m,
-                "vertex_spacing_m": result.vertex_spacing_m,
-                "query_radius_m": result.query_radius_m,
+                "segment_km": result.segment_km,
                 "status": result.status,
             }
+            if result.set_aside:
+                # Searched and set aside, never *not searched* (D-84).
+                entry["set_aside"] = result.set_aside_counts
             if not result.searched:
                 # Not asked for this pass (D-84): no figure of
                 # any kind, and nothing that reads as an empty search.
@@ -560,6 +519,9 @@ class PlaceSurvey:
                 "is in OpenStreetMap within the radius searched; it does not mean none exists."
             ),
             "places": [place.to_dict() for place in self.places],
+            # The minor kinds set aside (D-84): read by the carry alone, which
+            # restores a kind a later request names without a query.
+            "set_aside": [place.to_dict() for result in self.results for place in result.set_aside],
         }
 
 

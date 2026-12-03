@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from gpx_to_trip import overpass_cache
-from gpx_to_trip.geo import cumulative_distances_m, decimate_indices
+from gpx_to_trip.geo import cumulative_distances_m, track_segments
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import OverpassError, fetch_cached, group_queries
 from gpx_to_trip.overpass_cache import (
@@ -26,7 +26,6 @@ from gpx_to_trip.overpass_cache import (
     cache_key,
 )
 from gpx_to_trip.places import CATEGORIES, TagGroup
-from gpx_to_trip.survey import query_radius_for, vertex_spacing_for
 
 ENDPOINT = "https://example.invalid/api"
 QUERY = "[out:json][timeout:120];\n(\n  nwr[amenity](around:400,50.000000,16.000000);\n);\nout;"
@@ -294,12 +293,12 @@ def test_a_live_query_is_asked_once_and_then_served_locally(tmp_path):
     whole point of the cache is that the second one costs the service nothing
     -- so this test sends exactly one request.
     """
-    from gpx_to_trip.geo import Point
+    from gpx_to_trip.geo import Point, padded_box
     from gpx_to_trip.overpass import DEFAULT_ENDPOINT, build_query
     from gpx_to_trip.places import CATEGORIES
 
     cache = FileCache(tmp_path / "overpass")
-    query = build_query(CATEGORIES["water"], [Point(50.8456, 16.4887)])
+    query = build_query(CATEGORIES["water"], [padded_box([Point(50.8456, 16.4887)], 400.0)])
 
     miss = fetch_cached(DEFAULT_ENDPOINT, query, cache=cache)
     hit = fetch_cached(DEFAULT_ENDPOINT, query, cache=cache)
@@ -317,9 +316,7 @@ def test_a_tag_group_added_to_a_category_misses_only_its_own_chunks():
     track = load_track("example/single-day.gpx").points
     route_m = cumulative_distances_m(track)
     supplies = CATEGORIES["supplies"]
-    kept = decimate_indices(track, min_spacing_m=vertex_spacing_for(supplies.radius_m))
-    points, positions = [track[i] for i in kept], [route_m[i] for i in kept]
-    radius_m = query_radius_for(supplies.radius_m)
+    segments = track_segments(track, route_m, supplies.radius_m, segment_km=10.0)
     fuel = TagGroup("supplies-fuel", [("amenity", ["fuel"])])
     widened = replace(supplies, groups=(*supplies.groups, fuel))
 
@@ -327,18 +324,14 @@ def test_a_tag_group_added_to_a_category_misses_only_its_own_chunks():
     transport, calls = _counting_transport(FOUND)
 
     def run(category):
-        for request in group_queries(category, points, positions, radius_m=radius_m):
+        for request in group_queries(category, segments):
             fetch_cached(ENDPOINT, request.query, cache=cache, transport=transport, sleep=_no_sleep)
 
     run(supplies)
     first = len(calls)
     run(widened)
 
-    fuel_queries = [
-        r.query
-        for r in group_queries(widened, points, positions, radius_m=radius_m)
-        if r.group is fuel
-    ]
-    assert first == len(group_queries(supplies, points, positions, radius_m=radius_m))
+    fuel_queries = [r.query for r in group_queries(widened, segments) if r.group is fuel]
+    assert first == len(group_queries(supplies, segments))
     assert calls[first:] == fuel_queries
     assert len(fuel_queries) >= 1

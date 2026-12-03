@@ -55,7 +55,7 @@ class RankedPlace(StrictModel):
     span: int | None = Field(
         default=None, description="The equal span of the day it was spread into, from 0."
     )
-    cut: Literal["declined", "unnamed", "minor_kind"] | None = Field(
+    cut: Literal["declined", "unnamed"] | None = Field(
         default=None,
         description=(
             "Why the cut kept it out of research. A place the rider declined is cut first "
@@ -140,9 +140,6 @@ class TopicRanking(StrictModel):
         description="The dense bins and the near-misses (half the threshold or more).",
     )
     cut_counts: dict[str, int] = Field(default_factory=dict)
-    minor_kinds_cut: dict[str, int] = Field(
-        default_factory=dict, description="Per tag of a minor kind, how many were cut."
-    )
     outside_span: int = Field(
         default=0, ge=0, description="The topic's discovered places outside the day's span."
     )

@@ -36,7 +36,7 @@ import bisect
 import itertools
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from math import asin, ceil, cos, radians, sin, sqrt
+from math import asin, ceil, cos, pi, radians, sin, sqrt
 from typing import Any
 
 # IUGG mean earth radius.
@@ -62,8 +62,9 @@ class BoundingBox:
     """The smallest latitude/longitude rectangle containing a set of points.
 
     Carried on a route summary (``route.summarise``) so a reader can see where
-    a track is without opening it. Overpass is queried with one ``around`` per
-    vertex rather than by box, so nothing else in the package needs one.
+    a track is without opening it, and the shape discovery queries Overpass
+    with: one per stretch of track, padded by the search radius
+    (``padded_box``, D-11).
     """
 
     min_lat: float
@@ -451,6 +452,90 @@ def elevation_profile(
         )
 
     return ElevationProfile(bin_km=bin_km, threshold_m=threshold_m, bins=bins)
+
+
+# Metres per degree of latitude on the sphere ``haversine_m`` measures on, so
+# a rectangle padded by a radius holds every point within it of the track.
+_M_PER_DEGREE = EARTH_RADIUS_M * pi / 180.0
+
+
+@dataclass(frozen=True)
+class Segment:
+    """One stretch of track and the rectangle that searches it.
+
+    ``from_km`` and ``to_km`` are kilometres along the route, the same measure
+    as a place's ``at_km``. ``box`` is the stretch's bounding box over every
+    track point in it, padded by the search radius.
+    """
+
+    from_km: float
+    to_km: float
+    box: BoundingBox
+
+
+def padded_box(points: Sequence[Point], radius_m: float) -> BoundingBox:
+    """The bounding box of ``points`` widened by ``radius_m`` on every side.
+
+    The longitude pad is taken at the box's most poleward edge, where a degree
+    of longitude is shortest, so the box holds every point within the radius of
+    one of ``points`` on the sphere ``geo.haversine_m`` measures on. A track
+    crossing the antimeridian is not handled.
+    """
+    if not points:
+        raise ValueError("A rectangle needs at least one track point")
+    if radius_m <= 0:
+        raise ValueError("radius_m must be positive")
+    dlat = radius_m / _M_PER_DEGREE
+    south = min(p.lat for p in points) - dlat
+    north = max(p.lat for p in points) + dlat
+    pole = min(max(abs(south), abs(north)), 89.0)
+    dlon = radius_m / (_M_PER_DEGREE * cos(radians(pole)))
+    return BoundingBox(
+        min_lat=south,
+        min_lon=min(p.lon for p in points) - dlon,
+        max_lat=north,
+        max_lon=max(p.lon for p in points) + dlon,
+    )
+
+
+def track_segments(
+    points: Sequence[Point],
+    distances_m: Sequence[float],
+    radius_m: float,
+    segment_km: float,
+) -> list[Segment]:
+    """The track cut into ``segment_km`` stretches, each with its padded rectangle (D-11).
+
+    Consecutive stretches share their boundary point, so the rectangles leave
+    no seam; a gap between two points longer than a stretch still joins them,
+    since the straight line between them is where the rider goes. Every track
+    point is used: a rectangle has no vertices to thin.
+    """
+    if segment_km <= 0:
+        raise ValueError("segment_km must be positive")
+    if len(distances_m) != len(points):
+        raise ValueError("distances_m must give one distance per point")
+    if not points:
+        raise ValueError("A track needs at least one point")
+    segments: list[Segment] = []
+    start = 0
+    while True:
+        end = start
+        limit = distances_m[start] + segment_km * 1000.0
+        while end + 1 < len(points) and distances_m[end + 1] <= limit:
+            end += 1
+        if end == start and end + 1 < len(points):
+            end += 1
+        segments.append(
+            Segment(
+                from_km=distances_m[start] / 1000.0,
+                to_km=distances_m[end] / 1000.0,
+                box=padded_box(points[start : end + 1], radius_m),
+            )
+        )
+        if end == len(points) - 1:
+            return segments
+        start = end
 
 
 # Track vertices closer together than this are dropped when the track is used

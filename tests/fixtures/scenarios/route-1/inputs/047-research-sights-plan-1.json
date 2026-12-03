@@ -206,13 +206,13 @@
    "osm_id": 6234891,
    "at_km": 41.427,
    "source_ids": [
-    "prefetch-3-20"
+    "research-sights-1-bielawa-manor-wiki"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-20"
+      "research-sights-1-bielawa-manor-wiki"
      ],
      "value": "Historic manor in Bielawa, originally a fortified manor of 1592; also named Pałac Sandreczkich in OSM"
     },
@@ -242,13 +242,13 @@
    "osm_id": 256692653,
    "at_km": 56.491,
    "source_ids": [
-    "prefetch-3-5"
+    "prefetch-3-12"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-5"
+      "prefetch-3-12"
      ],
      "value": "Historic palace in Krzyżowa village, Świdnica commune, on the Piława river"
     },
@@ -351,6 +351,22 @@
    "limitations": "A 2024 article; its hours were read through a search summary and the article was not opened. Conflicts with the mapped Apr–Oct hours and is not an official source, so it confirms nothing.",
    "candidate_refs": [
     "way/257204676"
+   ]
+  },
+  {
+   "id": "research-sights-1-bielawa-manor-wiki",
+   "title": "Dwór w Bielawie",
+   "publisher": "Wikipedia",
+   "url": "https://pl.wikipedia.org/api/rest_v1/page/summary/Dw%C3%B3r_w_Bielawie",
+   "retrieved_at": "2026-11-23T20:56:29.442477Z",
+   "applies_to": null,
+   "claim": "identity of Dwór obronny w Bielawie",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Fetched by code from the place's own OpenStreetMap reference (the prefetch, D-80). It says what the page says; nothing about hours or access on the ride date.",
+   "candidate_refs": [
+    "relation/6234891"
    ]
   }
  ],
