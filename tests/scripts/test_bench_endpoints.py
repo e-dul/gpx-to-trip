@@ -102,6 +102,23 @@ def test_a_box_query_covers_the_circles_route_span_in_exact_statements():
     assert f"{statements // filters} boxes, {statements} statements" in boxes.label
 
 
+def test_named_filters_add_one_box_query_of_task_2s_filters_beside_each():
+    queries = bench.build_queries(
+        GPX, ["natural", "food"], 420, geometries=["bbox"], bbox_km=[5.0], named=True
+    )
+    named = [q for q in queries if q.form == "named"]
+    assert [q.category for q in named] == ["natural"]
+    plain = next(q for q in queries if q.category == "natural" and q.form == "exact")
+    assert named[0].pair == plain.pair and named[0].corridor == plain.corridor
+    assert '["natural"="water"]["name"]["water"!="wastewater"]' in named[0].query
+    assert "~" not in named[0].query
+
+
+def test_without_named_filters_no_named_query():
+    queries = bench.build_queries(GPX, ["natural"], 420, geometries=["bbox"], bbox_km=[5.0])
+    assert all(q.form == "exact" for q in queries)
+
+
 def test_every_track_point_lies_a_radius_inside_some_box():
     """The superset the comparison rests on: no circle reaches past the boxes."""
     _, boxes = _boxes_and_circles(2.0)

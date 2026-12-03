@@ -31,7 +31,8 @@ Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
 ## How a task reads
 
 One numbered list, grouped by where in the funnel the change lands. Each
-task carries its **status**: *decided* (owner, 2026-11-18, pass 8b-1's
+task carries its **status**: *designed* (a decided rule and how it is
+built, agreed with the owner), *decided* (owner, 2026-11-18, pass 8b-1's
 items), *proposed* (a finding filed here with a proposed fix, not yet
 decided) or *to be clarified* (a finding with no fix yet). The trailing tag
 names where it came from: `item N` is this file's numbering before
@@ -89,8 +90,9 @@ events, and every batch's rider-visible outcome from the same run.
 
 ### 1. Discovery queries circles where boxes answer faster and miss less
 
-*Proposed* (owner, 2026-11-27, from slice 9d #28; the Overpass review,
-2026-11-26).
+*Designed* (owner, 2026-12-03; proposed 2026-11-27, from slice 9d #28;
+the Overpass review, 2026-11-26). The design is § *Design* at the end of
+the task.
 
 - **What happens.** A category's corridor is a union of one `around` per
   thinned vertex per exact filter (D-11, D-51), bounded by statements per
@@ -150,6 +152,86 @@ events, and every batch's rider-visible outcome from the same run.
   shows the differences in the places documents, and each one is a gained
   place.
 
+**Design** (owner, 2026-12-03). The rule: the track is cut into 10 km
+stretches of route distance; each stretch's bounding box, over every track
+point in it and padded by the category's own radius, is one rectangle, and a
+query holds one exact statement per tag value per rectangle; a returned place
+is kept by its centre's distance to the track, within the radius and the
+centre tolerance. The open questions above, answered:
+
+- *Segment length:* fixed at 10 km (owner, 2026-12-03, from the sweep
+  below): the fastest of 2.5, 5 and 10 km in every category on both routes,
+  `overnight` at 4000 m included, so no rule derived from the radius. Shorter
+  stretches at a wide radius overlap and the server scans the same ground
+  again: `overnight` on route 2 took 30.9 s at 5 km against 12.1 s as
+  circles and 5.4 s at 10 km. The cost is transfer filtered locally, up to
+  60% of an answer.
+- *The query floor goes* (D-52 replaced): each category is queried at its
+  own radius, `water` at 400 m and `rest` at 600 m. The floor existed to
+  space vertices further apart, and a rectangle has none to space; a smaller
+  radius is a smaller area. Discovery stops thinning the track.
+- *The local filter stays:* the 0.75 × radius centre tolerance
+  (`centre_tolerance_for`) is what a category accepts, not a property of the
+  query's shape.
+- *The endpoint check reads the rectangles:* a place past the radius is
+  expected, since a rectangle's corners reach past it; the
+  `places_outside_radius` warning counts a place whose centre lies outside
+  every rectangle of its request (1 in all bench runs).
+- *The request bound stays a statement budget* (D-24's reason rewritten, not
+  its mechanism): a rectangle counts as a vertex did, so `rest`'s 7 values
+  over the 96 km route are 10 rectangles, 70 statements, one request; the
+  budget holds 600 km of `rest` and 420 km of `overnight` per request.
+  The budget stays as the server-load cap; it no longer predicts the time.
+  The failure unit does not change: a failed request already fails its whole
+  category (`cli/places.py`), so more requests bound each one's time, not
+  what a failure loses.
+- *A pass is carried by its segment length:* `segment_km` replaces
+  `vertex_spacing_m` in the carry parameters and the places document, and
+  `--segment-km` replaces `--vertex-spacing-m`. A pass of the circles'
+  geometry is not carried, so it is fetched again.
+- *The decisions it restates:* D-11 (how it queries), D-52 (replaced; its
+  known limitation closed), D-24 (the reason), D-20 (every key moves once).
+
+The order inside batch A: (1) the sweep, done 2026-12-03 (below); (2) task 1
+built, decisions first; (3) task 2 built; (4) one minor version, then the
+re-recording and the baselines (§ *Batches*).
+
+**Measured 2026-12-03** (the sweep). `bench_endpoints.py --endpoint
+https://ovp.dresel.systems/api/interpreter --pause-s 5 --geometry-form around
+--geometry-form bbox --bbox-km 2.5 --bbox-km 5 --bbox-km 10 --named-filters`,
+eight categories, each at its own radius with no query floor; 76 requests,
+none failed, one reading each. Seconds over the circles' first-chunk span
+(40–96 km); *gained* is within the radius and not in the circles' answer;
+*discarded* is the share of the 10 km answer outside the radius.
+
+| Category @ m | route 1: circles / 2.5 / 5 / 10 km | route 2: circles / 2.5 / 5 / 10 km | Gained (route 1 / 2) | Discarded at 10 km |
+| --- | --- | --- | --- | --- |
+| water @ 400 | 17.3 / 2.5 / 2.3 / 1.4 | 16.2 / 4.6 / 1.7 / 1.1 | 0 / 0 | 0 / 0 |
+| rest @ 600 | 39.2 / 8.8 / 6.3 / 2.3 | 31.1 / 8.4 / 11.2 / 2.8 | 2 / 1 | 55% / 16% |
+| food @ 1200 | 16.6 / 7.8 / 4.8 / 2.6 | 74.3 / 19.5 / 7.2 / 3.6 | 9 / 0 | 15% / 41% |
+| supplies @ 1500 | 10.4 / 7.4 / 4.1 / 2.6 | 37.6 / 12.3 / 9.4 / 9.0 | 14 / 2 | 20% / 52% |
+| attraction @ 2500 | 12.8 / 12.0 / 7.2 / 4.1 | 20.7 / 12.3 / 8.5 / 7.6 | 12 / 27 | 11% / 32% |
+| natural @ 2500 | 10.0 / 13.0 / 5.6 / 3.2 | 31.7 / 35.7 / 7.2 / 5.3 | 48 / 30 | 34% / 37% |
+| settlement @ 1500 | 11.7 / 8.0 / 5.6 / 3.4 | 22.1 / 10.9 / 10.0 / 3.2 | 0 / 4 | 48% / 39% |
+| overnight @ 4000 | 9.3 / 15.8 / 6.6 / 3.8 | 12.1 / 61.5 / 30.9 / 5.4 | 5 / 0 | 19% / 60% |
+
+Task 2's name filters (`--named-filters`, the query form of task 2's
+design):
+
+| | route 1 | route 2 |
+| --- | --- | --- |
+| `natural` within radius, plain → named | 584 → 199 | 680 → 76 |
+| `attraction` within radius, plain → named | 422 → 326 (96 unnamed historic buildings) | 261 → 260 |
+| 10 km seconds, plain → named | natural 3.2 → 3.5, attraction 4.1 → 3.7 | natural 5.3 → 7.3, attraction 7.6 → 10.2 |
+
+| Finding | Evidence |
+| --- | --- |
+| Boxes lose nothing the circles find | *missed* 0 in 48 comparisons, both tracks |
+| 10 km is fastest everywhere | 22 of 22 category–route pairs, 2–10× the circles |
+| Short stretches at a wide radius are slower than circles | `overnight` route 2: 2.5 km 61.5 s, 5 km 30.9 s, circles 12.1 s |
+| The name filters cut the pass, not the time | up to 9× fewer places kept; the `!=` clauses cost about what the transfer saves |
+| Single readings are noisy | `rest` route 2: 5 km 11.2 s, slower than 2.5 km's 8.4 s |
+
 **Measured 2026-11-26.** `scripts/measure/bench_endpoints.py --geometry-form
 around --geometry-form bbox --bbox-km KM`: the circles' first chunk at the budget, and boxes over the
 same route span, each padded by the radius, one exact statement per filter
@@ -176,12 +258,44 @@ their own radius. One reading each.
 
 ### 2. Discovery's defaults
 
-*Decided* (owner, 2026-11-22, slice 9a's triage: in V1, built here). Item 13.
+*Designed* (owner, 2026-12-03; decided 2026-11-22, slice 9a's triage: in
+V1, built here). Item 13.
 
 - **Fix.** The minor kinds kept on demand, the two name filters, and the
   rider told what is left out. What is decided, its measurements and the
   decisions it amends are docs/plan/engineering.md § *What discovery fetches
   by default*.
+- **Design** (owner, 2026-12-03). What engineering.md left open:
+  - *The pass sets the minor kinds aside.* The `attraction` query is
+    unchanged (`historic=*` returns them whatever is asked); after the fetch,
+    a place of `MINOR_KINDS` goes to a `set_aside` list of its category in
+    the places document, counted per kind. No reader reads it but the carry:
+    a later request naming a kind moves its places back from the carried
+    pass, with no query. A flag on each place was the alternative, and would
+    make every reader filter it, the two readings of one pass D-73 rejected.
+  - *How the rider asks:* `preferences.extra_categories` accepts the four
+    kind names, `artwork`, `memorial`, `wayside_cross` and
+    `wayside_shrine`, beside the on-demand categories.
+  - *The ranking stops cutting them.* A minor kind in the pass is there
+    because the rider asked, so it ranks as any attraction, and
+    `weights.py`'s glance rule keeps its visit short. The ranking's
+    `minor_kind` cut and `minor_kinds_cut` go; D-83's counts stop counting
+    them as engineering.md says.
+  - *The two name filters go into the query*, not after the fetch: unnamed
+    water is 92–96% of what `natural=water` returns and none of it is
+    researched, so it is not transferred. `["natural"="water"]["name"]` with
+    an exact `!=` clause per excluded `water` value (wastewater, basin,
+    river, stream, canal); `historic` as two statements,
+    `["historic"]["historic"!="building"]` and
+    `["historic"="building"]["name"]`. Batch A re-records once anyway, so the
+    query change costs nothing more. The minor kinds stay a filter after the
+    fetch, since they come back without a query.
+  - *The rider is told* as engineering.md says: the response names the
+    categories not searched and the kinds set aside, each with its
+    description from the code, and §1's first summary says them in one line.
+  - *Decisions:* D-84 amended (the kinds set aside, how a pass records them,
+    the rider told), D-83 (the counts), D-78 (no minor-kind cut in the
+    ranking).
 
 ## The ranking
 

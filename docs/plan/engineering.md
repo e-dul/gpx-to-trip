@@ -55,13 +55,18 @@ tag, followed through the ranking, the briefs and the plan.
   crosses, shrines and memorials whatever else is asked; artwork alone has a
   query value of its own (32 and 72 of the two runs' minor places). One filter
   for all four also leaves the queries, and so recordings keyed by them, as
-  they are. Unlike taps and toilets (D-84) these kinds are then searched and
+  they are; the name filters below change them (2026-12-03). Unlike taps and toilets (D-84) these kinds are then searched and
   set aside, so *not searched* would be untrue of them.
 - **Still kept, filtered:** water only where it has a name, without
   wastewater, basins, rivers, streams or canals (363 and 634 found, 92–96%
   unnamed, none researched; a rider asks for a lake by name, so all-water on
   demand would break "stop at the lake in Bielawa"). `historic=building` only
-  with a name (107 on route 1, 87 unnamed).
+  with a name (107 on route 1, 87 unnamed). **Both filters go into the
+  query** (owner, 2026-12-03, slice 9b task 2's design): what is never
+  researched is not transferred, and slice 9b's batch A changes every query
+  and re-records once anyway. Measured 2026-12-03: `natural` within the
+  radius 584 → 199 and 680 → 76 places, `attraction` 422 → 326 on route 1,
+  at about the same query time.
 - **Unchanged:** food, supplies, rest (bus stops and shelters carry the
   breaks), peaks, named attractions, settlements.
 - **The rider is told what is left out.** Discovery's message names the
@@ -70,10 +75,16 @@ tag, followed through the ranking, the briefs and the plan.
   from the code and never written into the procedure, and §1's first summary
   says them in one line ("left out unless you ask: water taps, toilets,
   artwork, roadside crosses and shrines, memorials").
+- **A kind the rider asks for is not cut by the ranking** (owner,
+  2026-12-03, slice 9b task 2's design). It is in the pass only because the
+  request named it, so it ranks as any attraction; the pass keeps the kinds
+  it set aside in a `set_aside` list, from which a later request restores
+  them without a query.
 - **What it costs:** D-83's settlement counts stop counting the minor kinds,
   so a village holding only those reads emptier in the density windows.
 - **The decisions it needs:** D-84 amended (the kinds set aside, how a pass
-  records them, and the rider being told), D-83 for the counts. The pass and
+  records them, and the rider being told), D-83 for the counts, D-78 for the
+  ranking's minor-kind cut. The pass and
   a response change: a minor version.
 
 ## Observability and reuse

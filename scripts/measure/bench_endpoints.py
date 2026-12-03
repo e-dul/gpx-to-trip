@@ -47,6 +47,11 @@ What it measures, and why each figure is here:
   circles did not (the coverage gap of D-52), and how much was sent back only
   to be discarded.
 
+- **Task 2's filters against cost**, with ``--named-filters``: beside each
+  box query of ``natural`` and ``attraction``, the same boxes with slice 9b
+  task 2's query filters (``NAMED_FILTERS``). Its *Missed* in the coverage
+  table is what the filters leave out, not a loss of the geometry.
+
 The radius given is the radius sent, with vertices at ``VERTEX_SPACING_FRACTION``
 of it: the bench measures a query as stated, so the package's query floor and
 its spacing (D-52) are not applied here.
@@ -252,6 +257,33 @@ def build_regex_query(category: Category, line: list[Point]) -> str:
 GEOMETRY_FORMS = ("around", "bbox")
 DEFAULT_BBOX_KM = 5.0
 
+# Slice 9b task 2's query filters, per category, in place of the category's
+# own: water only with a name and not a channel or a basin, and a historic
+# building only with a name. ``--named-filters`` adds one box query of this
+# form beside each box query of a category listed here, so the coverage table
+# reads its *Missed* as what the filter leaves out.
+NAMED_FILTERS: dict[str, list[str]] = {
+    "natural": [
+        '["natural"="water"]["name"]'
+        + "".join(
+            f'["water"!="{value}"]' for value in ("wastewater", "basin", "river", "stream", "canal")
+        ),
+        '["natural"="peak"]',
+        '["natural"="beach"]',
+        '["natural"="saddle"]',
+        '["landuse"="reservoir"]',
+        '["mountain_pass"="yes"]',
+    ],
+    "attraction": [
+        '["tourism"="attraction"]',
+        '["tourism"="viewpoint"]',
+        '["tourism"="museum"]',
+        '["tourism"="artwork"]',
+        '["historic"]["historic"!="building"]',
+        '["historic"="building"]["name"]',
+    ],
+}
+
 # Metres per degree of latitude, for padding a box by a radius. The mean
 # figure: a box padded a few metres too much or too little is filtered on this
 # side either way, and the coverage table reports what fell outside.
@@ -329,9 +361,16 @@ def segment_boxes(
         start = end
 
 
-def build_bbox_query(category: Category, boxes: list[tuple[float, float, float, float]]) -> str:
-    """``overpass.build_query``'s header, filters and output, with boxes for circles."""
-    filters = [
+def build_bbox_query(
+    category: Category,
+    boxes: list[tuple[float, float, float, float]],
+    filters: list[str] | None = None,
+) -> str:
+    """``overpass.build_query``'s header, filters and output, with boxes for circles.
+
+    ``filters`` replaces the category's own, as ``NAMED_FILTERS`` gives them.
+    """
+    filters = filters or [
         f'["{key}"]' if values is None else f'["{key}"="{value}"]'
         for key, values in category.tags
         for value in (values or [None])
@@ -352,6 +391,7 @@ def build_queries(
     forms: list[str] | None = None,
     geometries: list[str] | None = None,
     bbox_km: list[float] | None = None,
+    named: bool = False,
 ) -> list[BenchQuery]:
     """One query per category, radius, filter form and geometry.
 
@@ -416,6 +456,17 @@ def build_queries(
                             label, query, geometry=geometry, form="exact", bbox_km=km, **common
                         )
                     )
+                    if named and name in NAMED_FILTERS:
+                        query = build_bbox_query(category, boxes, NAMED_FILTERS[name])
+                        label = (
+                            f"{name} @ {radius_m:.0f} m bbox {km:g} km named ({len(boxes)} "
+                            f"boxes, {statement_count(query)} statements, {span_km:.1f} km)"
+                        )
+                        queries.append(
+                            BenchQuery(
+                                label, query, geometry=geometry, form="named", bbox_km=km, **common
+                            )
+                        )
     return queries
 
 
@@ -781,6 +832,14 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         help=f"Route length per box, repeatable (default: {DEFAULT_BBOX_KM:g}).",
     )
+    parser.add_argument(
+        "--named-filters",
+        action="store_true",
+        help=(
+            "Beside each bbox query of a category in NAMED_FILTERS, one with slice 9b "
+            "task 2's filters: named water only, a historic building only with a name."
+        ),
+    )
     parser.add_argument("--json", default=None, help="Also write the raw figures to this path.")
     parser.add_argument(
         "--dry-run",
@@ -804,7 +863,14 @@ def main(argv: list[str] | None = None) -> int:
         )
     try:
         queries = build_queries(
-            args.gpx, categories, args.query_budget, radii, forms, geometries, args.bbox_km
+            args.gpx,
+            categories,
+            args.query_budget,
+            radii,
+            forms,
+            geometries,
+            args.bbox_km,
+            named=args.named_filters,
         )
     except ValueError as exc:
         parser.error(str(exc))
@@ -835,6 +901,7 @@ def main(argv: list[str] | None = None) -> int:
                     "filter_forms": forms,
                     "geometry_forms": geometries,
                     "bbox_km": args.bbox_km or [DEFAULT_BBOX_KM],
+                    "named_filters": args.named_filters,
                     "repeats": args.repeats,
                     "queries": [q.label for q in queries],
                     "status": [s.to_dict() for s in statuses],
