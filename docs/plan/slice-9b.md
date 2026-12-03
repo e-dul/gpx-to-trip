@@ -5,17 +5,14 @@
 so they survive until the slice is designed. Its place in the sequence is
 PLAN.md § Slice order.
 
-**Rescoped** (owner, 2026-11-27): what research spends moved to slice 9e
-(items 2, 3, 7, 10); this slice keeps what reaches research, the discovery
-pass, the ranking and the prefetch, and takes slice 9d's #28. **Items 2, 3
-and 10 moved back** (owner, 2026-11-30): with a fixed retrieval quota they
-change which pages are read, not what research costs, so they are designed
-here with the funnel they depend on. **Item 7 too** (owner, 2026-11-30):
-with workers granted `Edit`, what the tool could derive is about 3% of the
-writing turn, so it is designed here with the `notes` cap and the sources
-from a log of the web calls, one change of the WorkerResult contract. The
-two findings on values outside the contract were fixed in slice 9e's first
-batch.
+**Scope** (owner, 2026-11-27, 2026-11-30): what reaches research — the
+discovery pass, the ranking, the prefetch and the brief — and the worker's
+result contract. Tasks 14, 15 and the brief-fault reading are here because,
+with a fixed retrieval quota, they change which pages are read, not what
+research costs; task 17 because what the tool could derive is about 3% of
+the writing turn, so it is designed with the `notes` cap and the sources
+from a log of the web calls (task 18), one change of the WorkerResult
+contract.
 
 ## Why it is a slice
 
@@ -31,248 +28,69 @@ services worker 38.4k), much of it writing each fact up to three times.
 Pass 8b-1 held the evidence and the triage (P1-15–P1-21), and is deleted
 (docs/plan/history.md); what each item needs is restated here.
 
-## The items (decided, owner, 2026-11-18)
+## How a task reads
 
-Items 2, 3, 7 and 10 and the two findings on values outside the contract
-moved to slice 9e (owner, 2026-11-27): each cuts a worker's cost. The four
-items came back (owner, 2026-11-30); the two findings were fixed there.
+One numbered list, grouped by where in the funnel the change lands. Each
+task carries its **status**: *decided* (owner, 2026-11-18, pass 8b-1's
+items), *proposed* (a finding filed here with a proposed fix, not yet
+decided) or *to be clarified* (a finding with no fix yet). The trailing tag
+names where it came from: `item N` is this file's numbering before
+2026-12-03, `P1-`, `X-` and `9d #` the pass,
+register or slice entry it was filed under.
 
-1. **Prefetch tops up the research plan's candidates** (P1-15). The ranking
-   prefetch stays, because §4.1 shows its first lines; `save-research-plan`
-   then fetches what its own candidates still lack before writing the briefs.
-   In the run, Zamek w Bardzie (a cluster member) and Kościół Pokoju (cut out
-   of reach) both carried an OSM `wikipedia` tag and arrived unfetched; the
-   worker spent a retrieval on the Zamek summary.
-2. **Claims per candidate** (P1-16). `ResearchCandidate.claims`, the topic's
-   list as its default; a pass-by carries `identity` alone. The claim
-   vocabulary is unchanged. 6 of the run's 8 failed sights searches were
-   hours or visit lookups for palaces and a viaduct seen from outside.
-3. **The first round follows the open claims** (P1-17). The brief's
-   `first_round` puts the rider's stops with open hours or access first; a
-   prefetch counts only for the claim it answered. The run's first round
-   (viaduct, Grodziszcze, Pieszyce, Zamek, Kościół Pokoju) left out the
-   fortress because its prefetch had answered identity; its hours stayed
-   open and got search snippets only.
-   *Measure*, items 2 and 3 (testing § 7, *The worker benchmark, live*):
-   both change the brief the code writes, so the constant cases' `brief`
-   digest moves with them. Read `web_calls`, `retrievals_spent` and the S-7
-   label (the fortress's hours, 0 of 3 on 2026-11-26) on `sights-constant`.
-5. **`historic` as an interest category** (P1-19), read by `rank-candidates`
-   as a filter over attraction tags (`historic=*`, `heritage`, a Wikipedia link
-   preferred); discovery unchanged. The rider's "interesting historic places"
-   mapped to `attraction`, whose top 12 carried a viewpoint pavilion, an
-   energy centre and memorials the planner had to leave out.
-6. **Prefetch geosearches a candidate with no link** (P1-20). For a candidate
-   without a `wikipedia`/`wikidata` tag, a Wikipedia `list=geosearch` at its
-   coordinate (300 m): the nearest one to three articles with their distance
-   as leads, and the summary of the nearest within about 50 m (a starting
-   figure) fetched. Only a coordinate is sent, which D-19 already allows for
-   Overpass. Checked 2026-11-18: geosearch found *Zamek w Pieszycach* at 2 m
-   and *Pałac w Grodziszczu (powiat ząbkowicki)* at 177 m, and no article for
-   the viaduct (nearest *Przełęcz Srebrna*, 28 m) — correctly none — where the
-   name search returned a village, the town and a railway line on Polish
-   inflection.
-7. **A worker writes each fact once** (P1-21 a–c, e). (a) A candidate's
-   open claim is its `uncertainty`; the result's top-level `uncertainties`
-   is derived by `save-worker-result`. (b) An unwritten claim of a
-   researched candidate is filled `not_found` by the tool. (c) The worker
-   writes the reference; the tool fills name, kind and kilometre from the
-   pass (D-37 already rejects a mismatch). (e) `notes` is capped. In the run
-   the fortress's hours were in `notes` (497 chars), its `uncertainty` (106)
-   and a top-level entry (371), with `failed_research` a fourth wording. The
-   worker's reading load is slice 8c's (P1-21 d).
-   *Measure* (testing § 7, *The worker benchmark, live*): `sights-constant`
-   and `services-constant`, `writing_turn_output_tokens` and
-   `output_tokens` before and after.
-   *Read against the code* (slice 9e, 2026-11-30), for its design:
-   - (c) `kind` is not mechanical: discovery's categories (`supplies`,
-     `natural`, `toilets`) are not the stop kinds (`resupply`, `meal`,
-     `other`), a place can hold several, and food against meal is a
-     judgement. Batch 1 named the kinds in the contract, and 6 trials since
-     wrote none outside it. Merging already names a candidate from
-     discovery (`name_from`), the worker's name kept as `name_as_returned`.
-   - A source's `candidate_refs` is what a retrieval was spent on (D-77's
-     floor, `research.py`'s spend count), so it stays the worker's; a
-     candidate's `source_ids` can be derived from it and the claims.
-   - Derivable besides (a): `not_researched` (a brief candidate with no
-     claim and no `failed_research` entry), `task`, `brief`; `budget_note`
-     and a source's `claim` and `applies_to` need not be written. Kept in
-     the stored model and out of the schema the worker writes, the
-     scenarios' recorded results still validate.
-   - Reach, on four `sights-constant` results (12.1–16.6 KB): the derivable
-     fields are 2.4–3.3 KB (16–22%), top-level `uncertainties` 1.4–1.7 KB
-     of it; with `notes` (1.8–3.2 KB, § *A candidate's `notes` repeat its
-     claims*) and the sources from a log (§ *A worker writes its sources
-     and counts its retrievals by hand*), about 40–50%, `notes` counted
-     whole. The writing turn is
-     24–29k output in the trials with `Edit`, mostly reasoning: the
-     derivable fields alone are about 3% of it.
-10. **The sights worker read the brief's narrowed `claims` as a fault.** The
-    plan asked for `identity`, `access` and `visit_forms`, because the rider
-    wanted 5-min outdoor looks, not visits. The worker reported missing
-    `hours` and `visit_minutes` as "a brief fault to fix": its definition
-    lists those claims for the sights topic, and it does not defer to the
-    brief's list. It was also not breadth-first (`worker_not_breadth_first`):
-    Zamek w Żmigrodzie got a second retrieval while six candidates had none.
-    This bears on items 2 and 3, the claims per candidate and a first round
-    by open claim.
-    *Measure* (testing § 7, *The worker benchmark, live*): `sights-constant`,
-    `save_codes` for the order. The "brief fault" reading has no measure yet:
-    it needs a label with a judge on the result's `failed_research` (§ 7,
-    *Adding a case*).
+The runs cited most:
 
-## From slice 8d's closing run 1 (2026-11-20)
+- route 1's `20261118T172107Z-single-day` (§ *Why it is a slice*);
+- slice 8c's closing runs on 0.23.7: run 1 `20261121T181202Z-single-day`
+  (route 1), run 2 `20261121T184954Z-single-day-alt` (route 2), run 3
+  `20261121T192906Z-single-day` (route 1);
+- slice 8e's closing runs on 0.31.0: `20261123T200022Z-single-day-alt`
+  (route 2) and `20261123T204155Z-single-day` (route 1);
+- slice 9e's worker trials: seven live `sights-constant` trials on one brief
+  (route 1, 11 candidates, quota 12), six on 0.34.0 with batch 1, one on
+  0.33.5 (`879c756`); their cost is slice 9e's as-built record (history.md,
+  `95ee8af`);
+- route 2's re-recording, `20261203T090048Z-single-day-alt` (the owner
+  driving, 0.41.0, planner Sonnet 5.5 at high; session `e4872a9f`).
 
-Run `20261120T075846Z-single-day-alt`, route 2, package 0.14.0. These findings
-moved here from slice 8d's file before it closed (owner, 2026-11-20). They are **not yet
-triaged**. Sorted by impact.
+## Batches
 
-## From the prefetch format review (2026-11-21)
+Proposed (2026-12-03), in funnel order: each batch reads what the one
+before it produces. G's tasks wait on nothing and go in any gap.
 
-Measured offline on the recorded runs since 2026-11-18, with no worker run.
-**Not yet triaged.**
+**A's re-recording needs no planning run** (2026-12-03). Each scenario's
+script runs discovery once, after `new-run` and before any request, so a
+recording holds the default categories only. Per track — `example/single-day.gpx`
+(`tests/fixtures/recordings/single-day/`), `example/single-day-alt.gpx`
+(`single-day-alt/`) and route-1-sparse-points' `inputs/sparse.gpx` (its own
+`recordings/`) — `new-run`, `find-places-along-route --no-cache`, then
+`scripts/testing/record_responses.py` (refused when a probe place is missed)
+and the recordings' diff, reviewed apart. Then, offline and as a separate
+reviewed change, the 12 scenarios replayed and their baselines rewritten;
+a prefetch stand-in is added only where a replay stops on
+`recording_missing` for a URL. The prefetch recordings are keyed by URL and
+do not move with the queries.
 
-12. **What the prefetch hands the worker, and what it is for.** The
-    question was whether the website text should be raw, stripped (as now) or
-    markdown. The measurements put the question elsewhere:
-    - *The worker never sees a fetched page.* WebFetch converts the page to
-      markdown and has a smaller model answer the worker's prompt. The worker
-      gets that answer, 0.2–2.2 KB, about 1 KB typical. Searches cost the
-      worker more than fetches: 2–5.5 KB each, 21 KB against 6 KB for sights in
-      `20261121T192906Z`.
-    - *Stripped text is the right form of a page.* Over 17 unique recorded pages,
-      the raw HTML is 3.8 MB, the stripped text 135 KB and markdownify's output
-      173 KB (+28%, nearly all link and image URLs). Markdown adds headings
-      only: div-based hours grids are lost in both, and markdownify ran the
-      cells together (ODIDO: `06:00 - 20:0006:00 - 20:00`). Main-content
-      extraction (trafilatura) is 3.4× smaller than stripped text but dropped
-      the hours on both Biedronka pages. The two JavaScript-only pages
-      (Instagram, Facebook) give 0 bytes in every form.
-    - *The website text earns little.* Each call fetched 10–13 websites, and a
-      worker read 0–1 of the text files (2, 1 and 0 per run across the three
-      2026-11-21 runs). Where one was read, its links pointed to the pages the
-      worker fetched next (`spitzberg.pl/godziny-otwarcia/`,
-      `hoteldebowy.pl/…/menu-tkalnia`).
-    - *Claims citing a prefetch source:* sights 2–4 of 20–30 claims, services
-      1–2 of 6–9. Of these, 0–3 per worker cite only prefetch. Their claim
-      names were not counted.
-    - *The cost is elsewhere.* A format change moves the worker's peak context
-      (73–88k) by under 2%. The cost is in the writing call's reasoning (slice
-      9c C-3).
+**The driven run comes at the slice's close** (owner, 2026-12-03), after
+the batches: task 1's live Overpass time is read from its `overpass_query`
+events, and every batch's rider-visible outcome from the same run.
 
-    Besides the worker's input, the prefetch serves five other roles:
-    - It narrows research at §4.1 through `first_line`.
-    - It settles `identity` (D-76).
-    - It meets a candidate's floor without spending the quota (D-77, D-80).
-    - It records a source that code can check against a saved copy (D-80).
-    - It decides the cluster representative, by tag, not by fetched data.
-
-    The Wikipedia summaries carry those roles; the website text mostly does not.
-    Options:
-    - (a) *Prefetch narrows the candidates*, not only labels them: a summary
-      showing a place as closed or ruined moves it down or out before
-      selection. This needs a `D-` entry, because it moves a judgement into
-      the funnel; D-11 holds if code reports and the coordinator decides.
-    - (b) *Shrink the website side*: the brief carries its links and the lines
-      around hours and price words, or no text at all, leaving pages to
-      WebFetch. The raw response and its `Source` stay, for D-80's provenance
-      and the floor.
-    - (c) *Fetch fewer*: 3–5 of the 20 prefetched candidates reach the sights
-      brief. This bears on items 1 and 4: fetch what the plan selects, or
-      the ranking's top per category.
-
-    Recommended: (b) and (c) within this slice, (a) as an open question.
-    Unmeasured: whether page format changes how much a worker reasons. That
-    needs slice 9's worker benchmark.
-
-## From slice 8c's closing runs (2026-11-21)
-
-Moved from the 8x register (owner, 2026-11-22), **to be clarified at this
-slice's design**. Runs 1–3 are slice 8c's closing runs on package 0.23.7:
-`20261121T181202Z-single-day` (route 1), `20261121T184954Z-single-day-alt`
-(route 2) and `20261121T192906Z-single-day` (route 1).
-
-Where an item already holds the fault, the row is its evidence: X-14 is
-items 2 and 3's. X-05, X-07 and X-30 moved to slice 9d as § 32 to
-§ 34 (2026-11-27). X-01, X-04, X-08 and X-32 were merged into slice 9d's § 31,
-§ 19, § 12 and § 22; X-06 and X-26 into the findings below (2026-11-27).
-
-| Id | Issue | Runs | Note |
+| Batch | Tasks | After | Why this cut |
 |---|---|---|---|
-| X-14 | The sights worker never fetched the fortress's hours page, although the operator's home page linked to it. It spent retrievals on low-value places (Lapidarium, Miejsce Hrabiowskie), and the rider's key question stayed open. Both workers ran on `claude-haiku-5-5`. Whether that is the model or the brief (nothing marks which claim matters most) is not established. | 1, 2 | To be checked by slice 9's controlled research-worker tests, with the model as an axis. Not to be decided from a driven run. In run 2 (Haiku again) sights spent 6 of 12 retrievals on searches that found nothing, and Pałac Kornów got none (`quota_spent`). No candidate got hours or a visit length. Run 3 (Haiku again): the fortress operator's page gave the tour forms and a booking link, but no Sunday times or length. 6 of 12 sights found nothing (a pond, a viewpoint pavilion and an energy centre among them), and Jezioro Bielawskie got no retrieval (`quota_spent`). |
-| X-23 | **The ranking hid what the rider asked for.** The rider's must-see, Twierdza Srebrna Góra, ranked 103 of 164. Kościół Pokoju w Świdnicy (UNESCO) was absorbed into `cluster-km-64-64.651`, represented by Stara synagoga. Both reached research only as departures the coordinator wrote. The top 12 held an unnamed-kind natural spot (Sitarz), a penance cross and two minor OSM objects with no web presence. | 3 | D-78 / D-87: a `mandatory_stops` place is not lifted by the ranking, and a cluster's representative is not its most notable member. |
+| **A. Discovery** | 1, 2 | — | 1 changes every query's text, so every cache key (D-20) and every Overpass recording (D-100): re-recorded once, at the end of A, and every later sweep and replay reads the new places. 2 moves the minor kinds' cut from the ranking into the pass; filtered after the fetch it changes no query (engineering.md), a name clause in the query would. |
+| **B. The ranking** | 3, 4, 5 | A | 3's sweep over `historic` values and 4's filter read the pass after 2. 5 decides what is lifted and which member represents a cluster, which is what the prefetch then fetches. |
+| **C. Candidates with no starting point** | 6, 7, 11 | B | 11's geosearch gives a linkless candidate a page, so 6's rule ("no `website`/`wikipedia`/`wikidata`") is fitted after 11 is designed, or it is fitted to a gap 11 closes. 7 is the same candidates reaching the plan. |
+| **D. The prefetch** | 9, 10, 12, 13 | B, C | All four decide what the prefetch fetches and what it settles, given the ranking and what the run already holds. 12(a), a prefetch moving a place down or out, feeds back into B's order and needs its `D-` entry. |
+| **E. The worker contract** | 17 (a, c, e), 18 | — | One change of what the worker writes: one minor version, one rewrite of both worker definitions. Before F so that 18's log, the one exact count of what research spent, is F's measure. |
+| **F. The brief** | 14, 15, 16, 17 (b) | D, E | Each changes the brief the code writes, so the constant cases' `brief` digest and the worker baseline move once. 15's "a prefetch counts only for the claim it answered" needs D's record of what it answered, and 13's filter decides who is left to order; 16's members' facts are a D fetch. 17(b) fills an unwritten claim `not_found` against the candidate's own list, which 14 introduces. |
+| **G. Independent** | 8, 19, 20 | — | 8, a field always present, is a local fix. 19(a) is the skill's text; 19(c), a town query over the ranking's clusters, comes after B. 20 is D-41's merge, the identity read from what research or the prefetch confirmed. |
 
-## From slice 9a's triage (2026-11-22)
+## Discovery
 
-13. **Discovery's defaults** (owner, 2026-11-22: in V1, built here). The minor
-    kinds kept on demand, the two name filters, and the rider told what is
-    left out. What is decided, its measurements and the decisions it amends
-    are docs/plan/engineering.md § *What discovery fetches by default*.
+### 1. Discovery queries circles where boxes answer faster and miss less
 
-## From slice 8e's closing runs (2026-11-23)
-
-The runs are slice 8e's two closing runs on package 0.31.0:
-`20261123T200022Z-single-day-alt` (route 2) and
-`20261123T204155Z-single-day` (route 1). Moved from the open-findings file,
-then slice 9d's (owner, 2026-11-23; closed, docs/plan/history.md). Proposed, not decided.
-
-### A grave or a stone cross weighs as a palace
-
-- **What happens.** `weights.place_class` (`src/gpx_to_trip/weights.py`)
-  makes every attraction with a `historic` tag a `sight` at 1.0, whatever its
-  value; `MINOR_KINDS` (`src/gpx_to_trip/places.py`) cuts only
-  `wayside_cross`, `wayside_shrine`, `memorial` and `artwork`. The ranking
-  takes one candidate per span first, so the only place in a sparse span
-  ranks ahead of the palaces of a dense one.
-- **Case.** With `break_every.prefer: [attraction]` the 1-h rest went to Grób
-  Powstańca Wielkopolskiego (`historic=tomb`, km 19.3) in stages v1 and to
-  Krzyż Pokutny (`historic=stone`, km 85.4) in v2; the rider declined both.
-  In the research ranking Grób is rank 3 of 77, ahead of every palace but the
-  Żmigród ruins; in the 2026-11-18 runs on the same tags it was unranked, so
-  a ranking change between then and 2026-11-20 moved it, not the data.
-- **Cost.** The rider's first sight of the plan is its dullest stops, and a
-  §4.1 round goes to declining them. The owner: "grób and Krzyż used to be
-  much lower on list".
-- **Fix.** A rule change: which `historic` values are a sight and which a
-  glance, and whether a span's lone candidate outranks a denser span's best.
-  A sweep over the recorded passes' `historic` values first.
-
-### The sights worker deepened before it went wide
-
-- **What happens.** `worker_not_breadth_first` (warning): way/101874509 had a
-  second retrieval while seven candidates had none.
-- **Case.** Pałac Kornów got two searches; the viewpoints at km 2.1 and
-  km 34.6, Sucha Wielka, Haukohl and Skarszyn one or none, and all five came
-  back with nothing found.
-- **Cost.** The quota goes to the rider's own stop first, and the candidates
-  the rider was to choose from come back empty.
-- **Fix.** None in code: the warning works. Whether a rider's stop may take
-  its second retrieval first is the worker contract's.
-- **Measure** (testing § 7, *The worker benchmark, live*): `sights-constant`'s `save_codes`.
-  Every accepted live save on 2026-11-26 carried `worker_not_breadth_first`.
-- **Seen again** in the second closing run: the fortress (the rider's stop)
-  took a second retrieval while four candidates had none.
-- **Seen earlier** (slice 8c's runs 1–3, X-06): both workers in runs 1 and 3,
-  sights in run 2, the rider's fortress deepened first; sights also drew
-  `worker_claim_below_bar` in run 1.
-
-### A stop keeps its bare OSM name
-
-- **What happens.** A stop takes its name from the pass or the merged
-  candidate, which is the OSM `name`.
-- **Case.** The Krzyżowa stop is "Pałac" (way/256692653) in the plan and in the
-  report's *Verified and leads*, while its merged identity holds «Historic
-  palace in Krzyżowa village» from the Wikipedia article «Pałac w Krzyżowej».
-  `resolve-stops` also needed `settlement: Krzyżowa` and a settle, since two
-  places in Krzyżowa are called «Pałac».
-- **Cost.** The rider reads a stop that names nothing.
-- **Fix.** A rule question: whether a confirmed identity's title may name a
-  stop (D-41 keeps names from the merge, not a worker's string).
-
-
-## From slice 9d: the Overpass review (2026-11-26)
-
-### Discovery queries circles where boxes answer faster and miss less
+*Proposed* (owner, 2026-11-27, from slice 9d #28; the Overpass review,
+2026-11-26).
 
 - **What happens.** A category's corridor is a union of one `around` per
   thinned vertex per exact filter (D-11, D-51), bounded by statements per
@@ -322,15 +140,15 @@ then slice 9d's (owner, 2026-11-23; closed, docs/plan/history.md). Proposed, not
   after this, from live box durations: a full `rest` request took 104 s live
   against 28 s in the bench, and nothing is known yet of the box form's live
   factor.
+- **How.** A rule designed before it is built (AGENTS.md § Working
+  approach): the rule in a sentence, a sweep over segment length and radius
+  on both tracks, then a replay.
 - **Done when.** A discovery pass on each example route returns every place
   the circles' pass returned within each category's radius, plus those the
   circles missed. The pass's Overpass time falls on both routes, measured in a
   driven run's `overpass_query` events, not in the bench. `replay_versions.py`
   shows the differences in the places documents, and each one is a gained
   place.
-- **Proposed home.** This slice (owner, 2026-11-27, from slice 9d #28), as a rule designed before it is built
-  (AGENTS.md § Working approach): the rule in a sentence, a sweep over segment
-  length and radius on both tracks, then a replay.
 
 **Measured 2026-11-26.** `scripts/measure/bench_endpoints.py --geometry-form
 around --geometry-form bbox --bbox-km KM`: the circles' first chunk at the budget, and boxes over the
@@ -356,84 +174,73 @@ their own radius. One reading each.
 | `overpass-api.de` is 6–9× slower, boxes too, same objects | 140-statement budget: `rest` circles 9.6 / 58.0 s, boxes 3.9 / 36.0 s; `attraction` boxes 7.2 / 55.2 s; circles 502. Equal digests on every pair answered |
 | `ovp.dresel.systems` lags | `timestamp_osm_base` 2026-11-24T21:21:23Z against `overpass-api.de`'s 2026-11-26T13:15:02Z |
 
-## From the owner (2026-11-30)
+### 2. Discovery's defaults
 
-### A cluster's members ride in the brief unchecked
+*Decided* (owner, 2026-11-22, slice 9a's triage: in V1, built here). Item 13.
 
-- **What happens.** A candidate that stands for a ranking cluster carries
-  the cluster's span and up to 30 member names in the brief
-  (`brief.MAX_CLUSTER_MEMBERS`). No step checks a member, and whether a
-  worker reads the names is not known.
-- **Proposal** (owner): a member nothing checks is not in the brief; what
-  the report or the coordinator needs of it is basic knowledge gathered
-  without a retrieval, from its Wikipedia link where it has one (the
-  prefetch's kind of source).
-- **Measured on route 1** (`sights-constant`'s brief, 2026-11-30): 3
-  cluster candidates carry 52 member names, 1.6 KB of the 8.2 KB brief
-  (20%). Of 7 results (§ *From slice 9e's worker trials*), 2 name a member,
-  one each; 5 name none. Route 2's brief not yet measured.
-- It changes the brief the code writes, so the constant cases' `brief`
-  digest moves with it.
+- **Fix.** The minor kinds kept on demand, the two name filters, and the
+  rider told what is left out. What is decided, its measurements and the
+  decisions it amends are docs/plan/engineering.md § *What discovery fetches
+  by default*.
 
-### A candidate's `notes` repeat its claims
+## The ranking
 
-- **What happens.** A worker's `notes` hold what the claims, the
-  `uncertainty` and `failed_research` already say: item 7(e), "`notes`
-  is capped", designed here with the research rework (owner, 2026-11-30).
-- **Case.** In route 1's run the fortress's hours were in `notes` (497
-  chars), its `uncertainty` (106), a top-level entry (371) and
-  `failed_research`. In four `sights-constant` results of 2026-11-26 and
-  2026-11-30, `notes` is 1.8–3.2 KB of 12.5–14.9 KB, the largest field
-  after the claims (2.4–3.0 KB).
-- **Proposal.** `notes` answers the brief's `question` for the candidate
-  and nothing else, with a character cap.
-- It changes the WorkerResult contract the worker writes (a minor version)
-  and the worker definitions' text.
+### 3. A grave or a stone cross weighs as a palace
 
-### A worker writes its sources and counts its retrievals by hand
+*Proposed* (slice 8e's closing runs, moved from the open-findings file, then
+slice 9d's, owner, 2026-11-23).
 
-- **What happens.** A worker writes each source whole (id, title,
-  publisher, URL, retrieval time) and `retrievals_spent` as its own count
-  (D-36: counted as they happen, failed ones included). No record of the
-  worker's web calls exists in a run; only `worker_trial.py`'s hook sees
-  them, in a trial.
-- **Case.** In four `sights-constant` results, the sources' id, title,
-  publisher, URL and retrieval time are 0.9–1.5 KB of 12.5–14.9 KB. The
-  trials' own count matched the worker's (12 web calls, 12 retrievals), so
-  no wrong count is seen yet.
-- **Proposal** (from slice 9e's design, owner, 2026-11-30), with item 7: a `PostToolUse` hook on `WebFetch|WebSearch` in each worker
-  definition logs each call's URL, time and outcome into the run;
-  `save-worker-result` fills `url`, `retrieved_at`, `publisher` and
-  `retrievals_spent` from it, a claim cites a URL, and the worker writes a
-  source's `title`, `tier` and `limitations` only.
-- **Why here.** The log is the one exact count of what research spent, the
-  measure the quota's design (items 2 and 3) reads. Open: the log's place
-  under D-91, and what a result saved without its log (a replay) falls
-  back to.
-- **Seen earlier: a worker invents a retrieval time** (slice 9d #33,
-  dropped there 2026-11-30 as this item's case). In slice 8c's closing runs
-  (0.23.7, X-07) the services worker set `retrieved_at` to
-  `2026-11-21T00:00:00Z` because it had no clock time; in run 2 both
-  workers wrote round times (`19:30:00Z`, `19:45:00Z`) and said they were
-  approximate; in run 3 sights wrote `00:00:00Z` on all six sources. An
-  invented time where unknown belongs (D-04). With `retrieved_at` filled
-  from the log, the worker writes no time; the replay fallback above must
-  not bring a rounded one back.
-- **Seen again: a services worker spends retrievals and writes no source**
-  (slice 9d's worker trials, 2026-12-02, 0.41.0; sets
-  `worker-services-constant-20261202T165653Z`, baseline 2026-11-26): 0
-  sources in 6 trials and in the baseline's 3, each spending 3–4
-  retrievals. With the log, what it read is recorded whether it writes a
-  source or not.
+- **What happens.** `weights.place_class` (`src/gpx_to_trip/weights.py`)
+  makes every attraction with a `historic` tag a `sight` at 1.0, whatever its
+  value; `MINOR_KINDS` (`src/gpx_to_trip/places.py`) cuts only
+  `wayside_cross`, `wayside_shrine`, `memorial` and `artwork`. The ranking
+  takes one candidate per span first, so the only place in a sparse span
+  ranks ahead of the palaces of a dense one.
+- **Case.** With `break_every.prefer: [attraction]` the 1-h rest went to Grób
+  Powstańca Wielkopolskiego (`historic=tomb`, km 19.3) in stages v1 and to
+  Krzyż Pokutny (`historic=stone`, km 85.4) in v2; the rider declined both.
+  In the research ranking Grób is rank 3 of 77, ahead of every palace but the
+  Żmigród ruins; in the 2026-11-18 runs on the same tags it was unranked, so
+  a ranking change between then and 2026-11-20 moved it, not the data.
+- **Cost.** The rider's first sight of the plan is its dullest stops, and a
+  §4.1 round goes to declining them. The owner: "grób and Krzyż used to be
+  much lower on list".
+- **Fix.** A rule change: which `historic` values are a sight and which a
+  glance, and whether a span's lone candidate outranks a denser span's best.
+  A sweep over the recorded passes' `historic` values first. Designed with
+  task 4, which reads the same values.
 
-## From slice 9e's worker trials (2026-11-30)
+### 4. `historic` as an interest category
 
-Seven live `sights-constant` trials on the same brief (route 1, 11
-candidates, quota 12): six on 0.34.0 with batch 1, one on 0.33.5
-(`879c756`); slice 9e's as-built record held their cost (history.md, `95ee8af`). What they show
-about what reaches research:
+*Decided*. Item 5, P1-19.
 
-### Candidates no web search identifies reach the first round
+- **What happens.** The rider's "interesting historic places" mapped to
+  `attraction`, whose top 12 carried a viewpoint pavilion, an energy centre
+  and memorials the planner had to leave out.
+- **Fix.** `historic` as an interest category, read by `rank-candidates` as a
+  filter over attraction tags (`historic=*`, `heritage`, a Wikipedia link
+  preferred); discovery unchanged.
+
+### 5. The ranking hid what the rider asked for
+
+*To be clarified* at this slice's design (owner, 2026-11-22, from the 8x
+register). X-23, slice 8c's run 3.
+
+- **What happens.** A `mandatory_stops` place is not lifted by the ranking,
+  and a cluster's representative is not its most notable member: the first
+  member in the order with a `wikipedia` or `wikidata` tag, else the first
+  (D-78, D-87).
+- **Case.** The rider's must-see, Twierdza Srebrna Góra, ranked 103 of 164.
+  Kościół Pokoju w Świdnicy (UNESCO) was absorbed into
+  `cluster-km-64-64.651`, represented by Stara synagoga. Both reached
+  research only as departures the coordinator wrote. The top 12 held an
+  unnamed-kind natural spot (Sitarz), a penance cross and two minor OSM
+  objects with no web presence.
+- **Fix.** None proposed yet: D-78 / D-87 amended.
+
+### 6. Candidates no web search identifies reach the first round
+
+*To be clarified* (slice 9e's worker trials, 2026-11-30).
 
 - **What happens.** Four of the brief's 11 candidates carry no Wikipedia or
   website tag and no prefetched page: Wiszący wiadukt (km 16.1), Pomnik
@@ -445,64 +252,16 @@ about what reaches research:
   name"); one result also returned them as candidates with every claim
   `not_found`.
 - **Cost.** Retrievals spent on searches that come back empty, while the
-  prefetched palaces wait (below).
-- **Bears on** *A grave or a stone cross weighs as a palace* (the ranking
-  weighs a minor `historic` object as a sight) and on item 3, the first
-  round by open claim. A candidate with no starting point (`website`,
-  `wikipedia`, `wikidata`) is the likeliest to fail: whether that lowers its
-  rank, or keeps it out of the first round, is the rule to sweep.
+  prefetched palaces wait (task 15).
+- **Fix.** The rule to sweep: a candidate with no starting point
+  (`website`, `wikipedia`, `wikidata`) is the likeliest to fail; whether
+  that lowers its rank, or keeps it out of the first round. Bears on task 3
+  (the ranking weighs a minor `historic` object as a sight), task 7 and
+  task 15, the first round by open claim.
 
-### A prefetched candidate is skipped, its page an extract only
+### 7. Unnamed places reach the plan as stops
 
-- **What happens.** The 4 prefetched candidates (the Bardo basilica,
-  Pałac w Ostroszowicach, Dwór obronny w Bielawie, Pałac in Krzyżowa) each
-  carry one Wikipedia page with an `extract` and no `text` file. None is in
-  `first_round`, since the prefetch met their floor.
-- **Case.** Ostroszowice and Bielawa were `not_researched` in 4 of 7
-  trials, the basilica in 1; one worker wrote that their prefetched pages
-  "carry no text in the brief".
-- **Cost.** A candidate is counted as covered by a page the worker cannot
-  read past its first lines.
-- **Bears on** item 12 (*what the prefetch hands the worker*) and item 3,
-  the first round by open claim (a prefetch counts only for the claim it
-  answered).
-
-### The brief names a prefetch file the worker may not read
-
-Folded into slice 9d's #19, *The brief carries a field meant for code, and a
-worker opens it*, a local fix there with this case (2 of the 7 trials read
-`workers/prefetch-003.json` and were refused) (owner, 2026-11-30).
-
-### A sights worker's cost is its thinking, not its result
-
-- **What happens.** Most of a sights worker's output is thinking, before and
-  during the turn that writes the result. The result is a small part, and
-  its size did not move with the changes since 0.33.5.
-- **Case.** Nine `sights-constant` trials (2026-11-26 to 2026-11-30, 0.33.5
-  to 0.35.0), the thinking read from each transcript's
-  `output_tokens_details`, the result split by part (slice 9e's as-built record at `95ee8af`,
-  *Where a sights worker's output goes*):
-  - thinking is 74–82% of output in every trial (23.7–35.2k of
-    30.8–43.2k); the result is 5–7k tokens of the writing turn;
-  - results are 11.6–16.6 KB before slice 9e and 13.5–18.1 KB after,
-    `notes` 1.6–3.3 KB and sources 3.2–5.7 KB throughout;
-  - the writing turn's thinking spreads 13.4–26.0k on identical inputs;
-    its median moved from 17.5k (4 trials) to 21.3k (5), a lean inside the
-    spread. It would fit the stricter value rules batch 1 named in the
-    contract (kind enum, bare number, 300 characters, `tier`, "refused and
-    nothing saved"); the thinking is redacted, so this is not confirmed.
-- **Cost.** About 25–35k output a sights worker, three quarters of it
-  thinking no document keeps.
-- **Bears on** item 7: writing each fact once shrinks the 5–7k the worker
-  writes, not the 18–26k it thinks; its *Measure* should read the result's
-  tokens and the thinking apart, since `writing_turn_output_tokens` is
-  mostly the second. The lever on the thinking is the worker's effort
-  (`effort: medium`, pinned in both definitions by slice 9e) and how many
-  rules a value is checked against before the write; a lower effort needs
-  its own trials, labels included, since less thinking may also mean
-  claims read less carefully.
-
-### Unnamed places reach the plan as stops
+*To be clarified* (slice 9e's worker trials, 2026-11-30).
 
 - **What happens.** A place OSM holds with no name becomes a planned stop
   labelled by its kind and kilometre, with no research behind it.
@@ -515,41 +274,56 @@ worker opens it*, a local fix there with this case (2 of the 7 trials read
   rider's complaint that "interesting stops are omitted" was answered with
   places research cannot reach (*An unnamed place is not a research
   candidate*, the skill's step 5a).
-- **Bears on** *Candidates no web search identifies reach the first round*
-  (above) and the ranking's weight for an object with no name or starting
-  point; the spare time the run left unused is slice 9d #35. Unnamed places
-  offered as a rider stop's alternatives are slice 9d #24, a local fix
-  there.
 - **A town position offered restaurants** (from slice 9d, owner,
-  2026-11-30). Slice 9d's batch C (0.35.3) left unnamed places out of a
-  rider stop's alternatives, but the Świdnica walk, a town position (D-83),
-  is still offered restaurants as its alternatives. Whether a town position
-  gets an alternatives reading at all is a rule for this item.
+  2026-11-30). The Świdnica walk, a town position (D-83), is offered
+  restaurants as its alternatives (unnamed places are out of them since
+  slice 9d's batch C, 0.35.3). Whether a town position gets an alternatives
+  reading at all is a rule for this task.
+- **Fix.** The ranking's weight for an object with no name or starting
+  point, with task 6. The spare time the run left unused is slice 9d #35.
 
-### A worker writes its candidates without `name`
+### 8. A ranking's triggers are not in its response
 
-- **What happens.** The sights worker (Haiku, medium) wrote every candidate
-  with its OSM reference, kind and claims and no `name`.
-- **Case.** Smoke run `20261130T132422Z` (route 1, 0.35.0, the planner on
-  Sonnet at high): all 8 candidates; `save-worker-result` refused twice
-  (`invalid_plan`), and the coordinator copied the names from the brief by
-  script. Not seen in the 9 `sights-constant` trials or the other smoke
-  runs.
-- **Cost.** Two refused saves and a repair by script, the coordinator
-  editing a worker's result.
-- **Bears on** item 7(c): the tool filling the name from the pass by the
-  OSM reference removes the field the worker can leave out, as merging
-  already names a candidate from discovery (`name_from`).
+*Proposed* (owner, 2026-12-03; route 2's re-recording): the trigger is the
+ranking's output that decides what services research gets.
 
-### Seen again: a stop's bare OSM name
+- **What happens.** Skill §5 says "the services' candidates are the
+  ranking's triggers" (D-88): `meal`, `sole_backup`, `spread`. The planner
+  asked `rank-candidates` for `topics.*.top.*.trigger` and was refused,
+  twice. `top` carries `trigger` only where it is set (`cli/research.py`,
+  `_topic_rows`, `**({"trigger": …} if p.trigger else {})`), as the stored
+  ranking (`places/ranking-v<N>.json`, `topics[].places[].trigger`) does,
+  so a `*` over any topic holding an entry without one fails: the sights
+  topic always.
+- **Cost.** A retry turn each, and the planner choosing the services
+  without reading what triggered them.
+- **Options.** (a) `trigger` on `rank-candidates`' `top`, always present
+  (null on a sight); (b) the skill §5 points to `query-ranking` for it.
+  (a) is recommended: the skill reads `top` at that step.
+- **Related.** Slice 9c § *`--field` over list items of different keys*,
+  the same refusal across responses; option (a) here is its option (b)
+  for this one response.
 
-The workers renamed "Pałac" (way/256692653) to "Pałac w Krzyżowej" or
-"Pałac (Krzyżowa)" in 7 of 7 results (*A stop keeps its bare OSM name*,
-above).
+## The prefetch
 
-## From slice 9d (2026-11-30)
+### 9. Prefetch tops up the research plan's candidates
 
-### Every re-rank fetches the same references again
+*Decided*. Item 1, P1-15.
+
+- **What happens.** The prefetch fetches the ranking's top 20 (D-80), not
+  the candidates the plan selects.
+- **Case.** In the run, Zamek w Bardzie (a cluster member) and Kościół
+  Pokoju (cut out of reach) both carried an OSM `wikipedia` tag and arrived
+  unfetched; the worker spent a retrieval on the Zamek summary.
+- **Fix.** The ranking prefetch stays, because §4.1 shows its first lines;
+  `save-research-plan` then fetches what its own candidates still lack
+  before writing the briefs. Designed with task 10: both decide what a
+  prefetch fetches given what the run already holds.
+
+### 10. Every re-rank fetches the same references again
+
+*Proposed* (owner, 2026-11-30, from slice 9d #22). Item 4 before
+2026-11-27, P1-18, X-32.
 
 - **What happens.** A changed request means a new rank (skill §5a), and a new
   rank means a new `prefetch-references` (`research_prefetch_other_ranking`),
@@ -559,24 +333,97 @@ above).
   the run's ~82 s of tool time. The prefetch layer is 66 files and 9.0 MB of
   the run's 12.0 MB (one raw Dino page 799 KB), nearly all of it never read by
   an agent.
+- **Seen earlier.** Route 1's run of 2026-11-18 fetched the same 21
+  references twice (`prefetch-001`, `-002`, 30 KB each, 26 s) after a
+  request version that changed one stop's minutes. Slice 8c's run 3
+  (X-32): the re-rank after §4.1 refetched all 20 references,
+  marketdino.pl's 834,554-byte page stored twice, 1.6 MB of a 6.1 MB
+  prefetch layer and about 25 of its 50 s. A chain's corporate site says
+  nothing about one shop.
 - **Cost.** About 25 s per request version before research, and the largest
   layer of every run.
 - **Fix, proposed.** Carry a reference already fetched in the run into the
   new prefetch, by candidate and URL, as discovery carries a pass. Keep the
-  text extract and not the raw HTML, or cap its size.
-- **Seen earlier** (slice 8c's runs, X-32): the re-rank after §4.1 refetched
-  all 20 references, marketdino.pl's 834,554-byte page stored twice, 1.6 MB of
-  a 6.1 MB prefetch layer and about 25 of its 50 s. A chain's corporate site
-  says nothing about one shop. A cross-run research cache by claim with a
-  maximum age needs D-06d amended (docs/plan/engineering.md, *Reuse a
-  previous run's worker results*) and is not this fix.
-- **Proposed home.** This slice (owner, 2026-11-30, from slice 9d #22),
-  designed with item 1: both decide what a prefetch fetches given what the
-  run already holds.
+  text extract and not the raw HTML, or cap its size. A cross-run research
+  cache by claim with a maximum age needs D-06d amended
+  (docs/plan/engineering.md, *Reuse a previous run's worker results*) and
+  is not this fix.
 
-## From slice 9d (2026-12-01)
+### 11. Prefetch geosearches a candidate with no link
 
-### A candidate the prefetch already settles still takes research
+*Decided*. Item 6, P1-20.
+
+- **What happens.** A candidate without a `wikipedia`/`wikidata` tag reaches
+  the worker with no page; its name search returned a village, the town and
+  a railway line on Polish inflection.
+- **Fix.** A Wikipedia `list=geosearch` at its coordinate (300 m): the
+  nearest one to three articles with their distance as leads, and the
+  summary of the nearest within about 50 m (a starting figure) fetched. Only
+  a coordinate is sent, which D-19 already allows for Overpass.
+- **Checked 2026-11-18.** Geosearch found *Zamek w Pieszycach* at 2 m and
+  *Pałac w Grodziszczu (powiat ząbkowicki)* at 177 m, and no article for the
+  viaduct (nearest *Przełęcz Srebrna*, 28 m) — correctly none.
+
+### 12. What the prefetch hands the worker, and what it is for
+
+*Not yet triaged* (the prefetch format review, 2026-11-21, measured offline
+on the recorded runs since 2026-11-18, with no worker run). Item 12.
+
+- **The question** was whether the website text should be raw, stripped (as
+  now) or markdown. The measurements put it elsewhere:
+  - *The worker never sees a fetched page.* WebFetch converts the page to
+    markdown and has a smaller model answer the worker's prompt. The worker
+    gets that answer, 0.2–2.2 KB, about 1 KB typical. Searches cost the
+    worker more than fetches: 2–5.5 KB each, 21 KB against 6 KB for sights in
+    `20261121T192906Z`.
+  - *Stripped text is the right form of a page.* Over 17 unique recorded pages,
+    the raw HTML is 3.8 MB, the stripped text 135 KB and markdownify's output
+    173 KB (+28%, nearly all link and image URLs). Markdown adds headings
+    only: div-based hours grids are lost in both, and markdownify ran the
+    cells together (ODIDO: `06:00 - 20:0006:00 - 20:00`). Main-content
+    extraction (trafilatura) is 3.4× smaller than stripped text but dropped
+    the hours on both Biedronka pages. The two JavaScript-only pages
+    (Instagram, Facebook) give 0 bytes in every form.
+  - *The website text earns little.* Each call fetched 10–13 websites, and a
+    worker read 0–1 of the text files (2, 1 and 0 per run across the three
+    2026-11-21 runs). Where one was read, its links pointed to the pages the
+    worker fetched next (`spitzberg.pl/godziny-otwarcia/`,
+    `hoteldebowy.pl/…/menu-tkalnia`).
+  - *Claims citing a prefetch source:* sights 2–4 of 20–30 claims, services
+    1–2 of 6–9. Of these, 0–3 per worker cite only prefetch. Their claim
+    names were not counted.
+  - *The cost is elsewhere.* A format change moves the worker's peak context
+    (73–88k) by under 2%. The cost is in the writing call's reasoning (slice
+    9c C-3).
+- **Its other roles.** Besides the worker's input, the prefetch:
+  - narrows research at §4.1 through `first_line`;
+  - settles `identity` (D-76);
+  - meets a candidate's floor without spending the quota (D-77, D-80);
+  - records a source that code can check against a saved copy (D-80);
+  - decides the cluster representative, by tag, not by fetched data.
+
+  The Wikipedia summaries carry those roles; the website text mostly does not.
+- **Options.**
+  - (a) *Prefetch narrows the candidates*, not only labels them: a summary
+    showing a place as closed or ruined moves it down or out before
+    selection. This needs a `D-` entry, because it moves a judgement into
+    the funnel; D-11 holds if code reports and the coordinator decides.
+  - (b) *Shrink the website side*: the brief carries its links and the lines
+    around hours and price words, or no text at all, leaving pages to
+    WebFetch. The raw response and its `Source` stay, for D-80's provenance
+    and the floor.
+  - (c) *Fetch fewer*: 3–5 of the 20 prefetched candidates reach the sights
+    brief. This bears on tasks 9 and 10: fetch what the plan selects, or the
+    ranking's top per category.
+
+  Recommended: (b) and (c) within this slice, (a) as an open question.
+  Unmeasured: whether page format changes how much a worker reasons. That
+  needs slice 9's worker benchmark.
+
+### 13. A candidate the prefetch already settles still takes research
+
+*Proposed* (owner, 2026-12-01, from slice 9d's § Design, round 4, item 16):
+it decides what reaches research, as tasks 9 and 10 do.
 
 - **What happens.** Every candidate a research plan carries takes a share
   of the research cap (D-36, A-17), whatever its stop needs. For a short
@@ -597,36 +444,232 @@ above).
   reached) takes no further research and no quota. Until it is built, slice
   9d's fill stops enter the research plan as any candidate, the cap
   unchanged.
-- **Proposed home.** This slice (owner, 2026-12-01, from slice 9d's
-  § Design, round 4, item 16): it decides what reaches research, as item 1
-  and *Every re-rank fetches the same references again* do.
 
-## From slice 9d (2026-12-03)
+## The brief
 
-Both from route 2's re-recording (run `20261203T090048Z-single-day-alt`,
-the owner driving, 0.41.0, planner Sonnet 5.5 at high; session
-`e4872a9f`).
+### 14. Claims per candidate
 
-### A ranking's triggers are not in its response
+*Decided*. Item 2, P1-16; item 10's first half.
 
-- **What happens.** Skill §5 says "the services' candidates are the
-  ranking's triggers" (D-88): `meal`, `sole_backup`, `spread`. The planner
-  asked `rank-candidates` for `topics.*.top.*.trigger` and was refused,
-  twice: `top` carries `at_km`, `categories`, `cluster`, `name`,
-  `offset_m`, `rank`, `ref`. The trigger is in the stored ranking
-  (`places/ranking-v<N>.json`, `topics[].places[].trigger`) and in
-  `query-ranking`'s response, there only where it is set
-  (`cli/research.py`, `**({"trigger": …} if p.trigger else {})`), so a `*`
-  over a topic with a `spread` entry fails too.
-- **Cost.** A retry turn each, and the planner choosing the services
-  without reading what triggered them.
-- **Options.** (a) `trigger` on `rank-candidates`' `top`, always present
-  (null on a sight); (b) the skill §5 points to `query-ranking` for it.
-  (a) is recommended: the skill reads `top` at that step.
-- **Proposed home.** This slice (owner, 2026-12-03): the trigger is the
-  ranking's output that decides what services research gets.
+- **What happens.** Every candidate of a topic is asked the topic's whole
+  claim list.
+- **Case.** 6 of the run's 8 failed sights searches were hours or visit
+  lookups for palaces and a viaduct seen from outside.
+- **Fix.** `ResearchCandidate.claims`, the topic's list as its default; a
+  pass-by carries `identity` alone. The claim vocabulary is unchanged.
+- **The worker must defer to the brief's list** (item 10, slice 8d's
+  closing run 1, `20261120T075846Z-single-day-alt`, 0.14.0). The plan asked
+  for `identity`, `access` and `visit_forms`, because the rider wanted 5-min
+  outdoor looks, not visits. The worker reported missing `hours` and
+  `visit_minutes` as "a brief fault to fix": its definition lists those
+  claims for the sights topic, and it does not defer to the brief's list.
+- **Measure** (testing § 7, *The worker benchmark, live*): with task 15.
+  The "brief fault" reading has no measure yet: it needs a label with a
+  judge on the result's `failed_research` (§ 7, *Adding a case*).
 
-### A question after research: the planner searches on its own
+### 15. The first round follows the open claims
+
+*Decided*. Item 3, P1-17; item 10's second half; X-14, X-06.
+
+- **What happens.** The brief's `first_round` lists the candidates not
+  prefetched (D-77, `brief.py`), so a prefetch that answered `identity`
+  takes a candidate out of the first round whatever claim is still open.
+- **Case.** The run's first round (viaduct, Grodziszcze, Pieszyce, Zamek,
+  Kościół Pokoju) left out the fortress because its prefetch had answered
+  identity; its hours stayed open and got search snippets only.
+- **Fix.** The brief's `first_round` puts the rider's stops with open hours
+  or access first; a prefetch counts only for the claim it answered.
+- **A prefetched candidate is skipped, its page an extract only** (slice
+  9e's worker trials, 2026-11-30). The 4 prefetched candidates (the Bardo
+  basilica, Pałac w Ostroszowicach, Dwór obronny w Bielawie, Pałac in
+  Krzyżowa) each carry one Wikipedia page with an `extract` and no `text`
+  file. None is in `first_round`, since the prefetch met their floor.
+  Ostroszowice and Bielawa were `not_researched` in 4 of 7 trials, the
+  basilica in 1; one worker wrote that their prefetched pages "carry no text
+  in the brief". A candidate is counted as covered by a page the worker
+  cannot read past its first lines. Bears on task 12.
+- **The rider's key question stays open** (X-14, slice 8c's runs 1 and 2).
+  The sights worker never fetched the fortress's hours page, although the
+  operator's home page linked to it. It spent retrievals on low-value places
+  (Lapidarium, Miejsce Hrabiowskie), and the rider's key question stayed
+  open. Both workers ran on `claude-haiku-5-5`; whether that is the model or
+  the brief (nothing marks which claim matters most) is not established, to
+  be checked by slice 9's controlled research-worker tests with the model as
+  an axis, not decided from a driven run. In run 2 (Haiku again) sights
+  spent 6 of 12 retrievals on searches that found nothing, and Pałac Kornów
+  got none (`quota_spent`); no candidate got hours or a visit length. Run 3
+  (Haiku again): the fortress operator's page gave the tour forms and a
+  booking link, but no Sunday times or length; 6 of 12 sights found nothing
+  (a pond, a viewpoint pavilion and an energy centre among them), and
+  Jezioro Bielawskie got no retrieval (`quota_spent`).
+- **The worker deepens before it goes wide** (`worker_not_breadth_first`).
+  Slice 8d's closing run 1 (item 10): Zamek w Żmigrodzie got a second
+  retrieval while six candidates had none. Slice 8e's closing runs:
+  way/101874509 took a second retrieval while seven candidates had none —
+  Pałac Kornów two searches; the viewpoints at km 2.1 and km 34.6, Sucha
+  Wielka, Haukohl and Skarszyn one or none, all five with nothing found; in
+  the second, the fortress, the rider's stop, took a second retrieval while
+  four candidates had none. Every accepted live save on 2026-11-26 carried
+  the warning, and slice 8c's runs 1–3 (X-06) too: both workers in runs 1
+  and 3, sights in run 2, the rider's fortress deepened first; sights also
+  drew `worker_claim_below_bar` in run 1. The warning works; whether a
+  rider's stop may take its second retrieval first is the worker contract's,
+  and this task's first round.
+- **Measure**, tasks 14 and 15 (testing § 7, *The worker benchmark, live*):
+  both change the brief the code writes, so the constant cases' `brief`
+  digest moves with them. Read `web_calls`, `retrievals_spent` and the S-7
+  label (the fortress's hours, 0 of 3 on 2026-11-26) on `sights-constant`,
+  and `save_codes` for the order.
+
+### 16. A cluster's members ride in the brief unchecked
+
+*Proposed* (owner, 2026-11-30).
+
+- **What happens.** A candidate that stands for a ranking cluster carries
+  the cluster's span and up to 30 member names in the brief
+  (`brief.MAX_CLUSTER_MEMBERS`). No step checks a member, and whether a
+  worker reads the names is not known.
+- **Measured on route 1** (`sights-constant`'s brief, 2026-11-30): 3
+  cluster candidates carry 52 member names, 1.6 KB of the 8.2 KB brief
+  (20%). Of slice 9e's 7 trial results, 2 name a member, one each; 5 name
+  none. Route 2's brief not yet measured.
+- **Fix, proposed** (owner). A member nothing checks is not in the brief;
+  what the report or the coordinator needs of it is basic knowledge gathered
+  without a retrieval, from its Wikipedia link where it has one (the
+  prefetch's kind of source).
+- It changes the brief the code writes, so the constant cases' `brief`
+  digest moves with it.
+
+## The worker's result
+
+### 17. A worker writes each fact once
+
+*Decided* (P1-21 a–c, e), designed here with the research rework (owner,
+2026-11-30). Item 7.
+
+- **What happens.** A worker writes the same fact in several fields, and
+  fields the tool could fill.
+- **Case.** In the run the fortress's hours were in `notes` (497 chars), its
+  `uncertainty` (106) and a top-level entry (371), with `failed_research` a
+  fourth wording.
+- **Fix.**
+  - (a) A candidate's open claim is its `uncertainty`; the result's
+    top-level `uncertainties` is derived by `save-worker-result`.
+  - (b) An unwritten claim of a researched candidate is filled `not_found`
+    by the tool.
+  - (c) The worker writes the reference; the tool fills name, kind and
+    kilometre from the pass (D-37 already rejects a mismatch).
+  - (e) `notes` answers the brief's `question` for the candidate and
+    nothing else, with a character cap.
+
+  The worker's reading load is slice 8c's (P1-21 d). It changes the
+  WorkerResult contract the worker writes (a minor version) and the worker
+  definitions' text.
+- **`notes` repeat the claims** (owner, 2026-11-30). In four
+  `sights-constant` results of 2026-11-26 and 2026-11-30, `notes` is
+  1.8–3.2 KB of 12.5–14.9 KB, the largest field after the claims
+  (2.4–3.0 KB).
+- **A worker writes its candidates without `name`** (smoke run
+  `20261130T132422Z`, route 1, 0.35.0, the planner on Sonnet at high). The
+  sights worker (Haiku, medium) wrote all 8 candidates with their OSM
+  reference, kind and claims and no `name`; `save-worker-result` refused
+  twice (`invalid_plan`), and the coordinator copied the names from the
+  brief by script: two refused saves and a coordinator editing a worker's
+  result. Not seen in the 9 `sights-constant` trials or the other smoke
+  runs. (c) removes the field the worker can leave out, as merging already
+  names a candidate from discovery (`name_from`).
+- **Read against the code** (slice 9e, 2026-11-30), for its design:
+  - (c) `kind` is not mechanical: discovery's categories (`supplies`,
+    `natural`, `toilets`) are not the stop kinds (`resupply`, `meal`,
+    `other`), a place can hold several, and food against meal is a
+    judgement. Batch 1 named the kinds in the contract, and 6 trials since
+    wrote none outside it. Merging already names a candidate from
+    discovery (`name_from`), the worker's name kept as `name_as_returned`.
+  - A source's `candidate_refs` is what a retrieval was spent on (D-77's
+    floor, `research.py`'s spend count), so it stays the worker's; a
+    candidate's `source_ids` can be derived from it and the claims.
+  - Derivable besides (a): `not_researched` (a brief candidate with no
+    claim and no `failed_research` entry), `task`, `brief`; `budget_note`
+    and a source's `claim` and `applies_to` need not be written. Kept in
+    the stored model and out of the schema the worker writes, the
+    scenarios' recorded results still validate.
+  - Reach, on four `sights-constant` results (12.1–16.6 KB): the derivable
+    fields are 2.4–3.3 KB (16–22%), top-level `uncertainties` 1.4–1.7 KB of
+    it; with `notes` (1.8–3.2 KB) and the sources from a log (task 18),
+    about 40–50%, `notes` counted whole. The writing turn is 24–29k output
+    in the trials with `Edit`, mostly reasoning: the derivable fields alone
+    are about 3% of it.
+- **A sights worker's cost is its thinking, not its result** (slice 9e's
+  worker trials, 2026-11-30). Nine `sights-constant` trials (0.33.5 to
+  0.35.0, slice 9e's as-built record at `95ee8af`, *Where a sights worker's
+  output goes*), the thinking read from each transcript's
+  `output_tokens_details`:
+  - thinking is 74–82% of output in every trial (23.7–35.2k of
+    30.8–43.2k); the result is 5–7k tokens of the writing turn;
+  - results are 11.6–16.6 KB before slice 9e and 13.5–18.1 KB after,
+    `notes` 1.6–3.3 KB and sources 3.2–5.7 KB throughout;
+  - the writing turn's thinking spreads 13.4–26.0k on identical inputs;
+    its median moved from 17.5k (4 trials) to 21.3k (5), a lean inside the
+    spread. It would fit the stricter value rules batch 1 named in the
+    contract (kind enum, bare number, 300 characters, `tier`, "refused and
+    nothing saved"); the thinking is redacted, so this is not confirmed.
+
+  About 25–35k output a sights worker, three quarters of it thinking no
+  document keeps. So writing each fact once shrinks the 5–7k the worker
+  writes, not the 18–26k it thinks. The lever on the thinking is the worker's effort
+  (`effort: medium`, pinned in both definitions by slice 9e) and how many
+  rules a value is checked against before the write; a lower effort needs
+  its own trials, labels included, since less thinking may also mean claims
+  read less carefully.
+- **Measure** (testing § 7, *The worker benchmark, live*):
+  `sights-constant` and `services-constant`, `writing_turn_output_tokens`
+  and `output_tokens` before and after, the result's tokens and the
+  thinking read apart, since `writing_turn_output_tokens` is mostly the
+  second.
+
+### 18. A worker writes its sources and counts its retrievals by hand
+
+*Proposed* (from slice 9e's design, owner, 2026-11-30), with task 17.
+
+- **What happens.** A worker writes each source whole (id, title,
+  publisher, URL, retrieval time) and `retrievals_spent` as its own count
+  (D-36: counted as they happen, failed ones included). No record of the
+  worker's web calls exists in a run; only `worker_trial.py`'s hook sees
+  them, in a trial.
+- **Case.** In four `sights-constant` results, the sources' id, title,
+  publisher, URL and retrieval time are 0.9–1.5 KB of 12.5–14.9 KB. The
+  trials' own count matched the worker's (12 web calls, 12 retrievals), so
+  no wrong count is seen yet.
+- **A worker invents a retrieval time** (slice 9d #33, dropped there
+  2026-11-30 as this task's case). In slice 8c's closing runs (0.23.7,
+  X-07) the services worker set `retrieved_at` to `2026-11-21T00:00:00Z`
+  because it had no clock time; in run 2 both workers wrote round times
+  (`19:30:00Z`, `19:45:00Z`) and said they were approximate; in run 3
+  sights wrote `00:00:00Z` on all six sources. An invented time where
+  unknown belongs (D-04).
+- **A services worker spends retrievals and writes no source** (slice 9d's
+  worker trials, 2026-12-02, 0.41.0; sets
+  `worker-services-constant-20261202T165653Z`, baseline 2026-11-26): 0
+  sources in 6 trials and in the baseline's 3, each spending 3–4
+  retrievals.
+- **Fix, proposed.** A `PostToolUse` hook on `WebFetch|WebSearch` in each
+  worker definition logs each call's URL, time and outcome into the run;
+  `save-worker-result` fills `url`, `retrieved_at`, `publisher` and
+  `retrievals_spent` from it, a claim cites a URL, and the worker writes a
+  source's `title`, `tier` and `limitations` only. The worker then writes
+  no time, and what it read is recorded whether it writes a source or not.
+- **Why here.** The log is the one exact count of what research spent, the
+  measure the quota's design (tasks 14 and 15) reads.
+- **Open.** The log's place under D-91, and what a result saved without its
+  log (a replay) falls back to; that fallback must not bring a rounded
+  `retrieved_at` back.
+
+## The planner and the plan
+
+### 19. A question after research: the planner searches on its own
+
+*Proposed* (owner, 2026-12-03; route 2's re-recording): who researches and
+how a town's attractions are found is the funnel this slice designs.
 
 - **What happens.** After research had closed, the rider asked «is there
   more to see in Żmigród instead? 30-40min there could be interesting
@@ -650,8 +693,24 @@ the owner driving, 0.41.0, planner Sonnet 5.5 at high; session
   to a worker instead, a worker run for each such question. (c) A town
   query over the ranking's clusters, one call where six were made. (a) is
   recommended now, (c) with this slice's funnel.
-- **Proposed home.** This slice (owner, 2026-12-03): who researches and
-  how a town's attractions are found is the funnel it designs.
+
+### 20. A stop keeps its bare OSM name
+
+*Proposed* (slice 8e's closing runs, owner, 2026-11-23).
+
+- **What happens.** A stop takes its name from the pass or the merged
+  candidate, which is the OSM `name`.
+- **Case.** The Krzyżowa stop is "Pałac" (way/256692653) in the plan and in the
+  report's *Verified and leads*, while its merged identity holds «Historic
+  palace in Krzyżowa village» from the Wikipedia article «Pałac w Krzyżowej».
+  `resolve-stops` also needed `settlement: Krzyżowa` and a settle, since two
+  places in Krzyżowa are called «Pałac».
+- **Seen again** (slice 9e's worker trials, 2026-11-30): the workers renamed
+  "Pałac" (way/256692653) to "Pałac w Krzyżowej" or "Pałac (Krzyżowa)" in 7
+  of 7 results.
+- **Cost.** The rider reads a stop that names nothing.
+- **Fix.** A rule question: whether a confirmed identity's title may name a
+  stop (D-41 keeps names from the merge, not a worker's string).
 
 ## Not decided
 

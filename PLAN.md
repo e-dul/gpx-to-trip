@@ -51,7 +51,7 @@ order is not build order. *Not in V1* means V2.
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
 | 8e's open findings | 9d, closed 2026-12-03 | its local fixes, and the rules it holds to design first | | |
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
-| Research | 9b | items 1, 2, 3, 5, 6, 7, 10, 12 and its X-rows | anything added later, unless critical | design |
+| Research | 9b | tasks 4, 5, 9, 11, 12, 14, 15, 17 | anything added later, unless critical | design |
 | Consolidation | 9c | items 1–8, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
 | Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
 | Discovery defaults | 9b | minor kinds kept on demand, two name filters, rider told (engineering.md) | | |
