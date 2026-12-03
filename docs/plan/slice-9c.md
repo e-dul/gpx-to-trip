@@ -493,6 +493,35 @@ re-recording (run `20261203T090048Z-single-day-alt`, the owner driving,
   does, in one sentence at `day_end_time`, its buffer named once, a visit
   after the ride named as such.
 
+## From the owner's review of the skill and the specification (2026-12-03)
+
+Inline notes, kept as commit `ab53f74` (tag `notes-2026-12-03`, branch
+`docs-review`; `git show notes-2026-12-03:<path>` reads each in the text it was
+written against). Those that bear on the worker contract or the brief are
+slice 9b's § *From the owner's review of the worker documents*. An entry is
+deleted when resolved; the tag stays. Where a fix needs code, it leaves for
+the slice that builds it (§ *What it deliberately leaves out*).
+
+| Anchor | Owner's words | Kind |
+| --- | --- | --- |
+| plan-trip/SKILL.md, top | "potentially could be split into easier to handle documents"; "it seems to have some logic that could be covered by code and more controllable than simple mention here" | structural; the step files section above; code leaves for its slice |
+| SKILL.md § 3.1, and repeats across steps | "few descriptions about 'quoted verbatim' are probably spread among the steps, imho also effect of building logic in incremental way without solid review and establishing repeated patterns … Categories, user quotes etc. can be abstracted to group of fields with common rules on skill and logic level" | structural; find the repeats |
+| SKILL.md § 10 | "there are other point when rider input will impact planning, maybe implementing some sort of state machine would help … Probably procedure should also be a state machine like description. List of steps is too linear" | structural, new design; needs code |
+| SKILL.md § Commands; § 0 | "why commands are top header for procedure?"; "common commands like append notes could be here"; "skill implements procedure but doesn't have to 100% mirror structure imho" | text fix |
+| SKILL.md § 0, "Another run's `plans/`… are not inputs" | "more like rule not a note" | text fix |
+| SKILL.md § 1, quote rules; § 3.1 "Never estimate a position"; § 4.1 "resolve-stops reads those lines"; § 5a "selected_by: rider"; "An unnamed place is not a research candidate"; § 4.1 "how much here is just rewritten spec?" | "are those more general rules or only dedicated to request? do they have to be so specific?"; "sounds like spec to me"; "another spec?"; "how much here is just rewritten spec?" | text fix: what belongs in the spec, not the skill |
+| SKILL.md § 3.1 | "rewrite to cleaner decision criteria: when planner vs when rider" (unresolved line) | text fix |
+| SKILL.md § 4 (buffer; choose) | "why is it here?"; "what is criteria for choice? why intermediate manual draft is required?" | text fix, and a question on `selection-draft.json` |
+| SKILL.md § 4.1 | "it doesn't always close as one exchange, so this can be misleading" | text fix |
+| SKILL.md § 5 (opening); `--budget test` | "no need to set expectations about research depth here or quote research worker"; "imho dead feature, never used" | text fix; a feature to drop (D-36) |
+| SKILL.md § 5b | "why in same message is important/relevant?"; "this is missed opportunity to make better use of time, need better specification to increase usage. In multi day overlap per day will also naturally fill that space" | text fix; a planner finding |
+| SKILL.md § 5 (after research) | "review question scope?" | to be clarified |
+| SKILL.md § 6 | "not sure if I understand this logic" (`minutes_origin`); "does it suggest another merge?"; "what 'read' means in this case?"; "always 3 adjustments?"; "not really true, maybe it's source of planning struggles, something to review" (*where a day's time is spent is yours; how much is the rider's*, D-60) | text fix; D-60 to review |
+| SKILL.md § 7 | "run as separate arg and in path, why?"; "*judgement*json is not versioned?" | to be clarified |
+| SKILL.md § 8 | "so why mentioning `--boundaries-km`?" | text fix |
+| SKILL.md § 10, the closed-run list | "mechanical tasks that can be done in code, but is this even checked after closing?" | to be clarified; code leaves for its slice |
+| docs/specification/index.md § 4.6, § 6 | "probably part of architecture file"; "spec is not a place for open questions!" | structural; § 6 is this slice's own triage item |
+
 ## What it deliberately leaves out
 
 - New tools, checks or planning rules: a finding that needs code goes to the

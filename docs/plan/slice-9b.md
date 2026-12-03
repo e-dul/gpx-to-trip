@@ -882,6 +882,41 @@ how a town's attractions are found is the funnel this slice designs.
 - **Fix.** A rule question: whether a confirmed identity's title may name a
   stop (D-41 keeps names from the merge, not a worker's string).
 
+## From the owner's review of the worker documents (2026-12-03)
+
+Inline notes on the worker definitions, the shared contract and the skill,
+kept as commit `ab53f74` (tag `notes-2026-12-03`, branch `docs-review`): the
+commit's parent is the text they were written against, so
+`git show notes-2026-12-03:<path>` reads each note in place. An entry cites
+it as *path § section*; the quoted words are the owner's. An entry is deleted
+when its task resolves it, and the tag stays as history. What is not 9b's is
+slice 9c's § *From the owner's review of the skill and the specification*.
+
+| Task / batch | Anchor | Owner's words | Kind | Revisit when |
+| --- | --- | --- | --- | --- |
+| 17 (b, c), E | research-worker.md § The bar | "should researcher contain that rules or a tool postprocessing results? do we need to spend time/tokens on cheap reasoning?" | design input | E is designed; the bar and the status checks move to `save-worker-result` |
+| 17, E | research-worker.md § What you return, § A status per claim | "potentially something to autogenerate in compact form"; "so many rules to follow and ignore" | design input | E: the field list is generated from the model |
+| 17, E | research-worker.md § What you return | "research failures deserves a section to remove duplication with skills" | text fix | E's rewrite of both definitions |
+| 17, E | research-worker.md, all | "take document as whole and rewrite/reorganize to minimize repetition and create cleaner sections" | text fix | E, so the document is rewritten once; repeats named: quota ("3rd time"), the first-round order ("heavy overlap with before you start"), "nothing to research" ("in multiple places") |
+| 17 (c), E | plan-trip/SKILL.md § 5c (merge); "are repairs really needed??" | the repair files of D-96 | structural | 17(c) lands: with `name` and the reference filled by the tool, the refused saves behind a repair go |
+| 17 (a), E | research-services.md § What a dependency with no answer obliges you to say | "I'm quite confused why this section exist, what is a dependency?" | text fix | 17(a): top-level `uncertainties` derived, the section rewritten |
+| 18, E | research-worker.md § What each candidate costs ("Set `retrieved_at`…"); "You *may* carry your own record" | "how and when?" | design input | 18: the log gives the order and the time, the worker writes neither |
+| 14, F | research-services.md (opening), research-sights.md; research-worker.md § Before you start | "brief now specifies what to check … maybe better to trust that more"; "tldr; if you get a brief follow it"; "Is brief really so open for interpretation?" | design input | 14: the worker defers to the brief's list |
+| 14, F | research-worker.md § The brief, `question` | "not clear to me, why question is needed?" | structural | 17(e): `notes` answers the `question`; keep or drop the field |
+| 14, F | research-sights.md § What you are to settle | "potentially scope should be narrowed on brief/plan generation"; "rider preferences can help to limit claims to check, no tours means a lot of research can be skipped. Optionally scheduled later when rider changes mind" | design input, new | 14: the claims a candidate carries follow `stop_preferences`; a later change re-opens them |
+| 14, F | research-sights.md § What you are to settle (2) | "potentially separate, if there is potential access, then check hours" | design input | 14: `hours` asked only where `access` is open |
+| 14/15, F | research-sights.md § What you are to settle (after 3) | "where is cut off? when claim X fails don't start X+1" | design input, new | 15: a stop rule between a candidate's claims, with the quota's design |
+| 15, F | research-sights.md § Why this topic is the deep one; § What you are to settle (1); research-worker.md § Before you start ("which is why `first_round` leaves it out") | "is prefetch from wiki a presence confirmation?"; "is this still required when prefetch has basic info?"; "something to address, mentioned in other documents is prefetch confirmation for any claim?" | design input | 15: a prefetch counts only for the claim it answered (with 12, 13) |
+| 15, F | research-sights.md § Where your depth stops (after "A lead the rider can close") | "both breadth first and quota sometimes fail. My long term idea: delegate research to smaller research tasks (opening hours, separate from costs etc), write research iteratively to be more responsive and enforce breadth first, also more dynamic or open for new research tasks. heavy report io can be replaced this way. Paired with a research cache 'knowledge_repository' across research items and runs (chains of stores, country shop opening hours standards)" | direction | after 9b: needs 18's log first; the cross-run cache is task 10's, which needs D-06d amended |
+| 16, 5, D | research-sights.md § Where your depth stops (cluster) | "clusters are bit confusing at the moment, every item in cluster should be covered by prefetch, then representatives are just research topics. In the end cluster can be presented in more comprehensive way and brief is cleaner" | design input | 16's fix, with 11 (geosearch gives every member a page) and 5 (the representative) |
+| 15, 7, 19 | research-worker.md § What you research, and what you do not | "that opens whole new path for research and candidates, is that justified to consider? It doesn't have ranking etc." (a candidate the worker finds, `osm_*` null) | rule question | 19 is decided: whether a worker's own find may reach the plan |
+| 14 | research-worker.md § What you research, and what you do not; § The quota | "again, not really useful to point out what researcher shouldn't check. More focus on what it should do" (three places) | text fix | E/F rewrite: say what to do, not what to leave |
+| 5, 4 | research-worker.md § Only what the brief carries | "looking for things rider mentioned should happen before brief if it has to" | design input | 5: what the rider asked for is lifted before the brief is written |
+| 2 | plan-trip/SKILL.md § 1 (`extra_categories`) | "should all potential categories be mentioned here?" | text fix | G (skill text); the pass names what it set aside in its response |
+| 7 | plan-trip/SKILL.md § 5a, "An unnamed place is not a research candidate" | "another spec?" | text fix | 7 decided: the rule's wording follows |
+| 1 | plan-trip/SKILL.md § 3, "An empty answer deserves one check" | "are technical details relevant here? is service message not clear enough?" | text fix | the tool's warning says it; the skill drops the detail |
+| 8 | research-services.md § Research your brief, as given | "are details like 'stretch between the day's stops holds' needed? it's going to be outdated at some point" | text fix | 8: the triggers are in the response; the definition says it in general terms |
+
 ## Not decided
 
 Its design, its order against 9, and its *Done when* — a request-level
