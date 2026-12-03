@@ -2,7 +2,8 @@
 
 **Status: in progress.** Batch A (tasks 1, 2) built 2026-12-03; its live
 time and what the rider sees are read at the driven run at the slice's close
-(§ *Batches*). Batches B–G not started. Filed 2026-11-18 (owner) as the
+(§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed 2026-12-03
+(§ *Batch B's design*). Batches C–G not started. Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
@@ -88,6 +89,81 @@ events, and every batch's rider-visible outcome from the same run.
 | **E. The worker contract** | 17 (a, c, e), 18 | — | One change of what the worker writes: one minor version, one rewrite of both worker definitions. Before F so that 18's log, the one exact count of what research spent, is F's measure. |
 | **F. The brief** | 14, 15, 16, 17 (b) | D, E | Each changes the brief the code writes, so the constant cases' `brief` digest and the worker baseline move once. 15's "a prefetch counts only for the claim it answered" needs D's record of what it answered, and 13's filter decides who is left to order; 16's members' facts are a D fetch. 17(b) fills an unwritten claim `not_found` against the candidate's own list, which 14 introduces. |
 | **G. Independent** | 8, 19, 20 | — | 8, a field always present, is a local fix. 19(a) is the skill's text; 19(c), a town query over the ranking's clusters, comes after B. 20 is D-41's merge, the identity read from what research or the prefetch confirmed. |
+
+### What batch B's design hands the other batches
+
+Written at B's design (2026-12-03) for each later batch's design to read;
+the evidence is § *Batch B's design*.
+
+- **C (tasks 6, 7, 11).** B's second band (a place without a `wikipedia` or
+  `wikidata` tag ranks after every place with one, in its priority group)
+  answers task 6's "does a candidate with no starting point rank lower":
+  it does. What is left to 6 is whether it reaches the first round at all.
+  The starting point B reads is a tag, so a page that 11's geosearch finds
+  for a linkless place comes after the ranking: whether that moves the
+  place back into the first band is a re-order after the prefetch, D's
+  12(a), not B's. `website` is not a starting point in B's band (it lifted
+  a restaurant in a listed building on route 1); 6 states its rule with
+  `website` (D-79's `starting_points`), so the two are reconciled at C.
+- **D (tasks 9, 10, 12, 13, 16).**
+  - *Clusters* (owner, 2026-12-03): "cluster items should be ranked,
+    prefetched, then consulted with the rider". B leaves the
+    representative's notability to D: Kościół Pokoju (UNESCO, `heritage=1`)
+    stays absorbed under Stara synagoga on route 1, both carrying a starting
+    point and the synagogue nearer (97 m against 630 m). `heritage=1` is the
+    one value that separates them (`heritage=2` is on about 30 town
+    buildings of route 1, a clinic among them); not adopted in B.
+  - *A cluster of hills.* Route 1's km 10–11 cluster is 43 peaks and saddles
+    and no attraction: the density counts `natural` in reach, so a ridge is a
+    "centre". For D's cluster rework.
+  - *The rider's choice at §4.1* (owner, 2026-12-03: "with better ranking
+    maybe top 16 can be used? … what I ment was to give user more choice,
+    not sure if that's best way"). Today §4.1 names the places research
+    would take, about the quota. Three ways to offer more:
+    (a) a longer list in rank order, say 16, the first 12 marked; ranks are
+    dealt round-robin over the quota's spans, so ranks 13–16 are the second
+    picks of the first four spans only, the start of the day;
+    (b) one runner-up per pick, from the same span ("Pałac w Rudnicy, or
+    Fort Wysoka Skała nearby"): a like-for-like swap at the same point of
+    the day, the count following the quota, at the cost of up to twice the
+    names in the message;
+    (c) a cluster's members, the owner's "consulted with the rider" above.
+    Each needs the prefetch to reach what is shown, so every name carries
+    its first line. Recommended (accepted, 2026-12-03): (b), designed in D
+    with (c), one exchange and one prefetch scope. B leaves
+    `prefetch.DEFAULT_LIMIT` at 20.
+  - *The prefetch limit* (measured at B's design). The limit is 20
+    candidates *with a reference*, both topics interleaved by rank, so it
+    is shared between the sights and the services. Picked per limit on the
+    replays (sights under B's order with the rider lift, in brackets those
+    within the top 12; services unchanged):
+
+    | Route, order | limit 12 | limit 16 | limit 20 |
+    | --- | --- | --- | --- |
+    | route 1, today | sights 6 (2 of the top 12), services 6 | 6 (2), 10 | 8 (2), 12 |
+    | route 1, B | sights 10 (10), services 2 | 14 (12), 2 | 17 (12), 3 |
+    | route 2, today | sights 6 (5), services 6 | 7 (5), 9 | 8 (5), 12 |
+    | route 2, B | sights 8 (8), services 4 | 8 (8), 8 | 8 (8), 12 |
+
+    B's order front-loads the sights that carry a reference: 12 of the top
+    12 on route 1 (2 today), 8 on route 2 (5 today). At 20, B already reaches
+    the first 17 sights of route 1 and all 8 of route 2 with a reference;
+    the services' share falls to shop websites at ranks 18–45 (task 10: "a
+    chain's corporate site says nothing about one shop"). A limit per topic
+    is tasks 9 and 12(c)'s; (b) above sets how far the sights' must reach.
+  - *Moved ranks move the prefetch recordings*: places newly in the top
+    need a live prefetch record or stand-ins at B's build.
+- **F (tasks 14, 15).** B lifts the rider's stops, a rest at a pass
+  included (route 1's Przełęcz Wilcza), into the sights ranking; what such a
+  stop is asked is 14's claims per candidate, so a lifted break costs
+  `identity` alone once 14 lands.
+- **G (tasks 8, 19).** The lifted entries carry trigger `rider` in the
+  sights topic, so task 8 (`trigger` always present on `top`, null where
+  unset) is built with B. 19's town query reads clusters whose members are
+  now ordered by B's key. A set-aside kind (B's item 1) is invisible to
+  `query-places`: route 2's Kolumna Maryjna (`historic=monument`) would not
+  have come up when the rider asked about Żmigród; 19 decides whether a town
+  query reads the set-aside places too.
 
 ## Discovery
 
@@ -355,9 +431,307 @@ V1, built here). Item 13.
 
 ## The ranking
 
+### Batch B's design
+
+Owner, 2026-12-03, over tasks 3, 4 and 5: rules 1–7 decided, the open
+choices by the recommendations ("ok follow recommendations"); rules 6 and 7
+from the review of what the weight does (owner: "maybe also weights needs
+adjustments"). Item 0, what
+the rider chooses from at §4.1, moved to D (*The rider's choice*, below).
+
+**What the ranking does today.** Inside a span, `ranking._key` orders by the
+rider's priority category, then named before unnamed, then the nearer to the
+track; the spans are filled round-robin (D-78). Nothing in the order reads
+what a place is or whether it can be researched, and the research ranking
+never reads `weights.py`, which places stops only. So task 3 is two halves in
+two modules: the research order (Grób rank 3 of 77) and the stop weight
+(`weights.place_class` makes `historic=tomb` a `sight`, which is how the 1-h
+rest went to Grób).
+
+**The rules.**
+
+1. **A glance is a minor kind, set aside by discovery** (decided: one
+   mechanism, task 3). The minor kinds (D-84) grow by the values the sweep
+   found, grouped under kind names: `memorial` adds `monument`, `tomb` and
+   `grave`; a new `marker` holds `stone`, `boundary_stone` and `milestone`; a
+   new `exhibit` holds `cannon`, `aircraft`, `tank`, `locomotive`,
+   `railway_car`, `vehicle`, `plough` and `roadroller`. `MINOR_KINDS` becomes
+   kind name → tag pairs, and a multi-valued tag matches by any of its `;`
+   values: `memorial;monument` (Pomnik poległych, route 1, rank 5 today)
+   escapes batch A's exact match, a local fix with it.
+   - *How a set-aside kind comes back* (batch A, as built): the rider's words
+     go into `preferences.extra_categories` as the kind's name ("penance
+     crosses" is `marker`); `save-request` writes the version; the next
+     `find-places-along-route` moves that kind's places back from the carried
+     pass, with no query. A stop the rider names is matched among the
+     set-aside places by `resolve-stops` whatever the request says (D-84,
+     `Discovered.set_aside`).
+   - *A kind brought back is ranked, not put first.* A restored place is an
+     ordinary place of the pass: it ranks as any attraction under rule 2,
+     and almost no glance carries a `wikipedia` or `wikidata` tag, so it
+     lands in the second band, behind every place with a page; at a quota of
+     12 it may not reach research. Putting it first is the interest list's
+     (rule 3): a rider who wants roadside shrines first names
+     `wayside_shrine` in both fields. Each field keeps one meaning:
+     `extra_categories` brings a kind back, `interest_categories` puts it
+     first (decided as recommended; rejected: naming a kind in
+     `extra_categories` also puts it first, one field with two meanings).
+     For a stop, a restored place weighs as the `glance` class, 0.5 for a
+     break or a visit (rule 7), where today it weighs nothing; intended, the
+     rider asked.
+   - *The weight's glance exclusions go* (owner: "if possible remove
+     weights"). A minor kind is in the pass only where the rider asked for
+     it, so it is weighed as an ordinary class (rule 7): `place_class`'s
+     `None` for a minor kind and `candidate_weight`'s exclusions of a minor
+     kind from `priority` and `preferred` are removed, and D-87's "neither
+     lifts a minor kind" with them. A-19's fifth case (a break at an
+     artwork, Skrzat Milicki Stawek) is restated as discovery's: the artwork
+     is not in a pass whose request did not ask for it.
+     `test_case_5_a_break_does_not_settle_on_an_artwork` and
+     `test_a_minor_kind_takes_no_kind_priority_or_preference` change with
+     it. `settlements.py`'s use of `minor_kind` (a settlement's names leave a
+     minor kind out, D-83) stays.
+   - Rider-visible: two new names the request accepts, more kinds in the
+     pass's `left_out` line.
+2. **A place with a starting point ranks first** (decided, option (a):
+   "not perfect but good enough as an improvement"; task 3). Inside each
+   priority group the spread runs twice: first over the places carrying a
+   `wikipedia` or `wikidata` tag, round-robin over the spans, then over the
+   rest. A span's only place no longer outranks a denser span's best unless
+   both are of one band. `website` does not count (on route 1 it lifted
+   Restauracja Wieża, a restaurant in a listed building). D-78's "rejected:
+   a tag-prominence score" is amended: this is an order by what research
+   can start from, the test the cluster representative already used, not a
+   summed score; the order without it put the rider's fortress 100th.
+   Rejected: (b) the starting point as a tie-break inside a span with the
+   spread unchanged (the fortress reaches 16, Grób stays 2: its span holds
+   nothing with a page); (c) nothing here and task 4's priority instead (the
+   linkless Ruiny wieży, 4.3 km off, Wiszący wiadukt and Esplanada stay in the
+   top 10).
+3. **Interest by what a place is** (decided as recommended, task 4; owner:
+   "user not requesting that yet is not reasonable reason to defer").
+   `interest_categories` names discovery's categories (D-53), and
+   `attraction` holds castles, museums and viewpoints alike. The classes
+   `weights.place_class` already draws inside `attraction` become values the
+   request accepts beside the categories: *historic* (a `historic` tag:
+   castles, palaces, manors, churches, ruins, forts, archaeological sites),
+   *viewpoint* (`tourism=viewpoint`), *museum* (`museum`, `gallery`, `zoo`,
+   `aquarium`, `theme_park`); `attraction` still covers all four. The minor
+   kinds' names are accepted too, for a rider who wants a kind first (rule
+   1). Both recorded requests state such interests in words: route 1
+   "interesting historic places close to my path", route 2 "palaces would be
+   welcome", "nice viewpoints would be welcome", "time outside and activity
+   instead of guided tours"; both were mapped to `attraction`. Measured with
+   rules 1, 2 and 4, the top 16:
+   - route 1, `historic` for `attraction`: no change; 14 of the 16 are
+     already historic, the other two the rider's lifted lake and pass;
+   - route 2, `historic` and `viewpoint` for `attraction`: three palaces in
+     (NATURUM's open-air museum, tagged `historic`; Pałac w Suchej Wielkiej;
+     Dwór w Siedlcu), two museums and Opuszczony Drewniany Dom out, matching
+     "palaces welcome" and "instead of guided tours". The one named viewpoint
+     is already a cluster's representative; most viewpoints are unnamed and
+     reach the plan as the pass-by list.
+
+   The cases it adds: a second level of the vocabulary D-53 publishes;
+   `priority_rank` takes the place, not its category, and every caller reads
+   the one predicate (`ranking`, `resolve`, `stops`, the weight's `priority`
+   term); the classes renamed to the interest's names (`sight` → `historic`,
+   `view` → `viewpoint`; `glance` added, rule 7). Removed: the agent's mapping of "historic places"
+   onto all of `attraction`. Rider-visible and a stored shape (the request's
+   enum): the skill's §1 mapping examples and D-53 change with it.
+4. **The rider's stops rank first** (decided as recommended; task 5). Every
+   stop of the selected day that a request line asked for is lifted to the
+   head of its funnel, in route order:
+   - a stop resolved to a place lifts that place as its own entry, never a
+     cluster member (the rider named it, not the centre);
+   - a stop resolved to a position inside a cluster's span lifts the cluster
+     (route 1's Bardo and Świdnica);
+   - a position outside every cluster lifts nothing;
+   - a place the cut keeps out (`unnamed`) stays cut, and
+     `research_candidate_unsearchable` still reports it; a declined place is
+     never a rider's stop.
+   All of the rider's stops, a break included (route 1's Przełęcz Wilcza),
+   one rule; what a break is asked is task 14's. No new input: the ranking
+   reads the selected day it already takes (`candidate_id`, `resolution`,
+   `placement.place_ref`), today for the services only. The lifted entries
+   carry trigger `rider`, so task 8 is built with B. Build detail:
+   `apply_ranking`'s departure count (`within`) leaves out the lifted rider
+   entries, or the planner draws false departures.
+5. **A cluster's representative is the member the order puts first**
+   (decided; task 5): priority, then the starting point, then a name, then
+   the nearer, one key for both. It replaces "the first member carrying a
+   starting point, then the order", under which a peak with a Wikidata tag
+   stood for a cluster of attractions under an attraction priority. On the
+   two routes it changes one cluster: route 1's km 20–21 from the peak
+   Chochoł Mały to Kawaler, a work of the fortress. Which member is the most
+   notable is left to D (owner: "claster items should be ranked, prefetched,
+   then consulted with ridder"; § *What batch B's design hands the other
+   batches*).
+6. **A place the rider picks for research reaches the plan** (decided,
+   owner, 2026-12-03, with no new request field: "there should be already
+   preferences that impact weights").
+   - *The problem.* An addition at §4.1 is a request version naming the
+     place, carried by the research plan as `selected_by: rider` (D-67).
+     Stop placement reads neither: its one link to research is the
+     `researched` term (D-60). A pick becomes a stop only where the rider
+     gave a stop line (placed by decision, lifted by rule 4), or where a
+     rule-placed break's window holds it and it wins the weight. Inside a
+     window a researched pick usually wins already (a researched palace
+     with Wikidata under an attraction priority: 1 + 1.0 + 0.5 + 0.25 + 0.5
+     + 0.5 = 3.75 for a break, a named viewpoint 3.25); where research spent
+     nothing on it (`quota_spent`) the two tie at 3.25 and the smaller detour
+     decides. Outside every window no weight helps: "a weight orders; it
+     never admits" (D-87). The asymmetry: a decline holds for the whole plan
+     (`declined_places`, read by the ranking, placement, `resolve-stops` and
+     `validate-plan`); an addition holds for research only.
+   - *(1) The weight.* The `priority` term (+0.5) also counts a place the
+     rider named: `selected_by: rider` in the run's newest research plan,
+     read as placement reads the merged research for `researched`. No request
+     field and no new term; with rule 3, `priority` reads "the rider's
+     interest: a class, a category, or a place they named". It decides the
+     tie above.
+   - *(2) A reading.* A place the rider picked that no stop of the day takes
+     is reported with what a stop there would cost, its minutes and its
+     detour, priced by code. §5 puts it to the rider in the message that
+     carries the fill proposal (procedure §5, D-68). The pattern of the
+     proposal's readings `supplies_gap` and D-89's stretch whose only shop no
+     stop takes (`variants.py`): code finds the gap, the rider decides
+     whether to stop.
+   - Rejected: a request field of wanted places, the mirror of
+     `declined_places` (owner: no new field); an addition at §4.1 made a
+     stop line (it commits a stop and its minutes before research, where the
+     rider may only want to know); the procedure alone, §5 told to offer
+     each pick (nothing checks it).
+   - Rider-visible: the reading's question in §5's message.
+7. **The weight's classes** (decided, owner, 2026-12-03). What a place is
+   worth to a break and a visit (`KIND_WEIGHTS`), today → after:
+
+   | Class | Break | Visit |
+   | --- | --- | --- |
+   | `viewpoint` (today `view`) | 1.25 → 1.0 | 1.25 → 1.0 |
+   | `historic` (today `sight`) | 1.0 | 1.0 |
+   | `museum` | — | 0.75 → 1.0 |
+   | `attraction` (the rest) | 0.75 | 0.75 |
+   | `glance` (new: the minor kinds) | nothing → 0.5 | nothing → 0.5 |
+
+   - *Viewpoint equal to historic* (owner: "viewpoint probably should be
+     equal to historic"). The 1.25 rested on no verdict: the rider's two
+     picks over a roof (A-19's cases 1 and 2) were a viaduct and a palace,
+     both `historic`. Equal, the rider's interest (rule 3) breaks the tie
+     for each rider.
+   - *Museum for a visit* (owner: "how museum will be selected for tour?
+     just visit?"). The weight never chooses a museum: rule placement makes
+     breaks, meals and resupply, and a visit stop comes from a stop line or
+     the fill, its place named. The visit table orders only the
+     alternatives of a visit position ("1 h in Świdnica") and
+     `query-break`'s options. Whether a place offers a guided tour, a walk
+     or an outside look is research's `visit_forms` claim, read against
+     `stop_preferences`; no tag tells them apart. A museum stays nothing to
+     a break, a door seen from outside.
+   - *The glance class* (owner: "minor kinds should get some weights"). A
+     glance is a single object looked at in passing, not a place visited:
+     the minor kinds of rule 1 (wayside crosses and shrines; `memorial`:
+     memorials, monuments, tombs, graves; `marker`: penance crosses,
+     boundary stones, milestones; `exhibit`: cannons, aircraft, tanks and
+     other vehicles on display; artwork). It is in the pass only where the
+     rider asked for its kind, and then worth a short stop, below a sight.
+     An ordinary class: it takes `priority` and `preferred` as any other, so
+     a rider who wants shrines first names `wayside_shrine` as an interest
+     too.
+   - *Contactable stays at 0.25, equal to documented* (owner: "cantacable is
+     probably worth more than documented"; not adopted). At 0.5 alone A-19's
+     case 3 fails: without the rider's `prefer`, Dino becomes a plain
+     break's pick, its one `website` the chain's `marketdino.pl`, which says
+     nothing of this shop (task 10). All four changes together pass, but
+     only because another change offsets it. A website's value is to
+     research, a place a worker starts from: the ranking's (rule 2), not the
+     stop's.
+   - The class names are the interest names (rule 3): one vocabulary for
+     the request and the weight. Comfort, `named`, `documented`,
+     `researched`, `preferred` and `shut_on_arrival` are unchanged.
+   - *Measured 2026-12-03:* `tests/unit/test_weights.py`'s case and fixture
+     tests (A-19's six cases and the D-31 picks), each change patched alone
+     and all four together: view equal, museum equal and glance at 0.5 each
+     pass 7 of 7; contactable at 0.5 fails case 3 alone and passes in the
+     combination.
+
+**Done when** (relations, on both routes' replays):
+
+- no place of a minor kind is in the sights ranking unless the request
+  names its kind;
+- within each priority group, every ranked place carrying a `wikipedia` or
+  `wikidata` tag ranks before every one without, the rider's lifted entries
+  apart;
+- route 1's rider places and clusters hold the first ranks, in route order,
+  each with trigger `rider`;
+- no cluster holding an attraction is represented by a `natural` place under
+  an attraction priority;
+- a request naming `historic` orders every historic place of `attraction`
+  before its other places, in the ranking and in a stop's `priority` term,
+  and a request naming `attraction` orders as before rule 3;
+- A-19's six cases hold under rule 7's figures, and `weight-cases.json`
+  gains Grób Powstańca as a 1-h rest with `prefer: [attraction]` (slice 8e's
+  closing run on route 2), which the break does not take;
+- a place the rider adds for research weighs `priority` at placement, and
+  one no stop of the day takes is a reading of the proposal with its
+  minutes and detour;
+- `replay_versions.py` shows differences in the ranking, the prefetch, the
+  briefs and the departures only, each explained in the as-built record.
+
+**Decisions it amends:** D-78 (the bands, the rider's lift, the
+representative, the rejected list), D-84 (the kinds and their groups), D-87
+(the glance clause goes; `priority` reads the rider's named places; the
+class figures), A-19 (case 5 restated; the class table), D-53 (the classes
+and kinds as interest values), D-67 (an addition reaches placement, and the
+reading of a pick no stop takes).
+
+**Measured 2026-12-03** (the sweep). Both scenarios replayed offline at
+0.42.0 (`replay_scenario.py`), the sights topic of the newest ranking
+re-ranked offline under each candidate rule. The `historic` values in reach
+(sights funnel, day 1):
+
+| `historic` value | route 1: in reach / named / `wikipedia` or `wikidata` | route 2 |
+| --- | --- | --- |
+| castle | 15 / 13 / 9 | 8 / 8 / 3 |
+| manor | 3 / 2 / 0 | 8 / 8 / 2 |
+| fort, fortification | 26 / 25 / 2 | 2 / 2 / 0 |
+| church, cathedral, monastery, synagogue | 10 / 10 / 8 | 2 / 2 / 2 |
+| ruins, archaeological_site | 14 / 10 / 1 | 30 / 11 / 1 |
+| yes, building | 25 / 19 / 1 | 30 / 11 / 5 |
+| stone, boundary_stone | 17 / 8 / 0 | 6 / 3 / 0 |
+| tomb, monument, memorial;monument | 4 / 4 / 1 | 5 / 3 / 0 |
+| cannon, aircraft, tank, plough, roadroller | 8 / 0 / 0 | 8 / 5 / 0 |
+
+Where the cases land (today → rules 1, 2, 4 and 5):
+
+| Place | Route | Today | B |
+| --- | --- | --- | --- |
+| Twierdza Srebrna Góra, the rider's stop (castle, `wikipedia`, 40 m) | 1 | 100: its span went to Esplanada Fortu Rogowego, 4 m off | 1 (10 without the lift) |
+| The km 20–21 cluster (the fortress's works) | 1 | 200, represented by a peak | represented by Kawaler |
+| Pomnik poległych (`memorial;monument`) | 1 | 5 | set aside |
+| The four linkless candidates of task 6 (Wiszący wiadukt, Pomnik poległych, Pawilon parkowy, Ruiny Fortu Witoszowskiego) | 1 | all in the top 12 | none in the top 14 |
+| Grób Powstańca (tomb, 708 m) | 2 | 2: the only named place of its span | set aside (35 as a ranked glance) |
+| Zamek w Żmigrodzie; Pałac Kornów | 2 | 12; 11 | 1; 6 |
+
+B's top 12, route 1: the fortress, Jezioro Bielawskie, Przełęcz Wilcza, the
+Bardo and Świdnica clusters (the rider's), Fort Ostróg, the palaces of
+Rudnica, Ostroszowice, Bielawa (Dwór obronny), Nowizna and Krzyżowa,
+Grodzisko. Route 2: Zamek w Żmigrodzie, two churches (km 45.8, 50.7), the
+palace at km 71.3, Pałac Kisslingów, Pałac Kornów, the church at km 96.1,
+then the second band (Baszta, Cmentarzysko, the fishery museum, the Staw
+Krzysztof viewpoint, Dwór w Kaszycach).
+
+| Finding | Evidence |
+| --- | --- |
+| A glance class alone barely moves the order | the fortress stays 100th on route 1; Grób leaves rank 2 |
+| The starting-point band is the lever | the fortress 10th without the lift; the linkless four out of the top 12; route 2's palaces at 4–6 |
+| `heritage` does not separate places | `heritage=2` on about 30 town buildings of route 1; `heritage=yes` on route 2's penance cross; `heritage=1` on Kościół Pokoju alone |
+| The representative's rule moves one cluster of nine | route 1 km 20–21 only |
+
 ### 3. A grave or a stone cross weighs as a palace
 
-*Proposed* (slice 8e's closing runs, moved from the open-findings file, then
+*Designed* (owner, 2026-12-03: § *Batch B's design*, rules 1 and 2;
+proposed from slice 8e's closing runs, moved from the open-findings file, then
 slice 9d's, owner, 2026-11-23).
 
 - **What happens.** `weights.place_class` (`src/gpx_to_trip/weights.py`)
@@ -382,7 +756,9 @@ slice 9d's, owner, 2026-11-23).
 
 ### 4. `historic` as an interest category
 
-*Decided*. Item 5, P1-19.
+*Designed* (owner, 2026-12-03: § *Batch B's design*, rule 3: the classes
+inside `attraction` as `interest_categories` values, not a filter of its
+own). Decided before (item 5, P1-19).
 
 - **What happens.** The rider's "interesting historic places" mapped to
   `attraction`, whose top 12 carried a viewpoint pavilion, an energy centre
@@ -393,8 +769,9 @@ slice 9d's, owner, 2026-11-23).
 
 ### 5. The ranking hid what the rider asked for
 
-*To be clarified* at this slice's design (owner, 2026-11-22, from the 8x
-register). X-23, slice 8c's run 3.
+*Designed* (owner, 2026-12-03: § *Batch B's design*, rules 4 and 5; the
+most notable member left to D). To be clarified at this slice's design
+before that (owner, 2026-11-22, from the 8x register). X-23, slice 8c's run 3.
 
 - **What happens.** A `mandatory_stops` place is not lifted by the ranking,
   and a cluster's representative is not its most notable member: the first
@@ -406,7 +783,8 @@ register). X-23, slice 8c's run 3.
   research only as departures the coordinator wrote. The top 12 held an
   unnamed-kind natural spot (Sitarz), a penance cross and two minor OSM
   objects with no web presence.
-- **Fix.** None proposed yet: D-78 / D-87 amended.
+- **Fix.** § *Batch B's design*, rules 4 (the rider's stops lifted) and 5
+  (the representative by the order's key); D-78 amended.
 
 ### 6. Candidates no web search identifies reach the first round
 
