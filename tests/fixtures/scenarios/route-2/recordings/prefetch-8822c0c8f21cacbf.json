@@ -2,14 +2,14 @@
  "format": 1,
  "service": "prefetch",
  "key": "https://www.lewiatan.pl/znajdz-sklep/lewiatan-zmigrod-pl-wojska-polskiego-15",
- "recorded_at": "2026-11-23T20:15:14.063829Z",
- "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "recorded_at": "2026-12-03T09:14:30.834959Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
  "attempts": [
   {
    "status": 200,
    "content_type": "text/html",
    "body": "<html><head><title>Lewiatan Żmigród - PL. WOJSKA POLSKIEGO 15 - Mamy TO w Lewiatanie! - PSH Lewiatan</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
-   "fetched_at": "2026-11-23T20:15:14.063829Z"
+   "fetched_at": "2026-12-03T09:14:30.834959Z"
   }
  ]
 }

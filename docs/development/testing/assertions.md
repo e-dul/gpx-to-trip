@@ -199,6 +199,8 @@ for each item of a list.
 | `/graders/<property>` | the property's outcome on the replayed run: `pass`, `warn`, `fail`, `skip`, `xfail` (§ 4, *The shared graders*) |
 | `/recorded/run` | the recorded run's folder name, read from a scratch copy |
 | `/recorded/package` | its manifest's `tool_version` |
+| `/recorded/planner_model` | its manifest's `planner_model`: the launcher's setting, null for a run it did not start |
+| `/recorded/planner_effort` | its manifest's `planner_effort`, the same way |
 | `/recorded/duration_ms` | the sum of `/recorded/commands/<command>/duration_ms` |
 | `/recorded/commands/<command>/calls` | its event log's `tool_call` events of that command before the first `run_closed` |
 | `/recorded/commands/<command>/duration_ms` | the sum of their `duration_ms`: the command's time, network and retries included, as the run had it |
@@ -239,6 +241,12 @@ for each item of a list.
 | `/session/agents/<agent>/cache_read_tokens` | the sum over turns of `cache_read_input_tokens` |
 | `/session/agents/<agent>/cache_write_tokens` | the sum over turns of `cache_creation_input_tokens` |
 | `/session/agents/<agent>/output_tokens` | the sum over turns of `output_tokens`, thinking included; each message id's last record |
+| `/session/agents/<agent>/models` | the models its turns carried, each once, in the order first seen |
+| `/session/agents/<agent>/efforts` | the effort levels its records carried, the same way |
+| `/session/agents/<agent>/report/first_turn` | the first turn of the report's window: from the first call naming the report (`save-report` or a `report-v<N>.md`) to the last, the turns between counted whole; absent for a run that wrote none |
+| `/session/agents/<agent>/report/turns` | the window's turns |
+| `/session/agents/<agent>/report/output_tokens` | the sum of their `output_tokens` |
+| `/session/agents/<agent>/report/context_tokens` | the sum of their contexts, each counted as `first_context_tokens` is |
 | `/session/agents/<agent>/elapsed_s` | seconds from the span's first timestamped record to its last: `model_s` + `tool_s` + `idle_s` |
 | `/session/agents/<agent>/model_s` | the gaps between records while neither a call nor the rider was awaited: requests in flight |
 | `/session/agents/<agent>/tool_s` | the gaps while a call awaited its result: running it, and in an interactive session the wait for the rider's approval; a call sent to the background counts until it returns |

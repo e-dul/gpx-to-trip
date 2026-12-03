@@ -310,6 +310,92 @@ needs code, it leaves for the slice that builds it.
 | --- | --- | --- | --- |
 | T-2 | D-48's compatibility line is held by document shape, not by version: no reader compares `tool_version`. | A 0.14.0 run was accepted by `propose-stages`, `validate-plan` and `save-report` on 0.24.0. | a check on the line, or D-48 amended to say shape |
 
+## From slice 9d (2026-12-03)
+
+Small bugs from slice 9d's closing runs (owner, 2026-12-03: 9c takes them;
+one that does not fit its scope moves again). Evidence: route 2's
+re-recording (run `20261203T090048Z-single-day-alt`, the owner driving,
+0.41.0, planner Sonnet 5.5 at high; session `e4872a9f`), 11
+`field_unknown` refusals of about 105 calls, each a retry turn.
+
+### `--field` over list items of different keys
+
+- **What happens.** A `*` step needs every item to hold the key
+  (`cli/support.py`, `project`: "one stop missing a field is an error, not
+  a gap"), and the error lists the failing item's keys without its index,
+  so it reads as "no such field". 5 of the 11: `resolve-stops`'
+  `candidates.*.outcome.name`, `.at_km`, `.considered` (an outcome's keys
+  differ by resolution: matched, position, unresolved) and `query-places`'
+  `places.*.tags.opening_hours`, `.tourism` (a place's tags hold only what
+  it has: «Available at that level: historic»).
+- **Options.** (a) The error names the item and how many hold the key
+  («item 3 of 7 lacks `name`; 4 hold it»): a message, no case added.
+  (b) The items carry every key, `null` where it does not apply: the case
+  removed at its source, a response-shape change and a minor version.
+  Recommended: (a) now, (b) with item 5.
+- **Joins** item 5, *What a response repeats*.
+
+### One name for a stop's minutes
+
+- **What happens.** The stored stages document holds a stop's
+  `duration_min`; `propose-stages`' response calls it `minutes`; skill §6
+  says `duration_min` ("its `minutes_origin` says whose its `duration_min`
+  is"). The planner's first read guessed `stops.*.km` and
+  `stops.*.duration_min`; the error listed `at_km` and `minutes`.
+- **Fix, proposed.** One name in the document and the response, the
+  skill with it: a field rename on the wire.
+- **Joins** item 7, *One place reference*.
+
+### Finding a response's shape costs a failed call
+
+- **What happens.** 5 of the 11 were guessed paths (`stops.*.km`,
+  `days.*.spare_time`, which is on the variant, `variants.0.issues`,
+  `exports.*.path`, `--field '*'`), and twice the planner sent `--field
+  'nothing'` on purpose, to get the error's list of keys.
+- **Fix, proposed.** One skill line: an unknown path's error lists the
+  keys at that level, so one deliberate miss reads a response's shape. No
+  new option.
+- **Joins** § *What a planning run reads*.
+- **Seen with it.** After each `field_unknown` the planner called the
+  command again, though the error said «The call itself ran (ok) … Written
+  to `<path>`» (slice 9d's entry 39, built at 0.40.0): 7 repeats in the run,
+  each `revision_unchanged`, so none wrote a version (D-44). The repeats
+  cost turns, not documents; the message did not stop them.
+
+### A break rhythm dropped where the rider's own stops are close
+
+- **What happens.** The smoke run (`smoke-route-1-baseline-20261203T083007Z`,
+  0.41.0, planner Sonnet 5.5 at high) opened with «snack breaks at shops
+  every ~25 km, 5 min» (A-19: a break rhythm's `prefer`). The first
+  proposal said «the 5 min shop breaks every ~25 km add no separate stop.
+  Your own stops are never more than 24 km apart, so none is needed». The
+  rider repeated «I still want the 5 min shop snack breaks every ~25 km»;
+  the planner then settled abc (km 29.6) and Dino (km 51.0), and the day
+  ended 16:32 against 16:40.
+- **The question.** Whether a rhythm the rider states is met by any stop
+  inside its interval (today's merge of marks, D-85) or by a stop of its
+  own kind (a shop), the rider's `prefer` saying which. A rule question,
+  not a bug: it moves to the slice that owns the merge if it is beyond
+  9c's scope (owner, 2026-12-03).
+
+### The final plan states two end times again
+
+- **What happens.** Entry 18 of slice 9d (the day's three end times and
+  two margins confuse the rider) was fixed in batch A: one sentence for
+  the day's end. In route 2's re-recording it held until the last message
+  («the day ends 16:08 with the 20 min buffer»); the final plan's read
+  «riding is done by 16:07 and the day ends 16:22, both including the 20
+  min buffer», two end times, the buffer in both, the Żabka stop after the
+  ride between them. The smoke run of the same day (route 1) stated it in
+  one sentence throughout.
+- **Where.** The skill's step 10, where the saved plan is presented, which
+  batch A's wording at §4.1 did not reach; the Żabka stop is step 7's
+  case (D-39: a visit with no riding after it is `off_ride_time_h`, and
+  the day ends at `day_end_time`).
+- **Fix, proposed.** The plan's message states the day's end as §4.1
+  does, in one sentence at `day_end_time`, its buffer named once, a visit
+  after the ride named as such.
+
 ## What it deliberately leaves out
 
 - New tools, checks or planning rules: a finding that needs code goes to the

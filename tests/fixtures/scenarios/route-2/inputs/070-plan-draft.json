@@ -1,0 +1,33 @@
+{
+ "title": "Żmigród to Cieletnik, Friday 4 December 2026",
+ "assumptions": [
+  "Country and time zone: Poland, Europe/Warsaw. The rider named neither; taken from where the route is.",
+  "The date is Friday 4 December 2026, stated by the rider.",
+  "Riding time comes from the rider's own 20 km/h average: the track has no timestamps, so no riding time was measured.",
+  "Stop minutes are the rider's own. No source gave a visit length for any place.",
+  "The 20 min buffer is the planner's figure; the rider stated none.",
+  "The rider carries food to the first shop stop (Rabat, km 48); the 25.6 km stretch from km 22.3 to km 48 has no shop.",
+  "The 5 min sculptures stop is placed at Smok Podróżnik (km 0.1), the planner's choice; the dragon sculptures stand along km 0-1.9.",
+  "The resupply in Zawonia is placed at Dino (km 64.7) and the end-of-route snack at the Żabka 445 m off the track at km 96.2. Both shops are the planner's picks, the nearest of several of that name.",
+  "The track has 8 gaps of more than 500 m between recorded points (the largest 1.2 km); those sections are straight lines, not surveyed route.",
+  "Water points and toilets were not searched; water is answered from shops and food places only."
+ ],
+ "open_questions": [
+  "Whether to keep the 10 min stop at Staw Krzysztof (km 34.6) on a Friday: sources say its trail is open at weekends only, and no viewpoint structure was found there."
+ ],
+ "verification_tasks": [
+  "Check the weather forecast for Friday 4 December 2026.",
+  "Carry working lights: sunset is 15:46 and civil dusk 16:25, and the last stretch of riding is after sunset.",
+  "Rabat, km 48 (the 40 min meal): confirm it is open on Friday 4 December; no hours were found.",
+  "Dino in Zawonia, km 64.7: confirm Friday hours; the chain's standard hours are a lead, and selected markets open shorter.",
+  "Żabka at the end of the route: confirm it is open when you arrive, about 15:45.",
+  "Staw Krzysztof, km 34.6: confirm whether the trail and pond are open on a Friday; the sources found say weekends only.",
+  "Żmigród castle ruins and park, km 1.6: confirm the ruins and park are open to walk round, and whether the tower terrace is open at all.",
+  "Platforma widokowa, km 24.0: confirm the platform exists and can be reached; no source naming it was found, and some ponds there are fishing-farm water with no entry.",
+  "Pałac w Skarszynie, km 78.2: confirm a palace is there and can be seen from the road; no source mentioning it was found.",
+  "Pałac w Rzędziszowicach, km 71.3: confirm it can be seen or entered; its existence is confirmed, access is not.",
+  "Pałac Kornów, km 90.5: confirm the park is open; the interior is normally closed.",
+  "Kolumna Maryjna and the dragon sculptures in Żmigród: not researched; confirm they are where the map puts them."
+ ],
+ "unresolved_stops": []
+}

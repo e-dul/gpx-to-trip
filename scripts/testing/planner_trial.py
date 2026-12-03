@@ -147,6 +147,10 @@ def load_case(case_dir: Path) -> dict:
         kind = (label.get("judge") or {}).get("kind")
         if kind is not None and kind not in (*JUDGES, "model"):
             problems.append(f"{label['id']}: no judge {kind!r}")
+        if kind == "request_value":
+            stale = request_path_problem(str(label["judge"].get("path")))
+            if stale:
+                problems.append(f"{label['id']}: {stale}")
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
     return {
@@ -295,6 +299,35 @@ def request_value(run: Path, judge: dict, state: list[dict]) -> bool:
 
 
 JUDGES = {"stop_line_minutes": stop_line_minutes, "request_value": request_value}
+
+
+def request_path_problem(path: str) -> str | None:
+    """Where a ``request_value`` path leaves the request record's schema; None where it resolves.
+
+    A label reading a field the request no longer has can never be met, and
+    nothing says so: 0.36.0 removed ``rider.meal_minutes`` and two smoke labels
+    kept reading it until a closing run was prepared. Checked at load, so a
+    stale path fails the offline tests rather than a live run.
+    """
+    from gpx_to_trip.models.request import RequestRecord
+
+    schema = RequestRecord.model_json_schema()
+    defs = schema.get("$defs", {})
+    node: dict = schema
+    walked: list[str] = []
+    for step in path.split("."):
+        while "$ref" in node or "anyOf" in node or "allOf" in node:
+            if "$ref" in node:
+                node = defs[node["$ref"].rsplit("/", 1)[-1]]
+            else:
+                options = node.get("anyOf") or node.get("allOf") or []
+                node = next((o for o in options if o.get("type") != "null"), {})
+        walked.append(step)
+        properties = node.get("properties") or {}
+        if step not in properties:
+            return f"{'.'.join(walked)!r} is not a field of the request record"
+        node = properties[step]
+    return None
 
 
 def judge_code(

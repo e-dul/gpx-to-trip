@@ -2,14 +2,14 @@
  "format": 1,
  "service": "prefetch",
  "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek_w_%C5%BBmigrodzie",
- "recorded_at": "2026-11-23T20:14:56.898913Z",
- "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "recorded_at": "2026-12-03T09:14:15.449893Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
  "attempts": [
   {
    "status": 200,
    "content_type": "application/json",
    "body": "{\"title\": \"Zamek w Żmigrodzie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
-   "fetched_at": "2026-11-23T20:14:56.898913Z"
+   "fetched_at": "2026-12-03T09:14:15.449893Z"
   }
  ]
 }

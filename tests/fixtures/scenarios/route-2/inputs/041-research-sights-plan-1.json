@@ -1,0 +1,378 @@
+{
+ "worker": "research-sights",
+ "task": "Identity, access, hours, visit forms and visit minutes for the brief's 8 sights on 2026-12-04, quota 12; 5 candidates returned with findings.",
+ "candidates": [
+  {
+   "name": "Zamek w Żmigrodzie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 1358292982,
+   "at_km": 1.597,
+   "source_ids": [
+    "prefetch-2-1",
+    "research-sights-1-zmigrod"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-2-1"
+     ],
+     "value": "Ruins of a Baroque palace and a Gothic residential tower in a park, at Żmigród on the Barycz"
+    },
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_forms": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-zmigrod"
+     ],
+     "value": [
+      "walk round the park and the ruins from outside (whether open is not established)"
+     ]
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Question: open to walk round on a December Friday, and outside only? Not settled. One search found no official hours or access page. The park (about 15 ha, laid out around 1800, within the Dolina Baryczy area) holds natural monuments (an oak, a yew). The search summary says the remains were adapted for tourists from 2008. A Komoot visitor comment from August 2025, as the search summary reported it, says the ruins are not accessible; unverified. No interior visit was found, so treat it as exterior only until the gmina (Urząd Gminy Żmigród) confirms. The cluster's other members (Baszta, Kolumna Maryjna, the boat-shaped pontoon) were not assessed; no page about the centre was read.",
+   "uncertainty": "Friday access and hours rest on a visitor comment and a search summary, with no official source. The gmina or the Dolina Baryczy landscape park would settle it by phone."
+  },
+  {
+   "name": "Punkt Widokowy na Staw Krzysztof",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 9726291760,
+   "at_km": 34.565,
+   "source_ids": [
+    "research-sights-1-pond",
+    "research-sights-2-pond-trail"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-pond"
+     ],
+     "value": "Pond on a fish farm with an educational trail round it; no viewpoint structure found"
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-pond",
+      "research-sights-2-pond-trail"
+     ],
+     "value": "Trail and pond entrance open only at weekends, while the neighbouring restaurant operates"
+    },
+    "visit_forms": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-pond",
+      "research-sights-2-pond-trail"
+     ],
+     "value": [
+      "walk the educational trail round the pond (flat, Polish-only boards)"
+     ]
+    },
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-pond",
+      "research-sights-2-pond-trail"
+     ],
+     "value": "Weekends only, during the neighbouring restaurant's hours"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Question: reachable and open to the public in winter? Lead only: the editorial guide reports the trail and entrance open only at weekends, and 4 December 2026 is a Friday, so the stop is likely closed on the ride date. No viewpoint structure was found; the guide notes no hides or towers. The cluster centre (Ruda Żmigrodzka pond complex; members Łąkowy, Staw Rudy, Staw Górny, Staw Leśny) is one where the guide says several ponds can be combined in a day; their sights were not assessed.",
+   "uncertainty": "Weekend-only access comes from an editorial guide and a summary, with no date and no official word. The fish farm or the operator would have to confirm any Friday access before the stop is planned."
+  },
+  {
+   "name": "Pałac Kornów",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 101874509,
+   "at_km": 90.469,
+   "source_ids": [
+    "prefetch-2-7",
+    "research-sights-1-kornow"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-2-7"
+     ],
+     "value": "Historic palace on the Pawłowice estate, in the Pawłowice district of Wrocław"
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-kornow"
+     ],
+     "value": "Park on the estate open to the public; palace interior normally not open to visitors"
+    },
+    "visit_forms": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-kornow"
+     ],
+     "value": [
+      "walk in the estate park around the palace (exterior)",
+      "view of the palace from the grounds"
+     ]
+    },
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-kornow"
+     ],
+     "value": "Park reported open all year; no hours or tour times found for the palace"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Question: can the grounds be visited, and is it open on the ride date? Grounds: the park is reported open year-round, with free parking (city article); no operator page and no date confirms it for Friday 4 December. Palace: owned by the Uniwersytet Przyrodniczy we Wrocławiu and used as an education and conference centre; the interior is normally not open, and no guided tour was found. For any tour, the operator to ask is the Uniwersytet Przyrodniczy or the Centrum Edukacyjno-Rozwojowe Pałac Wrocław Pawłowice. Bus 151 from plac Grunwaldzki ends about 200 m away. The cluster members (km 90-92) were not assessed; the centre's sights beyond the palace park are not settled.",
+   "uncertainty": "Park opening rests on a city promotional article, not an operator page. A phone call to the operator would settle both the grounds and any tour."
+  },
+  {
+   "name": "Platforma widokowa",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 11221890615,
+   "at_km": 24.021,
+   "source_ids": [
+    "research-sights-1-platforma"
+   ],
+   "claims": {
+    "identity": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-platforma"
+     ],
+     "value": "Ruda Sułowska pond area reachable on foot along the dikes; some reservoirs are fishing-farm water with no entry"
+    },
+    "visit_forms": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Question (planner's departure, asked for by the rider): a viewpoint at km 24. No platform by this name was found in two searches. The editorial guide lists several lookout points along the dike walk, with no hide or tower. A Komoot viewpoint, 'View of Ruda Sułowska Village and Pond' in Milicz, was reported by the search summary but not opened, so it may or may not be this platform. The km 24-25 cluster (including the NATURUM education centre at Ruda Sułowska and a fish-pond museum) was not assessed beyond the dike walk; no hours were found anywhere.",
+   "uncertainty": "The platform's existence is unconfirmed by any source. The km 24 position is the OSM point the brief gave, not something this search checked."
+  },
+  {
+   "name": "Pałac w Rzędziszowicach",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 364679125,
+   "at_km": 71.26,
+   "source_ids": [
+    "prefetch-2-9"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-2-9"
+     ],
+     "value": "Historic palace built 1880-1890 in Rzędziszowice village, Gmina Zawonia, Trzebnica county"
+    },
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_forms": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Question (planner's departure, 0.9 km off the track): can it be seen from outside, and is it open? Not settled. The English Wikipedia village article confirms the palace but gives no status, opening or tour information. Ownership and any public access were not found.",
+   "uncertainty": "Identity rests on a Wikipedia summary. Whether the palace is visible from the road or open to visitors is unknown; the gmina or the regional tourism site are the first checks."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-pond",
+   "title": "Staw Krzysztof pond (Birdingplaces)",
+   "publisher": "birdingplaces.eu",
+   "url": "https://birdingplaces.eu/birdingplaces/poland/staw-krzysztof-pond-krzysztof",
+   "retrieved_at": "2026-12-03T10:00:00Z",
+   "applies_to": null,
+   "claim": "Pond viewpoint candidate: pond with an educational trail, access only at weekends, no viewpoint structure",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Read from the search tool's summary of the page, not opened. States no period, so it cannot confirm a ride date. No price, hours or address given; no viewpoint structure found.",
+   "candidate_refs": [
+    "node/9726291760"
+   ]
+  },
+  {
+   "id": "research-sights-2-pond-trail",
+   "title": "Staw Krzysztof educational trail (search summary of the same guide)",
+   "publisher": "birdingplaces.eu, as reported by search",
+   "url": "https://birdingplaces.eu/birdingplaces/poland/staw-krzysztof-pond-krzysztof",
+   "retrieved_at": "2026-12-03T10:00:00Z",
+   "applies_to": null,
+   "claim": "Pond viewpoint candidate: flat educational trail round the pond, weekend-only entrance",
+   "status": "used",
+   "tier": "derived",
+   "original_id": "research-sights-1-pond",
+   "limitations": "A second search restating the same guide's weekend-only statement; it adds the trail's Polish-only boards and flat terrain. Not a second original. Read from a summary, not opened.",
+   "candidate_refs": [
+    "node/9726291760"
+   ]
+  },
+  {
+   "id": "research-sights-1-zmigrod",
+   "title": "Castle in Żmigród (Trachenberg)",
+   "publisher": "zamkipolskie.com",
+   "url": "https://zamkipolskie.com/zmigr/zmigr_eng.html",
+   "retrieved_at": "2026-12-03T10:00:00Z",
+   "applies_to": null,
+   "claim": "Zamek w Żmigrodzie: exterior park and ruins as a possible visit form; no hours",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Read from the search tool's summary, not opened; the origin of each statement on this page is not verified. The 2008 tourist adaptation, park size and natural monuments come from that summary. No period, no hours, no official page; a visitor comment reporting inaccessibility was in the same results and is not recorded here.",
+   "candidate_refs": [
+    "way/1358292982"
+   ]
+  },
+  {
+   "id": "research-sights-1-kornow",
+   "title": "Pałac Pawłowice: interior (wroclaw.pl)",
+   "publisher": "wroclaw.pl (city of Wrocław)",
+   "url": "https://www.wroclaw.pl/dla-mieszkanca/wnetrza-palac-pawlowice",
+   "retrieved_at": "2026-12-03T10:00:00Z",
+   "applies_to": null,
+   "claim": "Pałac Kornów: palace interior normally not open; park reported open all year",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Read from the search tool's summary, not opened. The year-round park and free parking statements come from other wroclaw.pl articles in the same results, not opened. City promotional content, not the operator's page; no date, so it confirms nothing for the ride date.",
+   "candidate_refs": [
+    "way/101874509"
+   ]
+  },
+  {
+   "id": "research-sights-1-platforma",
+   "title": "Ruda Sułowska ponds (Birdingplaces)",
+   "publisher": "birdingplaces.eu",
+   "url": "https://www.birdingplaces.eu/birdingplaces/poland/ruda-sulowska-ponds",
+   "retrieved_at": "2026-12-03T10:00:00Z",
+   "applies_to": null,
+   "claim": "Platforma widokowa: dike walk with lookout points, no hide or tower; access on foot, some reservoirs closed to entry",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Read from the search tool's summary, not opened. Describes the pond area, not the platform. States no period.",
+   "candidate_refs": [
+    "node/11221890615"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Ride date is Friday 2026-12-04. The Staw Krzysztof trail is reported open only at weekends, so the pond stop is likely closed on the ride date; this is a lead only.",
+  "Zamek w Żmigrodzie: no official hours or access page was found. A visitor comment (August 2025), as a search summary reported it, says the ruins are not accessible; unverified.",
+  "Wieża Widokowa (node/10918223600) could not be identified: two searches found no tower by that name, and the Żmigród towers found were a defensive tower and towers elsewhere. Its identity is unknown, so its access and visit could not be settled and it is not returned as a candidate.",
+  "Pałac w Skarszynie (way/344235680) could not be identified. The only Skarszyn village found is in Masovian Voivodeship (Płońsk county), and the Skarżyński palaces found are at Wyszków and Studzieniec; none is established as this candidate. Not returned as a candidate.",
+  "Pałac w Suchej Wielkiej (way/396494558): the search returned Sucha Górna (Polkowice county), a different village whose palace has published hours. Those hours are not this candidate's and must not be applied to it. Not returned as a candidate.",
+  "Platforma widokowa: a Komoot viewpoint in Milicz, reported by search and not opened, may or may not be this platform.",
+  "Cluster centres (Żmigród km 0-2, the pond complex km 34-35, the Ruda Sułowska km 24-25 centre, the Pawłowice estate km 90-92) were not settled beyond the candidates named above; their member sights were not assessed.",
+  "Every retrieval was a web search read from the search tool's result summary; no page was opened. Every claim is therefore at summary level, and the leads need the operator or the authority to settle them."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Wieża Widokowa wejście godziny otwarcia': no tower by this name found; results were other towers in Wrocław and Lower Silesia.",
+   "candidate_refs": [
+    "node/10918223600"
+   ]
+  },
+  {
+   "what": "Search 'Wieża Widokowa Żmigród': no observation tower in Żmigród found; results were a defensive tower in Żmigródek and towers elsewhere.",
+   "candidate_refs": [
+    "node/10918223600"
+   ]
+  },
+  {
+   "what": "Search 'Pałac w Skarszynie park zwiedzanie': nothing mentioning Skarszyn or its palace.",
+   "candidate_refs": [
+    "way/344235680"
+   ]
+  },
+  {
+   "what": "Search 'Skarszyn pałac zabytek': no palace in Skarszyn found; the only Skarszyn village was in Masovian Voivodeship, not established as this one.",
+   "candidate_refs": [
+    "way/344235680"
+   ]
+  },
+  {
+   "what": "Search 'Pałac w Suchej Wielkiej': no palace in Sucha Wielka found; results were about Sucha Górna, a different village.",
+   "candidate_refs": [
+    "way/396494558"
+   ]
+  },
+  {
+   "what": "Search 'Platforma widokowa Stawy Milickie Milicz': no platform by this name; results were viewpoints at other ponds (Grabownica, Gądkowicki).",
+   "candidate_refs": [
+    "node/11221890615"
+   ]
+  },
+  {
+   "what": "Search 'Pałac w Rzędziszowicach zwiedzanie': nothing on access, hours or visiting; the English Wikipedia village article confirms the palace only.",
+   "candidate_refs": [
+    "way/364679125"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 12,
+ "brief": "runs/20261203T090048Z-single-day-alt/workers/brief-research-sights-v1.json",
+ "budget_note": "All 12 retrievals were web searches, read from the search tool's result summaries; no page was opened. retrieved_at is the session time to the minute, not a clock reading. Prefetched entries had no text file (text was null), so their extracts were read as given."
+}

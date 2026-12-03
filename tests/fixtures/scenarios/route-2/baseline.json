@@ -7,7 +7,15 @@
    []
   ],
   [
-   2,
+   10,
+   "find-places-along-route",
+   "warning",
+   [
+    "long_service_gap"
+   ]
+  ],
+  [
+   11,
    "inspect-route",
    "warning",
    [
@@ -17,50 +25,84 @@
    ]
   ],
   [
-   11,
-   "find-places-along-route",
-   "warning",
-   [
-    "long_service_gap"
-   ]
-  ],
-  [
-   13,
+   12,
    "save-request",
    "ok",
-   [
-    "request_has_open_questions"
-   ]
+   []
   ],
   [
-   18,
+   15,
    "resolve-stops",
    "ok",
    []
   ],
   [
-   19,
+   16,
    "propose-stages",
    "ok",
    [
-    "stop_has_no_place_in_reach",
     "stop_time_below_effort_floor"
    ]
   ],
   [
-   20,
+   17,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged",
+    "stop_time_below_effort_floor"
+   ]
+  ],
+  [
+   18,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged",
+    "stop_time_below_effort_floor"
+   ]
+  ],
+  [
+   19,
    "select-variant",
    "ok",
    []
   ],
   [
-   21,
+   20,
    "rank-candidates",
    "ok",
    []
   ],
   [
+   21,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged",
+    "stop_time_below_effort_floor"
+   ]
+  ],
+  [
    22,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged",
+    "stop_time_below_effort_floor"
+   ]
+  ],
+  [
+   23,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged",
+    "stop_time_below_effort_floor"
+   ]
+  ],
+  [
+   24,
    "prefetch-references",
    "warning",
    [
@@ -68,7 +110,19 @@
    ]
   ],
   [
-   30,
+   25,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   28,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   31,
    "save-request",
    "ok",
    []
@@ -81,44 +135,49 @@
   ],
   [
    33,
+   "resolve-stops",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   36,
    "settle-stop",
    "ok",
    []
   ],
   [
-   34,
-   "settle-stop",
+   37,
+   "propose-stages",
    "ok",
-   []
-  ],
-  [
-   35,
-   "settle-stop",
-   "ok",
-   []
+   [
+    "food_time_below_model"
+   ]
   ],
   [
    38,
-   "propose-stages",
-   "ok",
-   []
-  ],
-  [
-   39,
    "select-variant",
    "ok",
    []
   ],
   [
-   40,
+   39,
    "rank-candidates",
    "ok",
+   []
+  ],
+  [
+   40,
+   "propose-stages",
+   "ok",
    [
-    "stretch_without_backups"
+    "food_time_below_model",
+    "revision_unchanged"
    ]
   ],
   [
-   41,
+   44,
    "prefetch-references",
    "warning",
    [
@@ -126,7 +185,7 @@
    ]
   ],
   [
-   42,
+   48,
    "save-research-plan",
    "ok",
    [
@@ -136,15 +195,7 @@
    ]
   ],
   [
-   43,
-   "save-worker-result",
-   "error",
-   [
-    "invalid_plan"
-   ]
-  ],
-  [
-   44,
+   49,
    "save-worker-result",
    "ok",
    [
@@ -152,7 +203,7 @@
    ]
   ],
   [
-   45,
+   51,
    "save-worker-result",
    "warning",
    [
@@ -161,74 +212,100 @@
    ]
   ],
   [
-   46,
+   52,
    "merge-research",
    "ok",
    []
   ],
   [
-   50,
+   54,
    "save-request",
    "ok",
    []
-  ],
-  [
-   51,
-   "resolve-stops",
-   "ok",
-   []
-  ],
-  [
-   52,
-   "propose-stages",
-   "error",
-   [
-    "detour_exceeds_stop_time",
-    "finish_after_dusk",
-    "max_finish_exceeded",
-    "no_variant_meets_hard_limits"
-   ]
   ],
   [
    55,
-   "save-request",
-   "ok",
-   []
+   "resolve-stops",
+   "warning",
+   [
+    "stop_unresolved"
+   ]
   ],
   [
    56,
-   "resolve-stops",
-   "ok",
-   []
-  ],
-  [
-   58,
    "settle-stop",
    "ok",
    []
   ],
   [
-   59,
+   57,
    "propose-stages",
-   "ok",
+   "warning",
    [
-    "finish_after_dusk"
+    "break_absorbed_by_rider_stop",
+    "food_time_below_model",
+    "only_service_removed"
    ]
   ],
   [
-   60,
+   63,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   64,
    "select-variant",
    "ok",
    []
   ],
   [
-   61,
+   65,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   76,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   77,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   78,
+   "resolve-stops",
+   "ok",
+   []
+  ],
+  [
+   79,
+   "propose-stages",
+   "ok",
+   [
+    "break_absorbed_by_rider_stop",
+    "food_time_below_model"
+   ]
+  ],
+  [
+   80,
+   "select-variant",
+   "ok",
+   []
+  ],
+  [
+   81,
    "save-plan",
    "ok",
    []
   ],
   [
-   62,
+   82,
    "validate-plan",
    "warning",
    [
@@ -236,36 +313,14 @@
    ]
   ],
   [
-   67,
+   85,
    "export-days",
    "ok",
    []
   ],
   [
-   68,
+   86,
    "save-report",
-   "ok",
-   []
-  ],
-  [
-   69,
-   "save-request",
-   "ok",
-   []
-  ],
-  [
-   70,
-   "resolve-stops",
-   "warning",
-   [
-    "stop_decision_carried_across_edit",
-    "stop_decision_not_carried",
-    "stop_unresolved"
-   ]
-  ],
-  [
-   71,
-   "settle-stop",
    "ok",
    []
   ]
@@ -277,19 +332,19 @@
   "places": 1,
   "plan": 1,
   "prefetch": 2,
-  "prefetch-raw": 24,
-  "prefetch-text": 16,
+  "prefetch-raw": 25,
+  "prefetch-text": 17,
   "query": 8,
   "ranking": 2,
   "raw": 8,
   "report": 1,
-  "request-record": 5,
+  "request-record": 4,
   "research-plan": 1,
   "route-bins": 1,
-  "selection": 3,
+  "selection": 4,
   "sources": 1,
   "stages": 4,
-  "stop-candidates": 10,
+  "stop-candidates": 6,
   "validation": 1,
   "worker-result": 2
  },
@@ -300,46 +355,46 @@
     {
      "distance_km": 96.198,
      "ascent_m": 241.0,
-     "finish_time": "16:49",
-     "day_end_time": "16:59",
+     "finish_time": "16:07",
+     "day_end_time": "16:22",
      "stops": [
       [
-       0.29,
+       0.11,
+       5.0,
+       "rider"
+      ],
+      [
+       0.5,
        10.0,
        "rider"
       ],
       [
        1.6,
-       10.0,
+       25.0,
        "rider"
       ],
       [
        24.02,
-       10.0,
+       15.0,
        "rider"
       ],
       [
-       42.2,
+       34.56,
        10.0,
        "rider"
       ],
       [
        48.08,
-       61.0,
-       "effort"
+       40.0,
+       "rider"
       ],
       [
        64.7,
-       10.0,
+       15.0,
        "rider"
       ],
       [
        71.26,
-       10.0,
-       "rider"
-      ],
-      [
-       77.06,
        10.0,
        "rider"
       ],
@@ -350,12 +405,12 @@
       ],
       [
        90.47,
-       20.0,
+       15.0,
        "rider"
       ],
       [
        96.2,
-       10.0,
+       15.0,
        "rider"
       ]
      ]

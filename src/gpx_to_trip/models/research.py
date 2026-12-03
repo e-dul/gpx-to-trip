@@ -443,7 +443,7 @@ class ResearchCandidate(StrictModel):
     offset_m: NonNegativeFloat | None = Field(
         default=None, description="Assigned from places.json; not for the caller to state."
     )
-    note: BoundedText | None = Field(
+    note: OneLine | None = Field(
         default=None, description="Why the planner put this candidate in this topic."
     )
     selected_by: Literal["planner", "rider"] = Field(

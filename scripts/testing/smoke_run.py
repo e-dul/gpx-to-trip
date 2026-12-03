@@ -145,6 +145,10 @@ def load_scenario(folder: Path) -> dict[str, Any]:
         kind = (label.get("judge") or {}).get("kind")
         if kind is not None and kind not in JUDGES:
             problems.append(f"{label['id']}: no judge {kind!r}")
+        if kind == "request_value":
+            stale = planner_trial.request_path_problem(str(label["judge"].get("path")))
+            if stale:
+                problems.append(f"{label['id']}: {stale}")
     probe_path = (folder / str(scenario.get("probes"))).resolve()
     if not probe_path.is_file():
         problems.append(f"probes {scenario.get('probes')} is no file")

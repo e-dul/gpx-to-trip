@@ -2,14 +2,14 @@
  "format": 1,
  "service": "prefetch",
  "key": "https://www.wikidata.org/wiki/Special:EntityData/Q30081571.json",
- "recorded_at": "2026-11-23T20:15:17.297413Z",
- "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "recorded_at": "2026-12-03T09:04:33.960347Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-001.json.",
  "attempts": [
   {
    "status": 200,
    "content_type": "application/json",
    "body": "{\"entities\": {\"Q0\": {\"sitelinks\": {}}}}",
-   "fetched_at": "2026-11-23T20:15:17.297413Z"
+   "fetched_at": "2026-12-03T09:04:33.960347Z"
   }
  ]
 }

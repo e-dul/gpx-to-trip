@@ -51,7 +51,7 @@ A `scenario.json` (§ 8) at `level: L3`, `record: trial`, in
   (the planner session's alone), `wall_s`;
 - `probes`, the track's probe file; `labels`, each with a judge:
   `place_in_plan` (the newest plan stops at a place whose register name holds
-  `name`), `request_value` and `stop_line_minutes` (§ 5's, the latter from
+  `name`), `request_value` (its path checked against the request record's schema when the scenario loads, so a removed field fails offline) and `stop_line_minutes` (§ 5's, the latter from
   the request version that first states the minutes on, since a whole run's
   earlier readings rightly held the old ones).
 
@@ -62,7 +62,7 @@ newest selection's variant, in the proposal its row derives from.
 The draft is route 1: `route-1-baseline`, no turning point, the reference
 of cost and time; `route-1-lake-edit`, the lake 20 → 30 min once a proposal
 holds it, X-20's decision in the planner's own context. The opening carries
-the fortress lock (D-72), a meal of about 40 min with no place (D-54) and
+the fortress lock (D-72), a meal of about 40 min with no place (D-90: a meal line at 40) and
 «snack breaks at shops every ~25 km, 5 min» (A-19: a break rhythm's `prefer`,
 which needs the rhythm), each a label or a property, at no extra turn.
 
@@ -217,7 +217,7 @@ Slice 8c's run checks, each placed:
 | D-90 | the property `source_minutes_cite_a_finding` (§ 4), on every run |
 | A-12 | L0 sweep; whether it holds, a checklist line |
 | D-67, D-86 | L1 (`test_schedule`); what is quoted a checklist line |
-| A-19, D-54 | the draft's opening, two `request_value` labels |
+| A-19, D-90 | the draft's opening: a `request_value` label (the shop breaks) and a `stop_line_minutes` label (the meal) |
 | 0.6.0 | the runner's check on the calls; «quotes no figure it worked out» a checklist line |
 | A-06 | dropped: not a priority (owner, 2026-11-16) |
 

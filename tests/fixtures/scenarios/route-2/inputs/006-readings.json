@@ -1,0 +1,10 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-supply-stop-at-km-48-as-b08bae",
+   "at_km": 48.0,
+   "category": "supplies",
+   "kind": "meal"
+  }
+ ]
+}

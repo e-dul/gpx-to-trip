@@ -1,0 +1,22 @@
+{
+ "day": 1,
+ "agreed_minutes": 20.0,
+ "stops": [
+  {
+   "place": "node/4119010790",
+   "minutes": 10.0
+  },
+  {
+   "place": "way/396611093",
+   "minutes": 10.0
+  },
+  {
+   "place": "way/188386568",
+   "minutes": 10.0
+  },
+  {
+   "place": "node/3785132160",
+   "minutes": 10.0
+  }
+ ]
+}

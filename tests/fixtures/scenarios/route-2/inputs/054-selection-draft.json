@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d-preferred",
+ "reason": "Request v3: every stop is the rider's or a named place (castle, tower, viewpoint, three palaces, 15 min rest at the km 24 platform, Rabat meal, Dino resupply, Żabka snack at the end). The last ride ends about 15:33, before sunset at 15:46, and the day ends 16:08 with the buffer, inside the 17:00 hard limit.",
+ "alternatives": {
+  "1d-area-based": "Identical stops and times: every break is already the rider's, so there is no area left to present."
+ }
+}

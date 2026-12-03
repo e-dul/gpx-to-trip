@@ -1,7 +1,0 @@
-{
- "variant_id": "1d-preferred",
- "reason": "Request v5: Dino Zawonia 20 min and the end-of-route shop changed to Żabka (km 95.3). 1d-preferred keeps every stop of plan v1 at its place, including the two viewpoint rests, and ends 16:37 with buffer, inside the firm 17:00. Buffer kept at the default 45 min.",
- "alternatives": {
-  "1d-area-based": "Same times within a minute, but the two hourly rests lose their viewpoints and become stretches."
- }
-}

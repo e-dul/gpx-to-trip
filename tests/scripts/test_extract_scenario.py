@@ -117,3 +117,108 @@ def test_a_fault_is_built_from_the_recordings_own_answer():
     assert broken["body"].startswith("<html>")
     assert lost == {"error": "timed out"}
     assert replay._faulted(recorded, ["answer"]) == [answer]
+
+
+def _run(tmp_path, rows, calls, files):
+    """A recorded run of just ``rows``, ``calls`` and ``files``."""
+    (tmp_path / "manifest.json").write_text(json.dumps({"documents": rows}), "utf-8")
+    (tmp_path / "events.jsonl").write_text(
+        "".join(json.dumps({"kind": "tool_call", **c}) + "\n" for c in calls), "utf-8"
+    )
+    for relative, document in files.items():
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_text(json.dumps(document), "utf-8")
+    return extract.Recorded(tmp_path)
+
+
+def test_a_call_that_wrote_nothing_is_rebuilt_from_the_version_it_left_current(tmp_path):
+    """D-44: an unchanged revision writes no row, and its input made the current one."""
+    candidates = {
+        "candidates": [
+            {"candidate_id": "c1", "reading": {"field": "f", "line": "l", "name": "Rabat"}}
+        ]
+    }
+    first = {
+        "seq": 1,
+        "ts": "2026-12-03T09:00:01+00:00",
+        "duration_ms": 10,
+        "command": "resolve-stops",
+    }
+    again = {
+        "seq": 2,
+        "ts": "2026-12-03T09:05:00+00:00",
+        "duration_ms": 10,
+        "command": "resolve-stops",
+        "issue_codes": ["revision_unchanged"],
+    }
+    row = {
+        "kind": "stop-candidates",
+        "number": 1,
+        "path": "stops/stop-candidates-v1.json",
+        "written_at": "2026-12-03T09:00:01+00:00",
+    }
+    run = _run(tmp_path, [row], [first, again], {row["path"]: candidates})
+
+    assert run.wrote(again, "stop-candidates") == row
+    assert extract._rebuilt(run, again, "readings", 0) == {
+        "readings": [{"candidate_id": "c1", "name": "Rabat"}]
+    }
+    assert run.wrote({**again, "issue_codes": []}, "stop-candidates") is None
+
+
+def test_a_research_plan_is_rebuilt_as_the_caller_drafted_it(tmp_path):
+    """What save-research-plan fills (caps, quotas, ranks, positions) is left to it."""
+    saved = {
+        "version": 1,
+        "day": 1,
+        "from_km": 0.0,
+        "to_km": 96.2,
+        "retrieval_cap": 40,
+        "ranking": "places/ranking-v2.json",
+        "notes": None,
+        "topics": [
+            {
+                "name": "sights",
+                "worker": "research-sights",
+                "depth": "standard",
+                "claims": ["identity"],
+                "retrieval_quota": 12,
+                "candidate_cap": 4,
+                "candidates": [
+                    {"osm_type": "way", "osm_id": 1, "note": "n", "rank": 3, "at_km": 1.6}
+                ],
+            }
+        ],
+    }
+    call = {
+        "seq": 1,
+        "ts": "2026-12-03T09:00:01+00:00",
+        "duration_ms": 10,
+        "command": "save-research-plan",
+    }
+    row = {
+        "kind": "research-plan",
+        "number": 1,
+        "path": "workers/research-plan-001.json",
+        "written_at": "2026-12-03T09:00:01+00:00",
+    }
+    run = _run(tmp_path, [row], [call], {row["path"]: saved})
+
+    assert extract._rebuilt(run, call, "plan", 0) == {
+        "day": 1,
+        "from_km": 0.0,
+        "to_km": 96.2,
+        "topics": [
+            {
+                "name": "sights",
+                "worker": "research-sights",
+                "depth": "standard",
+                "claims": ["identity"],
+                "candidates": [{"osm_type": "way", "osm_id": 1, "note": "n"}],
+            }
+        ],
+    }
+
+
+def test_a_fit_draft_is_a_file_the_step_carries():
+    assert extract._file_arguments(None, "fit-stops") == {"draft"}

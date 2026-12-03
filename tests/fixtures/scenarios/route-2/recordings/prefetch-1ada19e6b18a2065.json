@@ -2,14 +2,14 @@
  "format": 1,
  "service": "prefetch",
  "key": "http://www.gospoda8ryb.pl/pl,gospoda,8,ryb,21.html",
- "recorded_at": "2026-11-23T20:15:00.863501Z",
- "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "recorded_at": "2026-12-03T09:14:21.855557Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
  "attempts": [
   {
    "status": 200,
    "content_type": "text/html",
    "body": "<html><head><title>Gospoda 8 Ryb</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
-   "fetched_at": "2026-11-23T20:15:00.863501Z"
+   "fetched_at": "2026-12-03T09:14:21.855557Z"
   }
  ]
 }

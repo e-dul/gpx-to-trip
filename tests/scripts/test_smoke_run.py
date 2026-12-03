@@ -56,6 +56,24 @@ def test_each_draft_scenario_loads(name):
         ({"turns": [{"id": "t", "after": {"said": True}, "say": "x"}]}, "a turn is not"),
         ({"probes": "../../probes/none.json"}, "is no file"),
         ({"level": "L2a"}, "not an L3 trial"),
+        # 0.36.0 removed the field; two labels read it until a closing run.
+        (
+            {
+                "labels": [
+                    {
+                        "id": "meal",
+                        "label": "x",
+                        "measures": "compliance",
+                        "judge": {
+                            "kind": "request_value",
+                            "path": "request.rider.meal_minutes",
+                            "equals": 40,
+                        },
+                    }
+                ]
+            },
+            "'request.rider.meal_minutes' is not a field of the request record",
+        ),
     ],
 )
 def test_a_bad_scenario_is_refused(tmp_path, change, problem):
@@ -95,7 +113,8 @@ def test_the_labels_on_route_1s_run(route_1):
     assert labels["lake-stop-30-kept"] is True
     assert labels["wilcza-in-plan"] and labels["fortress-in-plan"] and labels["lake-in-plan"]
     assert labels["speed-19"] is True
-    assert labels["meal-40-minutes"] is False
+    # Late in the run: «In Świdnica plan 40min for a meal in town center», a meal line (D-90).
+    assert labels["meal-40-minutes"] is True
 
 
 def test_a_stop_line_at_other_minutes_is_missed(route_1, tmp_path):

@@ -1,7 +1,0 @@
-{
- "variant_id": "1d-preferred",
- "reason": "Request v2 (rider's stops: Dino Żmigród 10 min, meal at Rabat km 48, Dino Zawonia 10 min, Pałac Kornów 20 min). 1d-preferred places the three remaining hourly 10-min rests on attractions -- Platforma widokowa km 24.0, Punkt Widokowy na Staw Krzysztof km 34.6, Krzyż Pokutny km 85.4 -- as '10 min rests at attractions' asks; ends 15:42 with buffer inside the firm 17:00, breaks no longer below the effort floor. Buffer kept at the default 45 min: flat route, full elevation, nothing provisional, finish close to sunset.",
- "alternatives": {
-  "1d-area-based": "Same rider stops and similar times, but the hourly rests are stretches, not attractions."
- }
-}

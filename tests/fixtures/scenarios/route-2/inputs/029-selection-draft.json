@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d-preferred",
+ "reason": "Request v2: every stop is the rider's or a named place on the route (castle, viewing tower, viewpoint, two palaces, Rabat meal, Dino resupply) plus one named viewing platform for the rest; ends 15:25 with the buffer, before sunset and well inside the 17:00 hard limit.",
+ "alternatives": {
+  "1d-area-based": "Same stops and nearly the same timing, but its km 17-27 rest is a generic area with options instead of the named viewing platform (Platforma widokowa)."
+ }
+}

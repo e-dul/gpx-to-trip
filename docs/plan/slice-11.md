@@ -131,7 +131,7 @@ the mechanism and the layout, not that the content is covered.
 - **A draft on stdin** (owner, 2026-11-26). `save-plan`, `select-variant`,
   `adjust-variant` and the other commands that take a draft read it from a
   path, so the coordinator writes a file first. A stray `cat >` in that step
-  hung route 1's save for 120 s (slice-9d.md § 29, whose fix is the skill's:
+  hung route 1's save for 120 s (slice 9d's § 29, docs/plan/history.md; its fix is the skill's:
   the Write tool). Accepting `-` for stdin removes the file for the
   coordinator. Open: whether the run should still keep the draft as a
   document, since today the file is what a reader of the run sees.

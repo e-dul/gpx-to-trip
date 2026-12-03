@@ -49,6 +49,11 @@ from gpx_to_trip.recorded import recording, recording_name
 LEFT_OUT = {"append-note", "close-run", "schema"}
 SELECTION_KEYS = ("variant_id", "reason", "alternatives")
 ADJUSTMENT_KEYS = ("adjustments",)
+# A research plan as the caller drafts it: the caps, quotas, ranks and
+# positions are filled by save-research-plan.
+RESEARCH_PLAN_KEYS = ("day", "from_km", "to_km", "topics", "notes")
+RESEARCH_TOPIC_KEYS = ("name", "worker", "depth", "claims", "candidates")
+RESEARCH_CANDIDATE_KEYS = ("osm_type", "osm_id", "note", "selected_by")
 PLAN_DRAFT_KEYS = (
     "title",
     "assumptions",
@@ -119,7 +124,20 @@ class Recorded:
         return [r for r in self.rows if start - SLACK <= _instant(r["written_at"]) <= end + SLACK]
 
     def wrote(self, call: dict, kind: str) -> dict | None:
-        return next((r for r in self.written(call) if r["kind"] == kind), None)
+        """The row the call wrote, or the one it found current and left (D-44).
+
+        A call whose document equals the current version writes nothing and
+        says so with ``revision_unchanged``; its input then made that version,
+        so the version stands in for what it would have written.
+        """
+        row = next((r for r in self.written(call) if r["kind"] == kind), None)
+        if row is not None or "revision_unchanged" not in (call.get("issue_codes") or []):
+            return row
+        start = _instant(call["ts"]) - timedelta(milliseconds=call.get("duration_ms") or 0)
+        before = [
+            r for r in self.rows if r["kind"] == kind and _instant(r["written_at"]) < start + SLACK
+        ]
+        return max(before, key=lambda r: r["number"]) if before else None
 
     def previous(self, row: dict) -> dict | None:
         """The version before ``row`` of the same kind."""
@@ -205,6 +223,21 @@ def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
         )
         row = run.wrote(call, kind)
         return None if row is None else _keep(run.json(row["path"]), keys)
+    if command == "save-research-plan":
+        row = run.wrote(call, "research-plan")
+        if row is None:
+            return None
+        plan = _keep(run.json(row["path"]), RESEARCH_PLAN_KEYS)
+        plan["topics"] = [
+            {
+                **_keep(topic, RESEARCH_TOPIC_KEYS),
+                "candidates": [
+                    _keep(c, RESEARCH_CANDIDATE_KEYS) for c in topic.get("candidates") or []
+                ],
+            }
+            for topic in plan.get("topics") or []
+        ]
+        return plan
     if command == "save-plan":
         row = run.wrote(call, "plan")
         if row is None:
@@ -227,6 +260,7 @@ def _file_arguments(parser: argparse.ArgumentParser, command: str) -> set[str]:
         "save-research-plan": {"plan"},
         "save-worker-result": {"result"},
         "save-plan": {"plan", "judgement"},
+        "fit-stops": {"draft"},
     }.get(command, set())
 
 

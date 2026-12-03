@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from datetime import date, time
+from types import SimpleNamespace
+from typing import get_args
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from gpx_to_trip.models import (
     MAX_LINE_CHARS,
@@ -234,6 +237,69 @@ def test_a_single_line_field_rejects_control_characters():
 def test_a_single_line_field_is_length_bounded():
     with pytest.raises(ValidationError, match="at most 300 characters"):
         TripRequest(**_request(title="x" * (MAX_LINE_CHARS + 1)))
+
+
+def _models_reachable_from(models):
+    """Every model the registered ones hold, nested models included."""
+    seen: dict[type, None] = {}
+    stack = list(models)
+    while stack:
+        model = stack.pop()
+        if model in seen or not (isinstance(model, type) and issubclass(model, BaseModel)):
+            continue
+        seen[model] = None
+        for field in model.model_fields.values():
+            pending = [field.annotation]
+            while pending:
+                annotation = pending.pop()
+                if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+                    stack.append(annotation)
+                pending.extend(get_args(annotation))
+    return list(seen)
+
+
+def _published_max_length(model, field_name):
+    """The ``maxLength`` the schema publishes for a string field, or None.
+
+    A string field's schema is the string itself or an ``anyOf`` with null;
+    a list or an object of strings is not a string field.
+    """
+    schema = TypeAdapter(model.model_fields[field_name].annotation).json_schema()
+    options = schema.get("anyOf", [schema])
+    lengths = [o["maxLength"] for o in options if o.get("type") == "string" and "maxLength" in o]
+    return max(lengths) if lengths else None
+
+
+def test_every_validator_accepts_the_length_its_schema_publishes():
+    """A field's published ``maxLength`` and its validator's cap are one bound.
+
+    ``ResearchCandidate.note`` published 4000 and its validator refused past
+    300, so a planner writing to the schema had its research plan refused.
+    """
+    mismatched = []
+    for model in _models_reachable_from(MODELS.values()):
+        for decorator in model.__pydantic_decorators__.field_validators.values():
+            for field_name in decorator.info.fields:
+                if field_name not in model.model_fields:
+                    continue
+                length = _published_max_length(model, field_name)
+                if length is None:
+                    continue
+                info = SimpleNamespace(field_name=field_name, data={})
+                func = getattr(decorator.func, "__func__", decorator.func)
+                args = (model, "x" * length, info)[: len(inspect.signature(func).parameters)]
+                try:
+                    func(*args)
+                except ValueError as error:
+                    if "longer than" in str(error):
+                        mismatched.append(f"{model.__name__}.{field_name}: {error}")
+    assert mismatched == []
+
+
+def test_a_research_candidate_note_is_one_line():
+    """The skill calls it a one-line note, and the brief carries it as the question."""
+    schema = ResearchCandidate.model_json_schema()["properties"]["note"]
+    assert any(option.get("maxLength") == MAX_LINE_CHARS for option in schema["anyOf"])
 
 
 def test_a_length_bound_travels_with_the_field_into_the_schema():

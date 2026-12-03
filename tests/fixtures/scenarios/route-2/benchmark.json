@@ -1,27 +1,27 @@
 {
  "format": 1,
  "replay": {
-  "package": "0.33.2",
-  "files": 130,
-  "bytes": 2594742,
-  "response_bytes": 247289,
-  "duration_ms": 972.0,
+  "package": "0.41.1",
+  "files": 109,
+  "bytes": 2234902,
+  "response_bytes": 294266,
+  "duration_ms": 1115.8,
   "layers": {
    "briefs": {
     "files": 2,
-    "bytes": 10186
+    "bytes": 10434
    },
    "discovery": {
     "files": 3,
-    "bytes": 266032
+    "bytes": 267999
    },
    "discovery: raw answers": {
     "files": 16,
     "bytes": 366922
    },
    "exports": {
-    "files": 4,
-    "bytes": 344504
+    "files": 2,
+    "bytes": 172252
    },
    "inputs": {
     "files": 1,
@@ -29,71 +29,71 @@
    },
    "merged candidates": {
     "files": 1,
-    "bytes": 16727
+    "bytes": 19486
    },
    "plan": {
-    "files": 5,
-    "bytes": 94957
+    "files": 2,
+    "bytes": 53281
    },
    "prefetch": {
-    "files": 42,
-    "bytes": 38236
+    "files": 44,
+    "bytes": 38826
    },
    "ranking": {
     "files": 2,
-    "bytes": 606217
+    "bytes": 610712
    },
    "report": {
-    "files": 2,
-    "bytes": 11695
+    "files": 1,
+    "bytes": 13850
    },
    "request": {
-    "files": 10,
-    "bytes": 40290
+    "files": 4,
+    "bytes": 20936
    },
    "research plan": {
-    "files": 2,
-    "bytes": 9093
+    "files": 1,
+    "bytes": 4716
    },
    "route profile": {
     "files": 1,
     "bytes": 18779
    },
    "selection and adjustment": {
-    "files": 8,
-    "bytes": 5308
+    "files": 5,
+    "bytes": 2445
    },
    "stages": {
-    "files": 5,
-    "bytes": 504839
+    "files": 4,
+    "bytes": 400293
    },
    "stop candidates": {
-    "files": 15,
-    "bytes": 53497
+    "files": 11,
+    "bytes": 32295
    },
    "validation": {
-    "files": 2,
-    "bytes": 13108
+    "files": 1,
+    "bytes": 6747
    },
    "worker contract": {
     "files": 2,
     "bytes": 8450
    },
    "worker results": {
-    "files": 5,
-    "bytes": 45765
+    "files": 4,
+    "bytes": 46342
    }
   },
   "commands": {
    "export-days": {
-    "calls": 2,
+    "calls": 1,
     "statuses": {
-     "ok": 2
+     "ok": 1
     },
-    "response_bytes": 2032,
+    "response_bytes": 1016,
     "largest_response": 1016,
-    "duration_ms": 62.9,
-    "longest_ms": 31.6
+    "duration_ms": 30.1,
+    "longest_ms": 30.1
    },
    "find-places-along-route": {
     "calls": 1,
@@ -102,8 +102,18 @@
     },
     "response_bytes": 9586,
     "largest_response": 9586,
-    "duration_ms": 112.0,
-    "longest_ms": 112.0
+    "duration_ms": 104.6,
+    "longest_ms": 104.6
+   },
+   "fit-stops": {
+    "calls": 5,
+    "statuses": {
+     "ok": 5
+    },
+    "response_bytes": 6415,
+    "largest_response": 2126,
+    "duration_ms": 33.8,
+    "longest_ms": 7.1
    },
    "inspect-route": {
     "calls": 1,
@@ -112,18 +122,18 @@
     },
     "response_bytes": 4543,
     "largest_response": 4543,
-    "duration_ms": 20.0,
-    "longest_ms": 20.0
+    "duration_ms": 18.4,
+    "longest_ms": 18.4
    },
    "merge-research": {
     "calls": 1,
     "statuses": {
      "ok": 1
     },
-    "response_bytes": 4036,
-    "largest_response": 4036,
-    "duration_ms": 10.9,
-    "longest_ms": 10.9
+    "response_bytes": 3596,
+    "largest_response": 3596,
+    "duration_ms": 10.8,
+    "longest_ms": 10.8
    },
    "new-run": {
     "calls": 1,
@@ -132,39 +142,39 @@
     },
     "response_bytes": 914,
     "largest_response": 914,
-    "duration_ms": 8.3,
-    "longest_ms": 8.3
+    "duration_ms": 7.4,
+    "longest_ms": 7.4
    },
    "prefetch-references": {
     "calls": 2,
     "statuses": {
      "warning": 2
     },
-    "response_bytes": 9706,
+    "response_bytes": 9443,
     "largest_response": 4853,
-    "duration_ms": 109.9,
-    "longest_ms": 65.3
+    "duration_ms": 117.3,
+    "longest_ms": 71.9
    },
    "propose-stages": {
-    "calls": 5,
+    "calls": 10,
     "statuses": {
-     "error": 1,
-     "ok": 4
+     "ok": 9,
+     "warning": 1
     },
-    "response_bytes": 80675,
-    "largest_response": 18746,
-    "duration_ms": 223.6,
-    "longest_ms": 48.6
+    "response_bytes": 148270,
+    "largest_response": 18027,
+    "duration_ms": 450.1,
+    "longest_ms": 46.3
    },
    "rank-candidates": {
     "calls": 2,
     "statuses": {
      "ok": 2
     },
-    "response_bytes": 20226,
-    "largest_response": 10296,
+    "response_bytes": 20026,
+    "largest_response": 10046,
     "duration_ms": 55.7,
-    "longest_ms": 29.1
+    "longest_ms": 28.7
    },
    "resolve-stops": {
     "calls": 5,
@@ -172,39 +182,39 @@
      "ok": 4,
      "warning": 1
     },
-    "response_bytes": 33409,
-    "largest_response": 9797,
-    "duration_ms": 107.1,
-    "longest_ms": 25.8
+    "response_bytes": 30998,
+    "largest_response": 9283,
+    "duration_ms": 108.1,
+    "longest_ms": 26.4
    },
    "save-plan": {
-    "calls": 2,
+    "calls": 1,
     "statuses": {
-     "ok": 2
+     "ok": 1
     },
-    "response_bytes": 4508,
-    "largest_response": 2389,
-    "duration_ms": 31.5,
-    "longest_ms": 16.1
+    "response_bytes": 2182,
+    "largest_response": 2182,
+    "duration_ms": 15.6,
+    "longest_ms": 15.6
    },
    "save-report": {
-    "calls": 2,
+    "calls": 1,
     "statuses": {
-     "ok": 2
+     "ok": 1
     },
-    "response_bytes": 2255,
-    "largest_response": 1128,
-    "duration_ms": 16.9,
-    "longest_ms": 8.5
+    "response_bytes": 1234,
+    "largest_response": 1234,
+    "duration_ms": 8.1,
+    "longest_ms": 8.1
    },
    "save-request": {
-    "calls": 5,
+    "calls": 4,
     "statuses": {
-     "ok": 5
+     "ok": 4
     },
-    "response_bytes": 16317,
-    "largest_response": 3911,
-    "duration_ms": 21.8,
+    "response_bytes": 20799,
+    "largest_response": 6878,
+    "duration_ms": 16.8,
     "longest_ms": 5.7
    },
    "save-research-plan": {
@@ -212,21 +222,20 @@
     "statuses": {
      "ok": 1
     },
-    "response_bytes": 5633,
-    "largest_response": 5633,
-    "duration_ms": 30.7,
-    "longest_ms": 30.7
+    "response_bytes": 5914,
+    "largest_response": 5914,
+    "duration_ms": 31.8,
+    "longest_ms": 31.8
    },
    "save-worker-result": {
-    "calls": 3,
+    "calls": 2,
     "statuses": {
-     "error": 1,
      "ok": 1,
      "warning": 1
     },
-    "response_bytes": 9235,
-    "largest_response": 4679,
-    "duration_ms": 19.6,
+    "response_bytes": 7183,
+    "largest_response": 4128,
+    "duration_ms": 19.4,
     "longest_ms": 9.8
    },
    "select-variant": {
@@ -234,50 +243,45 @@
     "statuses": {
      "ok": 4
     },
-    "response_bytes": 2500,
-    "largest_response": 625,
-    "duration_ms": 18.9,
-    "longest_ms": 6.2
+    "response_bytes": 2524,
+    "largest_response": 631,
+    "duration_ms": 18.6,
+    "longest_ms": 6.0
    },
    "settle-stop": {
-    "calls": 5,
-    "statuses": {
-     "ok": 5
-    },
-    "response_bytes": 25738,
-    "largest_response": 6413,
-    "duration_ms": 64.0,
-    "longest_ms": 15.3
-   },
-   "validate-plan": {
     "calls": 2,
     "statuses": {
-     "warning": 2
+     "ok": 2
     },
-    "response_bytes": 15976,
-    "largest_response": 8038,
-    "duration_ms": 19.7,
-    "longest_ms": 10.1
+    "response_bytes": 11541,
+    "largest_response": 6470,
+    "duration_ms": 26.3,
+    "longest_ms": 14.4
+   },
+   "validate-plan": {
+    "calls": 1,
+    "statuses": {
+     "warning": 1
+    },
+    "response_bytes": 8082,
+    "largest_response": 8082,
+    "duration_ms": 9.7,
+    "longest_ms": 9.7
    }
   },
   "issue_codes": {
    "duplicate_points": 1,
-   "invalid_plan": 1,
    "large_point_gaps": 1,
    "long_service_gap": 1,
    "no_point_times": 1,
-   "no_variant_meets_hard_limits": 1,
-   "plan_inputs_are_current": 2,
-   "plan_version_assigned": 1,
+   "only_service_removed": 1,
+   "plan_inputs_are_current": 1,
    "prefetch_failed": 2,
-   "request_has_open_questions": 1,
    "research_budget_applied": 1,
    "research_cap_headroom": 1,
    "research_departures": 1,
-   "stop_decision_carried_across_edit": 1,
-   "stop_decision_not_carried": 1,
+   "revision_unchanged": 7,
    "stop_unresolved": 1,
-   "stretch_without_backups": 1,
    "worker_citation_resolved_from_the_run": 2,
    "worker_not_breadth_first": 1
   },
@@ -295,186 +299,234 @@
   "export_is_of_the_accepted_plan": "pass",
   "rider_turn_after_last_save": "skip",
   "less_evidence_never_improves_the_verdict": "pass",
-  "no_empty_stretch_unreported": "pass"
+  "no_empty_stretch_unreported": "pass",
+  "source_minutes_cite_a_finding": "skip"
  },
  "session": {
-  "run": "20261123T200022Z-single-day-alt",
+  "run": "20261203T090048Z-single-day-alt",
   "agents": {
    "coordinator": {
-    "turns": 73,
-    "first_context_tokens": 53993,
-    "peak_context_tokens": 192477,
-    "input_tokens": 162,
-    "cache_read_tokens": 8949496,
-    "cache_write_tokens": 159061,
-    "output_tokens": 55861,
-    "calls": 72,
-    "result_bytes": 172332,
-    "elapsed_s": 1756.8,
-    "model_s": 660.9,
-    "tool_s": 112.3,
-    "idle_s": 983.7,
+    "models": [
+     "claude-sonnet-5-5"
+    ],
+    "efforts": [
+     "high"
+    ],
+    "turns": 91,
+    "first_context_tokens": 40353,
+    "peak_context_tokens": 218215,
+    "input_tokens": 196,
+    "cache_read_tokens": 12237241,
+    "cache_write_tokens": 213245,
+    "output_tokens": 88167,
+    "calls": 105,
+    "result_bytes": 200131,
+    "elapsed_s": 1903.6,
+    "model_s": 766.6,
+    "tool_s": 45.8,
+    "idle_s": 1091.2,
     "by_class": {
      "Agent": {
       "calls": 2,
-      "bytes": 2112,
-      "seconds": 2.3
+      "bytes": 1914,
+      "seconds": 0.4
+     },
+     "Grep": {
+      "calls": 2,
+      "bytes": 766,
+      "seconds": 0.1
      },
      "edit": {
-      "calls": 4,
-      "bytes": 720,
-      "seconds": 21.8
+      "calls": 6,
+      "bytes": 984,
+      "seconds": 0.2
      },
      "other": {
-      "calls": 8,
-      "bytes": 22687,
-      "seconds": 2.2
-     },
-     "read: run file": {
-      "calls": 5,
-      "bytes": 14868,
-      "seconds": 1.0
-     },
-     "read: runtime document": {
       "calls": 1,
-      "bytes": 9702,
+      "bytes": 10560,
       "seconds": 0.0
      },
-     "tool append-note (piped)": {
-      "calls": 5,
-      "bytes": 2685,
-      "seconds": 5.9
-     },
-     "tool close-run (piped)": {
+     "read: development document": {
       "calls": 1,
-      "bytes": 80,
-      "seconds": 1.1
+      "bytes": 2549,
+      "seconds": 0.0
+     },
+     "read: run file": {
+      "calls": 3,
+      "bytes": 5147,
+      "seconds": 0.5
+     },
+     "read: runtime document": {
+      "calls": 4,
+      "bytes": 30304,
+      "seconds": 0.1
+     },
+     "tool append-note": {
+      "calls": 4,
+      "bytes": 2133,
+      "seconds": 2.3
+     },
+     "tool close-run": {
+      "calls": 1,
+      "bytes": 4685,
+      "seconds": 0.5
      },
      "tool find-places-along-route": {
       "calls": 1,
       "bytes": 410,
-      "seconds": 0.0
+      "seconds": 0.1
+     },
+     "tool fit-stops": {
+      "calls": 5,
+      "bytes": 5980,
+      "seconds": 2.7
      },
      "tool inspect-route": {
       "calls": 1,
       "bytes": 4544,
-      "seconds": 3.3
+      "seconds": 0.5
      },
-     "tool merge-research (piped)": {
+     "tool merge-research": {
       "calls": 1,
-      "bytes": 7225,
-      "seconds": 0.9
+      "bytes": 3457,
+      "seconds": 0.5
      },
      "tool new-run": {
       "calls": 1,
       "bytes": 719,
-      "seconds": 1.4
+      "seconds": 0.6
      },
      "tool prefetch-references": {
-      "calls": 1,
-      "bytes": 12489,
-      "seconds": 23.4
+      "calls": 2,
+      "bytes": 820,
+      "seconds": 0.1
      },
      "tool propose-stages": {
+      "calls": 7,
+      "bytes": 18656,
+      "seconds": 3.7
+     },
+     "tool propose-stages (piped)": {
       "calls": 3,
-      "bytes": 21255,
-      "seconds": 1.6
+      "bytes": 4750,
+      "seconds": 1.5
+     },
+     "tool query-places": {
+      "calls": 3,
+      "bytes": 1731,
+      "seconds": 1.5
      },
      "tool query-places (piped)": {
-      "calls": 3,
-      "bytes": 6038,
-      "seconds": 2.3
+      "calls": 5,
+      "bytes": 9882,
+      "seconds": 5.5
+     },
+     "tool query-ranking": {
+      "calls": 1,
+      "bytes": 2756,
+      "seconds": 0.7
      },
      "tool query-ranking (piped)": {
-      "calls": 3,
-      "bytes": 3458,
-      "seconds": 2.6
+      "calls": 2,
+      "bytes": 2135,
+      "seconds": 0.9
      },
      "tool query-research (piped)": {
       "calls": 1,
-      "bytes": 273,
-      "seconds": 0.4
+      "bytes": 8855,
+      "seconds": 0.5
+     },
+     "tool rank-candidates": {
+      "calls": 2,
+      "bytes": 10681,
+      "seconds": 1.0
      },
      "tool resolve-stops": {
-      "calls": 1,
-      "bytes": 5133,
-      "seconds": 0.4
+      "calls": 4,
+      "bytes": 4980,
+      "seconds": 2.0
      },
      "tool resolve-stops (piped)": {
-      "calls": 2,
-      "bytes": 2789,
-      "seconds": 1.2
-     },
-     "tool save-plan (piped)": {
       "calls": 1,
-      "bytes": 279,
+      "bytes": 995,
+      "seconds": 0.5
+     },
+     "tool save-plan": {
+      "calls": 1,
+      "bytes": 2036,
+      "seconds": 0.5
+     },
+     "tool save-report": {
+      "calls": 1,
+      "bytes": 1235,
       "seconds": 0.5
      },
      "tool save-request": {
-      "calls": 2,
-      "bytes": 4151,
-      "seconds": 1.2
-     },
-     "tool save-request (piped)": {
-      "calls": 5,
-      "bytes": 5037,
-      "seconds": 3.2
+      "calls": 4,
+      "bytes": 13237,
+      "seconds": 2.1
      },
      "tool save-research-plan": {
-      "calls": 1,
-      "bytes": 3814,
-      "seconds": 0.7
+      "calls": 2,
+      "bytes": 6657,
+      "seconds": 1.0
      },
-     "tool save-worker-result (piped)": {
-      "calls": 3,
-      "bytes": 3947,
-      "seconds": 2.5
+     "tool save-worker-result": {
+      "calls": 2,
+      "bytes": 7076,
+      "seconds": 1.0
      },
      "tool schema": {
-      "calls": 2,
-      "bytes": 10409,
-      "seconds": 1.2
-     },
-     "tool schema (piped)": {
-      "calls": 5,
-      "bytes": 7756,
-      "seconds": 2.5
-     },
-     "tool select-variant (piped)": {
       "calls": 4,
-      "bytes": 8441,
-      "seconds": 24.5
+      "bytes": 5395,
+      "seconds": 2.1
+     },
+     "tool select-variant": {
+      "calls": 4,
+      "bytes": 3045,
+      "seconds": 2.4
      },
      "tool settle-stop": {
-      "calls": 1,
-      "bytes": 1570,
-      "seconds": 0.5
-     },
-     "tool settle-stop (piped)": {
-      "calls": 3,
-      "bytes": 9132,
-      "seconds": 2.9
+      "calls": 2,
+      "bytes": 5376,
+      "seconds": 1.0
      },
      "tool validate-plan": {
       "calls": 1,
-      "bytes": 609,
+      "bytes": 8055,
       "seconds": 0.5
+     },
+     "web": {
+      "calls": 1,
+      "bytes": 3990,
+      "seconds": 7.2
+     },
+     "write": {
+      "calls": 19,
+      "bytes": 3636,
+      "seconds": 0.9
      }
     },
+    "report": {
+     "first_turn": 84,
+     "turns": 4,
+     "output_tokens": 2847,
+     "context_tokens": 846756
+    },
     "first_call": {
-     "context_tokens": 53993,
+     "context_tokens": 40353,
      "sources": {
       "harness": {
        "bytes": null,
-       "tokens": 42551
+       "tokens": 27899
       },
       "development instructions": {
        "bytes": 574,
        "tokens": 144
       },
       "skill": {
-       "bytes": 44913,
-       "tokens": 11228
+       "bytes": 48960,
+       "tokens": 12240
       },
       "message": {
        "bytes": 280,
@@ -483,112 +535,147 @@
      },
      "read": [
       {
+       "turn": 1,
+       "paths": [
+        "docs/trip-planning/procedure/index.md"
+       ],
+       "bytes": 8844
+      },
+      {
        "turn": 2,
        "paths": [
-        "docs/trip-planning/procedure/index.md",
-        "docs/vision.md"
+        "docs/trip-planning/procedure/request.md"
        ],
-       "bytes": 9702
+       "bytes": 4012
+      },
+      {
+       "turn": 3,
+       "paths": [
+        "docs/trip-planning/procedure/user-input.md"
+       ],
+       "bytes": 4418
       }
      ],
-     "context_after": 64348
+     "context_after": 58403
     },
     "replies": [
      {
       "at_s": 0.0,
-      "first_text_s": 4.5,
-      "end_s": 67.8,
+      "first_text_s": 2.8,
+      "end_s": 34.6,
       "calls": {
-       "tool inspect-route": 3.3,
-       "tool new-run": 1.4,
-       "tool schema": 1.2,
-       "other": 0.7,
-       "read: runtime document": 0.0,
-       "tool find-places-along-route (background)": 0.0
+       "tool new-run": 0.6,
+       "tool inspect-route": 0.5,
+       "tool schema": 0.5,
+       "read: runtime document": 0.1,
+       "Grep": 0.1,
+       "tool find-places-along-route (background)": 0.1,
+       "read: development document": 0.0,
+       "other": 0.0
       }
      },
      {
-      "at_s": 340.8,
-      "first_text_s": 21.9,
-      "end_s": 131.3,
+      "at_s": 152.7,
+      "first_text_s": 37.1,
+      "end_s": 147.6,
       "calls": {
-       "tool prefetch-references": 23.4,
-       "tool query-ranking (piped)": 2.6,
-       "tool save-request": 1.2,
-       "tool append-note (piped)": 0.9,
-       "tool schema (piped)": 0.9,
-       "tool select-variant (piped)": 0.8,
-       "other": 0.7,
-       "tool propose-stages": 0.5
+       "tool propose-stages": 1.6,
+       "tool propose-stages (piped)": 1.5,
+       "tool fit-stops": 1.0,
+       "tool query-ranking (piped)": 0.9,
+       "tool schema": 0.9,
+       "tool save-request": 0.5,
+       "tool rank-candidates": 0.5,
+       "tool resolve-stops": 0.5,
+       "tool select-variant": 0.5,
+       "tool append-note": 0.5,
+       "write": 0.2,
+       "tool prefetch-references (background)": 0.1,
+       "read: runtime document": 0.0
       }
      },
      {
-      "at_s": 799.2,
-      "first_text_s": 9.5,
-      "end_s": 146.4,
-      "calls": {
-       "tool select-variant (piped)": 21.6,
-       "Agent (background)": 2.3,
-       "tool settle-stop (piped)": 1.2,
-       "tool schema (piped)": 1.1,
-       "tool save-request (piped)": 1.0,
-       "tool query-places (piped)": 0.7,
-       "tool save-research-plan": 0.7,
-       "tool resolve-stops (piped)": 0.6,
-       "tool propose-stages": 0.5,
-       "tool settle-stop": 0.5,
-       "tool resolve-stops": 0.4
-      }
-     },
-     {
-      "at_s": 1102.7,
-      "first_text_s": 18.8,
-      "end_s": 82.6,
+      "at_s": 696.6,
+      "first_text_s": 18.6,
+      "end_s": 180.1,
       "calls": {
        "tool query-places (piped)": 1.1,
-       "tool propose-stages": 0.6,
-       "tool resolve-stops (piped)": 0.6,
-       "tool save-request (piped)": 0.5,
-       "tool append-note (piped)": 0.5
+       "tool propose-stages": 1.1,
+       "tool save-research-plan": 1.0,
+       "tool query-places": 0.9,
+       "tool query-ranking": 0.7,
+       "tool schema": 0.7,
+       "tool resolve-stops": 0.5,
+       "tool resolve-stops (piped)": 0.5,
+       "tool rank-candidates": 0.5,
+       "tool settle-stop": 0.5,
+       "tool select-variant": 0.5,
+       "tool save-request": 0.5,
+       "tool append-note": 0.5,
+       "Agent (background)": 0.4,
+       "read: run file": 0.2,
+       "write": 0.2,
+       "edit": 0.1,
+       "tool prefetch-references (background)": 0.1
       }
      },
      {
-      "at_s": 1317.5,
-      "first_text_s": 7.1,
-      "end_s": 193.6,
+      "at_s": 1048.8,
+      "first_text_s": 25.4,
+      "end_s": 162.0,
       "calls": {
-       "edit": 21.8,
-       "tool append-note (piped)": 1.4,
-       "tool select-variant (piped)": 1.1,
-       "tool settle-stop (piped)": 0.9,
-       "tool save-request (piped)": 0.8,
-       "other": 0.8,
-       "read: run file": 0.7,
-       "tool query-places (piped)": 0.5,
+       "tool query-places (piped)": 1.8,
+       "tool fit-stops": 1.3,
+       "tool save-request": 0.6,
+       "tool propose-stages": 0.5,
+       "tool resolve-stops": 0.5,
+       "tool query-places": 0.5,
+       "tool save-worker-result": 0.5,
+       "tool settle-stop": 0.5,
+       "tool merge-research": 0.5,
+       "tool query-research (piped)": 0.5,
+       "tool select-variant": 0.5,
+       "write": 0.3
+      }
+     },
+     {
+      "at_s": 1367.5,
+      "first_text_s": 3.6,
+      "end_s": 61.0,
+      "calls": {
+       "web": 7.2,
+       "tool query-places (piped)": 2.6,
+       "tool fit-stops": 0.5,
+       "write": 0.0
+      }
+     },
+     {
+      "at_s": 1606.4,
+      "first_text_s": 29.8,
+      "end_s": 159.5,
+      "calls": {
+       "tool select-variant": 1.0,
+       "tool append-note": 0.8,
+       "tool propose-stages": 0.5,
+       "tool resolve-stops": 0.5,
+       "tool save-plan": 0.5,
+       "tool save-report": 0.5,
+       "tool save-request": 0.5,
        "tool validate-plan": 0.5,
-       "tool schema (piped)": 0.5,
-       "tool save-plan (piped)": 0.5
+       "write": 0.2,
+       "edit": 0.1,
+       "Grep": 0.1,
+       "read: run file": 0.0
       }
      },
      {
-      "at_s": 1588.0,
-      "first_text_s": 6.9,
-      "end_s": 79.6,
-      "calls": {
-       "tool select-variant (piped)": 1.1,
-       "tool append-note (piped)": 1.0,
-       "tool save-request (piped)": 0.9,
-       "tool settle-stop (piped)": 0.8,
-       "read: run file": 0.3
-      }
-     },
-     {
-      "at_s": 1718.2,
-      "first_text_s": null,
+      "at_s": 1831.2,
+      "first_text_s": 3.8,
       "end_s": null,
       "calls": {
-       "tool append-note (piped)": 2.0,
-       "tool close-run (piped)": 1.1
+       "tool append-note": 0.5,
+       "tool close-run": 0.5,
+       "read: run file": 0.3
       }
      }
     ],
@@ -596,88 +683,114 @@
      {
       "name": "tool find-places-along-route",
       "kind": "command",
-      "launched_s": 13.5,
-      "seconds": 3.9,
+      "launched_s": 7.8,
+      "seconds": 0.6,
       "outcome": "returned",
       "moved_after_s": null,
       "rider_s": 0.0,
       "blocked_s": 0.0,
       "other_s": 0.0,
-      "working_s": 3.9
+      "working_s": 0.6
+     },
+     {
+      "name": "tool prefetch-references",
+      "kind": "command",
+      "launched_s": 210.0,
+      "seconds": 20.5,
+      "outcome": "returned",
+      "moved_after_s": null,
+      "rider_s": 0.0,
+      "blocked_s": 0.0,
+      "other_s": 0.0,
+      "working_s": 20.5
+     },
+     {
+      "name": "tool prefetch-references",
+      "kind": "command",
+      "launched_s": 811.3,
+      "seconds": 19.9,
+      "outcome": "returned",
+      "moved_after_s": null,
+      "rider_s": 0.0,
+      "blocked_s": 0.0,
+      "other_s": 0.0,
+      "working_s": 19.9
      },
      {
       "name": "research-sights",
       "kind": "worker",
-      "launched_s": 934.9,
-      "seconds": 147.6,
+      "launched_s": 867.3,
+      "seconds": 190.6,
       "outcome": "returned",
       "moved_after_s": null,
-      "rider_s": 0.0,
-      "blocked_s": 45.6,
-      "other_s": 73.9,
-      "working_s": 28.1
+      "rider_s": 100.0,
+      "blocked_s": 0.0,
+      "other_s": 63.5,
+      "working_s": 27.1
      },
      {
       "name": "research-services",
       "kind": "worker",
-      "launched_s": 935.9,
-      "seconds": 83.6,
+      "launched_s": 868.1,
+      "seconds": 72.1,
       "outcome": "returned",
       "moved_after_s": null,
       "rider_s": 0.0,
-      "blocked_s": 73.9,
+      "blocked_s": 63.5,
       "other_s": 0.0,
-      "working_s": 9.7
+      "working_s": 8.6
      }
     ]
    },
    "research-sights": {
+    "models": [
+     "claude-haiku-5-5"
+    ],
+    "efforts": [
+     "medium"
+    ],
     "turns": 6,
-    "first_context_tokens": 5724,
-    "peak_context_tokens": 64925,
+    "first_context_tokens": 5854,
+    "peak_context_tokens": 77409,
     "input_tokens": 12,
-    "cache_read_tokens": 124128,
-    "cache_write_tokens": 64923,
-    "output_tokens": 28581,
-    "calls": 18,
-    "result_bytes": 68912,
-    "elapsed_s": 145.3,
-    "model_s": 124.6,
-    "tool_s": 20.7,
-    "idle_s": 0.0,
+    "cache_read_tokens": 112436,
+    "cache_write_tokens": 77407,
+    "output_tokens": 41434,
+    "calls": 17,
+    "result_bytes": 69444,
+    "elapsed_s": 190.2,
+    "model_s": 173.4,
+    "tool_s": 15.1,
+    "idle_s": 1.7,
     "by_class": {
-     "SubagentHandback": {
-      "calls": 1,
-      "bytes": 61,
-      "seconds": 0.1
-     },
      "read: run file": {
       "calls": 2,
-      "bytes": 9406,
-      "seconds": 0.2
+      "bytes": 8146,
+      "seconds": 0.1
      },
      "read: runtime document": {
       "calls": 2,
-      "bytes": 20855,
-      "seconds": 0.2
+      "bytes": 22111,
+      "seconds": 0.1
      },
      "web": {
       "calls": 12,
-      "bytes": 38391,
-      "seconds": 19.2
+      "bytes": 38988,
+      "seconds": 14.8
      },
      "write": {
       "calls": 1,
       "bytes": 199,
-      "seconds": 0.9
+      "seconds": 0.1
      }
     },
+    "report": null,
     "first_call": {
-     "context_tokens": 5724,
+     "context_tokens": 5854,
      "sources": {
       "harness": {
        "bytes": null,
-       "tokens": 4050
+       "tokens": 4146
       },
       "development instructions": {
        "bytes": 0,
@@ -688,8 +801,8 @@
        "tokens": 1647
       },
       "message": {
-       "bytes": 109,
-       "tokens": 27
+       "bytes": 245,
+       "tokens": 61
       }
      },
      "read": [
@@ -698,7 +811,7 @@
        "paths": [
         "docs/trip-planning/research-worker.md"
        ],
-       "bytes": 17720
+       "bytes": 18976
       },
       {
        "turn": 2,
@@ -708,56 +821,58 @@
        "bytes": 3135
       }
      ],
-     "context_after": 36603
+     "context_after": 29265
     }
    },
    "research-services": {
+    "models": [
+     "claude-haiku-5-5"
+    ],
+    "efforts": [
+     "medium"
+    ],
     "turns": 6,
-    "first_context_tokens": 4999,
-    "peak_context_tokens": 38520,
+    "first_context_tokens": 5128,
+    "peak_context_tokens": 36694,
     "input_tokens": 12,
-    "cache_read_tokens": 98541,
-    "cache_write_tokens": 38518,
-    "output_tokens": 15371,
-    "calls": 11,
-    "result_bytes": 41366,
-    "elapsed_s": 82.3,
-    "model_s": 70.7,
-    "tool_s": 11.6,
-    "idle_s": 0.0,
+    "cache_read_tokens": 92587,
+    "cache_write_tokens": 36692,
+    "output_tokens": 13626,
+    "calls": 9,
+    "result_bytes": 43103,
+    "elapsed_s": 72.0,
+    "model_s": 60.6,
+    "tool_s": 10.2,
+    "idle_s": 1.2,
     "by_class": {
-     "SubagentHandback": {
-      "calls": 1,
-      "bytes": 61,
-      "seconds": 0.2
-     },
      "read: run file": {
       "calls": 3,
-      "bytes": 11026,
-      "seconds": 0.3
+      "bytes": 12648,
+      "seconds": 0.1
      },
      "read: runtime document": {
       "calls": 2,
-      "bytes": 20855,
-      "seconds": 0.2
+      "bytes": 22111,
+      "seconds": 0.1
      },
      "web": {
-      "calls": 4,
-      "bytes": 9223,
-      "seconds": 10.1
+      "calls": 3,
+      "bytes": 8143,
+      "seconds": 9.9
      },
      "write": {
       "calls": 1,
       "bytes": 201,
-      "seconds": 0.9
+      "seconds": 0.0
      }
     },
+    "report": null,
     "first_call": {
-     "context_tokens": 4999,
+     "context_tokens": 5128,
      "sources": {
       "harness": {
        "bytes": null,
-       "tokens": 3859
+       "tokens": 3954
       },
       "development instructions": {
        "bytes": 0,
@@ -768,8 +883,8 @@
        "tokens": 1112
       },
       "message": {
-       "bytes": 111,
-       "tokens": 28
+       "bytes": 249,
+       "tokens": 62
       }
      },
      "read": [
@@ -778,7 +893,7 @@
        "paths": [
         "docs/trip-planning/research-worker.md"
        ],
-       "bytes": 17720
+       "bytes": 18976
       },
       {
        "turn": 2,
@@ -788,147 +903,154 @@
        "bytes": 3135
       }
      ],
-     "context_after": 29294
+     "context_after": 25598
     }
    }
   }
  },
  "recorded": {
-  "run": "20261123T200022Z-single-day-alt",
-  "package": "0.31.0",
-  "duration_ms": 46431.5,
+  "run": "20261203T090048Z-single-day-alt",
+  "package": "0.41.0",
+  "planner_model": "sonnet",
+  "planner_effort": "high",
+  "duration_ms": 40651.4,
   "commands": {
    "append-note": {
-    "calls": 8,
-    "duration_ms": 2.8,
-    "longest_ms": 0.4
+    "calls": 5,
+    "duration_ms": 2.0,
+    "longest_ms": 0.5
    },
    "export-days": {
-    "calls": 2,
-    "duration_ms": 69.8,
-    "longest_ms": 36.2
+    "calls": 1,
+    "duration_ms": 36.1,
+    "longest_ms": 36.1
    },
    "find-places-along-route": {
     "calls": 1,
-    "duration_ms": 2150.3,
-    "longest_ms": 2150.3
+    "duration_ms": 109.6,
+    "longest_ms": 109.6
+   },
+   "fit-stops": {
+    "calls": 5,
+    "duration_ms": 40.0,
+    "longest_ms": 8.8
    },
    "inspect-route": {
     "calls": 1,
-    "duration_ms": 20.2,
-    "longest_ms": 20.2
+    "duration_ms": 22.0,
+    "longest_ms": 22.0
    },
    "merge-research": {
     "calls": 1,
-    "duration_ms": 11.6,
-    "longest_ms": 11.6
+    "duration_ms": 12.0,
+    "longest_ms": 12.0
    },
    "new-run": {
     "calls": 1,
-    "duration_ms": 7.1,
-    "longest_ms": 7.1
+    "duration_ms": 8.7,
+    "longest_ms": 8.7
    },
    "prefetch-references": {
     "calls": 2,
-    "duration_ms": 43399.3,
-    "longest_ms": 22987.6
+    "duration_ms": 39441.5,
+    "longest_ms": 19986.2
    },
    "propose-stages": {
-    "calls": 5,
-    "duration_ms": 238.5,
-    "longest_ms": 52.8
+    "calls": 10,
+    "duration_ms": 476.9,
+    "longest_ms": 51.8
    },
    "query-places": {
-    "calls": 4,
-    "duration_ms": 24.9,
-    "longest_ms": 7.1
+    "calls": 18,
+    "duration_ms": 93.4,
+    "longest_ms": 6.1
    },
    "query-ranking": {
-    "calls": 6,
-    "duration_ms": 34.8,
-    "longest_ms": 6.0
+    "calls": 5,
+    "duration_ms": 27.2,
+    "longest_ms": 5.9
    },
    "query-research": {
     "calls": 1,
-    "duration_ms": 2.4,
-    "longest_ms": 2.4
+    "duration_ms": 2.2,
+    "longest_ms": 2.2
    },
    "rank-candidates": {
     "calls": 2,
-    "duration_ms": 62.7,
-    "longest_ms": 32.8
+    "duration_ms": 60.4,
+    "longest_ms": 30.7
    },
    "resolve-stops": {
-    "calls": 6,
-    "duration_ms": 114.0,
-    "longest_ms": 26.8
+    "calls": 5,
+    "duration_ms": 111.4,
+    "longest_ms": 27.5
    },
    "save-plan": {
-    "calls": 2,
-    "duration_ms": 34.9,
-    "longest_ms": 18.3
+    "calls": 1,
+    "duration_ms": 17.9,
+    "longest_ms": 17.9
    },
    "save-report": {
-    "calls": 2,
-    "duration_ms": 19.2,
-    "longest_ms": 9.8
+    "calls": 1,
+    "duration_ms": 9.0,
+    "longest_ms": 9.0
    },
    "save-request": {
-    "calls": 6,
-    "duration_ms": 24.8,
-    "longest_ms": 6.4
+    "calls": 4,
+    "duration_ms": 19.0,
+    "longest_ms": 6.0
    },
    "save-research-plan": {
-    "calls": 1,
-    "duration_ms": 77.3,
-    "longest_ms": 77.3
+    "calls": 2,
+    "duration_ms": 74.6,
+    "longest_ms": 74.2
    },
    "save-worker-result": {
-    "calls": 3,
-    "duration_ms": 21.2,
-    "longest_ms": 10.6
+    "calls": 2,
+    "duration_ms": 26.3,
+    "longest_ms": 14.9
    },
    "select-variant": {
     "calls": 4,
-    "duration_ms": 23.0,
-    "longest_ms": 7.3
+    "duration_ms": 21.0,
+    "longest_ms": 6.5
    },
    "settle-stop": {
-    "calls": 5,
-    "duration_ms": 69.8,
-    "longest_ms": 16.4
+    "calls": 2,
+    "duration_ms": 29.4,
+    "longest_ms": 15.7
    },
    "validate-plan": {
-    "calls": 2,
-    "duration_ms": 22.9,
-    "longest_ms": 11.8
+    "calls": 1,
+    "duration_ms": 10.8,
+    "longest_ms": 10.8
    }
   }
  },
  "workers": {
   "research-sights": {
-   "seconds": 156.5,
-   "brief_bytes": 7894,
-   "brief_candidates": 12,
+   "seconds": 219.9,
+   "brief_bytes": 6634,
+   "brief_candidates": 8,
    "retrieval_quota": 12,
-   "candidate_cap": 2,
+   "candidate_cap": 4,
    "refused_saves": 0,
    "save_codes": [
     "worker_citation_resolved_from_the_run",
     "worker_not_breadth_first"
    ],
-   "written_bytes": 13077,
+   "written_bytes": 14514,
    "candidates": 5,
-   "sources_written": 4,
+   "sources_written": 5,
    "sources_carried": 3,
    "retrievals_spent": 12,
-   "sources_per_retrieval": 0.33,
+   "sources_per_retrieval": 0.42,
    "not_researched": 0,
-   "failed_research": 8,
+   "failed_research": 7,
    "trace": {
     "turns": 6,
-    "output_tokens": 28581,
-    "peak_context_tokens": 64925,
+    "output_tokens": 41434,
+    "peak_context_tokens": 77409,
     "web_calls": 12,
     "schema_read": false,
     "read_before_search": [
@@ -937,35 +1059,35 @@
      "workers/contract/worker-result.example.json",
      "docs/trip-planning/source-records.md"
     ],
-    "writing_turn_output_tokens": 19799,
+    "writing_turn_output_tokens": 33860,
     "refused_calls": 0,
     "refused": [],
     "off_brief": []
    }
   },
   "research-services": {
-   "seconds": 101.2,
-   "brief_bytes": 3427,
+   "seconds": 83.4,
+   "brief_bytes": 4239,
    "brief_candidates": 4,
    "retrieval_quota": 5,
    "candidate_cap": 4,
-   "refused_saves": 1,
+   "refused_saves": 0,
    "save_codes": [
     "worker_citation_resolved_from_the_run"
    ],
-   "written_bytes": 5102,
-   "candidates": 3,
+   "written_bytes": 5130,
+   "candidates": 4,
    "sources_written": 0,
-   "sources_carried": 2,
-   "retrievals_spent": 4,
+   "sources_carried": 4,
+   "retrievals_spent": 3,
    "sources_per_retrieval": 0.0,
-   "not_researched": 1,
-   "failed_research": 4,
+   "not_researched": 0,
+   "failed_research": 3,
    "trace": {
     "turns": 6,
-    "output_tokens": 15371,
-    "peak_context_tokens": 38520,
-    "web_calls": 4,
+    "output_tokens": 13626,
+    "peak_context_tokens": 36694,
+    "web_calls": 3,
     "schema_read": false,
     "read_before_search": [
      "docs/trip-planning/research-worker.md",
@@ -974,10 +1096,12 @@
      "docs/trip-planning/source-records.md",
      "workers/prefetch/prefetch-text-website-2-2-001.md"
     ],
-    "writing_turn_output_tokens": 7750,
+    "writing_turn_output_tokens": 8991,
     "refused_calls": 0,
     "refused": [],
-    "off_brief": []
+    "off_brief": [
+     "Poland"
+    ]
    }
   }
  }

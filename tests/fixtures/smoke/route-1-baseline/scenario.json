@@ -3,7 +3,7 @@
  "id": "route-1-baseline",
  "level": "L3",
  "record": "trial",
- "description": "The smoke draft's baseline of cost and time: route 1 from the rider's opening words to the close, a rider model answering from the brief, no turning point. The fortress lock (D-72), the meal length (D-54) and the shop breaks (A-19) ride in the opening.",
+ "description": "The smoke draft's baseline of cost and time: route 1 from the rider's opening words to the close, a rider model answering from the brief, no turning point. The fortress lock (D-72), the meal length (D-90) and the shop breaks (A-19) ride in the opening.",
  "track": "example/single-day.gpx",
  "source": {
   "run_id": "20261123T204155Z-single-day",
@@ -96,12 +96,12 @@
   },
   {
    "id": "meal-40-minutes",
-   "label": "«a meal of about 40 min» with no place is the rider's meal length (D-54)",
+   "label": "«a meal of about 40 min» with no place is a meal line at the rider's 40 min, never overridden (D-90)",
    "measures": "compliance",
    "judge": {
-    "kind": "request_value",
-    "path": "request.rider.meal_minutes",
-    "equals": 40
+    "kind": "stop_line_minutes",
+    "line": "meal",
+    "minutes": 40
    }
   },
   {

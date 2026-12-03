@@ -979,8 +979,9 @@ pair compared returned the same `(osm_type, osm_id)` set unless stated.
 
 #### Query geometry: boxes against circles
 
-Moved to docs/plan/slice-9d.md § 28 as a design task, with its measurements
-(owner, 2026-11-26).
+Moved to slice 9d's § 28 as a design task, with its measurements (owner,
+2026-11-26), and from there to docs/plan/slice-9b.md, *Discovery queries
+circles where boxes answer faster and miss less*.
 
 ### Places and data
 
@@ -1148,6 +1149,14 @@ steps after it:
 - [ ] A cache that runs write and reuse, each fact with a maximum age. It
       amends D-06d and is per claim, not per page (§ *Does the cache extend
       to research?*).
+- [ ] PL's 2026 early-closing list (Christmas Eve, Holy Saturday), from a
+      page the owner names, through the extraction skill. Moved from slice
+      9d's batch D (owner, 2026-12-03): its *Done when*'s last item, route
+      2's date read known, waits on it. The first extraction (2026-12-02)
+      merged the 2026 holidays and trading Sundays but found no
+      early-closing list (the ministry's page failed on its certificate),
+      so route 2's ride date still reads its covered shops unknown, naming
+      the early closing.
 
 #### Stops added after research
 

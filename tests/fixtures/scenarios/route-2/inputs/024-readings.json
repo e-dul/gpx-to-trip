@@ -1,0 +1,54 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-supply-stop-at-km-48-as-ebf4cd",
+   "name": "Rabat",
+   "at_km": 48.0,
+   "category": "supplies",
+   "kind": "meal",
+   "minutes": 40.0
+  },
+  {
+   "candidate_id": "stop-zamek-w-zmigrodzie-10-mi-735d2b",
+   "name": "Zamek w Żmigrodzie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10.0
+  },
+  {
+   "candidate_id": "stop-wieza-widokowa-10-min-ac-24f13f",
+   "name": "Wieża Widokowa",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10.0
+  },
+  {
+   "candidate_id": "stop-punkt-widokowy-na-staw-k-4d6b34",
+   "name": "Punkt Widokowy na Staw Krzysztof",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10.0
+  },
+  {
+   "candidate_id": "stop-palac-w-skarszynie-10-mi-4b2b00",
+   "name": "Pałac w Skarszynie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10.0
+  },
+  {
+   "candidate_id": "stop-palac-kornow-10-min-acce-820cc8",
+   "name": "Pałac Kornów",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10.0
+  },
+  {
+   "candidate_id": "stop-15-min-meal-and-resupply-2dbf5a",
+   "category": "supplies",
+   "settlement": "Zawonia",
+   "kind": "meal",
+   "minutes": 15.0
+  }
+ ]
+}

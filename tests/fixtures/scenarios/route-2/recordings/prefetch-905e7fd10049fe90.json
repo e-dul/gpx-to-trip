@@ -2,14 +2,14 @@
  "format": 1,
  "service": "prefetch",
  "key": "https://www.biedronka.pl/pl/shop,id,7012",
- "recorded_at": "2026-11-23T20:15:06.275556Z",
- "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "recorded_at": "2026-12-03T09:14:24.311540Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
  "attempts": [
   {
    "status": 200,
    "content_type": "text/html",
    "body": "<html><head><title>Swobodna 2,Zawonia - Biedronka.pl</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
-   "fetched_at": "2026-11-23T20:15:06.275556Z"
+   "fetched_at": "2026-12-03T09:14:24.311540Z"
   }
  ]
 }

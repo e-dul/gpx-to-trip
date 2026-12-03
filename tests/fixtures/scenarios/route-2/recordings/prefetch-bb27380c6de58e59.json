@@ -2,14 +2,14 @@
  "format": 1,
  "service": "prefetch",
  "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Pa%C5%82ac_Korn%C3%B3w_w_Paw%C5%82owicach",
- "recorded_at": "2026-11-23T20:15:07.670336Z",
- "note": "An authored stand-in for 20261123T200022Z-single-day-alt workers/prefetch-002.json.",
+ "recorded_at": "2026-12-03T09:14:22.972202Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
  "attempts": [
   {
    "status": 200,
    "content_type": "application/json",
    "body": "{\"title\": \"Pałac Kornów w Pawłowicach\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
-   "fetched_at": "2026-11-23T20:15:07.670336Z"
+   "fetched_at": "2026-12-03T09:14:22.972202Z"
   }
  ]
 }

@@ -214,7 +214,7 @@ items 2 and 3's. X-05, X-07 and X-30 moved to slice 9d as § 32 to
 The runs are slice 8e's two closing runs on package 0.31.0:
 `20261123T200022Z-single-day-alt` (route 2) and
 `20261123T204155Z-single-day` (route 1). Moved from the open-findings file,
-now slice-9d.md (owner, 2026-11-23). Proposed, not decided.
+then slice 9d's (owner, 2026-11-23; closed, docs/plan/history.md). Proposed, not decided.
 
 ### A grave or a stone cross weighs as a palace
 
@@ -419,6 +419,12 @@ their own radius. One reading each.
   invented time where unknown belongs (D-04). With `retrieved_at` filled
   from the log, the worker writes no time; the replay fallback above must
   not bring a rounded one back.
+- **Seen again: a services worker spends retrievals and writes no source**
+  (slice 9d's worker trials, 2026-12-02, 0.41.0; sets
+  `worker-services-constant-20261202T165653Z`, baseline 2026-11-26): 0
+  sources in 6 trials and in the baseline's 3, each spending 3–4
+  retrievals. With the log, what it read is recorded whether it writes a
+  source or not.
 
 ## From slice 9e's worker trials (2026-11-30)
 
@@ -594,6 +600,58 @@ above).
 - **Proposed home.** This slice (owner, 2026-12-01, from slice 9d's
   § Design, round 4, item 16): it decides what reaches research, as item 1
   and *Every re-rank fetches the same references again* do.
+
+## From slice 9d (2026-12-03)
+
+Both from route 2's re-recording (run `20261203T090048Z-single-day-alt`,
+the owner driving, 0.41.0, planner Sonnet 5.5 at high; session
+`e4872a9f`).
+
+### A ranking's triggers are not in its response
+
+- **What happens.** Skill §5 says "the services' candidates are the
+  ranking's triggers" (D-88): `meal`, `sole_backup`, `spread`. The planner
+  asked `rank-candidates` for `topics.*.top.*.trigger` and was refused,
+  twice: `top` carries `at_km`, `categories`, `cluster`, `name`,
+  `offset_m`, `rank`, `ref`. The trigger is in the stored ranking
+  (`places/ranking-v<N>.json`, `topics[].places[].trigger`) and in
+  `query-ranking`'s response, there only where it is set
+  (`cli/research.py`, `**({"trigger": …} if p.trigger else {})`), so a `*`
+  over a topic with a `spread` entry fails too.
+- **Cost.** A retry turn each, and the planner choosing the services
+  without reading what triggered them.
+- **Options.** (a) `trigger` on `rank-candidates`' `top`, always present
+  (null on a sight); (b) the skill §5 points to `query-ranking` for it.
+  (a) is recommended: the skill reads `top` at that step.
+- **Proposed home.** This slice (owner, 2026-12-03): the trigger is the
+  ranking's output that decides what services research gets.
+
+### A question after research: the planner searches on its own
+
+- **What happens.** After research had closed, the rider asked «is there
+  more to see in Żmigród instead? 30-40min there could be interesting
+  alternative». In one turn the planner ran six `query-places` calls, one
+  per tag (`historic=castle`, `monument`, `memorial`, `tourism=attraction`,
+  `viewpoint`, `artwork`) over km 0–4, since one call lists the 20 quickest
+  to reach, and one `WebSearch` («Żmigród co zobaczyć zabytki park pałacowy
+  zamek rynek ratusz»). Its reply listed the palace ruins, the Rynek and
+  Kolumna Maryjna, the dragon sculptures, and cited five web pages.
+- **What reached the plan.** Nothing uncited: the Zamek stop cites the
+  sights worker's sources (`research-sights-1-zmigrod`), its 25 min is the
+  rider's, and the column and the dragon went in as unresearched leads,
+  the sights quota spent. Neither the skill nor the procedure says whether
+  the planner may search the web itself.
+- **What the geo search could not give.** What is worth seeing: OSM tags
+  find what is there, not what ranks. The ranking already treats a town
+  centre as one candidate (`cluster`).
+- **Options.** (a) Allowed for finding candidates, written in the skill:
+  nothing from it reaches the plan without a worker's source (as the run
+  behaved; the source checks enforce it). (b) Forbidden; a follow-up brief
+  to a worker instead, a worker run for each such question. (c) A town
+  query over the ranking's clusters, one call where six were made. (a) is
+  recommended now, (c) with this slice's funnel.
+- **Proposed home.** This slice (owner, 2026-12-03): who researches and
+  how a town's attractions are found is the funnel it designs.
 
 ## Not decided
 

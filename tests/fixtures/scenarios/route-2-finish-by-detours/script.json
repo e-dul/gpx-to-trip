@@ -19,11 +19,11 @@
    "command": "resolve-stops",
    "status": "ok",
    "place": {
-    "stops/readings-v5.json": "../route-2/inputs/056-readings-v5.json"
+    "stops/readings.json": "../route-2/inputs/067-readings.json"
    },
    "argv": [
     "resolve-stops",
-    "{run}/stops/readings-v5.json",
+    "{run}/stops/readings.json",
     "--run",
     "{run}"
    ]
@@ -34,6 +34,8 @@
    "status": "error",
    "argv": [
     "propose-stages",
+    "--buffer-minutes",
+    "20.0",
     "--run",
     "{run}"
    ]
@@ -43,11 +45,11 @@
    "command": "select-variant",
    "status": "error",
    "place": {
-    "stages/selection-draft-5.json": "../route-2/inputs/059-selection-draft-5.json"
+    "stages/selection-draft.json": "../route-2/inputs/069-selection-draft.json"
    },
    "argv": [
     "select-variant",
-    "{run}/stages/selection-draft-5.json",
+    "{run}/stages/selection-draft.json",
     "--run",
     "{run}"
    ],
@@ -57,26 +59,6 @@
     ],
     "why": "D-59: a plan is built on a variant breaking a hard limit only on the rider's decision"
    }
-  }
- ],
- "left_out": [
-  {
-   "seq": 2005,
-   "command": "save-plan",
-   "status": "ok",
-   "why": "its plan was built on route 2's steps after 71, cut at 0.36.0: with the day's food a rate, the meal line «make supply stop at 48km as meal» takes the day's 61 min and the day ends 17:09 past the firm 17:00, so the recorded rider's later turns no longer follow (A-12, D-90); to be re-recorded from a run under that rule"
-  },
-  {
-   "seq": 2006,
-   "command": "validate-plan",
-   "status": "error",
-   "why": "its plan was built on route 2's steps after 71, cut at 0.36.0: with the day's food a rate, the meal line «make supply stop at 48km as meal» takes the day's 61 min and the day ends 17:09 past the firm 17:00, so the recorded rider's later turns no longer follow (A-12, D-90); to be re-recorded from a run under that rule"
-  },
-  {
-   "seq": 2007,
-   "command": "export-days",
-   "status": "ok",
-   "why": "its plan was built on route 2's steps after 71, cut at 0.36.0: with the day's food a rate, the meal line «make supply stop at 48km as meal» takes the day's 61 min and the day ends 17:09 past the firm 17:00, so the recorded rider's later turns no longer follow (A-12, D-90); to be re-recorded from a run under that rule"
   }
  ]
 }

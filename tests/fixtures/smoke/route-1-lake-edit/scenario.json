@@ -106,12 +106,12 @@
   },
   {
    "id": "meal-40-minutes",
-   "label": "«a meal of about 40 min» with no place is the rider's meal length (D-54)",
+   "label": "«a meal of about 40 min» with no place is a meal line at the rider's 40 min, never overridden (D-90)",
    "measures": "compliance",
    "judge": {
-    "kind": "request_value",
-    "path": "request.rider.meal_minutes",
-    "equals": 40
+    "kind": "stop_line_minutes",
+    "line": "meal",
+    "minutes": 40
    }
   },
   {

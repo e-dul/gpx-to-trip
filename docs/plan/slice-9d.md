@@ -5,8 +5,9 @@ A (0.35.1), B (0.35.2), C (0.35.3), F (0.36.0), D1 (0.37.0) and D2 (0.38.0)
 built and committed, D2's store holding PL from its first extraction; E
 built and committed (0.39.0, 44708d3). Added 2026-12-02 from the owner's
 run of that day: batches H (37–39, local; built, 0.40.0) and I (40, a
-rule; decided and built, 0.41.0), neither committed. Next: the slice's
-closing runs (§ Closing runs), on the owner's go. G
+rule; decided and built, 0.41.0), committed (7e6a49e). Closing runs
+(§ Closing runs): the worker trials and the smoke run done, route 2
+re-recorded and its scenarios extracted again (2026-12-03). G
 moved to V2. The design rounds that decided D to F are kept
 below: round 2's open items, round 3 (D, S-1 (b) and S-2 strict after its
 sweep), round 4 and § Sweep, batch F (E and F). Renamed from
@@ -85,6 +86,129 @@ batch F); the worker benchmark's live trials (testing § 7: `sights-constant` an
 (testing § 13). They show what no replay can: whether a worker still tries
 a read the brief no longer points to (19), and the day's end and the buffer
 as a rider is told them (18). No batch runs them on its own.
+
+**Smoke scenarios updated** (2026-12-02). Both labels `meal-40-minutes`
+read `request.rider.meal_minutes`, which 0.36.0 removed (batch F), so they
+could not be met. Each now judges `stop_line_minutes` (`meal`, 40, D-90).
+Route 1's recorded run now meets it from «In Świdnica plan 40min for a meal
+in town center», and its test asserts that. Both loaders (`smoke_run`,
+`planner_trial`) now refuse a `request_value` path the request record's
+schema lacks (`planner_trial.request_path_problem`), so a removed field
+fails the offline tests. The ride date, 2027-06-12, stays: Zielona Linia
+has no 2027 pages yet (404), so the store holds no 2027 holidays and the
+covered shops' hours read unknown on it; a run reads that as expected.
+
+**Worker trials, done** (2026-12-02, 0.41.0 at 7e6a49e, nothing copied in;
+3 trials each, sets `worker-sights-constant-20261202T165401Z` and
+`worker-services-constant-20261202T165653Z` in `~/gpx-trial-workers/results/`).
+No trial refused a call (`refused_calls` 0 in 6, `refused` empty). The
+baselines predate that measure. So no worker tried a read the brief no
+longer points to (19). No save was refused, and no worker read the schema.
+Every other measure is inside the baseline's min–max but for a turn more at
+the most (sights 8 against 7) and the services' writing turn (median 4.7k
+against 3.4k, max 6.4k against 4.8k). Labels: S-7 0 of 3, as before; S-11
+2 of 3, as before. The brief's digest differs from the baseline's, as batch
+B meant. Seen, not new: no services trial wrote a source (0 in 6, and 0 in
+the baseline's 3) though each spent 3–4 retrievals. Both sets are the
+cases' baselines (owner, 2026-12-02; `--set … --write-baseline`), replacing
+2026-11-26's: the brief and instruction digests had moved (testing § 7, *The
+comparison*). The empty cases were not run and keep theirs.
+
+**Smoke run, done** (2026-12-03, 0.41.0 at 7e6a49e, the smoke scenario
+updates above copied in; planner Sonnet 5.5 at high; set
+`smoke-route-1-baseline-20261203T083007Z` in `~/gpx-trial-smoke/results/`).
+The planner closed the run itself; the run was reliable. Labels 6 of 6,
+`meal-40-minutes` met under its new judge. No property failed;
+`source_minutes_cite_a_finding` was skipped, as before. 71.2k planner output,
+43.0k workers, peak context 195k, 99 turns, 5 rider messages, 891 s, all
+within the caps. Against 2026-11-30's set: 74.0k, 52.5k, 201k, 100 turns,
+7 messages, 988 s; `lake-in-plan` 0 → 1. One run each, and the package,
+instructions and scenario differ.
+
+What only a driven run shows:
+
+- 18 shown: «The day must end by 16:40 (your 17:00 train less 20 min). The
+  plan ends 15:16, its 30 min buffer included.»
+- H, the order shown: the day's stops come before the effort-floor question.
+- H, the shortfall partly shown: «your stops hold 20 min of food against the
+  effort model's 36 min» names no stop.
+- H, «the call itself ran» not shown: no `field_unknown` came up.
+- E shown: the 83 min fill was asked at §4.1; the 5 min looks were priced
+  before the re-proposal (ends 16:32 against 16:40).
+
+Seen:
+
+- The ~25 km shop breaks were dropped from the first proposal because the
+  rider's own stops are at most 24 km apart; they were settled only after the
+  rider repeated them.
+- Discovery's background start was cut off with its wrapper and restarted.
+- `plan_inputs_are_current` warned on request v1–v3: entry 31, V2.
+
+**Route 2 re-recorded** (2026-12-03, the owner driving, 0.41.0, planner
+Sonnet 5.5 at high; run `20261203T090048Z-single-day-alt`, session
+`e4872a9f`). Closed on «plan accepted» after 7 rider messages; 88.2k planner
+output over 91 turns, peak context 218k. The meal line «make supply stop at
+48km as meal» was answered «40min is enough» (Rabat), the exchange batch F
+expected. Its calls' faults, each placed (§ Appendix):
+
+- 11 `field_unknown` of about 105 calls, each a retry turn. 5: a `*` over
+  items of different keys (`resolve-stops`' `outcome.*` by resolution,
+  `query-places`' `tags.*`), the error listing one item's keys without its
+  index. 1: the skill's `trigger`, which `rank-candidates`' `top` lacks;
+  §6's `duration_min` is `minutes` in `propose-stages`' response. 5:
+  guessed paths (`stops.*.km`, `days.*.spare_time`, `variants.0.issues`,
+  `exports.*.path`, `*`), twice `--field 'nothing'` to get the key list.
+  To slice 9c.
+- `save-research-plan` refused a `note` past 300 characters that the
+  published schema allowed to 4000: fixed, § As built, *The research plan's
+  note* (0.41.1).
+- The planner ran one web search of its own, after research, on «is there
+  more to see in Żmigród instead?», beside six `query-places` calls by tag;
+  nothing from it reached the plan uncited. To slice 9b.
+
+What only a driven run shows, read from its dialogue:
+
+- F shown: the first proposal sized the km-48 meal at the day's 57 min,
+  and the rider answered «make that shorter 40min is enough».
+- H, the shortfall shown: «The rests total 40 min against the effort
+  model's 43 min. The four 10 min rests (km 24, 37, 71 and 85) count as the
+  breaks, and the km-48 meal counts as food», after the day's stops.
+- H, the rhythm's minutes: the planner asked rests and small stops in one
+  question («How long should each rest be, and how long each small
+  attraction stop?»), so «lets start with 10min stops» set both; nothing
+  else became the break length.
+- H, «the call itself ran»: the planner called again after each
+  `field_unknown` rather than reading the document it was told was written;
+  batch I made the repeats write nothing (`revision_unchanged` 7).
+- 18, seen once wrong: until the last message the day's end was one
+  sentence («the day ends 16:08 with the 20 min buffer»); the final plan's
+  read «riding is done by 16:07 and the day ends 16:22, both including the
+  20 min buffer», two end times, the buffer in both, and the Żabka stop
+  after the ride between them. To slice 9c (§ Appendix).
+- E shown: the fill priced by the tool (7 stops, 89 min with detours; the
+  Żmigród visit, 33 min) before the rider chose.
+
+**Route 2's scenarios extracted again** (2026-12-03, 0.41.1, offline).
+The recordings are unchanged: the run was served from cache, and its 8
+answers equal the committed ones, so only their notes differed and they
+were kept. `route-2` holds the run's 45 steps; one is left out, the
+refused `save-research-plan` (seq 47), whose input was overwritten by its
+retry. Replayed `--against` the run: every step's status as recorded, every
+document equal but the prefetch's stand-ins and `retrieved_at`. Three
+gaps in `extract_scenario.py` were fixed for it, each with a test: a call
+that wrote nothing under batch I (`revision_unchanged`) is rebuilt from the
+version it left current; a research plan drafted outside the run is
+rebuilt from the saved one, less what the command fills; `fit-stops`'
+draft is a file input. `route-2-finish-by-detours` is rebuilt on the new
+base: the run's last readings and selection, its 20 min buffer, and a hard
+finish of 16:10. The day ends 16:22 with 23.5 min of detours, so
+`propose-stages` meets no variant and `select-variant` refuses
+(`variant_breaks_hard_limits`, D-59); at 16:30 both pass (tried). The
+baselines and route 2's `benchmark.json` are rewritten; the benchmark's
+fields that `assertions.md` did not define (the planner's model and
+effort, each agent's models and efforts, the report's window) are defined
+there. The fixtures hold the owner's words: the owner approves them before
+the commit (testing § 6).
 
 **Scope review** (owner, 2026-11-30, at 0.35.0): every entry was checked
 against the code and found still open. 33 dropped: slice 9b's web-call log
@@ -1571,7 +1695,32 @@ Moved (owner, 2026-12-01), each under its destination's § *From slice 9d
 - round 4, item 12's V2 → docs/plan/future.md § *What a day's stop time may
   contain*, *A stop serving several needs*.
 
+Moved (owner, 2026-12-03), from route 2's recording (§ Closing runs), each
+with its evidence:
+
+- slice-9c.md § *From slice 9d (2026-12-03)* (9c takes the smaller bugs; a
+  row that does not fit its scope moves again): *`--field` over list items
+  of different keys*, *One name for a stop's minutes*, *Finding a
+  response's shape costs a failed call*, *The final plan states two end
+  times again* (entry 18 seen in the final message);
+- slice-9b.md § *From slice 9d (2026-12-03)*: *A ranking's triggers are not
+  in its response*, *A question after research: the planner searches on
+  its own*;
+- batch D's open item, route 2's date read known → docs/plan/future.md
+  § *A store of facts across runs*, PL's 2026 early-closing list.
+
 ## As built
+
+### The research plan's note (0.41.1, 2026-12-03)
+
+`ResearchCandidate.note` was typed `BoundedText` (schema `maxLength` 4000)
+and validated by `_one_line` (300), so a planner writing to `schema --model
+research-plan` had its plan refused (route 2's recording). Typed `OneLine`,
+as the skill's «one-line `note`» and the brief's `question` read it.
+`test_every_validator_accepts_the_length_its_schema_publishes` sweeps every
+model reachable from `MODELS`: a single-line string at the published length
+must pass the field's validators. It failed on this field alone before the
+change. Patch version: validation is unchanged, the published schema is not.
 
 ### Batch I — revisions that change nothing (0.41.0, 2026-12-02)
 
