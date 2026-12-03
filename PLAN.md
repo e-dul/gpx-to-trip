@@ -52,7 +52,7 @@ order is not build order. *Not in V1* means V2.
 | 8e's open findings | 9d, closed 2026-12-03 | its local fixes, and the rules it holds to design first | | |
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
 | Research | 9b | tasks 4, 5, 9, 11, 12, 14, 15, 17 | anything added later, unless critical | design |
-| Consolidation | 9c | items 1–8, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
+| Consolidation | 9c | items 1–9, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
 | Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
 | Discovery defaults | 9b, built 2026-12-03 (batch A) | minor kinds kept on demand, two name filters, rider told (engineering.md) | | the driven run at 9b's close |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |

@@ -107,6 +107,103 @@ skill and the procedure went from 96.5 KB to 122 KB.
      Decided here: `pylint` added to pyproject.toml's dev dependencies, the
      command as a line in CLAUDE.md § Commands, and the format (dot with
      its SVG, as the samples, or Mermaid).
+9. **The layers enforced: `constants`, `utils`, `models`, `types`** (owner,
+   2026-12-03; proposed, not yet built). A refactor of where definitions
+   live and how they are imported. It changes no behaviour and no wire
+   shape, so no version bump unless a stage turns out to change one. Its
+   rules are a `D-` entry first (docs/development/architecture.md § The
+   package: a rule change is argued in a `D-` entry before
+   `tests/repo/test_architecture.py` is edited).
+   - **Why.** `models` is meant to be the contracts and nothing else, yet
+     three edges leave it (measured 2026-12-03): `models/base.py` imports
+     `CATEGORIES`, `MINOR_KIND_NAMES` and `ON_DEMAND` from `places`,
+     `models/request.py` imports `clock.zone`, and `models/stops.py`
+     imports `text.slug`. `places.py` (568 lines) holds both constants
+     (`CATEGORIES`, `Category`, `TagGroup`, `MINOR_KIND_NAMES`,
+     `ON_DEMAND`, `LABEL_CATEGORIES`) and runtime types (`Place`, used in
+     25 files, `CategoryResult`, `Discovered`, used in 14). Item 8's
+     fan-in figures (`places` 12, `result` 10) are the same coupling seen
+     from the other side.
+   - **The layers**, each importing only the ones to its left:
+     `constants` (the standard library only) → `utils` (that, and
+     `constants`) → `models` (those, pydantic and its sibling models) →
+     `types` (`constants`, `utils`, `models`) → the core modules →
+     `cli`. A lower layer never imports a core module or `cli`.
+   - **Conventions, enforced by test:**
+     - **Absolute imports** inside `src`:
+       `from gpx_to_trip.types.places import Place`, never
+       `from ..types.places import Place`. Today 522 `src` imports are
+       relative and none absolute. A path then names its layer and stays
+       valid when a module moves, so no move recounts dots. Ruff's
+       `TID252` (`ban-relative-imports = "all"`) is the lint; the
+       architecture test asserts it too. Whether `pyproject.toml`
+       enables the rule family, and whether its fix covers
+       `from . import x`, is checked first.
+     - **A name is imported from the module that defines it**, never
+       through a re-exporting `__init__`. Today `src` has 116 direct
+       `from .models.<topic> import` sites and 2 through the `models`
+       facade; tests have 86 through it.
+     - **`__init__.py` of `constants/`, `utils/` and `types/` is empty.**
+       The exceptions are `cli` re-exporting `main` and `models` keeping
+       `MODELS`, the schema registry.
+     - **No aliased import** of a package name (`import x as y`,
+       `from m import n as o`), and no `from gpx_to_trip import <module>`
+       from the new layers: one name, one path, one module object.
+   - **Names are `constants/<domain>.py` and `types/<domain>.py`**, with no
+     `_constants` or `_types` suffix (owner, 2026-12-03): the folder
+     already says the kind. `models/request.py` beside `request.py`
+     already has the same basename in two layers, so the convention is
+     the package's own.
+   - **What moves to `types`** is a dataclass that is pure data and is
+     imported by two or more modules: no file access, no store or model
+     call, no computation beyond its fields. A `LocalFacts` (11 users),
+     `TripPacing` (11) or `Run` (21) carries logic or I/O and stays in
+     its module, on a short allowlist with a reason per entry. A frozen
+     row-shape dataclass a constant table needs (`Category`, `TagGroup`)
+     is stdlib and sits in `constants`.
+   - **Decided (owner, 2026-12-03):** `geo` moves to `utils/geo.py`
+     (imports only the standard library, so it is a utility, and its
+     `Point`, `Segment` and `BoundingBox` then sit below `types`; the
+     "geo stands alone" test carries over), and the 86 test imports of
+     the `models` facade are rewritten to direct paths. The docstring of
+     `models/__init__.py` ("an import site names `models` and not the
+     topic") is already false in `src` and is corrected.
+   - **Stages**, each green on `uv run pytest` and `uv run ruff check .`
+     before the next, each a change of its own, moves kept apart from
+     edits so `git blame -M` follows them:
+
+     | # | Stage | Size (grep, 2026-12-03) | Risk |
+     |---|---|---|---|
+     | 0 | Relative imports to absolute, nothing else | about 522 lines in most of the 80 modules; wrapping adds some | low: type checker and suite |
+     | 1 | The layer tests in `tests/repo/test_architecture.py`: a layer map (a module's layer is its first path segment), the import rules above, a test that every module has a layer, and a shared-definition test (a dataclass or constant two or more modules import is in `types` or `constants`, or on the allowlist). The `D-` entry. The known violations start on an allowlist the later stages empty | tests and one spec entry | low |
+     | 2 | `models` decoupled: the `places` vocabulary to `constants/places.py`, `clock.zone` to `utils/clock.py`, `text` to `utils/text.py`, `geo` to `utils/geo.py` | about 25 source files (`text` 9 importers, `clock` 14, `geo` 11), about 4 test files | low |
+     | 3 | `places.py` split into `constants/places.py` and `types/places.py` (nothing left of `places`). The `pacing`, `survey`, `geo` and `route` constants to `constants/`. The two `REFUSAL_REASONS` (`request.py`, `research_constants.py`) become one | about 33 source files, about 25 test files | medium: a `Place` method that reads `CATEGORIES` decides where it goes |
+     | 4 | The shared data-only dataclasses to `types/`: `Issue`, `Result` and `Refusal` first (43 source files, 28 test files), then `Leg`, `ViewBin`, `DensityBin`, `Span`, `StopContext`, `CheckResult`, `CandidateWeight` and the rest the test lists | the widest edit | medium on volume, low on risk |
+     | 5 | docs/development/architecture.md's table and rules paragraph, the `models/__init__.py` docstring, citations of a moved module (about 40 documents mention `places`; about 5 name a module by file), the allowlist emptied | documents | low |
+
+   - **Overlap with item 7.** Item 7's stop lifecycle collapse and
+     `PlaceRef` change the same classes (`StopPosition`, `StopMatch`,
+     `DecidedStop`, `StopPlan`, `StopAddition`). Do stage 4 after the
+     stop lifecycle collapse, or leave those five out of it, so a
+     dataclass is not moved and then removed. Stages 0 to 2 are
+     independent of item 7 and can go first.
+   - **Effects.** Runtime behaviour is unchanged: the risk is an import
+     cycle, which `test_no_import_cycle` catches, and pydantic schemas
+     are unaffected as no `models` class moves. History of a moved file
+     follows with `git log --follow` per file only. Citations such as
+     `src/gpx_to_trip/day_load.py:42` in documents go stale for a moved
+     module and are fixed in stage 5. Stages 3 and 4 are done while no
+     other slice is editing `places` or `result`.
+   - **Done when.** Every module has a layer and the layer tests pass
+     with an empty allowlist apart from the logic-carrying dataclasses,
+     each with its reason; no relative import is left in `src`; no
+     re-exporting `__init__` is imported from inside `src`;
+     `uv run pytest` and `uv run ruff check .` pass; a replayed run
+     (docs/development/testing/index.md § 6) is byte-identical to its
+     record.
+   - **Not decided.** Whether the first delivery stops after stage 2
+     (the `models` rule with the smallest diff), as proposed, or runs
+     through stage 3.
 
 ## From slice 8c's closing runs (2026-11-21)
 
