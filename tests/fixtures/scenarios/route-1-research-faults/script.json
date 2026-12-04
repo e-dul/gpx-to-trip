@@ -16,6 +16,10 @@
      {
       "status": 503,
       "reason": "Service Unavailable"
+     },
+     {
+      "status": 503,
+      "reason": "Service Unavailable"
      }
     ]
    },
@@ -24,10 +28,10 @@
      "prefetch_failed"
     ],
     "data": {
-     "made": 21,
-     "failed": 21
+     "made": 22,
+     "failed": 22
     },
-    "why": "D-80: a fetch that fails is recorded as failed, and the call goes on"
+    "why": "D-80: a fetch that fails is recorded as failed, and the call goes on; a refused geosearch is retried once, then failed"
    }
   },
   {

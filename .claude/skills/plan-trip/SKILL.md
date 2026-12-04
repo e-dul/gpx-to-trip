@@ -530,9 +530,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   `query-ranking --name <words> --run <run>` for a place the order does not
   show, which comes back with its `standing` and, if a cluster absorbed it,
   the member it is `represented_by`.
-- **An unnamed place is not a research candidate**, the rider's included: it
-  has nothing to search (`research_candidate_unsearchable`). An unnamed
-  viewpoint the rider wants is a stop line for §3.1, not a candidate here.
+- **An unnamed place is not a research candidate** (D-78,
+  `research_candidate_unsearchable`). An unnamed viewpoint the rider wants is
+  a stop line for §3.1.
 
 - **Leave `retrieval_cap` and every `retrieval_quota` out**: the budget is the
   tool's (D-36), and a stated one is kept as a visible override.

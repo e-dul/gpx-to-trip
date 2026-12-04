@@ -618,7 +618,9 @@ The funnel's five steps, by name:
     interest (D-53, a category, a class inside `attraction` or a minor kind),
     then a starting point, a `wikipedia` or `wikidata` tag, a page the prefetch
     can fetch and a worker can start from. `website` is not one: it lifted a
-    restaurant in a listed building. In each round the day is cut into one
+    restaurant in a listed building. A website stays among the brief's
+    `starting_points` (D-79), which are what a worker opens; the band is what
+    identifies a place. In each round the day is cut into one
     equal span per retrieval of the topic's budgeted quota, and the spans are
     filled round-robin by the key priority, a name, then the nearer, so a
     span's only place no longer outranks a denser span's best unless both are of
@@ -774,10 +776,62 @@ id `prefetch-<call>-<fetch>` is: named after the first candidate it served, a
 chain's page shared by every store read to the worker of another store as a
 wrong mapping.
 
+**A linkless sight is geosearched.** A named sight with no `wikipedia` or
+`wikidata` tag among the sights topic's first ranks, as many as its quota (12
+on the default budget), is looked up by a Wikipedia `list=geosearch` at its
+coordinate, 300 m, five articles, in the ranking's language. Only the
+coordinate is sent, as Overpass is sent one, so D-19 is not in play. The
+article taken is the nearest whose title shares a word of the place's name
+(`prefetch.name_match`): words of a kind (pałac, zamek, kościół) and
+qualifiers (stara, pw) do not count, and words match by stem (*Pieszyce* is
+*Pieszycach*, so *Pałac Pieszyce* takes *Zamek w Pieszycach*). Where both the
+name and the title say which place they are, those words must meet, so a
+shared town is not enough. Where one says only where it is ("Pałac w Suchej
+Wielkiej"), a shared word and a shared kind are enough; a palace and a castle
+are one kind. A parish's article is never taken, nor a settlement's (one bare
+word, or disambiguated as a gmina or a village). The accepted article's summary
+is fetched and recorded as any Wikipedia summary, `crowd_sourced`, its entry
+`found_by: geosearch` and its source's limitation saying OpenStreetMap names
+no article for the place. Like any prefetched page it is the candidate's one
+retrieval, so the candidate leaves the first round. It does not move the
+place's rank.
+
+- *The reach is the sights', apart from the limit*: the limit's 20 picks and
+  the services are not involved. A shop's or a tap's nearest articles are
+  villages and parishes.
+- *A refused geosearch* (the search service's `cirrussearch-too-busy-error`, a
+  429, a lost connection) is retried once, after the server's `Retry-After`
+  where it asks for less than 5 s and after 5 s otherwise, then recorded as
+  a failed fetch (`prefetch_failed`): the candidate stays without a page,
+  unknown, not "no article". Two places at one coordinate share one search in a call.
+- *Every geosearch is recorded whole* in `prefetch-<NNN>.json`'s
+  `geosearches`: the coordinate and radius, every attempt with its status,
+  the API's error code and its time, every article returned with its distance
+  and the rule's verdict (`no_shared_word`, `parish`, `settlement`,
+  `nearer_accepted`), and the outcome (`accepted`, `no_match`, `empty`,
+  `failed`). The last response is saved under `workers/prefetch/`.
+  `run_stats.py` counts them per run. The service's stability and the rule's
+  accuracy can then be read afterwards with no new call.
+
+Reason: a linkless candidate reached the worker with no page, and its name
+search returned a village, the town and a railway line on Polish inflection.
+A sweep of both example routes (2026-12-04) found the nearest article within
+50 m right for three of seven, related for two and wrong for two (a viaduct
+given its pass). The name rule took the three right ones and the fort's hill,
+and rejected both wrong ones. About one call in five was refused at 4 s
+between calls, so geosearch is accepted as intermediate: the record is what
+its review reads.
+
+Rejected: the nearest article within 50 m (a wrong page reaches the worker as
+the place's own); one to three nearby articles as leads (past 50 m they were
+villages and parishes); geosearch reaching as far as the limit's last pick
+(on a route with few tagged places, shops' websites pushed it to rank 38 and
+40 geosearches a call); every linkless sight (about 200 calls a run).
+
 **`prefetch` is the second module that touches the network**, imported only
 by `cli.research` and not through `overpass`
 (`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
-holds, so D-19 is not in play.
+holds, or a geosearch sent only a coordinate, so D-19 is not in play.
 
 Reason: a recorded run spent 11 retrievals learning from Wikipedia
 that two palaces are ruins, the claim a structured lookup makes for nothing.

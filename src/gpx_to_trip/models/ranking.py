@@ -236,6 +236,78 @@ class PrefetchedReference(StrictModel):
     extract: str | None = None
     error: str | None = None
     elapsed_s: NonNegativeFloat | None = None
+    found_by: Literal["tag", "geosearch"] = Field(
+        default="tag",
+        description=(
+            "How the page was reached: the place's own OpenStreetMap reference, or a "
+            "Wikipedia geosearch at its coordinate whose article shares a word of its name "
+            "(D-80)."
+        ),
+    )
+
+
+class GeosearchAttempt(StrictModel):
+    """One request of a geosearch: what the search service answered, and when (D-80).
+
+    The closest existing type is ``PrefetchedReference``, one per fetch; it
+    cannot hold a refused attempt that a retry then answered, which is what
+    the search service's stability is read from.
+    """
+
+    at: dt.datetime
+    status: int | None = Field(
+        default=None, description="The HTTP status; null where no answer came back."
+    )
+    error_code: str | None = Field(
+        default=None,
+        description="The API's own error code, such as cirrussearch-too-busy-error.",
+    )
+    error: str | None = None
+    elapsed_s: NonNegativeFloat
+
+
+class GeosearchArticle(StrictModel):
+    """One article a geosearch returned, and the name rule's verdict on it (D-80).
+
+    The closest existing type is ``Source``, and it cannot hold an article that
+    was never fetched, nor why the rule did not take it.
+    """
+
+    title: str
+    dist_m: NonNegativeFloat
+    accepted: bool
+    reason: Literal["no_shared_word", "parish", "settlement", "nearer_accepted"] | None = Field(
+        default=None,
+        description=(
+            "Why it was not accepted: its title shares no word of the place's name, it "
+            "is a parish's or a settlement's, or a nearer article was accepted. Null when "
+            "accepted."
+        ),
+    )
+
+
+class Geosearch(StrictModel):
+    """One Wikipedia geosearch for a linkless sight: the record V2 reviews (D-80).
+
+    Kept whole, attempts and rejected articles included, so the service's
+    stability and the name rule's accuracy can be read afterwards with no new
+    call. The closest existing type is ``PrefetchedReference``, and it cannot
+    hold a search that fetched nothing (``no_match``, ``empty``), which is most
+    of them.
+    """
+
+    candidate_ref: str
+    name: str
+    lat: float
+    lon: float
+    radius_m: PositiveInt
+    lang: str
+    url: str
+    attempts: list[GeosearchAttempt] = Field(default_factory=list)
+    articles: list[GeosearchArticle] = Field(default_factory=list)
+    outcome: Literal["accepted", "no_match", "empty", "failed"]
+    title: str | None = Field(default=None, description="The accepted article's title.")
+    raw: str | None = Field(default=None, description="The last saved response, inside the run.")
 
 
 class Prefetch(StrictModel):
@@ -253,7 +325,17 @@ class Prefetch(StrictModel):
     limit: PositiveInt
     fetched: list[PrefetchedReference] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)
-    made: int = Field(ge=0, description="Fetches made; a URL two candidates share is one.")
+    geosearches: list[Geosearch] = Field(
+        default_factory=list,
+        description="The linkless sights' geosearches, in the order made (D-80).",
+    )
+    made: int = Field(
+        ge=0,
+        description=(
+            "Fetches made; a URL two candidates share is one, a geosearch is one and the "
+            "summary it accepted another."
+        ),
+    )
     failed: int = Field(ge=0)
     elapsed_s: NonNegativeFloat
     skipped: list[str] = Field(

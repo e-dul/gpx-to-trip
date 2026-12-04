@@ -94,6 +94,8 @@ def build_variant(
     errors = breaches = 0
     riding_days: list[float] = []
     detour_total = 0.0
+    # A stop's label is the place's, read from the pass where it is at hand.
+    places = context.discovered.by_reference() if context is not None else None
     for number, (span, end_index) in enumerate(zip(spans, bounds[1:], strict=False), start=1):
         last = number == len(spans)
         area = None if last else area_at.get(end_index)
@@ -102,7 +104,9 @@ def build_variant(
             target = span.from_km + preferred
             before = [a for _, a in ends if span.from_km < a.to_km <= target]
             previous = max(before, key=lambda a: a.to_km) if before else None
-        schedule, violations = assess_day(span, area, request, pacing, candidates, last, number)
+        schedule, violations = assess_day(
+            span, area, request, pacing, candidates, last, number, places=places
+        )
         name_breaks(schedule["stops"], number)
         stops: list[PlannedStop] = []
         backups: list[StretchBackups] | None = None
@@ -126,7 +130,7 @@ def build_variant(
             if detours > 0:
                 rule_stops = schedule["stops"]
                 schedule, violations = assess_day(
-                    span, area, request, pacing, candidates, last, number, detours
+                    span, area, request, pacing, candidates, last, number, detours, places
                 )
                 schedule["stops"] = rule_stops
             schedule["placement"] = placement

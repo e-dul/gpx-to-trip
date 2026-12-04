@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=51.513056%7C17.1124265&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-04T15:51:58.796682+00:00",
+ "note": "Recorded live from Wikipedia's geosearch on 2026-12-04 through prefetch-references' own search (one retry), for Muzeum Tradycji Rybactwa. The answer is article titles, coordinates and distances; no page is kept.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\":\"\",\"query\":{\"geosearch\":[{\"pageid\":375854,\"ns\":0,\"title\":\"Ruda Su\\u0142owska\",\"lat\":51.511389,\"lon\":17.1125,\"dist\":185.4,\"primary\":\"\"}]}}",
+   "fetched_at": "2026-12-04T15:51:58.796682+00:00"
+  }
+ ]
+}

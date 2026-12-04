@@ -104,3 +104,34 @@ def test_every_file_of_a_recorded_layout_has_a_layer():
         "notes.md",
     ):
         assert stats_module.layer_of(path) != "other", path
+
+
+def test_the_prefetchs_geosearches_are_counted_by_outcome_and_retry(tmp_path):
+    """D-80: what V2 reads of the geosearch's stability, per run."""
+    run = _run(tmp_path)
+    (run / "workers").mkdir()
+    ok = {"at": "2026-12-04T10:00:00Z", "status": 200, "elapsed_s": 0.2}
+    busy = {**ok, "error_code": "cirrussearch-too-busy-error", "error": "busy"}
+    searches = [
+        {"outcome": "accepted", "attempts": [ok]},
+        {"outcome": "no_match", "attempts": [busy, ok]},
+        {"outcome": "failed", "attempts": [busy, {**ok, "status": 429, "error": "HTTP 429"}]},
+    ]
+    (run / "workers" / "prefetch-001.json").write_text(json.dumps({"geosearches": searches}))
+    manifest = json.loads((run / "manifest.json").read_text())
+    manifest["documents"].append({"path": "workers/prefetch-001.json", "kind": "prefetch"})
+    (run / "manifest.json").write_text(json.dumps(manifest))
+
+    stats = stats_module.run_stats(run)
+
+    assert dict(stats.geosearch) == {
+        "made": 3,
+        "accepted": 1,
+        "no_match": 1,
+        "failed": 1,
+        "retries": 2,
+        "refused": 3,
+    }
+    assert "Geosearches (D-80): 3 made; 1 accepted, 1 no match, 0 empty, 1 failed; " in (
+        stats_module.render_markdown([stats])
+    )

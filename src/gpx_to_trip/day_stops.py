@@ -16,6 +16,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import survey
 from .assemble import SCHEDULE_ONLY_STOP_FIELDS
 from .day_load import evaluate_day
 from .day_split import Span
@@ -35,7 +36,7 @@ from .models.stops import (
     UnresolvedResolution,
 )
 from .pacing import AREA_STRETCH_H, TripPacing
-from .places import Discovered, Place
+from .places import CATEGORIES, Discovered, Place
 from .result import Issue
 from .settlements import (
     empty_reading,
@@ -90,20 +91,30 @@ def _candidate_km(candidate: StopCandidate) -> float | None:
     return None
 
 
-def _stop_name(candidate: StopCandidate) -> str:
+Places = Mapping[tuple[str, int], Place]
+
+
+def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     """What a rider's resolved stop is called in the plan.
 
     The rider's name, else the place's; a place mapped without a name is called
-    by its category and kilometre, never by the line, whose text holds the
-    minutes and the rider's notes (D-83). A position in a town is
-    called by the town (D-83); any other position has no place, and the line
-    is all there is to call it by.
+    as every other stop calls it, by what its tags say it is and its OSM
+    reference (``survey.place_label``), never by the line, whose text holds the
+    minutes and the rider's notes (D-83). Its category and kilometre only where
+    the pass's places are not at hand. A position in a town is called by the
+    town (D-83); any other position has no place, and the line is all there is
+    to call it by.
     """
     reading, outcome = candidate.reading, candidate.outcome
     if reading.name:
         return reading.name
     if isinstance(outcome, PlaceResolution):
-        return outcome.name or f"{outcome.category} at km {outcome.at_km:.1f}"
+        if outcome.name:
+            return outcome.name
+        place = (places or {}).get((outcome.osm_type, outcome.osm_id))
+        if place is not None:
+            return survey.place_label(place, CATEGORIES[place.category])
+        return f"{outcome.category} at km {outcome.at_km:.1f}"
     if isinstance(outcome, PositionResolution) and outcome.settlement:
         return outcome.settlement
     return reading.line
@@ -117,7 +128,11 @@ OVERNIGHT_DETOUR_FACTOR = 2.0
 
 
 def _additions(
-    span: Span, candidates: Sequence[StopCandidate], last: bool, pacing: TripPacing
+    span: Span,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    pacing: TripPacing,
+    places: Places | None = None,
 ) -> list[StopAddition]:
     """The rider's resolved stops inside the day, each with its line's length (D-90).
 
@@ -133,7 +148,7 @@ def _additions(
         minutes, origin, basis = _line_length(reading, pacing)
         additions.append(
             StopAddition(
-                name=_stop_name(candidate),
+                name=_stop_name(candidate, places),
                 minutes=minutes,
                 placed_by=f"the rider's line, resolved as {candidate.candidate_id}{basis}",
                 at_km=at_km,
@@ -173,6 +188,7 @@ def assess_day(
     last: bool,
     number: int = 1,
     detour_minutes: float = 0.0,
+    places: Places | None = None,
 ) -> tuple[dict, list[Issue]]:
     """One day's schedule, as ``evaluate_day`` records it, and its violations.
 
@@ -190,7 +206,7 @@ def assess_day(
         else 0.0
     )
     legs = span.legs()
-    plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last, pacing))
+    plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last, pacing, places))
     additions = plan.additions
     day = evaluate_day(
         number,
@@ -252,6 +268,7 @@ def _decided(
     (``_line_length``), or a folded mark's where D-85 has it win.
     """
     by_ref = {str(a.get("ref")): a for a in merged if a.get("ref") is not None}
+    places = discovered.by_reference()
     stops = []
     for candidate in candidates:
         at_km = _candidate_km(candidate)
@@ -266,7 +283,7 @@ def _decided(
         sized = reading.kind == "meal" and reading.minutes is None
         mark_kept = duration > minutes and not sized
         stop: dict[str, Any] = {
-            "name": _stop_name(candidate),
+            "name": _stop_name(candidate, places),
             "kind": reading.kind,
             "duration_min": duration,
             "minutes_origin": load.get("minutes_origin") or origin,

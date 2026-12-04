@@ -120,6 +120,8 @@ class RunStats:
     overpass_queries: int
     overpass_cached: int
     files: list[tuple[str, str, int, bool]]  # (relative path, layer, bytes, agent-written)
+    # The prefetch's geosearches (D-80): made, each outcome, refused attempts, retries.
+    geosearch: Counter = field(default_factory=Counter)
 
     @property
     def total_bytes(self) -> int:
@@ -170,6 +172,23 @@ def run_stats(run_dir: Path) -> RunStats:
         if size > layer.largest_bytes:
             layer.largest, layer.largest_bytes = relative, size
 
+    geosearch: Counter = Counter()
+    for row in rows:
+        if row.get("kind") != "prefetch":
+            continue
+        document = _read_json(run_dir / str(row.get("path")))
+        records = document.get("geosearches") if isinstance(document, dict) else None
+        for record in records or []:
+            attempts = record.get("attempts") or []
+            geosearch["made"] += 1
+            geosearch[str(record.get("outcome"))] += 1
+            geosearch["retries"] += max(0, len(attempts) - 1)
+            geosearch["refused"] += sum(
+                1
+                for a in attempts
+                if a.get("error") or a.get("error_code") or (a.get("status") or 0) >= 400
+            )
+
     commands: dict[str, Command] = {}
     issues: Counter = Counter()
     queries = cached = 0
@@ -205,6 +224,7 @@ def run_stats(run_dir: Path) -> RunStats:
         overpass_queries=queries,
         overpass_cached=cached,
         files=files,
+        geosearch=geosearch,
     )
 
 
@@ -255,6 +275,16 @@ def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
             + f". Overpass queries: {stats.overpass_queries}, {stats.overpass_cached} cached.",
             "",
         ]
+        if stats.geosearch["made"]:
+            g = stats.geosearch
+            out += [
+                (
+                    f"Geosearches (D-80): {g['made']} made; {g['accepted']} accepted, "
+                    f"{g['no_match']} no match, {g['empty']} empty, {g['failed']} failed; "
+                    f"{g['refused']} attempts refused, {g['retries']} retries."
+                ),
+                "",
+            ]
         if show_files:
             out += ["| File | Layer | KB | Writer |", "|---|---|---|---|"]
             out += [
@@ -297,6 +327,7 @@ def to_json(all_stats: list[RunStats]) -> str:
             },
             "issue_codes": dict(stats.issue_codes),
             "overpass": {"queries": stats.overpass_queries, "cached": stats.overpass_cached},
+            "geosearch": dict(stats.geosearch),
             "read_by_agents": None,
         }
 

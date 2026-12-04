@@ -27,12 +27,18 @@ from gpx_to_trip.models import (
     WorkerBrief,
     WorkerResult,
 )
+from gpx_to_trip.prefetch import geosearch_url
 from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 
 SUMMARY = json.dumps(
     {"title": "Zamek", "description": "ruined castle", "extract": "Zamek is a ruined castle."}
+)
+# A geosearch's answer, as the search service gives it (D-80).
+GEOSEARCH = json.dumps(
+    {"batchcomplete": "", "query": {"geosearch": [{"title": "Zamek w Żmigrodzie", "dist": 32.0}]}},
+    ensure_ascii=False,
 )
 
 
@@ -97,6 +103,8 @@ def offline_fetch(monkeypatch):
 
     def transport(url, timeout):
         calls.append(url)
+        if "list=geosearch" in url:
+            return 200, "application/json", GEOSEARCH
         return 200, "application/json", SUMMARY
 
     monkeypatch.setattr(prefetch_module, "http_get", transport)
@@ -162,13 +170,30 @@ def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
 
     assert code == EXIT_OK
     data = envelope["data"]
-    assert (data["made"], data["failed"], data["lang"]) == (1, 0, "pl")
+    # Zamek's summary, and one geosearch the linkless Pałac and Krzyż share:
+    # they stand at one coordinate. Neither name is in the article's title.
+    assert (data["made"], data["failed"], data["lang"]) == (2, 0, "pl")
     assert data["fetched"][0]["first_line"] == "Zamek is a ruined castle."
+    assert [(g["name"], g["outcome"]) for g in data["geosearches"]] == [
+        ("Krzyż", "no_match"),
+        ("Pałac", "no_match"),
+    ]
     document = json.loads(Path(data["path"]).read_text("utf-8"))
     assert document["sources"][0]["tier"] == "crowd_sourced"
     assert document["sources"][0]["candidate_refs"] == ["node/11"]
     assert (Path(run) / document["fetched"][0]["raw"]).exists()
-    assert offline_fetch == ["https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"]
+    search = document["geosearches"][0]
+    assert search["attempts"][0]["status"] == 200 and (Path(run) / search["raw"]).exists()
+    assert search["articles"] == [
+        {
+            "title": "Zamek w Żmigrodzie",
+            "dist_m": 32.0,
+            "accepted": False,
+            "reason": "no_shared_word",
+        }
+    ]
+    assert offline_fetch[0] == "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
+    assert len(offline_fetch) == 2 and "list=geosearch" in offline_fetch[1]
 
 
 def _briefed_run(capsys, tmp_path, *extra) -> tuple[str, dict]:
@@ -461,7 +486,14 @@ def test_query_places_stretches_without_route_bins_is_an_input_error(capsys, tmp
 def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp_path, monkeypatch):
     """The 8a run's services worker re-fetched a page the prefetch held (D-80)."""
     page = "<html><head><script>x()</script></head><body><p>Sobota 10-16</p></body></html>"
-    monkeypatch.setattr(prefetch_module, "http_get", lambda url, timeout: (200, "text/html", page))
+    empty = json.dumps({"query": {"geosearch": []}})
+
+    def transport(url, timeout):
+        if "list=geosearch" in url:
+            return 200, "application/json", empty
+        return 200, "text/html", page
+
+    monkeypatch.setattr(prefetch_module, "http_get", transport)
     monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
     run = _searched_run(
         capsys,
@@ -704,6 +736,18 @@ def test_a_recorded_summary_is_served_with_the_time_it_was_fetched(
     (recordings / recording_name("prefetch", SUMMARY_URL)).write_text(
         json.dumps(recording("prefetch", SUMMARY_URL, [attempt], attempt["fetched_at"], "a test"))
     )
+    # The linkless sights' one geosearch: refused once, then answered.
+    search = geosearch_url("pl", 0.0, 0.0)
+    refused = {
+        "status": 200,
+        "content_type": "application/json",
+        "body": json.dumps({"error": {"code": "cirrussearch-too-busy-error", "info": "busy"}}),
+        "fetched_at": "2026-11-20T10:00:01+00:00",
+    }
+    answered = {**refused, "body": GEOSEARCH, "fetched_at": "2026-11-20T10:00:06+00:00"}
+    (recordings / recording_name("prefetch", search)).write_text(
+        json.dumps(recording("prefetch", search, [refused, answered], "2026-11-20", "a test"))
+    )
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
     monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
@@ -714,5 +758,8 @@ def test_a_recorded_summary_is_served_with_the_time_it_was_fetched(
     assert envelope["data"]["fetched"][0]["first_line"] == "Zamek is a ruined castle."
     document = json.loads(Path(envelope["data"]["path"]).read_text("utf-8"))
     assert document["sources"][0]["retrieved_at"].startswith("2026-11-20T10:00:00")
+    attempts = document["geosearches"][0]["attempts"]
+    assert [a["error_code"] for a in attempts] == ["cirrussearch-too-busy-error", None]
+    assert attempts[1]["at"].startswith("2026-11-20T10:00:06")
     call = [e for e in _events(run) if e.get("command") == "prefetch-references"][-1]
     assert call["replayed"] == str(recordings)

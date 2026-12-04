@@ -4,7 +4,8 @@
 time and what the rider sees are read at the driven run at the slice's close
 (§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed and built 2026-12-04, 0.43.0
 (§ *Batch B's design*, § *Batch B as built*). Batch C (tasks 6, 7, 11)
-designed 2026-12-04 (§ *Batch C's design*). Batches D–G not started. Filed 2026-11-18 (owner) as the
+designed and built 2026-12-04, 0.44.0 (§ *Batch C's design*, § *Batch C as
+built*). Batches D–G not started. Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
@@ -174,10 +175,11 @@ Written at C's design (2026-12-04); the evidence is § *Batch C's design*.
   - *A geosearched page does not re-band.* A linkless sight that geosearch
     gives an article keeps its rank in the second band; moving it up is a
     re-order after the prefetch, 12(a).
-  - *The geosearch reach follows the limit.* C geosearches the linkless
-    sights ranked up to the last place the limit of 20 picks; the limit per
-    topic (tasks 9, 12(c)) takes the rule over, so a topic's reach is the
-    geosearch's too.
+  - *The geosearch reach is the sights' quota, apart from the limit*
+    (amended at the build, owner, 2026-12-04; rule 2). C geosearches the
+    linkless sights among the sights topic's first ranks, as many as its
+    quota; the limit of 20 and the services are not involved. The limit per
+    topic (tasks 9, 12(c)) may fold the two together.
   - *Cluster members.* The owner's note (§ *From the owner's review*, row
     16, 5, D: "every item in cluster should be covered by prefetch") is
     C's acceptance rule applied to a cluster's members: an article by a
@@ -958,9 +960,9 @@ The tagged places as a control:
      was the 2026-11-18 case); (c) no geosearch (route 1's rider stop and two
      of the planner's picks stay without a page).
 2. **The prefetch geosearches the linkless sights within the limit's reach**
-   (decided, option (b); task 11). The limit picks as today, 20 candidates
-   with a tag reference; every linkless sight ranked up to the last place it
-   picks is geosearched too. Sights only: for a shop or a tap the hits were
+   (decided, option (b); task 11; *amended at the build*, below). The limit
+   picks as today, 20 candidates with a tag reference; every linkless sight
+   ranked up to the last place it picks is geosearched too. Sights only: for a shop or a tap the hits were
    villages and parishes. A refused geosearch is retried once after a pause,
    then recorded `prefetch_failed` as any failed fetch; the candidate stays
    without a page, unknown, not "no article".
@@ -970,6 +972,22 @@ The tagged places as a control:
      1, against a service already refusing).
    - The reach goes to D's limit per topic (§ *What batch C's design hands
      the other batches*).
+   - *Amended at the build* (owner, 2026-12-04). Built as written, route 2's
+     replay geosearched 31 sights in its first prefetch call and 40 in its
+     second: only 8 of its sights carry a tag, so shops' websites filled the
+     limit and its 20th pick fell at position 76 of the merged order, about
+     rank 38 per topic (route 1's at 40, 5 geosearches). The owner: "why
+     shops would push that down? why additional complexity of 20th pick from
+     ranking get mixed into merged list to complicate logic? why 20th what
+     sets that specific number?", then "I mostly agree, key thing from my
+     perspective: at this point work on top N sights ranking to improve
+     research with geosearch; don't mix in shops; it should be initially
+     small improvement for research." **The reach is the sights topic's
+     first ranks, as many as its quota** (12 on the default budget, 5 on
+     the test one), apart from the limit and the services. A call makes at
+     most that many geosearches (route 1: 1, route 2: 4 then 5). Cost: Fort
+     "Ostróg" (route 1, rank 20) and Pałac w Suchej Wielkiej (route 2, rank
+     31) are out of reach.
 3. **Task 6 is closed by B's band and rule 1** (decided, option (a)). No
    planner pick without a link is left in route 1's top 12; route 2's two
    are there because its first band runs out at 8. A pick out of order
@@ -1044,9 +1062,10 @@ The tagged places as a control:
 **Done when** (both routes' replays):
 
 - a linkless sight within the prefetch's reach has a page only from an
-  article whose title shares a word of its name: Przełęcz Wilcza, Pałac
-  Pieszyce and Pałac w Suchej Wielkiej have one, Wiszący wiadukt and
-  Lapidarium none;
+  article whose title shares a word of its name: Przełęcz Wilcza has one on
+  route 1, and route 2's five none (amended with rule 2's reach: Pałac
+  Pieszyce, Pałac w Suchej Wielkiej, Wiszący wiadukt and Lapidarium are out
+  of it; the rule's verdicts on them are unit cases);
 - a geosearched candidate is not in `first_round`, and its rank is
   unchanged;
 - a refused geosearch is a `prefetch_failed` entry, the candidate's other
@@ -1070,6 +1089,98 @@ function; the retry; the record of rule 5 and its `run_stats.py` line;
 tests. The replays stop on `recording_missing` for the
 geosearch URLs: recorded live (about 30 calls, on the owner's go) or
 stand-ins.
+
+### Batch C as built
+
+Built 2026-12-04, 0.44.0, from the design above, rule 2's reach amended by
+the owner during the build. `uv run pytest` offline: every test passes;
+`ruff check` and `ruff format` clean. The replays' 8 geosearches were then
+recorded live (owner's go, 2026-12-04: "Live recordings - ok go"). Not run:
+the driven run, which is the slice's close.
+
+**Where each rule landed.**
+
+| Rule | Where |
+|---|---|
+| 1 the name rule | `prefetch.name_match`: kinds by `_KINDS` (a palace and a castle one kind), qualifiers, the place phrase after `w`/`na`/…, stems by `_same`; verdicts `no_shared_word`, `parish`, `settlement` |
+| 1 the geosearch | `prefetch.references(..., geosearch=True)` gives a `geosearch` reference; `prefetch_all` searches (`_search`), judges (`_verdicts`), then fetches the accepted summary with `found_by: geosearch`; `fetch_source` says so in the limitation |
+| 2 the reach | `prefetch.chosen` returns the picks, the refs geosearched and the skipped; `geosearch_reach(topic.quota)` |
+| 2 the retry | `_search`: one retry after the server's `Retry-After`, at most `GEOSEARCH_RETRY_S` (5 s, `retry_wait`); `geosearch_entry` makes a refused one a failed fetch, so `prefetch_failed` names it |
+| 3 `website` | D-78's one sentence |
+| 4 the label | `day_stops._stop_name` reads `survey.place_label` through the pass's places (`assess_day(..., places=)`, `_decided`); the category-and-kilometre form only where no pass is at hand. The skill's §5a points to D-78 |
+| 5 the record | `models.Geosearch`, `GeosearchAttempt`, `GeosearchArticle`; `Prefetch.geosearches`; `PrefetchedReference.found_by`; the last response saved as `workers/prefetch/prefetch-raw-geosearch-<call>-<n>`; `run_stats.py`'s geosearch line; `extract_scenario.py` authors a geosearch's stand-in from its record |
+| spec | D-80's *A linkless sight is geosearched*; D-78's website sentence |
+
+**Decided while building** (each told, never asked, except the reach):
+
+- *The reach* (owner; rule 2's amendment).
+- *Rule 1 needed two refinements to give the design's own verdicts on the
+  full OSM names.* The sweep's controls had been read on short names; on the
+  ranking's names "Kościół Pokoju w Świdnicy" shares *Świdnicy* with the
+  parish 42 m away, nearer than the church at 48 m, and "Pałac w Skarszynie"
+  shares *Skarszyn* with *Skarszyn (gmina)*. So: where both the name and the
+  title say which place they are, those words must meet (a shared town is
+  not enough); where one says only where it is, a shared word and a shared
+  kind are enough; a parish's and a settlement's article are never taken.
+  On the sweep's 53 places it gives every verdict the design states, and on
+  the tagged controls it takes the tagged article or nothing: *Pałac w
+  Czachowie* for Pałac Kisslingów, *Pałac w Nowiźnie* for Pałac Nowizna,
+  never a wrong one.
+- *A geosearched page is never joined to the same page a tag named*: the
+  source tells each candidate how it reached the page.
+- *Two places at one coordinate share one search in a call*, each judged by
+  its own name; `made` counts it once.
+- *`made` counts a geosearch as one fetch and its accepted summary as
+  another*; `no_match` and `empty` are not failures and add no entry to
+  `fetched`.
+- *The worker's brief is unchanged*: a geosearched page reaches it as any
+  prefetched page, the source's limitation saying how it was found.
+
+**What the replays show** (0.44.0 against 0.43.0, route 1 also replayed at
+HEAD with its own fixtures, documents compared):
+
+| | Route 1 | Route 2 |
+|---|---|---|
+| geosearched per call | Przełęcz Wilcza | first call 4: Baszta, dawna Straż Graniczna, Cmentarzysko, Muzeum Tradycji Rybactwa; second 5: Wieża Widokowa, Punkt Widokowy na Staw Krzysztof, Pałac w Skarszynie, Baszta, Cmentarzysko |
+| accepted | *Przełęcz Wilcza*, 12 m | none: Baszta's castle, Skarszyn's three settlement pages, Muzeum's *Ruda Sułowska* and dawna Straż Graniczna's *Czarny Las* rejected, the rest empty |
+| refused | none | one: Punkt Widokowy na Staw Krzysztof, `cirrussearch-too-busy-error`, answered on the retry |
+| prefetch | 22 fetches, 23 made, every later source id one higher | the record only |
+| briefs, first round, plan | ids renumbered; nothing else (Przełęcz Wilcza is not in the recorded research plan) | unchanged |
+| stop labels | no unnamed place resolved | none |
+
+**Changed inputs of the scenarios, reviewed apart:**
+
+- route 1's sights result: two citations renumbered by URL (`prefetch-3-10`
+  → `-11`, `-14` → `-15`);
+- research-faults' all-fail step: two 503s per request instead of one, the
+  geosearch's retry included; `made` and `failed` 21 → 22;
+- geosearch recordings, live (2026-12-04, through the prefetch's own search,
+  so each holds the attempts the tool makes): one on route 1, seven on
+  route 2; 1 of 8 refused, then answered on the retry. Przełęcz Wilcza's
+  summary is an authored stand-in, as every prefetched page is
+  (`record_responses.py`: a third party's page is not kept);
+- every baseline rewritten (`prefetch-raw` +6 on route 1's family, +9 on
+  route 2's).
+
+**The owner on what is left** (2026-12-04):
+
+- *Whether anyone waits for the prefetch*: "it delays when reasearch start,
+  so yes I will notice that" (against my "probably not": the plan is saved
+  only once the prefetch has finished). The geosearch adds about 3 s a call
+  on route 1 and 6–12 s on route 2, estimated from the prefetch's measured
+  1.35 s per fetch and 5 s per retry; the driven run reads the record's
+  times.
+- *A server's `Retry-After`* is waited, at most 5 s (owner: "yes, but max
+  5s"): `prefetch.retry_wait`, honoured only to wait less. A User-Agent with
+  contact details, and caching and batching across runs, are V2's
+  (docs/plan/future.md § *Observability and reuse*, *Review the prefetch's
+  geosearch*).
+
+- *Fort "Ostróg" and Pałac w Suchej Wielkiej out of reach*: "ok it's
+  something worth to see in practice, before it didn't get any attention
+  also". Read at the driven run.
+- *Every re-rank geosearches the same sights again*: "will be done in next
+  batch", with task 10.
 
 ### 6. Candidates no web search identifies reach the first round
 

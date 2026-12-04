@@ -347,9 +347,11 @@ figures in it, or a real replanning session, show the need.
       with geo search stability … without real tests I'm not able to confirm
       workarounds are required. We can accept that as intermediate and V2
       should review and potentially improve"). V1 geosearches a linkless
-      sight within the prefetch's reach and accepts the nearest article
-      within 300 m whose title shares a word of its name (D-80), one retry
-      the only workaround. Each run's prefetch record keeps, per geosearch,
+      sight among the sights' first ranks (the quota) and accepts the
+      nearest article within 300 m whose title shares a word of its name
+      (D-80), one retry the only workaround (after the server's
+      `Retry-After`, at most 5 s). Each run's prefetch record keeps, per
+      geosearch,
       every attempt with its status, error code and time, every article
       returned with its distance and verdict, and the outcome (`accepted`,
       `no_match`, `empty`, `failed`); `run_stats.py` counts them. The review
@@ -390,6 +392,24 @@ figures in it, or a real replanning session, show the need.
       - *Upstream*: a reviewed mapping belongs in OSM as a `wikipedia` tag,
         where the next discovery pass carries it to every route; an
         external write, the owner's by hand.
+      - *Live API practice* (owner, 2026-12-04, from a review of the API's
+        usual practice, unchecked against its docs):
+        - *A User-Agent with contact details*: Wikimedia's policy asks for a
+          URL or an email address; the agent today names the tool and its
+          version only, to Overpass and the summaries as well. Which contact
+          is published is the owner's to name, the repository's URL once it
+          is public.
+        - *Cache and batch*: a geosearch answer cached by rounded coordinate
+          or tile across runs, so a route planned again sends no search
+          (the cache within one run, across its re-ranks, is slice 9b's
+          next batch, with task 10); the accepted articles' summaries in one
+          `prop=extracts` call by page id.
+        - Not taken, with the reason: `maxlag` (it guards replication lag
+          for writing bots; the refusals were the search service's);
+          sampling the track every few km (that makes Wikipedia a discovery
+          source, § *Wikipedia as a funnel stage*); `en` beside `pl` (minor
+          Polish sights rarely have an English article, and it doubles the
+          calls).
 
 ### Tooling gaps and run findings
 

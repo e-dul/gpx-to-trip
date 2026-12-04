@@ -17,7 +17,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..models.plan import DayPlan
-from ..models.ranking import CandidateRanking, Prefetch, PrefetchedReference, RankedPlace
+from ..models.ranking import (
+    CandidateRanking,
+    Geosearch,
+    Prefetch,
+    PrefetchedReference,
+    RankedPlace,
+)
 from ..models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -27,10 +33,12 @@ from ..models.sources import Source
 from ..places import Discovered
 from ..prefetch import (
     DEFAULT_LIMIT,
+    Prefetched,
     chosen,
     fetch_entries,
     fetch_source,
-    prefetch,
+    geosearch_entry,
+    prefetch_all,
     prefetch_issues,
     ranking_lang,
 )
@@ -346,12 +354,16 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"
     )
     lang = args.lang or ranking_lang(ranking)
-    picked, skipped = chosen(ranking, lang, args.limit)
+    picked, geosearch, skipped = chosen(ranking, lang, args.limit)
 
-    fetched, elapsed = _fetch(picked, lang)
+    done, elapsed = _fetch(picked, lang, geosearch)
+    fetched = done.fetched
     number = run.next_number(PREFETCH, directory="workers")
     names = {p.ref: p.name for p in picked}
     entries, sources = _store_fetches(run, fetched, number, names)
+    geosearches = _store_geosearches(run, done, number)
+    failed_searches = [e for e in map(geosearch_entry, geosearches) if e is not None]
+    entries += failed_searches
     document = Prefetch(
         version=number,
         run_id=run.run_id,
@@ -361,8 +373,10 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         limit=args.limit,
         fetched=entries,
         sources=sources,
-        made=len(fetched),
-        failed=sum(1 for fetch in fetched if not fetch.ok),
+        geosearches=geosearches,
+        # A search two places at one coordinate shared is one request.
+        made=len(fetched) + len({g.url for g in geosearches}),
+        failed=sum(1 for fetch in fetched if not fetch.ok) + len({e.url for e in failed_searches}),
         elapsed_s=elapsed,
         skipped=skipped,
     )
@@ -374,30 +388,61 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
         derived_from=[
             document.ranking,
             *dict.fromkeys(path for e in entries for path in (e.raw, e.text) if path),
+            *(g.raw for g in geosearches if g.raw),
         ],
     )
     return Result.from_issues(
         command,
         f"Prefetched {document.made} references for {len(picked)} ranked candidates in "
-        f"{elapsed:.1f} s, {document.failed} failed.",
+        f"{elapsed:.1f} s, {document.failed} failed"
+        + (
+            f"; {len(geosearches)} geosearched, "
+            f"{sum(g.outcome == 'accepted' for g in geosearches)} found an article."
+            if geosearches
+            else "."
+        ),
         _prefetch_data(document, written, read, lang, len(picked), names, elapsed),
         prefetch_issues(document.made, document.failed, entries),
     )
 
 
-def _fetch(picked: list, lang: str) -> tuple[list, float]:
+def _fetch(picked: list, lang: str, geosearch: set[str]) -> tuple[Prefetched, float]:
     """The picked candidates' references fetched, and how long that took."""
     started = time.perf_counter()
     # A replay answers in place of the HTTP call (D-100).
     replay = from_environment()
-    fetched = (
-        prefetch(
-            picked, lang=lang, transport=replay.prefetch, sleep=replay.sleep, clock=replay.clock
+    done = (
+        prefetch_all(
+            picked,
+            lang=lang,
+            transport=replay.prefetch,
+            sleep=replay.sleep,
+            clock=replay.clock,
+            geosearch=geosearch,
         )
         if replay is not None
-        else prefetch(picked, lang=lang)
+        else prefetch_all(picked, lang=lang, geosearch=geosearch)
     )
-    return fetched, round(time.perf_counter() - started, 3)
+    return done, round(time.perf_counter() - started, 3)
+
+
+def _store_geosearches(run: Run, done: Prefetched, number: int) -> list[Geosearch]:
+    """Each geosearch's record, its last response saved beside the fetches' (D-80)."""
+    stored = []
+    for index, record in enumerate(done.geosearches, start=1):
+        body = done.bodies.get(record.candidate_ref)
+        raw = None
+        if body is not None:
+            raw = run.write_document(
+                "prefetch-raw",
+                text=body,
+                directory="workers/prefetch",
+                discriminator=f"geosearch-{number}-{index}",
+                suffix=".json",
+                parameters={"url": record.url, "candidate_refs": [record.candidate_ref]},
+            ).relative
+        stored.append(record.model_copy(update={"raw": raw}))
+    return stored
 
 
 def _store_fetches(
@@ -462,6 +507,18 @@ def _prefetch_data(
         "elapsed_s": elapsed,
         "candidates": candidates,
         "skipped": len(document.skipped),
+        # The linkless sights' geosearches (D-80): an accepted article's summary
+        # is in ``fetched``; the record keeps every attempt and verdict.
+        "geosearches": [
+            {
+                "candidate_ref": g.candidate_ref,
+                "name": g.name,
+                "outcome": g.outcome,
+                "title": g.title,
+                "attempts": len(g.attempts),
+            }
+            for g in document.geosearches
+        ],
         "fetched": [
             {
                 "candidate_ref": e.candidate_ref,

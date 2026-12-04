@@ -199,7 +199,7 @@ def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     assert stop.resolution == "place"
 
 
-def test_a_stop_resolved_to_an_unnamed_place_is_named_by_category_and_kilometre():
+def test_a_stop_resolved_to_an_unnamed_place_is_named_as_every_stop_names_it():
     """Run `20261118T111127Z-single-day-alt`: the stop was named "Viewpoint, km 42.2: 5 min"."""
     line = "Viewpoint, km 42.2: 5 min"
     viewpoint = StopCandidate(
@@ -215,9 +215,10 @@ def test_a_stop_resolved_to_an_unnamed_place_is_named_by_category_and_kilometre(
     named, _ = propose_variants(_view(80), _request(), PACING, [1], [viewpoint], context)
 
     (stop,) = [s for s in named.days[0].stops if s.candidate_id == viewpoint.candidate_id]
-    assert stop.name == "attraction at km 42.2"
+    # survey.place_label, the one labeller every stop path uses, not "attraction at km 42.2".
+    assert stop.name == "Unnamed attraction (OSM node/7)"
     (addition,) = named.days[0].schedule["stop_additions"]
-    assert addition["name"] == "attraction at km 42.2"
+    assert addition["name"] == "Unnamed attraction (OSM node/7)"
 
 
 def test_a_stop_research_settled_cites_the_research_sources():

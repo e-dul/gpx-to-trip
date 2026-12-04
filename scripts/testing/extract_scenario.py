@@ -43,7 +43,7 @@ from typing import Any
 
 from gpx_to_trip.cli import app
 from gpx_to_trip.models import CandidateRanking
-from gpx_to_trip.prefetch import chosen, ranking_lang, references
+from gpx_to_trip.prefetch import chosen, ranking_lang, references, summary_url
 from gpx_to_trip.recorded import recording, recording_name
 
 LEFT_OUT = {"append-note", "close-run", "schema"}
@@ -360,14 +360,39 @@ class Extraction:
             document = self.run.json(row["path"])
             ranking = CandidateRanking.model_validate(self.run.json(document["ranking"]))
             lang = ranking_lang(ranking)
-            picked, _ = chosen(ranking, lang, document["limit"])
+            picked, geosearch, _ = chosen(ranking, lang, document["limit"])
+            searches = {g["candidate_ref"]: g for g in document.get("geosearches", [])}
             requests: list[tuple[str, str]] = []
+            seen: set[tuple[str, str]] = set()
             for place in picked:
-                for kind, url in references(place, lang):
-                    if url not in [u for _, u in requests]:
+                for kind, url in references(place, lang, geosearch=place.ref in geosearch):
+                    found_by = "tag"
+                    if kind == "geosearch":
+                        record = searches.get(place.ref)
+                        if record is None:
+                            raise ValueError(f"{row['path']}: no geosearch of {place.ref}")
+                        made[url] = recording(
+                            "prefetch",
+                            url,
+                            _geosearch_stand_in(record),
+                            recorded_at=record["attempts"][-1]["at"],
+                            note=f"An authored stand-in for {self.run.path.name} {row['path']}.",
+                        )
+                        if not record.get("title"):
+                            continue
+                        kind, url, found_by = (
+                            "wikipedia",
+                            summary_url(lang, record["title"]),
+                            "geosearch",
+                        )
+                    if (found_by, url) not in seen:
+                        seen.add((found_by, url))
                         requests.append((kind, url))
             fetches: list[dict] = []
             for entry in document["fetched"]:
+                if entry["url"] in made:
+                    # A geosearch refused after its retry: its stand-in is above.
+                    continue
                 if not fetches or fetches[-1]["source_id_or_url"] != (
                     entry["source_id"] or entry["url"]
                 ):
@@ -396,6 +421,29 @@ class Extraction:
             path = directory / recording_name("prefetch", key)
             path.write_text(json.dumps(item, ensure_ascii=False, indent=1) + "\n", "utf-8")
         return len(made)
+
+
+def _geosearch_stand_in(record: dict) -> list[dict]:
+    """A geosearch's attempts as the search service answered them, from its record."""
+    attempts = []
+    for attempt in record["attempts"]:
+        if attempt.get("error_code"):
+            body = {"error": {"code": attempt["error_code"], "info": attempt.get("error") or ""}}
+            answer = {"status": 200, "content_type": "application/json", "body": json.dumps(body)}
+        elif attempt.get("status") and attempt["status"] >= 400:
+            answer = {"status": attempt["status"]}
+        elif attempt.get("error"):
+            answer = {"error": attempt["error"]}
+        else:
+            hits = [{"title": a["title"], "dist": a["dist_m"]} for a in record.get("articles", [])]
+            body = {"batchcomplete": "", "query": {"geosearch": hits}}
+            answer = {
+                "status": 200,
+                "content_type": "application/json",
+                "body": json.dumps(body, ensure_ascii=False),
+            }
+        attempts.append({**answer, "fetched_at": attempt["at"]})
+    return attempts
 
 
 def _stand_in(kind: str, url: str, fetch: dict, when: str) -> list[tuple[str, dict]]:
