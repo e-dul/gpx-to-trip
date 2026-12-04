@@ -9,14 +9,14 @@
    "osm_id": 1358292982,
    "at_km": 1.597,
    "source_ids": [
-    "prefetch-2-8",
+    "prefetch-2-1",
     "research-sights-1-zmigrod"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-2-8"
+      "prefetch-2-1"
      ],
      "value": "Ruins of a Baroque palace and a Gothic residential tower in a park, at Żmigród on the Barycz"
     },
@@ -108,14 +108,14 @@
    "osm_id": 101874509,
    "at_km": 90.469,
    "source_ids": [
-    "prefetch-2-7",
+    "prefetch-2-3",
     "research-sights-1-kornow"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-2-7"
+      "prefetch-2-3"
      ],
      "value": "Historic palace on the Pawłowice estate, in the Pawłowice district of Wrocław"
     },
@@ -200,13 +200,13 @@
    "osm_id": 364679125,
    "at_km": 71.26,
    "source_ids": [
-    "prefetch-2-9"
+    "prefetch-2-7"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-2-9"
+      "prefetch-2-7"
      ],
      "value": "Historic palace built 1880-1890 in Rzędziszowice village, Gmina Zawonia, Trzebnica county"
     },

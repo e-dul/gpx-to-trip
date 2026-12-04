@@ -21,6 +21,7 @@ from .base import (
     PLACE_REF_PATTERN,
     BoundedText,
     CategoryName,
+    InterestName,
     OnDemandCategory,
     OneLine,
     OneLineList,
@@ -226,12 +227,14 @@ class RiderPreferences(StrictModel):
     """
 
     interests: OneLineList = Field(default_factory=list)
-    interest_categories: list[CategoryName] = Field(
+    interest_categories: list[InterestName] = Field(
         default_factory=list,
         description=(
-            "The place categories the rider prioritises, as the discovery vocabulary names "
-            "them: the agent maps the rider's words onto them ('lakes' is natural) and the "
-            "words stay in 'stated'. A priority, not an exclusion (D-53). Empty means no "
+            "What the rider prioritises, as the discovery vocabulary names it: a category "
+            "('lakes' is natural), a class inside attraction ('historic places' is historic, "
+            "'viewpoints' viewpoint, 'museums' museum; attraction names all of them), or a "
+            "minor kind the rider wants first (wayside_shrine, memorial, marker, exhibit, "
+            "artwork; also named in extra_categories to be kept). The words stay in 'stated'. A priority, not an exclusion (D-53). Empty means no "
             "priority."
         ),
     )
@@ -241,7 +244,8 @@ class RiderPreferences(StrictModel):
             "The on-demand categories and minor kinds the rider's words ask discovery for, "
             "beside the first pass it always searches: the agent maps them ('water every 20 "
             "km' is water, 'toilet stops' is toilets, 'murals' is artwork, 'roadside "
-            "shrines' is wayside_shrine) and the words stay in 'stated' (D-84). A minor "
+            "shrines' is wayside_shrine, 'penance crosses' is marker, 'old cannons and "
+            "aircraft' is exhibit, 'monuments' is memorial) and the words stay in 'stated' (D-84). A minor "
             "kind not named is set aside by the pass. overnight needs no naming. Empty "
             "means the first pass."
         ),

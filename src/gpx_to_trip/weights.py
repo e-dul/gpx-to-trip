@@ -23,7 +23,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
-from .places import Place, minor_kind
+from .places import Place, attraction_class, interest_names, minor_kind
 
 # What a candidate's own tags are worth, as increments on a base of 1.0. Not a
 # score of how good a place is, which nothing here could justify: each entry
@@ -70,9 +70,10 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
     # this is a record the run has read. It orders candidates inside a stop's
     # window and widens nothing (D-87, D-86).
     "researched": 0.5,
-    # The rider's interest_categories: a place of a category they prioritised
-    # is worth more to any of their stops (D-87, revisiting D-65's choice to
-    # keep the priority out of the weight).
+    # The rider's interest: a place of a category, a class or a minor kind they
+    # prioritised, or a place they named for research, is worth more to any of
+    # their stops (D-87, revisiting D-65's choice to keep the priority out of
+    # the weight).
     "priority": 0.5,
     # A category the stop itself asked for: a break rhythm's ``prefer`` ("joined
     # with resupply or viewpoint"), or supplies for a break that is also the
@@ -91,22 +92,35 @@ CANDIDATE_WEIGHTS: dict[str, float] = {
 
 
 # What a place *is* worth to each purpose (A-19). Each class is read off the
-# place's category and tags (``place_class``); a class a purpose does not list
-# is worth nothing to it. A break is comfort and value: a view or a sight is
-# worth more than a roof, which the rider chose twice over (the Srebrna Góra
-# viaduct over a shelter, Pieszyce palace over a roofed bus stop). A meal is
-# what a place serves -- a restaurant, not a supermarket, for "a proper lunch".
-# A resupply is what a place sells. A visit is what there is to see.
+# place's category and tags (``place_class``) and is named as a request names
+# an interest (D-53); a class a purpose does not list is worth nothing to it. A
+# break is comfort and value: a view or a historic place is worth more than a
+# roof, which the rider chose twice over (the Srebrna Góra viaduct over a
+# shelter, Pieszyce palace over a roofed bus stop), and a viewpoint is worth what
+# a historic place is, the rider's interest breaking the tie. A meal is what a
+# place serves -- a restaurant, not a supermarket, for "a proper lunch". A
+# resupply is what a place sells. A visit is what there is to see; a museum is
+# worth a visit and nothing to a break, a door seen from outside. A ``glance``,
+# a minor kind, is in the pass only where the rider asked for it and is worth a
+# short stop, below a historic place.
 KIND_WEIGHTS: dict[str, dict[str, float]] = {
-    "rest": {"view": 1.25, "sight": 1.0, "attraction": 0.75, "eats": 0.25},
-    "visit": {"view": 1.25, "sight": 1.0, "attraction": 0.75, "museum": 0.75},
+    "rest": {
+        "viewpoint": 1.0,
+        "historic": 1.0,
+        "attraction": 0.75,
+        "glance": 0.5,
+        "eats": 0.25,
+    },
+    "visit": {
+        "viewpoint": 1.0,
+        "historic": 1.0,
+        "museum": 1.0,
+        "attraction": 0.75,
+        "glance": 0.5,
+    },
     "meal": {"eats": 1.0},
     "resupply": {"sells": 1.0, "eats": 0.5},
 }
-
-# The tourism values that are a visit with a door, not something seen from a
-# break: a museum is worth a visit and nothing to a five-minute stop outside.
-_VISIT_TOURISM = frozenset({"museum", "gallery", "zoo", "aquarium", "theme_park"})
 
 # The purpose a stop's kind is weighed for. A rider's ``other`` stop is a break.
 _PURPOSE_OF_KIND = {
@@ -125,23 +139,15 @@ def purpose_of(kind: str) -> str:
 
 
 def place_class(place: Place) -> str | None:
-    """What a place is, in the terms ``KIND_WEIGHTS`` prices: None for a minor kind.
+    """What a place is, in the terms ``KIND_WEIGHTS`` prices.
 
-    A minor kind -- an artwork, a wayside cross or shrine, a memorial -- is a
-    glance, not a stop (A-19, places.MINOR_KINDS): a break at an artwork was
-    the one rider verdict against a pick outright (A-19's fifth case).
+    A minor kind is a ``glance``; the rest of an attraction is a ``viewpoint``,
+    ``historic``, ``museum`` or plain ``attraction`` (``places.attraction_class``).
     """
-    tags = place.tags
-    if minor_kind(tags) is not None:
-        return None
+    if minor_kind(place.tags) is not None:
+        return "glance"
     if place.category == "attraction":
-        if tags.get("tourism") == "viewpoint":
-            return "view"
-        if "historic" in tags:
-            return "sight"
-        if tags.get("tourism") in _VISIT_TOURISM:
-            return "museum"
-        return "attraction"
+        return attraction_class(place.tags)
     if place.category == "food":
         return "eats"
     if place.category == "supplies":
@@ -162,9 +168,10 @@ def candidate_weight(
 
     The kind term is what the place is for that purpose (``KIND_WEIGHTS``);
     comfort -- a roof, a seat -- counts for a break alone. ``priority`` is the
-    rider's ``interest_categories`` and ``prefer`` what this stop asked for;
-    neither lifts a minor kind, and a stop with a ``prefer`` takes no
-    ``priority``. A break preferring supplies prices a shop as a resupply does. ``researched`` is what the run's own research
+    rider's interest, read as the ranking reads it (``places.interest_names``):
+    the request's ``interest_categories``, and the references of the places the
+    rider picked for research (D-67). ``prefer`` is what this stop asked for; a
+    stop with a ``prefer`` takes no ``priority``. A break preferring supplies prices a shop as a resupply does. ``researched`` is what the run's own research
     established about this place, which no tag can say. ``shut`` is what the
     place's own mapped hours say about the moment the day reaches it. All are
     the caller's to decide, because the weight is computed in a module that
@@ -195,13 +202,13 @@ def candidate_weight(
         components.append("contactable")
     if researched:
         components.append("researched")
-    glance = minor_kind(tags) is not None
     # A stop's own prefer replaces the rider's trip-wide priority rather than
     # adding to it: the stop's words say what this stop is for, and the two
     # together lifted a sight twice over a shop the stop asked for.
-    if place.category in priority and not glance and not prefer:
+    ref = f"{place.osm_type}/{place.osm_id}"
+    if interest_names(place.category, tags, ref) & set(priority) and not prefer:
         components.append("priority")
-    if place.category in prefer and not glance:
+    if place.category in prefer:
         components.append("preferred")
     if shut:
         components.append("shut_on_arrival")

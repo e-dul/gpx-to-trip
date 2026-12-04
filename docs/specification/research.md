@@ -371,7 +371,7 @@ composition (procedure §4.1, the funnel's research question): the counts per ca
 ranking left (D-78), the ranked names with the prefetch's first line labelled
 *Wikipedia* (D-80), the claims each would settle and each claim's lead; for
 the services, each day's `supplies_gap` reading and the stretch view beside the
-rider's `resupply_every`, and the meal and sole backups the ranking put first (D-88).
+rider's `resupply_every`, and the rider's own services, the meal and the sole backups the ranking put first (D-88).
 It asks what to leave out and what to add. **An addition** is a new request
 version naming the place, and the plan carries it as `selected_by: rider` — in
 the first research plan, not a second pass. **A declined place** is
@@ -388,6 +388,22 @@ place, `resolve-stops` refuses a stop line naming one
 against the place and only they can say which holds, and `validate-plan` fails
 a stop holding one (`stops_avoid_declined_places`). A declined kind is the rider's words in
 `interests`. A rider who keeps the selection, and any reason given, is a note.
+
+**An addition reaches placement** (owner, 2026-12-03, with no new request field).
+Its one link to a stop was a rule-placed break's window and the `researched`
+term; now the weight's `priority` term also counts a place the rider named,
+`selected_by: rider` in the run's newest research plan of each day, read where
+placement reads the merged research (`adjust-variant`, `query-break`). Where
+research settled the visit and no stop of the day takes the pick, the
+`research_pick` reading carries it to the rider with what a stop there would cost,
+priced by code: the detour at the trip's pace and the `visit_minutes` a worker
+confirmed (unknown otherwise, never a default). `fit-stops` and `adjust-variant`
+return it with the day's readings, so the message that carries the fill proposal
+(§5, D-68) asks it: code finds the gap, the rider decides whether to stop. An
+addition is still not a stop line, which would commit a stop and its minutes
+before research, where the rider may only want to know. A weight orders and
+never admits (D-87), so a pick outside every window needs the rider's yes, a
+request line.
 
 That the question was asked is the agent's judgement; no check reads it. The
 run shows it in the request versions or the note.
@@ -565,7 +581,7 @@ spend reported by the worker beside its records (it could disagree with
 them); a singular `candidate_ref` (a page serving two candidates could count
 for one).
 
-### D-78 — Code ranks a day's candidates by priority and spread, and the plan cites the ranking
+### D-78 — Code ranks a day's candidates by the rider's stops, priority, a starting point and spread, and the plan cites the ranking
 
 `rank-candidates` is the cut and the order of the research funnel, per topic over
 one day's span, and writes `places/ranking-v<N>.json` as a revision over the
@@ -589,18 +605,35 @@ The funnel's five steps, by name:
   (owner, 2026-12-03): the pass holds one only where the rider asked (D-84). Its offset is no reason (D-86): the
   category radius is the one bound, and a place 1.6 km
   off is a visit's to weigh by its detour, not the ranking's to cut.
-- **The order is by the rider's priority, then spread**, never by a tag
-  score. The priority is `interest_categories` (D-53), by the one priority rule
-  stop placement and §3.1 also read. The
-  day is cut into one equal span per retrieval of the topic's budgeted quota
-  and the spans are filled round-robin. A run of consecutive 1 km bins each
-  holding at least `CLUSTER_FACTOR` (3) times the day's median per occupied
-  kilometre, **counted in reach** (cut by name or not), is a cluster
-  when the cut kept at least two of its places: one ranking entry with its
-  span, its members and a representative, which carries its rank — the first
-  member in the order that carries a `wikipedia` or `wikidata` tag the prefetch
-  can fetch, else the first. The ranking reports the dense and near-miss bins
-  with their counts, so the factor is fitted from it.
+- **The order is the rider's stops, then priority, then a starting point, then
+  spread**, never by a tag score (owner, 2026-12-03).
+  - *The rider's stops head each topic*, in route order, with trigger `rider`:
+    a stop of the selected day a request line asked for (`candidate_id`),
+    resolved to a place lifts that place as its own entry, a cluster's member
+    included; resolved to a position inside a cluster's span it lifts the
+    cluster, by its representative; a position outside every cluster lifts
+    nothing. A place the cut keeps out stays cut, and a declined one is never a
+    stop. A break is one of them, one rule.
+  - *The rest* is spread in rounds, one per group in this order: the rider's
+    interest (D-53, a category, a class inside `attraction` or a minor kind),
+    then a starting point, a `wikipedia` or `wikidata` tag, a page the prefetch
+    can fetch and a worker can start from. `website` is not one: it lifted a
+    restaurant in a listed building. In each round the day is cut into one
+    equal span per retrieval of the topic's budgeted quota, and the spans are
+    filled round-robin by the key priority, a name, then the nearer, so a
+    span's only place no longer outranks a denser span's best unless both are of
+    one band. This is an order by what research can start from, the test the
+    cluster representative already used, not a summed score.
+  - *A cluster* is a run of consecutive 1 km bins each holding at least
+    `CLUSTER_FACTOR` (3) times the day's median per occupied kilometre,
+    **counted in reach** (cut by name or not), when the cut kept at least two
+    of its places: one ranking entry with its span, its members and a
+    representative, which carries its rank. The representative is the member the
+    order puts first, by the same key (priority, starting point, name, the
+    nearer): under an attraction priority a peak with a Wikidata tag no longer
+    stands for a cluster of attractions. Which member is the most notable is not
+    decided here. The ranking reports the dense and near-miss bins with their
+    counts, so the factor is fitted from it.
 - **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
   in reach, at most five per day, spread over it (D-27).
 
@@ -635,7 +668,10 @@ unfitted, because two runs on one route can fit nothing:
   pass, 2026-12-03 (D-84).
 
 Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
-live query); a tag-prominence score; dropping cut places from the document
+live query); a tag-prominence score (the order by a starting point is not one: it
+is a band, not a sum; the order without it put the rider's fortress 100th, and
+the starting point as a tie-break inside a span left a span's lone linkless
+place at rank 2); dropping cut places from the document
 (the pass-by list and a rider's interest both read them); a request field
 restoring a minor kind (reversed 2026-12-03: D-84's request names them); density over every
 place the corridor holds (off-track hills raised route 1's median to 9.5, made

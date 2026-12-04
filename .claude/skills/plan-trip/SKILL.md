@@ -158,9 +158,11 @@ edit of that line needs the release (`request_locked_stop_edited`).
   `request-record`'s schema lists the fields and the values each accepts. *"Lakes and old
   churches"* is `preferences.interest_categories: ["natural", "attraction"]`,
   a priority and not an exclusion (D-53); *"nice viewpoints"* is
-  `attraction`, where `tourism=viewpoint` is searched, and not `natural`,
-  which is lakes, ponds and summits: on a pond-rich route `natural` first
-  fills the ranking with ponds; *"a shop at least every 25 km"* is
+  `viewpoint`, a class inside `attraction`, and not `natural`, which is lakes,
+  ponds and summits: on a pond-rich route `natural` first fills the ranking
+  with ponds; *"historic places"*, *"palaces"* or *"old churches"* is
+  `historic` (any `historic` tag), *"museums"* `museum`, and `attraction` names
+  all three, so use it only where the rider means all of them; *"a shop at least every 25 km"* is
   `preferences.resupply_every: {"every": {"km": 25}}` and *"resupply about
   every 30 min as optional"* is `{"every": {"minutes": 30}}`, the rider's unit
   kept and no `minutes`, so the shops are backups, not stops; only *"stop to
@@ -187,7 +189,10 @@ edit of that line needs the release (`request_locked_stop_edited`).
   `preferences.extra_categories: ["water"]` or `["toilets"]` (D-84); water is
   otherwise answered from shops and food (D-35). *"murals"* or *"roadside
   shrines"* is `["artwork"]` or `["wayside_shrine"]` (with `wayside_cross`,
-  `memorial`): the pass sets those kinds aside unless named.
+  `memorial`: memorials, monuments, tombs; `marker`: penance crosses, boundary
+  stones; `exhibit`: guns, aircraft, rolling stock): the pass sets those kinds
+  aside unless named, and a kept kind is ranked like any attraction. A rider who
+  wants one first names it in `interest_categories` too (D-53).
 - **`preferences.stop_preferences` is what the rider wants out of the stops**,
   in their own words; no tool reads it, `save-research-plan` echoes it. A
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
@@ -407,8 +412,8 @@ the figure was known before any stop was set.
   (run them first). Show the counts per category the ranking left, then the
   names you would take from its top, each with its prefetched `first_line`
   (`query-ranking` carries it once the prefetch is done) labelled *Wikipedia*, the claims it would settle and each claim's lead or
-  *no lead*. For the services, name the ranking's `meal` and `sole_backup`
-  entries — the places research would check — and put each `readings` entry
+  *no lead*. For the services, name the ranking's `rider`, `meal` and
+  `sole_backup` entries — the places research would check — and put each `readings` entry
   with `reading: supplies_gap` as its question ("km 5–50 has no shop; carry
   enough, or name a stop?"). With neither, there is no services question: the
   plan lists the day's backups (D-88). Read the request's `preferences` first;
@@ -541,11 +546,12 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   want beyond them is the candidate's `note`. Two topics may research one place for different claims,
   never the same claim (refused).
 - **The services' candidates are the ranking's triggers** (D-88). Each ranked
-  service carries one: `meal`, the day's meal place or the best food in its
-  window; `sole_backup`, the one option of a stretch between the day's stops
+  service carries one: `rider`, a food or supplies place a stop line of the
+  rider's took, the meal at a named restaurant among them (D-78); `meal`, the
+  day's meal place or the best food in its window; `sole_backup`, the one option of a stretch between the day's stops
   (`thin_stretches` names it, and one with `found: 0` is a stretch with
   nothing to research, `stretch_without_backups`); `spread`, the rest. Take
-  the `meal` and `sole_backup` entries, and what the rider asked for at §4.1 as
+  the `rider`, `meal` and `sole_backup` entries, and what the rider asked for at §4.1 as
   `selected_by: rider`. With none of them,
   the topic has no candidates — a legitimate, recorded outcome
   `save-research-plan` writes itself (`not_delegated`, D-70).
@@ -614,6 +620,12 @@ uv run gpx-to-trip append-note --run <run> --phase research --text "..."
 found, a contradiction of their interests first, and for a day they agreed to
 fill, each stop by name and kilometre with its minutes, then the riding off
 the route and the total as `fit-stops` prices them (D-68), never your sum.
+A place the rider added at 4.1 that no stop takes comes back as a `readings`
+entry with `reading: research_pick` in `fit-stops`' response (and
+`adjust-variant`'s): put it in the same message with its `detour_min` and its
+`minutes` (null is unknown: say it is not known, never a figure) — "Pałac w
+Rudnicy, 12 min out and back, 30 min there; stop?" A yes is a request line, as
+the fill's stops are (D-67).
 Phrase it so "ok" is an answer. Their reply is a new request version
 with each line in `mandatory_stops`, the reply in its `quotes`, and the lines named
 in that day's `spare_time_taken.lines`, then

@@ -334,8 +334,8 @@
     }
    ],
    "accepted_classes": [
-    "sight",
-    "view"
+    "historic",
+    "viewpoint"
    ]
   },
   {
@@ -2852,6 +2852,491 @@
      "offset_m": 193.0,
      "tags": {
       "historic": "building"
+     }
+    }
+   ]
+  },
+  {
+   "id": "7-not-a-tomb-for-a-1-h-rest",
+   "track": "example/single-day-alt.gpx",
+   "kind": "rest",
+   "at_km": 19.3,
+   "minutes": 60.0,
+   "speed_kmh": 22.0,
+   "priority": [
+    "attraction"
+   ],
+   "prefer": [
+    "attraction"
+   ],
+   "rule": "D-86",
+   "rule_pick_name": "Grób Powstańca Wielkopolskiego",
+   "rejected_names": [
+    "Grób Powstańca Wielkopolskiego"
+   ],
+   "verdict": "The closing run on route 2: with break_every.prefer [attraction] the 1-h rest went to Grób Powstańca Wielkopolskiego (historic=tomb, km 19.3, 708 m off); the rider declined it.",
+   "window_km": [
+    19.0,
+    30.0
+   ],
+   "places": [
+    {
+     "osm_type": "node",
+     "osm_id": 2779384381,
+     "category": "rest",
+     "name": "Przystanek autobusu szkolnego",
+     "at_km": 19.107,
+     "offset_m": 967.6,
+     "tags": {
+      "highway": "bus_stop",
+      "public_transport": "platform",
+      "covered": "no"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1946149178,
+     "category": "attraction",
+     "name": "Grób Powstańca Wielkopolskiego",
+     "at_km": 19.251,
+     "offset_m": 707.8,
+     "tags": {
+      "tourism": "attraction",
+      "historic": "tomb"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 2432841312,
+     "category": "attraction",
+     "name": null,
+     "at_km": 19.426,
+     "offset_m": 1710.7,
+     "tags": {
+      "historic": "wayside_cross"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 12803929300,
+     "category": "rest",
+     "name": "Shelter",
+     "at_km": 19.474,
+     "offset_m": 60.1,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11384194749,
+     "category": "attraction",
+     "name": null,
+     "at_km": 20.121,
+     "offset_m": 7.0,
+     "tags": {
+      "historic": "wayside_shrine"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 8945884414,
+     "category": "food",
+     "name": "Smażalnia ryb Pod Dębami",
+     "at_km": 21.783,
+     "offset_m": 165.8,
+     "tags": {
+      "amenity": "restaurant"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 397594555,
+     "category": "supplies",
+     "name": "Rabat",
+     "at_km": 22.339,
+     "offset_m": 35.2,
+     "tags": {
+      "shop": "convenience"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11222561249,
+     "category": "rest",
+     "name": null,
+     "at_km": 22.684,
+     "offset_m": 32.4,
+     "tags": {
+      "leisure": "picnic_table"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11221890615,
+     "category": "attraction",
+     "name": "Platforma widokowa",
+     "at_km": 24.021,
+     "offset_m": 230.2,
+     "tags": {
+      "tourism": "viewpoint",
+      "fee": "yes"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409465,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.274,
+     "offset_m": 54.7,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1822162380,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.346,
+     "offset_m": 66.8,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1822162392,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.346,
+     "offset_m": 69.1,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1822162404,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.346,
+     "offset_m": 106.5,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409466,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.346,
+     "offset_m": 75.8,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409467,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.346,
+     "offset_m": 98.6,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409468,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.346,
+     "offset_m": 153.2,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966382223,
+     "category": "attraction",
+     "name": "Kolorowy Szlak Karpia",
+     "at_km": 24.45,
+     "offset_m": 26.0,
+     "tags": {
+      "tourism": "artwork"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 282845614,
+     "category": "food",
+     "name": "Gospoda 8 ryb",
+     "at_km": 24.45,
+     "offset_m": 21.4,
+     "tags": {
+      "amenity": "restaurant",
+      "website": "http://www.gospoda8ryb.pl/pl,gospoda,8,ryb,21.html"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409469,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.45,
+     "offset_m": 191.5,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409470,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.45,
+     "offset_m": 178.9,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409474,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.45,
+     "offset_m": 80.0,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409475,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.45,
+     "offset_m": 89.1,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 12809052367,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.45,
+     "offset_m": 89.4,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 14286748205,
+     "category": "attraction",
+     "name": "Skrzat Milicki Stawek",
+     "at_km": 24.466,
+     "offset_m": 16.4,
+     "tags": {
+      "tourism": "artwork"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409471,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.466,
+     "offset_m": 153.7,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409472,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.466,
+     "offset_m": 156.4,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409473,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.466,
+     "offset_m": 159.2,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 171005757,
+     "category": "attraction",
+     "name": "Skansen",
+     "at_km": 24.528,
+     "offset_m": 187.3,
+     "tags": {
+      "tourism": "attraction"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1103580187,
+     "category": "attraction",
+     "name": "Centrum Edukacyjno-Turystyczne NATURUM w Rudzie Sułowskiej - SKANSEN",
+     "at_km": 24.528,
+     "offset_m": 177.2,
+     "tags": {
+      "historic": "farm"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966409635,
+     "category": "attraction",
+     "name": "Muzeum Tradycji Rybactwa Stawów Milickich i Doliny Baryczy",
+     "at_km": 24.528,
+     "offset_m": 171.3,
+     "tags": {
+      "tourism": "museum",
+      "website": "https://www.cet.stawymilickie.pl/pl,muzeum,tradycji,rybactwa,68.html",
+      "fee": "no"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11955389412,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.528,
+     "offset_m": 783.6,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11966382222,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.528,
+     "offset_m": 14.3,
+     "tags": {
+      "amenity": "bench"
+     }
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1279935516,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.57,
+     "offset_m": 7.5,
+     "tags": {
+      "tourism": "picnic_site"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 8951695202,
+     "category": "food",
+     "name": "Zajazd Głowaczówka",
+     "at_km": 24.598,
+     "offset_m": 22.1,
+     "tags": {
+      "amenity": "restaurant"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 1819769337,
+     "category": "attraction",
+     "name": null,
+     "at_km": 24.832,
+     "offset_m": 128.8,
+     "tags": {
+      "historic": "wayside_cross"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11881515652,
+     "category": "attraction",
+     "name": null,
+     "at_km": 24.928,
+     "offset_m": 34.9,
+     "tags": {
+      "historic": "wayside_shrine"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 4834534482,
+     "category": "rest",
+     "name": null,
+     "at_km": 24.928,
+     "offset_m": 31.8,
+     "tags": {
+      "leisure": "picnic_table",
+      "covered": "yes"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 12803972945,
+     "category": "rest",
+     "name": "Shelter",
+     "at_km": 24.928,
+     "offset_m": 32.3,
+     "tags": {
+      "amenity": "shelter"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 9873600001,
+     "category": "attraction",
+     "name": null,
+     "at_km": 27.03,
+     "offset_m": 1668.7,
+     "tags": {
+      "historic": "wayside_cross"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11267503881,
+     "category": "attraction",
+     "name": null,
+     "at_km": 27.03,
+     "offset_m": 1919.0,
+     "tags": {
+      "historic": "memorial"
+     }
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 7638764423,
+     "category": "rest",
+     "name": null,
+     "at_km": 27.03,
+     "offset_m": 23.7,
+     "tags": {
+      "tourism": "picnic_site"
      }
     }
    ]

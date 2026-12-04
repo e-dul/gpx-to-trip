@@ -63,7 +63,7 @@ from .models.stops import (
 from .pacing import TripPacing, trip_pacing
 from .places import Discovered
 from .ranking import interval_km
-from .reach import InReach, in_reach
+from .reach import InReach, detour_min, in_reach
 from .result import Issue, Refusal
 from .route_table import ViewBin, overnight_areas, route_view
 from .settlements import empty_reading
@@ -282,7 +282,11 @@ def removed_services(variants: Sequence[StageVariant]) -> list[Issue]:
 
 
 def variant_readings(
-    variant: StageVariant, request: TripRequest, pacing: TripPacing, discovered: Discovered
+    variant: StageVariant,
+    request: TripRequest,
+    pacing: TripPacing,
+    discovered: Discovered,
+    picks: Mapping[str, float | None] | None = None,
 ) -> list[dict[str, Any]]:
     """What the agent has to put to the rider at §4.1, one line each.
 
@@ -301,6 +305,12 @@ def variant_readings(
     interval, else an hour's riding at the trip's flat pace, the effort
     model's mark spacing (A-12). A rider who stated ``resupply_every`` said
     what they want, and the day's backups answer it.
+
+    ``research_pick`` (D-67): a place the rider picked for research that no
+    stop of its day takes, with what a stop there would cost -- the detour at
+    the trip's pace and, where research settled it, the visit's minutes
+    (``picks`` maps each pick's OSM reference to them). Code finds the gap;
+    the rider decides whether to stop.
     """
     found: list[dict[str, Any]] = []
     for day in variant.days:
@@ -325,7 +335,50 @@ def variant_readings(
                 found.append(
                     {"reading": "meal_in_food_gap", "day": day.day, **gap, "rider_stop": False}
                 )
-    return found + _supplies_gap_readings(variant, request, pacing, discovered)
+    return [
+        *found,
+        *_supplies_gap_readings(variant, request, pacing, discovered),
+        *research_pick_readings(variant, pacing, discovered, picks or {}),
+    ]
+
+
+def research_pick_readings(
+    variant: StageVariant,
+    pacing: TripPacing,
+    discovered: Discovered,
+    picks: Mapping[str, float | None],
+) -> list[dict[str, Any]]:
+    """Each place the rider picked for research that no stop of its day takes (D-67)."""
+    taken = {
+        stop.placement.place_ref
+        for day in variant.days
+        for stop in day.stops
+        if stop.placement is not None and stop.placement.place_ref
+    }
+    # A pick may be a place the pass set aside, named by the rider (D-84).
+    places = {f"{p.osm_type}/{p.osm_id}": p for p in discovered.named}
+    found: list[dict[str, Any]] = []
+    for ref, minutes in picks.items():
+        place = places.get(ref)
+        if place is None or ref in taken:
+            continue
+        day = next((d for d in variant.days if d.start_km <= place.at_km <= d.end_km), None)
+        if day is None:
+            continue
+        found.append(
+            {
+                "reading": "research_pick",
+                "day": day.day,
+                "place": ref,
+                "name": place.name,
+                "at_km": round(place.at_km, 3),
+                "offset_m": round(place.offset_m, 1),
+                "detour_min": round(detour_min(place, pacing.speed.detour_speed_kmh), 1),
+                "minutes": minutes,
+                "rider_stop": False,
+            }
+        )
+    return found
 
 
 def _supplies_gap_readings(

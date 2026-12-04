@@ -20,7 +20,7 @@ from .hours import hours_sentence
 from .legs import Leg, km_at_riding_h, riding_h_at_km
 from .local_facts import LocalFacts
 from .models.stops import StopAlternative, StopSpan
-from .places import CATEGORIES, Discovered, Place, priority_rank
+from .places import CATEGORIES, Discovered, Place, category_priority_rank
 from .stop_match import AREA_OPTIONS
 from .weights import candidate_weight, is_researched, purpose_of
 
@@ -32,7 +32,7 @@ __all__ = [
 
 def _ordered_categories(categories: Sequence[str], priority: Sequence[str]) -> list[str]:
     """``categories`` with the rider's prioritised ones first, the order kept otherwise (D-53)."""
-    return sorted(categories, key=lambda category: priority_rank(category, priority))
+    return sorted(categories, key=lambda category: category_priority_rank(category, priority))
 
 
 def break_reading(
@@ -80,7 +80,11 @@ def break_reading(
     def score(km: int) -> tuple[int, int]:
         found = bins.get(km, {})
         return (
-            sum(len(found.get(c, ())) for c in categories if c in priority),
+            sum(
+                len(found.get(c, ()))
+                for c in categories
+                if category_priority_rank(c, priority) == 0
+            ),
             sum(len(v) for v in found.values()),
         )
 

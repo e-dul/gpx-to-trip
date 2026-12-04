@@ -1502,7 +1502,7 @@ def test_a_minor_kind_is_set_aside_named_and_restored_without_a_query(
     assert left_out["memorial"] == {
         "name": "memorial",
         "kind": "set_aside",
-        "description": "Memorials and plaques",
+        "description": "Memorials, monuments, tombs and graves",
         "count": 1,
     }
     document = json.loads((Path(run) / "places" / "places-001.json").read_text("utf-8"))

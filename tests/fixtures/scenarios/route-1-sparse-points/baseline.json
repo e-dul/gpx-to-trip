@@ -196,16 +196,16 @@
   [
    75,
    "resolve-stops",
-   "warning",
-   [
-    "stop_unresolved"
-   ]
+   "ok",
+   []
   ],
   [
    76,
    "settle-stop",
    "ok",
-   []
+   [
+    "revision_unchanged"
+   ]
   ],
   [
    77,
@@ -290,17 +290,16 @@
   [
    5003,
    "resolve-stops",
-   "warning",
-   [
-    "stop_decision_not_carried",
-    "stop_unresolved"
-   ]
+   "ok",
+   []
   ],
   [
    5004,
    "settle-stop",
    "ok",
-   []
+   [
+    "revision_unchanged"
+   ]
   ],
   [
    5005,
@@ -348,8 +347,8 @@
   "places": 2,
   "plan": 2,
   "prefetch": 3,
-  "prefetch-raw": 45,
-  "prefetch-text": 27,
+  "prefetch-raw": 57,
+  "prefetch-text": 15,
   "query": 12,
   "ranking": 3,
   "raw": 12,
@@ -360,7 +359,7 @@
   "selection": 5,
   "sources": 2,
   "stages": 6,
-  "stop-candidates": 9,
+  "stop-candidates": 7,
   "validation": 2,
   "worker-result": 2
  },

@@ -10,11 +10,16 @@ topic, over one day's span:
    candidate eligible for placement and for the pass-by list, and the planner
    may still take one with a note -- all but a declined place, which nothing
    offers again.
-2. **The order, by the rider's priority, then spread.** No score on the
-   tags: a tag score put the fortress 39th (D-78). The day is cut into one equal span per
-   retrieval of the topic's quota and the spans are filled round-robin in
-   priority order, so the order bites where the ranking holds more than the
-   quota admits. A run of dense kilometres is a cluster, ranked once.
+2. **The order: the rider's stops, then priority, then a starting point, then
+   spread.** No score on the tags: a tag score put the fortress 39th (D-78).
+   The stops of the selected day a request line asked for head each topic, in
+   route order, a cluster standing for the position inside it. The rest is
+   ordered by the rider's interest (D-53) and then by whether research can
+   start from the place (a ``wikipedia`` or ``wikidata`` tag); inside each of
+   those bands the day is cut into one equal span per retrieval of the topic's
+   quota and the spans are filled round-robin, so the order bites where the
+   ranking holds more than the quota admits. A run of dense kilometres is a
+   cluster, ranked once, its representative the member the order puts first.
 
 Funnel B, the services, ranks first where the selected day turns on a
 service (D-88): the day's meal (``meal``), then the one option of each
@@ -77,8 +82,9 @@ CLUSTER_MIN_MEMBERS = 2
 # within this share of the threshold, so a near-miss is visible when fitting.
 CLUSTER_REPORT_SHARE = 0.5
 
-# The tags that make a cluster member fetchable by the prefetch, which is what
-# chooses the member that stands for the cluster.
+# The tags research can start from, and the prefetch can fetch: what puts a
+# place in the first band of the order and chooses the member that stands for a
+# cluster. ``website`` is not one: it lifted a restaurant in a listed building.
 REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 
 # The services that are a shop. Water is an addition beside them, not the
@@ -190,7 +196,7 @@ def rank_candidates(
             quota=quotas.get(worker),
             priority=priority,
             cluster_factor=cluster_factor,
-            selected=selected if funnel.resupply else None,
+            selected=selected,
             meal_window_km=meal_window_km,
             declined=frozenset(declined),
         )
@@ -261,20 +267,69 @@ def _cut(entry: RankedPlace, funnel: Funnel, declined: frozenset[str]) -> str | 
     return None
 
 
+def _band(entry: RankedPlace) -> int:
+    """0 for a place research can start from (``REFERENCE_TAGS``), 1 for the rest."""
+    return 0 if REFERENCE_TAGS & entry.tags.keys() else 1
+
+
+def _group(entry: RankedPlace, priority: Sequence[str]) -> tuple[int, int]:
+    """The rider's interest, then the starting point: the rounds the spread runs in."""
+    return (
+        min(priority_rank(c, priority, entry.tags, entry.ref) for c in entry.categories),
+        _band(entry),
+    )
+
+
 def _key(entry: RankedPlace, priority: Sequence[str], shops_first: bool = False) -> tuple[Any, ...]:
-    """The order inside a span: the rider's priority, a name, then the nearer.
+    """The order inside a span: the rider's priority, a starting point, a name, then the nearer.
 
     For the services a shop comes before a tap after the priority: water is an
-    addition beside the shops, not the base.
+    addition beside the shops, not the base. The one key orders a span and
+    chooses a cluster's representative.
     """
+    interest, band = _group(entry, priority)
     return (
-        min(priority_rank(c, priority) for c in entry.categories),
+        interest,
         0 if not shops_first or SHOP_CATEGORIES & set(entry.categories) else 1,
+        band,
         0 if entry.name else 1,
         entry.offset_m,
         entry.at_km,
         entry.osm_id,
     )
+
+
+def _rider_stops(
+    selected: DayPlan,
+    entries: Sequence[RankedPlace],
+    clusters: Sequence[RankedCluster],
+) -> tuple[list[str], list[str]]:
+    """What the rider's stops lift, in route order: the places, and the units that stand for them.
+
+    A stop a request line asked for (``candidate_id``): resolved to a place it
+    lifts that place as its own entry, a cluster's member included -- the rider
+    named it, not the centre; resolved to a position inside a cluster's span it
+    lifts the cluster, by its representative; a position outside every cluster
+    lifts nothing. Only what the topic holds and the cut kept can be lifted: a
+    declined or unnamed place stays cut. Returns the refs of the lifted places
+    and, in order, the refs the topic ranks first.
+    """
+    held = {e.ref: e for e in entries if e.cut is None}
+    places: list[str] = []
+    lifted: list[str] = []
+    for stop in sorted(
+        (s for s in selected.stops if s.candidate_id is not None), key=lambda s: s.at_km or 0.0
+    ):
+        ref: str | None = None
+        if stop.resolution == "place" and stop.placement and stop.placement.place_ref in held:
+            ref = stop.placement.place_ref
+            places.append(ref)
+        elif stop.resolution == "position" and stop.at_km is not None:
+            cluster = next((c for c in clusters if c.from_km <= stop.at_km <= c.to_km), None)
+            ref = cluster.representative if cluster is not None else None
+        if ref is not None and ref not in lifted:
+            lifted.append(ref)
+    return places, lifted
 
 
 def _rank_topic(
@@ -311,8 +366,15 @@ def _rank_topic(
     member_of = {ref: c.id for c in clusters for ref in c.members}
     entries = [e.model_copy(update={"cluster": member_of.get(e.ref)}) for e in entries]
     representatives = {c.representative for c in clusters if c.representative}
+    rider_places, rider_lift = (
+        _rider_stops(selected, entries, clusters) if selected is not None else ([], [])
+    )
+    # A place the rider named is its own entry even where a cluster absorbed it.
     units = [
-        e for e in entries if e.cut is None and (e.cluster is None or e.ref in representatives)
+        e
+        for e in entries
+        if e.cut is None
+        and (e.cluster is None or e.ref in representatives or e.ref in rider_places)
     ]
 
     spans = max(1, quota or 1)
@@ -326,7 +388,7 @@ def _rank_topic(
     for members in by_span.values():
         members.sort(key=lambda e: _key(e, priority, funnel.resupply))
 
-    thin = _thin_stretches(selected) if selected is not None else []
+    thin = _thin_stretches(selected) if selected is not None and funnel.resupply else []
     ranks: dict[str, tuple[int, int]] = {}
     triggers: dict[str, str] = {}
 
@@ -335,10 +397,14 @@ def _rank_topic(
             ranks[entry.ref] = (len(ranks) + 1, span_of[entry.ref])
             triggers[entry.ref] = trigger
 
+    by_ref = {u.ref: u for u in units}
+    # The rider's stops head the funnel, in route order (D-78).
+    for ref in rider_lift:
+        if ref in by_ref:
+            take(by_ref[ref], "rider")
     # Funnel B: where the selected day turns on a service (D-88) -- its meal,
     # then the one option of each stretch between its stops that holds one.
-    if selected is not None:
-        by_ref = {u.ref: u for u in units}
+    if selected is not None and funnel.resupply:
         for stop in _meals(selected):
             meal = _meal_place(stop, units, priority, meal_window_km)
             if meal is not None:
@@ -347,19 +413,26 @@ def _rank_topic(
             sole = _backup_ref(stretch)
             if sole in by_ref:
                 take(by_ref[sole], "sole_backup")
-    depth = 0
-    while len(ranks) < len(units):
-        for index in sorted(by_span):
-            if depth < len(by_span[index]):
-                take(by_span[index][depth], "spread")
-        depth += 1
+    # The spread runs once per round -- the rider's interest, then the starting
+    # point -- so every place of an earlier round ranks before any of a later one.
+    for group in sorted({_group(u, priority) for u in units}):
+        rounds = {
+            index: [u for u in members if _group(u, priority) == group]
+            for index, members in by_span.items()
+        }
+        for depth in range(max(map(len, rounds.values()), default=0)):
+            for index in sorted(rounds):
+                if depth < len(rounds[index]):
+                    take(rounds[index][depth], "spread")
 
     entries = [
         e.model_copy(
             update={
                 "rank": ranks[e.ref][0],
                 "span": ranks[e.ref][1],
-                "trigger": triggers[e.ref] if funnel.resupply else None,
+                "trigger": triggers[e.ref]
+                if funnel.resupply or triggers[e.ref] == "rider"
+                else None,
             }
         )
         if e.ref in ranks
@@ -445,12 +518,14 @@ def _clusters(
     a cluster and left the fortress out at every factor (D-78). A run
     with fewer than ``CLUSTER_MIN_MEMBERS`` places the cut kept is no cluster.
 
-    The members are what the cut kept, and the representative is the first of
-    them in the order **that carries a reference the prefetch can fetch**
-    (``wikipedia``, ``wikidata``), else the first: a centre's brief is settled
-    from its representative's summary, and on route 2 the nearest member
-    stood for Żmigród where the castle carried the article. Searchable, as
-    the cut's name rule is; not a prominence score.
+    The members are what the cut kept, and the representative is the member
+    the order puts first (``_key``): the rider's interest, then a reference the
+    prefetch can fetch (``wikipedia``, ``wikidata``), then a name, then the
+    nearer. A centre's brief is settled from its representative's summary, and
+    on route 2 the nearest member stood for Żmigród where the castle carried
+    the article; under an attraction priority a peak with a Wikidata tag no
+    longer stands for a cluster of attractions. Not a prominence score: which
+    member is the most notable is not decided here.
 
     Also returned: the dense and near-miss bins with their counts, and the
     threshold, so the factor can be fitted from the ranking itself.
@@ -479,10 +554,7 @@ def _clusters(
         lo = max(from_km, run[0] * CLUSTER_BIN_KM)
         hi = min(to_km, (run[-1] + 1) * CLUSTER_BIN_KM)
         inside = [e for e in entries if run[0] <= bin_of(e) <= run[-1]]
-        kept = sorted(
-            (e for e in inside if e.cut is None),
-            key=lambda e: (0 if REFERENCE_TAGS & e.tags.keys() else 1, *_key(e, priority)),
-        )
+        kept = sorted((e for e in inside if e.cut is None), key=lambda e: _key(e, priority))
         if len(kept) < CLUSTER_MIN_MEMBERS:
             too_few.update(run)
             continue
@@ -675,7 +747,12 @@ def apply_ranking(
         ranked = ranking.topic(topic.worker)
         order = {p.ref: p for p in ranked.ranked()} if ranked else {}
         planner = [c for c in topic.candidates if c.selected_by == "planner"]
-        within = sum(1 for c in planner if c.ref() in order)
+        # The rider's lifted entries head the order and are the rider's reason:
+        # the planner's candidates are counted past them, never among them.
+        lifted = sum(1 for p in order.values() if p.trigger == "rider")
+        within = lifted + sum(
+            1 for c in planner if c.ref() in order and order[c.ref()].trigger != "rider"
+        )
         candidates = []
         for candidate in topic.candidates:
             entry = order.get(candidate.ref())
@@ -693,7 +770,7 @@ def apply_ranking(
                         "selected_by": candidate.selected_by,
                     }
                 )
-            if candidate.selected_by != "planner":
+            if candidate.selected_by != "planner" or (entry and entry.trigger == "rider"):
                 continue
             if entry is None:
                 why = (

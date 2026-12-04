@@ -388,12 +388,18 @@ rider's words onto (*water every 20 km*, *toilet stops*), the words in
 **What is never researched stays out** (owner, 2026-12-03). The query
 leaves out unnamed `natural=water` and `water` of `wastewater`, `basin`,
 `river`, `stream` or `canal`, and unnamed `historic=building`; a rider asks
-for a lake by name. The minor kinds (`MINOR_KINDS`: artwork, wayside crosses
-and shrines, memorials) come back with `historic=*` whatever is asked, so the
-pass sets them aside after the fetch, in each category's `set_aside`, counted
-per kind; nothing lists or counts them. A kind the request names (`artwork`,
-`memorial`, `wayside_cross`, `wayside_shrine`, from *murals*, *roadside
-shrines*) stays; a later request naming one restores it from the carried
+for a lake by name. The minor kinds (`MINOR_KINDS`) come back with `historic=*`
+whatever is asked, so the pass sets them aside after the fetch, in each
+category's `set_aside`, counted per kind; nothing lists or counts them. A
+minor kind is a glance, a single object looked at in passing, by a name over
+the tag values that make one (a tag of several `;` values matches by any):
+`wayside_cross`, `wayside_shrine`, `memorial` (`memorial`, `monument`, `tomb`,
+`grave`), `marker` (`stone`, `boundary_stone`, `milestone`), `exhibit`
+(`cannon`, `aircraft`, `tank`, `locomotive`, `railway_car`, `vehicle`, `plough`,
+`roadroller`) and `artwork`. A kind the request names in `extra_categories`
+(from *murals*, *roadside shrines*, *penance crosses*) stays, and is ranked as
+any attraction, a glance in weight (D-87): to put it first the request also
+names it in `interest_categories` (D-53); a later request naming one restores it from the carried
 `set_aside` with no query. A stop line naming a place asks for it: its name
 is matched among them too, never a nameless line's options, and the stop is
 found by reference. Searched, so never *not searched*.
@@ -430,6 +436,12 @@ register, a line under the backups where it is one of theirs, and a warning of
 `validate-plan` (D-28). The pass they read is the one the plan's stage
 proposal read: the stop candidates may name an earlier one, whose failure a
 later pass mended.
+
+Reason (the glance kinds, owner, 2026-12-03): a grave and a stone cross were
+weighed as a palace, and Grób Powstańca, the only named place of its span, was a
+1-h rest's pick and rank 3 of 77 in the research order; a sweep of the `historic`
+values over both routes' passes grouped the glances (route 1: 17 stones, 8 pieces
+of rolling stock and guns in reach, route 2: 6 and 8).
 
 Reason: route 2 reported a 95.7 km water gap from one
 broken tap while 52 shops and 32 food places stood inside it, and queried 10

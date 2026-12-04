@@ -2,8 +2,8 @@
 
 **Status: in progress.** Batch A (tasks 1, 2) built 2026-12-03; its live
 time and what the rider sees are read at the driven run at the slice's close
-(§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed 2026-12-03
-(§ *Batch B's design*). Batches C–G not started. Filed 2026-11-18 (owner) as the
+(§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed and built 2026-12-04, 0.43.0
+(§ *Batch B's design*, § *Batch B as built*). Batches C–G not started. Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
@@ -727,6 +727,94 @@ Krzysztof viewpoint, Dwór w Kaszycach).
 | The starting-point band is the lever | the fortress 10th without the lift; the linkless four out of the top 12; route 2's palaces at 4–6 |
 | `heritage` does not separate places | `heritage=2` on about 30 town buildings of route 1; `heritage=yes` on route 2's penance cross; `heritage=1` on Kościół Pokoju alone |
 | The representative's rule moves one cluster of nine | route 1 km 20–21 only |
+
+### Batch B as built
+
+Built 2026-12-04, 0.43.0, from the design above, rules 1–7 and task 8; the
+review the same day found three faults, fixed as recommended (owner, 2026-12-04:
+"fix all of them according to recommendation"), below. `uv run pytest` offline: every test passes; `ruff check` and `ruff
+format` clean. Not run: the live prefetch (no network call was made) and the
+driven run, which is the slice's close.
+
+**Where each rule landed.**
+
+| Rule | Where |
+|---|---|
+| 1 minor kinds | `places.MINOR_KINDS` (name → tag pairs, a `;` list matched by any value), `minor_kind` returns the name, `set_aside_kind`; `MINOR_KIND_DESCRIPTIONS` for `marker` and `exhibit`; the glance exclusions of `weights.place_class` and `candidate_weight` are gone |
+| 2 starting point first | `ranking._group` and `_rank_topic`: one round of the spread per (interest, band) group, in order |
+| 3 interest by class | `places.attraction_class`, `interest_names`, `priority_rank(categories, priority, tags, ref)`; `models.InterestName` for `interest_categories`; callers in `ranking`, `resolve._ordered` and `weights.candidate_weight` |
+| 4 the rider's stops | `ranking._rider_stops`, `_rank_topic`; trigger `rider`; `apply_ranking`'s bound counts the lifted entries apart |
+| 5 representative | `ranking._clusters` sorts members by `_key` |
+| 6 a pick reaches the plan | `support.rider_picks` appends the picks' refs to `priority` in `adjust-variant` and `query-break`; `variants.research_pick_readings`, returned by `fit-stops` and `adjust-variant`; `support.pick_minutes` |
+| 7 class weights | `weights.KIND_WEIGHTS`; weight-cases gains case 7 |
+| task 8 | `cli/research._topic_rows`: `trigger` always present |
+
+**Decided while building** (each by the design's recommendation):
+
+- *The rider's lift reads the services funnel too* (design: "today for the
+  services only" read as both): a stop a request line asked for that is a food or
+  supplies place heads the services, trigger `rider`, before the meal and
+  sole-backup triggers; the same code serves both topics. Rider-visible: route 2's
+  meals at Rabat and Dino went from `meal` to `rider`, and the skill took only
+  `meal` and `sole_backup` entries, so the planner would have left the rider's own
+  meal places out of research. Fixed by the review: the skill's §4.1 and §5 and
+  D-88 name `rider` entries beside them; D-67's services line too.
+- *The band applies to the services as to the sights*, one rule. The key is
+  priority, shop before tap, band, name, the nearer, so a shop stays before a tap
+  inside a span.
+- *The groups are strict rounds.* Priority was a sort inside a span, so a
+  priority-1 place at depth 0 of one span outranked a priority-0 place at depth 1
+  of another; with the band added, "every place with a page before every one
+  without, inside a group" needs the rounds.
+- *A pick reaches the weight as a reference in `priority`*, not as a new
+  parameter threaded through ten call sites: `interest_names` takes the place's
+  own `node/1` as one more name. The ranking's own priority never carries one, so a
+  re-rank does not lift a pick.
+- *A pick's minutes are the confirmed `visit_minutes` or unknown* (R-02).
+- *An ordering of categories reads a class as its category* (the review's second
+  fault). The break readings (D-65) and an area's options order categories, not
+  places, and still compared names: with `interest_categories: [historic]`, the
+  mapping the skill now gives "historic places", they put `natural` before
+  `attraction`. `places.category_priority_rank` counts `attraction` as
+  prioritised where a class or a minor kind inside it is named;
+  `stop_readings` reads it.
+- *A set-aside place a stop line named is priced* (the review's third fault).
+  `fit-stops` and the `research_pick` reading read `Discovered.named`, the kept
+  places and the set-aside ones, as `resolve-stops` does (D-84): route 2's
+  Kolumna Maryjna, a stop the rider accepted on a `historic=monument`, was refused
+  `fit_stop_place_unknown`.
+
+**What the replays show** (route 1 and route 2, 0.43.0 against 0.42.0):
+
+| Relation | Route 1 | Route 2 |
+|---|---|---|
+| top of the sights order | five rider entries in route order (Bardo, Przełęcz Wilcza, Twierdza Srebrna Góra, Jezioro Bielawskie, Świdnica), then Fort Ostróg and the palaces | Zamek w Żmigrodzie, Wieża Widokowa, the viewpoint at Staw Krzysztof, Pałac w Skarszynie, Pałac Kornów, then the churches and palaces with a page |
+| the fortress | rank 3, trigger `rider` (100 today) | |
+| a minor kind ranked | none | none |
+| clusters represented by a `natural` place under an attraction priority | km 10–11, 43 peaks and saddles and no attraction (D's cluster rework) | none |
+| prefetch | 21 references instead of 20 | |
+
+Both replays differ from 0.42.0 in more than the ranking, the prefetch, the
+briefs and the departures: rule 1 widens what the pass sets aside, so
+`places-001`, the route bins, the stages' `near` counts and settlements, the plan's
+`near` counts, the stop candidates and the validation's leads move with it (route 1's
+attraction `found` 169 → 140, route 2's 128 → 109), and route 1's *Krzyżowa km 56.5*
+line now resolves to its palace: the town's span narrows and the second "Pałac" is
+no longer inside it.
+
+**Changed inputs of the scenarios, reviewed apart** (the planner's recorded
+choices met places the pass now sets aside):
+
+- route 1: the plan names one candidate fewer (Pomnik poległych, `memorial;monument`);
+  the sights result's two mentions of it go; two citations are renumbered by URL
+  (`prefetch-3-4` → `-10`, `-12` → `-14`); seven prefetch stand-ins added;
+  step 75's expected status `ok`; research-faults' counts 21.
+- route 2: the fit drafts drop three places the pass sets aside that only the
+  planner had proposed (Grób Powstańca, AN-2, Krzyż Pokutny); Kolumna Maryjna, a
+  stop the rider accepted, stays, priced from the set-aside places; five citations
+  renumbered by URL.
+- every baseline rewritten (route 1's family: two prefetch counts, one stop-candidates
+  version fewer; route 2's unchanged).
 
 ### 3. A grave or a stone cross weighs as a palace
 

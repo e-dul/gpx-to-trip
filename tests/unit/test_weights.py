@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from functools import partial
 
 import pytest
@@ -126,6 +127,13 @@ def test_case_5_a_break_does_not_settle_on_an_artwork():
     assert pick.tags.get("tourism") != "artwork"
 
 
+def test_case_7_a_1_h_rest_does_not_settle_on_a_tomb():
+    """Route 2's closing run: the rest went to Grób Powstańca, a tomb 708 m off."""
+    case = _case("7-not-a-tomb-for-a-1-h-rest")
+    pick = _pick(case)
+    assert pick is not None and pick.name not in case["rejected_names"]
+
+
 def test_case_6_a_break_at_shops_settles_on_the_shop_not_the_palace():
     """A recorded run: "snack breaks ... at shops etc." took Pałac 932 m off the track."""
     case = _case("6-a-shop-for-a-break-at-shops")
@@ -218,13 +226,14 @@ def test_the_kind_term_is_the_purposes_own():
         tags={"amenity": "restaurant"},
     )
 
-    assert candidate_weight(viaduct, purpose="rest").components == ("sight", "named")
+    assert candidate_weight(viaduct, purpose="rest").components == ("historic", "named")
     assert candidate_weight(viaduct, purpose="meal").components == ("named",)
     assert candidate_weight(restaurant, purpose="meal").value == pytest.approx(2.5)
     assert candidate_weight(restaurant, purpose="rest").value == pytest.approx(1.75)
 
 
-def test_a_minor_kind_takes_no_kind_priority_or_preference():
+def test_a_minor_kind_is_a_glance_weighed_as_any_other_class():
+    """A-19: a glance is in the pass only where asked for, then worth a short stop."""
     artwork = Place(
         osm_type="node",
         osm_id=3,
@@ -237,8 +246,57 @@ def test_a_minor_kind_takes_no_kind_priority_or_preference():
         tags={"tourism": "artwork"},
     )
 
-    weight = candidate_weight(
-        artwork, purpose="rest", priority=["attraction"], prefer=["attraction"]
+    assert candidate_weight(artwork, purpose="rest").components == ("glance", "named")
+    assert candidate_weight(artwork, purpose="rest").value == pytest.approx(2.0)
+    # Named an interest -- by its category or its kind -- it takes the priority term.
+    for interest in ("attraction", "artwork"):
+        assert candidate_weight(artwork, purpose="rest", priority=[interest]).components == (
+            "glance",
+            "named",
+            "priority",
+        )
+
+
+def test_the_interest_names_a_class_inside_attraction():
+    """D-53: ``historic`` is an interest beside the categories; ``attraction`` still covers all."""
+    palace = Place(
+        osm_type="way",
+        osm_id=4,
+        category="attraction",
+        name="Pałac",
+        lat=0.0,
+        lon=0.0,
+        at_km=1.0,
+        offset_m=10.0,
+        tags={"historic": "manor"},
+    )
+    lookout = replace(palace, osm_id=5, tags={"tourism": "viewpoint"})
+
+    def priority(place: Place, *interests: str) -> bool:
+        return "priority" in candidate_weight(place, priority=interests).components
+
+    assert priority(palace, "historic") and not priority(lookout, "historic")
+    assert priority(lookout, "viewpoint") and not priority(palace, "viewpoint")
+    assert priority(palace, "attraction") and priority(lookout, "attraction")
+
+
+def test_a_place_the_rider_picked_for_research_takes_the_priority_term():
+    """D-67: the pick's own reference is among the interests, which a stop's prefer replaces."""
+    shop = Place(
+        osm_type="node",
+        osm_id=6,
+        category="supplies",
+        name="Sklep",
+        lat=0.0,
+        lon=0.0,
+        at_km=1.0,
+        offset_m=10.0,
+        tags={},
     )
 
-    assert weight.components == ("named",)
+    assert "priority" not in candidate_weight(shop).components
+    assert "priority" in candidate_weight(shop, priority=["node/6"]).components
+    assert (
+        "priority"
+        not in candidate_weight(shop, priority=["node/6"], prefer=["supplies"]).components
+    )

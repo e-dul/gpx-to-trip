@@ -32,7 +32,7 @@ from gpx_to_trip.models import (
     TripRequest,
     WorkerResult,
 )
-from gpx_to_trip.places import CATEGORIES
+from gpx_to_trip.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES
 
 
 def test_example_request_parses(example_request_path):
@@ -442,11 +442,14 @@ def test_an_interest_category_is_named_once():
         )
 
 
-def test_the_schema_publishes_the_category_vocabulary():
-    """A caller reads the accepted names from `schema` rather than from a refusal."""
+def test_the_schema_publishes_the_interest_vocabulary():
+    """A caller reads the accepted names from `schema` rather than from a refusal (D-53).
+
+    An interest is a category, a class inside `attraction`, or a minor kind.
+    """
     schema = RiderPreferences.model_json_schema()
     items = schema["properties"]["interest_categories"]["items"]
-    assert items["enum"] == list(CATEGORIES)
+    assert items["enum"] == [*CATEGORIES, *ATTRACTION_CLASSES, *MINOR_KIND_NAMES]
 
 
 @pytest.mark.parametrize("speed", [0.0, -5.0])

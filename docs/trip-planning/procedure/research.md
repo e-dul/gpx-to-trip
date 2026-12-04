@@ -189,6 +189,11 @@ the lines the yes makes are named against that day in the request (D-68). A
 visit's sourced duration is proposed the same way, and the line the rider's yes
 makes cites the finding that gave the duration (D-90).
 
+A place the rider added at §4.1 that no stop of its day takes is put in the same
+message, with its detour and, where research confirmed one, its visit's minutes,
+priced by code. A yes is a request line (D-67); no yes leaves it researched and
+unplanned.
+
 Research that undermines a chosen stage boundary does not send planning back
 to §4. Put it to the rider at the same moment, keep the boundary, record what research found as an uncertainty on that
 day and in the overnight suggestion, and say plainly what it means for the day

@@ -424,3 +424,41 @@ def test_a_days_room_lists_its_labelled_windows_the_one_it_ends_in_first():
     assert entry["outcome"] == "ask"
     assert [w["label"] for w in entry["windows"]] == ["Pieszyce", "Bielawa"]
     assert entry["windows"][0]["categories"] == ["food"]
+
+
+def test_a_place_the_rider_picked_for_research_that_no_stop_takes_is_read_with_its_cost():
+    """D-67: an addition holds for research; a stop there is the rider's yes, priced by code."""
+    from types import SimpleNamespace
+
+    from gpx_to_trip.models import DayPlan, PlannedStop, StopPlacement
+    from gpx_to_trip.variants import research_pick_readings
+
+    palace = _place(12.0, "attraction", 1, name="Pałac", offset_m=300.0)
+    taken = _place(14.0, "attraction", 2, name="Zamek")
+    elsewhere = _place(80.0, "attraction", 3, name="Poza dniem")
+    stop = PlannedStop(
+        name="Zamek",
+        kind="attraction",
+        at_km=14.0,
+        placement=StopPlacement(placed_by="decision", place_ref="node/2"),
+    )
+    day = DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0, stops=[stop])
+    variant = SimpleNamespace(days=[day])
+    picks = {"node/1": 25.0, "node/2": None, "node/3": None, "node/9": None}
+
+    found = research_pick_readings(
+        variant, PACING, Discovered([palace, taken, elsewhere], 500.0, {}), picks
+    )
+
+    (reading,) = found
+    assert reading["reading"] == "research_pick"
+    assert (reading["day"], reading["place"], reading["name"]) == (1, "node/1", "Pałac")
+    # 300 m out and back at the flat pace; the minutes are research's, never a default.
+    assert reading["detour_min"] == pytest.approx(
+        2 * 0.3 / PACING.speed.detour_speed_kmh * 60, abs=0.1
+    )
+    assert reading["minutes"] == 25.0
+    unpriced = research_pick_readings(
+        variant, PACING, Discovered([palace], 500.0, {}), {"node/1": None}
+    )
+    assert unpriced[0]["minutes"] is None

@@ -312,33 +312,101 @@ def searched_categories(days: int | None, extra: Sequence[str], has_request: boo
     return [name for name in CATEGORIES if name in wanted]
 
 
-# A place of a kind that is a glance, not a visit. The pass sets it aside unless
-# the request names its kind in ``extra_categories`` (D-84); a settlement's
-# names leave it out (D-83), and a stop's weight gives it no kind term (A-19).
-MINOR_KINDS: tuple[tuple[str, str], ...] = (
-    ("historic", "wayside_cross"),
-    ("historic", "wayside_shrine"),
-    ("historic", "memorial"),
-    ("tourism", "artwork"),
-)
+# A place of a kind that is a glance, not a visit, by the name a request gives
+# the kind and the tag values that make one (A-19, D-84). The pass sets it aside
+# unless the request names the kind in ``extra_categories``; a settlement's
+# names leave it out (D-83). Kept, a glance is an ordinary place of its class
+# ``glance`` (``weights``), first only where the request also names the kind in
+# ``interest_categories``. A tag holding several values (``memorial;monument``)
+# matches by any of them.
+MINOR_KINDS: dict[str, tuple[tuple[str, str], ...]] = {
+    "wayside_cross": (("historic", "wayside_cross"),),
+    "wayside_shrine": (("historic", "wayside_shrine"),),
+    "memorial": tuple(("historic", value) for value in ("memorial", "monument", "tomb", "grave")),
+    "marker": tuple(("historic", value) for value in ("stone", "boundary_stone", "milestone")),
+    "exhibit": tuple(
+        ("historic", value)
+        for value in (
+            "cannon",
+            "aircraft",
+            "tank",
+            "locomotive",
+            "railway_car",
+            "vehicle",
+            "plough",
+            "roadroller",
+        )
+    ),
+    "artwork": (("tourism", "artwork"),),
+}
 
-# Each minor kind by the name a request gives it -- the tag's value -- with
-# what it holds, as the response names a kind it set aside (D-84).
+# Each minor kind by the name a request gives it, with what it holds, as the
+# response names a kind it set aside (D-84).
 MINOR_KIND_DESCRIPTIONS: dict[str, str] = {
     "wayside_cross": "Roadside crosses",
     "wayside_shrine": "Roadside shrines and chapels",
-    "memorial": "Memorials and plaques",
+    "memorial": "Memorials, monuments, tombs and graves",
+    "marker": "Penance crosses, boundary stones and milestones",
+    "exhibit": "Cannons, aircraft, tanks and other vehicles on display",
     "artwork": "Artwork: sculptures, murals and statues",
 }
-MINOR_KIND_NAMES: tuple[str, ...] = tuple(value for _, value in MINOR_KINDS)
+MINOR_KIND_NAMES: tuple[str, ...] = tuple(MINOR_KINDS)
+
+# The classes inside ``attraction`` a request may name beside the categories
+# (D-53): what ``weights.place_class`` already told apart, in the order a tag
+# is tested -- a viewpoint, then anything with a ``historic`` tag, then a place
+# with a door. ``attraction`` still names all of them.
+VISIT_TOURISM = frozenset({"museum", "gallery", "zoo", "aquarium", "theme_park"})
+ATTRACTION_CLASSES: tuple[str, ...] = ("historic", "viewpoint", "museum")
+
+
+def _tag_values(tags: Mapping[str, str], key: str) -> set[str]:
+    """The values of one tag, a ``;`` list split."""
+    return {part.strip() for part in tags.get(key, "").split(";") if part.strip()}
 
 
 def minor_kind(tags: Mapping[str, str]) -> str | None:
-    """The minor-kind tag ``tags`` carry, as ``key=value``, or None."""
-    for key, value in MINOR_KINDS:
-        if tags.get(key) == value:
-            return f"{key}={value}"
+    """The name of the minor kind ``tags`` make a place, or None."""
+    for kind, pairs in MINOR_KINDS.items():
+        if any(value in _tag_values(tags, key) for key, value in pairs):
+            return kind
     return None
+
+
+def attraction_class(tags: Mapping[str, str]) -> str:
+    """What an attraction is, in the classes a request and the weight name (A-19, D-53).
+
+    ``historic`` is any ``historic`` tag; ``attraction`` is the rest.
+    """
+    if tags.get("tourism") == "viewpoint":
+        return "viewpoint"
+    if "historic" in tags:
+        return "historic"
+    if tags.get("tourism") in VISIT_TOURISM:
+        return "museum"
+    return "attraction"
+
+
+def interest_names(
+    categories: Collection[str] | str, tags: Mapping[str, str], ref: str | None = None
+) -> frozenset[str]:
+    """Every name a rider's interest may know a place by (D-53).
+
+    Its categories, its class inside ``attraction`` and its minor kind: a
+    rider who names ``historic`` means the castle, not the viewpoint beside it.
+    ``ref`` is the place's own OSM reference (``node/1``), the name a place the
+    rider picked for research is listed under beside the request's interests
+    (D-67).
+    """
+    names = {categories} if isinstance(categories, str) else set(categories)
+    if ref is not None:
+        names.add(ref)
+    if "attraction" in names:
+        names.add(attraction_class(tags))
+    kind = minor_kind(tags)
+    if kind is not None:
+        names.add(kind)
+    return frozenset(names)
 
 
 def set_aside(places: Sequence[Place], kept: Collection[str]) -> tuple[list[Place], list[Place]]:
@@ -356,10 +424,8 @@ def set_aside_kind(tags: Mapping[str, str], kept: Collection[str]) -> str | None
     ``kept`` are the kinds the request names; a place of any other minor kind
     is set aside.
     """
-    for key, value in MINOR_KINDS:
-        if tags.get(key) == value and value not in kept:
-            return value
-    return None
+    kind = minor_kind(tags)
+    return kind if kind is not None and kind not in kept else None
 
 
 # The categories that label the route rather than serve the rider.
@@ -474,17 +540,39 @@ class CategoryResult:
 SHELTER_TAGS: tuple[tuple[str, str], ...] = (("shelter", "yes"), ("covered", "yes"))
 
 
-def priority_rank(category: str, priority: Sequence[str]) -> int:
-    """0 for a category the rider prioritises, 1 for any other (D-53).
+def category_priority_rank(category: str, priority: Sequence[str]) -> int:
+    """0 for a category the rider prioritises in whole or in part, 1 for any other (D-53).
 
-    The one priority helper every ordering reads -- ``stops``, ``resolve`` and
-    ``ranking`` (the order, D-78) -- so the rule cannot drift between three
-    copies. Binary on purpose: ``interest_categories`` is a priority, not an
-    exclusion and not a ranking among the named ones, so a category the rider
-    left out still sorts after, never away, and each caller breaks the tie on
-    its own terms.
+    For an ordering of categories, not of places (a break reading's bins, an
+    area's options): ``attraction`` counts where the rider named it or a class
+    or a minor kind inside it, so *historic places* still leads with
+    attractions. A place is read by ``priority_rank``, which tells the castle
+    from the viewpoint.
     """
-    return 0 if category in priority else 1
+    if category in priority:
+        return 0
+    inside = set(ATTRACTION_CLASSES) | set(MINOR_KIND_NAMES)
+    return 0 if category == "attraction" and inside & set(priority) else 1
+
+
+def priority_rank(
+    categories: Collection[str] | str,
+    priority: Sequence[str],
+    tags: Mapping[str, str] | None = None,
+    ref: str | None = None,
+) -> int:
+    """0 for a place the rider prioritises, 1 for any other (D-53).
+
+    The one priority predicate every ordering reads -- ``stops``, ``resolve`` and
+    ``ranking`` (the order, D-78) -- so the rule cannot drift between copies. It
+    reads what the place is, not its category alone: a name in ``priority`` may
+    be a category, a class inside ``attraction`` or a minor kind
+    (``interest_names``). Binary on purpose: ``interest_categories`` is a
+    priority, not an exclusion and not a ranking among the named ones, so a
+    place the rider left out still sorts after, never away, and each caller
+    breaks the tie on its own terms.
+    """
+    return 0 if interest_names(categories, tags or {}, ref) & set(priority) else 1
 
 
 def is_sheltered(place: Place) -> bool:

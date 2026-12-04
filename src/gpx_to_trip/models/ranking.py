@@ -64,13 +64,15 @@ class RankedPlace(StrictModel):
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
-    trigger: Literal["meal", "sole_backup", "spread"] | None = Field(
+    trigger: Literal["rider", "meal", "sole_backup", "spread"] | None = Field(
         default=None,
         description=(
-            "Services only: why it ranks where it does (D-88). meal -- the selected day's "
-            "meal place, or the best food in its window; sole_backup -- the one option of a "
-            "stretch between the day's stops; spread -- the rest, round-robin over the spans. "
-            "Null for places to see and unranked entries."
+            "Why it ranks where it does. rider -- a stop of the selected day a request line "
+            "asked for, lifted to the head of its topic (D-78). Services also: meal -- the "
+            "selected day's meal place, or the best food in its window; sole_backup -- the one "
+            "option of a stretch between the day's stops; spread -- the rest, round-robin over "
+            "the spans (D-88). Null for a place to see the rider did not name and for an "
+            "unranked entry."
         ),
     )
 

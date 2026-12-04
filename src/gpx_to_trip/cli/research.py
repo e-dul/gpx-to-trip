@@ -242,7 +242,9 @@ def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
                         "rank": p.rank,
                         "categories": p.categories,
                         "cluster": p.cluster,
-                        **({"trigger": p.trigger} if p.trigger else {}),
+                        # Always present, null where unset, so a `*` over the
+                        # entries reads it (D-94).
+                        "trigger": p.trigger,
                     }
                     for p in ranked[:RANKED_IN_RESPONSE]
                 ],

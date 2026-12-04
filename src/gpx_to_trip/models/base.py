@@ -11,7 +11,7 @@ from pydantic import (
     Field,
 )
 
-from ..places import CATEGORIES, MINOR_KIND_NAMES, ON_DEMAND
+from ..places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES, ON_DEMAND
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 OsmType = Literal["node", "way", "relation"]
@@ -118,6 +118,11 @@ CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 # fetched only on demand, or a minor kind the pass keeps instead of setting it
 # aside. The first pass is searched whatever the request says.
 OnDemandCategory = Literal[(*ON_DEMAND, *MINOR_KIND_NAMES)]  # type: ignore[valid-type]
+
+# What a request may name as an interest (D-53): a category, a class inside
+# `attraction` (a castle is `historic`, a lookout `viewpoint`), or a minor kind,
+# which puts a kind the request also keeps first.
+InterestName = Literal[(*CATEGORIES, *ATTRACTION_CLASSES, *MINOR_KIND_NAMES)]  # type: ignore[valid-type]
 
 # An OpenStreetMap object as a ranking and a research candidate name it.
 PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"

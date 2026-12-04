@@ -170,13 +170,13 @@
    "osm_id": 1107414121,
    "at_km": 34.359,
    "source_ids": [
-    "prefetch-3-4"
+    "prefetch-3-10"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-4"
+      "prefetch-3-10"
      ],
      "value": "Historic palace in Ostroszowice village, Dzierżoniów commune, Lower Silesia"
     },
@@ -242,13 +242,13 @@
    "osm_id": 256692653,
    "at_km": 56.491,
    "source_ids": [
-    "prefetch-3-12"
+    "prefetch-3-14"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-12"
+      "prefetch-3-14"
      ],
      "value": "Historic palace in Krzyżowa village, Świdnica commune, on the Piława river"
     },
@@ -374,7 +374,7 @@
   "Twierdza Srebrna Góra: no tour duration from the operator; the only tour start in the rider's 10:46–11:16 window is 11:00.",
   "Kościół Pokoju: hours conflict between the mapped Apr–Oct tag and a 2024 article's November hours; the operator page is silent. Phone <phone> or email <email> (from the operator page) can settle it. A search summary also cited a different winter table on an English operator page that was not opened.",
   "Pałac w Pieszycach: the private/no-entry status rests on one 2020 crowd-sourced review; a lead until an official source settles it.",
-  "Wiszący wiadukt (way/125010208), Pomnik poległych w I Wojnie Światowej (way/975471689), Pawilon parkowy z wieżą widokową (way/633711531) and Ruiny Fortu Witoszowskiego (node/13275356762): no source found; they remain unestablished and are not returned as candidates. One search hit named a suspension viaduct at Żdanów, unmatched to the viaduct candidate.",
+  "Wiszący wiadukt (way/125010208), Pawilon parkowy z wieżą widokową (way/633711531) and Ruiny Fortu Witoszowskiego (node/13275356762): no source found; they remain unestablished and are not returned as candidates. One search hit named a suspension viaduct at Żdanów, unmatched to the viaduct candidate.",
   "Bazylika Bardo: no hours or access found; the parish is the contact to settle it. The Ostroszowice, Bielawa and Krzyżowa palaces have identity only, from prefetch; their other claims were not searched.",
   "Cluster centres (Świdnica for the church, Krzyżowa at km 56–57) were not researched beyond their representatives."
  ],
@@ -383,12 +383,6 @@
    "what": "Search 'Wiszący wiadukt Srebrna Góra': no page on a hanging viaduct at Srebrna Góra; one hiking listing names a suspension viaduct at Żdanów, not matched to this candidate.",
    "candidate_refs": [
     "way/125010208"
-   ]
-  },
-  {
-   "what": "Search 'Pomnik poległych w I wojnie światowej Srebrna Góra': no WWI memorial found in Srebrna Góra (Lower Silesia); results concerned other places of that name.",
-   "candidate_refs": [
-    "way/975471689"
    ]
   },
   {

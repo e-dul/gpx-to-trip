@@ -116,6 +116,9 @@ def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(caps
     # The cross ranks: a minor kind in the pass is one the rider asked for (D-84).
     assert [p["ref"] for p in sights["top"]] == ["node/11", "node/13", "node/12"]
     assert sights["cut"] == {"unnamed": 1}
+    # Always present, null where unset, so a `*` over the entries reads it (D-94).
+    assert all("trigger" in p for t in data["topics"] for p in t["top"])
+    assert [p["trigger"] for p in sights["top"]] == [None, None, None]
     assert [p["ref"] for p in data["pass_by"]] == ["node/14"]
     row = open_run(run).latest_document("ranking")
     assert row["derived_from"] == [

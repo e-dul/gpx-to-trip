@@ -449,7 +449,7 @@ def apply_adjustments(
         StopContext(
             selected.discovered,
             researched=researched,
-            priority=tuple(request.preferences.interest_categories),
+            priority=(*request.preferences.interest_categories, *rider_picks(run)),
         ),
         adjustments,
     )
@@ -607,6 +607,49 @@ def research_plans(run: Run, strict: bool = False) -> list[ResearchPlan]:
             if strict:
                 raise
     return plans
+
+
+def rider_picks(run: Run) -> tuple[str, ...]:
+    """The OSM references of the places the rider picked for research (D-67).
+
+    Read off the run's newest research plan of each day, the candidates marked
+    ``selected_by: rider``. Stop placement counts them among the rider's
+    interests (``weights.candidate_weight``): a place the rider chose to have
+    researched is one they want weighed for a stop. An unreadable plan is
+    skipped, as ``research_plans`` skips it.
+    """
+    refs: dict[str, None] = {}
+    for plan in research_merge.newest_plans(research_plans(run)):
+        for topic in plan.topics:
+            for candidate in topic.candidates:
+                if candidate.selected_by == "rider":
+                    refs.setdefault(candidate.ref(), None)
+    return tuple(refs)
+
+
+def pick_minutes(run: Run, research_path: Path | None) -> dict[str, float | None]:
+    """Each place the rider picked for research, with the visit minutes research settled, or None.
+
+    Only a ``visit_minutes`` claim a worker confirmed counts; where it is a
+    lead, contradicted or unasked the minutes are unknown, never a default
+    (R-02). The merged research that placement read (``research_path``) is the
+    one asked.
+    """
+    picks = rider_picks(run)
+    minutes: dict[str, float | None] = dict.fromkeys(picks)
+    if not picks or research_path is None:
+        return minutes
+    try:
+        merged = MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return minutes
+    for candidate in merged.candidates:
+        ref = f"{candidate.osm_type}/{candidate.osm_id}"
+        claim = candidate.claims.get("visit_minutes")
+        if ref in minutes and claim is not None and claim.status == "confirmed":
+            value = claim.value
+            minutes[ref] = float(value) if isinstance(value, int | float) else None
+    return minutes
 
 
 def recorded_sources(path: Path) -> dict[str, Source]:

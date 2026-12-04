@@ -35,14 +35,14 @@
    "osm_id": 396073834,
    "at_km": 64.697,
    "source_ids": [
-    "prefetch-2-1",
+    "prefetch-2-2",
     "osm-supplies-1"
    ],
    "claims": {
     "identity": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-1",
+      "prefetch-2-2",
       "osm-supplies-1"
      ],
      "value": "Chain site confirms Dino stores; this store is not named in the page text read"
@@ -50,13 +50,13 @@
     "hours": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-1",
+      "prefetch-2-2",
       "osm-supplies-1"
      ],
      "value": "Chain standard Mon-Sat 06:00-22:30 covers Fri 4 Dec; selected markets open shorter; this store not named or confirmed"
     }
    },
-   "notes": "Rider's 15 min meal and resupply in Zawonia, km 64.7. The chain's own page (prefetch-2-2) gives Mon-Sat 06:00-22:30 and says selected markets open shorter hours. The store-specific search found no hours for this market. The 6 Dec trading Sunday on the page is not the ride date.",
+   "notes": "Rider's 15 min meal and resupply in Zawonia, km 64.7. The chain's own page (prefetch-2-11) gives Mon-Sat 06:00-22:30 and says selected markets open shorter hours. The store-specific search found no hours for this market. The 6 Dec trading Sunday on the page is not the ride date.",
    "uncertainty": "Store's own hours on Fri 4 Dec not established: chain standard hours only, with a store-specific exception the page mentions."
   },
   {
@@ -66,14 +66,14 @@
    "osm_id": 1417690425,
    "at_km": 47.969,
    "source_ids": [
-    "prefetch-2-1",
+    "prefetch-2-2",
     "osm-supplies-1"
    ],
    "claims": {
     "identity": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-1",
+      "prefetch-2-2",
       "osm-supplies-1"
      ],
      "value": "Chain site confirms Dino stores; this store is not named in the page text read"
@@ -81,7 +81,7 @@
     "hours": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-1",
+      "prefetch-2-2",
       "osm-supplies-1"
      ],
      "value": "Chain standard Mon-Sat 06:00-22:30 covers Fri 4 Dec; selected markets open shorter; this store not named or confirmed"

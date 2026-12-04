@@ -39,6 +39,7 @@ from ..variants import (
     proposal_pacing,
     propose,
     research_not_merged,
+    research_pick_readings,
     track_unreadable,
     unapplied,
     variant_readings,
@@ -51,10 +52,12 @@ from .support import (
     call_parameters,
     current_variant,
     outside_run_issues,
+    pick_minutes,
     read_discovered,
     read_model,
     read_selected,
     revision_unchanged,
+    rider_picks,
     track_locator,
 )
 
@@ -513,7 +516,9 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "research": research_relative,
         "adjustments": len(draft.adjustments),
         "meets_hard_limits": adjusted.meets_hard_limits,
-        "readings": variant_readings(adjusted, request, pacing, discovered),
+        "readings": variant_readings(
+            adjusted, request, pacing, discovered, pick_minutes(run, research_path)
+        ),
         "spare_time": spare_time(adjusted, request.limits),
         "days": day_rows(adjusted),
     }
@@ -550,6 +555,9 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
     source = adjustment or str(selected.selection_read.row["path"])
     day, stop, kind, at_km, placement = break_at(variant, args.break_id)
     researched = _researched(run)
+    # The places the rider picked for research weigh as their interest (D-67).
+    held = [*(placement.get("priority") or ()), *rider_picks(run)]
+    placement = {**placement, "priority": list(dict.fromkeys(held))}
     arrival = stop.arrival if stop is not None else None
     found = break_reach(
         selected.discovered,
@@ -674,12 +682,27 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     room = next(
         (e for e in spare_time(variant, selected.request.limits) if e["day"] == day.day), None
     )
-    speed = proposal_pacing(selected.proposal, selected.request).speed.detour_speed_kmh
-    pricing = price_stops(draft, day, selected.discovered.places, speed, room)
+    pacing = proposal_pacing(selected.proposal, selected.request)
+    speed = pacing.speed.detour_speed_kmh
+    # A set-aside place is priced too: a stop line naming one asks for it, and
+    # resolve-stops places it there (D-84).
+    pricing = price_stops(draft, day, selected.discovered.named, speed, room)
     data = {
         "variant_id": variant.variant_id,
         "read_from": adjustment or str(selected.selection_read.row["path"]),
         **pricing.to_dict(),
+        # The message that carries the fill proposal also carries the places the
+        # rider picked for research that no stop of the day takes (D-67).
+        "readings": [
+            r
+            for r in research_pick_readings(
+                variant,
+                pacing,
+                selected.discovered,
+                pick_minutes(run, document_read(run, research_constants.MERGED_CANDIDATES).path),
+            )
+            if r["day"] == day.day
+        ],
     }
     fits = pricing.fit_count
     message = (

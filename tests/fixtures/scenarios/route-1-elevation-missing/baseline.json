@@ -196,16 +196,16 @@
   [
    75,
    "resolve-stops",
-   "warning",
-   [
-    "stop_unresolved"
-   ]
+   "ok",
+   []
   ],
   [
    76,
    "settle-stop",
    "ok",
-   []
+   [
+    "revision_unchanged"
+   ]
   ],
   [
    77,
@@ -399,8 +399,8 @@
   "places": 3,
   "plan": 3,
   "prefetch": 3,
-  "prefetch-raw": 45,
-  "prefetch-text": 27,
+  "prefetch-raw": 57,
+  "prefetch-text": 15,
   "query": 18,
   "ranking": 3,
   "raw": 18,
@@ -411,7 +411,7 @@
   "selection": 6,
   "sources": 3,
   "stages": 7,
-  "stop-candidates": 9,
+  "stop-candidates": 8,
   "validation": 3,
   "worker-result": 2
  },

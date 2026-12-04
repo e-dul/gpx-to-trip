@@ -194,7 +194,7 @@ def _ordered(
         unique.values(),
         key=lambda item: (
             0.0 if by_offset or at_km is None else abs(item[0].at_km - at_km),
-            priority_rank(item[0].category, priority),
+            priority_rank(item[0].category, priority, item[0].tags),
             item[0].offset_m if by_offset else 0.0,
             item[0].at_km,
             item[0].name or "",

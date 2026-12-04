@@ -693,9 +693,28 @@ cases, each reproduced from its run's own places).
 
 **The rider's priority and the stop's own words enter it.** `interest_categories`
 (D-53) was an order the readings named first and nothing the weight read;
-the weight reads it, and D-65's readings keep their order beside it. A
-break rhythm's `prefer` is the stop's own request and weighs more. Neither
-lifts a minor kind (D-84): an artwork is a glance, not a stop.
+the weight reads it, as the ranking does (a category, a class or a minor kind),
+and D-65's readings keep their order beside it. A place the rider named for
+research, `selected_by: rider` in the run's newest research plan (D-67), counts
+as an interest of theirs for the same term: `priority` reads a class, a
+category, or a place they named, and it decides a tie between a researched pick
+and another place of the window. A break rhythm's `prefer` is the stop's own
+request and weighs more, and replaces the priority for that stop.
+
+**The classes are the interest's names** (owner, 2026-12-03): `viewpoint`,
+`historic`, `museum`, a plain `attraction`, `glance` (the minor kinds, D-84: in the
+pass only where the rider asked for the kind) and `eats` and `sells` for the
+services. A glance is an ordinary class, worth a short stop below a historic
+place; a rider who wants shrines first names `wayside_shrine` as an interest too.
+The figures, break / visit: `viewpoint` 1.0 / 1.0 (was 1.25: it rested on no
+verdict, the rider's two picks over a roof being a viaduct and a palace, both
+`historic`; equal, the rider's interest breaks the tie), `historic` 1.0 / 1.0,
+`museum` nothing / 1.0 (was 0.75: the weight never chooses a museum, it orders a
+visit position's alternatives and `query-break`'s options; whether a place offers
+a tour is research's `visit_forms`), `attraction` 0.75 / 0.75, `glance` 0.5 / 0.5.
+`contactable` stays at 0.25, equal to `documented`: at 0.5 A-19's third case
+fails alone (Dino's one `website` is the chain's), and a website's value is to
+research, which the ranking reads, not the stop.
 
 **What carries over from D-32.** `researched` is the one component that is not
 the place's own — a worker settled something about it, citing a source,
@@ -730,8 +749,10 @@ Supersedes D-82 (owner, 2026-11-19).
 - **What the services funnel ranks first.** `rank-candidates` ranks the
   selected variant's day and is refused without a selection
   (`ranking_without_selection`); its span is the day's, not a flag. Its
-  services rank, ahead of the spread: the day's **meal** — the place it took,
-  else the best food inside its window — then each stretch's **sole backup**,
+  services rank, ahead of the spread: the rider's own stops at a service, a
+  stop line's restaurant or shop (trigger `rider`, D-78), then the day's
+  **meal** — the place it took, else the best food inside its window — then
+  each stretch's **sole backup**,
   the one option of a stretch whose backups hold one. A stretch whose backups
   hold none is listed in `thin_stretches` with nothing to research
   (`stretch_without_backups`, info). The trigger is the ranking's, not the
