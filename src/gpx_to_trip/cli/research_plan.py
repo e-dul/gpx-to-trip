@@ -11,7 +11,8 @@ from typing import Any
 
 from ..brief import BriefInputs, derive_brief, example_result
 from ..local_facts import LocalFacts
-from ..models.ranking import CandidateRanking, Prefetch
+from ..models.prefetch import Prefetch
+from ..models.ranking import CandidateRanking
 from ..models.request import RequestRecord
 from ..models.research import (
     DEFAULT_BUDGET_NAME,
@@ -22,7 +23,7 @@ from ..models.research import (
     WorkerResult,
 )
 from ..places import Discovered
-from ..ranking import apply_ranking
+from ..ranking_selection import apply_ranking
 from ..research_constants import BRIEF, MERGED_CANDIDATES, PREFETCH, RANKING, RESEARCH_PLAN
 from ..research_plan_review import (
     ResearchPlanReview,

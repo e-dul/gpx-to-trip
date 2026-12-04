@@ -33,10 +33,28 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
 
-from .models.request import StopRhythm, TripRequest
+from .models.request import RouteInterval, StopRhythm, TripRequest
 
 # A moderately loaded touring cyclist on mixed surfaces.
 DEFAULT_FLAT_SPEED_KMH = 16.0
+
+
+def interval_km(
+    every: RouteInterval | None, speed_kmh: float | None
+) -> tuple[float | None, float | None]:
+    """An interval as a distance, and the speed minutes were turned at.
+
+    Minutes are turned at the rider's own average speed where they gave one,
+    else the project's flat speed: a figure for spacing stretches, not a
+    schedule, and the caller records which speed it took.
+    """
+    if every is None:
+        return None, None
+    if every.km is not None:
+        return every.km, None
+    speed = speed_kmh or DEFAULT_FLAT_SPEED_KMH
+    return round(speed * (every.minutes or 0) / 60.0, 3), speed
+
 
 # Extra riding time per 1000 m of ascent. A starting figure to be calibrated
 # against real rides, not a measured constant.

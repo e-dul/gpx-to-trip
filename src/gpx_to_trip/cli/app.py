@@ -42,6 +42,7 @@ from . import local_facts as cli_local_facts
 from . import merge_research as cli_merge_research
 from . import places as cli_places
 from . import plan as cli_plan
+from . import prefetch as cli_prefetch
 from . import query_places as cli_query_places
 from . import research as cli_research
 from . import research_plan as cli_research_plan
@@ -217,6 +218,7 @@ def _build_parser() -> argparse.ArgumentParser:
     cli_stop_candidates.add_subcommands(subparsers)
     cli_stages.add_subcommands(subparsers)
     cli_research.add_subcommands(subparsers)
+    cli_prefetch.add_subcommands(subparsers)
     cli_research_plan.add_subcommands(subparsers)
     cli_worker_results.add_subcommands(subparsers)
     cli_merge_research.add_subcommands(subparsers)

@@ -1,16 +1,15 @@
-"""rank-candidates, prefetch-references, and the brief save-research-plan emits (D-78)."""
+"""rank-candidates, and the brief save-research-plan emits (D-78); prefetch-references is test_cli_prefetch."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-import pytest
 from helpers.cli_helpers import (
-    _events,
     _found,
     _issue_codes,
     _run,
+    _run_with_places,
     _searched_run,
     _selected,
     _write,
@@ -27,45 +26,8 @@ from gpx_to_trip.models import (
     WorkerBrief,
     WorkerResult,
 )
-from gpx_to_trip.prefetch import geosearch_url
-from gpx_to_trip.recorded import recording, recording_name
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_OK
 from gpx_to_trip.runs import open_run
-
-SUMMARY = json.dumps(
-    {"title": "Zamek", "description": "ruined castle", "extract": "Zamek is a ruined castle."}
-)
-# A geosearch's answer, as the search service gives it (D-80).
-GEOSEARCH = json.dumps(
-    {"batchcomplete": "", "query": {"geosearch": [{"title": "Zamek w Żmigrodzie", "dist": 32.0}]}},
-    ensure_ascii=False,
-)
-
-
-def _run_with_places(capsys, tmp_path) -> str:
-    run = _searched_run(
-        capsys,
-        tmp_path,
-        None,
-        [
-            _found(
-                "Zamek",
-                12.0,
-                category="attraction",
-                osm_id=11,
-                tags={"historic": "castle", "wikipedia": "pl:Zamek"},
-            ),
-            _found("Pałac", 40.0, category="attraction", osm_id=12, tags={"historic": "manor"}),
-            _found(
-                "Krzyż", 20.0, category="attraction", osm_id=13, tags={"historic": "wayside_cross"}
-            ),
-            _found(None, 25.0, category="attraction", osm_id=14, tags={"tourism": "viewpoint"}),
-            _found("Sklep", 30.0, category="food", osm_id=22),
-        ],
-        {"attraction": 2500.0, "food": 300.0},
-    )
-    _selected(capsys, tmp_path, run)
-    return run
 
 
 def _plan(*sights, services=()) -> dict:
@@ -95,21 +57,6 @@ def _plan(*sights, services=()) -> dict:
 def _save_plan(capsys, tmp_path, run, document, *extra):
     path = _write(tmp_path / "research-plan.json", document)
     return _run(capsys, "save-research-plan", path, "--run", run, *extra)
-
-
-@pytest.fixture
-def offline_fetch(monkeypatch):
-    calls: list[str] = []
-
-    def transport(url, timeout):
-        calls.append(url)
-        if "list=geosearch" in url:
-            return 200, "application/json", GEOSEARCH
-        return 200, "application/json", SUMMARY
-
-    monkeypatch.setattr(prefetch_module, "http_get", transport)
-    monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
-    return calls
 
 
 def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(capsys, tmp_path):
@@ -158,42 +105,6 @@ def test_the_plan_names_its_ranking_and_a_departure_without_a_note_is_reported(c
     plan = json.loads(Path(envelope["data"]["path"]).read_text("utf-8"))
     assert plan["ranking_version"] == 1
     assert [c["rank"] for c in plan["topics"][0]["candidates"]] == [1, 3]
-
-
-def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
-    capsys, tmp_path, offline_fetch
-):
-    run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run)
-
-    code, envelope = _run(capsys, "prefetch-references", "--run", run)
-
-    assert code == EXIT_OK
-    data = envelope["data"]
-    # Zamek's summary, and one geosearch the linkless Pałac and Krzyż share:
-    # they stand at one coordinate. Neither name is in the article's title.
-    assert (data["made"], data["failed"], data["lang"]) == (2, 0, "pl")
-    assert data["fetched"][0]["first_line"] == "Zamek is a ruined castle."
-    assert [(g["name"], g["outcome"]) for g in data["geosearches"]] == [
-        ("Krzyż", "no_match"),
-        ("Pałac", "no_match"),
-    ]
-    document = json.loads(Path(data["path"]).read_text("utf-8"))
-    assert document["sources"][0]["tier"] == "crowd_sourced"
-    assert document["sources"][0]["candidate_refs"] == ["node/11"]
-    assert (Path(run) / document["fetched"][0]["raw"]).exists()
-    search = document["geosearches"][0]
-    assert search["attempts"][0]["status"] == 200 and (Path(run) / search["raw"]).exists()
-    assert search["articles"] == [
-        {
-            "title": "Zamek w Żmigrodzie",
-            "dist_m": 32.0,
-            "accepted": False,
-            "reason": "no_shared_word",
-        }
-    ]
-    assert offline_fetch[0] == "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
-    assert len(offline_fetch) == 2 and "list=geosearch" in offline_fetch[1]
 
 
 def _briefed_run(capsys, tmp_path, *extra) -> tuple[str, dict]:
@@ -691,75 +602,3 @@ def test_query_research_without_a_merge_is_refused(capsys, tmp_path, offline_fet
     _, envelope = _run(capsys, "query-research", "--run", run)
 
     assert "research_missing" in _issue_codes(envelope)
-
-
-# --- D-100: the prefetch answered from recordings -----------------------------------
-
-SUMMARY_URL = "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
-
-
-@pytest.fixture
-def no_network(monkeypatch):
-    def refused(*args, **kwargs):
-        raise AssertionError("a request was sent")
-
-    monkeypatch.setattr(prefetch_module.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
-
-
-def test_a_prefetch_with_no_recording_is_recording_missing_and_sends_nothing(
-    capsys, tmp_path, monkeypatch, no_network
-):
-    run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run)
-    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(tmp_path / "empty"))
-
-    code, envelope = _run(capsys, "prefetch-references", "--run", run)
-
-    assert code == EXIT_INPUT_ERROR
-    assert _issue_codes(envelope) == {"recording_missing"}  # not a failed fetch
-    assert open_run(run).latest_document("prefetch") is None
-
-
-def test_a_recorded_summary_is_served_with_the_time_it_was_fetched(
-    capsys, tmp_path, monkeypatch, no_network
-):
-    """An authored stand-in: no third party's page is kept as a fixture."""
-    recordings = tmp_path / "recordings"
-    recordings.mkdir()
-    attempt = {
-        "status": 200,
-        "content_type": "application/json",
-        "body": SUMMARY,
-        "fetched_at": "2026-11-20T10:00:00+00:00",
-    }
-    (recordings / recording_name("prefetch", SUMMARY_URL)).write_text(
-        json.dumps(recording("prefetch", SUMMARY_URL, [attempt], attempt["fetched_at"], "a test"))
-    )
-    # The linkless sights' one geosearch: refused once, then answered.
-    search = geosearch_url("pl", 0.0, 0.0)
-    refused = {
-        "status": 200,
-        "content_type": "application/json",
-        "body": json.dumps({"error": {"code": "cirrussearch-too-busy-error", "info": "busy"}}),
-        "fetched_at": "2026-11-20T10:00:01+00:00",
-    }
-    answered = {**refused, "body": GEOSEARCH, "fetched_at": "2026-11-20T10:00:06+00:00"}
-    (recordings / recording_name("prefetch", search)).write_text(
-        json.dumps(recording("prefetch", search, [refused, answered], "2026-11-20", "a test"))
-    )
-    run = _run_with_places(capsys, tmp_path)
-    _run(capsys, "rank-candidates", "--run", run)
-    monkeypatch.setenv("GPX_TO_TRIP_RECORDINGS", str(recordings))
-
-    code, envelope = _run(capsys, "prefetch-references", "--run", run)
-
-    assert code == EXIT_OK, envelope
-    assert envelope["data"]["fetched"][0]["first_line"] == "Zamek is a ruined castle."
-    document = json.loads(Path(envelope["data"]["path"]).read_text("utf-8"))
-    assert document["sources"][0]["retrieved_at"].startswith("2026-11-20T10:00:00")
-    attempts = document["geosearches"][0]["attempts"]
-    assert [a["error_code"] for a in attempts] == ["cirrussearch-too-busy-error", None]
-    assert attempts[1]["at"].startswith("2026-11-20T10:00:06")
-    call = [e for e in _events(run) if e.get("command") == "prefetch-references"][-1]
-    assert call["replayed"] == str(recordings)

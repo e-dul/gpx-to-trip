@@ -1,46 +1,21 @@
-"""The cut and the order (D-78)."""
+"""The cut and the funnels' triggers (D-78); the order is test_ranking_order, the reading test_ranking_selection."""
 
 from __future__ import annotations
 
 from helpers.place_helpers import _place
+from helpers.ranking_helpers import _day, _meal, _plan, _rank, _sights
 
 from gpx_to_trip.models import (
-    DayPlan,
     NearestCandidate,
     PlannedStop,
     ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
-    RouteInterval,
     StopPlacement,
     StopSearch,
     StretchBackups,
 )
-from gpx_to_trip.ranking import (
+from gpx_to_trip.ranking_selection import (
     apply_ranking,
-    interval_km,
-    query_ranking,
-    rank_candidates,
 )
-
-
-def _rank(places, quotas=None, priority=(), to_km=60.0, **kwargs):
-    return rank_candidates(
-        places,
-        {"attraction": ["osm-attraction-1"], "natural": ["osm-natural-1"], "food": ["osm-food-1"]},
-        day=1,
-        from_km=0.0,
-        to_km=to_km,
-        quotas=quotas or {"research-sights": 3, "research-services": 2},
-        budget="default",
-        places_path="places/places-001.json",
-        priority=priority,
-        **kwargs,
-    )
-
-
-def _sights(ranking):
-    return ranking.topic("research-sights")
 
 
 def test_stage_one_cuts_by_name_and_never_by_minor_kind():
@@ -108,186 +83,6 @@ def test_an_unnamed_service_stays_and_ranks_below_a_named_one():
     assert services.cut_counts == {}
 
 
-def test_the_riders_priority_orders_and_does_not_exclude():
-    places = [
-        _place(10.0, "attraction", 1, name="Ruin", offset_m=10.0),
-        _place(11.0, "natural", 2, name="Lake", offset_m=300.0),
-    ]
-    topic = _sights(_rank(places, quotas={"research-sights": 1}, priority=["natural"]))
-
-    assert [p.ref for p in topic.ranked()] == ["node/2", "node/1"]
-
-
-def test_spread_fills_equal_spans_round_robin():
-    # Three spans of 20 km; two candidates in the first span, one in the last.
-    places = [
-        _place(2.0, "attraction", 1, name="A", offset_m=10.0),
-        _place(3.0, "attraction", 2, name="B", offset_m=20.0),
-        _place(50.0, "attraction", 3, name="C", offset_m=400.0),
-    ]
-    topic = _sights(_rank(places))
-
-    assert [p.ref for p in topic.ranked()] == ["node/1", "node/3", "node/2"]
-    assert [p.span for p in topic.ranked()] == [0, 2, 0]
-
-
-def test_a_dense_run_of_kilometres_is_one_cluster_ranked_once():
-    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
-    centre = [_place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Old town {i}") for i in range(8)]
-    centre += [
-        _place(55.2, "attraction", 200 + i, name=None, tags={"historic": "wayside_shrine"})
-        for i in range(4)
-    ]
-    topic = _sights(_rank([*sparse, *centre]))
-
-    assert len(topic.clusters) == 1
-    cluster = topic.clusters[0]
-    assert cluster.from_km == 55.0
-    # The density counts the cut places too; the members are what the cut kept.
-    assert cluster.count == 12
-    assert len(cluster.members) == 8
-    ranked = topic.ranked()
-    assert sum(1 for p in ranked if p.cluster == cluster.id) == 1
-    assert cluster.representative in {p.ref for p in ranked}
-
-
-def test_the_pass_by_list_is_a_handful_of_unnamed_views_spread_over_the_day():
-    views = [
-        _place(float(km), "attraction", km, name=None, tags={"tourism": "viewpoint"})
-        for km in range(1, 60, 3)
-    ]
-    ranking = _rank(views)
-
-    # At most five per day (D-78): stated, so a changed allowance fails here.
-    assert len(views) == 20
-    assert len(ranking.pass_by) == 5
-    assert ranking.pass_by_omitted == 15
-
-
-def _plan(*candidates, worker="research-sights") -> ResearchPlan:
-    return ResearchPlan(
-        day=1,
-        from_km=0.0,
-        to_km=60.0,
-        topics=[
-            ResearchTopic(
-                name="sights",
-                worker=worker,
-                depth="deep",
-                claims=["identity"],
-                candidates=list(candidates),
-            )
-        ],
-    )
-
-
-def test_a_plan_with_no_ranking_is_refused():
-    _, issues = apply_ranking(_plan(), None, None)
-
-    assert [i.code for i in issues] == ["research_plan_without_ranking"]
-    assert issues[0].severity == "error"
-
-
-def test_a_plan_names_its_ranking_and_ranks_its_candidates():
-    ranking = _rank([_place(5.0, "attraction", 1, name="Zamek")])
-
-    plan, issues = apply_ranking(
-        _plan(ResearchCandidate(osm_type="node", osm_id=1)), ranking, "places/ranking-v1.json"
-    )
-
-    assert plan.ranking == "places/ranking-v1.json"
-    assert plan.ranking_version == ranking.version
-    assert plan.topics[0].candidates[0].rank == 1
-    assert issues == []
-
-
-def test_a_departure_without_a_note_is_reported_and_with_one_is_not():
-    ranking = _rank(
-        [
-            _place(5.0, "attraction", 1, name="Zamek"),
-            _place(6.0, "attraction", 2, name=None, tags={"historic": "memorial"}),
-        ]
-    )
-    cut = ResearchCandidate(osm_type="node", osm_id=2)
-
-    _, issues = apply_ranking(_plan(cut), ranking, "r")
-    # An unnamed place is also unsearchable, reported beside the departure.
-    unexplained = next(i for i in issues if i.code == "research_departure_unexplained")
-    assert unexplained.detail["departures"][0]["departure"] == "cut: unnamed"
-
-    noted = cut.model_copy(update={"note": "The rider asked about war memorials."})
-    _, issues = apply_ranking(_plan(noted), ranking, "r")
-    assert "research_departure_unexplained" not in [i.code for i in issues]
-    assert "research_departures" in [i.code for i in issues]
-
-
-def test_skipping_a_higher_rank_is_a_departure_and_a_riders_candidate_is_not():
-    ranking = _rank(
-        [_place(5.0, "attraction", 1, name="A"), _place(6.0, "attraction", 2, name="B")],
-        quotas={"research-sights": 1},
-    )
-    second = ResearchCandidate(osm_type="node", osm_id=2)
-
-    _, issues = apply_ranking(_plan(second), ranking, "r")
-    assert issues[0].detail["departures"][0]["departure"].startswith("rank 2")
-
-    rider = second.model_copy(update={"selected_by": "rider"})
-    _, issues = apply_ranking(_plan(rider), ranking, "r")
-    assert issues == []
-
-
-def test_a_ranking_of_another_day_is_refused():
-    ranking = _rank([]).model_copy(update={"day": 2})
-
-    _, issues = apply_ranking(_plan(), ranking, "r")
-
-    assert [i.code for i in issues] == ["research_ranking_other_day"]
-
-
-def test_a_clusters_representative_is_a_member_stage_three_can_fetch():
-    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
-    centre = [
-        _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Tower {i}", offset_m=5.0)
-        for i in range(5)
-    ]
-    castle = _place(
-        55.5, "attraction", 300, name="Zamek", offset_m=220.0, tags={"wikipedia": "pl:Zamek"}
-    )
-    topic = _sights(_rank([*sparse, *centre, castle]))
-
-    assert topic.clusters[0].representative == "node/300"
-
-
-def _sparse():
-    return [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
-
-
-def test_places_off_the_track_cluster_like_any_other():
-    """Discovery's radius is the one bound (D-86): an offset cuts nothing, here too."""
-    far = [
-        _place(55.1 + i * 0.05, "natural", 500 + i, name=f"Hill {i}", offset_m=2000.0)
-        for i in range(12)
-    ]
-    topic = _sights(_rank([*_sparse(), *far]))
-
-    assert [c.id for c in topic.clusters] == ["cluster-km-55-56"]
-
-
-def test_a_dense_kilometre_with_one_kept_member_is_no_cluster_and_is_reported():
-    ponds = [_place(55.1 + i * 0.05, "natural", 600 + i, name=None) for i in range(10)]
-    lake = _place(55.5, "natural", 700, name="Jezioro")
-    topic = _sights(_rank([*_sparse(), *ponds, lake]))
-
-    assert topic.clusters == []
-    reported = {b.km: b for b in topic.cluster_bins}
-    assert reported[55.0].dense and reported[55.0].too_few_members
-    assert (reported[55.0].in_reach, reported[55.0].kept) == (11, 1)
-    assert topic.cluster_threshold == 3.0
-
-
-# --- funnel B: where the selected day turns on a service (D-88) -------------
-
-
 def _services(ranking):
     return ranking.topic("research-services")
 
@@ -300,23 +95,6 @@ def _backup(at_km: float, osm_id: int, category: str = "supplies") -> NearestCan
         offset_m=50.0,
         osm_type="node",
         osm_id=osm_id,
-    )
-
-
-def _day(stops=(), backups=None) -> DayPlan:
-    return DayPlan(
-        day=1, start_km=0.0, end_km=60.0, distance_km=60.0, stops=list(stops), backups=backups
-    )
-
-
-def _meal(at_km: float, place_ref: str | None = None, **extra) -> PlannedStop:
-    return PlannedStop(
-        name="Meal",
-        kind="meal",
-        duration_min=30.0,
-        at_km=at_km,
-        placement=StopPlacement(placed_by="effort", place_ref=place_ref) if place_ref else None,
-        **extra,
     )
 
 
@@ -430,179 +208,12 @@ def test_a_shop_ranks_before_a_tap_inside_a_span():
     assert [p.ref for p in services.ranked()] == ["node/2", "node/1"]
 
 
-def test_a_rhythm_in_minutes_is_turned_into_km_at_the_riders_speed():
-    every, speed = interval_km(RouteInterval(minutes=30), 20.0)
-    assert (every, speed) == (10.0, 20.0)
-    every, speed = interval_km(RouteInterval(minutes=60), None)
-    assert (every, speed) == (16.0, 16.0)
-    assert interval_km(RouteInterval(km=25), 20.0) == (25, None)
-
-
 def test_places_to_see_carry_no_trigger():
     places = [_place(5.0, "attraction", 1, name="Zamek")]
     ranking = _rank(places, selected=_day([_meal(5.0)], []))
 
     assert _sights(ranking).ranked()[0].trigger is None
     assert _sights(ranking).thin_stretches == []
-
-
-# --- the stored ranking, queried (D-94) --------------------------------------
-
-
-def _clustered():
-    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
-    centre = [_place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Old town {i}") for i in range(8)]
-    centre += [
-        _place(55.2, "attraction", 200 + i, name=None, tags={"historic": "wayside_shrine"})
-        for i in range(4)
-    ]
-    return _rank([*sparse, *centre])
-
-
-def test_a_ranking_page_lists_the_order_from_a_rank_and_names_the_next():
-    ranking = _clustered()
-    ranked = _sights(ranking).ranked()
-
-    (topic,) = query_ranking(ranking, topic="research-sights", from_rank=2, limit=2).topics
-
-    assert [e["rank"] for e in topic["entries"]] == [2, 3]
-    assert topic["next_rank"] == 4
-    assert topic["ranked"] == len(ranked)
-    assert {e["standing"] for e in topic["entries"]} == {"ranked"}
-
-
-def test_a_name_the_order_does_not_hold_says_who_stands_for_it():
-    ranking = _clustered()
-    cluster = _sights(ranking).clusters[0]
-    absorbed = next(m for m in cluster.members if m != cluster.representative)
-    name = _sights(ranking).place(absorbed).name
-
-    (topic,) = query_ranking(ranking, topic="research-sights", name=name.upper()).topics
-
-    (entry,) = topic["entries"]
-    assert entry["standing"] == "absorbed"
-    assert entry["rank"] is None
-    assert entry["represented_by"]["ref"] == cluster.representative
-    assert topic["next_rank"] is None
-
-
-def test_a_ref_finds_a_cut_entry_with_its_reason():
-    ranking = _clustered()
-
-    (topic,) = query_ranking(ranking, topic="research-sights", refs=["node/200"]).topics
-
-    (entry,) = topic["entries"]
-    assert (entry["standing"], entry["cut"]) == ("cut", "unnamed")
-
-
-def test_a_ranking_names_a_day_without_backups_and_a_stretch_whose_backups_found_none():
-    from gpx_to_trip.ranking import ranking_issues
-
-    bare = _day([_meal(31.0)])
-    empty = _day([_meal(31.0)], [StretchBackups(from_km=0.0, to_km=31.0, found=0, places=[])])
-
-    (without,) = ranking_issues(bare, _rank([], selected=bare))
-    (stretch,) = ranking_issues(empty, _rank([], selected=empty))
-
-    assert (without.code, without.severity) == ("ranking_without_backups", "warning")
-    assert (stretch.code, stretch.severity) == ("stretch_without_backups", "info")
-    assert stretch.detail["stretches"][0]["to_km"] == 31.0
-
-
-def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds():
-    import pytest
-
-    from gpx_to_trip.models import StageVariant
-    from gpx_to_trip.ranking import query_checks, ranked_day
-    from gpx_to_trip.result import Refusal
-
-    variant = StageVariant(
-        variant_id="v",
-        day_count=1,
-        strategies=["balanced"],
-        days=[_day()],
-        day_characteristics=[],
-        meets_hard_limits=True,
-    )
-    ranking = _rank([])
-
-    assert ranked_day(variant, 1).day == 1
-    with pytest.raises(Refusal) as missing:
-        ranked_day(variant, 2)
-    assert missing.value.code == "ranking_day_not_selected"
-    query_checks(ranking, "research-sights", 1)
-    with pytest.raises(Refusal) as topic:
-        query_checks(ranking, "research-castles", 1)
-    assert topic.value.code == "unknown_topic"
-    with pytest.raises(Refusal) as rank:
-        query_checks(ranking, None, 0)
-    assert rank.value.code == "from_rank_invalid"
-
-
-# --- the starting-point band, the rider's lift, the representative ---
-
-
-def test_a_place_research_can_start_from_ranks_before_any_without_one():
-    """D-78: a span's only place no longer outranks a denser span's best (Grób, rank 3 of 77)."""
-    places = [
-        # Span 0 holds one place with no page; span 1 two places with one.
-        _place(5.0, "attraction", 1, name="Grób", offset_m=10.0),
-        _place(25.0, "attraction", 2, name="Zamek", tags={"wikipedia": "pl:Zamek"}),
-        _place(26.0, "attraction", 3, name="Pałac", tags={"wikidata": "Q1"}),
-        _place(27.0, "attraction", 4, name="Dwór", tags={"website": "https://example.org"}),
-    ]
-    topic = _sights(_rank(places, quotas={"research-sights": 2}, to_km=30.0))
-
-    assert [p.ref for p in topic.ranked()] == ["node/2", "node/3", "node/1", "node/4"]
-
-
-def test_the_riders_interest_is_a_group_of_its_own_and_the_band_runs_inside_it():
-    places = [
-        _place(5.0, "attraction", 1, name="Zamek", tags={"wikipedia": "pl:Zamek"}),
-        _place(25.0, "natural", 2, name="Jezioro", offset_m=900.0),
-    ]
-    topic = _sights(_rank(places, quotas={"research-sights": 2}, priority=["natural"], to_km=30.0))
-
-    assert [p.ref for p in topic.ranked()] == ["node/2", "node/1"]
-
-
-def test_a_class_inside_attraction_is_an_interest_and_attraction_still_names_all():
-    """D-53: `historic` orders the castle before the viewpoint, `attraction` as before."""
-    castle = _place(5.0, "attraction", 1, name="Zamek", tags={"historic": "castle"})
-    lookout = _place(6.0, "attraction", 2, name="Wieża", tags={"tourism": "viewpoint"})
-    museum = _place(7.0, "attraction", 3, name="Muzeum", tags={"tourism": "museum"})
-    places = [lookout, museum, castle]
-
-    def order(*priority):
-        topic = _sights(_rank(places, quotas={"research-sights": 1}, priority=priority))
-        return [p.ref for p in topic.ranked()]
-
-    assert order("historic")[0] == "node/1"
-    assert order("viewpoint")[0] == "node/2"
-    assert order("museum")[0] == "node/3"
-    assert order("attraction") == order()
-
-
-def test_a_minor_kind_the_request_keeps_ranks_first_only_where_named_an_interest():
-    shrine = _place(
-        5.0,
-        "attraction",
-        1,
-        name="Kapliczka",
-        offset_m=200.0,
-        tags={"historic": "wayside_shrine"},
-    )
-    castle = _place(6.0, "attraction", 2, name="Zamek", offset_m=10.0, tags={"historic": "castle"})
-
-    kept = _sights(_rank([shrine, castle], quotas={"research-sights": 1}))
-    named = _sights(
-        _rank([shrine, castle], quotas={"research-sights": 1}, priority=["wayside_shrine"])
-    )
-
-    # Kept, a glance is an ordinary place: the nearer castle ranks first.
-    assert [p.ref for p in kept.ranked()] == ["node/2", "node/1"]
-    # Named an interest as well, it ranks first.
-    assert [p.ref for p in named.ranked()] == ["node/1", "node/2"]
 
 
 def _stop(name, at_km, resolution, place_ref=None, candidate_id="stop-x"):
@@ -702,29 +313,6 @@ def test_the_planners_candidates_are_counted_past_the_riders_lifted_entries():
     _, issues = apply_ranking(plan, ranking, "r")
 
     assert issues == []
-
-
-def test_a_clusters_representative_is_the_member_the_order_puts_first():
-    """Under an attraction priority a peak with a Wikidata tag no longer stands for a fortress."""
-    sparse = _sparse()
-    peak = _place(
-        55.5,
-        "natural",
-        400,
-        name="Chochoł",
-        offset_m=5.0,
-        tags={"wikidata": "Q1", "natural": "peak"},
-    )
-    works = [
-        _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Work {i}", offset_m=5.0)
-        for i in range(5)
-    ]
-
-    plain = _sights(_rank([*sparse, *works, peak]))
-    interested = _sights(_rank([*sparse, *works, peak], priority=["attraction"]))
-
-    assert plain.clusters[0].representative == "node/400"
-    assert interested.clusters[0].representative == "node/100"
 
 
 def test_a_riders_stop_at_a_service_heads_the_services_before_the_meal_trigger():

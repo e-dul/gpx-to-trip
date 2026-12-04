@@ -37,9 +37,8 @@ from typing import Any
 from .geo import BoundingBox, Point, Segment, track_segments
 from .models.request import RouteInterval
 from .models.sources import Source
-from .pacing import DEFAULT_FLAT_SPEED_KMH
+from .pacing import DEFAULT_FLAT_SPEED_KMH, interval_km
 from .places import CATEGORIES, Category, CategoryResult, Place, set_aside
-from .ranking import interval_km
 from .reach import cheapest_to_reach
 from .result import Issue, Refusal
 from .route_table import DensityBin, ServiceStretch, density_bins_from_rows, service_stretches

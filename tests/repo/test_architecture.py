@@ -142,14 +142,21 @@ def test_only_overpass_and_prefetch_touch_the_network():
     each imported by one command group and neither through the other.
     """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
-    assert users == {"overpass", "prefetch", "recorded"}
+    # ``prefetch_geosearch`` builds and reads the search, ``prefetch_page`` resolves
+    # links (``urllib.parse``): neither opens a connection, which only
+    # ``overpass`` and ``prefetch`` do (``urllib.request``).
+    assert users == {"overpass", "prefetch", "prefetch_geosearch", "prefetch_page", "recorded"}
+    opening = {m for m in PATHS if "urllib.request" in _network_imports(PATHS[m])}
+    assert opening == {"overpass", "prefetch"}
     # The replay of recorded responses raises a server's errors and opens no
     # connection (D-100): ``urllib.error`` is the one network name it imports.
     assert _network_imports(PATHS["recorded"]) == {"urllib.error"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
     assert importers <= {"cli.places", "overpass_cache"}
     importers = {module for module, deps in GRAPH.items() if "prefetch" in deps}
-    assert importers <= {"cli.research"}
+    assert importers <= {"cli.prefetch", "prefetch_records"}
+    importers = {module for module, deps in GRAPH.items() if "prefetch_geosearch" in deps}
+    assert importers <= {"cli.prefetch", "prefetch", "prefetch_records"}
 
 
 def _network_imports(path: Path) -> set[str]:

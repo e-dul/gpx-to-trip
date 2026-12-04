@@ -288,3 +288,39 @@ def _selected(capsys, tmp_path, run: str, length_km: int = 65, **request) -> dic
     assert code == 0, selected
     stages = json.loads(Path(proposed["data"]["path"]).read_text("utf-8"))
     return next(v for v in stages["variants"] if v["variant_id"] == variant)["days"][0]
+
+
+SUMMARY = json.dumps(
+    {"title": "Zamek", "description": "ruined castle", "extract": "Zamek is a ruined castle."}
+)
+# A geosearch's answer, as the search service gives it (D-80).
+GEOSEARCH = json.dumps(
+    {"batchcomplete": "", "query": {"geosearch": [{"title": "Zamek w Żmigrodzie", "dist": 32.0}]}},
+    ensure_ascii=False,
+)
+
+
+def _run_with_places(capsys, tmp_path) -> str:
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        None,
+        [
+            _found(
+                "Zamek",
+                12.0,
+                category="attraction",
+                osm_id=11,
+                tags={"historic": "castle", "wikipedia": "pl:Zamek"},
+            ),
+            _found("Pałac", 40.0, category="attraction", osm_id=12, tags={"historic": "manor"}),
+            _found(
+                "Krzyż", 20.0, category="attraction", osm_id=13, tags={"historic": "wayside_cross"}
+            ),
+            _found(None, 25.0, category="attraction", osm_id=14, tags={"tourism": "viewpoint"}),
+            _found("Sklep", 30.0, category="food", osm_id=22),
+        ],
+        {"attraction": 2500.0, "food": 300.0},
+    )
+    _selected(capsys, tmp_path, run)
+    return run

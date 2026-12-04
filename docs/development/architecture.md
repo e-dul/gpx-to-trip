@@ -9,7 +9,7 @@ it rather than restating it. What each file of a run holds is
 
 Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
-imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` touch the network
+imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` open a connection
 (`recorded` imports `urllib.error` alone, D-100),
 only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `geo` stands
 alone, nothing calls a model, and this table lists every module below what it
@@ -77,12 +77,17 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `research_merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
 | `worker_review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its spend, floor and references, the prefetch a brief takes |
 | `research_query` | The query over merged research: what a place or a topic holds |
-| `ranking` | The cut and the order of the research funnel: per topic over a day, the cut, the clusters, the order by the rider's stops, priority, a starting point and spread, the pass-by list; and a plan's departures from it (D-78); the day a ranking is for and its issues |
+| `ranking_order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters read from dense kilometres and the pass-by list (D-78) |
+| `ranking` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin (D-78) |
+| `ranking_selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
 | `stop_fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
-| `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80); which candidates a call fetches, and each fetch's source record and entries |
+| `prefetch_geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, the name rule that decides which article is the place's, how many of the sights' first ranks are searched (D-80) |
+| `prefetch_page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links (D-80) |
+| `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80); which candidates a call fetches |
+| `prefetch_records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
 | `cli.support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
@@ -94,7 +99,7 @@ that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
 `overpass` and `prefetch` are the only modules that use the network:
-`cli.places` alone imports the first, `cli.research` alone the second, and
+`cli.places` alone imports the first, `cli.prefetch` alone the second (and `prefetch_records`, which reads its `Fetched`), and
 neither reaches through the other (D-80). That is what keeps the rest of the
 package runnable, and the test suite runnable, without a connection; both take
 their HTTP call as a parameter.
@@ -111,14 +116,14 @@ The research modules (`research_constants`, `research_plan_review`,
 to the §5 funnel reaches six groups.
 
 The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
-`cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.research_plan`,
+`cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.prefetch`, `cli.research_plan`,
 `cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables`,
 `cli.run` and `cli.local_facts`. They are a layer, not a level: none imports
-another, each imports `cli.support`, and `cli.app` imports all thirteen,
+another, each imports `cli.support`, and `cli.app` imports all fourteen,
 registering them in the order the commands run, `cli.local_facts`'s
 `query-local-facts`, `save-local-facts` and `merge-local-facts`, the store of
 local facts', last. `cli.research` holds the funnel's commands before a plan,
-`rank-candidates` and `prefetch-references`; `cli.research_plan`,
+`rank-candidates` and `query-ranking`, and `cli.prefetch` `prefetch-references`; `cli.research_plan`,
 `cli.worker_results` and `cli.merge_research` hold the research plan, the
 workers' results and their merge; `cli.plan` saves and validates the plan and
 `cli.deliverables` writes the report and the day exports. `cli.stop_candidates`

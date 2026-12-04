@@ -86,14 +86,16 @@ from .plan import (
     Plan,
     UnresolvedStop,
 )
-from .ranking import (
-    CandidateRanking,
-    ClusterBin,
+from .prefetch import (
     Geosearch,
     GeosearchArticle,
     GeosearchAttempt,
     Prefetch,
     PrefetchedReference,
+)
+from .ranking import (
+    CandidateRanking,
+    ClusterBin,
     RankedCluster,
     RankedPlace,
     TopicRanking,

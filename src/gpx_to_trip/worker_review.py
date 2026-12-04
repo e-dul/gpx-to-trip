@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .models.ranking import Prefetch
+from .models.prefetch import Prefetch
 from .models.research import ResearchPlan, ResearchTopic, WorkerBrief, WorkerResult
 from .models.sources import Source
 from .research_constants import CANDIDATE_FLOOR, REFUSAL_REASONS

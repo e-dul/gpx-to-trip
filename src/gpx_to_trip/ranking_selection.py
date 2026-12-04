@@ -1,0 +1,334 @@
+"""The planner's side of the ranking: reading it, and applying a plan's choice (D-78).
+
+``ranking`` builds the ranking; this reads it back. ``query_ranking`` pages the
+order for the planner, ``apply_ranking`` carries a research plan's departures
+from it, and ``ranking_issues`` checks the day a ranking is for.
+
+No file or network input or output: the caller reads the documents.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from .models.plan import DayPlan
+from .models.ranking import CandidateRanking, RankedPlace, TopicRanking
+from .models.research import ResearchPlan, ResearchTopic
+from .models.stages import StageVariant
+from .result import Issue, Refusal
+from .text import fold
+
+__all__ = [
+    "RankingQuery",
+    "apply_ranking",
+    "query_checks",
+    "query_ranking",
+    "ranked_day",
+    "ranking_issues",
+]
+
+
+@dataclass(frozen=True)
+class RankingQuery:
+    """The entries of a stored ranking that answer one query, per topic (D-94).
+
+    The closest existing type is :class:`~gpx_to_trip.models.TopicRanking`,
+    which holds every entry of a topic; it cannot hold the invariant this
+    exists for: **one bounded page of it, each entry with its standing** --
+    ranked, cut, or absorbed into a cluster and which member stands for it --
+    so a reader finds rank 16 or a missing name without reading the document.
+    """
+
+    topics: list[dict[str, Any]]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"topics": self.topics}
+
+
+def _standing(place: RankedPlace) -> str:
+    if place.rank is not None:
+        return "ranked"
+    if place.cut is not None:
+        return "cut"
+    if place.cluster is not None:
+        return "absorbed"
+    return "unranked"
+
+
+def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
+    cluster = next((c for c in topic.clusters if c.id == place.cluster), None)
+    representative = (
+        topic.place(cluster.representative)
+        if cluster is not None and cluster.representative not in (None, place.ref)
+        else None
+    )
+    return {
+        "ref": place.ref,
+        "name": place.name,
+        "at_km": place.at_km,
+        "offset_m": place.offset_m,
+        "categories": place.categories,
+        "standing": _standing(place),
+        "rank": place.rank,
+        "cut": place.cut,
+        "cluster": place.cluster,
+        "represented_by": (
+            {"ref": representative.ref, "name": representative.name}
+            if representative is not None
+            else None
+        ),
+        "trigger": place.trigger,
+    }
+
+
+def query_ranking(
+    ranking: CandidateRanking,
+    *,
+    topic: str | None = None,
+    from_rank: int = 1,
+    name: str | None = None,
+    refs: Sequence[str] = (),
+    limit: int = 20,
+) -> RankingQuery:
+    """One page of a stored ranking per topic, or the entries a name or ref finds.
+
+    With neither ``name`` nor ``refs``, a topic's ranked entries in rank order
+    from ``from_rank``, ``limit`` of them, and ``next_rank`` for the page after
+    (None at the end). With either, every entry of the topic it matches,
+    whatever its standing, so an entry the order does not hold says why: cut,
+    or absorbed into a cluster another member stands for. A name matches by
+    its folded words, as ``query-places``' does.
+    """
+    wanted = fold(name) if name else None
+    out = []
+    for entry in ranking.topics:
+        if topic is not None and entry.worker != topic:
+            continue
+        if wanted is None and not refs:
+            matched = [p for p in entry.ranked() if (p.rank or 0) >= from_rank]
+        else:
+            matched = [
+                p
+                for p in entry.places
+                if p.ref in refs or (wanted is not None and wanted in fold(p.name or ""))
+            ]
+            matched.sort(key=lambda p: (p.rank is None, p.rank or 0, p.at_km))
+        listed = matched[:limit]
+        rest = matched[limit:]
+        out.append(
+            {
+                "worker": entry.worker,
+                "ranked": len(entry.ranked()),
+                "matched": len(matched),
+                "listed": len(listed),
+                "next_rank": (rest[0].rank if wanted is None and not refs and rest else None),
+                "entries": [_ranking_row(entry, p) for p in listed],
+            }
+        )
+    return RankingQuery(out)
+
+
+def apply_ranking(
+    plan: ResearchPlan, ranking: CandidateRanking | None, ranking_path: str | None
+) -> tuple[ResearchPlan, list[Issue]]:
+    """Name the ranking the plan selected from, rank its candidates, report departures.
+
+    A plan with no ranking in the run is refused: the cut and the order are the deep
+    pass's precondition (D-77). So is a ranking of
+    another day. A planner's candidate carried from outside the topic's ranked
+    order -- cut, absorbed into a cluster, or never held -- or ahead of one it
+    skipped is a departure, and a departure states why in its note; one that
+    does not is reported. A rider's candidate is the rider's reason.
+    """
+    if ranking is None:
+        return plan, [
+            Issue(
+                code="research_plan_without_ranking",
+                severity="error",
+                message=(
+                    "This run holds no ranking. Run rank-candidates for the day first: the "
+                    "plan selects from what it ranked, and states where it departs from it."
+                ),
+                detail={"day": plan.day},
+            )
+        ]
+    if ranking.day != plan.day:
+        return plan, [
+            Issue(
+                code="research_ranking_other_day",
+                severity="error",
+                message=(
+                    f"The run's newest ranking is of day {ranking.day}, and this plan is of day "
+                    f"{plan.day}. Rank day {plan.day} first."
+                ),
+                detail={"ranking_day": ranking.day, "plan_day": plan.day},
+            )
+        ]
+
+    departures: list[dict[str, Any]] = []
+    unsearchable: list[dict[str, Any]] = []
+    topics: list[ResearchTopic] = []
+    for topic in plan.topics:
+        ranked = ranking.topic(topic.worker)
+        order = {p.ref: p for p in ranked.ranked()} if ranked else {}
+        planner = [c for c in topic.candidates if c.selected_by == "planner"]
+        # The rider's lifted entries head the order and are the rider's reason:
+        # the planner's candidates are counted past them, never among them.
+        lifted = sum(1 for p in order.values() if p.trigger == "rider")
+        within = lifted + sum(
+            1 for c in planner if c.ref() in order and order[c.ref()].trigger != "rider"
+        )
+        candidates = []
+        for candidate in topic.candidates:
+            entry = order.get(candidate.ref())
+            held = ranked.place(candidate.ref()) if ranked else None
+            update = {
+                "rank": entry.rank if entry else None,
+                "cluster": held.cluster if held else None,
+            }
+            candidates.append(candidate.model_copy(update=update))
+            if held and held.cut == "unnamed":
+                unsearchable.append(
+                    {
+                        "topic": topic.name,
+                        "candidate_ref": candidate.ref(),
+                        "selected_by": candidate.selected_by,
+                    }
+                )
+            if candidate.selected_by != "planner" or (entry and entry.trigger == "rider"):
+                continue
+            if entry is None:
+                why = (
+                    f"cut: {held.cut}"
+                    if held and held.cut
+                    else f"member of {held.cluster}"
+                    if held and held.cluster
+                    else "not in the topic's ranking"
+                )
+            elif (entry.rank or 0) > within:
+                why = f"rank {entry.rank}, past the {within} the plan takes"
+            else:
+                continue
+            departures.append(
+                {
+                    "topic": topic.name,
+                    "candidate_ref": candidate.ref(),
+                    "departure": why,
+                    "note": candidate.note,
+                }
+            )
+        topics.append(topic.model_copy(update={"candidates": candidates}))
+
+    plan = plan.model_copy(
+        update={"topics": topics, "ranking": ranking_path, "ranking_version": ranking.version}
+    )
+    unexplained = [d for d in departures if not d["note"]]
+    issues: list[Issue] = []
+    if unexplained:
+        issues.append(
+            Issue(
+                code="research_departure_unexplained",
+                severity="warning",
+                message=(
+                    f"{len(unexplained)} candidates depart from the ranking without a note: "
+                    + ", ".join(
+                        f"{d['candidate_ref']} ({d['departure']})" for d in unexplained[:10]
+                    )
+                    + ". Code ranks and the planner selects; a departure says why."
+                ),
+                detail={"departures": unexplained[:20], "total": len(unexplained)},
+            )
+        )
+    elif departures:
+        issues.append(
+            Issue(
+                code="research_departures",
+                severity="info",
+                message=(
+                    f"{len(departures)} candidates depart from the ranking, each with its "
+                    "note: " + ", ".join(d["candidate_ref"] for d in departures[:10]) + "."
+                ),
+                detail={"departures": departures[:20], "total": len(departures)},
+            )
+        )
+    if unsearchable:
+        refs = ", ".join(u["candidate_ref"] for u in unsearchable[:10])
+        issues.append(
+            Issue(
+                code="research_candidate_unsearchable",
+                severity="warning",
+                message=(
+                    f"{len(unsearchable)} candidates the ranking cut as unnamed are in the "
+                    f"plan: {refs}. An unnamed place has nothing to search, so a worker "
+                    "spends nothing on it and reports it nothing_searchable. A rider who "
+                    "wants the stop gets it through resolve-stops and placement; the "
+                    "ranking's pass_by list offers such places unresearched."
+                ),
+                detail={"candidates": unsearchable[:20], "total": len(unsearchable)},
+            )
+        )
+    return plan, issues
+
+
+def ranked_day(variant: StageVariant, day: int) -> DayPlan:
+    """The selected variant's day a ranking is for, or the refusal naming the days it has."""
+    found = next((d for d in variant.days if d.day == day), None)
+    if found is None:
+        raise Refusal(
+            "ranking_day_not_selected",
+            f"The selected variant {variant.variant_id} has "
+            f"{len(variant.days)} day(s) and no day {day}.",
+        )
+    return found
+
+
+def ranking_issues(day: DayPlan, ranking: CandidateRanking) -> list[Issue]:
+    """A day with no backups to trigger services from, or stretches whose backups hold none.
+
+    Without backups only the day's meal triggers a service (D-88); a stretch
+    whose backups found nothing has nothing to research, and the report lists it.
+    """
+    if day.backups is None:
+        return [
+            Issue(
+                code="ranking_without_backups",
+                severity="warning",
+                message=(
+                    f"Day {day.day} of the selection carries no backups: it was proposed "
+                    "without a discovery pass. Only its meal triggers a "
+                    "service; propose-stages and select-variant again for the rest (D-88)."
+                ),
+                detail={"day": day.day},
+            )
+        ]
+    services = ranking.topic("research-services")
+    empty = [s for s in services.thin_stretches if s.found == 0] if services else []
+    if not empty:
+        return []
+    return [
+        Issue(
+            code="stretch_without_backups",
+            severity="info",
+            message=(
+                f"{len(empty)} stretch(es) between day {day.day}'s stops hold no "
+                "food or supplies discovered: "
+                + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in empty[:10])
+                + ". Nothing to research there; the report lists them."
+            ),
+            detail={"stretches": [s.model_dump() for s in empty[:20]]},
+        )
+    ]
+
+
+def query_checks(ranking: CandidateRanking, topic: str | None, from_rank: int) -> None:
+    """Refuse a topic the ranking does not hold, or a first rank below one."""
+    workers = [t.worker for t in ranking.topics]
+    if topic is not None and topic not in workers:
+        raise Refusal(
+            "unknown_topic",
+            f"The ranking holds no topic {topic!r}; its topics are {', '.join(workers)}.",
+        )
+    if from_rank < 1:
+        raise Refusal("from_rank_invalid", "--from-rank is at least 1.")

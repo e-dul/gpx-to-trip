@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from gpx_to_trip.legs import Leg
-from gpx_to_trip.models import RiderFacts, TripRequest
+from gpx_to_trip.models import RiderFacts, RouteInterval, TripRequest
 from gpx_to_trip.pacing import (
     DEFAULT_BUFFER_H,
     DEFAULT_FLAT_SPEED_KMH,
@@ -13,6 +13,7 @@ from gpx_to_trip.pacing import (
     RestModel,
     SpeedModel,
     TripPacing,
+    interval_km,
     trip_pacing,
 )
 from gpx_to_trip.stop_plan import derive_stop_plan
@@ -277,3 +278,11 @@ def test_the_default_model_still_reads_distance_and_ascent():
 def test_a_stated_average_of_zero_is_refused():
     with pytest.raises(ValueError):
         SpeedModel(avg_speed_kmh=0.0)
+
+
+def test_a_rhythm_in_minutes_is_turned_into_km_at_the_riders_speed():
+    every, speed = interval_km(RouteInterval(minutes=30), 20.0)
+    assert (every, speed) == (10.0, 20.0)
+    every, speed = interval_km(RouteInterval(minutes=60), None)
+    assert (every, speed) == (16.0, 16.0)
+    assert interval_km(RouteInterval(km=25), 20.0) == (25, None)

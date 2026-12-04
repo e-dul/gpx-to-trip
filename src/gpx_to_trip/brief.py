@@ -18,7 +18,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from .local_facts import LocalFacts, chain_leads, covered
-from .models.ranking import CandidateRanking, Prefetch
+from .models.prefetch import Prefetch
+from .models.ranking import CandidateRanking
 from .models.research import (
     BriefCandidate,
     BriefCluster,

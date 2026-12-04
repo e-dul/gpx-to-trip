@@ -60,9 +60,8 @@ from .models.stops import (
     StopCandidate,
     StopCandidates,
 )
-from .pacing import TripPacing, trip_pacing
+from .pacing import TripPacing, interval_km, trip_pacing
 from .places import Discovered
-from .ranking import interval_km
 from .reach import InReach, detour_min, in_reach
 from .result import Issue, Refusal
 from .route_table import ViewBin, overnight_areas, route_view
