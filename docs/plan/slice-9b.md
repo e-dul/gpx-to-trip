@@ -3,7 +3,8 @@
 **Status: in progress.** Batch A (tasks 1, 2) built 2026-12-03; its live
 time and what the rider sees are read at the driven run at the slice's close
 (§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed and built 2026-12-04, 0.43.0
-(§ *Batch B's design*, § *Batch B as built*). Batches C–G not started. Filed 2026-11-18 (owner) as the
+(§ *Batch B's design*, § *Batch B as built*). Batch C (tasks 6, 7, 11)
+designed 2026-12-04 (§ *Batch C's design*). Batches D–G not started. Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
@@ -164,6 +165,27 @@ the evidence is § *Batch B's design*.
   `query-places`: route 2's Kolumna Maryjna (`historic=monument`) would not
   have come up when the rider asked about Żmigród; 19 decides whether a town
   query reads the set-aside places too.
+
+### What batch C's design hands the other batches
+
+Written at C's design (2026-12-04); the evidence is § *Batch C's design*.
+
+- **D (tasks 9, 12, 16).**
+  - *A geosearched page does not re-band.* A linkless sight that geosearch
+    gives an article keeps its rank in the second band; moving it up is a
+    re-order after the prefetch, 12(a).
+  - *The geosearch reach follows the limit.* C geosearches the linkless
+    sights ranked up to the last place the limit of 20 picks; the limit per
+    topic (tasks 9, 12(c)) takes the rule over, so a topic's reach is the
+    geosearch's too.
+  - *Cluster members.* The owner's note (§ *From the owner's review*, row
+    16, 5, D: "every item in cluster should be covered by prefetch") is
+    C's acceptance rule applied to a cluster's members: an article by a
+    shared name word, within 300 m.
+- **F (task 15).** Whether a linkless candidate's first-round retrieval
+  comes before a page-holder's second. C keeps D-77 as it is: every
+  candidate one retrieval before any a second, so the rider's and the
+  quota's linkless candidates take theirs; the trials' four failed there.
 
 ## Discovery
 
@@ -874,9 +896,186 @@ before that (owner, 2026-11-22, from the 8x register). X-23, slice 8c's run 3.
 - **Fix.** § *Batch B's design*, rules 4 (the rider's stops lifted) and 5
   (the representative by the order's key); D-78 amended.
 
+### Batch C's design
+
+Owner, 2026-12-04, over tasks 6, 7 and 11: "1b; 2b; 3 a; 4 ok", with one
+question on 2 open (*Open*, below). Measured on the route 1 and route 2
+replays at 0.43.0 (`replay_scenario.py`, offline), and a live Wikipedia
+geosearch (`pl`, 300 m, up to 5 results) at every linkless sight of each
+route's top 24 and each brief's candidates, about 55 calls, only the example
+tracks' places' coordinates sent.
+
+**What B left** (linkless: no `wikipedia` or `wikidata` tag), the top 12 of
+the sights:
+
+| Route | The rider's | Others |
+|---|---|---|
+| 1 | Przełęcz Wilcza (rank 2) | none |
+| 2 | Wieża Widokowa, Punkt Widokowy na Staw Krzysztof, Pałac w Skarszynie (2–4) | Baszta, Cmentarzysko (11–12; route 2 holds 8 sights with a tag) |
+
+Task 6's four trial failures rank 19, 22 and 28 and set aside. They are in
+the replayed briefs only because the scenarios replay the planner's research
+plan recorded before B.
+
+**The geosearch sweep.** About 30 linkless sights, the nearest article
+within 50 m (task 11 as filed):
+
+| Outcome | Places |
+|---|---|
+| right (3) | Przełęcz Wilcza → *Przełęcz Wilcza* 12 m; Pałac Pieszyce → *Zamek w Pieszycach* 2 m; Pałac w Suchej Wielkiej → its own article 0 m |
+| related (2) | Baszta → *Zamek w Żmigrodzie* 40 m; Fort "Ostróg" → *Ostróg (góra)* 5 m |
+| wrong (2) | Wiszący wiadukt → *Przełęcz Srebrna* 28 m; Lapidarium → a church 20 m |
+| nothing within 50 m (~23) | villages, parishes, a school, a station at 100–270 m, or nothing |
+
+The tagged places as a control:
+
+- *In a town the nearest is often another building*: Stara synagoga (a
+  convent 42 m, the synagogue 43 m), Kościół Pokoju (a parish 42 m, the
+  church 48 m), Dwór w Bielawie (Pałac Sandreckich 7 m).
+- *Many tagged articles are not within 300 m at all*: Rudnica,
+  Ostroszowice, Jodłownik, Owiesno, Nowizna.
+- *About 10 of the 55 calls were refused* (`cirrussearch-too-busy-error`),
+  at 4 s between calls. Geosearch runs on Wikipedia's search service; the
+  REST summaries do not.
+
+**The rules.**
+
+1. **A linkless sight's article is the nearest within 300 m whose title
+   shares a word of its name** (decided, option (b); task 11). Words of a
+   kind (pałac, zamek, kościół, ruiny, w, …) do not count; words match by
+   stem (*Pieszyce* matches *Pieszycach*). On the sweep it accepts the three
+   right articles and Fort "Ostróg" → *Ostróg (góra)*, the fort's hill; it
+   rejects both wrong ones and Baszta's castle; in the town controls it
+   takes the synagogue over the convent and the church over the parish.
+   - The accepted article's summary is fetched, a `crowd_sourced` source as
+     any Wikipedia summary (D-80). The filed "one to three articles as
+     leads" is dropped: past 50 m the hits are villages and parishes, noise
+     to the worker.
+   - A fetched page is the candidate's one retrieval (D-77): it leaves the
+     first round. It does not move the place's rank (12(a), D).
+   - Rejected: (a) the nearest within 50 m, as filed (3 right, 2 related,
+     2 wrong; a wrong page reaches the worker as the place's own; the viaduct
+     was the 2026-11-18 case); (c) no geosearch (route 1's rider stop and two
+     of the planner's picks stay without a page).
+2. **The prefetch geosearches the linkless sights within the limit's reach**
+   (decided, option (b); task 11). The limit picks as today, 20 candidates
+   with a tag reference; every linkless sight ranked up to the last place it
+   picks is geosearched too. Sights only: for a shop or a tap the hits were
+   villages and parishes. A refused geosearch is retried once after a pause,
+   then recorded `prefetch_failed` as any failed fetch; the candidate stays
+   without a page, unknown, not "no article".
+   - Rejected: (a) a coordinate as one more reference under the limit (route
+     1's five linkless sights of the top 20 take slots, the services get
+     none); (c) every linkless sight of the ranking (about 200 calls on route
+     1, against a service already refusing).
+   - The reach goes to D's limit per topic (§ *What batch C's design hands
+     the other batches*).
+3. **Task 6 is closed by B's band and rule 1** (decided, option (a)). No
+   planner pick without a link is left in route 1's top 12; route 2's two
+   are there because its first band runs out at 8. A pick out of order
+   already needs a `note` (`research_departure_unexplained`). The rider's
+   linkless stops stay: the rider named them, and D-19 lets a worker search
+   an OSM name. Whether a linkless candidate's first retrieval comes before a
+   page-holder's second is F's task 15.
+   - *`website` against the band*: D-79's `starting_points` is what a worker
+     opens, and a website opens; B's band is what identifies a place, and a
+     website lifted Restauracja Wieża on route 1. Both stay; D-78 says the
+     difference in one sentence.
+   - Rejected: (b) `save-research-plan` warns about or drops a planner's
+     candidate with no page after the prefetch (a code and a case; route 2's
+     research falls to 8 and the rider's); (c) linkless candidates last in
+     the brief's order (changes nothing alone: D-77's first round is the
+     question, F's 15).
+4. **Task 7: no new rule** (decided as recommended). The recorded case was
+   the rider's: the planner offered "5 min at the viewpoint at km 34.9", the
+   rider accepted "try all extra stops", and the stops were placed by
+   decision. B ranks named sights with a page first, and D-78 already says
+   an unnamed place is never a research candidate. What is left:
+   - *The label*: `day_stops._stop_name` writes "attraction at km 34.9",
+     where the five other paths that name a stop use `survey.place_label`
+     ("Viewpoint (unnamed, OSM node/1976894395)"); one labeller. Told, never
+     asked.
+   - *The skill's §5a* points to D-78 instead of restating it (the owner's
+     note "another spec?").
+   - *A town position's alternatives*: not reproduced at 0.43.0. Route 1's
+     replay offers the Świdnica walk nothing and the Świdnica meal
+     restaurants, which is a meal's purpose. Closed.
+
+5. **Geosearch is accepted as intermediate, and recorded for V2**
+   (decided, owner, 2026-12-04: "I'm mainly concerned with geo search
+   stability … without real tests I'm not able to confirm workarounds are
+   required. We can accept that as intermediate and V2 should review and
+   potentially improve. At this point data collection and/or logging is
+   required"). Rules 1 and 2 are built as they are, a single retry the only
+   workaround; what the runs record is what V2 reviews.
+   - *What the prefetch record holds per geosearch* (`prefetch-<NNN>.json`,
+     beside the fetches it already records): the candidate, the coordinate
+     and radius sent; every attempt, each with its HTTP status, the API's
+     error code where it gave one (`cirrussearch-too-busy-error`, a 429) and
+     its time; every article returned with its distance, and for each whether
+     rule 1 accepted it, and why not (no shared name word); the outcome:
+     `accepted`, `no_match` (articles returned, none shares a word), `empty`
+     (none returned) or `failed` (refused after the retry). The raw response
+     is saved under `workers/prefetch/` as any fetch's is.
+   - *Stability* is read from the attempts: refused calls, retries, calls
+     failed after the retry, per run and per hour.
+   - *Accuracy* is read from the returned articles: what rule 1 accepted and
+     rejected can be judged afterwards, by the owner or a later sweep, with
+     no new call.
+   - *`run_stats.py`* gains the geosearch line: made, accepted, `no_match`,
+     `empty`, `failed`, retries.
+   - Rider-visible: nothing. A stored shape: the prefetch record's entries.
+   - *A reviewed store of a place's article* (owner's question: "how about
+     saving mappings into local facts store? cooridnates + OSM name +
+     link?") is V2's, with the review: a mapping per OSM reference with its
+     name and coordinate, or a reviewed "no article", read after the tag and
+     before geosearch. It corrects what rule 1 cannot (Baszta → *Zamek w
+     Żmigrodzie*; Wiszący wiadukt "none") and spares a stored place the
+     call. Against it: a second source of a reference; entries that go stale
+     when OSM renames or moves a place; coverage of extracted runs' places
+     only, so a new route gets geosearch alone; and, in a future-public
+     repository, a run's mapped places together trace its track. Upstream,
+     a reviewed mapping is a `wikipedia` tag in OSM, an external write and
+     the owner's by hand. The prefetch records above already hold each
+     run's accepted and rejected mappings, so the store can be built from
+     them later. Moved to docs/plan/future.md § *Observability and reuse*,
+     *Review the prefetch's geosearch* (owner, 2026-12-04).
+
+**Done when** (both routes' replays):
+
+- a linkless sight within the prefetch's reach has a page only from an
+  article whose title shares a word of its name: Przełęcz Wilcza, Pałac
+  Pieszyce and Pałac w Suchej Wielkiej have one, Wiszący wiadukt and
+  Lapidarium none;
+- a geosearched candidate is not in `first_round`, and its rank is
+  unchanged;
+- a refused geosearch is a `prefetch_failed` entry, the candidate's other
+  references unchanged;
+- every geosearch is in the prefetch record with its attempts, the articles
+  returned and their verdicts, and its outcome; `run_stats.py` counts them
+  (rule 5);
+- no stop is named "`<category> at km …`" where `survey.place_label` names it
+  otherwise;
+- `replay_versions.py` shows differences in the prefetch, the briefs, the
+  first round and the stop labels only, each explained in the as-built
+  record.
+
+**Decisions it amends:** D-80 (geosearch as a reference, its acceptance and
+its reach, what its record holds; the coordinate sent to Wikipedia, as
+P1-20 decided), D-78 (the `website` sentence).
+
+**Build detail.** A third kind in `prefetch.references`, two steps as the
+`wikidata:` one is (the geosearch, then the summary); the name rule as one
+function; the retry; the record of rule 5 and its `run_stats.py` line;
+tests. The replays stop on `recording_missing` for the
+geosearch URLs: recorded live (about 30 calls, on the owner's go) or
+stand-ins.
+
 ### 6. Candidates no web search identifies reach the first round
 
-*To be clarified* (slice 9e's worker trials, 2026-11-30).
+*Designed* (owner, 2026-12-04: § *Batch C's design*, rule 3: closed by B's
+band and rule 1, the first round's order to task 15). *To be clarified*
+before that (slice 9e's worker trials, 2026-11-30).
 
 - **What happens.** Four of the brief's 11 candidates carry no Wikipedia or
   website tag and no prefetched page: Wiszący wiadukt (km 16.1), Pomnik
@@ -897,7 +1096,9 @@ before that (owner, 2026-11-22, from the 8x register). X-23, slice 8c's run 3.
 
 ### 7. Unnamed places reach the plan as stops
 
-*To be clarified* (slice 9e's worker trials, 2026-11-30).
+*Designed* (owner, 2026-12-04: § *Batch C's design*, rule 4: one labeller,
+the skill's §5a pointing to D-78, the town position closed). *To be
+clarified* before that (slice 9e's worker trials, 2026-11-30).
 
 - **What happens.** A place OSM holds with no name becomes a planned stop
   labelled by its kind and kilometre, with no research behind it.
@@ -987,7 +1188,8 @@ ranking's output that decides what services research gets.
 
 ### 11. Prefetch geosearches a candidate with no link
 
-*Decided*. Item 6, P1-20.
+*Designed* (owner, 2026-12-04: § *Batch C's design*, rules 1, 2 and 5;
+the store of mappings V2's). *Decided* before that. Item 6, P1-20.
 
 - **What happens.** A candidate without a `wikipedia`/`wikidata` tag reaches
   the worker with no page; its name search returned a village, the town and

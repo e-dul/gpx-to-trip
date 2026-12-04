@@ -342,6 +342,55 @@ figures in it, or a real replanning session, show the need.
       backwards for a project whose thesis is that figures come from evidence
       rather than memory.
 
+- [ ] **Review the prefetch's geosearch, its stability and its matches**
+      (owner, 2026-12-04, slice 9b's batch C, rule 5: "I'm mainly concerned
+      with geo search stability … without real tests I'm not able to confirm
+      workarounds are required. We can accept that as intermediate and V2
+      should review and potentially improve"). V1 geosearches a linkless
+      sight within the prefetch's reach and accepts the nearest article
+      within 300 m whose title shares a word of its name (D-80), one retry
+      the only workaround. Each run's prefetch record keeps, per geosearch,
+      every attempt with its status, error code and time, every article
+      returned with its distance and verdict, and the outcome (`accepted`,
+      `no_match`, `empty`, `failed`); `run_stats.py` counts them. The review
+      reads those records:
+      - *Stability*: refused calls, retries, calls failed after the retry,
+        per run and per hour. In the design sweep (2026-12-04, about 55
+        calls, 4 s apart) about 10 were refused with
+        `cirrussearch-too-busy-error`; geosearch runs on Wikipedia's search
+        service, the REST summaries do not.
+      - *Accuracy*: what the name rule accepted and rejected, judged
+        afterwards with no new call. In the sweep it accepted Przełęcz
+        Wilcza, Pałac Pieszyce → *Zamek w Pieszycach*, Pałac w Suchej
+        Wielkiej and Fort "Ostróg" → *Ostróg (góra)* (the fort's hill), and
+        rejected Wiszący wiadukt → *Przełęcz Srebrna* 28 m, Lapidarium → a
+        church 20 m and Baszta → *Zamek w Żmigrodzie* 40 m (a member of the
+        castle, a right relation the rule cannot see).
+      - *A reviewed store of a place's article* (owner's question: "how
+        about saving mappings into local facts store? cooridnates + OSM
+        name + link?"): per OSM reference its name and coordinate and the
+        article it maps to, or a reviewed "no article", in the local facts
+        store (D-101), read after the tag and before geosearch. For it: it
+        corrects what the name rule cannot (Baszta → *Zamek w Żmigrodzie*;
+        Wiszący wiadukt "none", so not searched again); a stored place needs
+        no geosearch, so no refused call and a replay that does not move;
+        the summary is still fetched in the run, a source the run holds
+        (D-06d), the store only naming the reference as an OSM tag does.
+        Against it: a second source of a reference, read in order (tag,
+        store, geosearch); an entry per place that goes stale when OSM
+        renames or moves the place (the stored name and coordinate are how a
+        stale one is found); the extraction skill grows a kind of fact; and
+        it covers only the places of runs already extracted, so a new route,
+        the usual case, gets geosearch alone. A privacy limit: a run's
+        mapped places together trace its track, and the store is in a
+        future-public repository, so only the tracked example routes'
+        places, or a rider's on their go. The prefetch records already hold
+        each run's accepted and rejected mappings, so the store can be built
+        from them.
+      - *Upstream*: a reviewed mapping belongs in OSM as a `wikipedia` tag,
+        where the next discovery pass carries it to every route; an
+        external write, the owner's by hand.
+
 ### Tooling gaps and run findings
 
 #### From the slice-3 runs
