@@ -88,8 +88,13 @@ def test_a_place_with_no_reference_is_not_fetched():
     assert references(_ranked(historic="castle"), "pl") == []
 
 
-def test_the_fetch_identifies_itself_as_discovery_does():
-    assert USER_AGENT.startswith("gpx-to-trip/")
+def test_the_fetch_identifies_itself_as_discovery_does_with_a_contact():
+    # Wikimedia counts a User-Agent with no contact as unidentified (D-80).
+    from gpx_to_trip import CONTACT, __version__, overpass
+
+    assert USER_AGENT is overpass.USER_AGENT
+    assert USER_AGENT == f"gpx-to-trip/{__version__} ({CONTACT})"
+    assert "@" in CONTACT
 
 
 def test_a_url_two_candidates_share_is_fetched_once_for_both():

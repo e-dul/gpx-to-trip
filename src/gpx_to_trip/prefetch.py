@@ -33,7 +33,7 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from . import __version__
+from . import USER_AGENT
 from .models.prefetch import Geosearch, GeosearchAttempt
 from .models.ranking import CandidateRanking, RankedPlace
 from .prefetch_geosearch import (
@@ -64,9 +64,6 @@ __all__ = [
     "summary_url",
 ]
 
-# The same identification discovery's queries send, without importing the
-# Overpass client: two network modules, neither reaching through the other.
-USER_AGENT = f"gpx-to-trip/{__version__} (experimental cycling trip planner)"
 # Per fetch. A summary answers in well under a second; a slow operator site is
 # given up on rather than waited for, and the failure is recorded.
 FETCH_TIMEOUT_S = 10.0

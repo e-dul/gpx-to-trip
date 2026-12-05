@@ -5,7 +5,8 @@ time and what the rider sees are read at the driven run at the slice's close
 (§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed and built 2026-12-04, 0.43.0
 (§ *Batch B's design*, § *Batch B as built*). Batch C (tasks 6, 7, 11)
 designed and built 2026-12-04, 0.44.0 (§ *Batch C's design*, § *Batch C as
-built*). Batches D–G not started. Filed 2026-11-18 (owner) as the
+built*). Batch D (tasks 9, 10, 12, 13) designed 2026-12-05 (§ *Batch D's
+design*), the measurement before its build next. Batches E–G not started. Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
@@ -81,6 +82,12 @@ do not move with the queries.
 **The driven run comes at the slice's close** (owner, 2026-12-03), after
 the batches: task 1's live Overpass time is read from its `overpass_query`
 events, and every batch's rider-visible outcome from the same run.
+
+**The batches are building blocks; the decision is the slice's close**
+(owner, 2026-12-05). The scope is spread over batches to keep each
+increment small, so a batch's build is not the verdict on the research it
+feeds. The closing decision is taken with all the data in place: the driven
+run, and the trials of § *Measuring what reaches research*.
 
 | Batch | Tasks | After | Why this cut |
 |---|---|---|---|
@@ -188,6 +195,36 @@ Written at C's design (2026-12-04); the evidence is § *Batch C's design*.
   comes before a page-holder's second. C keeps D-77 as it is: every
   candidate one retrieval before any a second, so the rider's and the
   quota's linkless candidates take theirs; the trials' four failed there.
+
+### What batch D's design hands the other batches
+
+Written at D's design (2026-12-05); the evidence is § *Batch D's design*.
+
+- **F (tasks 14, 15, 16).**
+  - *What a page answered* (rule 4): the prefetch record's claim per entry
+    is what task 15's "a prefetch counts only for the claim it answered"
+    reads. Only a tag-reached Wikipedia summary answers, and only
+    `identity`; a geosearched page and a website answer nothing. D leaves
+    the first round and the floor as they are: a prefetched page still
+    takes its candidate out of the first round, until 15 decides.
+  - *A cluster's tiers* (rule 6): only tier 1, the representative, is a
+    candidate; tiers 2 and 3 are the rider's at §4.1. Task 16's "a member
+    nothing checks is not in the brief" follows.
+  - *The tests* T1–T6 (§ *Measuring what reaches research*) are recorded
+    with F, whose brief change moves every baseline; T1 and T2 are offline.
+- **G (task 19).** A town standing for a large cluster (rule 6c): a
+  position, no research candidate; the town query decides it, the V2 idea
+  in docs/plan/future.md § *Systematic candidate selection*.
+- **Outside the batches: Biedronka's and Żabka's facts in the store**
+  (owner, 2026-12-05: "biedronka and zabka should also get fixed opening
+  hours in facts store if possible"). The store grows by the extraction
+  skill only, each run on the owner's go (D-101 §8). It holds Dino's
+  standard hours; for Biedronka only the 2026-12-06 trading Sunday and "the
+  hours on its website are indicative; a shop's current hours are posted at
+  the shop", so a Biedronka standard would be a lead at best; Żabka nothing.
+  Sources: the runs that cited them (`20261123T200022Z`,
+  `20261130T123033Z`) or pages the owner names. With them, rule 7 skips
+  those brands' homepages; their shop pages are still fetched.
 
 ## Discovery
 
@@ -1254,9 +1291,394 @@ ranking's output that decides what services research gets.
 
 ## The prefetch
 
+### Batch D's design
+
+Owner, 2026-12-05, over tasks 9, 10, 12 and 13 and what B and C handed D:
+"1 b; 2 a; 3 a; 4 a; … 6a i; 6c ok; 7 ok; 8 b"; 5 and 9 "recommendation is
+ok", 6b "N=5 vs N=10 should be checked"; on the review of the written
+design, "1a; 2a; fixes ok" (the shared span, the failed fetch). Measured on the 12 driven runs of
+§ *Measuring what reaches research* and on the two latest runs' research
+plans (below). D builds blocks: what it changes in research is read at F's
+trials and the slice's driven run (§ *Batches*).
+
+**What the prefetch reached, against what research took.** The two latest
+driven runs, before B's order:
+
+| Run | Plan candidates | With a prefetched page | With a tag and no page | Prefetch calls | URLs fetched again | Per call | Websites of the fetches |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| route 2, `20261203T090048Z` | 12 | 5 | 0 | 2 | 14 of 20 | 19 s | 13–14 of 20 |
+| route 1, `20261123T204155Z` | 13 | 5 | 2: Twierdza Srebrna Góra (the rider's stop, rank 89 then), Kościół Pokoju (in a cluster) | 3 | 20 of 20, each time | 25 s | 13 of 21 |
+
+The rest of the plan candidates had no tag: route 2's linkless sights and
+Rabat, route 1's four task-6 failures and Pałac Pieszyce. How the workers
+used what was prefetched is § *Measuring what reaches research*: 33 of 43
+sights citations are `identity` from Wikipedia, and 11 of 12 services
+`hours` citations rest on Dino's homepage, a fact the store holds.
+
+**The rules.**
+
+1. **The prefetch fetches per topic, by what is read** (decided, option
+   (b); tasks 9, 12(c), B's and C's hand-offs on the limit).
+   - *Sights*: the topic's first ranks, as many as its quota (the picks:
+     the rider's stops, then the order's first round across the spans, a
+     span with no place in that round skipped — so a span may hold two
+     picks or none, `ranking._rank_topic`), each pick's alternative (rule
+     5), and the summary tier of each picked cluster (rule 6). The geosearch reaches the linkless among
+     the picks and alternatives (C's reach widened by the alternatives).
+   - *Services*: the trigger entries only, `rider`, `meal` and
+     `sole_backup`, the ones research takes (D-88). Not the `spread`.
+   - `DEFAULT_LIMIT` (20) and the merged order of both topics
+     (`in_rank_order`) go.
+   - Rejected: (a) the 20 kept and a top-up added (a second path, the shops'
+     websites still filling 13–14 of 20 fetches); (c) a limit per topic (a
+     figure nothing measured; the owner at C's build: "why 20th what sets
+     that specific number?").
+   - *Watch*: the alternatives about double the sights' fetches, and the
+     rider waits for the prefetch (owner, 2026-12-04). The fetch count and
+     time of the new scope against today are measured at the build;
+     concurrent fetches stay docs/plan/future.md's.
+2. **A reference is fetched once per run** (decided, option (a); task 10;
+   C's "every re-rank geosearches the same sights again").
+   - A fetch already made in the run is carried into a later call, by how
+     the page was found and its URL, with its source id and its retrieval
+     time; a geosearch's search by its coordinate, the verdict judged again
+     by the rule (no call). The record names a carried entry and the call
+     it came from.
+   - *A failed fetch is not carried* (owner, 2026-12-05, option (a)): the
+     next call that needs the reference tries it again, once. A failure is
+     no evidence, and the public servers' failures are mostly transient
+     (D-11's retries). Cost: a dead site's timeout on each call, at most
+     10 s × 2–3 calls a run. Rejected: (b) carried as failed for the run
+     (one bad moment loses the page for the whole run).
+   - The brief reads one prefetch record: the top-up's (rule 3), which
+     holds every candidate's page, carried or new. Gone:
+     `research_prefetch_other_ranking`, `prefetch: not_run` after a re-rank,
+     and the skill's "prefetch again" after one.
+   - Rejected: (b) a cache across runs with a maximum age (needs D-06d
+     amended; V2, docs/plan/future.md § *A store of facts across runs*).
+     Within a run D-06d is not in play: the evidence is the run's own.
+3. **`save-research-plan` tops up its candidates' pages** (decided, option
+   (a); task 9). Before writing the briefs it fetches the references its
+   candidates still lack (a rider's §4.1 addition, a candidate past the
+   prefetch's scope), carrying the rest (rule 2), and records the call as a
+   prefetch: always, one with every page carried where nothing is missing,
+   so the brief names one record. It becomes the second command that goes
+   online; the planner runs nothing more. A failed fetch saves the plan
+   with `prefetch_failed`, as today; `--no-prefetch` switches the top-up off
+   too, D-80's comparison kept; the replays take the prefetch transport in
+   `save-research-plan`. Case: route 1's rider stop, Twierdza Srebrna Góra,
+   reached research with its `wikipedia` tag unfetched.
+   - Rejected: (b) a warning and the planner running the prefetch again for
+     the plan (a step and a case).
+4. **A page reached by the place's own tag settles `identity`** (decided,
+   option (a); tasks 13, 15).
+   - The prefetch record says, per entry, the claim it answered:
+     `identity`, `confirmed`, citing the prefetch source, only for a
+     Wikipedia summary reached by the candidate's own `wikipedia` or
+     `wikidata` tag. A geosearched page and a website answer nothing here:
+     the name rule's match, and a chain's or operator's page, stay the
+     worker's to read.
+   - The brief reads it directly, since the first brief is written before
+     any merge: `identity` is dropped as D-79 drops a confirmed claim, and a
+     candidate with no other claim is `settled`. The merge reads it too, as
+     a finding citing the prefetch source; a candidate settled by the
+     prefetch alone has a merged entry with no worker result. Who has
+     `identity` alone is task 14's (F).
+   - Unchanged in D: the first round and the floor (D-77, D-80: a
+     prefetched page is a candidate's one retrieval). The first round by
+     open claim is task 15's (F).
+   - Why code may say it: "OpenStreetMap links this object to this article,
+     and the article exists" is the tag and a fetch, not a reading of the
+     page (D-11 holds). D-76's bar admits a `crowd_sourced` source for
+     `identity`.
+   - Rejected: (b) nothing recorded, left to F (F's task 15 then has no
+     record of what a prefetch answered).
+5. **Each sight pick carries one alternative** (decided, option (a); B's
+   accepted (b), designed here; the shared span, owner, 2026-12-05, option
+   (a)). A rider's stop carries none: the rider chose it. Every other pick
+   of the sights topic gets the next sight of its span by rank that is not
+   a pick, a different one for each pick sharing the span; where the span
+   runs out, the pick has none, never one from a neighbour. `top` and
+   `query-ranking` carry it beside the pick, with its first line once
+   prefetched. Services have none: their candidates are the triggers.
+   Start simple and see whether it needs more (owner).
+   - *Never the pick itself* (owner, 2026-12-05, option (a)): a place the
+     prefetch's name rule (`prefetch.name_match`) matches to the pick within
+     300 m is skipped. Case: route 1's Fort Ostróg (`relation/2140630`) drew
+     Fort "Ostróg" (`way/183553494`), one fort mapped as three objects at
+     km 17.827. Rejected: (b) a fixed distance alone (skips a different
+     place next door); (c) left to task 20's identity merge (the rider sees
+     the pairing meanwhile).
+   - Rejected: one alternative per span, shared by its picks (fewer names;
+     the one-to-one swap lost).
+   - Rejected: (b) the planner choosing from `query-ranking --from-rank`
+     (a judgement per pick, a call per span, nothing checking it).
+6. **A cluster is a funnel of its own** (decided; 6b to measure; B's
+   hand-off, task 16, the owner's review row "16, 5, D"). Its members are in
+   the order B's key gives them (`ranking_order.order_key`: priority, a
+   reference, a name, then `heritage=1`, then the nearer — below).
+
+   | Tier | Members | What they get | Where |
+   | --- | --- | --- | --- |
+   | 1 | the first, the representative | research, as a candidate | the brief, the plan |
+   | 2 | the next N carrying a `wikipedia` or `wikidata` tag | the prefetched summary and first line, no research | §4.1: in `top` beside the cluster's pick, and `query-ranking` |
+   | 3 | the rest | the name, nothing fetched | `query-ranking`; a count at §4.1 |
+
+   - *6a* (option (i)): one member researched. The rider may add a second at
+     §4.1, a request line as any addition, taking a slot of the quota.
+     Rejected: (ii) two by default (route 1's three clusters take three of
+     the sights' 12 slots).
+   - *6b*: **N = 10, monitored** (owner, 2026-12-05). Measured below: N = 5
+     against 10 is +2 fetches (about 3 s) on route 1 and none on route 2,
+     and N = 5 cut Świdnica's tagged members after its fifth (Kościół Pokoju
+     6th before the `heritage=1` key, Katedra and Cmentarz żydowski after
+     it). Monitored at the driven run and after: tier 2's size per picked
+     cluster and the seconds it adds to the prefetch.
+   - *6c*: a town standing for a large cluster is a position (D-83), no
+     research candidate: task 19's (G), with the V2 idea in
+     docs/plan/future.md § *Systematic candidate selection*.
+   - *`heritage=1` before the distance* in the one key (owner, 2026-12-05:
+     "I would prefer to put heritage=1 before distance in cascade of
+     filter. More refined solution is part of V2"). Among members alike in
+     priority, reference and name, distance decided the order, so in
+     Świdnica's cluster Kościół Pokoju (UNESCO, 630 m) came 7th of 37.
+     `heritage=1` is on it alone on both routes (`heritage=2` on 32 places
+     of route 1 and 25 of route 2 is not used). The key orders spans and
+     chooses representatives, so it moves both: replayed offline with the
+     key patched, route 1's Świdnica cluster is represented by Kościół
+     Pokoju, which the rider's town stop there (a position, so it lifts the
+     cluster's representative) now lifts instead of Stara synagoga; the
+     synagogue joins tier 2; the other three clusters and ranks 1–13 are
+     otherwise unchanged. Amends D-78's key. Rejected: Wikidata sitelinks,
+     article length or page views ordering tier 2 (a call, and a notability
+     measure; V2, docs/plan/future.md § *Systematic candidate selection*);
+     distance alone.
+   - Rejected: geosearch for linkless members (the calls C's reach was cut
+     to avoid).
+7. **A chain's homepage gives way to the store** (decided, option (a);
+   task 12(b)). A shop's `website` that is its brand's homepage (no path)
+   is not fetched where the store holds facts for that `brand` in the
+   country of the place's stretch (D-101); the record names it skipped and
+   why. With no country on the stretch, no store file, or no facts for the
+   brand, the homepage is fetched. A shop's own page (`zabka.pl/…/sklep/…`, `biedronka.pl/…shop,id,…`)
+   is fetched, since it carries that shop's hours; a brand the store does
+   not hold yet is fetched, so extraction keeps a source.
+   - The text kept of a page (trimmed to its hours lines or not) and the
+     Wikipedia summary against the full article are not decided here: T1
+     and T4 (§ *Measuring what reaches research*). D keeps today's text and
+     extract.
+   - Rejected: (b) every branded homepage skipped (a chain new to the store
+     loses its one page); (c) as today (route 2's six runs read the store's
+     fact from an 800 KB page).
+8. **A prefetched page moves no place** (decided, option (b); task 12(a)).
+   Code reports only what a fetch is (failed, no article, a disambiguation);
+   whether a summary's "ruins" or "closed" matters is the planner's at §4.1,
+   from the first line. No new `D-` entry. As C's geosearched page, which
+   does not re-band.
+   - Rejected: (a) a re-order from the summary's words (a judgement in code
+     against D-11; no recorded case).
+9. **A cluster of natural places stays as it is** (decided, option (a)).
+   Route 1's km 10–11 run of 43 peaks and saddles is a cluster with a peak
+   for its representative; the tiers apply to it as to any cluster, and N
+   bounds what it costs. The owner sees value in a natural cluster as an
+   area worth seeing (V2: docs/plan/future.md § *Systematic candidate
+   selection*).
+   - Fallback, if 6b shows the ridge's peaks taking tier 2 on real picks:
+     (b) tier 2 skips `natural` members, one filter in the tier step.
+   - Rejected: (c) natural places not counted in the density (the cluster
+     rule changes, B's clusters, baselines and recordings move again).
+
+10. **The prefetch's pace and identity** (owner, 2026-12-05: "all
+    approved"; the address and the ceiling the owner's). Wikimedia's
+    guidance (mediawiki.org, *Wikimedia APIs/Rate limits*, edited
+    2026-11-08; *API:Etiquette*): rate limits "apply across all sites and
+    platforms, including requests to the Action API and REST APIs, and are
+    enforced per user", per minute — unidentified ("no identifying
+    characteristics other than IP address") 10 requests a minute, a
+    compliant User-Agent 200; "limit the number of concurrent requests to 3
+    or fewer" is a best practice, its scope not stated; "respect the
+    Retry-After header", and without one "wait at least five seconds". Our
+    User-Agent carries no contact, so it is the unidentified tier, and the
+    live calls already make about 40 requests a minute. Most of a call is
+    the fixed 1 s pause before every fetch: 10.0–18.8 s of 19.9–27.3 s on
+    three live calls, a Wikipedia summary taking 0.1–0.6 s.
+    - *a, built ahead as 0.44.2* (owner, 2026-12-05: every run on 0.44.1
+      lost Wikipedia pages). `gpx_to_trip.USER_AGENT` and `CONTACT`, one
+      constant both network modules import; D-80's bounding paragraph
+      says why; `test_prefetch` holds the two modules to it. Verified: the
+      suite and every scenario's replay pass (2031), and a live prefetch
+      on route 1's scratch state with the released package made 23
+      fetches, none refused (29.7 s; the two failures the genuine 404 and
+      Wikidata entity).
+    - *a. The User-Agent* carries the project's address:
+      `gpx-to-trip/<version> (gpx.to.trip.planner@gmail.com)`, the
+      repository's URL beside it once public; one constant in a neutral
+      module for both network modules (`overpass.py` and `prefetch.py`
+      each hold an identical string with no contact today). A project
+      address, public by intent.
+    - *b. One Wikimedia budget*: every request to `*.wikipedia.org` and
+      `www.wikidata.org` — summaries, geosearches, Wikidata entities — at
+      most 3 in flight and 200 a minute (the safe reading of the cap's
+      unstated scope).
+    - *c. Within it*, summaries and Wikidata entities go without a fixed
+      pause; geosearches one at a time, 1 s apart (the search service
+      refused about 1 in 5 calls in C's sweep).
+    - *d. Other servers* run beside Wikimedia, each one request at a time,
+      1 s apart, as today; a shared URL is fetched once (D-80).
+    - *e. A refused request* (429, 503, the search service's busy error):
+      the server's `Retry-After` honoured up to **15 s** and one retry
+      (owner: "server asking for 10s is still ok, but 30 is not worth
+      it"); asking more, no retry, the fetch recorded failed and the
+      candidate unknown; no header, 5 s. It replaces C's "at most 5 s",
+      which retried early when a server asked more.
+    - *e2. Every Wikimedia request* is covered by e; websites stay
+      unretried (slow chain sites settled nothing in slice 8a's runs).
+    - *f. The record*: per fetch its start, end and outcome; per refusal
+      the `Retry-After` received, the wait, the retry's outcome, a refusal
+      over the ceiling marked; the call's elapsed time beside the sum of
+      its fetch times; a refusal line in `run_stats.py`. It is the
+      monitoring of the ceiling and of N.
+    - *g. Ids in the planned order*: `prefetch-<call>-<n>` and the record's
+      entries follow the order the fetches were planned in, not the order
+      they finish, so a replay numbers sources as the run did; the
+      transport stays a parameter, the suite and replays offline and in
+      order.
+    - *h. Unchanged*: the 10 s timeout per fetch, the geosearch reach and
+      the name rule. A shorter website timeout stays docs/plan/future.md's,
+      its *concurrent across hosts* half done here.
+    - *i. Measured before and after, fetching alone*: the prefetch run live
+      on each route's state, built offline by the replay (discovery from
+      the recordings, no model), the same ranking before and after, the
+      runs alternated so a warmed cache favours neither; the call's time,
+      per-fetch times and refusals.
+    - *Before, measured 2026-12-05* (0.44.1, live, each route's replayed
+      state on a scratch copy, its newest ranking; only
+      `prefetch-references` sent anything):
+
+      | Route | User-Agent | Made | Failed | Call | Inside the fetches |
+      | --- | --- | --- | --- | --- | --- |
+      | 1 | today's, no contact | 23 | 8: **6 Wikipedia summaries refused, HTTP 429**, a hostel's 404, a Wikidata entity with no Polish article | 37.3 s | 13.3 s |
+      | 1 | with the project's address, today's pacing | 23 | 2: the 404 and the Wikidata entity | 34.1 s | 10.6 s |
+      | 2 | with the project's address, today's pacing | 20 | 2: two Wikidata entities with no Polish article; 5 geosearches answered, none refused | 28.8 s | 7.9 s |
+
+      **The unidentified tier is enforced now**: today's User-Agent lost 6
+      of route 1's Wikipedia pages in one call, where the recorded runs up
+      to 2026-12-03 drew no 429. The address alone removed every refusal.
+      Route 2's "before" was taken with the address only, so as not to draw
+      refusals again; it is the baseline the pacing is measured against.
+      About two thirds of each call is still the pause between fetches.
+    - Rider-visible: a shorter wait before research. Amends D-80 (the pause,
+      the User-Agent, the retry) and D-11 (the user agent's contact).
+
+**Built in two increments** (owner, 2026-12-05). *1*: rule 1 cut down
+(the sights' picks and the services' triggers, no alternatives and no tier
+2), rules 2, 3, 4 and 7, the `heritage=1` key, and rule 10 — what reaches
+research and its pace, the first wait shorter (route 1 16 fetches against
+23). *2*: rules 5 and 6, the alternatives and the cluster's tiers at
+N = 10, about 21 fetches more on route 1 and 11 on route 2, measured
+against increment 1's pace. Increment 2 does not touch the brief, so it may
+run beside E.
+
+**Measured before the build** (2026-12-05, offline: both routes' scenarios
+replayed at 0.44.0, the newest ranking of each — route 1's v3, route 2's v2
+— read against the rules; time at the prefetch's 1.35 s per fetch, an
+accepted geosearch's summary not counted).
+
+- *The picks.* 5 of each route's 12 are the rider's stops. Spans holding
+  two picks or none: route 1 spans 3 and 7 two, 2 and 4 none; route 2 span
+  0 three, 9 and 11 two, four spans none. Every other pick has an
+  alternative (7 of 7 on each route).
+- *The alternatives are linkless*: 6 of 7 on route 1, 7 of 7 on route 2.
+  B's band puts a span's places with a page first, so the next in a span is
+  most often without one: an alternative reaches §4.1 with a first line
+  only where its geosearch is accepted. Geosearches per call: route 1 1 → 7,
+  route 2 4–5 → 12.
+- *An alternative can be the pick itself.* Route 1's Fort Ostróg
+  (`relation/2140630`, rank 6) gets Fort "Ostróg" (`way/183553494`, rank 20)
+  as its alternative: two OpenStreetMap objects of one fort at km 17.827, a
+  third (`node/4818813251`, "Ostróg") ranked 84. Open, below.
+- *Clusters* (members after the representative carrying a tag):
+
+  | Route | Cluster | Members | Natural | Tagged after the representative | Picked |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | km 0–1, Bardo (Kościół pw. Nawiedzenia NMP) | 23 | 12 | 3 | yes, rider |
+  | 1 | km 10–11, the ridge (Radosz, rank 70) | 12 | 12 | 0 | no |
+  | 1 | km 19–21, Twierdza Srebrna Góra | 28 | 13 | 4 | yes, rider |
+  | 1 | km 64–64.7, Świdnica (Stara synagoga) | 37 | 3 | 7 | yes, rider |
+  | 2 | km 24–27 (Muzeum Tradycji Rybactwa, rank 13) | 21 | 17 | 0 | no |
+  | 2 | km 34–35 (Punkt Widokowy na Staw Krzysztof) | 6 | 5 | 0 | yes, rider |
+  | 2 | km 77–78 (Pałac Kisslingów w Czachowie) | 6 | 1 | 0 | yes |
+  | 2 | km 89–91 (Pałac Kornów) | 18 | 12 | 2 | yes, rider |
+  | 2 | km 94–96.2 (Kościół pw. Świętych Jakuba i Krzysztofa) | 11 | 0 | 2 | yes |
+
+- *N = 5 against N = 10.* Tier 2 holds 12 against 14 summaries on route 1,
+  4 and 4 on route 2: +2 fetches, about 3 s, on route 1 only. The two are
+  Świdnica's 6th and 7th tagged members, and the 6th is **Kościół Pokoju**
+  (UNESCO), the case B handed D: N = 5 leaves it out of tier 2.
+- *Natural members in tier 2*: route 1's Różańcowa Góra (Bardo), Chochoł
+  Mały (a `ceb:` article, a bot stub), Gołębia and Przełęcz pod Gołębią (the
+  fortress) — 4 of 14, at N = 10 pushing no attraction out. The ridge and
+  route 2's natural cluster are not picked; route 2's one natural picked
+  cluster (km 34–35) has no tagged member. Rule 9's fallback condition, the
+  ridge's peaks in tier 2 on real picks, is not met.
+- *Fetches and time per call*:
+
+  | Route | Today | New: sights (picks and alternatives) | New: services (triggers) | Tier 2 at N = 10 | New total |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | 23 made, about 31 s, three calls (93 s) | 20 (13 without alternatives), 7 geosearches | 3 | 14 | 37, about 50 s, then carried |
+  | 2 | 19–20 made, about 26–27 s, two calls (53 s) | 19 (12 without alternatives), 12 geosearches | 3, Dino's homepage skipped by the store | 4 | 26, about 35 s, then carried |
+
+  The first call grows by about 19 s on route 1 and 8 s on route 2 — the
+  wait before §4.1's answer is used — and a run's total falls (93 → about
+  50 s, 53 → about 35 s), since a re-rank carries what was fetched (rule
+  2). Of the growth, the alternatives are 7 fetches (about 9 s) on each
+  route, tier 2 the rest.
+
+**What the rider sees.** At §4.1, each sight pick's alternative and each
+picked cluster's tier 2 with first lines (owner's decisions 5 and 6).
+Wherever a stop's claims are shown, one settled by its own tag's summary
+has `identity` confirmed with its Wikipedia source, where today it reads
+"lead, not verified" (rule 4). The skill's §4.1 and §5a say how they are
+shown and drop "prefetch again".
+
+**Done when** (both routes' replays; what it does to research is read at
+F's trials and the driven run):
+
+- every plan candidate with a `wikipedia`, `wikidata` or `website`
+  reference holds a page in its brief, a failed fetch naming it, or a
+  homepage skipped because the store holds its brand;
+- no URL and no geosearch is fetched twice in a run: a re-rank with the
+  same candidates makes no fetch;
+- the services' prefetch holds the trigger entries only, and no homepage of
+  a brand the store holds;
+- every sight pick, its alternative and its cluster's tier 2 carry a first
+  line in `top` or `query-ranking` where a page was found;
+- a tag-reached summary's candidate has `identity` confirmed in the merge,
+  citing the prefetch source, and is not asked it in the brief;
+- `replay_versions.py` shows differences in the prefetch, the ranking's
+  response, the briefs and the merged claims only, each explained in the
+  as-built record.
+
+**Decisions it amends:** D-80 (the scope per topic, the limit gone, reuse
+in a run, the top-up, the homepage skipped, the `identity` a tag-reached
+summary settles), D-76 (`identity`'s funnel step), D-79 (the brief reads the
+run's pages by candidate; `research_prefetch_other_ranking` retired), D-78
+(the alternative, a cluster's tiers); docs/development/tools.md
+(`prefetch-references` loses `--limit`, its scope read from the ranking;
+`save-research-plan` goes online).
+
+**Build detail.** `prefetch.chosen` takes the topic sets; a run-level index
+of fetches by `(found_by, url)` and of geosearches by coordinate; the top-up
+inside `save-research-plan` through the same function; `PrefetchedReference`
+gains the claim it answered and a carried entry's origin; the merge reads
+the prefetch record's findings; the ranking's alternative and tiers in
+`ranking_order`, carried by `top` and `query-ranking`; tests. Moved ranks
+and new tier-2 fetches need recordings or stand-ins at the build.
+
 ### 9. Prefetch tops up the research plan's candidates
 
-*Decided*. Item 1, P1-15.
+*Designed* (owner, 2026-12-05: § *Batch D's design*, rules 1–3). *Decided*
+before that. Item 1, P1-15.
 
 - **What happens.** The prefetch fetches the ranking's top 20 (D-80), not
   the candidates the plan selects.
@@ -1270,8 +1692,9 @@ ranking's output that decides what services research gets.
 
 ### 10. Every re-rank fetches the same references again
 
-*Proposed* (owner, 2026-11-30, from slice 9d #22). Item 4 before
-2026-11-27, P1-18, X-32.
+*Designed* (owner, 2026-12-05: § *Batch D's design*, rule 2; the cross-run
+cache V2's). *Proposed* before that (owner, 2026-11-30, from slice 9d #22).
+Item 4 before 2026-11-27, P1-18, X-32.
 
 - **What happens.** A changed request means a new rank (skill §5a), and a new
   rank means a new `prefetch-references` (`research_prefetch_other_ranking`),
@@ -1315,8 +1738,10 @@ the store of mappings V2's). *Decided* before that. Item 6, P1-20.
 
 ### 12. What the prefetch hands the worker, and what it is for
 
-*Not yet triaged* (the prefetch format review, 2026-11-21, measured offline
-on the recorded runs since 2026-11-18, with no worker run). Item 12.
+*Designed* (owner, 2026-12-05: § *Batch D's design*, (a) as rule 8, (b) as
+rule 7 with the text's form left to T1 and T4, (c) as rule 1). *Not yet
+triaged* before that (the prefetch format review, 2026-11-21, measured
+offline on the recorded runs since 2026-11-18, with no worker run). Item 12.
 
 - **The question** was whether the website text should be raw, stripped (as
   now) or markdown. The measurements put it elsewhere:
@@ -1371,8 +1796,10 @@ on the recorded runs since 2026-11-18, with no worker run). Item 12.
 
 ### 13. A candidate the prefetch already settles still takes research
 
-*Proposed* (owner, 2026-12-01, from slice 9d's § Design, round 4, item 16):
-it decides what reaches research, as tasks 9 and 10 do.
+*Designed* in part (owner, 2026-12-05: § *Batch D's design*, rule 4: a
+tag-reached summary settles `identity`; who has `identity` alone is task
+14's). *Proposed* before that (owner, 2026-12-01, from slice 9d's § Design,
+round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
 
 - **What happens.** Every candidate a research plan carries takes a share
   of the research cap (D-36, A-17), whatever its stop needs. For a short
@@ -1660,6 +2087,157 @@ how a town's attractions are found is the funnel this slice designs.
 - **Cost.** The rider reads a stop that names nothing.
 - **Fix.** A rule question: whether a confirmed identity's title may name a
   stop (D-41 keeps names from the merge, not a worker's string).
+
+## Measuring what reaches research
+
+*Proposed* (2026-12-05, at batch D's design); the owner decides which tests
+run and when. The prefetch and the store of local facts (D-101) are, for
+some cases, a cheaper replacement for research and a way to make it more
+efficient. Nothing so far measures how much, or in what form a page serves a
+worker best.
+
+### The funnel, as the owner states it
+
+ranking (the rider's interests first, then the most notable places) →
+geosearch (a page for a linkless sight) → prefetch (basic information,
+identification), with the store's chain and calendar facts beside it →
+§4.1, the rider narrowing or adding on the first lines → research (the
+specific claims, only where still open). Geosearch and the prefetch are time
+the rider waits before research starts (owner: "it delays when research
+start, so yes I will notice that"); concurrent fetches across hosts and
+research starting as pages arrive are future improvements (docs/plan/future.md
+§ *The prefetch fetches one URL at a time*).
+
+### What the recorded runs show
+
+Measured 2026-12-05 on the 12 driven runs from `20261118T073335Z` to
+`20261203T090048Z` holding a prefetch and worker results (every brief
+`prefetch: used`); smoke runs before 2026-11-30 are left out, since their
+sandbox lost the websites (testing/isolation.md).
+
+| | Sights | Services |
+| --- | --- | --- |
+| Brief candidates holding a prefetched page | 42 | 19 |
+| …of which no claim cites the page | 6 (all on or before 11-21) | 1 (11-18) |
+| Claims stating a value | 129 | 36 |
+| …citing a prefetch source | 43 (33%) | 20 (56%) |
+| …citing only prefetch | 34 | 13 |
+| Breakdown of the prefetch citations | `identity` from Wikipedia 33, `identity` from a website 3, `visit_forms` 4, `hours` from a website 2, `access` from a website 1 | `hours` from a website 12, `identity` from a website 6, `access` from a website 2 |
+| A prefetched URL fetched again by the worker | 0 | 1 (11-18) |
+
+- *A Wikipedia summary is read for `identity`, little else*; Wikipedia
+  never gave `hours` or `access`. The summaries are 20–43 KB of a run's
+  3.8–9.0 MB prefetch layer; the websites are the rest.
+- *Every text file a brief named was read*: 11 of 11 unique files, 6–19 KB
+  each — the marketdino.pl homepage on 6 runs, spitzberg.pl on 2 (its links
+  led to the hours page fetched next), Tkalnia's hotel page, a Żabka shop
+  page, the Muzeum Tradycji Rybactwa page. Task 12's "a worker read 0–1 text
+  files" counts how often a brief carried one, not how much workers want them.
+- *A Wikipedia entry carries its `extract` and no `text`*, and is read as an
+  identity check while counting as the candidate's one retrieval: in slice
+  9e's trials the prefetched palaces went `not_researched` in 4 of 7 ("carry
+  no text in the brief"; task 15).
+- *The store and the prefetch duplicate one fact.* 11 of the 12 services
+  `hours` citations rest on Dino's homepage, `lead` "chain standard Mon–Sat
+  06:00–22:30" in all but one (11-20, `confirmed` from the chain's
+  homepage). On `20261203T090048Z` the services brief carried Dino's two
+  chain facts from the store (D-101 §5) and the homepage, about 800 KB raw
+  on every prefetch call; the worker read the page and wrote the store's
+  fact as a lead.
+- *What a page costs a worker.* WebFetch hands the worker a smaller model's
+  answer, 0.2–2.2 KB (about 1 KB typical); a search result is 2–5.5 KB
+  (task 12). A prefetched text file is read whole, 6–19 KB, but spends no
+  quota and is recorded by code (D-80). Which is cheaper per claim settled
+  is not measured.
+
+### What exists to measure with
+
+No test of the prefetch's format exists (engineering.md, future.md, slice
+9c and the testing documents checked 2026-12-05); task 12's offline review
+(2026-11-21) is the only evidence, and it ran no worker.
+
+| Case | Brief | Baseline | Prefetch in its brief | A format trial on it tests |
+| --- | --- | --- | --- | --- |
+| `sights-constant` | route 1, `20261123T204155Z`, 11 candidates, quota 12 | 3 trials, 0.41.0, Haiku: 12 web calls, about 31k output tokens, $0.17–0.20 and 2.6–3.1 min each; S-7 (the fortress's hours) 0 of 3 | 4 Wikipedia extracts, no website text | Wikipedia only: extract against full article, and whether a prefetched palace is skipped |
+| `services-constant` | the same run, 2 candidates, quota 5 | 3 trials: 3 web calls, about 8k output tokens, $0.08 and 0.8–1 min each; S-11 2 of 3 | Przystań. Tu's Facebook page (0 bytes), Łukowa with no link | nothing: no readable website |
+
+`save-research-plan --no-prefetch` (D-80's switch for comparison) exists and
+no trial or run has used it. Slice 9e's 7 earlier sights trials read the
+same brief.
+
+### Two questions the tests answer
+
+1. **Is a page shared through the brief, or the worker's own fetch, the
+   better way for a worker to read it?** Proposed: the Wikipedia extract is
+   shared (small, settles identity); a website reaches the brief as its link
+   and the lines around hours and price words (task 12(b)), depth left to
+   WebFetch; decided on T4.
+2. **Workers with more responsibility.** (a) Workers geosearch and prefetch
+   themselves: proposed against, since code does it with no tokens,
+   deterministically and recorded, and C's name rule rejected every wrong
+   page where the trial workers' searches found "other villages of the same
+   name". (b) Code still fetches; the brief carries more candidates, each
+   with its first line and what the prefetch settled, and the worker decides
+   which need research. Valid and close to the owner's long-term direction
+   (§ *From the owner's review*, row 15 "delegate research to smaller
+   research tasks"). It replaces D-77's floor with "a candidate its page
+   settles needs no retrieval", and the worker's judgement replaces task
+   14's claims per candidate; the early runs broke a given order until code
+   handed it over. Tested as T7 after E, whose log counts its spend; batch D
+   builds what both paths need, the record of what a prefetch answered.
+
+### The tests
+
+Costs from the recorded trials: a sights trial about $0.18 and 2.8 min, a
+services trial about $0.08 and 1 min (Haiku). Batch F changes the brief, so
+the `brief` digest and every baseline move with it: a live trial before F is
+recorded again after it.
+
+| # | Test | Decides | Cost | Proposed timing |
+| --- | --- | --- | --- | --- |
+| T1 | Offline: where the hours and price lines sit in the 11 text files workers read | whether a page cut to its hours lines loses anything (task 12(b)) | free | done 2026-12-05, below |
+| T2 | A worker case from route 2's `20261203T090048Z` services brief (Dino's homepage with its chain facts) | needed by every website test: `services-constant` has no readable page | free | done 2026-12-05, below |
+| T3 | T2's case, k=3 live | the baseline T4 and T5 read against | about $0.25 | with F |
+| T4 | Format. Websites on T2's case: none / full text (the hours-lines arm dropped after T1). Wikipedia on `sights-constant`: extract / full article. k=3 each; tokens per page read from the transcripts | question 1: text against WebFetch on tokens, claims and quota | about $0.50 + $0.55 | with F |
+| T5 | Store against homepage: T2's case with and without the Dino homepage, the chain facts in both, k=3 | whether the store replaces a chain's homepage with no loss | about $0.25 | with F |
+| T6 | Prefetch on and off (`--no-prefetch`) on `sights-constant`, k=3 | the prefetch's whole value in quota and tokens | about $0.55 | with F |
+| T7 | A wider brief, the worker choosing the scope (question 2(b)), k=3 | question 2 | about $0.55, and a brief variant built | after E |
+
+Read on each: `web_calls`, `retrievals_spent`, output and writing-turn
+tokens, the claims citing prefetch by claim and status, and the case's label
+(S-7, S-11). T3–T7 together are about $2.70 live, and each run needs the
+owner's go.
+
+**T1, done** (2026-12-05). The 11 text files read (6 of them Dino's
+homepage on as many runs), each line matched for a time range, an hours
+word or a weekday with a figure, a price word, or a link to an hours,
+ticket or menu page, kept with one line either side:
+
+- *The hours are not where a cut could find them cheaply.* The matched
+  lines start at line 1 (Dino's header: "Markety czynne: pon-sob
+  6:00-22:30") to line 16, and the cut keeps 29–64% of a page (2.1–8.5 KB
+  of 5.7–18.6 KB): a weekday word matches promotions and navigation too.
+- *A cut loses claims.* The Muzeum Tradycji Rybactwa page (11-30) gave its
+  worker four claims — `identity`, `access`, `hours`, `visit_forms` (the
+  exhibitions) — and only `hours` is in the matched lines; Tkalnia's page
+  (11-21) gave `access` (the hotel's address, reservations by phone), which
+  no hours or price word matches.
+- *A page can hold no hours at all.* The Żabka shop page (11-30) has none
+  in its text (the hours are drawn by script); the worker wrote `identity`
+  as a lead.
+- So: a page is kept whole. T4's "hours lines only" arm is dropped (owner,
+  2026-12-05); its website arms are none and full text.
+
+**T2, done** (2026-12-05). `tests/fixtures/workers/services-route-2/`: the
+route 2 scenario replayed to step 48 (`save-research-plan`), the services
+brief as it was written — 4 candidates (Rabat and Dino the rider's, Dino
+and Zajazd Żmigródek the planner's), quota 5, ride date 2026-12-04, both
+Dinos carrying the homepage's text and the store's two chain facts. Label
+S-11 as `services-constant`'s. The state builds offline
+(`tests/scripts/test_worker_trial.py`); no trial run, no baseline yet (T3).
+It holds no shop page of its own (Żabka's and Biedronka's were route 2's
+11-23 and 11-30 runs, not this one), so a shop page's arm needs another
+case if it is wanted.
 
 ## From the owner's review of the worker documents (2026-12-03)
 

@@ -47,7 +47,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from . import __version__
+from . import USER_AGENT
 from .geo import BoundingBox, Segment
 from .places import Category, TagGroup
 
@@ -102,7 +102,6 @@ RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
 # head is what says what it was.
 BODY_HEAD_CHARS = 200
 
-USER_AGENT = f"gpx-to-trip/{__version__} (experimental cycling trip planner)"
 
 # Signature of the HTTP call: (endpoint, query) -> response body.
 Transport = Callable[[str, str], str]

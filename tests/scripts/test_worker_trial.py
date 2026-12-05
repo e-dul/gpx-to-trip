@@ -68,7 +68,13 @@ def _recorded(worker: str) -> dict:
 
 def test_every_case_loads():
     cases = sorted(p.name for p in CASES.iterdir() if (p / "scenario.json").is_file())
-    assert cases == ["services-constant", "services-empty", "sights-constant", "sights-empty"]
+    assert cases == [
+        "services-constant",
+        "services-empty",
+        "services-route-2",
+        "sights-constant",
+        "sights-empty",
+    ]
     for name in cases:
         case = _case(name)
         assert case["id"] == name and case["level"] == "L2b"
@@ -115,6 +121,18 @@ def test_the_constant_brief_is_the_runs_own(tmp_path):
     assert "Twierdza Srebrna Góra" in names
     assert brief["ride_date"] == "2026-11-28"
     assert brief["output_path"].startswith(str(run))
+
+
+def test_route_2s_services_brief_carries_a_chain_homepage_and_its_store_facts(tmp_path):
+    case = _case("services-route-2")
+    run, brief_path = worker_trial.trial_state(case, tmp_path)
+    assert brief_path == "workers/brief-research-services-v1.json"
+    brief = json.loads((run / brief_path).read_text(encoding="utf-8"))
+    assert brief["ride_date"] == "2026-12-04"
+    dinos = [c for c in brief["candidates"] if c["name"] == "Dino"]
+    assert dinos and all(c["chain_facts"] for c in dinos)
+    pages = [p for c in dinos for p in c["prefetched"]]
+    assert pages and all(p["kind"] == "website" and p["text"] for p in pages)
 
 
 def test_the_empty_brief_holds_nothing_and_is_listed(tmp_path):

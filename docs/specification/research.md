@@ -753,7 +753,11 @@ floor (D-77) without spending the quota, and the merge counts it as no
 worker's spend.
 
 Bounded as discovery is: one user agent, a 10 s timeout per fetch, a 1 s
-pause between fetches, the limit per call. Not counted against A-17, which
+pause between fetches, the limit per call. The user agent names the project,
+its version and a contact address, the project's own: Wikimedia counts a
+client with no contact as unidentified, 10 requests a minute, and refused six
+of one call's Wikipedia summaries with HTTP 429 for it (2026-12-05); with the
+address, none. Not counted against A-17, which
 bounds the agents' retrievals; monitored instead, the call in `events.jsonl`
 and its fetches and time in the response. Switched off for comparison, the
 briefs carry the same references as

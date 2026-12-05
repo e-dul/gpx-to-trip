@@ -500,6 +500,25 @@ stay for the prefetch's lookup and the brief.
       carries its span and count into a planned stop's `StopSpan`, though
       procedure §6 prefers an hour in a dense centre over one place inside
       it. This is the overnight rule (R-04) applied to sightseeing.
+- [ ] **A cluster as an area: a natural one, and a town for a large one**
+      (owner, 2026-12-05, slice 9b batch D's design). The density counts
+      `natural` places in reach, so route 1's km 10–11 run of 43 peaks and
+      saddles is a cluster with no attraction in it. The owner sees value
+      in that: a natural cluster says the area may be worth seeing — a
+      national park, a range with a few distinctive places — and is offered
+      as an area, not a list of peaks. Likewise a large cluster may be
+      represented by its town or city (a town position, D-83) rather than
+      by one member; a position is no research candidate, so this is stop
+      placement's and the town query's (slice 9b task 19), not research's.
+      Not V1: slice 9b keeps the clusters as they are.
+- [ ] **Which member of a cluster is the most notable** (owner,
+      2026-12-05, slice 9b batch D). V1 orders a cluster's members by the
+      rider's priority, a reference, a name, `heritage=1`, then the
+      distance. A refined notability: the number of language editions
+      (Wikidata sitelinks, one batched call per cluster), the article's
+      length, page views, or the town's own page naming its top sights
+      (Świdnica's naming Kościół Pokoju). Ties to the cluster as an area
+      above.
 
 ### A settlement: what slice 8b left out
 
