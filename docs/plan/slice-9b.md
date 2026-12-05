@@ -1,12 +1,14 @@
 # Slice 9b — discovery and ranking: what reaches research
 
-**Status: in progress.** Batch A (tasks 1, 2) built 2026-12-03; its live
-time and what the rider sees are read at the driven run at the slice's close
-(§ *Batches*). Batch B (tasks 3, 4, 5, with 8) designed and built 2026-12-04, 0.43.0
-(§ *Batch B's design*, § *Batch B as built*). Batch C (tasks 6, 7, 11)
-designed and built 2026-12-04, 0.44.0 (§ *Batch C's design*, § *Batch C as
-built*). Batch D (tasks 9, 10, 12, 13) designed 2026-12-05 (§ *Batch D's
-design*), the measurement before its build next. Batches E–G not started. Filed 2026-11-18 (owner) as the
+**Status: in progress.** Batch A (tasks 1, 2) built 2026-12-03; B (tasks
+3, 4, 5, with 8) 2026-12-04, 0.43.0; C (tasks 6, 7, 11) 2026-12-04, 0.44.0;
+D (tasks 9, 10, 12, 13) 2026-12-05, 0.46.0, its build decisions accepted by
+the owner as they stand and read at the driven run (owner, 2026-12-05). Each
+has its design and as-built sections below. Batch F, the last, which takes
+E's task 17 and G's task 20, designed 2026-12-05 (§ *Batch F's design*);
+next its build, then § *The close*. Task 18 dropped and task 19 and T7 moved to
+docs/plan/future.md, V2 (2026-12-05). What the batches change for the rider
+is read at the driven run at the slice's close (§ *Batches*). Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
 PLAN.md § Slice order.
 
@@ -15,9 +17,9 @@ discovery pass, the ranking, the prefetch and the brief — and the worker's
 result contract. Tasks 14, 15 and the brief-fault reading are here because,
 with a fixed retrieval quota, they change which pages are read, not what
 research costs; task 17 because what the tool could derive is about 3% of
-the writing turn, so it is designed with the `notes` cap and the sources
-from a log of the web calls (task 18), one change of the WorkerResult
-contract.
+the writing turn, so it is designed with the `notes` cap, one change of the
+WorkerResult contract. Task 18 is dropped (owner, 2026-12-05): research
+redesigned as a list of small tasks is docs/plan/future.md's, V2.
 
 ## Why it is a slice
 
@@ -83,6 +85,35 @@ do not move with the queries.
 the batches: task 1's live Overpass time is read from its `overpass_query`
 events, and every batch's rider-visible outcome from the same run.
 
+**F's code first, the worker documents and the trials once**
+(owner, 2026-12-05; E merged into F the same day). Both batches change the same worker documents —
+research-worker.md and both definitions, § *From the owner's review* — and
+both move the worker baselines. The code is built and replayed in
+increments; the documents are rewritten once, after F's code, against the
+final result contract and brief, with the skill's §5 text, and the live
+worker trials run once after that. Between the code and the rewrite the
+worker documents describe the old result fields, which only a live run
+would read. Nothing waits on a measure first: the worker's web calls are counted
+by `scripts/measure/transcript_stats.py` in a driven run and by
+`worker_trial.py`'s hook in a trial.
+
+**The slice's outcome** (moved from a closing *Not decided* note,
+2026-12-05): a rider's stop whose hours research settles on the first round,
+measured on route 1 with the same request — the fortress, S-7 in the worker
+trials.
+
+**The close** (owner, 2026-12-05), after F, T3–T6 (§ *Measuring what
+reaches research*) and the driven run, evaluated before the slice closes:
+
+1. Each test's outcome is recorded against the question it decides, and the
+   driven run against the slice's outcome above.
+2. An outcome that picks between options the design already holds (a page's
+   text in the brief or not, a chain's homepage left to the store) is built
+   here, as one closing increment.
+3. An outcome that changes a rule or calls for new work goes to the next
+   slice or to docs/plan/future.md, with its evidence.
+4. The owner approves the final state.
+
 **The batches are building blocks; the decision is the slice's close**
 (owner, 2026-12-05). The scope is spread over batches to keep each
 increment small, so a batch's build is not the verdict on the research it
@@ -95,9 +126,9 @@ run, and the trials of § *Measuring what reaches research*.
 | **B. The ranking** | 3, 4, 5 | A | 3's sweep over `historic` values and 4's filter read the pass after 2. 5 decides what is lifted and which member represents a cluster, which is what the prefetch then fetches. |
 | **C. Candidates with no starting point** | 6, 7, 11 | B | 11's geosearch gives a linkless candidate a page, so 6's rule ("no `website`/`wikipedia`/`wikidata`") is fitted after 11 is designed, or it is fitted to a gap 11 closes. 7 is the same candidates reaching the plan. |
 | **D. The prefetch** | 9, 10, 12, 13 | B, C | All four decide what the prefetch fetches and what it settles, given the ranking and what the run already holds. 12(a), a prefetch moving a place down or out, feeds back into B's order and needs its `D-` entry. |
-| **E. The worker contract** | 17 (a, c, e), 18 | — | One change of what the worker writes: one minor version, one rewrite of both worker definitions. Before F so that 18's log, the one exact count of what research spent, is F's measure. |
-| **F. The brief** | 14, 15, 16, 17 (b) | D, E | Each changes the brief the code writes, so the constant cases' `brief` digest and the worker baseline move once. 15's "a prefetch counts only for the claim it answered" needs D's record of what it answered, and 13's filter decides who is left to order; 16's members' facts are a D fetch. 17(b) fills an unwritten claim `not_found` against the candidate's own list, which 14 introduces. |
-| **G. Independent** | 8, 19, 20 | — | 8, a field always present, is a local fix. 19(a) is the skill's text; 19(c), a town query over the ranking's clusters, comes after B. 20 is D-41's merge, the identity read from what research or the prefetch confirmed. |
+| ~~E. The worker contract~~ | — | — | Merged into F (owner, 2026-12-05): task 18 dropped, and what is left of 17 is small. |
+| **F. The brief and the worker's result** | 14, 15, 16, 17, 20 | D | Each changes the brief the code writes or what the worker writes, so the constant cases' `brief` digest and the worker baseline move once, and the worker documents are rewritten once (below). 15's "a prefetch counts only for the claim it answered" needs D's record of what it answered, and 13's filter decides who is left to order; 16's members' facts are a D fetch. 17(b), reversed at F's design, records an unwritten claim as never reached, against the candidate's own list, which 14 introduces. From 17 besides: (c) the tool fills `name` and `at_km`; the bar and the ride date checked at save (§ *From the owner's review*); (a) and (e) as text only, in the rewrite. 20 reads the prefetch record D writes, as 15 does. |
+| ~~G. Independent~~ | — | — | Emptied (owner, 2026-12-05): 8 built with B, 19 moved to docs/plan/future.md (V2), 20 folded into F. |
 
 ### What batch B's design hands the other batches
 
@@ -166,7 +197,7 @@ the evidence is § *Batch B's design*.
   included (route 1's Przełęcz Wilcza), into the sights ranking; what such a
   stop is asked is 14's claims per candidate, so a lifted break costs
   `identity` alone once 14 lands.
-- **G (tasks 8, 19).** The lifted entries carry trigger `rider` in the
+- **G (tasks 8, 19; 19 since moved to docs/plan/future.md).** The lifted entries carry trigger `rider` in the
   sights topic, so task 8 (`trigger` always present on `top`, null where
   unset) is built with B. 19's town query reads clusters whose members are
   now ordered by B's key. A set-aside kind (B's item 1) is invisible to
@@ -212,7 +243,7 @@ Written at D's design (2026-12-05); the evidence is § *Batch D's design*.
     nothing checks is not in the brief" follows.
   - *The tests* T1–T6 (§ *Measuring what reaches research*) are recorded
     with F, whose brief change moves every baseline; T1 and T2 are offline.
-- **G (task 19).** A town standing for a large cluster (rule 6c): a
+- **G (task 19, since moved to docs/plan/future.md).** A town standing for a large cluster (rule 6c): a
   position, no research candidate; the town query decides it, the V2 idea
   in docs/plan/future.md § *Systematic candidate selection*.
 - **Outside the batches: Biedronka's and Żabka's facts in the store**
@@ -879,7 +910,7 @@ choices met places the pass now sets aside):
 
 ### 3. A grave or a stone cross weighs as a palace
 
-*Designed* (owner, 2026-12-03: § *Batch B's design*, rules 1 and 2;
+*Built* 2026-12-04, 0.43.0 (§ *Batch B as built*); designed (owner, 2026-12-03: § *Batch B's design*, rules 1 and 2;
 proposed from slice 8e's closing runs, moved from the open-findings file, then
 slice 9d's, owner, 2026-11-23).
 
@@ -905,7 +936,7 @@ slice 9d's, owner, 2026-11-23).
 
 ### 4. `historic` as an interest category
 
-*Designed* (owner, 2026-12-03: § *Batch B's design*, rule 3: the classes
+*Built* 2026-12-04, 0.43.0 (§ *Batch B as built*); designed (owner, 2026-12-03: § *Batch B's design*, rule 3: the classes
 inside `attraction` as `interest_categories` values, not a filter of its
 own). Decided before (item 5, P1-19).
 
@@ -918,7 +949,7 @@ own). Decided before (item 5, P1-19).
 
 ### 5. The ranking hid what the rider asked for
 
-*Designed* (owner, 2026-12-03: § *Batch B's design*, rules 4 and 5; the
+*Built* 2026-12-04, 0.43.0 (§ *Batch B as built*); designed (owner, 2026-12-03: § *Batch B's design*, rules 4 and 5; the
 most notable member left to D). To be clarified at this slice's design
 before that (owner, 2026-11-22, from the 8x register). X-23, slice 8c's run 3.
 
@@ -1221,7 +1252,7 @@ HEAD with its own fixtures, documents compared):
 
 ### 6. Candidates no web search identifies reach the first round
 
-*Designed* (owner, 2026-12-04: § *Batch C's design*, rule 3: closed by B's
+*Built* 2026-12-04, 0.44.0 (§ *Batch C as built*); designed (owner, 2026-12-04: § *Batch C's design*, rule 3: closed by B's
 band and rule 1, the first round's order to task 15). *To be clarified*
 before that (slice 9e's worker trials, 2026-11-30).
 
@@ -1244,7 +1275,7 @@ before that (slice 9e's worker trials, 2026-11-30).
 
 ### 7. Unnamed places reach the plan as stops
 
-*Designed* (owner, 2026-12-04: § *Batch C's design*, rule 4: one labeller,
+*Built* 2026-12-04, 0.44.0 (§ *Batch C as built*); designed (owner, 2026-12-04: § *Batch C's design*, rule 4: one labeller,
 the skill's §5a pointing to D-78, the town position closed). *To be
 clarified* before that (slice 9e's worker trials, 2026-11-30).
 
@@ -1269,7 +1300,8 @@ clarified* before that (slice 9e's worker trials, 2026-11-30).
 
 ### 8. A ranking's triggers are not in its response
 
-*Proposed* (owner, 2026-12-03; route 2's re-recording): the trigger is the
+*Built* 2026-12-04, 0.43.0, with batch B (§ *Batch B as built*, option (a));
+proposed (owner, 2026-12-03; route 2's re-recording): the trigger is the
 ranking's output that decides what services research gets.
 
 - **What happens.** Skill §5 says "the services' candidates are the
@@ -1435,7 +1467,7 @@ sights citations are `identity` from Wikipedia, and 11 of 12 services
      it). Monitored at the driven run and after: tier 2's size per picked
      cluster and the seconds it adds to the prefetch.
    - *6c*: a town standing for a large cluster is a position (D-83), no
-     research candidate: task 19's (G), with the V2 idea in
+     research candidate: task 19's (G, since moved to docs/plan/future.md), with the V2 idea in
      docs/plan/future.md § *Systematic candidate selection*.
    - *`heritage=1` before the distance* in the one key (owner, 2026-12-05:
      "I would prefer to put heritage=1 before distance in cascade of
@@ -1767,12 +1799,13 @@ Rules 5 and 6 at N = 10. With increment 1, batch D is built.
   figures (11 changed).
 - *Tests*: a CLI case for an alternative's `first_line` in `query-ranking`
   (set in the stored ranking: the fixture holds no span past its picks).
-- *Open*: the owner's review of both increments' build decisions and
-  fixtures; what it does to research, at F's trials and the driven run.
+- *Accepted* (owner, 2026-12-05): both increments' build decisions and
+  fixtures as they stand, "I will see that in action later"; what it does
+  to research is read at F's trials and the driven run.
 
 ### 9. Prefetch tops up the research plan's candidates
 
-*Designed* (owner, 2026-12-05: § *Batch D's design*, rules 1–3). *Decided*
+*Built* 2026-12-05, 0.46.0 (§ *Batch D as built*); designed (owner, 2026-12-05: § *Batch D's design*, rules 1–3). *Decided*
 before that. Item 1, P1-15.
 
 - **What happens.** The prefetch fetches the ranking's top 20 (D-80), not
@@ -1787,7 +1820,7 @@ before that. Item 1, P1-15.
 
 ### 10. Every re-rank fetches the same references again
 
-*Designed* (owner, 2026-12-05: § *Batch D's design*, rule 2; the cross-run
+*Built* 2026-12-05, 0.46.0 (§ *Batch D as built*); designed (owner, 2026-12-05: § *Batch D's design*, rule 2; the cross-run
 cache V2's). *Proposed* before that (owner, 2026-11-30, from slice 9d #22).
 Item 4 before 2026-11-27, P1-18, X-32.
 
@@ -1817,7 +1850,7 @@ Item 4 before 2026-11-27, P1-18, X-32.
 
 ### 11. Prefetch geosearches a candidate with no link
 
-*Designed* (owner, 2026-12-04: § *Batch C's design*, rules 1, 2 and 5;
+*Built* 2026-12-04, 0.44.0 (§ *Batch C as built*); designed (owner, 2026-12-04: § *Batch C's design*, rules 1, 2 and 5;
 the store of mappings V2's). *Decided* before that. Item 6, P1-20.
 
 - **What happens.** A candidate without a `wikipedia`/`wikidata` tag reaches
@@ -1833,7 +1866,7 @@ the store of mappings V2's). *Decided* before that. Item 6, P1-20.
 
 ### 12. What the prefetch hands the worker, and what it is for
 
-*Designed* (owner, 2026-12-05: § *Batch D's design*, (a) as rule 8, (b) as
+*Built* 2026-12-05, 0.46.0 (§ *Batch D as built*); designed (owner, 2026-12-05: § *Batch D's design*, (a) as rule 8, (b) as
 rule 7 with the text's form left to T1 and T4, (c) as rule 1). *Not yet
 triaged* before that (the prefetch format review, 2026-11-21, measured
 offline on the recorded runs since 2026-11-18, with no worker run). Item 12.
@@ -1891,7 +1924,7 @@ offline on the recorded runs since 2026-11-18, with no worker run). Item 12.
 
 ### 13. A candidate the prefetch already settles still takes research
 
-*Designed* in part (owner, 2026-12-05: § *Batch D's design*, rule 4: a
+*Built* 2026-12-05, 0.46.0 (§ *Batch D as built*); in part: designed (owner, 2026-12-05: § *Batch D's design*, rule 4: a
 tag-reached summary settles `identity`; who has `identity` alone is task
 14's). *Proposed* before that (owner, 2026-12-01, from slice 9d's § Design,
 round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
@@ -1918,9 +1951,239 @@ round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
 
 ## The brief
 
+### Batch F's design
+
+Designed 2026-12-05 (owner), in three rounds: tasks 14, 15, 16, 17 (E's,
+merged) and 20 (G's, folded). Task 18 was dropped in the same session
+(§ 18). Answer lines: "1a; 2a; 3b"; 4 the owner's own rule (below); "5.
+good enough to start"; "6 ok"; "7 a"; "8 ok", then at the intake; the
+intake by the owner's comments; "kind … option a"; "10 a". A
+clarification round the same day: "1a; 2a; 3 ok; 4. why is that relevant
+for research?; 5. fixture".
+
+**What was read before deciding** (2026-12-05):
+
+- *The planner's `question` already does the work of claims per
+  candidate.* In the recorded briefs most candidates carry one, often all
+  (12 of 12, 8 of 8, 4 of 4), and it holds three things: scope ("is the
+  exterior viewable freely for a short stop?", "open … and is it outside
+  only?"), the stop's minutes and arrival ("The rider's 30 min meal at Dino,
+  km 48: open at about 11:26 on 2026-12-03?"), and the why ("Rank 13, taken
+  ahead of churches/memorials", "Rider's must"), which D-79 keeps out of a
+  brief.
+- *S-7's failure is depth, not the first round.* In `sights-constant` the
+  fortress carries no prefetched page, so it is already in `first_round`;
+  its one retrieval was the operator's homepage, the hours page it links
+  would have been a second, and the 5 retrievals left after the first round
+  went elsewhere in 3 of 3 trials.
+- *Refused saves.* 5 of 66 `save-worker-result` calls in the recorded runs,
+  and the smoke run's missing names: `kind` outside the list 3
+  (`20261120T075846Z` `shop`, `20261121T192906Z` `restaurant`,
+  `20261123T200022Z` `shop`, repaired by the coordinator as
+  `research-services-plan-1-repair-1.json`), `name` missing on all 8
+  candidates 1 (smoke run `20261130T132422Z`, refused twice, then a scripted
+  repair), a citation resolving nowhere 1 (`20261105T093110Z`), a control
+  character inside a JSON string 1 (`20261115T075629Z`). Four of six were
+  repairable from what the run holds.
+- *Nothing reads the worker's `kind`* after the merge: it is copied onto the
+  finding (`research_merge.py`); a stop's kind is the planner's and stop
+  placement's (`stop_marks`).
+- *A claim below its bar stays `confirmed` in the merge.* The merge warns
+  (`worker_claim_below_bar`) and keeps the status, and `brief._settled`
+  treats `confirmed` as done, so a later brief never asks it again;
+  validation makes it a lead only at the plan.
+- *The prefetch holds the article title.* Route 1's recording holds «Pałac w
+  Krzyżowej», reached by way/256692653's own `wikipedia` tag, for the stop
+  the plan calls «Pałac».
+
+**Rules.**
+
+1. **A candidate carries its own claims** (task 14; answer 1a). The planner
+   lists each candidate's claims in the research plan, the topic's list
+   being the default, and `save-research-plan` checks the list is a subset
+   of the topic's. §4.1 already shows the rider "the claims research would
+   settle about it", so the rider narrows them there ("no tours means a lot
+   of research can be skipped"). A candidate with no open claim — after the
+   run's merged research and the prefetch's answer — is not in the brief,
+   as `derive_brief` already does. Task 13's leftover follows: a roadside
+   look carries `identity` alone, its tag-reached summary answers it, and it
+   takes no quota.
+   - *Rejected*: claims derived by code from the stop (the rider's stop
+     preferences are free text only the agent reads, D-62); a fixed rule
+     from the stop's length (a threshold that is not a real choice).
+2. **Claims in a fixed order, and a candidate stops where its premise
+   fails** (tasks 14, 15; answers 2a, 5). A candidate's claims are listed
+   identity, access, hours, water_available, visit_minutes, visit_forms. An
+   `identity` that is `not_found` or an `access` that is `contradicted` ends
+   the candidate. After a closed access the tool fills the claims after it
+   `not_applicable`, citing the `access` sources: no hours apply to a closed
+   place. So `hours` is asked only where access may be open, and the worker
+   needs only "in the listed order".
+   - *An unwritten claim was never reached* (17(b) reversed, clarification
+     round, answer 1a). `not_found` is the worker's to write where it looked;
+     with rounds, a quota that runs out leaves later claims of a researched
+     candidate unattempted, and `not_found` there would assert a search that
+     never happened. `not_researched` gains an optional `claim`, and the
+     intake fills one entry per unwritten claim of a candidate the result
+     returned, with the existing reasons: `quota_spent`, or
+     `nothing_searchable` after an `identity` that is `not_found`. Rejected: a
+     new claim status (`not_reached`), a value every reader of the vocabulary
+     would handle.
+   - *Rejected*: a second research pass for `hours` (the rider waits twice).
+3. **The brief carries the claims, not the planner's question** (answer 3b;
+   the clarification round). Per candidate its `claims` (rule 1), and no
+   free line: the planner's note stays in the research plan as its record,
+   and the why stays out of the brief (D-79). What the questions carried
+   goes where it is already decided: their scope is the claims; a stop's
+   arrival is code's, which reads a place's hours at that arrival after
+   research (D-39's arrivals, `hours.py`), so the worker reports the hours
+   on the ride date; whether a visit fits the stop's minutes is the
+   coordinator's (D-60: report what a visit costs, never whether the day can
+   afford it). The recorded "guided tour times …, whether a cyclist can join
+   a tour around 10:30" becomes `visit_forms` and `hours`, read against the
+   arrival by code. `notes` then hold what the claims cannot carry.
+   - *Rejected*: `question` kept; one free line kept beside the claims; the
+     stop's minutes and arrival in the brief (owner: "why is that relevant
+     for research?" — nothing the worker settles depends on them, and no run
+     document holds a draft day before research to compute them from).
+4. **The spending order is rounds of claims** (task 15; the owner's rule:
+   "every candidate has a go in first round. Prefetch can limit claims list
+   but shouldn't be included to researcher retrievals, it doesn't matter if
+   prefetch happened or not just do what brief said, keep logic simpler").
+   The brief's `order` replaces `first_round`: items `"<ref> <claim>"`,
+   round *k* holding each candidate's *k*-th open claim, the candidates in
+   priority order (the rider's, then the plan's, which is the ranking's;
+   `_in_spending_order`). P1 with [identity, access] and P2 with [access,
+   hours, visit_minutes] give `P1 identity, P2 access, P1 access, P2 hours,
+   P2 visit_minutes`.
+   - The prefetch only removes claims from a list; it is never a retrieval
+     and never meets the floor, so `first_round`'s exclusion and
+     `floor_issues`' `prefetched` credit go (D-80 and D-77 amended).
+   - An item is a turn, and a turn is one retrieval (clarification round,
+     answer 2a): a page answering `access` and `hours` together leaves `P2
+     hours` settled, skipped; a page a search found is fetched on the
+     candidate's next turn or in the pass below. The fortress's homepage is
+     fetched on its `access` turn and the hours page it links on its `hours`
+     turn. The quota stays counted in retrievals.
+   - After the last round, quota left goes back over the unsettled items in
+     the same order, up to each candidate's cap (owner: "lets see that in
+     practice").
+   - `worker_not_breadth_first` holds unchanged: no candidate's *k*+1-th
+     before every candidate with *k* open claims had its *k*-th.
+   - S-7 is reached through rule 1, not an exception: with most sights a
+     look carrying `identity` alone, often prefetched, round 2 is short and
+     the fortress's `hours` early. If the sweep at the build still shows a
+     rider's `hours` far back, the lever is the order inside a round.
+   - *Rejected*: every candidate one retrieval with the prefetch counting
+     only for its claim (the floor's arithmetic kept, the fortress's second
+     less likely: 11 owed of quota 12 on `sights-constant`); a rider's stop
+     followed to its cap before any other's first (an exception the rounds
+     make unnecessary).
+   - *The sweep* (free, offline) runs at the build, once rule 1 exists: per
+     recorded brief, with the claims each plan's `question` implies, who has
+     which turn and who is left at zero.
+5. **A cluster's members leave the brief** (task 16; answer 7a). The
+   `cluster` keeps its id and span; the worker answers what the centre
+   offers from the representative's page. 2 of 7 trial results named a
+   member, and the names were 20% of route 1's brief (1.6 of 8.2 KB). Tier
+   2 is the rider's at §4.1 (D's rule 6).
+6. **The intake repairs what the run determines** (task 17; the owner:
+   "merge should be fault tolerant and patch worker results using brief or
+   prune unreliable data … Another way is to pre merge check that implement
+   repair so merge can be simpler"). `save-worker-result` reads the
+   worker's file leniently, repairs it, and saves the repaired result; the
+   raw file stays as written (D-96), each repair is an issue with its own
+   code (the trials count them, `save_codes`), and the saved document lists
+   what changed.
+   - *Repaired*: `name`, `at_km` and the reference's form from the brief and
+     discovery, whatever the worker wrote (its name kept as
+     `name_as_returned`; a worker's own find, with no reference, keeps the
+     name it wrote, its only identity); a control character inside a JSON string, read
+     leniently; a `kind` outside the list saved as `other` (answer: option
+     a, the worker keeps setting `kind`); a `confirmed` claim below its
+     claim's bar, or whose source states a period that excludes the brief's
+     ride date, saved as `lead`; a source stating no period stays
+     `confirmed`, validation's *untestable* verdict unchanged (D-29;
+     clarification round, answer 3) (answer 8, moved to the intake: the merge then
+     has nothing to adjust, and a later brief asks the claim again).
+   - *Kept, with a warning*: a claim the brief did not ask, reported as
+     bought outside the plan; the merge's refusal (`worker_claim_not_asked`)
+     becomes that warning, and two findings on one claim already merge to
+     `contradicted` where they disagree.
+   - *Refused, the coordinator's to repair* (owner: "coordinator can be
+     final fallback"): a file not readable as JSON, a result naming another
+     brief, a citation resolving nowhere (the tool cannot tell a typo from
+     an invention; saved, it would fail validation's `source_ids_resolve`
+     at the plan), a candidate with a reference discovery never found or a
+     position without a reference. 1 in 66 recorded saves; the candidate
+     case never.
+   - *Not built until a case*: value-shape repairs (`"45 min"`, a missing
+     `tier`, a value over 300 characters); batch 1 named the rules, and no
+     recorded save since broke them.
+   - D-96 amended: routine repairs are the tool's, the coordinator's repair
+     file the fallback for a refusal. D-17 unchanged.
+   - *Rejected*: a candidate that looks invented dropped and the rest saved
+     (the signal is the strongest one, the case unseen, and the coordinator
+     is the fallback); an unresolved citation removed with its claim made
+     `not_found` (not a repair the tool can justify).
+7. **17(a) and (e) as text**, in the rewrite: the services worker's
+   "dependency" section goes (a dependency is the coordinator's to state,
+   D-15, and the worker may not read what it rests on); top-level
+   `uncertainties` are not asked as copies of a candidate's; `notes` hold
+   what the claims cannot carry (rule 3). No derived field and no cap are
+   built.
+8. **A stop is named by its article's title** (task 20; answer 10a).
+   `merge-research` names a candidate by its tag-reached article's title
+   where the prefetch answered `identity` (D's rule 4), recorded as named
+   from the prefetch with the OSM name kept beside it; `resolve-stops` and
+   the report read the merged name. A code-fetched title is not a worker's
+   string, so D-41's objection does not hold; a geosearched page answers
+   nothing, a linkless place keeps its OSM name, and so does a stop no
+   research merged. «Pałac w Krzyżowej» is
+   unique where two places in Krzyżowa are «Pałac».
+9. **One rewrite, after the code** (§ *Batches*): research-worker.md, both
+   definitions and the skill's §5 text, by the review rows tagged F
+   (§ *From the owner's review*). The contract's field list is deleted and
+   points to the example: the model stays the one copy, through the example
+   and the schema (owner: "not 100% convinced but lets see").
+
+**`D-` entries**: D-77 (the order in rounds of claims, a turn one
+retrieval; the prefetch no retrieval; `not_researched` per claim), D-80 (a
+prefetched page no longer a candidate's one), D-79 (the brief's fields: claims and
+`order`; no question, no members), D-96 (routine repairs the tool's), D-41 (a name from a tag-reached
+title).
+
+**Increments**: (1) the intake (rule 6), alone on the save step; (2) rules
+1, 2, 3 and 5, the brief's content, with the research plan's claims; (3)
+rule 4, the order, with the sweep; (4) rule 8; then the rewrite (rule 9),
+T3–T6, the driven run and § *The close*.
+
+**Done when** (both routes' replays unless named):
+
+- a candidate's brief entry lists only its plan's claims, in rule 2's order,
+  and a candidate whose claims are all settled or answered is absent;
+- the brief's `order` lists each candidate's *k*-th open claim before any
+  *k*+1-th, the rider's candidates first in each round, and no prefetched
+  page is counted as a retrieval;
+- a brief carries no planner's free text and no cluster member's name;
+- on a test fixture — `sights-constant`'s plan with per-candidate claims as
+  its recorded `question` lines imply, a look carrying `identity` alone —
+  the fortress, a rider's stop with open `hours`, has its `hours` in the
+  brief's second round or earlier (the replays' recorded plans predate
+  per-candidate claims, so they show the rounds' order only);
+- an unwritten claim of a returned candidate is saved as never reached
+  (`not_researched` with its claim), not `not_found`;
+- a recorded result saved without names, or with `kind` `shop`, is saved
+  repaired, each repair an issue; a claim below its bar is saved `lead`; an
+  unresolved citation is still refused;
+- an unasked claim is saved and merged with a warning;
+- the Krzyżowa stop is named «Pałac w Krzyżowej»;
+- at § *The close*: T3–T6 and the driven run read S-7, the slice's outcome.
+
 ### 14. Claims per candidate
 
-*Decided*. Item 2, P1-16; item 10's first half.
+*Designed* (owner, 2026-12-05: § *Batch F's design*, rules 1–3). *Decided*
+before that. Item 2, P1-16; item 10's first half.
 
 - **What happens.** Every candidate of a topic is asked the topic's whole
   claim list.
@@ -1940,7 +2203,8 @@ round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
 
 ### 15. The first round follows the open claims
 
-*Decided*. Item 3, P1-17; item 10's second half; X-14, X-06.
+*Designed* (owner, 2026-12-05: § *Batch F's design*, rule 4, the owner's
+rounds of claims). *Decided* before that. Item 3, P1-17; item 10's second half; X-14, X-06.
 
 - **What happens.** The brief's `first_round` lists the candidates not
   prefetched (D-77, `brief.py`), so a prefetch that answered `identity`
@@ -1994,7 +2258,8 @@ round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
 
 ### 16. A cluster's members ride in the brief unchecked
 
-*Proposed* (owner, 2026-11-30).
+*Designed* (owner, 2026-12-05: § *Batch F's design*, rule 5). *Proposed*
+before that (owner, 2026-11-30).
 
 - **What happens.** A candidate that stands for a ranking cluster carries
   the cluster's span and up to 30 member names in the brief
@@ -2015,7 +2280,10 @@ round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
 
 ### 17. A worker writes each fact once
 
-*Decided* (P1-21 a–c, e), designed here with the research rework (owner,
+*Designed* (owner, 2026-12-05: § *Batch F's design*, rules 2, 6 and 7: (b)
+in rule 2, reversed: an unwritten claim is never reached; (c) in rule 6's
+intake; (a) and (e) as text). *Decided* before
+that (P1-21 a–c, e), designed here with the research rework (owner,
 2026-11-30). Item 7.
 
 - **What happens.** A worker writes the same fact in several fields, and
@@ -2066,8 +2334,9 @@ round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
     scenarios' recorded results still validate.
   - Reach, on four `sights-constant` results (12.1–16.6 KB): the derivable
     fields are 2.4–3.3 KB (16–22%), top-level `uncertainties` 1.4–1.7 KB of
-    it; with `notes` (1.8–3.2 KB) and the sources from a log (task 18),
-    about 40–50%, `notes` counted whole. The writing turn is 24–29k output
+    it; with `notes` (1.8–3.2 KB) counted whole,
+    about 30–40% (the sources' fields, 0.9–1.5 KB, stay the worker's: task
+    18 is dropped). The writing turn is 24–29k output
     in the trials with `Edit`, mostly reasoning: the derivable fields alone
     are about 3% of it.
 - **A sights worker's cost is its thinking, not its result** (slice 9e's
@@ -2100,74 +2369,39 @@ round 4, item 16): it decides what reaches research, as tasks 9 and 10 do.
 
 ### 18. A worker writes its sources and counts its retrievals by hand
 
-*Proposed* (from slice 9e's design, owner, 2026-11-30), with task 17.
-
-- **What happens.** A worker writes each source whole (id, title,
-  publisher, URL, retrieval time) and `retrievals_spent` as its own count
-  (D-36: counted as they happen, failed ones included). No record of the
-  worker's web calls exists in a run; only `worker_trial.py`'s hook sees
-  them, in a trial.
-- **Case.** In four `sights-constant` results, the sources' id, title,
-  publisher, URL and retrieval time are 0.9–1.5 KB of 12.5–14.9 KB. The
-  trials' own count matched the worker's (12 web calls, 12 retrievals), so
-  no wrong count is seen yet.
-- **A worker invents a retrieval time** (slice 9d #33, dropped there
-  2026-11-30 as this task's case). In slice 8c's closing runs (0.23.7,
-  X-07) the services worker set `retrieved_at` to `2026-11-21T00:00:00Z`
-  because it had no clock time; in run 2 both workers wrote round times
-  (`19:30:00Z`, `19:45:00Z`) and said they were approximate; in run 3
-  sights wrote `00:00:00Z` on all six sources. An invented time where
-  unknown belongs (D-04).
-- **A services worker spends retrievals and writes no source** (slice 9d's
-  worker trials, 2026-12-02, 0.41.0; sets
-  `worker-services-constant-20261202T165653Z`, baseline 2026-11-26): 0
-  sources in 6 trials and in the baseline's 3, each spending 3–4
-  retrievals.
-- **Fix, proposed.** A `PostToolUse` hook on `WebFetch|WebSearch` in each
-  worker definition logs each call's URL, time and outcome into the run;
-  `save-worker-result` fills `url`, `retrieved_at`, `publisher` and
-  `retrievals_spent` from it, a claim cites a URL, and the worker writes a
-  source's `title`, `tier` and `limitations` only. The worker then writes
-  no time, and what it read is recorded whether it writes a source or not.
-- **Why here.** The log is the one exact count of what research spent, the
-  measure the quota's design (tasks 14 and 15) reads.
-- **Open.** The log's place under D-91, and what a result saved without its
-  log (a replay) falls back to; that fallback must not bring a rounded
-  `retrieved_at` back.
+*Dropped* (owner, 2026-12-05). Neither fix considered — a hook logging the
+web calls, nor one entry per web call written by the worker — makes research
+find more: the worker's count has matched the trials' hook every time (12
+of 12), the invented `retrieved_at` is read only for order and a date, and
+the source fields are 0.9–1.5 KB of a 12–15 KB result whose output is three
+quarters thinking. The exact count a measurement needs is
+`scripts/measure/transcript_stats.py`'s in a driven run and the trial
+hook's in a trial. The cases (the invented times of 8c's closing runs, the
+services worker spending 3–4 retrievals and writing no source) and the
+redesign that records each retrieval by construction are
+docs/plan/future.md § *Research as a list of small tasks*. Its text is at
+`0e6d872`.
 
 ## The planner and the plan
 
 ### 19. A question after research: the planner searches on its own
 
-*Proposed* (owner, 2026-12-03; route 2's re-recording): who researches and
-how a town's attractions are found is the funnel this slice designs.
-
-- **What happens.** After research had closed, the rider asked «is there
-  more to see in Żmigród instead? 30-40min there could be interesting
-  alternative». In one turn the planner ran six `query-places` calls, one
-  per tag (`historic=castle`, `monument`, `memorial`, `tourism=attraction`,
-  `viewpoint`, `artwork`) over km 0–4, since one call lists the 20 quickest
-  to reach, and one `WebSearch` («Żmigród co zobaczyć zabytki park pałacowy
-  zamek rynek ratusz»). Its reply listed the palace ruins, the Rynek and
-  Kolumna Maryjna, the dragon sculptures, and cited five web pages.
-- **What reached the plan.** Nothing uncited: the Zamek stop cites the
-  sights worker's sources (`research-sights-1-zmigrod`), its 25 min is the
-  rider's, and the column and the dragon went in as unresearched leads,
-  the sights quota spent. Neither the skill nor the procedure says whether
-  the planner may search the web itself.
-- **What the geo search could not give.** What is worth seeing: OSM tags
-  find what is there, not what ranks. The ranking already treats a town
-  centre as one candidate (`cluster`).
-- **Options.** (a) Allowed for finding candidates, written in the skill:
-  nothing from it reaches the plan without a worker's source (as the run
-  behaved; the source checks enforce it). (b) Forbidden; a follow-up brief
-  to a worker instead, a worker run for each such question. (c) A town
-  query over the ranking's clusters, one call where six were made. (a) is
-  recommended now, (c) with this slice's funnel.
+*Moved* to docs/plan/future.md § *Research as a list of small tasks*, *A
+town's sights after research* (owner, 2026-12-05): not blocking, close to
+the cluster logic the redesigned research wants, kept there in full.
 
 ### 20. A stop keeps its bare OSM name
 
-*Proposed* (slice 8e's closing runs, owner, 2026-11-23).
+*Designed* (owner, 2026-12-05: § *Batch F's design*, rule 8). *Folded into
+F* before that (owner, 2026-12-05): the rule left is that a stop is named by
+its tag-reached Wikipedia article's title where the prefetch answered
+`identity` (D's rule 4), and by its OSM name otherwise. A code-fetched title
+is not a worker's string, so D-41's objection does not hold; a geosearched
+page answers nothing, and a linkless place keeps its OSM name. Route 1's
+prefetch recording holds «Pałac w Krzyżowej» for way/256692653. It changes
+what the rider reads; the design names where the title is read (the merge
+or `resolve-stops`) and how it settles the two «Pałac» in Krzyżowa.
+*Proposed* before that (slice 8e's closing runs, owner, 2026-11-23).
 
 - **What happens.** A stop takes its name from the pass or the merged
   candidate, which is the OSM `name`.
@@ -2278,7 +2512,8 @@ same brief.
    research tasks"). It replaces D-77's floor with "a candidate its page
    settles needs no retrieval", and the worker's judgement replaces task
    14's claims per candidate; the early runs broke a given order until code
-   handed it over. Tested as T7 after E, whose log counts its spend; batch D
+   handed it over. Its test, T7, moved to docs/plan/future.md § *Research
+   as a list of small tasks* (owner, 2026-12-05); batch D
    builds what both paths need, the record of what a prefetch answered.
 
 ### The tests
@@ -2296,11 +2531,10 @@ recorded again after it.
 | T4 | Format. Websites on T2's case: none / full text (the hours-lines arm dropped after T1). Wikipedia on `sights-constant`: extract / full article. k=3 each; tokens per page read from the transcripts | question 1: text against WebFetch on tokens, claims and quota | about $0.50 + $0.55 | with F |
 | T5 | Store against homepage: T2's case with and without the Dino homepage, the chain facts in both, k=3 | whether the store replaces a chain's homepage with no loss | about $0.25 | with F |
 | T6 | Prefetch on and off (`--no-prefetch`) on `sights-constant`, k=3 | the prefetch's whole value in quota and tokens | about $0.55 | with F |
-| T7 | A wider brief, the worker choosing the scope (question 2(b)), k=3 | question 2 | about $0.55, and a brief variant built | after E |
 
 Read on each: `web_calls`, `retrievals_spent`, output and writing-turn
 tokens, the claims citing prefetch by claim and status, and the case's label
-(S-7, S-11). T3–T7 together are about $2.70 live, and each run needs the
+(S-7, S-11). T3–T6 together are about $2.15 live, and each run needs the
 owner's go.
 
 **T1, done** (2026-12-05). The 11 text files read (6 of them Dino's
@@ -2346,31 +2580,30 @@ slice 9c's § *From the owner's review of the skill and the specification*.
 
 | Task / batch | Anchor | Owner's words | Kind | Revisit when |
 | --- | --- | --- | --- | --- |
-| 17 (b, c), E | research-worker.md § The bar | "should researcher contain that rules or a tool postprocessing results? do we need to spend time/tokens on cheap reasoning?" | design input | E is designed; the bar and the status checks move to `save-worker-result` |
-| 17, E | research-worker.md § What you return, § A status per claim | "potentially something to autogenerate in compact form"; "so many rules to follow and ignore" | design input | E: the field list is generated from the model |
-| 17, E | research-worker.md § What you return | "research failures deserves a section to remove duplication with skills" | text fix | E's rewrite of both definitions |
-| 17, E | research-worker.md, all | "take document as whole and rewrite/reorganize to minimize repetition and create cleaner sections" | text fix | E, so the document is rewritten once; repeats named: quota ("3rd time"), the first-round order ("heavy overlap with before you start"), "nothing to research" ("in multiple places") |
-| 17 (c), E | plan-trip/SKILL.md § 5c (merge); "are repairs really needed??" | the repair files of D-96 | structural | 17(c) lands: with `name` and the reference filled by the tool, the refused saves behind a repair go |
-| 17 (a), E | research-services.md § What a dependency with no answer obliges you to say | "I'm quite confused why this section exist, what is a dependency?" | text fix | 17(a): top-level `uncertainties` derived, the section rewritten |
-| 18, E | research-worker.md § What each candidate costs ("Set `retrieved_at`…"); "You *may* carry your own record" | "how and when?" | design input | 18: the log gives the order and the time, the worker writes neither |
+| 17 (b, c), F | research-worker.md § The bar | "should researcher contain that rules or a tool postprocessing results? do we need to spend time/tokens on cheap reasoning?" | design input | F is designed; the bar and the status checks move to `save-worker-result` |
+| 17, F | research-worker.md § What you return, § A status per claim | "potentially something to autogenerate in compact form"; "so many rules to follow and ignore" | design input | F: the field list is generated from the model |
+| 17, F | research-worker.md § What you return | "research failures deserves a section to remove duplication with skills" | text fix | F's rewrite of both definitions |
+| 17, F | research-worker.md, all | "take document as whole and rewrite/reorganize to minimize repetition and create cleaner sections" | text fix | F, so the document is rewritten once; repeats named: quota ("3rd time"), the first-round order ("heavy overlap with before you start"), "nothing to research" ("in multiple places") |
+| 17 (c), F | plan-trip/SKILL.md § 5c (merge); "are repairs really needed??" | the repair files of D-96 | structural | 17(c) lands: with `name` and the reference filled by the tool, the refused saves behind a repair go |
+| 17 (a), F | research-services.md § What a dependency with no answer obliges you to say | "I'm quite confused why this section exist, what is a dependency?" | text fix | 17(a), as text: the section goes; a dependency is the coordinator's to state (D-15) |
+| 18 (dropped) | research-worker.md § What each candidate costs ("Set `retrieved_at`…") | "how and when?" | design input | task 18 dropped (2026-12-05); F's rewrite says when `retrieved_at` is set, and research as small tasks (docs/plan/future.md, V2) records each retrieval by construction |
+| F | research-sights.md § Why this topic is the deep one; research-worker.md (opening, "what is researched at all is the brief's"); both definitions (opening) | "depth depends on brief"; "fair point but skills partially overwrite that"; "imho a lot of things are covered in research-worker.md" | text fix | F's rewrite: a definition holds only what neither the brief nor the contract carries (where a chain's hours are found, what makes a sight unschedulable), nothing that sets scope or depth |
+| F | research-worker.md § The rules that matter more than the result ("Stay inside your topic"); both definitions (opening) | "probably not relevant when brief is introduced" | text fix | F's rewrite: the rule and its two restatements go; `save-worker-result` already refuses a claim the brief did not ask of that candidate |
+| F | research-worker.md § What the brief already hands you ("A claim is `confirmed` only on a source meeting its bar … `applies_to` covering the ride date") | "again candidate for tool to aply logic" | design input | F: `save-worker-result` saves a `confirmed` as a `lead` when its source is below the claim's bar or its `applies_to` does not cover the ride date (the ride date read from the brief); the paragraph leaves the contract |
+| 14, 17, F | research-worker.md § What you research, and what you do not (after the worker's own find); § What you are given ("is still yours to answer"); § When you have nothing to research | "to much effort to save noting, I guess it's only useful to benchmark workers"; "probably can be handled better"; "so much content to cover nothign to research. Also in multiple places" | design input | F: the section shrinks to one line, the empty result with its reason (a topic with no candidates gets no worker, D-70); 14: a candidate the day does not depend on does not reach the brief; F's baselines: whether the `sights-empty` and `services-empty` worker cases stay |
+| F | research-worker.md § What the brief already hands you ("You *may* carry your own record of it, and it then wins over the register's") | "how and when?" | design input | F: the override path leaves the contract (a mapped value the operator contradicts is the claim's `contradicted`, both cited); the code letting a worker's record replace the register's (`worker_review.py`, `_carried_sources`) is checked against the replays before it goes |
 | 14, F | research-services.md (opening), research-sights.md; research-worker.md § Before you start | "brief now specifies what to check … maybe better to trust that more"; "tldr; if you get a brief follow it"; "Is brief really so open for interpretation?" | design input | 14: the worker defers to the brief's list |
 | 14, F | research-worker.md § The brief, `question` | "not clear to me, why question is needed?" | structural | 17(e): `notes` answers the `question`; keep or drop the field |
 | 14, F | research-sights.md § What you are to settle | "potentially scope should be narrowed on brief/plan generation"; "rider preferences can help to limit claims to check, no tours means a lot of research can be skipped. Optionally scheduled later when rider changes mind" | design input, new | 14: the claims a candidate carries follow `stop_preferences`; a later change re-opens them |
 | 14, F | research-sights.md § What you are to settle (2) | "potentially separate, if there is potential access, then check hours" | design input | 14: `hours` asked only where `access` is open |
 | 14/15, F | research-sights.md § What you are to settle (after 3) | "where is cut off? when claim X fails don't start X+1" | design input, new | 15: a stop rule between a candidate's claims, with the quota's design |
 | 15, F | research-sights.md § Why this topic is the deep one; § What you are to settle (1); research-worker.md § Before you start ("which is why `first_round` leaves it out") | "is prefetch from wiki a presence confirmation?"; "is this still required when prefetch has basic info?"; "something to address, mentioned in other documents is prefetch confirmation for any claim?" | design input | 15: a prefetch counts only for the claim it answered (with 12, 13) |
-| 15, F | research-sights.md § Where your depth stops (after "A lead the rider can close") | "both breadth first and quota sometimes fail. My long term idea: delegate research to smaller research tasks (opening hours, separate from costs etc), write research iteratively to be more responsive and enforce breadth first, also more dynamic or open for new research tasks. heavy report io can be replaced this way. Paired with a research cache 'knowledge_repository' across research items and runs (chains of stores, country shop opening hours standards)" | direction | after 9b: needs 18's log first; the cross-run cache is task 10's, which needs D-06d amended |
+| 15, F | research-sights.md § Where your depth stops (after "A lead the rider can close") | "both breadth first and quota sometimes fail. My long term idea: delegate research to smaller research tasks (opening hours, separate from costs etc), write research iteratively to be more responsive and enforce breadth first, also more dynamic or open for new research tasks. heavy report io can be replaced this way. Paired with a research cache 'knowledge_repository' across research items and runs (chains of stores, country shop opening hours standards)" | direction | moved to docs/plan/future.md § *Research as a list of small tasks* (V2, owner, 2026-12-05); the cross-run cache is task 10's, which needs D-06d amended |
 | 16, 5, D | research-sights.md § Where your depth stops (cluster) | "clusters are bit confusing at the moment, every item in cluster should be covered by prefetch, then representatives are just research topics. In the end cluster can be presented in more comprehensive way and brief is cleaner" | design input | 16's fix, with 11 (geosearch gives every member a page) and 5 (the representative) |
-| 15, 7, 19 | research-worker.md § What you research, and what you do not | "that opens whole new path for research and candidates, is that justified to consider? It doesn't have ranking etc." (a candidate the worker finds, `osm_*` null) | rule question | 19 is decided: whether a worker's own find may reach the plan |
-| 14 | research-worker.md § What you research, and what you do not; § The quota | "again, not really useful to point out what researcher shouldn't check. More focus on what it should do" (three places) | text fix | E/F rewrite: say what to do, not what to leave |
+| 15, 7, 19 | research-worker.md § What you research, and what you do not | "that opens whole new path for research and candidates, is that justified to consider? It doesn't have ranking etc." (a candidate the worker finds, `osm_*` null) | rule question | with 19, in docs/plan/future.md § *Research as a list of small tasks*: whether a worker's own find may reach the plan |
+| 14 | research-worker.md § What you research, and what you do not; § The quota | "again, not really useful to point out what researcher shouldn't check. More focus on what it should do" (three places) | text fix | F's rewrite: say what to do, not what to leave |
 | 5, 4 | research-worker.md § Only what the brief carries | "looking for things rider mentioned should happen before brief if it has to" | design input | 5: what the rider asked for is lifted before the brief is written |
 | 2 | plan-trip/SKILL.md § 1 (`extra_categories`) | "should all potential categories be mentioned here?" | text fix | G (skill text); the pass names what it set aside in its response |
 | 7 | plan-trip/SKILL.md § 5a, "An unnamed place is not a research candidate" | "another spec?" | text fix | 7 decided: the rule's wording follows |
 | 1 | plan-trip/SKILL.md § 3, "An empty answer deserves one check" | "are technical details relevant here? is service message not clear enough?" | text fix | the tool's warning says it; the skill drops the detail |
 | 8 | research-services.md § Research your brief, as given | "are details like 'stretch between the day's stops holds' needed? it's going to be outdated at some point" | text fix | 8: the triggers are in the response; the definition says it in general terms |
-
-## Not decided
-
-Its design, its order against 9, and its *Done when* — a request-level
-outcome would be a rider's stop whose hours research settles on the first
-round, measured on route 1 with the same request.

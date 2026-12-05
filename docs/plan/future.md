@@ -899,6 +899,164 @@ schedule yet.
 - **Further delegation** in general: each worker adds a brief, a contract and
   a handoff; slice 9e's lean harness and fewer calls come first.
 
+### Research as a list of small tasks
+
+Noted 2026-12-05 (owner), from slice 9b's batch E design, where task 18 was
+dropped for it. The owner's direction, from the review of the worker
+documents (2026-12-03, tag `notes-2026-12-03`, research-sights.md § Where
+your depth stops): "both breadth first and quota sometimes fail. My long
+term idea: delegate research to smaller research tasks (opening hours,
+separate from costs etc), write research iteratively to be more responsive
+and enforce breadth first, also more dynamic or open for new research
+tasks. heavy report io can be replaced this way. Paired with a research
+cache 'knowledge_repository' across research items and runs (chains of
+stores, country shop opening hours standards)." The same review asked
+"where is cut off? when claim X fails don't start X+1", called the contract
+"so many rules to follow and ignore", and asked whether the split into two
+research workers is artificial.
+
+**Why patches were not enough.** Slice 9b's task 17 (a worker writes each
+fact once) and task 18 (sources and the retrieval count from a log of the
+web calls) each trim the one large result a worker writes at the end. What
+failed in research is elsewhere:
+
+- *The rider's stop goes unsettled.* In the `sights-constant` trials (route
+  1, 11 candidates, quota 12, Haiku) the fortress's hours (label S-7) were
+  settled in 0 of 3 on 0.41.0; in route 1's `20261118T172107Z` none of the
+  rider's three stops got hours for the ride date while the quota went to
+  palaces seen from outside.
+- *Breadth first breaks*: the fortress took 7 of 12 retrievals in one run,
+  four candidates left at nothing.
+- *The cost is thinking, not writing.* Thinking is 74–82% of a sights
+  worker's output (23.7–35.2k of 30.8–43.2k); the writing turn's thinking
+  spreads 13.4–26.0k on identical inputs, reasoning over a whole result
+  against every value rule at once. The result itself is 5–7k tokens.
+- *Task 18's own cases were small.* The worker's retrieval count matched the
+  trials' hook every time (12 of 12). The services worker invented
+  `retrieved_at` in slice 8c's closing runs (0.23.7: `2026-11-21T00:00:00Z`,
+  round `19:30:00Z` / `19:45:00Z`, `00:00:00Z` on all six sources of run 3),
+  and in slice 9d's trials (0.41.0, set
+  `worker-services-constant-20261202T165653Z`) spent 3–4 retrievals and
+  wrote 0 sources in 6 trials and the baseline's 3. Source fields are
+  0.9–1.5 KB of a 12.5–14.9 KB result. Rejected for them: a `PostToolUse`
+  hook on `WebFetch|WebSearch` logging each call into the run (framework
+  specific; it cannot tell its run with two open, D-91; a result saved
+  without its log needs a fallback), and the worker writing one entry per
+  web call (still self-reported, little gain).
+
+**The design, each rule in a sentence:**
+
+1. Code writes research as a list of small tasks — one candidate and one
+   claim, or a short chain of claims — in the order to spend them, from the
+   claims per candidate (slice 9b task 14) minus what the prefetch or the
+   store of local facts settled (task 15, D-101).
+2. Breadth first and the stop rule are the list's order: every candidate's
+   first task before any second, and a task whose premise failed is never
+   issued (no `hours` where `access` is closed).
+3. Each task's answer is saved as it completes, a small record — the claim's
+   status, value and the page it rests on — so no worker writes one large
+   result at the end.
+4. What research spent is exact by construction: the tasks issued and the
+   retrievals each recorded, which is what task 18 wanted.
+5. A fact settled once feeds the tasks after it — a chain's standard hours,
+   the trading calendar — in the run, and later across runs (§ *A store of
+   facts across runs*; the cache needs D-06d amended, § *Does the cache
+   extend to research?*).
+
+A task is defined by its claim, not by a topic's worker, so whether one
+worker definition or two is a consequence, not a question.
+
+**Three shapes:**
+
+| Shape | How | Gains | Costs and unknowns |
+| --- | --- | --- | --- |
+| R1. A small worker per task | the coordinator delegates each | order held by code, no large result, a short contract | each worker starts cold and reads its contract: about 12–17 tasks a day multiply it (not measured; `transcript_stats.py` gives a worker's first-turn context); many coordinator calls |
+| R2. A worker per topic working a task list | it takes the code's list in order and saves each answer as it goes | one cold start, iterative saves, small records, the order checked per save | the order is still its discipline, checked at each save; a per-task save without a shell — a file per task at a path the brief names, which the path hook allows (D-91), saved in one call |
+| R3. Code retrieves, the model reads | the prefetch extended to search | exact, recorded, no quota | search needs a paid API: cost and privacy, the owner's to authorise |
+
+Proposed first: R2, the fewest moving parts; split to R1 if the order still
+breaks.
+
+**What it replaces.** Procedure §5's research step, D-36's quota per topic
+(a quota of tasks), D-77's floor (the order is the list), D-79's brief (a
+task list), both worker definitions and most of research-worker.md. Slice
+9b's tasks 14 and 15 are its first half and are built in 9b as they are.
+
+**Before building**: one trial arm on `sights-constant`, the same brief
+handed to R2 as a task list, k=3 (about $0.55, the owner's go), read on S-7,
+whether the order held, and output and writing-turn tokens; § *The worker
+choosing its scope* below is the nearest test and can share its case.
+
+#### The worker choosing its scope (slice 9b's T7)
+
+Moved from slice 9b's § *Measuring what reaches research* (owner,
+2026-12-05). Slice 9b's question 2(b): code still fetches, and the brief
+carries more candidates, each with its first line and what the prefetch
+settled; the worker decides which need research. It replaces D-77's floor
+with "a candidate its page settles needs no retrieval", and the worker's
+judgement replaces the claims per candidate code sets (9b's task 14); the
+early runs broke a given order until code handed it over. The test: a
+brief variant built from `sights-constant`, k=3, about $0.55, read on
+`web_calls`, `retrievals_spent`, output and writing-turn tokens, the claims
+citing the prefetch, and S-7. It can share its case with the trial arm
+above.
+
+#### One research worker or two
+
+Moved from slice 9b's review table (owner, 2026-12-05). The owner's notes
+(2026-12-03, tag `notes-2026-12-03`): on research-sights.md's opening, "again
+why this skill should be bothered with anything related to services? or
+maybe two researchers separation is just artificial"; on
+research-services.md's, "you try to isolate that from researching
+attraction, which brief should take care of. But at the same time give
+wider context and address it directly". Once the brief carries each
+candidate's claims (slice 9b's task 14) and the topic its depth, what a
+definition holds is topic know-how (where a chain's hours are found, what
+makes a sight unschedulable): one definition with a section per topic, or
+two; the quotas per topic stay in the brief (D-36). With research as small
+tasks, a task is defined by its claim, so the answer follows from that
+design. Slice 9b's rewrite keeps each definition to topic know-how, so
+either is cheap.
+
+#### A town's sights after research (slice 9b's task 19)
+
+Moved from slice 9b (owner, 2026-12-05): not blocking, and the town query
+it proposes is close to the cluster logic redesigned research wants (a
+cluster's members prefetched and ranked, its representative the research
+task; 9b's batch D, rule 6, and § *Systematic candidate selection*). Kept
+for reference as filed:
+
+*Proposed* (owner, 2026-12-03; route 2's re-recording): who researches and
+how a town's attractions are found is the funnel this slice designs.
+
+- **What happens.** After research had closed, the rider asked «is there
+  more to see in Żmigród instead? 30-40min there could be interesting
+  alternative». In one turn the planner ran six `query-places` calls, one
+  per tag (`historic=castle`, `monument`, `memorial`, `tourism=attraction`,
+  `viewpoint`, `artwork`) over km 0–4, since one call lists the 20 quickest
+  to reach, and one `WebSearch` («Żmigród co zobaczyć zabytki park pałacowy
+  zamek rynek ratusz»). Its reply listed the palace ruins, the Rynek and
+  Kolumna Maryjna, the dragon sculptures, and cited five web pages.
+- **What reached the plan.** Nothing uncited: the Zamek stop cites the
+  sights worker's sources (`research-sights-1-zmigrod`), its 25 min is the
+  rider's, and the column and the dragon went in as unresearched leads,
+  the sights quota spent. Neither the skill nor the procedure says whether
+  the planner may search the web itself.
+- **What the geo search could not give.** What is worth seeing: OSM tags
+  find what is there, not what ranks. The ranking already treats a town
+  centre as one candidate (`cluster`).
+- **Options.** (a) Allowed for finding candidates, written in the skill:
+  nothing from it reaches the plan without a worker's source (as the run
+  behaved; the source checks enforce it). (b) Forbidden; a follow-up brief
+  to a worker instead, a worker run for each such question. (c) A town
+  query over the ranking's clusters, one call where six were made. (a) is
+  recommended now, (c) with this slice's funnel.
+
+The owner's review note on the same path (2026-12-03, research-worker.md
+§ What you research, and what you do not, on a candidate a worker finds
+itself, `osm_*` null): "that opens whole new path for research and
+candidates, is that justified to consider? It doesn't have ranking etc."
+
 ## V3 — Broader trip composition
 
 ### Multiple tracks and connections
