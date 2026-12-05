@@ -237,8 +237,9 @@ uv run gpx-to-trip find-places-along-route <track.gpx> --run <run>
 ```
 
 It sends the track's coordinates and a category's tags to a public Overpass
-server, and nothing the rider wrote (D-19); `prefetch-references` (step 5a) is
-the other command that uses the network (D-80). A query already asked is served
+server, and nothing the rider wrote (D-19); `prefetch-references` and
+`save-research-plan` (step 5a) are the others that use the network, fetching
+the candidates' own pages (D-80). A query already asked is served
 from the local cache, its age in the source record and `cached` in
 `events.jsonl`; `--refresh` is the deliberate re-ask.
 
@@ -508,13 +509,15 @@ uv run gpx-to-trip prefetch-references --run <run>
 its backups come from the selection, so it runs after `select-variant` and is
 refused before it (D-88). It cuts and orders each topic (D-78); its response gives the
 cut counts, the clusters, the top of each order and the pass-by list.
-`prefetch-references` fetches the ranked candidates' Wikipedia summaries and
-websites, outside the quota (D-80). **Run it in the background** — it takes
-up to a minute — and ask §4.1's question meanwhile; `save-research-plan`
-comes only once it has finished, or the briefs go out without its summaries
-(`prefetch: not_run`). Re-ranking after it leaves them out too
-(`research_prefetch_other_ranking`): prefetch again. Select from the ranking
-and write the distribution (`schema --model research-plan --example`):
+`prefetch-references` fetches the pages of what each topic's research reads —
+the sights' first ranks and the services' triggers — outside the quota
+(D-80). **Run it in the background** — it takes up to a minute — and ask
+§4.1's question meanwhile, then save the plan once it has finished. After a
+re-rank, run it again: it fetches only what the run does not hold yet.
+`save-research-plan` fetches whatever its candidates still lack (a rider's
+addition at §4.1) before writing the briefs, so no brief names a page nobody
+fetched. Select from the ranking and write the distribution
+(`schema --model research-plan --example`):
 
 ```bash
 uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>

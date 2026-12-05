@@ -1675,6 +1675,38 @@ the prefetch record's findings; the ranking's alternative and tiers in
 `ranking_order`, carried by `top` and `query-ranking`; tests. Moved ranks
 and new tier-2 fetches need recordings or stand-ins at the build.
 
+### Batch D as built: increment 1 (2026-12-05)
+
+Rule 1 cut down (sights picks, services triggers), rules 2, 3, 4, 7, the
+`heritage=1` key and rule 10 b–i. Not yet: rules 5 and 6 (increment 2).
+
+- *Modules*: `prefetch_pace` (budget, lanes, retry); `cli.prefetching`, shared
+  by `prefetch-references` and `save-research-plan`, no other group importing
+  it (architecture test and architecture.md amended); `prefetch-references`
+  loses `--limit`.
+- *Decided at the build, for the owner's review*: a worker answering an
+  `identity` the plan's prefetch settled is saved with a warning
+  (`worker_claim_settled`), its finding standing over the prefetch's, not
+  refused: it read the page the brief handed over. `query-ranking` takes first
+  lines from every prefetch of the run, not only the newest.
+- *Fixtures (review before commit)*: 8 new stand-ins from live answers, titles
+  and distances only (Kościół Pokoju's summary and site, 6 geosearches) and 2
+  accepted summaries; the recorded workers' `prefetch-<call>-<n>` citations
+  remapped to the new ids by URL (route 1: 4, route 2: 3); route 2's services
+  result cites Dino's homepage as its own fourth retrieval (rule 7 leaves the
+  page to the store); route-1-research-faults step 4001 expects 1 made, 14
+  carried, 2 refused. T2's case now holds the store's facts, no homepage.
+- *Measured live, fetching alone* (same ranking, a first call, alternated):
+
+  | Route | Code | Made | Refused | Call | Inside the fetches |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | 0.44.2 | 24 | 0 | 31.1, 32.5 s | 8.1, 9.5 s |
+  | 1 | increment 1 | 16 | 0 | 2.1, 2.3 s | 7.0, 7.9 s |
+  | 2 | 0.44.2 | 20 | 0 | 31.1, 33.1 s | 13.0, 15.0 s |
+  | 2 | increment 1 | 12, Dino's homepage left | 0 | 8.1, 6.0 s | 9.7, 7.5 s |
+
+  Route 2's call is now its five geosearches, 1 s apart, and its slowest site.
+
 ### 9. Prefetch tops up the research plan's candidates
 
 *Designed* (owner, 2026-12-05: § *Batch D's design*, rules 1–3). *Decided*

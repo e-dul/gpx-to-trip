@@ -187,3 +187,34 @@ def test_a_clusters_representative_is_the_member_the_order_puts_first():
 
     assert plain.clusters[0].representative == "node/400"
     assert interested.clusters[0].representative == "node/100"
+
+
+def test_a_world_heritage_site_comes_before_the_nearer_among_members_alike():
+    """Świdnica's Kościół Pokoju, 630 m off, came 7th of its cluster by distance (D-78)."""
+    near = [
+        _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Church {i}", offset_m=5.0,
+               tags={"wikipedia": f"pl:Church {i}"})
+        for i in range(5)
+    ]  # fmt: skip
+    unesco = _place(
+        55.5,
+        "attraction",
+        500,
+        name="Kościół Pokoju",
+        offset_m=630.0,
+        tags={"wikipedia": "pl:Kościół Pokoju", "heritage": "1"},
+    )
+    regional = _place(
+        55.6,
+        "attraction",
+        501,
+        name="Ratusz",
+        offset_m=600.0,
+        tags={"wikipedia": "pl:Ratusz", "heritage": "2"},
+    )
+    topic = _sights(_rank([*_sparse(), *near, unesco, regional]))
+
+    assert topic.clusters[0].representative == "node/500"
+    # heritage=2, a regional register, is not read: the nearer still comes first.
+    members = topic.clusters[0].members
+    assert members.index("node/501") > members.index("node/100")

@@ -753,6 +753,13 @@ class BriefPrefetched(StrictModel):
             "and what it says is yours to settle and cite by source_id."
         ),
     )
+    answered: Literal["identity"] | None = Field(
+        default=None,
+        description=(
+            "The claim this page already settled, which is why it is not in the claims: "
+            "identity, for an article the place's own OpenStreetMap tag names (D-80)."
+        ),
+    )
 
 
 class BriefCandidate(StrictModel):
@@ -860,9 +867,10 @@ class WorkerBrief(StrictModel):
     )
     prefetch: Literal["used", "off", "not_run", "other_ranking"] = Field(
         description=(
-            "Whether the prefetch's summaries are in the candidates (used), were "
-            "switched off for this plan (off), the run held none (not_run), or the newest "
-            "was made from another ranking and was left out (other_ranking)."
+            "Whether the plan's own prefetch -- its candidates' pages, carried or fetched "
+            "for it -- is in the candidates (used), was switched off for this plan (off), or "
+            "the plan named no ranking to fetch for (not_run). other_ranking: a brief "
+            "before D-80's top-up, whose run's newest prefetch was made from another ranking."
         )
     )
     candidates: list[BriefCandidate] = Field(

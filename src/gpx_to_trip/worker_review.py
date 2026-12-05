@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .models.prefetch import Prefetch
 from .models.research import ResearchPlan, ResearchTopic, WorkerBrief, WorkerResult
 from .models.sources import Source
 from .research_constants import CANDIDATE_FLOOR, REFUSAL_REASONS
@@ -22,7 +21,6 @@ __all__ = [
     "candidate_ref_issues",
     "candidate_spend",
     "floor_issues",
-    "prefetch_state",
     "results_missing_issue",
     "review_worker_result",
     "spend_issues",
@@ -652,6 +650,11 @@ def review_worker_result(
     planned = [c.ref for c in brief.candidates] if brief is not None else None
     prefetched = {c.ref for c in brief.candidates if c.prefetched} if brief is not None else set()
     asked = {c.ref: list(c.claims) for c in brief.candidates} if brief is not None else None
+    settled = (
+        {c.ref: {p.answered for p in c.prefetched if p.answered} for c in brief.candidates}
+        if brief is not None
+        else {}
+    )
     issues = [
         *worker_result_issues(
             result, references, places_read, places_path, recorded, register_path
@@ -660,7 +663,11 @@ def review_worker_result(
         *candidate_ref_issues(result, topic),
         *floor_issues(result, topic, planned, prefetched),
         *claim_issues(
-            result, topic, {**recorded, **{source.id: source for source in result.sources}}, asked
+            result,
+            topic,
+            {**recorded, **{source.id: source for source in result.sources}},
+            asked,
+            settled,
         ),
         *_brief_issues(result, brief, brief_path, mismatch),
     ]
@@ -743,40 +750,6 @@ def _brief_issues(
             )
         )
     return issues
-
-
-def prefetch_state(
-    use_prefetch: bool,
-    prefetch: Prefetch | None,
-    prefetch_path: str | None,
-    plan: ResearchPlan,
-) -> tuple[str, list[Issue]]:
-    """Whether a plan's briefs take the run's newest prefetch, and why not (D-79).
-
-    It is used only when made from the ranking the plan selected from: a
-    re-rank after it would otherwise hand over summaries of another candidate
-    set. A prefetch still running in the background is not in the run yet,
-    and reads as ``not_run``.
-    """
-    if not use_prefetch:
-        return "off", []
-    if prefetch is None:
-        return "not_run", []
-    if (prefetch.ranking, prefetch.ranking_version) != (plan.ranking, plan.ranking_version):
-        return "other_ranking", [
-            Issue(
-                code="research_prefetch_other_ranking",
-                severity="warning",
-                message=(
-                    f"The run's newest prefetch ({prefetch_path}) was made from "
-                    f"{prefetch.ranking}, and this plan selected from {plan.ranking}, so its "
-                    "summaries were left out of the briefs. Run prefetch-references on the "
-                    "newest ranking and save the plan again to hand them over."
-                ),
-                detail={"prefetch": prefetch_path, "prefetch_ranking": prefetch.ranking},
-            )
-        ]
-    return "used", []
 
 
 def results_missing_issue(named: Collection[str], read: int) -> list[Issue]:

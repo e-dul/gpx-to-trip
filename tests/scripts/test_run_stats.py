@@ -135,3 +135,35 @@ def test_the_prefetchs_geosearches_are_counted_by_outcome_and_retry(tmp_path):
     assert "Geosearches (D-80): 3 made; 1 accepted, 1 no match, 0 empty, 1 failed; " in (
         stats_module.render_markdown([stats])
     )
+
+
+def test_the_prefetchs_calls_count_carried_pages_refusals_and_the_ceiling(tmp_path):
+    """D-80: the monitoring of the pace, per run: what was carried, refused, waited."""
+    run = _run(tmp_path)
+    (run / "workers").mkdir()
+    over = {"status": 429, "retry_after": "30", "over_ceiling": True}
+    call = {
+        "made": 3,
+        "failed": 1,
+        "carried": 2,
+        "refused": 2,
+        "elapsed_s": 4.0,
+        "fetch_time_s": 6.5,
+        "fetched": [{"refusals": [over]}, {"refusals": [{"status": 429, "waited_s": 2.0}]}],
+        "geosearches": [{"outcome": "accepted", "attempts": [], "carried_from": "p"}],
+    }
+    (run / "workers" / "prefetch-001.json").write_text(json.dumps(call))
+    manifest = json.loads((run / "manifest.json").read_text())
+    manifest["documents"].append({"path": "workers/prefetch-001.json", "kind": "prefetch"})
+    (run / "manifest.json").write_text(json.dumps(manifest))
+
+    stats = stats_module.run_stats(run)
+
+    assert stats.prefetch["over_ceiling"] == 1 and stats.prefetch["carried"] == 2
+    # A carried geosearch is no request.
+    assert stats.geosearch["made"] == 0 and stats.geosearch["carried"] == 1
+    assert (
+        "Prefetch (D-80): 1 calls, 3 fetches made, 2 carried, 1 failed; 2 requests refused "
+        "by a server, 1 asking past the 15 s ceiling; 4.0 s in the calls, 6.5 s inside the "
+        "fetches." in stats_module.render_markdown([stats])
+    )

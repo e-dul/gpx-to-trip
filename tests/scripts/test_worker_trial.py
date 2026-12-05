@@ -123,7 +123,7 @@ def test_the_constant_brief_is_the_runs_own(tmp_path):
     assert brief["output_path"].startswith(str(run))
 
 
-def test_route_2s_services_brief_carries_a_chain_homepage_and_its_store_facts(tmp_path):
+def test_route_2s_services_brief_carries_the_stores_facts_and_not_the_chains_homepage(tmp_path):
     case = _case("services-route-2")
     run, brief_path = worker_trial.trial_state(case, tmp_path)
     assert brief_path == "workers/brief-research-services-v1.json"
@@ -131,8 +131,15 @@ def test_route_2s_services_brief_carries_a_chain_homepage_and_its_store_facts(tm
     assert brief["ride_date"] == "2026-12-04"
     dinos = [c for c in brief["candidates"] if c["name"] == "Dino"]
     assert dinos and all(c["chain_facts"] for c in dinos)
-    pages = [p for c in dinos for p in c["prefetched"]]
-    assert pages and all(p["kind"] == "website" and p["text"] for p in pages)
+    # The store holds Dino's facts for PL: its homepage is left unfetched (D-80).
+    assert not [p for c in dinos for p in c["prefetched"]]
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    top_up = next(
+        json.loads((run / d["path"]).read_text(encoding="utf-8"))
+        for d in reversed(manifest["documents"])
+        if d["kind"] == "prefetch"
+    )
+    assert {h["url"] for h in top_up["homepages"]} == {"https://www.marketdino.pl/"}
 
 
 def test_the_empty_brief_holds_nothing_and_is_listed(tmp_path):

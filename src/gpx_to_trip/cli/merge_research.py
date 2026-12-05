@@ -17,9 +17,11 @@ from ..models.research import (
 from ..research_constants import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from ..research_merge import (
     Merge,
+    PrefetchAnswer,
     claim_counts,
     merge_counts,
     merge_worker_results,
+    prefetch_answers,
     unanswered_topics,
 )
 from ..research_query import query_research
@@ -54,6 +56,22 @@ CLAIM_STATUSES = ("lead", "confirmed", "contradicted", "not_found", "not_applica
 
 
 QUERY_RESEARCH = "query-research"
+
+
+def _plans_prefetch_answers(run: Run) -> list[PrefetchAnswer]:
+    """What the research plans' own prefetches settled (rule 4), with each plan's version."""
+    versions = {str(row.get("path")): row.get("number") for row in run.documents(RESEARCH_PLAN)}
+    read: list[tuple[Prefetch, int | None]] = []
+    for row in run.documents(PREFETCH):
+        try:
+            document = Prefetch.model_validate_json(
+                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        if document.research_plan is not None:
+            read.append((document, versions.get(document.research_plan)))
+    return prefetch_answers(read)
 
 
 def _prefetched_source_ids(run: Run) -> set[str]:
@@ -146,7 +164,9 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
         for source_id in recorded_sources(run.path / str(row["path"]))
     } | _prefetched_source_ids(run)
     spend, spend_findings = spend_report(results, inputs.plans, register)
-    merge = merge_worker_results(results, inputs.plans, inputs.discovered)
+    merge = merge_worker_results(
+        results, inputs.plans, inputs.discovered, _plans_prefetch_answers(run)
+    )
     if merge.refused:
         return Result.from_issues(
             "merge-research",

@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 import urllib.error
 
-import pytest
 from helpers.prefetch_helpers import SUMMARY, _ranked
 
 from gpx_to_trip.prefetch import (
     USER_AGENT,
     prefetch,
+    prefetch_all,
     references,
 )
 
@@ -80,8 +80,38 @@ def test_a_failed_fetch_is_recorded_not_raised_and_the_rest_still_run():
 
     assert [f.ok for f in fetched] == [False, True]
     assert "timed out" in fetched[0].error
-    # One pause between two fetches: the rate limit holds offline too.
-    assert len(pauses) == 1
+    # Two servers: neither waits for the other (rule 10).
+    assert pauses == []
+
+
+def test_one_server_is_asked_one_page_at_a_time_a_second_apart_and_wikipedia_without_a_pause():
+    pauses = []
+
+    def transport(url, timeout):
+        if "wikipedia" in url:
+            return 200, "application/json", SUMMARY
+        return 200, "text/html", "<title>Site</title>"
+
+    places = [
+        _ranked(wikipedia="pl:Zamek", website="https://example.org/a").model_copy(
+            update={"ref": f"node/{n}", "osm_id": n}
+        )
+        for n in (1, 2)
+    ]
+    places[1] = places[1].model_copy(
+        update={"tags": {"wikipedia": "pl:Pałac", "website": "https://example.org/b"}}
+    )
+    fetched = prefetch_all(
+        places,
+        lang="pl",
+        transport=transport,
+        sleep=pauses.append,
+        monotonic=lambda: 0.0,
+    ).fetched
+
+    assert [f.ok for f in fetched] == [True] * 4
+    # The website's second page waits its server's interval; the summaries none.
+    assert pauses == [1.0]
 
 
 def test_a_place_with_no_reference_is_not_fetched():
@@ -131,40 +161,242 @@ def test_a_website_fetch_carries_its_text_and_a_summary_none():
     assert summary[0].text is None
 
 
-def test_a_call_fetches_the_first_ranked_places_with_a_reference_in_the_rankings_language():
-    from gpx_to_trip.models import CandidateRanking, TopicRanking
-    from gpx_to_trip.prefetch import chosen, ranking_lang
-    from gpx_to_trip.result import Refusal
+def _ranking(*topics):
+    from gpx_to_trip.models import CandidateRanking
 
-    tagged = _ranked(wikipedia="pl:Zamek").model_copy(update={"rank": 2})
-    bare = _ranked().model_copy(update={"ref": "node/2", "osm_id": 2, "rank": 1})
-    topic = TopicRanking(
-        worker="research-sights",
-        funnel="places_to_see",
-        categories=["attraction"],
-        quota=4,
-        spans=1,
-        places=[bare, tagged],
-    )
-    ranking = CandidateRanking(
+    return CandidateRanking(
         day=1,
         from_km=0.0,
         to_km=60.0,
         budget="default",
         cluster_factor=3.0,
         places="p",
-        topics=[topic],
+        topics=list(topics),
     )
 
-    assert ranking_lang(ranking) == "pl"
-    picked, geosearch, skipped = chosen(ranking, "pl", 5)
-    # The bare sight is in the sights' first ranks (the quota, 4): geosearched.
-    assert [p.ref for p in picked] == ["node/2", "node/1"] and skipped == []
-    assert geosearch == {"node/2"}
-    picked, geosearch, skipped = chosen(
-        ranking.model_copy(update={"topics": [topic.model_copy(update={"quota": 0})]}), "pl", 5
+
+def test_a_call_fetches_the_sights_first_ranks_as_many_as_the_quota():
+    from gpx_to_trip.models import TopicRanking
+    from gpx_to_trip.prefetch import chosen, ranking_lang
+
+    tagged = _ranked(wikipedia="pl:Zamek").model_copy(update={"rank": 2})
+    bare = _ranked().model_copy(update={"ref": "node/2", "osm_id": 2, "rank": 1})
+    past = _ranked(wikipedia="pl:Wieża").model_copy(
+        update={"ref": "node/3", "osm_id": 3, "rank": 3}
     )
-    assert [p.ref for p in picked] == ["node/1"] and skipped == ["node/2"] and not geosearch
-    with pytest.raises(Refusal) as limit:
-        chosen(ranking, "pl", 0)
-    assert limit.value.code == "prefetch_limit_invalid"
+    topic = TopicRanking(
+        worker="research-sights",
+        funnel="places_to_see",
+        categories=["attraction"],
+        quota=2,
+        spans=1,
+        places=[bare, tagged, past],
+    )
+    ranking = _ranking(topic)
+
+    assert ranking_lang(ranking) == "pl"
+    picked, geosearch, skipped = chosen(ranking, "pl")
+    # The bare sight is a pick: geosearched. Rank 3 is past the quota: no fetch.
+    assert [p.ref for p in picked] == ["node/2", "node/1"] and skipped == ["node/3"]
+    assert geosearch == {"node/2"}
+    picked, geosearch, skipped = chosen(_ranking(topic.model_copy(update={"quota": 0})), "pl")
+    assert picked == [] and not geosearch and skipped == ["node/2", "node/1", "node/3"]
+
+
+def test_the_services_fetch_only_the_entries_research_takes():
+    from gpx_to_trip.models import TopicRanking
+    from gpx_to_trip.prefetch import chosen
+
+    def shop(n, trigger):
+        return _ranked(website=f"https://shop{n}.example").model_copy(
+            update={"ref": f"node/{n}", "osm_id": n, "rank": n, "trigger": trigger,
+                    "categories": ["supermarket"]}
+        )  # fmt: skip
+
+    topic = TopicRanking(
+        worker="research-services",
+        funnel="services",
+        categories=["supermarket"],
+        quota=4,
+        spans=1,
+        places=[shop(1, "rider"), shop(2, "meal"), shop(3, "sole_backup"), shop(4, "spread")],
+    )
+
+    picked, geosearch, skipped = chosen(_ranking(topic), "pl")
+    # Never a geosearch for a shop; the spread no worker researches is not fetched.
+    assert [p.ref for p in picked] == ["node/1", "node/2", "node/3"] and not geosearch
+    assert skipped == ["node/4"]
+
+
+def test_a_refused_summary_waits_the_servers_ask_and_is_tried_once_more():
+    from email.message import Message
+
+    headers = Message()
+    headers["Retry-After"] = "3"
+    pauses = []
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", headers, None)
+        return 200, "application/json", SUMMARY
+
+    (fetched,) = prefetch(
+        [_ranked(wikipedia="pl:Zamek")], lang="pl", transport=transport, sleep=pauses.append
+    )
+
+    assert fetched.ok and len(calls) == 2 and pauses == [3.0]
+    (refusal,) = fetched.refusals
+    assert (refusal.status, refusal.retry_after, refusal.waited_s, refusal.over_ceiling) == (
+        429,
+        "3",
+        3.0,
+        False,
+    )
+
+
+def test_a_summary_asked_to_wait_past_the_ceiling_fails_with_no_retry():
+    from email.message import Message
+
+    headers = Message()
+    headers["Retry-After"] = "60"
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 429, "Too Many Requests", headers, None)
+
+    (fetched,) = prefetch(
+        [_ranked(wikipedia="pl:Zamek")], lang="pl", transport=transport, sleep=lambda s: None
+    )
+
+    assert not fetched.ok and len(calls) == 1
+    assert fetched.refusals[0].over_ceiling and "refused" in (fetched.error or "")
+
+
+def test_a_website_is_never_retried():
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 503, "Busy", None, None)  # type: ignore[arg-type]
+
+    (fetched,) = prefetch(
+        [_ranked(website="https://example.org")],
+        lang="pl",
+        transport=transport,
+        sleep=lambda s: None,
+    )
+
+    assert not fetched.ok and len(calls) == 1 and fetched.refusals == ()
+
+
+def test_a_page_an_earlier_call_answered_is_carried_with_no_request():
+    from gpx_to_trip.prefetch import Carried, Earlier
+
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        return 200, "text/html", "<title>Site</title>"
+
+    url = "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
+    done = prefetch_all(
+        [_ranked(wikipedia="pl:Zamek", website="https://example.org")],
+        lang="pl",
+        transport=transport,
+        sleep=lambda s: None,
+        earlier=Earlier(fetches={("tag", url)}),
+    )
+
+    assert calls == ["https://example.org"]
+    assert [type(item).__name__ for item in done.planned] == ["Carried", "Fetched"]
+    assert done.carried == [Carried(("tag", url), ["node/1"])]
+
+
+def test_a_geosearch_an_earlier_call_made_is_judged_again_with_no_request():
+    from gpx_to_trip.models import Geosearch, GeosearchArticle
+    from gpx_to_trip.prefetch import Earlier
+    from gpx_to_trip.prefetch_geosearch import geosearch_url
+
+    place = _ranked().model_copy(update={"name": "Zamek Grodno"})
+    url = geosearch_url("pl", place.lat, place.lon)
+    before = Geosearch(
+        candidate_ref="node/9",
+        name="Grodno",
+        lat=place.lat,
+        lon=place.lon,
+        radius_m=300,
+        lang="pl",
+        url=url,
+        articles=[GeosearchArticle(title="Zamek Grodno", dist_m=20.0, accepted=True)],
+        outcome="accepted",
+        title="Zamek Grodno",
+    )
+    calls = []
+
+    def transport(u, timeout):
+        calls.append(u)
+        return 200, "application/json", SUMMARY
+
+    done = prefetch_all(
+        [place],
+        lang="pl",
+        transport=transport,
+        sleep=lambda s: None,
+        geosearch={"node/1"},
+        earlier=Earlier(searches={url: before}),
+    )
+
+    # No search sent; the rule read the place's own name; its summary fetched.
+    assert done.searches_made == 0 and all("geosearch" not in c for c in calls)
+    assert done.geosearches[0].candidate_ref == "node/1" and done.geosearches[0].attempts == []
+    assert [f.found_by for f in done.fetched] == ["geosearch"]
+
+
+def test_fetches_finishing_out_of_order_keep_the_order_planned():
+    import threading
+    import time as clock
+
+    started = threading.Event()
+
+    def transport(url, timeout):
+        # The first page answers last.
+        if "Pierwszy" in url:
+            started.wait(1.0)
+            clock.sleep(0.05)
+        else:
+            started.set()
+        return 200, "application/json", SUMMARY
+
+    places = [
+        _ranked(wikipedia=f"pl:{name}").model_copy(update={"ref": f"node/{n}", "osm_id": n})
+        for n, name in enumerate(("Pierwszy", "Drugi", "Trzeci"), start=1)
+    ]
+    done = prefetch_all(places, lang="pl", transport=transport, concurrent=True)
+
+    assert [f.candidate_refs for f in done.fetched] == [["node/1"], ["node/2"], ["node/3"]]
+    first, second = done.fetched[0], done.fetched[1]
+    assert first.ended_s is not None and second.ended_s is not None
+    assert first.ended_s > second.ended_s
+
+
+def test_a_homepage_the_caller_leaves_is_named_and_not_fetched():
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        return 200, "text/html", "<title>Site</title>"
+
+    done = prefetch_all(
+        [_ranked(website="https://www.dino.pl/")],
+        lang="pl",
+        transport=transport,
+        sleep=lambda s: None,
+        homepage=lambda place, url: "the store holds it",
+    )
+
+    assert calls == [] and done.homepages == [
+        ("node/1", "https://www.dino.pl/", "the store holds it")
+    ]

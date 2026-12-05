@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from .models.prefetch import Geosearch, PrefetchedReference
+from .models.prefetch import FetchRefusal, Geosearch, PrefetchedReference
 from .models.sources import Source
 from .prefetch import Fetched, host
 from .result import Issue
@@ -56,7 +56,13 @@ def fetch_entries(
 
     So a brief finds each candidate's summary; ``raw`` and ``text`` are where
     the run wrote the response and its readable text, None where it holds none.
+    A Wikipedia summary reached by the place's own tag answers ``identity``
+    (``answered``): OpenStreetMap links the object to the article, and the
+    article exists -- the tag and a fetch, no reading of the page (D-11).
     """
+    answered = (
+        "identity" if fetch.ok and fetch.kind == "wikipedia" and fetch.found_by == "tag" else None
+    )
     return [
         PrefetchedReference(
             candidate_ref=ref,
@@ -72,6 +78,19 @@ def fetch_entries(
             error=fetch.error,
             elapsed_s=fetch.elapsed_s,
             found_by=fetch.found_by,  # type: ignore[arg-type]
+            requested=fetch.requested,
+            started_s=fetch.started_s,
+            ended_s=fetch.ended_s,
+            refusals=[
+                FetchRefusal(
+                    status=r.status,
+                    retry_after=r.retry_after,
+                    waited_s=r.waited_s,
+                    over_ceiling=r.over_ceiling,
+                )
+                for r in fetch.refusals
+            ],
+            answered=answered,  # type: ignore[arg-type]
         )
         for ref in fetch.candidate_refs
     ]

@@ -12,7 +12,14 @@ import re
 import urllib.parse
 from html.parser import HTMLParser
 
-__all__ = ["MAX_BODY_BYTES", "MAX_EXTRACT_CHARS", "MAX_TEXT_CHARS", "page_text", "read_response"]
+__all__ = [
+    "MAX_BODY_BYTES",
+    "MAX_EXTRACT_CHARS",
+    "MAX_TEXT_CHARS",
+    "homepage",
+    "page_text",
+    "read_response",
+]
 
 # What is read of a response, so a large page cannot fill the run.
 MAX_BODY_BYTES = 1_000_000
@@ -157,3 +164,13 @@ def read_response(kind: str, body: str) -> tuple[str | None, str | None, str | N
     head = _Head()
     head.feed(body[:200_000])
     return head.title, head.description, head.description
+
+
+def homepage(url: str) -> bool:
+    """A site's front page: a web address with no path and no query (D-80).
+
+    A chain's homepage carries its standard hours; a shop's own page, with a
+    path, carries that shop's.
+    """
+    parsed = urllib.parse.urlparse(url)
+    return not parsed.path.strip("/") and not parsed.query

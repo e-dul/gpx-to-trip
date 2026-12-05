@@ -47,6 +47,7 @@ __all__ = [
     "BriefInputs",
     "derive_brief",
     "example_result",
+    "prefetch_answered",
     "prefetched_refs",
 ]
 
@@ -85,6 +86,20 @@ def prefetched_refs(prefetch: Prefetch | None) -> set[str]:
     if prefetch is None:
         return set()
     return {entry.candidate_ref for entry in prefetch.fetched if entry.ok}
+
+
+def prefetch_answered(prefetch: Prefetch | None) -> dict[str, set[str]]:
+    """Per candidate ref, the claims its prefetched pages settle (D-80, rule 4).
+
+    ``identity``, where a Wikipedia summary was reached by the place's own
+    tag: the first brief is written before any merge, so it reads the record
+    directly.
+    """
+    answered: dict[str, set[str]] = {}
+    for entry in prefetch.fetched if prefetch is not None else ():
+        if entry.ok and entry.answered and entry.source_id:
+            answered.setdefault(entry.candidate_ref, set()).add(entry.answered)
+    return answered
 
 
 def _settled(merged: MergedCandidates | None) -> dict[str, set[str]]:
@@ -133,6 +148,7 @@ def _candidate(
                 url=entry.url,
                 extract=entry.extract,
                 text=entry.text,
+                answered=entry.answered,
             )
             for entry in inputs.prefetch.fetched
             if entry.candidate_ref == ref and entry.ok and entry.source_id
@@ -186,16 +202,18 @@ def derive_brief(
     """One topic's brief, and the candidates left out because nothing is left to settle.
 
     A candidate is asked only the topic's claims the run's merged research has
-    not yet ``confirmed`` or found ``not_applicable``; one with none left is
-    not in the brief at all. The candidates are in spending order, and
+    not yet ``confirmed`` or found ``not_applicable``, nor the plan's prefetch
+    settled (``identity`` from the place's own tag, rule 4); one with none left
+    is not in the brief at all. The candidates are in spending order, and
     ``first_round`` lists those still owed their one retrieval (D-77): a
     prefetched page was a candidate's one.
     """
     settled = _settled(inputs.merged)
+    answered = prefetch_answered(inputs.prefetch if inputs.prefetch_state == "used" else None)
     candidates: list[BriefCandidate] = []
     left_out: list[str] = []
     for candidate in _in_spending_order(topic.candidates):
-        done = settled.get(candidate.ref(), set())
+        done = settled.get(candidate.ref(), set()) | answered.get(candidate.ref(), set())
         claims = [claim for claim in topic.claims if claim not in done]
         if not claims:
             left_out.append(candidate.ref())

@@ -45,7 +45,9 @@ contract's *A status per claim*.
    Settle it **before any search**, from the candidate's `prefetched` summary
    where it has one (cite its `source_id`; it cost your quota nothing), or
    from its `starting_points` within your quota where it has none. A closed or
-   vanished place is `contradicted`.
+   vanished place is `contradicted`. Where the brief does not ask it, its
+   page already settled it (`answered: identity`): read the summary for the
+   other claims, and do not answer `identity`.
 2. **`access` and `hours` — whether it can be visited on the ride date**, the
    claims the plan actually rests on. Confirmed only by the operator's or the
    authority's own page covering that date; anything less is a `lead` (D-29).

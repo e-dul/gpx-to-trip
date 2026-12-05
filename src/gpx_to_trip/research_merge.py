@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from . import places
+from .models.base import MAX_LINE_CHARS
+from .models.prefetch import Prefetch
 from .models.research import (
     CLAIMS,
     CandidateFinding,
@@ -27,6 +29,7 @@ from .weights import CANDIDATE_WEIGHTS
 
 __all__ = [
     "Merge",
+    "PrefetchAnswer",
     "Researched",
     "claim_counts",
     "claim_issues",
@@ -34,6 +37,7 @@ __all__ = [
     "merge_counts",
     "merge_worker_results",
     "newest_plans",
+    "prefetch_answers",
     "researched",
     "topic_for",
     "unanswered_topics",
@@ -238,10 +242,53 @@ def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTo
     return holding[0] if returned and len(holding) == 1 else None
 
 
+@dataclass(frozen=True)
+class PrefetchAnswer:
+    """A claim the prefetch settled for one candidate: its source and what it read (rule 4)."""
+
+    osm_type: str
+    osm_id: int
+    claim: str
+    source_id: str
+    value: str
+    research_plan_version: int | None = None
+
+
+def prefetch_answers(prefetches: Sequence[tuple[Prefetch, int | None]]) -> list[PrefetchAnswer]:
+    """The claims the research plans' prefetches settled, once per candidate and claim.
+
+    ``identity``, from a Wikipedia summary reached by the place's own tag
+    (D-80): the article's title is the value. The newest plan's first.
+    """
+    seen: set[tuple[str, str]] = set()
+    answers: list[PrefetchAnswer] = []
+    for prefetch, version in sorted(prefetches, key=lambda p: -(p[1] or 0)):
+        for entry in prefetch.fetched:
+            if not (entry.ok and entry.answered and entry.source_id):
+                continue
+            key = (entry.candidate_ref, entry.answered)
+            osm_type, _, osm_id = entry.candidate_ref.partition("/")
+            if key in seen or not osm_id.isdigit():
+                continue
+            seen.add(key)
+            answers.append(
+                PrefetchAnswer(
+                    osm_type,
+                    int(osm_id),
+                    entry.answered,
+                    entry.source_id,
+                    f"Wikipedia: {entry.title or entry.url}"[:MAX_LINE_CHARS],
+                    version,
+                )
+            )
+    return answers
+
+
 def merge_worker_results(
     results: Sequence[WorkerResult],
     plans: Sequence[ResearchPlan],
     discovered: Sequence[places.Place],
+    prefetched: Sequence[PrefetchAnswer] = (),
 ) -> Merge:
     """One candidate per OSM reference, with each worker's findings kept apart.
 
@@ -254,6 +301,12 @@ def merge_worker_results(
     A candidate no worker could identify is kept rather than dropped. It is the
     deliberate path for something discovery never positioned, and dropping it
     would lose a finding the run paid for.
+
+    ``prefetched`` are the claims the plans' prefetches settled (``identity``
+    from the place's own tag, rule 4): a finding of the prefetch's where no
+    worker answered the claim, so a candidate the prefetch alone settled has a
+    merged entry with no worker result. A worker's answer stands over it: two
+    wordings of one identity are no contradiction.
     """
     by_reference = place_reference(discovered)
 
@@ -312,6 +365,25 @@ def merge_worker_results(
                     }
                 )
 
+    for answer in prefetched:
+        key = (answer.osm_type, answer.osm_id)
+        found = by_reference.get(key)
+        existing = merged.get(key)
+        if not found or (existing is not None and answer.claim in existing.claims):
+            continue
+        finding = _prefetch_finding(answer, found, plans)
+        if existing is None:
+            merged[key] = _merged_from(answer.osm_type, answer.osm_id, found, finding)
+        else:
+            findings = [*existing.findings, finding]
+            merged[key] = existing.model_copy(
+                update={
+                    "source_ids": _union(existing.source_ids, finding.cited()),
+                    "claims": merge_claims(findings),
+                    "findings": findings,
+                }
+            )
+
     if missing:
         issues.append(
             Issue(
@@ -334,6 +406,40 @@ def merge_worker_results(
 
     issues.extend(_merge_issues(candidates, plans, workers_without_topic, unidentified))
     return Merge(candidates=candidates, issues=issues)
+
+
+def _prefetch_finding(
+    answer: PrefetchAnswer, found: Sequence[places.Place], plans: Sequence[ResearchPlan]
+) -> CandidateFinding:
+    """The prefetch's answer as a finding: code's, citing the page it fetched (D-80)."""
+    topic = next(
+        (
+            t
+            for plan in reversed(plans)
+            if answer.research_plan_version in (None, plan.version)
+            for t in plan.topics
+            if any((c.osm_type, c.osm_id) == (answer.osm_type, answer.osm_id) for c in t.candidates)
+        ),
+        None,
+    )
+    return CandidateFinding(
+        worker="prefetch",
+        task="prefetch-references",
+        topic=topic.name if topic else None,
+        research_plan_version=answer.research_plan_version,
+        asked=[answer.claim],  # type: ignore[list-item]
+        claims={
+            answer.claim: ClaimFinding(  # type: ignore[dict-item]
+                status="confirmed", source_ids=[answer.source_id], value=answer.value
+            )
+        },
+        name_as_returned=label_for(found),
+        source_ids=[answer.source_id],
+        notes=(
+            "OpenStreetMap links this object to the article, and the article exists: the "
+            "place's own tag and a fetch by code, no reading of the page (D-80)."
+        ),
+    )
 
 
 def _merged_from(
@@ -550,6 +656,7 @@ def claim_issues(
     topic: ResearchTopic | None,
     sources: Mapping[str, Source],
     asked_per_candidate: Mapping[str, Sequence[str]] | None = None,
+    settled_by_prefetch: Mapping[str, set[str]] | None = None,
 ) -> list[Issue]:
     """What a result's claims say against what its topic asked and the bar each has.
 
@@ -564,11 +671,16 @@ def claim_issues(
 
     With ``asked_per_candidate`` -- the brief's claims per candidate ref -- a
     claim the brief did not ask for is refused rather than reported: the
-    brief is what the worker was given (D-79).
+    brief is what the worker was given (D-79). Except a claim the plan's
+    prefetch settled (``settled_by_prefetch``, ``identity`` from the place's
+    own tag): the worker read it from the page the brief handed over, so
+    nothing was spent outside the plan, and it is reported, its finding
+    standing over the prefetch's in the merge.
     A candidate the brief does not hold is checked against the topic.
     """
     asked = set(topic.claims) if topic is not None else None
     not_asked: list[str] = []
+    already_settled: list[str] = []
     unreported: list[str] = []
     below_bar: list[dict[str, Any]] = []
     for candidate in result.candidates:
@@ -583,7 +695,13 @@ def claim_issues(
             else asked
         )
         if own is not None:
-            not_asked.extend(f"{label}: {c}" for c in candidate.claims if c not in own)
+            prefetched = (settled_by_prefetch or {}).get(candidate.ref(), set())
+            not_asked.extend(
+                f"{label}: {c}" for c in candidate.claims if c not in own and c not in prefetched
+            )
+            already_settled.extend(
+                f"{label}: {c}" for c in candidate.claims if c not in own and c in prefetched
+            )
             unreported.extend(f"{label}: {c}" for c in sorted(own) if c not in candidate.claims)
         for claim, found in candidate.claims.items():
             if found.status != "confirmed":
@@ -622,6 +740,20 @@ def claim_issues(
                     )
                 ),
                 detail={"claims": not_asked[:20], "total": len(not_asked)},
+            )
+        )
+    if already_settled:
+        issues.append(
+            Issue(
+                code="worker_claim_settled",
+                severity="warning",
+                message=(
+                    f"{len(already_settled)} claims were answered that the plan's prefetch "
+                    f"had already settled: {', '.join(already_settled[:10])}. Saved, and the "
+                    "worker's finding stands over the prefetch's in the merge; the brief did "
+                    "not ask them."
+                ),
+                detail={"claims": already_settled[:20], "total": len(already_settled)},
             )
         )
     if unreported:

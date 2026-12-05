@@ -316,25 +316,6 @@ def test_a_refused_review_names_the_checks_that_refused_it():
     assert "worker_result_claims_not_delegated" in review.reason
 
 
-def test_a_brief_takes_the_prefetch_only_when_made_from_the_plans_ranking():
-    from gpx_to_trip.models import Prefetch
-    from gpx_to_trip.worker_review import prefetch_state
-
-    plan = ResearchPlan(day=1, from_km=0.0, to_km=1.0, topics=[_topic_of(1)]).model_copy(
-        update={"ranking": "places/ranking-v2.json", "ranking_version": 2}
-    )
-    same = Prefetch(
-        ranking="places/ranking-v2.json", ranking_version=2, limit=5, made=0, failed=0, elapsed_s=0
-    )
-    other = same.model_copy(update={"ranking": "places/ranking-v1.json", "ranking_version": 1})
-
-    assert prefetch_state(False, same, "p", plan) == ("off", [])
-    assert prefetch_state(True, None, None, plan) == ("not_run", [])
-    assert prefetch_state(True, same, "p", plan) == ("used", [])
-    state, (issue,) = prefetch_state(True, other, "p", plan)
-    assert (state, issue.code) == ("other_ranking", "research_prefetch_other_ranking")
-
-
 def test_a_merge_is_counted_and_a_missing_result_named():
     from gpx_to_trip.research_merge import merge_counts
     from gpx_to_trip.worker_review import allocated_by, results_missing_issue

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://kosciolpokoju.pl/",
+ "recorded_at": "2026-12-04T15:51:43.767614+00:00",
+ "note": "An authored stand-in for a request the prefetch's per-topic scope and top-up add (D-80), from the live answer of 2026-12-05: titles and distances kept, dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Kościół Pokoju w Świdnicy &#8211; Największa drewniana barokowa świątynia na świecie!</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-04T15:51:43.767614+00:00"
+  }
+ ]
+}

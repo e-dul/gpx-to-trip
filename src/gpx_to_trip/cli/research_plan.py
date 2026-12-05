@@ -24,7 +24,7 @@ from ..models.research import (
 )
 from ..places import Discovered
 from ..ranking_selection import apply_ranking
-from ..research_constants import BRIEF, MERGED_CANDIDATES, PREFETCH, RANKING, RESEARCH_PLAN
+from ..research_constants import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
 from ..research_plan_review import (
     ResearchPlanReview,
     assign,
@@ -41,7 +41,8 @@ from ..runs import (
     document_read,
     open_run,
 )
-from ..worker_review import allocated_by, prefetch_state
+from ..worker_review import allocated_by
+from .prefetching import top_up_places, write_prefetch
 from .support import (
     add_command,
     call_parameters,
@@ -111,8 +112,66 @@ def _ride_date(run: Run, day: int) -> tuple[Any, LocalFacts | None]:
     return record.request.date_of(day), LocalFacts(record.request)
 
 
-def _write_briefs(
+@dataclass(frozen=True)
+class _TopUp:
+    """The prefetch the plan's briefs read: its record and path, its state, its issues."""
+
+    prefetch: Prefetch | None
+    path: str | None
+    state: str
+    issues: list[Issue]
+    summary: dict[str, Any] | None = None
+
+
+def _top_up(
     run: Run, plan: ResearchPlan, plan_relative: str, discovered: Discovered, use_prefetch: bool
+) -> _TopUp:
+    """Fetch the references the plan's candidates still lack, carrying the rest (D-80, rule 3).
+
+    A rider's addition at §4.1 or a candidate past the prefetch's scope
+    reaches its brief with its page. Recorded as a prefetch always, one whose
+    every page is carried where nothing is missing, so the briefs read one
+    record. ``--no-prefetch`` switches it off with the briefs' summaries; a
+    plan naming no ranking has none to read a language from, and no top-up.
+    """
+    if not use_prefetch:
+        return _TopUp(None, None, "off", [])
+    if not plan.ranking or not any(topic.candidates for topic in plan.topics):
+        return _TopUp(None, None, "not_run", [])
+    ranking = CandidateRanking.model_validate_json(
+        (run.path / plan.ranking).read_text(encoding="utf-8")
+    )
+    places, geosearch, lang = top_up_places(plan, ranking, place_reference(discovered.places))
+    written = write_prefetch(
+        run,
+        places,
+        geosearch=geosearch,
+        lang=lang,
+        ranking=plan.ranking,
+        ranking_version=plan.ranking_version,
+        skipped=[],
+        parameters={"research_plan": plan.version, "lang": lang},
+        research_plan=plan_relative,
+    )
+    document = written.document
+    return _TopUp(
+        document,
+        written.relative,
+        "used",
+        written.issues,
+        {
+            "path": str(written.path),
+            "made": document.made,
+            "carried": document.carried,
+            "failed": document.failed,
+            "refused": document.refused,
+            "elapsed_s": document.elapsed_s,
+        },
+    )
+
+
+def _write_briefs(
+    run: Run, plan: ResearchPlan, plan_relative: str, discovered: Discovered, top_up: _TopUp
 ) -> tuple[list[dict[str, Any]], list[Issue]]:
     """Emit one brief per delegated topic, derived from the plan and stored beside it.
 
@@ -120,17 +179,14 @@ def _write_briefs(
     (D-79). A candidate whose every claim the
     run's merged research already settled is left out of it, and named.
 
-    The newest prefetch is used only when it was made from the ranking the
-    plan selected from: a re-rank after it would otherwise hand over
-    summaries of another candidate set. A prefetch still running in the
-    background is not in the run yet, and the brief says ``not_run``.
+    The briefs read the plan's own top-up (``_top_up``), which holds every
+    candidate's page, carried or fetched for it (D-80).
     """
     topics = [topic for topic in plan.topics if topic.candidates]
     if not topics:
         return [], []
-    prefetch, prefetch_path = _read_model(run, PREFETCH, Prefetch)
+    prefetch, prefetch_path, state = top_up.prefetch, top_up.path, top_up.state
     merged, merged_path = _read_model(run, MERGED_CANDIDATES, MergedCandidates)
-    state, issues = prefetch_state(use_prefetch, prefetch, prefetch_path, plan)
     ride_date, local_facts = _ride_date(run, plan.day)
     inputs = BriefInputs(
         plan=plan,
@@ -194,7 +250,7 @@ def _write_briefs(
                 "bytes": size,
             }
         )
-    return written, issues
+    return written, []
 
 
 def _write_not_delegated(
@@ -292,8 +348,10 @@ def _add_save_research_plan(subparsers: Any) -> None:
         action=argparse.BooleanOptionalAction,
         default=True,
         help=(
-            "Hand the run's prefetched summaries to the workers in their briefs (default). "
-            "--no-prefetch switches the prefetch off for comparison: the workers get the same "
+            "Fetch the references the plan's candidates still lack, carrying what the run's "
+            "prefetches hold, and hand the pages to the workers in their briefs (default; "
+            "the one other command beside prefetch-references that goes online). "
+            "--no-prefetch switches both off for comparison: the workers get the same "
             "references as starting points and open them within their quotas. Each brief "
             "records which."
         ),
@@ -310,8 +368,9 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     cap can be enforced: neither can read a counter the other is writing, so
     the cap of A-17 is pre-allocated here and the sum is checked against it.
 
-    The planner distributes and the worker researches. Nothing here retrieves
-    anything.
+    The planner distributes and the worker researches. The one retrieval here
+    is code's: the candidates' own references the run's prefetches do not hold
+    yet (D-80), so a brief never names a tag nobody fetched.
     """
     run = open_run(args.run)
     submitted = ResearchPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
@@ -444,6 +503,8 @@ class _SavedPlan:
     not_delegated: list[dict[str, Any]]
     briefs: list[dict[str, Any]]
     issues: list[Issue]
+    # The top-up's figures (D-80): what the plan's candidates still lacked.
+    prefetch: dict[str, Any] | None = None
 
 
 def _save_plan(
@@ -474,9 +535,18 @@ def _save_plan(
     )
     contract = _write_worker_contract(run)
     not_delegated = _write_not_delegated(run, plan, places_path, document.relative)
-    briefs, brief_issues = _write_briefs(run, plan, document.relative, pass_read, args.prefetch)
+    top_up = _top_up(run, plan, document.relative, pass_read, args.prefetch)
+    briefs, brief_issues = _write_briefs(run, plan, document.relative, pass_read, top_up)
     run.update_manifest()
-    return _SavedPlan(plan, document, contract, not_delegated, briefs, brief_issues)
+    return _SavedPlan(
+        plan,
+        document,
+        contract,
+        not_delegated,
+        briefs,
+        [*top_up.issues, *brief_issues],
+        top_up.summary,
+    )
 
 
 def _saved_message(saved: _SavedPlan, budget: ResearchBudget) -> str:
@@ -541,13 +611,15 @@ def _saved_data(
         "not_delegated": saved.not_delegated,
         # One per delegated topic, derived from this plan (D-79). The delegation names the worker and the path.
         "briefs": saved.briefs,
+        "prefetch": saved.prefetch,
         "ranking": plan.ranking,
         "preferences": _echoed_preferences(checked.preferences, checked.request_path),
         "worker_contract": str(saved.contract),
         "note": (
             "Every candidate's name, categories and position were read from the places "
-            "artifact above. Saving records the distribution; it retrieves nothing and "
-            "establishes nothing about whether the quotas are enough."
+            "artifact above. Saving records the distribution and fetches the candidates' own "
+            "references the run did not hold yet (prefetch); it establishes nothing about "
+            "whether the quotas are enough."
         ),
     }
 

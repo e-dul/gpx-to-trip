@@ -17,7 +17,9 @@ to report, not a file to go looking in.
    order, before any candidate's second. The rider's candidates lead it.
 2. **No candidate past `candidate_cap`**, however much it rewards.
 3. **A `prefetched` page is already yours**: read its `text` file and cite
-   its `source_id`. Do not fetch its `url` again; it is not a retrieval.
+   its `source_id`. Do not fetch its `url` again; it is not a retrieval. One
+   marked `answered: identity` already settled the place's identity: the
+   brief does not ask it, so answer only the claims it lists.
 4. **Write from the brief's `example`**, `worker-result.example.json`: copy
    its shape, never its places, which are placeholders. Do not open the
    brief's `contract`, the schema, unless you need a field the example does

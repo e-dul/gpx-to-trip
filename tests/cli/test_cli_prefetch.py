@@ -52,8 +52,10 @@ def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(
             "reason": "no_shared_word",
         }
     ]
-    assert offline_fetch[0] == "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
-    assert len(offline_fetch) == 2 and "list=geosearch" in offline_fetch[1]
+    # Concurrent against the network: the search and the summary in either order.
+    assert len(offline_fetch) == 2
+    assert "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek" in offline_fetch
+    assert any("list=geosearch" in url for url in offline_fetch)
 
 
 # --- D-100: the prefetch answered from recordings -----------------------------------

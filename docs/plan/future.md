@@ -1183,22 +1183,16 @@ parser. Re-testing our own parsing against kept evidence is not replaying that
 evidence as current fact; only the second is unsafe. See the tooling-gaps item
 in docs/plan/engineering.md for re-deriving `places.json` offline.
 
-#### The prefetch fetches one URL at a time
+#### A shorter timeout for the prefetch's websites
 
-Measured 2026-11-17 (slice 8a, part 2): a live prefetch of 12
-route-2 candidates made 8 fetches in 50 s, about 10 s of it one chain store
-locator (marketdino.pl) timing out. `prefetch.prefetch` fetches in order with
-a 1 s pause between any two fetches, whatever their hosts. It already runs in
-the background beside §4.1's question, so the wait is usable; two changes
-would shorten it, neither built:
-
-- **Concurrent across hosts, polite per host.** Wikipedia, a chain's site and
-  an operator's page share no server, so the pause belongs per host: a small
-  thread pool keyed by host brings a call near its slowest host's time. The
-  transport is already a parameter, so the accounting stays testable offline.
-- **A shorter timeout for websites than for Wikipedia** (about 5 s against
-  10 s): the slow ones are chain locators, which slice 8a's runs show settle
-  nothing.
+Measured 2026-11-17 (slice 8a, part 2): a live prefetch of 12 route-2
+candidates made 8 fetches in 50 s, about 10 s of it one chain store locator
+(marketdino.pl) timing out. Fetching concurrently across servers, polite per
+server, is built (slice 9b, D-80's pace: route 1's first call 31 s → 2 s,
+route 2's 31 s → 6–8 s, live 2026-12-05). Left: **a shorter timeout for
+websites than for Wikipedia** (about 5 s against 10 s): the slow ones are chain
+locators, which slice 8a's runs show settle nothing, and a website's lane is
+now what a call waits for.
 
 #### Wikipedia as a funnel stage: the MCP extension
 

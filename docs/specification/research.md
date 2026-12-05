@@ -491,7 +491,9 @@ its quota, and a skipped candidate is already reported there).
 A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
 `hours`, `visit_minutes` and `water_available`, replacing free text.
 Each claim has the funnel step that asks it (the prefetch's
-shallow confirm for `identity`, research for the rest; D-78) and its bar: the source tiers a `confirmed`
+shallow confirm for `identity`, research for the rest; D-78). The prefetch
+settles `identity` `confirmed` where a Wikipedia summary was reached by the
+place's own `wikipedia` or `wikidata` tag (D-80); otherwise the worker does and its bar: the source tiers a `confirmed`
 status may rest on — `official` only for `access`, `hours` and
 `water_available` (D-29). A worker's candidate and a merged candidate carry
 `claims`, one `ClaimFinding` per claim answered: a status, the sources it
@@ -622,7 +624,8 @@ The funnel's five steps, by name:
     `starting_points` (D-79), which are what a worker opens; the band is what
     identifies a place. In each round the day is cut into one
     equal span per retrieval of the topic's budgeted quota, and the spans are
-    filled round-robin by the key priority, a name, then the nearer, so a
+    filled round-robin by the key priority, a name, a world heritage site
+    (`heritage=1`), then the nearer, so a
     span's only place no longer outranks a denser span's best unless both are of
     one band. This is an order by what research can start from, the test the
     cluster representative already used, not a summed score.
@@ -631,10 +634,13 @@ The funnel's five steps, by name:
     **counted in reach** (cut by name or not), when the cut kept at least two
     of its places: one ranking entry with its span, its members and a
     representative, which carries its rank. The representative is the member the
-    order puts first, by the same key (priority, starting point, name, the
-    nearer): under an attraction priority a peak with a Wikidata tag no longer
-    stands for a cluster of attractions. Which member is the most notable is not
-    decided here. The ranking reports the dense and near-miss bins with their
+    order puts first, by the same key (priority, starting point, name,
+    `heritage=1`, the nearer): under an attraction priority a peak with a
+    Wikidata tag no longer stands for a cluster of attractions, and Świdnica's
+    Kościół Pokoju (UNESCO, 630 m off) stands for its cluster, where by distance
+    it came 7th of 37 (owner, 2026-12-05). `heritage=2`, a regional register on
+    dozens of a route's places, is not read. Which member is the most notable is
+    otherwise not decided here (Wikidata sitelinks, page views: V2). The ranking reports the dense and near-miss bins with their
     counts, so the factor is fitted from it.
 - **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
   in reach, at most five per day, spread over it (D-27).
@@ -694,9 +700,11 @@ Per candidate it carries the OSM reference (D-94), discovery's name, `at_km`,
 two maps — `starting_points` (`website`, `wikipedia`, `wikidata`, opened
 directly, D-19 not in play) and `leads` (every other tag, to confirm or
 contradict) — the planner's `note` as its `question`, a cluster's span and
-members, the prefetch's summary, and **only the claims the run's merged
-research has not yet `confirmed` or found `not_applicable`**; a candidate with
-none left is out of the brief and named in `settled`. The brief also carries
+members, the plan's own prefetch's pages, and **only the claims the run's
+merged research has not yet `confirmed` or found `not_applicable`, nor the
+plan's prefetch settled** (`identity` from the place's own tag, D-80; the page
+names the claim it `answered`); a candidate with none left is out of the brief
+and named in `settled`. The brief also carries
 the ride date, never a passing time, the quota, the floor, the cap, the
 contract, an output path beside the run, and whether the prefetch was used.
 
@@ -723,7 +731,9 @@ field the example does not show.
 `WorkerResult.brief` and refuses a result naming another
 (`worker_brief_mismatch`); refuses a claim the brief did not ask of that
 candidate (`worker_claim_not_asked`, an error against a brief and a warning
-against a topic); flags a candidate the brief does not hold as an addition
+against a topic), except one the plan's prefetch settled, read from the page
+the brief handed over, which is saved with a warning
+(`worker_claim_settled`) and stands over the prefetch's in the merge; flags a candidate the brief does not hold as an addition
 (`worker_candidate_not_in_brief`); checks the floor against the brief's
 candidates; resolves the brief's prefetched records as it does the discovery
 register's (D-41); and measures `elapsed_since_plan_s` from the brief's
@@ -740,9 +750,11 @@ hours is §6's reading).
 
 ### D-80 — The prefetch is code, bounded and monitored, outside A-17's cap
 
-`prefetch-references` fetches each ranked candidate's own references, in
-rank order up to a limit (20): the Wikipedia REST summary by its
-`wikipedia` tag, or by its `wikidata` tag's sitelink, and its `website`. It
+`prefetch-references` fetches the own references of what each topic's
+research reads: the sights' first ranks, as many as the quota (the picks), and
+the services' trigger entries (`rider`, `meal`, `sole_backup`; not the
+`spread`). Per candidate: the Wikipedia REST summary by its `wikipedia` tag,
+or by its `wikidata` tag's sitelink, and its `website`. It
 saves each raw response under `workers/prefetch/`, a `Source` per fetch
 (Wikipedia `crowd_sourced`, a website `unknown`, each naming its
 `candidate_refs`), and `workers/prefetch-<NNN>.json` with what was fetched,
@@ -752,8 +764,8 @@ claim stays the worker's (D-11). A prefetched summary meets its candidate's
 floor (D-77) without spending the quota, and the merge counts it as no
 worker's spend.
 
-Bounded as discovery is: one user agent, a 10 s timeout per fetch, a 1 s
-pause between fetches, the limit per call. The user agent names the project,
+Bounded as discovery is: one user agent, a 10 s timeout per fetch, the
+pace below. The user agent names the project,
 its version and a contact address, the project's own: Wikimedia counts a
 client with no contact as unidentified, 10 requests a minute, and refused six
 of one call's Wikipedia summaries with HTTP 429 for it (2026-12-05); with the
@@ -761,10 +773,67 @@ address, none. Not counted against A-17, which
 bounds the agents' retrievals; monitored instead, the call in `events.jsonl`
 and its fetches and time in the response. Switched off for comparison, the
 briefs carry the same references as
-`starting_points` only, and each records which way it went. A prefetch made
-from another ranking than the plan's is left out of the briefs
-(`research_prefetch_other_ranking`). The call may run in the background while
-the rider is asked §4.1's question; the plan is saved after it.
+`starting_points` only, and each records which way it went. The call may run
+in the background while the rider is asked §4.1's question; the plan is saved
+after it.
+
+**A page is fetched once per run.** A call carries what the run's earlier
+prefetches answered, by how the page was found and the reference as planned,
+with its source id and retrieval time; its entry names the call it came from
+(`carried_from`) and its source is copied into the record, so a brief reads
+one record. A geosearch already made at a coordinate is judged again by the
+name rule, no request. A failed fetch is not carried: the next call that
+needs it tries it again, once (a failure is no evidence, and the servers'
+are mostly transient). A re-rank with the same candidates makes no fetch. A
+cache across runs is V2 (D-06d).
+
+**`save-research-plan` tops up its candidates' pages.** Before writing the
+briefs it fetches the references its candidates still lack — a rider's §4.1
+addition, a candidate past the scope — geosearching a linkless sight as the
+picks are, and carries the rest. It records the call as a prefetch always
+(`research_plan` naming the plan), one with every page carried where nothing
+is missing, and the briefs read that record. A failed fetch saves the plan
+with `prefetch_failed`; `--no-prefetch` switches the top-up off too. Case:
+route 1's rider stop, Twierdza Srebrna Góra, reached research with its
+`wikipedia` tag unfetched.
+
+**A summary reached by the place's own tag settles `identity`.** Its entry
+says so (`answered: identity`): OpenStreetMap links this object to the
+article, and the article exists — the tag and a fetch, no reading of the page
+(D-11), at D-76's `crowd_sourced` bar. The brief drops `identity` for the
+candidate (D-79), and the merge reads it as a finding of the prefetch's
+citing the source, so a candidate settled by the prefetch alone has a merged
+entry with no worker result; a worker's answer to it stands over it. A
+geosearched page and a website answer nothing here: the name rule's match and
+a chain's page stay the worker's to read. The first round and the floor are
+unchanged: a prefetched page is still the candidate's one retrieval.
+
+**A chain's homepage gives way to the store.** A shop's `website` with no
+path is not fetched where the store of local facts holds facts for its
+`brand` in the country of its stretch (D-101); the record names it and why
+(`homepages`). With no country, no store file or no facts for the brand it is
+fetched, so a chain new to the store keeps its one source; a shop's own page
+(`zabka.pl/…/sklep/…`) is always fetched. Route 2's six runs read the
+store's fact from Dino's 800 KB homepage.
+
+**The pace** (`prefetch_pace`): every request to a Wikipedia or to Wikidata
+draws on one budget, at most three in flight and 200 a minute (Wikimedia's
+guidance, *Wikimedia APIs/Rate limits*: its limits are per client across its
+sites, the three a best practice of unstated scope, read safely). Summaries
+and Wikidata entities go without a fixed pause, geosearches one at a time 1 s
+apart. Every other server is asked one request at a time, 1 s apart, beside
+Wikimedia's. A refused Wikimedia request (a 429, a 503, the search service's
+busy error) waits the server's `Retry-After` up to 15 s and is tried once
+more; asking more, it is not retried and the fetch fails; with no header, 5 s
+(owner, 2026-12-05: "server asking for 10s is still ok, but 30 is not worth
+it"). A website is never retried. Source ids and entries follow the order the
+fetches were planned in, not the order they finish, so a replay numbers
+sources as the run did; with a transport given (a test, a replay) the
+requests run in that order. The record holds per fetch its start, end and
+refusals (`Retry-After`, the wait, a refusal over the ceiling marked), and
+per call its time beside the sum of its fetches' (`fetch_time_s`); a line of
+`run_stats.py` counts them per run. Measured before (0.44.1, with the
+address): route 1 34.1 s a call, 10.6 s inside the fetches.
 
 **A website is also kept as its readable text**, beside the raw response: the
 page's visible text with its links, scripts and markup dropped, a table row on
@@ -774,8 +843,7 @@ and settle (D-11). The brief names the file per prefetched entry, the worker
 path hook admits it, and reading it is no retrieval. In a recorded run the brief
 carried only a website's first line (a name, a chain's slogan, or nothing),
 so the services worker fetched again a page the run held. A website stays
-tier `unknown`, and every URL is still fetched once per call, a chain's
-homepage included. The raw and the text are named for the fetch, as its source
+tier `unknown`, and every URL is fetched once per run. The raw and the text are named for the fetch, as its source
 id `prefetch-<call>-<fetch>` is: named after the first candidate it served, a
 chain's page shared by every store read to the worker of another store as a
 wrong mapping.
@@ -800,13 +868,13 @@ no article for the place. Like any prefetched page it is the candidate's one
 retrieval, so the candidate leaves the first round. It does not move the
 place's rank.
 
-- *The reach is the sights', apart from the limit*: the limit's 20 picks and
-  the services are not involved. A shop's or a tap's nearest articles are
-  villages and parishes.
+- *The reach is the sights' picks*, and a plan's linkless sight at the top-up;
+  never a service. A shop's or a tap's nearest articles are villages and
+  parishes.
 - *A refused geosearch* (the search service's `cirrussearch-too-busy-error`, a
-  429, a lost connection) is retried once, after the server's `Retry-After`
-  where it asks for less than 5 s and after 5 s otherwise, then recorded as
-  a failed fetch (`prefetch_failed`): the candidate stays without a page,
+  429, a lost connection) is retried once, after the server's `Retry-After` up
+  to 15 s and after 5 s without one, then recorded as a failed fetch
+  (`prefetch_failed`); a server asking more than 15 s is not retried: the candidate stays without a page,
   unknown, not "no article". Two places at one coordinate share one search in a call.
 - *Every geosearch is recorded whole* in `prefetch-<NNN>.json`'s
   `geosearches`: the coordinate and radius, every attempt with its status,
@@ -833,8 +901,9 @@ villages and parishes); geosearch reaching as far as the limit's last pick
 40 geosearches a call); every linkless sight (about 200 calls a run).
 
 **`prefetch` is the second module that touches the network**, imported only
-by `cli.research` and not through `overpass`
-(`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
+by `cli.prefetching` — shared by `prefetch-references` and
+`save-research-plan`'s top-up, imported by no other group — and not through
+`overpass` (`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
 holds, or a geosearch sent only a coordinate, so D-19 is not in play.
 
 Reason: a recorded run spent 11 retrievals learning from Wikipedia
@@ -842,7 +911,12 @@ that two palaces are ruins, the claim a structured lookup makes for nothing.
 A fetch by code is in the run — raw response, `Source`, a spend that is
 counted rather than asserted — and testable offline.
 
-Rejected: an MCP server (the run sees no call, no response and no source
+Rejected: a limit of 20 ranked places across both topics (the shops'
+websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per
+topic (the same); a cache across runs (D-06d); the 20 kept and a top-up beside
+them (a second path); a failed fetch carried for the run (one bad moment loses
+the page for the run); a re-order from a page's words (a judgement in code,
+D-11); an MCP server (the run sees no call, no response and no source
 until a hook records it; docs/plan/future.md § *Wikipedia as a funnel
 stage*); the worker's fetch counted against its quota (what the prefetch
 exists to avoid); counting the prefetch against A-17 (the cap is the agents').

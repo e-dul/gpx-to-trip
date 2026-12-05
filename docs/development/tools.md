@@ -11,7 +11,8 @@ Run every command through `uv run`, which uses the project environment
 without activating it. Two use the network: `find-places-along-route` sends
 the route's coordinates to a third-party Overpass server (data © OpenStreetMap
 contributors, ODbL), and `prefetch-references` fetches the candidates' own
-Wikipedia and website pages.
+Wikipedia and website pages; `save-research-plan` fetches the pages its
+candidates still lack, carrying what the run already holds (D-80).
 
 ## The response
 
@@ -630,19 +631,18 @@ options:
 
 ### prefetch-references
 
-- **Reads:** the newest ranking
+- **Reads:** the newest ranking, the run's earlier prefetches, the request record (the route's country, for a chain's homepage)
 - **Writes:** `workers/prefetch/*`, `workers/prefetch-<NNN>.json`
-- **Decisions:** D-80
+- **Decisions:** D-80, D-101
 
 <!-- help:prefetch-references -->
 ```text
-usage: gpx-to-trip prefetch-references [-h] [--ranking RANKING] [--limit LIMIT] [--lang LANG]
-                                       --run RUN [--field PATH]
+usage: gpx-to-trip prefetch-references [-h] [--ranking RANKING] [--lang LANG] --run RUN
+                                       [--field PATH]
 
 options:
   -h, --help         show this help message and exit
   --ranking RANKING  A ranking in the run (default: the run's newest).
-  --limit LIMIT      The most ranked candidates fetched for, in rank order (default: 20).
   --lang LANG        The Wikipedia a wikidata-only candidate is read in (default: the language
                      most of the ranking's wikipedia tags use, else en).
   --run RUN          Path to a run directory created by new-run. The call is recorded in the run's
@@ -658,9 +658,9 @@ options:
 
 ### save-research-plan
 
-- **Reads:** the agent's `research-plan`, the ranking, the pass, the newest prefetch and merged candidates
-- **Writes:** `workers/research-plan-<NNN>.json`, `workers/brief-<worker>-v<N>.json`
-- **Decisions:** D-36, D-64, D-67, D-70, D-76–D-79
+- **Reads:** the agent's `research-plan`, the ranking, the pass, the run's prefetches and merged candidates
+- **Writes:** `workers/research-plan-<NNN>.json`, its top-up `workers/prefetch-<NNN>.json` with `workers/prefetch/*`, `workers/brief-<worker>-v<N>.json`
+- **Decisions:** D-36, D-64, D-67, D-70, D-76–D-80
 
 <!-- help:save-research-plan -->
 ```text
@@ -684,10 +684,12 @@ options:
                         `test` is the small budget for a responsive development run, and the name
                         is saved with the plan so a run planned on it is never read as a full one.
   --prefetch, --no-prefetch
-                        Hand the run's prefetched summaries to the workers in their briefs
-                        (default). --no-prefetch switches the prefetch off for comparison: the
-                        workers get the same references as starting points and open them within
-                        their quotas. Each brief records which.
+                        Fetch the references the plan's candidates still lack, carrying what the
+                        run's prefetches hold, and hand the pages to the workers in their briefs
+                        (default; the one other command beside prefetch-references that goes
+                        online). --no-prefetch switches both off for comparison: the workers get
+                        the same references as starting points and open them within their quotas.
+                        Each brief records which.
   --field PATH          Print only these paths of the response's data, repeatable: a dotted path
                         relative to data, with list indexes, as in stops.0.at_km, or * for every
                         item of a list, as in days.*.stops.*.name, which gives a list per list.

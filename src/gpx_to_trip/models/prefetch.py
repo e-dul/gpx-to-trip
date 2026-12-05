@@ -15,6 +15,27 @@ from .base import StrictModel
 from .sources import Source
 
 
+class FetchRefusal(StrictModel):
+    """A server's refusal of one request of a fetch, and what was done about it (D-80).
+
+    The closest existing type is ``GeosearchAttempt``, one request of a
+    geosearch; a page's fetch keeps only its outcome, so a refusal its retry
+    then answered would leave no trace.
+    """
+
+    status: int | None = None
+    retry_after: str | None = Field(
+        default=None, description="The Retry-After the refusal carried, as the server sent it."
+    )
+    waited_s: NonNegativeFloat | None = Field(
+        default=None, description="The wait before the retry; null where none was made."
+    )
+    over_ceiling: bool = Field(
+        default=False,
+        description="The server asked a longer wait than the prefetch's ceiling: not retried.",
+    )
+
+
 class PrefetchedReference(StrictModel):
     """One fetch of a candidate's own tagged reference (D-80).
 
@@ -50,6 +71,44 @@ class PrefetchedReference(StrictModel):
             "(D-80)."
         ),
     )
+    requested: str | None = Field(
+        default=None,
+        description=(
+            "The reference as planned where the fetch read another URL: a wikidata: entity "
+            "resolved to its article. A later call of the run carries the page by it."
+        ),
+    )
+    carried_from: str | None = Field(
+        default=None,
+        description=(
+            "The earlier prefetch of the run that fetched this page, which this call served "
+            "again with no request; null for a page fetched in this call (D-80)."
+        ),
+    )
+    started_s: NonNegativeFloat | None = Field(
+        default=None, description="When the fetch started, in seconds from the call's start."
+    )
+    ended_s: NonNegativeFloat | None = Field(
+        default=None, description="When the fetch ended, in seconds from the call's start."
+    )
+    refusals: list[FetchRefusal] = Field(default_factory=list)
+    answered: Literal["identity"] | None = Field(
+        default=None,
+        description=(
+            "The claim this page settles confirmed: identity, for a Wikipedia summary reached "
+            "by the place's own wikipedia or wikidata tag -- OpenStreetMap links the object "
+            "to the article, and the article exists. A geosearched page and a website answer "
+            "nothing (D-80)."
+        ),
+    )
+
+
+class HomepageLeft(StrictModel):
+    """A chain's homepage the prefetch left to the local-facts store, and why (D-80, D-101)."""
+
+    candidate_ref: str
+    url: str
+    reason: str
 
 
 class GeosearchAttempt(StrictModel):
@@ -70,6 +129,16 @@ class GeosearchAttempt(StrictModel):
     )
     error: str | None = None
     elapsed_s: NonNegativeFloat
+    retry_after: str | None = Field(
+        default=None, description="The Retry-After a refusal carried, as the server sent it."
+    )
+    waited_s: NonNegativeFloat | None = Field(
+        default=None, description="The wait before the retry this refusal drew; null for none."
+    )
+    over_ceiling: bool = Field(
+        default=False,
+        description="Refused, asking a longer wait than the prefetch's ceiling: not retried.",
+    )
 
 
 class GeosearchArticle(StrictModel):
@@ -114,6 +183,13 @@ class Geosearch(StrictModel):
     outcome: Literal["accepted", "no_match", "empty", "failed"]
     title: str | None = Field(default=None, description="The accepted article's title.")
     raw: str | None = Field(default=None, description="The last saved response, inside the run.")
+    carried_from: str | None = Field(
+        default=None,
+        description=(
+            "The earlier prefetch of the run whose search at this coordinate was judged again, "
+            "with no request; null for a search sent in this call."
+        ),
+    )
 
 
 class Prefetch(StrictModel):
@@ -128,7 +204,16 @@ class Prefetch(StrictModel):
     created_at: dt.datetime | None = None
     ranking: str
     ranking_version: PositiveInt | None = None
-    limit: PositiveInt
+    limit: PositiveInt | None = Field(
+        default=None, description="A record from before D-80's per-topic scope: the most ranked candidates fetched for."
+    )
+    research_plan: str | None = Field(
+        default=None,
+        description=(
+            "The research plan whose candidates this call topped up (save-research-plan); "
+            "null for a call on a ranking. Its briefs read this record (D-80)."
+        ),
+    )
     fetched: list[PrefetchedReference] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)
     geosearches: list[Geosearch] = Field(
@@ -143,8 +228,27 @@ class Prefetch(StrictModel):
         ),
     )
     failed: int = Field(ge=0)
+    carried: int = Field(
+        default=0, ge=0, description="Pages an earlier call of the run fetched, served again."
+    )
+    refused: int = Field(
+        default=0,
+        ge=0,
+        description="Requests a server refused (429, 503, a busy search), retried or not.",
+    )
     elapsed_s: NonNegativeFloat
+    fetch_time_s: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "The fetches' and searches' own times summed: beside elapsed_s, what ran "
+            "alongside what, and what the waits took."
+        ),
+    )
     skipped: list[str] = Field(
         default_factory=list,
-        description="Ranked candidates past the limit, or carrying no reference, by ref.",
+        description="Ranked candidates research does not read, or carrying no reference, by ref.",
+    )
+    homepages: list[HomepageLeft] = Field(
+        default_factory=list,
+        description="Chain homepages left unfetched, the store holding the brand's facts.",
     )

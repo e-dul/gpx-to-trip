@@ -87,9 +87,11 @@ from .plan import (
     UnresolvedStop,
 )
 from .prefetch import (
+    FetchRefusal,
     Geosearch,
     GeosearchArticle,
     GeosearchAttempt,
+    HomepageLeft,
     Prefetch,
     PrefetchedReference,
 )
@@ -237,10 +239,12 @@ __all__ = [
     "DayPlan",
     "Derivation",
     "FailedResearch",
+    "FetchRefusal",
     "FitStop",
     "Geosearch",
     "GeosearchArticle",
     "GeosearchAttempt",
+    "HomepageLeft",
     "InterestName",
     "LineReading",
     "LineReplacement",

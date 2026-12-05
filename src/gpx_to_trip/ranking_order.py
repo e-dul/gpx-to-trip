@@ -86,8 +86,11 @@ def order_key(
     """The order inside a span: the rider's priority, a starting point, a name, then the nearer.
 
     For the services a shop comes before a tap after the priority: water is an
-    addition beside the shops, not the base. The one key orders a span and
-    chooses a cluster's representative.
+    addition beside the shops, not the base. A ``heritage=1`` place, a world
+    heritage site, comes before the nearer among places alike so far: by
+    distance alone Świdnica's Kościół Pokoju came 7th of its cluster's 37
+    (D-78). The one key orders a span and chooses a cluster's
+    representative.
     """
     interest, band = order_group(entry, priority)
     return (
@@ -95,6 +98,7 @@ def order_key(
         0 if not shops_first or SHOP_CATEGORIES & set(entry.categories) else 1,
         band,
         0 if entry.name else 1,
+        0 if entry.tags.get("heritage") == "1" else 1,
         entry.offset_m,
         entry.at_km,
         entry.osm_id,
@@ -119,8 +123,8 @@ def find_clusters(
 
     The members are what the cut kept, and the representative is the member
     the order puts first (``_key``): the rider's interest, then a reference the
-    prefetch can fetch (``wikipedia``, ``wikidata``), then a name, then the
-    nearer. A centre's brief is settled from its representative's summary, and
+    prefetch can fetch (``wikipedia``, ``wikidata``), then a name, then a
+    world heritage site, then the nearer. A centre's brief is settled from its representative's summary, and
     on route 2 the nearest member stood for Żmigród where the castle carried
     the article; under an attraction priority a peak with a Wikidata tag no
     longer stands for a cluster of attractions. Not a prominence score: which

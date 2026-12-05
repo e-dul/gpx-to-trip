@@ -94,13 +94,13 @@
    "osm_id": 169602541,
    "at_km": 0.426,
    "source_ids": [
-    "prefetch-3-1"
+    "prefetch-1-1"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-1"
+      "prefetch-1-1"
      ],
      "value": "Cistercian-era church over the Nysa Kłodzka, built 1686–1704; Metropolitan Marian Sanctuary and minor basilica"
     },
@@ -170,13 +170,13 @@
    "osm_id": 1107414121,
    "at_km": 34.359,
    "source_ids": [
-    "prefetch-3-11"
+    "prefetch-1-10"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-11"
+      "prefetch-1-10"
      ],
      "value": "Historic palace in Ostroszowice village, Dzierżoniów commune, Lower Silesia"
     },
@@ -242,13 +242,13 @@
    "osm_id": 256692653,
    "at_km": 56.491,
    "source_ids": [
-    "prefetch-3-15"
+    "prefetch-1-14"
    ],
    "claims": {
     "identity": {
      "status": "confirmed",
      "source_ids": [
-      "prefetch-3-15"
+      "prefetch-1-14"
      ],
      "value": "Historic palace in Krzyżowa village, Świdnica commune, on the Piława river"
     },

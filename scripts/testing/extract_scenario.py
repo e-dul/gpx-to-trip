@@ -43,7 +43,8 @@ from typing import Any
 
 from gpx_to_trip.cli import app
 from gpx_to_trip.models import CandidateRanking
-from gpx_to_trip.prefetch import chosen, ranking_lang, references, summary_url
+from gpx_to_trip.prefetch import ranking_lang, references, summary_url
+from gpx_to_trip.prefetch_geosearch import geosearch_reach, linkless
 from gpx_to_trip.recorded import recording, recording_name
 
 LEFT_OUT = {"append-note", "close-run", "schema"}
@@ -358,12 +359,32 @@ class Extraction:
             if row["kind"] != "prefetch":
                 continue
             document = self.run.json(row["path"])
-            ranking = CandidateRanking.model_validate(self.run.json(document["ranking"]))
-            lang = ranking_lang(ranking)
-            picked, geosearch, _ = chosen(ranking, lang, document["limit"])
             searches = {g["candidate_ref"]: g for g in document.get("geosearches", [])}
             requests: list[tuple[str, str]] = []
             seen: set[tuple[str, str]] = set()
+            if document.get("limit") is None:
+                # A record of D-80's planned order: its own entries name every
+                # request, a carried page none.
+                for record in document.get("geosearches", []):
+                    if record.get("attempts") and not record.get("carried_from"):
+                        made[record["url"]] = recording(
+                            "prefetch",
+                            record["url"],
+                            _geosearch_stand_in(record),
+                            recorded_at=record["attempts"][-1]["at"],
+                            note=f"An authored stand-in for {self.run.path.name} {row['path']}.",
+                        )
+                for entry in document["fetched"]:
+                    key = (entry.get("found_by", "tag"), entry.get("requested") or entry["url"])
+                    if entry.get("carried_from") or key in seen or entry["url"] in made:
+                        continue
+                    seen.add(key)
+                    requests.append((entry["kind"], key[1]))
+                picked = []
+            else:
+                ranking = CandidateRanking.model_validate(self.run.json(document["ranking"]))
+                lang = ranking_lang(ranking)
+                picked, geosearch = _chosen_by_limit(ranking, lang, document["limit"])
             for place in picked:
                 for kind, url in references(place, lang, geosearch=place.ref in geosearch):
                     found_by = "tag"
@@ -390,6 +411,8 @@ class Extraction:
                         requests.append((kind, url))
             fetches: list[dict] = []
             for entry in document["fetched"]:
+                if entry.get("carried_from"):
+                    continue
                 if entry["url"] in made:
                     # A geosearch refused after its retry: its stand-in is above.
                     continue
@@ -421,6 +444,34 @@ class Extraction:
             path = directory / recording_name("prefetch", key)
             path.write_text(json.dumps(item, ensure_ascii=False, indent=1) + "\n", "utf-8")
         return len(made)
+
+
+def _chosen_by_limit(ranking: CandidateRanking, lang: str, limit: int) -> tuple[list, set[str]]:
+    """What a prefetch before D-80's per-topic scope fetched for, and geosearched.
+
+    The first ``limit`` ranked places with a reference, both topics merged by
+    rank, and the named linkless sights in the sights' first ranks: the order
+    an old record's fetches follow.
+    """
+    seen: set[str] = set()
+    ordered = []
+    for _, _, place in sorted(
+        (p.rank or 0, index, p)
+        for index, topic in enumerate(ranking.topics)
+        for p in topic.ranked()
+    ):
+        if place.ref not in seen:
+            seen.add(place.ref)
+            ordered.append(place)
+    tagged = [p for p in ordered if references(p, lang)][:limit]
+    geosearch = {
+        p.ref
+        for topic in ranking.topics
+        if topic.funnel == "places_to_see"
+        for p in topic.ranked()[: geosearch_reach(topic.quota)]
+        if p.name and linkless(p)
+    }
+    return [p for p in ordered if p in tagged or p.ref in geosearch], geosearch
 
 
 def _geosearch_stand_in(record: dict) -> list[dict]:

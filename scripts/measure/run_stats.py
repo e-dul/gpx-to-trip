@@ -122,6 +122,9 @@ class RunStats:
     files: list[tuple[str, str, int, bool]]  # (relative path, layer, bytes, agent-written)
     # The prefetch's geosearches (D-80): made, each outcome, refused attempts, retries.
     geosearch: Counter = field(default_factory=Counter)
+    # The prefetch's calls (D-80): fetches made, carried, failed, refused, the
+    # refusals over the ceiling, and the time each call took beside its fetches'.
+    prefetch: dict[str, float] = field(default_factory=dict)
 
     @property
     def total_bytes(self) -> int:
@@ -173,13 +176,33 @@ def run_stats(run_dir: Path) -> RunStats:
             layer.largest, layer.largest_bytes = relative, size
 
     geosearch: Counter = Counter()
+    prefetch: Counter = Counter()
     for row in rows:
         if row.get("kind") != "prefetch":
             continue
         document = _read_json(run_dir / str(row.get("path")))
+        if isinstance(document, dict):
+            prefetch["calls"] += 1
+            for key in ("made", "failed", "carried", "refused", "elapsed_s", "fetch_time_s"):
+                prefetch[key] += document.get(key) or 0
+            prefetch["over_ceiling"] += sum(
+                1
+                for entry in document.get("fetched") or []
+                for refusal in entry.get("refusals") or []
+                if refusal.get("over_ceiling")
+            ) + sum(
+                1
+                for record in document.get("geosearches") or []
+                for a in record.get("attempts") or []
+                if a.get("over_ceiling")
+            )
         records = document.get("geosearches") if isinstance(document, dict) else None
         for record in records or []:
             attempts = record.get("attempts") or []
+            if not attempts and record.get("carried_from"):
+                # Judged again from an earlier call's articles: no request.
+                geosearch["carried"] += 1
+                continue
             geosearch["made"] += 1
             geosearch[str(record.get("outcome"))] += 1
             geosearch["retries"] += max(0, len(attempts) - 1)
@@ -225,6 +248,7 @@ def run_stats(run_dir: Path) -> RunStats:
         overpass_cached=cached,
         files=files,
         geosearch=geosearch,
+        prefetch={key: round(value, 3) for key, value in prefetch.items()},
     )
 
 
@@ -275,6 +299,19 @@ def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
             + f". Overpass queries: {stats.overpass_queries}, {stats.overpass_cached} cached.",
             "",
         ]
+        if stats.prefetch.get("calls"):
+            f = stats.prefetch
+            out += [
+                (
+                    f"Prefetch (D-80): {f['calls']:.0f} calls, {f.get('made', 0):.0f} fetches made, "
+                    f"{f.get('carried', 0):.0f} carried, {f.get('failed', 0):.0f} failed; "
+                    f"{f.get('refused', 0):.0f} requests refused by a server, "
+                    f"{f.get('over_ceiling', 0):.0f} asking past the 15 s ceiling; "
+                    f"{f.get('elapsed_s', 0):.1f} s in the calls, "
+                    f"{f.get('fetch_time_s', 0):.1f} s inside the fetches."
+                ),
+                "",
+            ]
         if stats.geosearch["made"]:
             g = stats.geosearch
             out += [
@@ -328,6 +365,7 @@ def to_json(all_stats: list[RunStats]) -> str:
             "issue_codes": dict(stats.issue_codes),
             "overpass": {"queries": stats.overpass_queries, "cached": stats.overpass_cached},
             "geosearch": dict(stats.geosearch),
+            "prefetch": stats.prefetch,
             "read_by_agents": None,
         }
 

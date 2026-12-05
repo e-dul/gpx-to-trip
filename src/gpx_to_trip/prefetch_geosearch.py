@@ -6,8 +6,10 @@ judged by ``name_match``: one is the place's only where its title shares a
 word of the place's name and is neither a parish nor a settlement.
 
 Part of the prefetch (``prefetch`` calls it and fetches the summary of the
-article accepted); kept apart because it has its own constants, its own retry
-and a rule tested on its own. The HTTP call is the caller's ``Transport``.
+article accepted); kept apart because it has its own constants and a rule
+tested on its own. Its pace and retry are ``prefetch_pace``'s: one at a time,
+the search service refusing when busy (cirrussearch-too-busy-error) one call in
+five in the 2026-12-04 sweep. The HTTP call is the caller's ``Transport``.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from datetime import datetime
 
 from .models.prefetch import Geosearch, GeosearchArticle, GeosearchAttempt
 from .models.ranking import RankedPlace
+from .prefetch_pace import Pace, retry_wait
 
 __all__ = [
     "DEFAULT_GEOSEARCH_REACH",
@@ -31,7 +34,6 @@ __all__ = [
     "geosearch_url",
     "linkless",
     "name_match",
-    "retry_wait",
     "search",
     "verdicts",
 ]
@@ -43,11 +45,6 @@ GEOSEARCH_RADIUS_M = 300
 # default budget's sights quota.
 DEFAULT_GEOSEARCH_REACH = 12
 GEOSEARCH_RESULTS = 5
-# Before the one retry of a refused geosearch, and the most a server's
-# Retry-After is waited (``retry_wait``): the search service refuses when busy
-# (cirrussearch-too-busy-error), and the sweep's calls 4 s apart were still
-# refused one in five times.
-GEOSEARCH_RETRY_S = 5.0
 
 Transport = Callable[[str, float], tuple[int, str, str]]
 
@@ -195,39 +192,42 @@ def name_match(name: str, title: str) -> str | None:
 def search(
     url: str,
     transport: Transport,
-    pause: Callable[[float], None],
+    pace: Pace,
     timeout_s: float,
     clock: Callable[[], datetime],
 ) -> tuple[list[GeosearchAttempt], list[dict] | None, str | None]:
     """A geosearch request, retried once if refused: its attempts, hits and last body.
 
-    The hits are None where every attempt was refused.
+    The wait before the retry is the server's ``Retry-After`` up to the
+    ceiling, five seconds without one (``prefetch_pace.retry_wait``); a server
+    asking more is not tried again. The hits are None where no attempt was
+    answered.
     """
     attempts: list[GeosearchAttempt] = []
     body: str | None = None
-    wait = GEOSEARCH_RETRY_S
     for attempt in range(2):
-        if attempt:
-            pause(wait)
         started = time.perf_counter()
         status: int | None = None
         code: str | None = None
         error: str | None = None
+        retry_after: str | None = None
         hits: list[dict] | None = None
-        try:
-            status, _, body = transport(url, timeout_s)
-            if status >= 400:
-                raise LookupError(f"HTTP {status}")
-            document = json.loads(body)
-            if "error" in document:
-                code = str(document["error"].get("code") or "error")
-                raise LookupError(str(document["error"].get("info") or code))
-            hits = list(document["query"]["geosearch"])
-        except urllib.error.HTTPError as exc:
-            status, error = exc.code, f"HTTPError: {exc}"
-            wait = retry_wait(exc.headers.get("Retry-After") if exc.headers else None)
-        except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
-            error = f"{type(exc).__name__}: {exc}"
+        with pace.request(url, geosearch=True):
+            try:
+                status, _, body = transport(url, timeout_s)
+                if status >= 400:
+                    raise LookupError(f"HTTP {status}")
+                document = json.loads(body)
+                if "error" in document:
+                    code = str(document["error"].get("code") or "error")
+                    raise LookupError(str(document["error"].get("info") or code))
+                hits = list(document["query"]["geosearch"])
+            except urllib.error.HTTPError as exc:
+                status, error = exc.code, f"HTTPError: {exc}"
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            except (urllib.error.URLError, OSError, ValueError, LookupError, KeyError) as exc:
+                error = f"{type(exc).__name__}: {exc}"
+        wait = None if hits is not None or attempt else retry_wait(retry_after)
         attempts.append(
             GeosearchAttempt(
                 at=clock(),
@@ -235,25 +235,17 @@ def search(
                 error_code=code,
                 error=error,
                 elapsed_s=round(time.perf_counter() - started, 3),
+                retry_after=retry_after,
+                waited_s=wait,
+                over_ceiling=hits is None and not attempt and wait is None,
             )
         )
         if hits is not None:
             return attempts, hits, body
+        if wait is None:
+            break
+        pace.backoff(url, wait, geosearch=True)
     return attempts, None, body
-
-
-def retry_wait(retry_after: str | None) -> float:
-    """The pause before a geosearch's retry: the server's ``Retry-After``, at most 5 s.
-
-    Honoured only to wait less: a longer ask, an HTTP date or none waits
-    ``GEOSEARCH_RETRY_S``, so a refusal never holds research back longer
-    (D-80).
-    """
-    try:
-        seconds = float(retry_after) if retry_after is not None else GEOSEARCH_RETRY_S
-    except ValueError:
-        return GEOSEARCH_RETRY_S
-    return min(max(seconds, 0.0), GEOSEARCH_RETRY_S)
 
 
 def verdicts(

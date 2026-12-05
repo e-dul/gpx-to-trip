@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from helpers.cli_helpers import (
+    GEOSEARCH,
     _found,
     _issue_codes,
     _run,
@@ -130,7 +131,8 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert not {"osm_type", "osm_id", "lat", "lon", "rank"} & set(
         brief.candidates[0].model_dump(exclude_unset=False)
     )
-    assert brief.candidates[0].claims == ["identity", "access"]
+    # Its own tag reached its article: identity is settled, not asked (D-80, rule 4).
+    assert brief.candidates[0].claims == ["access"]
     # The run's inbox, absolute: nothing reads it as a result (D-17).
     assert (
         Path(brief.output_path)
@@ -261,20 +263,64 @@ def test_a_prefetched_record_is_no_workers_spend_in_the_merge(capsys, tmp_path, 
     }
 
 
-def test_a_prefetch_of_another_ranking_is_not_handed_over(capsys, tmp_path, offline_fetch):
+def test_a_re_rank_reaches_the_brief_with_its_pages_carried_not_fetched_again(
+    capsys, tmp_path, offline_fetch
+):
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
     _run(capsys, "prefetch-references", "--run", run)
-    # Re-ranked after the prefetch, differently: the summaries are of the first
-    # ranking. An identical re-rank is no new version (D-44).
+    fetched_before = len(offline_fetch)
+    # Re-ranked after the prefetch, differently. An identical re-rank is no new
+    # version (D-44).
     _run(capsys, "rank-candidates", "--budget", "test", "--run", run)
 
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
     assert code == EXIT_OK
-    assert "research_prefetch_other_ranking" in _issue_codes(envelope)
-    assert envelope["data"]["briefs"][0]["prefetch"] == "other_ranking"
+    # The plan's top-up carried the page the first call fetched (D-80, rule 2).
+    (brief,) = envelope["data"]["briefs"]
+    assert brief["prefetch"] == "used" and brief["prefetched"] == 1
+    top_up = envelope["data"]["prefetch"]
+    assert top_up["carried"] == 1 and top_up["made"] == len(offline_fetch) - fetched_before
+    assert not any("summary/Zamek" in url for url in offline_fetch[fetched_before:])
+    document = json.loads(Path(top_up["path"]).read_text("utf-8"))
+    (carried,) = [e for e in document["fetched"] if e["carried_from"]]
+    assert carried["candidate_ref"] == "node/11" and carried["source_id"] == "prefetch-1-1"
+    assert document["research_plan"].endswith("research-plan-001.json")
+
+
+def test_a_failed_fetch_is_not_carried_and_the_top_up_tries_it_again(capsys, tmp_path, monkeypatch):
+    calls: list[str] = []
+
+    def failing(url, timeout):
+        calls.append(url)
+        if "list=geosearch" in url:
+            return 200, "application/json", GEOSEARCH
+        raise OSError("timed out")
+
+    monkeypatch.setattr(prefetch_module, "http_get", failing)
+    monkeypatch.setattr(prefetch_module, "MIN_INTERVAL_S", 0.0)
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    _run(capsys, "prefetch-references", "--run", run)
+
+    _, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
+
+    summary = "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
+    assert calls.count(summary) == 2
+    assert "prefetch_failed" in _issue_codes(envelope)
     assert envelope["data"]["briefs"][0]["prefetched"] == 0
+
+
+def test_no_prefetch_switches_the_top_up_off_too(capsys, tmp_path, offline_fetch):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+
+    code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12), "--no-prefetch")
+
+    assert code == EXIT_OK and offline_fetch == []
+    assert envelope["data"]["prefetch"] is None
+    assert envelope["data"]["briefs"][0]["prefetch"] == "off"
 
 
 def _services_run(capsys, tmp_path) -> tuple[str, dict]:
@@ -530,9 +576,7 @@ def test_query_ranking_pages_the_order_and_refuses_an_unknown_topic(
     assert "unknown_topic" in _issue_codes(envelope)
 
 
-def test_query_ranking_carries_the_prefetched_first_line_of_its_own_ranking_only(
-    capsys, tmp_path, offline_fetch
-):
+def test_query_ranking_carries_each_places_prefetched_first_line(capsys, tmp_path, offline_fetch):
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
@@ -548,12 +592,13 @@ def test_query_ranking_carries_the_prefetched_first_line_of_its_own_ranking_only
     assert lines["node/11"] == "Zamek is a ruined castle."
     assert lines["node/12"] is None
 
-    # Re-ranked after the prefetch, differently: its lines describe another
-    # candidate set. An identical re-rank is no new version (D-44).
+    # Re-ranked after the prefetch, differently: a line is the place's own
+    # page's, whichever call fetched it (D-80, rule 2).
     _run(capsys, "rank-candidates", "--budget", "test", "--run", run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
-    assert envelope["data"]["prefetch"] == "other_ranking"
-    assert "first_line" not in envelope["data"]["topics"][0]["entries"][0]
+    assert envelope["data"]["prefetch"] == "used"
+    lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["entries"]}
+    assert lines["node/11"] == "Zamek is a ruined castle."
 
 
 def test_an_identical_re_rank_keeps_the_prefetch(capsys, tmp_path, offline_fetch):

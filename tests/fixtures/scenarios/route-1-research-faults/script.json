@@ -28,10 +28,12 @@
      "prefetch_failed"
     ],
     "data": {
-     "made": 22,
-     "failed": 22
+     "made": 1,
+     "failed": 1,
+     "carried": 14,
+     "refused": 2
     },
-    "why": "D-80: a fetch that fails is recorded as failed, and the call goes on; a refused geosearch is retried once, then failed"
+    "why": "D-80: a fetch that fails is recorded as failed, and the call goes on; a page the run already holds is carried, not fetched again; the one it lacks is refused, retried once, then failed"
    }
   },
   {

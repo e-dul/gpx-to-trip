@@ -398,30 +398,34 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
 
 
 def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> str:
-    """Each entry's prefetched ``first_line``, from the run's newest prefetch of this ranking.
+    """Each entry's prefetched ``first_line``, from the run's prefetches, newest first.
 
     §4.1's question names each candidate with its first line, and a run joined
-    the two by script from the prefetch's response. A prefetch of another
-    ranking is left out, as the briefs leave it out (D-79): its lines would
-    describe another candidate set. The line is a Wikipedia sentence or a
-    website's title, crowd_sourced or unknown, never an answer (D-29); None
-    where nothing was fetched for the entry. Returns the prefetch's state.
+    the two by script from the prefetch's response. A line is the place's own
+    page's, whichever call fetched it: a page is fetched once per run and
+    carried after (D-80). The line is a Wikipedia sentence or a website's
+    title, crowd_sourced or unknown, never an answer (D-29); None where nothing
+    was fetched for the entry. Returns ``used``, or ``not_run`` where the run
+    holds no prefetch.
     """
-    row = run.latest_document(PREFETCH)
-    if row is None:
-        return "not_run"
-    try:
-        prefetch = Prefetch.model_validate_json((run.path / str(row["path"])).read_text("utf-8"))
-    except (OSError, ValueError):
-        return "not_run"
-    ranking = str(read.row["path"]) if read.row else str(read.path)
-    if prefetch.ranking != ranking:
-        return "other_ranking"
-    # The fetches are in the prefetch's order, Wikipedia before a website.
+    del read
+    rows = sorted(run.documents(PREFETCH), key=lambda row: -(row.get("number") or 0))
     lines: dict[str, str] = {}
-    for entry in prefetch.fetched:
-        if entry.ok and entry.first_line and entry.candidate_ref not in lines:
-            lines[entry.candidate_ref] = entry.first_line
+    held = False
+    for row in rows:
+        try:
+            prefetch = Prefetch.model_validate_json(
+                (run.path / str(row["path"])).read_text("utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        held = True
+        # The fetches are in the prefetch's order, Wikipedia before a website.
+        for entry in prefetch.fetched:
+            if entry.ok and entry.first_line and entry.candidate_ref not in lines:
+                lines[entry.candidate_ref] = entry.first_line
+    if not held:
+        return "not_run"
     for topic in found.get("topics", []):
         for entry in topic.get("entries", []):
             entry["first_line"] = lines.get(entry["ref"])

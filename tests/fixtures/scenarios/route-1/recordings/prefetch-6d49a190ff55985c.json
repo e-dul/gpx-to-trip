@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_Pokoju_w_%C5%9Awidnicy",
+ "recorded_at": "2026-12-04T15:51:43.767614+00:00",
+ "note": "An authored stand-in for a request the prefetch's per-topic scope and top-up add (D-80), from the live answer of 2026-12-05: titles and distances kept, dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół Pokoju w Świdnicy\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-04T15:51:43.767614+00:00"
+  }
+ ]
+}

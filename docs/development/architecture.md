@@ -84,12 +84,14 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stop_fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
+| `prefetch_pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80) |
 | `prefetch_geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, the name rule that decides which article is the place's, how many of the sights' first ranks are searched (D-80) |
-| `prefetch_page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links (D-80) |
-| `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references; the second network module (D-80); which candidates a call fetches |
+| `prefetch_page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links, whether a URL is a site's homepage (D-80) |
+| `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
 | `prefetch_records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
 | `report` | The §9 report's template: the notice, the section headings, the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
+| `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |
@@ -99,8 +101,11 @@ that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
 `overpass` and `prefetch` are the only modules that use the network:
-`cli.places` alone imports the first, `cli.prefetch` alone the second (and `prefetch_records`, which reads its `Fetched`), and
-neither reaches through the other (D-80). That is what keeps the rest of the
+`cli.places` alone imports the first, `cli.prefetching` alone the second (and `prefetch_records`, which reads its `Fetched`), and
+neither reaches through the other (D-80). `cli.prefetching` is shared by the
+two commands that fetch a place's references, `prefetch-references`
+(`cli.prefetch`) and `save-research-plan`'s top-up (`cli.research_plan`), and
+no other group imports it; like `cli.support` it is no group. That is what keeps the rest of the
 package runnable, and the test suite runnable, without a connection; both take
 their HTTP call as a parameter.
 

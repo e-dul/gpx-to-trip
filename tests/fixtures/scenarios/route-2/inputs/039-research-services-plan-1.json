@@ -35,14 +35,14 @@
    "osm_id": 396073834,
    "at_km": 64.697,
    "source_ids": [
-    "prefetch-2-2",
+    "research-services-1-dino-chain",
     "osm-supplies-1"
    ],
    "claims": {
     "identity": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-2",
+      "research-services-1-dino-chain",
       "osm-supplies-1"
      ],
      "value": "Chain site confirms Dino stores; this store is not named in the page text read"
@@ -50,7 +50,7 @@
     "hours": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-2",
+      "research-services-1-dino-chain",
       "osm-supplies-1"
      ],
      "value": "Chain standard Mon-Sat 06:00-22:30 covers Fri 4 Dec; selected markets open shorter; this store not named or confirmed"
@@ -66,14 +66,14 @@
    "osm_id": 1417690425,
    "at_km": 47.969,
    "source_ids": [
-    "prefetch-2-2",
+    "research-services-1-dino-chain",
     "osm-supplies-1"
    ],
    "claims": {
     "identity": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-2",
+      "research-services-1-dino-chain",
       "osm-supplies-1"
      ],
      "value": "Chain site confirms Dino stores; this store is not named in the page text read"
@@ -81,7 +81,7 @@
     "hours": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-2",
+      "research-services-1-dino-chain",
       "osm-supplies-1"
      ],
      "value": "Chain standard Mon-Sat 06:00-22:30 covers Fri 4 Dec; selected markets open shorter; this store not named or confirmed"
@@ -119,7 +119,25 @@
    "uncertainty": "No hours found for Fri 4 Dec; identity rests on OSM alone."
   }
  ],
- "sources": [],
+ "sources": [
+  {
+   "id": "research-services-1-dino-chain",
+   "title": "Dino, najbliżej Ciebie",
+   "publisher": "marketdino.pl",
+   "url": "https://www.marketdino.pl/",
+   "retrieved_at": "2026-12-03T09:14:16.676379Z",
+   "applies_to": null,
+   "claim": "Dino chain's standard hours",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "The chain's homepage: standard hours, and selected markets open shorter; no store is named. Authored when the prefetch came to leave a chain homepage the local-facts store covers (D-80), so the page the recorded worker read from the prefetch is its own retrieval here.",
+   "candidate_refs": [
+    "way/396073834",
+    "way/1417690425"
+   ]
+  }
+ ],
  "uncertainties": [
   "The day's only backup for km 37-48 is Dino at km 48.0 (308 m off track). Its hours on Fri 4 Dec are a lead: the chain's standard Mon-Sat 06:00-22:30 covers the date, but the chain page says selected markets open shorter hours and no source names this store's hours.",
   "The day's only backup before the first stop's opening stretch is Zajazd Żmigródek Grill S5 at km 1.7. No hours for Fri 4 Dec were found and its identity rests on OSM alone.",
@@ -147,7 +165,7 @@
   }
  ],
  "not_researched": [],
- "retrievals_spent": 3,
+ "retrievals_spent": 4,
  "brief": "runs/20261203T090048Z-single-day-alt/workers/brief-research-services-v1.json",
- "budget_note": "Three searches spent, all on the first round and the Zawonia Dino's second. The km 48 Dino is settled from the run's prefetch of the chain site, with no retrieval of its own."
+ "budget_note": "Three searches spent, all on the first round and the Zawonia Dino's second. The km 48 Dino is settled from the run's prefetch of the chain site, with no retrieval of its own. (Authored: the chain page is the worker's own fourth retrieval, the prefetch leaving a homepage the store covers, D-80.)"
 }

@@ -14,7 +14,8 @@ from gpx_to_trip.prefetch import (
     references,
     summary_url,
 )
-from gpx_to_trip.prefetch_geosearch import geosearch_url, name_match, retry_wait
+from gpx_to_trip.prefetch_geosearch import geosearch_url, name_match
+from gpx_to_trip.prefetch_pace import retry_wait
 from gpx_to_trip.prefetch_records import geosearch_entry
 
 
@@ -154,10 +155,45 @@ def test_a_refused_geosearch_is_retried_once_then_a_failed_fetch():
 
 @pytest.mark.parametrize(
     ("header", "wait"),
-    [("2", 2.0), ("0", 0.0), ("120", 5.0), (None, 5.0), ("Wed, 21 Oct 2026 07:28:00 GMT", 5.0)],
+    [
+        ("2", 2.0),
+        ("0", 0.0),
+        ("15", 15.0),
+        ("16", None),
+        ("120", None),
+        (None, 5.0),
+        ("Wed, 21 Oct 2026 07:28:00 GMT", 5.0),
+    ],
 )
-def test_a_servers_retry_after_is_waited_only_to_wait_less_than_five_seconds(header, wait):
+def test_a_servers_retry_after_is_honoured_up_to_fifteen_seconds_and_more_is_no_retry(header, wait):
+    # Owner, 2026-12-05: "server asking for 10s is still ok, but 30 is not worth it".
     assert retry_wait(header) == wait
+
+
+def test_a_geosearch_asked_to_wait_past_the_ceiling_is_not_retried_and_fails():
+    from email.message import Message
+
+    headers = Message()
+    headers["Retry-After"] = "30"
+    pauses = []
+    calls = []
+
+    def transport(url, timeout):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 429, "Too Many Requests", headers, None)
+
+    done = prefetch_all(
+        [_sight("Przełęcz Wilcza")],
+        lang="pl",
+        transport=transport,
+        sleep=pauses.append,
+        geosearch={"node/2"},
+    )
+
+    (search,) = done.geosearches
+    assert len(calls) == 1 and pauses == [] and search.outcome == "failed"
+    (attempt,) = search.attempts
+    assert attempt.retry_after == "30" and attempt.over_ceiling and attempt.waited_s is None
 
 
 def test_a_429s_retry_after_sets_the_pause_before_the_retry():
@@ -181,3 +217,5 @@ def test_a_429s_retry_after_sets_the_pause_before_the_retry():
     )
 
     assert pauses == [2.0] and done.geosearches[0].outcome == "empty"
+    refused = done.geosearches[0].attempts[0]
+    assert refused.retry_after == "2" and refused.waited_s == 2.0
