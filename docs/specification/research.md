@@ -642,6 +642,32 @@ The funnel's five steps, by name:
     dozens of a route's places, is not read. Which member is the most notable is
     otherwise not decided here (Wikidata sitelinks, page views: V2). The ranking reports the dense and near-miss bins with their
     counts, so the factor is fitted from it.
+- **Each sight pick carries one alternative** (owner, 2026-12-05). The
+  picks are the topic's first ranks, as many as its quota. A rider's stop has
+  none: the rider chose it. Every other pick takes the next sight of its span
+  by rank that is no pick and no other pick's alternative, so picks sharing a
+  span get different ones; where the span runs out the pick has none, never
+  one from a neighbouring span. A place the name rule (`name_rule`, D-80)
+  matches to the pick within 300 m is the pick mapped as another object and is
+  skipped: route 1's Fort Ostróg drew Fort "Ostróg", one fort at km 17.827.
+  Services have none: their candidates are the triggers (D-88). Rejected: one
+  alternative per span, shared by its picks; the planner choosing from
+  `query-ranking --from-rank` (a judgement per pick, nothing checking it).
+- **A cluster is a funnel of its own**, its members in the order's key. Tier
+  1, the representative, is researched. Tier 2, the next `SUMMARY_TIER_SIZE`
+  (10, monitored) members carrying a `wikipedia` or `wikidata` tag, gets the
+  prefetched summary and first line and no research. Tier 3, the rest, is the
+  name alone, counted at §4.1 (`name_only`). A member the rider named is its
+  own entry, in no tier. The rider may add a second member at §4.1, a request
+  line taking a slot of the quota. Ten, not five: five cut Świdnica's tagged
+  members after its fifth, Kościół Pokoju sixth before the `heritage=1` key,
+  and ten costs 2 summaries more on route 1 and none on route 2. Rejected: two
+  members researched by default (route 1's three clusters take three of the
+  sights' 12 slots); ordering tier 2 by sitelinks or page views (a call, and a
+  notability measure: V2); geosearching linkless members.
+- `rank-candidates`' `top` and `query-ranking` carry beside each entry its
+  `alternative`, and beside a representative its `summary_tier` and
+  `name_only`; `query-ranking` adds each one's prefetched `first_line`.
 - **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
   in reach, at most five per day, spread over it (D-27).
 
@@ -753,7 +779,9 @@ hours is §6's reading).
 `prefetch-references` fetches the own references of what each topic's
 research reads: the sights' first ranks, as many as the quota (the picks), and
 the services' trigger entries (`rider`, `meal`, `sole_backup`; not the
-`spread`). Per candidate: the Wikipedia REST summary by its `wikipedia` tag,
+`spread`); then, after every topic's picks so their ids hold, what §4.1 shows
+beside the sights' picks (D-78): each pick's alternative, geosearched where
+linkless, and each picked cluster's tier 2, its summary only. Per candidate: the Wikipedia REST summary by its `wikipedia` tag,
 or by its `wikidata` tag's sitelink, and its `website`. It
 saves each raw response under `workers/prefetch/`, a `Source` per fetch
 (Wikipedia `crowd_sourced`, a website `unknown`, each naming its

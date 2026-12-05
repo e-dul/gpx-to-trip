@@ -37,6 +37,8 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from gpx_to_trip.name_rule import picks_reach
+
 TOKENS_PER_BYTE = 0.25
 
 # Path patterns to layers, in order: the first match wins. A layer is what a
@@ -124,7 +126,7 @@ class RunStats:
     geosearch: Counter = field(default_factory=Counter)
     # The prefetch's calls (D-80): fetches made, carried, failed, refused, the
     # refusals over the ceiling, and the time each call took beside its fetches'.
-    prefetch: dict[str, float] = field(default_factory=dict)
+    prefetch: dict[str, float | str] = field(default_factory=dict)
 
     @property
     def total_bytes(self) -> int:
@@ -133,6 +135,21 @@ class RunStats:
     @property
     def response_bytes(self) -> int:
         return sum(command.response_bytes for command in self.commands.values())
+
+
+def _tier_two(run_dir: Path, document: dict) -> list[list[str]] | None:
+    """The picked clusters' tier 2 in the ranking a prefetch read; None before D-78's tiers."""
+    ranking = _read_json(run_dir / str(document.get("ranking")))
+    if not isinstance(ranking, dict):
+        return None
+    sights = next(
+        (t for t in ranking.get("topics") or [] if t.get("funnel") == "places_to_see"), None
+    )
+    if sights is None or not any("summary_tier" in c for c in sights.get("clusters") or []):
+        return None
+    ranked = sorted((p for p in sights["places"] if p.get("rank")), key=lambda p: p["rank"])
+    picked = {p["ref"] for p in ranked[: picks_reach(sights.get("quota"))]}
+    return [c["summary_tier"] for c in sights["clusters"] if c.get("representative") in picked]
 
 
 def _read_json(path: Path) -> object:
@@ -177,6 +194,7 @@ def run_stats(run_dir: Path) -> RunStats:
 
     geosearch: Counter = Counter()
     prefetch: Counter = Counter()
+    tier_sizes: str | None = None
     for row in rows:
         if row.get("kind") != "prefetch":
             continue
@@ -185,6 +203,18 @@ def run_stats(run_dir: Path) -> RunStats:
             prefetch["calls"] += 1
             for key in ("made", "failed", "carried", "refused", "elapsed_s", "fetch_time_s"):
                 prefetch[key] += document.get(key) or 0
+            tier = _tier_two(run_dir, document)
+            if tier is not None:
+                # Rule 6b's monitoring (D-78): tier 2 per picked cluster, the newest
+                # call's ranking, and the fetches and seconds tier 2 adds.
+                tier_sizes = "/".join(str(len(t)) for t in tier) or "0"
+                members = {ref for t in tier for ref in t}
+                for entry in document.get("fetched") or []:
+                    if entry.get("carried_from") or entry.get("candidate_ref") not in members:
+                        continue
+                    prefetch["tier_two_made"] += 1
+                    if entry.get("started_s") is not None and entry.get("ended_s") is not None:
+                        prefetch["tier_two_s"] += entry["ended_s"] - entry["started_s"]
             prefetch["over_ceiling"] += sum(
                 1
                 for entry in document.get("fetched") or []
@@ -248,7 +278,8 @@ def run_stats(run_dir: Path) -> RunStats:
         overpass_cached=cached,
         files=files,
         geosearch=geosearch,
-        prefetch={key: round(value, 3) for key, value in prefetch.items()},
+        prefetch={key: round(value, 3) for key, value in prefetch.items()}
+        | ({"tier_two_sizes": tier_sizes} if tier_sizes is not None else {}),
     )
 
 
@@ -309,6 +340,13 @@ def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
                     f"{f.get('over_ceiling', 0):.0f} asking past the 15 s ceiling; "
                     f"{f.get('elapsed_s', 0):.1f} s in the calls, "
                     f"{f.get('fetch_time_s', 0):.1f} s inside the fetches."
+                    + (
+                        f" Tier 2 (D-78): {f['tier_two_sizes']} per picked cluster, "
+                        f"{f.get('tier_two_made', 0):.0f} fetches made, "
+                        f"{f.get('tier_two_s', 0):.1f} s inside them."
+                        if "tier_two_sizes" in f
+                        else ""
+                    )
                 ),
                 "",
             ]

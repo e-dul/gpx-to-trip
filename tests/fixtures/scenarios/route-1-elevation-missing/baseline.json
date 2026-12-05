@@ -176,6 +176,7 @@
    "warning",
    [
     "worker_citation_resolved_from_the_run",
+    "worker_claim_settled",
     "worker_not_breadth_first"
    ]
   ],
@@ -398,9 +399,9 @@
   "merged-candidates": 1,
   "places": 3,
   "plan": 3,
-  "prefetch": 3,
-  "prefetch-raw": 63,
-  "prefetch-text": 15,
+  "prefetch": 4,
+  "prefetch-raw": 36,
+  "prefetch-text": 3,
   "query": 18,
   "ranking": 3,
   "raw": 18,

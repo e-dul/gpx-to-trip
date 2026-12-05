@@ -63,6 +63,7 @@ __all__ = [
     "RESEARCHED_TRIGGERS",
     "Fetched",
     "Prefetched",
+    "beside",
     "chosen",
     "host",
     "http_get",
@@ -589,28 +590,59 @@ def picks(topic: TopicRanking) -> list[RankedPlace]:
     return [p for p in topic.ranked() if p.trigger in RESEARCHED_TRIGGERS]
 
 
+def beside(topic: TopicRanking) -> list[RankedPlace]:
+    """What §4.1 shows beside the sights' picks (D-78): each one's alternative, then tier 2.
+
+    Each pick's alternative in the picks' order, then each picked cluster's
+    tier 2 (a cluster whose representative is a pick). None for the services.
+    """
+    if topic.funnel != "places_to_see":
+        return []
+    chosen_picks = picks(topic)
+    refs = [p.alternative for p in chosen_picks if p.alternative]
+    picked = {p.ref for p in chosen_picks}
+    refs += [r for c in topic.clusters if c.representative in picked for r in c.summary_tier]
+    held = (topic.place(ref) for ref in dict.fromkeys(refs))
+    return [p for p in held if p is not None]
+
+
 def chosen(ranking: CandidateRanking, lang: str) -> tuple[list[RankedPlace], set[str], list[str]]:
     """What a call fetches for: the places, the refs geosearched, every other ranked ref.
 
     Per topic, what is read (``picks``): no limit and no merged order, so a
-    services spread no worker researches fills no fetch (D-80). A pick with
-    no reference to fetch is not a place fetched for, unless it is a named
-    sight with no article tag, which is geosearched; never a service: for a
-    shop or a tap the articles near it are villages and parishes.
+    services spread no worker researches fills no fetch (D-80). Then, after
+    every topic's picks so the picks' ids hold, what §4.1 shows beside the
+    sights' picks (``beside``): the alternatives and the picked clusters' tier
+    2. A place with no reference to fetch is not a place fetched for, unless
+    it is a named sight pick or alternative with no article tag, which is
+    geosearched; never a service: for a shop or a tap the articles near it are
+    villages and parishes. Tier 2 holds tagged members only, and its website
+    is not fetched.
     """
     seen: set[str] = set()
     picked: list[RankedPlace] = []
     geosearch: set[str] = set()
+
+    def take(place: RankedPlace, sights: bool) -> None:
+        if place.ref in seen:
+            return
+        seen.add(place.ref)
+        if place.cluster is not None and place.rank is None:
+            # Tier 2: its summary and first line, not its website (D-78).
+            place = place.model_copy(
+                update={"tags": {k: v for k, v in place.tags.items() if k != "website"}}
+            )
+        if sights and place.name and linkless(place):
+            geosearch.add(place.ref)
+        if references(place, lang) or place.ref in geosearch:
+            picked.append(place)
+
     for topic in ranking.topics:
-        sights = topic.funnel == "places_to_see"
         for place in picks(topic):
-            if place.ref in seen:
-                continue
-            seen.add(place.ref)
-            if sights and place.name and linkless(place):
-                geosearch.add(place.ref)
-            if references(place, lang) or place.ref in geosearch:
-                picked.append(place)
+            take(place, topic.funnel == "places_to_see")
+    for topic in ranking.topics:
+        for place in beside(topic):
+            take(place, True)
     taken = {p.ref for p in picked}
     skipped = list(
         dict.fromkeys(

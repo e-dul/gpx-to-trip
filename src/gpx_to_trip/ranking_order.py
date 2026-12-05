@@ -17,7 +17,9 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
+from .geo import Point, haversine_m
 from .models.ranking import ClusterBin, RankedCluster, RankedPlace, TopicRanking
+from .name_rule import name_match
 from .places import priority_rank
 
 __all__ = [
@@ -25,10 +27,14 @@ __all__ = [
     "PASS_BY_PER_DAY",
     "REFERENCE_TAGS",
     "SHOP_CATEGORIES",
+    "SUMMARY_TIER_SIZE",
+    "alternatives",
     "find_clusters",
+    "name_only",
     "order_group",
     "order_key",
     "pass_by_list",
+    "summary_tier",
 ]
 
 # A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
@@ -53,6 +59,17 @@ REFERENCE_TAGS = frozenset({"wikipedia", "wikidata"})
 # The services that are a shop. Water is an addition beside them, not the
 # base: inside a stretch a shop ranks before a tap.
 SHOP_CATEGORIES = frozenset({"food", "supplies"})
+
+# A cluster's tier 2: the members after the representative carrying a
+# reference, given their summary and no research (D-78). Ten, monitored: five
+# cut Świdnica's tagged members after its fifth, Kościół Pokoju sixth before
+# the heritage key, at +2 fetches on route 1 and none on route 2 for ten.
+SUMMARY_TIER_SIZE = 10
+
+# Within this a place the name rule matches to a pick is the pick mapped again,
+# not its alternative: one fort was three objects at one kilometre (D-78). The
+# geosearch's radius, the distance the name rule is already trusted over.
+SAME_PLACE_M = 300.0
 
 # What a pass-by is: a place with a view and nothing to settle. Unnamed, so
 # the cut kept it from research, and in reach, so the day passes it.
@@ -204,3 +221,70 @@ def pass_by_list(topic: TopicRanking, from_km: float, to_km: float) -> tuple[lis
         by_span.setdefault(index, []).append(place)
     chosen = [min(members, key=lambda p: p.offset_m).ref for _, members in sorted(by_span.items())]
     return chosen, len(eligible) - len(chosen)
+
+
+def summary_tier(
+    cluster: RankedCluster, entries: Sequence[RankedPlace], own: Sequence[str] = ()
+) -> list[str]:
+    """A cluster's tier 2: the next members after its representative with a reference.
+
+    In the cluster's own order, up to ``SUMMARY_TIER_SIZE``. ``own`` are the
+    members the rider named, each its own entry and so no tier's (D-78).
+    """
+    by_ref = {e.ref: e for e in entries}
+    tier = []
+    for ref in cluster.members:
+        entry = by_ref.get(ref)
+        if ref == cluster.representative or ref in own or entry is None:
+            continue
+        if REFERENCE_TAGS & entry.tags.keys():
+            tier.append(ref)
+        if len(tier) == SUMMARY_TIER_SIZE:
+            break
+    return tier
+
+
+def name_only(cluster: RankedCluster, topic: TopicRanking) -> int:
+    """How many members are tier 3, the name alone: not the representative, tier 2, or ranked."""
+    tier = set(cluster.summary_tier)
+    return sum(
+        1
+        for ref in cluster.members
+        if ref != cluster.representative
+        and ref not in tier
+        and (entry := topic.place(ref)) is not None
+        and entry.rank is None
+    )
+
+
+def _same_place(a: RankedPlace, b: RankedPlace) -> bool:
+    """Whether ``b`` is ``a`` mapped as another object: the name rule's match, near."""
+    if not (a.name and b.name):
+        return False
+    if haversine_m(Point(a.lat, a.lon), Point(b.lat, b.lon)) > SAME_PLACE_M:
+        return False
+    return name_match(a.name, b.name) is None or name_match(b.name, a.name) is None
+
+
+def alternatives(ranked: Sequence[RankedPlace], reach: int) -> dict[str, str]:
+    """Each sight pick's alternative, by ref: the next of its span that is not a pick (D-78).
+
+    The picks are the first ``reach`` of ``ranked`` (in rank order). A rider's
+    stop has none: the rider chose it. Every other pick takes the next place of
+    its span by rank that is no pick, no other pick's alternative, and not the
+    pick itself mapped again (``_same_place``); where its span runs out it has
+    none, never one from a neighbouring span.
+    """
+    picks = list(ranked[:reach])
+    taken = {p.ref for p in picks}
+    found: dict[str, str] = {}
+    for pick in picks:
+        if pick.trigger == "rider":
+            continue
+        for entry in ranked[reach:]:
+            if entry.span != pick.span or entry.ref in taken or _same_place(pick, entry):
+                continue
+            found[pick.ref] = entry.ref
+            taken.add(entry.ref)
+            break
+    return found

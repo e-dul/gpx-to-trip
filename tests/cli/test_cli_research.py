@@ -601,6 +601,28 @@ def test_query_ranking_carries_each_places_prefetched_first_line(capsys, tmp_pat
     assert lines["node/11"] == "Zamek is a ruined castle."
 
 
+def test_query_ranking_carries_the_first_line_beside_a_pick(capsys, tmp_path, offline_fetch):
+    """D-78: an alternative and a cluster's tier 2 are shown with their pages' lines."""
+    run = _run_with_places(capsys, tmp_path)
+    _, ranked = _run(capsys, "rank-candidates", "--run", run)
+    _run(capsys, "prefetch-references", "--run", run)
+    # The fixture is too small to hold a span past its picks: name the
+    # fetched castle as another pick's alternative in the stored ranking.
+    path = Path(ranked["data"]["path"])
+    document = json.loads(path.read_text(encoding="utf-8"))
+    sights = next(t for t in document["topics"] if t["worker"] == "research-sights")
+    other = next(p for p in sights["places"] if p["ref"] == "node/12")
+    other["alternative"] = "node/11"
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    _, envelope = _run(capsys, "query-ranking", "--ref", "node/12", "--run", run)
+
+    sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
+    (entry,) = sights["entries"]
+    assert entry["alternative"]["ref"] == "node/11"
+    assert entry["alternative"]["first_line"] == "Zamek is a ruined castle."
+
+
 def test_an_identical_re_rank_keeps_the_prefetch(capsys, tmp_path, offline_fetch):
     """D-44: re-ranking to read the ranking again writes nothing, so nothing goes stale."""
     run = _run_with_places(capsys, tmp_path)

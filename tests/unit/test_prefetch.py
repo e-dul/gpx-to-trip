@@ -400,3 +400,36 @@ def test_a_homepage_the_caller_leaves_is_named_and_not_fetched():
     assert calls == [] and done.homepages == [
         ("node/1", "https://www.dino.pl/", "the store holds it")
     ]
+
+
+def test_the_alternatives_and_a_picked_clusters_tier_two_follow_every_pick():
+    from gpx_to_trip.models import RankedCluster, TopicRanking
+    from gpx_to_trip.prefetch import chosen
+
+    def place(n, rank, **update):
+        return _ranked().model_copy(
+            update={"ref": f"node/{n}", "osm_id": n, "rank": rank, **update}
+        )
+
+    pick = place(1, 1, alternative="node/2", tags={"wikipedia": "pl:Rynek"}, cluster="c")
+    alternative = place(2, 2)  # linkless: geosearched
+    member = place(3, None, cluster="c",
+                   tags={"wikipedia": "pl:Ratusz", "website": "https://ratusz.example"})  # fmt: skip
+    topic = TopicRanking(
+        worker="research-sights",
+        funnel="places_to_see",
+        categories=["attraction"],
+        quota=1,
+        spans=1,
+        places=[pick, alternative, member],
+        clusters=[RankedCluster(id="c", from_km=1, to_km=2, count=2, bins=[2], threshold=1.0,
+                                members=["node/1", "node/3"], representative="node/1",
+                                summary_tier=["node/3"])],
+    )  # fmt: skip
+
+    picked, geosearch, skipped = chosen(_ranking(topic), "pl")
+
+    assert [p.ref for p in picked] == ["node/1", "node/2", "node/3"]
+    assert geosearch == {"node/2"} and skipped == []
+    # Tier 2 gets its summary, not its website (D-78).
+    assert "website" not in picked[2].tags

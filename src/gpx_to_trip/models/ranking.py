@@ -61,6 +61,14 @@ class RankedPlace(StrictModel):
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")
+    alternative: str | None = Field(
+        default=None,
+        description=(
+            "Sights only: the pick's alternative, by ref -- the next sight of its span by rank "
+            "that is not a pick, nor the pick itself mapped as another object (D-78). Null "
+            "for a rider's stop, past the picks, and where the span runs out."
+        ),
+    )
     trigger: Literal["rider", "meal", "sole_backup", "spread"] | None = Field(
         default=None,
         description=(
@@ -101,6 +109,15 @@ class RankedCluster(StrictModel):
         description=(
             "The member that carries the cluster's rank and reaches a brief, its question "
             "being what the centre offers. Null where the cut kept no member."
+        ),
+    )
+    summary_tier: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Tier 2, by ref: the next members after the representative carrying a "
+            "wikipedia or wikidata tag, up to SUMMARY_TIER_SIZE -- given the prefetched "
+            "summary and first line, no research (D-78). A member the rider named is its "
+            "own entry and not here. The rest of the members are tier 3, the name alone."
         ),
     )
 

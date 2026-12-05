@@ -77,7 +77,8 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `research_merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
 | `worker_review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its spend, floor and references, the prefetch a brief takes |
 | `research_query` | The query over merged research: what a place or a topic holds |
-| `ranking_order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters read from dense kilometres and the pass-by list (D-78) |
+| `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
+| `ranking_order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters read from dense kilometres and each one's tier 2, each sight pick's alternative, and the pass-by list (D-78) |
 | `ranking` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin (D-78) |
 | `ranking_selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
@@ -85,7 +86,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
 | `prefetch_pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80) |
-| `prefetch_geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, the name rule that decides which article is the place's, how many of the sights' first ranks are searched (D-80) |
+| `prefetch_geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, which article is the place's by the name rule (`name_rule`), how many of the sights' first ranks are searched (D-80) |
 | `prefetch_page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links, whether a URL is a site's homepage (D-80) |
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
 | `prefetch_records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |

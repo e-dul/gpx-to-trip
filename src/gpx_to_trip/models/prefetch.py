@@ -205,7 +205,8 @@ class Prefetch(StrictModel):
     ranking: str
     ranking_version: PositiveInt | None = None
     limit: PositiveInt | None = Field(
-        default=None, description="A record from before D-80's per-topic scope: the most ranked candidates fetched for."
+        default=None,
+        description="A record from before D-80's per-topic scope: the most ranked candidates fetched for.",
     )
     research_plan: str | None = Field(
         default=None,

@@ -413,7 +413,10 @@ the figure was known before any stop was set.
   (run them first). Show the counts per category the ranking left, then the
   names you would take from its top, each with its prefetched `first_line`
   (`query-ranking` carries it once the prefetch is done) labelled *Wikipedia*, the claims it would settle and each claim's lead or
-  *no lead*. For the services, name the ranking's `rider`, `meal` and
+  *no lead*. Beside each sight, its `alternative` with its first line, the
+  swap if the rider leaves it out; beside a cluster's representative, its
+  `summary_tier` with first lines and the count of the rest (`name_only`),
+  any of which the rider may add. For the services, name the ranking's `rider`, `meal` and
   `sole_backup` entries — the places research would check — and put each `readings` entry
   with `reading: supplies_gap` as its question ("km 5–50 has no shop; carry
   enough, or name a stop?"). With neither, there is no services question: the

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.wikidata.org/wiki/Special:EntityData/Q30080466.json",
+ "recorded_at": "2026-12-04T15:51:43.767614+00:00",
+ "note": "An authored stand-in for a request D-78's alternatives and cluster tier 2 add to the prefetch, from the live answer of 2026-12-05: titles and distances kept, dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"entities\": {\"Q30080466\": {\"sitelinks\": {}}}}",
+   "fetched_at": "2026-12-04T15:51:43.767614+00:00"
+  }
+ ]
+}

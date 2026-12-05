@@ -17,6 +17,7 @@ from .models.plan import DayPlan
 from .models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from .models.research import ResearchPlan, ResearchTopic
 from .models.stages import StageVariant
+from .ranking_order import name_only
 from .result import Issue, Refusal
 from .text import fold
 
@@ -59,6 +60,7 @@ def _standing(place: RankedPlace) -> str:
 
 def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
     cluster = next((c for c in topic.clusters if c.id == place.cluster), None)
+    held = cluster if cluster is not None and cluster.representative == place.ref else None
     representative = (
         topic.place(cluster.representative)
         if cluster is not None and cluster.representative not in (None, place.ref)
@@ -80,7 +82,20 @@ def _ranking_row(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
             else None
         ),
         "trigger": place.trigger,
+        # Beside a sight pick (D-78): its alternative, and a representative's
+        # tier 2 with the count of tier 3. Null where it has none.
+        "alternative": _brief(topic.place(place.alternative)) if place.alternative else None,
+        "summary_tier": [_brief(topic.place(r)) for r in held.summary_tier]
+        if held is not None
+        else None,
+        "name_only": name_only(held, topic) if held is not None else None,
     }
+
+
+def _brief(place: RankedPlace | None) -> dict[str, Any] | None:
+    if place is None:
+        return None
+    return {"ref": place.ref, "name": place.name, "at_km": place.at_km}
 
 
 def query_ranking(

@@ -209,6 +209,7 @@
    "warning",
    [
     "worker_citation_resolved_from_the_run",
+    "worker_claim_settled",
     "worker_not_breadth_first"
    ]
   ],
@@ -310,6 +311,7 @@
    "validate-plan",
    "warning",
    [
+    "claims_verified_or_leads",
     "plan_inputs_are_current"
    ]
   ],
@@ -363,9 +365,9 @@
   "merged-candidates": 1,
   "places": 1,
   "plan": 1,
-  "prefetch": 2,
-  "prefetch-raw": 34,
-  "prefetch-text": 15,
+  "prefetch": 3,
+  "prefetch-raw": 30,
+  "prefetch-text": 1,
   "query": 6,
   "ranking": 2,
   "raw": 6,
@@ -464,7 +466,7 @@
     "derived_stops_report_their_search": "pass",
     "area_stops_name_their_density": "pass",
     "off_preferred_days_give_a_reason": "pass",
-    "claims_verified_or_leads": "pass",
+    "claims_verified_or_leads": "warn",
     "stop_hours_allow_the_arrival": "pass",
     "stops_avoid_declined_places": "pass",
     "worker_findings_reach_the_plan": "pass",

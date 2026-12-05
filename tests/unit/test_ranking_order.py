@@ -218,3 +218,49 @@ def test_a_world_heritage_site_comes_before_the_nearer_among_members_alike():
     # heritage=2, a regional register, is not read: the nearer still comes first.
     members = topic.clusters[0].members
     assert members.index("node/501") > members.index("node/100")
+
+
+def test_each_sight_pick_takes_the_next_of_its_span_and_none_from_a_neighbour():
+    # Three spans of 20 km: four places in the first, one in the last.
+    places = [
+        _place(2.0 + i, "attraction", i + 1, name=f"Place {i}", offset_m=10.0 * (i + 1))
+        for i in range(4)
+    ]
+    places.append(_place(50.0, "attraction", 9, name="Far", offset_m=10.0))
+    topic = _sights(_rank(places))
+
+    # The picks: node/1 and node/2 share span 0, node/9 holds span 2 alone.
+    assert [p.ref for p in topic.ranked()[:3]] == ["node/1", "node/9", "node/2"]
+    alternative = {p.ref: p.alternative for p in topic.ranked()}
+    # A different alternative for each pick of the span; none past the picks.
+    assert alternative == {"node/1": "node/3", "node/9": None, "node/2": "node/4",
+                           "node/3": None, "node/4": None}  # fmt: skip
+
+
+def test_an_alternative_is_never_the_pick_mapped_as_another_object():
+    # Route 1's Fort Ostróg drew Fort "Ostróg", one fort mapped twice (D-78).
+    places = [
+        _place(2.0, "attraction", 1, name="Fort Ostróg", offset_m=10.0, lat=50.6, lon=16.6),
+        _place(2.0, "attraction", 2, name='Fort "Ostróg"', offset_m=20.0, lat=50.6, lon=16.601),
+        _place(3.0, "attraction", 3, name="Wiadukt", offset_m=30.0, lat=50.61, lon=16.61),
+    ]
+    topic = _sights(_rank(places, quotas={"research-sights": 1}))
+
+    assert topic.ranked()[0].alternative == "node/3"
+
+
+def test_a_clusters_tier_two_is_its_next_tagged_members_up_to_ten():
+    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
+    tagged = [
+        _place(55.1 + i * 0.05, "attraction", 100 + i, name=f"Church {i}", offset_m=10.0 + i,
+               tags={"wikipedia": f"pl:Church {i}"})
+        for i in range(13)
+    ]  # fmt: skip
+    bare = [_place(55.9, "attraction", 300, name="Shrine", offset_m=1.0)]
+    topic = _sights(_rank([*sparse, *tagged, *bare]))
+
+    cluster = topic.clusters[0]
+    assert cluster.representative == "node/100"
+    # Tier 2: the next ten carrying a reference, in the cluster's order; the
+    # rest and the linkless member are tier 3.
+    assert cluster.summary_tier == [f"node/{100 + i}" for i in range(1, 11)]

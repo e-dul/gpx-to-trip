@@ -166,3 +166,28 @@ def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds(
     with pytest.raises(Refusal) as rank:
         query_checks(ranking, None, 0)
     assert rank.value.code == "from_rank_invalid"
+
+
+def test_a_ranking_row_carries_a_picks_alternative_and_its_clusters_tiers():
+    sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
+    centre = [
+        _place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Old town {i}", offset_m=10.0 + i,
+               tags={"wikipedia": f"pl:Old {i}"} if i < 3 else {})
+        for i in range(8)
+    ]  # fmt: skip
+    ranking = _rank([*sparse, *centre], quotas={"research-sights": 1})
+    topic = _sights(ranking)
+    cluster = topic.clusters[0]
+
+    (row,) = query_ranking(ranking, topic="research-sights", refs=[cluster.representative]).topics
+    (entry,) = row["entries"]
+    # Tier 2: the two other tagged members; tier 3: the five linkless (D-78).
+    assert [m["ref"] for m in entry["summary_tier"]] == ["node/101", "node/102"]
+    assert entry["name_only"] == 5
+    first = topic.ranked()[0]
+    (row,) = query_ranking(ranking, topic="research-sights", refs=[first.ref]).topics
+    assert row["entries"][0]["alternative"] == (
+        {"ref": first.alternative, "name": topic.place(first.alternative).name,
+         "at_km": topic.place(first.alternative).at_km}
+        if first.alternative else None
+    )  # fmt: skip

@@ -1678,7 +1678,7 @@ and new tier-2 fetches need recordings or stand-ins at the build.
 ### Batch D as built: increment 1 (2026-12-05)
 
 Rule 1 cut down (sights picks, services triggers), rules 2, 3, 4, 7, the
-`heritage=1` key and rule 10 b–i. Not yet: rules 5 and 6 (increment 2).
+`heritage=1` key and rule 10 b–i. Rules 5 and 6 are increment 2's, below.
 
 - *Modules*: `prefetch_pace` (budget, lanes, retry); `cli.prefetching`, shared
   by `prefetch-references` and `save-research-plan`, no other group importing
@@ -1706,6 +1706,69 @@ Rule 1 cut down (sights picks, services triggers), rules 2, 3, 4, 7, the
   | 2 | increment 1 | 12, Dino's homepage left | 0 | 8.1, 6.0 s | 9.7, 7.5 s |
 
   Route 2's call is now its five geosearches, 1 s apart, and its slowest site.
+
+### Batch D as built: increment 2 (2026-12-05)
+
+Rules 5 and 6 at N = 10. With increment 1, batch D is built.
+
+- *Modules*: `name_rule`, the name rule moved out of `prefetch_geosearch` so
+  the ranking reads it (a network module's importers are limited), with the
+  picks' count (`picks_reach`); `ranking_order` gains `alternatives`,
+  `summary_tier` and `name_only`. `RankedPlace.alternative` and
+  `RankedCluster.summary_tier` are in the ranking document.
+- *Shown*: `top` and `query-ranking` carry `alternative`, and beside a
+  representative `summary_tier` and `name_only` (tier 3's count);
+  `query-ranking` fills each one's `first_line`. The skill's §4.1 shows them.
+- *Prefetched*: after every topic's picks, so the picks' ids and the recorded
+  workers' citations hold (no remap); the alternatives geosearched where
+  linkless; tier 2 its summary only, a member's `website` not fetched (the
+  design's 14 on route 1 counted summaries).
+- *Decided at the build, for the owner's review*: `name_only` leaves out a
+  member the rider named (its own entry). The same-place check takes the name
+  rule's match either way round, within 300 m.
+- *On the replays* (newest rankings): route 1's 7 alternatives (Fort Ostróg's
+  Fort "Ostróg" skipped, Wiadukt Srebrnogórski taken), tier 2 3 + 4 + 7;
+  route 2's 7 alternatives, tier 2 2 + 2. Route 2's Cmentarzysko (rank 12)
+  takes another Cmentarzysko 448 m off as its alternative: two archaeological
+  sites at km 16.5, past the 300 m bound, so two places by the rule.
+- *Fetches added to the first call* (offline): route 1 17 (4 geosearches, 13
+  summaries; Wikidata's three resolve to no Polish article), route 2 14 (10
+  geosearches, 4 summaries), none accepted by the name rule. Not timed live.
+- *Fixtures*: 31 stand-ins from live answers of 2026-12-05, titles and
+  distances only; route-1-research-faults step 4001 expects 4 made, 4
+  failed, 27 carried, 8 refused (each request it lacks refused twice).
+- *Monitoring* (rule 6b): `run_stats.py`'s prefetch line adds tier 2's size
+  per picked cluster and the fetches and seconds it adds ("Tier 2 (D-78):
+  0/0/2/2 per picked cluster, 4 fetches made" on route 2's replay).
+- *`replay_versions.py --ref 899732f`* (0.44.2 against both increments, the
+  12 scenarios): 0.44.2 no longer holds on today's fixtures (the stand-ins,
+  the remapped citations, step 4001's figures); the working tree holds all
+  12. The documents that differ, and why:
+  - *rankings*: `summary_tier` and `alternative` added; Świdnica's cluster
+    reordered by the `heritage=1` key, Kościół Pokoju its representative.
+  - *prefetch records*: the per-topic scope, `limit` gone; `carried`,
+    `refused`, `homepages`, `fetch_time_s`, `research_plan` added; later
+    calls carry instead of fetching (route 1's second and third: 4–5 made
+    against 23); the top-up record is a new document ("only after").
+  - *briefs*: `answered` on tag-reached summaries, `identity` dropped from
+    those candidates' claims; ids renumbered with the scope; route 2's two
+    Dino shops hold no page (rule 7, the store's chain facts), so its first
+    round names 4 where it named 2.
+  - *merged candidates and plans*: the prefetch's `identity` findings cite
+    the prefetch sources, so stops carry 1–2 more `source_ids`, and the
+    check `claims_verified_or_leads` counts one lead fewer.
+  - *validation, route 2*: `claims_verified_or_leads` pass → warn: Dino's
+    homepage is now the services worker's own `official` source with no
+    period (increment 1's fixture edit), so the check reports it as
+    untestable, which it is.
+  - *research plan, route 1*: Kościół Pokoju's `rank` null → 5 (the
+    heritage key ranks it as the cluster's representative).
+  Nothing else differs. The scenario baselines are rewritten to these
+  figures (11 changed).
+- *Tests*: a CLI case for an alternative's `first_line` in `query-ranking`
+  (set in the stored ranking: the fixture holds no span past its picks).
+- *Open*: the owner's review of both increments' build decisions and
+  fixtures; what it does to research, at F's trials and the driven run.
 
 ### 9. Prefetch tops up the research plan's candidates
 

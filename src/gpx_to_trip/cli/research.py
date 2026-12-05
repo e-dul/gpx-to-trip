@@ -17,7 +17,7 @@ from typing import Any
 
 from ..models.plan import DayPlan
 from ..models.prefetch import Prefetch
-from ..models.ranking import CandidateRanking, RankedPlace
+from ..models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from ..models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -25,6 +25,7 @@ from ..models.research import (
 )
 from ..places import Discovered
 from ..ranking import rank_candidates
+from ..ranking_order import name_only
 from ..ranking_selection import query_checks, query_ranking, ranked_day, ranking_issues
 from ..research_constants import PREFETCH, RANKING
 from ..result import Refusal, Result
@@ -235,6 +236,7 @@ def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
                         # Always present, null where unset, so a `*` over the
                         # entries reads it (D-94).
                         "trigger": p.trigger,
+                        **_beside(topic, p),
                     }
                     for p in ranked[:RANKED_IN_RESPONSE]
                 ],
@@ -282,6 +284,25 @@ def _ranked_data(
             "takes from this ranking, and a candidate out of order, cut or absorbed into a "
             "cluster states why in its note. The cut places stay in the ranking document."
         ),
+    }
+
+
+def _beside(topic: TopicRanking, place: RankedPlace) -> dict[str, Any]:
+    """What §4.1 shows beside a sight pick (D-78): its alternative, and its cluster's tiers.
+
+    ``summary_tier`` is tier 2, the members given a summary; ``name_only`` the
+    count of tier 3, the rest. Null where the entry has none: a rider's stop
+    has no alternative, and only a cluster's representative has tiers.
+    """
+    cluster = next((c for c in topic.clusters if c.representative == place.ref), None)
+    return {
+        "alternative": _named(topic.place(place.alternative)) or None
+        if place.alternative
+        else None,
+        "summary_tier": [_named(topic.place(r)) for r in cluster.summary_tier]
+        if cluster is not None
+        else None,
+        "name_only": name_only(cluster, topic) if cluster is not None else None,
     }
 
 
@@ -429,6 +450,10 @@ def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> st
     for topic in found.get("topics", []):
         for entry in topic.get("entries", []):
             entry["first_line"] = lines.get(entry["ref"])
+            # Beside a pick, its alternative and its cluster's tier 2 (D-78).
+            for nested in [entry.get("alternative"), *(entry.get("summary_tier") or ())]:
+                if nested:
+                    nested["first_line"] = lines.get(nested["ref"])
     return "used"
 
 

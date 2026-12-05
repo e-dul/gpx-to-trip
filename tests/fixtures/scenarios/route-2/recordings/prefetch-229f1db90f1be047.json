@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=51.2660584%7C17.1872354&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-04T15:52:26.433698+00:00",
+ "note": "An authored stand-in for a request D-78's alternatives and cluster tier 2 add to the prefetch, from the live answer of 2026-12-05: titles and distances kept, dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": []}}",
+   "fetched_at": "2026-12-04T15:52:26.433698+00:00"
+  }
+ ]
+}
