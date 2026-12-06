@@ -12,7 +12,6 @@ from . import places
 from .models.base import MAX_LINE_CHARS
 from .models.prefetch import Prefetch
 from .models.research import (
-    CLAIMS,
     CandidateFinding,
     ClaimFinding,
     MergedCandidate,
@@ -21,7 +20,6 @@ from .models.research import (
     ResearchTopic,
     WorkerResult,
 )
-from .models.sources import Source
 from .research_plan_review import label_for, place_reference
 from .result import Issue
 from .text import fold
@@ -252,6 +250,9 @@ class PrefetchAnswer:
     source_id: str
     value: str
     research_plan_version: int | None = None
+    # The article's title, which names the candidate (D-41); None where the
+    # record holds none.
+    title: str | None = None
 
 
 def prefetch_answers(prefetches: Sequence[tuple[Prefetch, int | None]]) -> list[PrefetchAnswer]:
@@ -279,6 +280,7 @@ def prefetch_answers(prefetches: Sequence[tuple[Prefetch, int | None]]) -> list[
                     entry.source_id,
                     f"Wikipedia: {entry.title or entry.url}"[:MAX_LINE_CHARS],
                     version,
+                    entry.title.strip() if entry.title and entry.title.strip() else None,
                 )
             )
     return answers
@@ -306,7 +308,9 @@ def merge_worker_results(
     from the place's own tag, rule 4): a finding of the prefetch's where no
     worker answered the claim, so a candidate the prefetch alone settled has a
     merged entry with no worker result. A worker's answer stands over it: two
-    wordings of one identity are no contradiction.
+    wordings of one identity are no contradiction. The article's title names
+    the candidate either way (``name_from: prefetch``), discovery's name kept
+    in ``osm_name``: the title is code's, the worker's answer is about the place.
     """
     by_reference = place_reference(discovered)
 
@@ -328,7 +332,11 @@ def merge_worker_results(
                 research_plan_version=result.research_plan_version,
                 asked=list(topic.claims) if topic else [],
                 claims=dict(candidate.claims),
-                name_as_returned=candidate.name,
+                name_as_returned=(
+                    candidate.name_as_returned
+                    if candidate.name_as_returned is not None
+                    else candidate.name
+                ),
                 kind=candidate.kind,
                 source_ids=list(candidate.source_ids),
                 notes=candidate.notes,
@@ -383,6 +391,20 @@ def merge_worker_results(
                     "findings": findings,
                 }
             )
+
+    for answer in prefetched:
+        key = (answer.osm_type, answer.osm_id)
+        existing = merged.get(key)
+        if (
+            existing is None
+            or answer.claim != "identity"
+            or answer.title is None
+            or existing.name_from == "prefetch"
+        ):
+            continue
+        merged[key] = existing.model_copy(
+            update={"name": answer.title, "name_from": "prefetch", "osm_name": existing.name}
+        )
 
     if missing:
         issues.append(
@@ -654,90 +676,66 @@ def _merge_issues(
 def claim_issues(
     result: WorkerResult,
     topic: ResearchTopic | None,
-    sources: Mapping[str, Source],
     asked_per_candidate: Mapping[str, Sequence[str]] | None = None,
     settled_by_prefetch: Mapping[str, set[str]] | None = None,
 ) -> list[Issue]:
-    """What a result's claims say against what its topic asked and the bar each has.
+    """What a result's claims say against what its brief or topic asked.
 
     Reported rather than refused, as the spend is: the research is done by the
-    time a result exists. Three things are named. A claim the topic did not ask
-    for was bought outside the plan (part 2 refuses it against the brief). A
-    claim it asked for that a returned candidate leaves out is unanswered,
-    which reads as ``unasked`` downstream. A ``confirmed`` claim citing no
-    source of a tier its bar admits (``CLAIMS``, D-29) is a lead whatever the
-    worker called it; the result is saved as written and the merge carries the
-    worker's status, so this is where the reader learns it.
+    time a result exists. Two things are named. A claim not asked was bought
+    outside the plan: saved, and two findings on one claim merge to
+    ``contradicted`` where they disagree. A claim asked that a returned
+    candidate leaves out, and no ``not_researched`` entry accounts for, reads
+    as ``unasked`` downstream; against a brief the intake has already filled
+    each one as never reached (``worker_intake``).
 
     With ``asked_per_candidate`` -- the brief's claims per candidate ref -- a
-    claim the brief did not ask for is refused rather than reported: the
-    brief is what the worker was given (D-79). Except a claim the plan's
+    candidate is checked against its own list (D-79), and a claim the plan's
     prefetch settled (``settled_by_prefetch``, ``identity`` from the place's
-    own tag): the worker read it from the page the brief handed over, so
-    nothing was spent outside the plan, and it is reported, its finding
-    standing over the prefetch's in the merge.
-    A candidate the brief does not hold is checked against the topic.
+    own tag) is reported apart: the worker read it from the page the brief
+    handed over, and its finding stands over the prefetch's in the merge. A
+    candidate the brief does not hold is checked against the topic. The bar
+    is the intake's: a ``confirmed`` it does not support is saved a ``lead``.
     """
     asked = set(topic.claims) if topic is not None else None
+    unreached = {(e.candidate_ref, e.claim) for e in result.not_researched if e.claim}
     not_asked: list[str] = []
     already_settled: list[str] = []
     unreported: list[str] = []
-    below_bar: list[dict[str, Any]] = []
     for candidate in result.candidates:
-        label = (
-            f"{candidate.osm_type}/{candidate.osm_id}"
-            if candidate.osm_type is not None
-            else candidate.name
-        )
+        label = candidate.ref()
         own = (
             set(asked_per_candidate[candidate.ref()])
             if asked_per_candidate is not None and candidate.ref() in asked_per_candidate
             else asked
         )
-        if own is not None:
-            prefetched = (settled_by_prefetch or {}).get(candidate.ref(), set())
-            not_asked.extend(
-                f"{label}: {c}" for c in candidate.claims if c not in own and c not in prefetched
-            )
-            already_settled.extend(
-                f"{label}: {c}" for c in candidate.claims if c not in own and c in prefetched
-            )
-            unreported.extend(f"{label}: {c}" for c in sorted(own) if c not in candidate.claims)
-        for claim, found in candidate.claims.items():
-            if found.status != "confirmed":
-                continue
-            tiers = {
-                sources[i].tier
-                for i in found.source_ids
-                if i in sources and sources[i].status == "used"
-            }
-            if not tiers & CLAIMS[claim].confirmed_by:
-                below_bar.append(
-                    {
-                        "candidate": label,
-                        "claim": claim,
-                        "tiers": sorted(tiers),
-                        "bar": sorted(CLAIMS[claim].confirmed_by),
-                    }
-                )
+        if own is None:
+            continue
+        prefetched = (settled_by_prefetch or {}).get(candidate.ref(), set())
+        not_asked.extend(
+            f"{label}: {c}" for c in candidate.claims if c not in own and c not in prefetched
+        )
+        already_settled.extend(
+            f"{label}: {c}" for c in candidate.claims if c not in own and c in prefetched
+        )
+        unreported.extend(
+            f"{label}: {c}"
+            for c in sorted(own)
+            if c not in candidate.claims and (label, c) not in unreached
+        )
 
     issues: list[Issue] = []
     if not_asked:
         issues.append(
             Issue(
                 code="worker_claim_not_asked",
-                severity="error" if asked_per_candidate is not None else "warning",
+                severity="warning",
                 message=(
                     f"{len(not_asked)} claims were answered that the "
                     + ("brief" if asked_per_candidate is not None else "topic")
                     + f" {topic.name if topic else ''!r} did not ask for: "
-                    f"{', '.join(not_asked[:10])}. Retrievals spent on them were spent "
-                    "outside the plan."
-                    + (
-                        " Remove them and save again; a claim already settled is not asked."
-                        if asked_per_candidate is not None
-                        else ""
-                    )
+                    f"{', '.join(not_asked[:10])}. Saved and merged; the retrievals spent "
+                    "on them were bought outside the plan."
                 ),
                 detail={"claims": not_asked[:20], "total": len(not_asked)},
             )
@@ -767,19 +765,6 @@ def claim_issues(
                     "for and found nothing is not_found; left out, the claim reads as unasked."
                 ),
                 detail={"claims": unreported[:20], "total": len(unreported)},
-            )
-        )
-    if below_bar:
-        issues.append(
-            Issue(
-                code="worker_claim_below_bar",
-                severity="warning",
-                message=(
-                    f"{len(below_bar)} claims are confirmed on sources below their bar, the "
-                    f"first being {below_bar[0]['claim']} on {below_bar[0]['candidate']}. "
-                    "A claim confirmed by no source its bar admits is a lead (D-29, D-40)."
-                ),
-                detail={"claims": below_bar[:20], "total": len(below_bar)},
             )
         )
     return issues

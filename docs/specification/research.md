@@ -294,6 +294,18 @@ it was handed a pointer to. An id that resolves in neither is refused exactly
 as before: the rule widens where a citation may resolve, never whether it has
 to (D-17).
 
+**A place is named by its article's title where the prefetch reached it by
+the place's own tag** (owner, 2026-12-05, slice 9b task 20). `merge-research`
+names such a candidate by the article's title (`name_from: prefetch`),
+discovery's name kept in `osm_name`, and `resolve-stops` calls a stop on it so
+(`save-stop-candidates` and `settle-stop` alike): «Pałac w Krzyżowej» where
+OpenStreetMap says «Pałac», as another place in Krzyżowa does. The title is a
+string code fetched, not a worker's, so the objection to a worker's spelling
+does not hold; a geosearched page answers nothing (D-80), so a linkless place
+keeps its OpenStreetMap name, as does a place no research merged. The
+worker's own name for a candidate it returns is kept as `name_as_returned`
+and never names a stop.
+
 A worker's own record of the same id wins and is never overwritten. Its
 `status` is a statement about its own research — `conflicting` where the mapped
 value lost to the operator — and replacing it with the register's `used` would
@@ -512,10 +524,13 @@ rests on, and a value shaped by the claim (minutes, a list of forms, one line).
   first. `merge-research` reports, per claim, how many candidates stand at
   each status (`data.claims`), and every contradicted claim
   (`merged_claim_contradicted`, a warning).
-- **`save-worker-result` reports**, as warnings, a claim the topic did not ask
-  for, an asked claim a returned candidate leaves out, and a `confirmed` claim
-  citing no source its bar admits (`worker_claim_not_asked`,
-  `worker_claim_unreported`, `worker_claim_below_bar`).
+- **`save-worker-result` reports**, as warnings, a claim the brief or topic
+  did not ask for and an asked claim a returned candidate leaves out where
+  nothing accounts for it (`worker_claim_not_asked`, `worker_claim_unreported`),
+  and **saves a `confirmed` claim citing no source its bar admits as a `lead`**
+  (`worker_claim_below_bar`, D-96; amended 2026-12-05, slice 9b): kept
+  `confirmed`, the merge carried it and a later brief never asked it again,
+  validation making it a lead only at the plan.
 - A visit's cost is the `visit_minutes` claim, never a field of its own.
 
 Reason: one boolean, or one figure per field, could not say "identity:
@@ -524,10 +539,11 @@ shallow pass, nor *no hours apply*, which the sights worker's runs kept
 meeting. Free-text claims were
 compared by folding and checked by nothing else.
 
-Rejected: a merge that keeps the stronger status (it picks); a confirmed claim
-below its bar rewritten to a lead at save (the worker's words are the record,
-and the warning says what they are worth); `unasked` as a status a worker may
-write (it is the absence of an answer, not one).
+Rejected: a merge that keeps the stronger status (it picks); `unasked` as a
+status a worker may write (it is the absence of an answer, not one). A
+confirmed claim below its bar kept as written, with a warning (the worker's
+words as the record), was the rule until 2026-12-05: the raw file is that
+record (D-96), and the saved status is what the merge and the next brief read.
 
 ### D-77 — Every candidate gets one retrieval before any gets a second, and none more than its cap
 
@@ -558,14 +574,40 @@ candidate still owed its one had none (`worker_not_breadth_first`, from the
 counts and from `Source.retrieved_at`; a failed search has no time and counts
 for the floor only).
 
-**The order is handed over, not left to the worker.** The brief lists the rider's candidates first, then the
-planner's in the plan's order, and carries `first_round`: the candidates still
-owed their one retrieval, in that order, a prefetched one left out since its
-page was its one (D-80). A rider's candidate left at zero, whatever its
+**The order is handed over, not left to the worker, in rounds of claims**
+(owner, 2026-12-05, slice 9b task 15). A candidate's claims are listed
+identity, access, hours, water_available, visit_minutes, visit_forms. The
+brief lists the rider's candidates first, then the planner's in the plan's
+order, and carries `order`: turns `"<ref> <claim>"`, round *k* holding each
+candidate's *k*-th open claim in that order — P1 with [identity, access] and
+P2 with [access, hours, visit_minutes] give `P1 identity, P2 access, P1
+access, P2 hours, P2 visit_minutes`. A turn is one retrieval; a claim an
+earlier page already settled is skipped, and a page a search found is fetched
+on the candidate's next turn. Quota left after the last round goes back over
+the unsettled turns in the same order, up to the cap. Every candidate has a
+turn in the first round: the prefetch only takes claims off a list and is
+never a retrieval, so it neither meets the floor nor removes a candidate from
+the first round (D-80). A rider's candidate left at zero, whatever its
 `not_researched` reason, is `worker_rider_candidate_unresearched` (warning).
 A recorded run: with the rule in the contract alone, both workers broke the
 order, one went over its cap, and the rider's meal shop got nothing while a
 ranked supermarket got three. Still warnings, for the reason above.
+
+**A candidate stops where its premise fails, and an unwritten claim was never
+reached.** `save-worker-result` fills each claim a returned candidate of the
+brief left unwritten: after an `access` that is `contradicted`, the claims
+after it `not_applicable`, citing the `access` sources (no hours apply to a
+closed place); after an `identity` that is `not_found`, a `not_researched`
+entry per claim with `nothing_searchable`; any other, a `not_researched`
+entry with its `claim` and `quota_spent` (`worker_claim_never_reached`,
+info). `not_found` stays the worker's, where it looked: written by the tool it
+would assert a search that never happened. Rejected: a new claim status
+(`not_reached`), a value every reader of the vocabulary would handle; a
+second research pass for `hours` (the rider waits twice); a rider's stop
+followed to its cap before any other's first (an exception the rounds make
+unnecessary); every candidate one retrieval with the prefetch counting for
+its claim (the fortress's second less likely: 11 owed of quota 12 on route 1's
+trial brief).
 
 Reason: D-36's quota bounds a topic and nothing inside it. In every run
 measured, one place took the topic's budget and 2–6 candidates got none; one
@@ -725,20 +767,38 @@ Per candidate it carries the OSM reference (D-94), discovery's name, `at_km`,
 `selected_by`, the discovery source ids, the tags in
 two maps — `starting_points` (`website`, `wikipedia`, `wikidata`, opened
 directly, D-19 not in play) and `leads` (every other tag, to confirm or
-contradict) — the planner's `note` as its `question`, a cluster's span and
-members, the plan's own prefetch's pages, and **only the claims the run's
-merged research has not yet `confirmed` or found `not_applicable`, nor the
-plan's prefetch settled** (`identity` from the place's own tag, D-80; the page
-names the claim it `answered`); a candidate with none left is out of the brief
-and named in `settled`. The brief also carries
+contradict) — a cluster's id and span, the plan's own prefetch's pages, and
+**only its own claims the run's merged research has not yet `confirmed` or
+found `not_applicable`, nor the plan's prefetch settled** (`identity` from the
+place's own tag, D-80; the page names the claim it `answered`), in D-77's
+order; a candidate with none left is out of the brief and named in `settled`.
+
+**A candidate carries its own claims** (owner, 2026-12-05, slice 9b task 14).
+The planner lists each candidate's `claims` in the research plan, a subset of
+its topic's, the topic's list being the default; `save-research-plan` fills
+the default, puts the list in D-77's order and refuses a claim the topic does
+not settle (`research_candidate_claims_outside_topic`). §4.1 shows the rider
+what research would settle about each place, so the rider narrows it there: a
+look from the road carries `identity` alone, which its tag-reached summary
+answers, so it takes no quota. **No free line**: the planner's `note` stays in
+the plan as its record and does not reach the brief — its scope is the
+claims, a stop's arrival is code's (D-39, `hours.py` reads a place's hours at
+it after research), and whether a visit fits the stop's minutes is the
+coordinator's (D-60). **No members**: the worker answers what a centre offers
+from the representative's page; tier 2 is the rider's at §4.1 (D-78). On route
+1 the members were 20% of the sights brief and 2 of 7 trial results named one.
+Rejected: claims derived by code from the stop (the rider's stop preferences
+are free text, D-62); a fixed rule from the stop's length; `question` kept, or
+one free line beside the claims; the stop's minutes and arrival in the brief
+(nothing the worker settles depends on them). The brief also carries
 the ride date, never a passing time, the quota, the floor, the cap, the
 contract, an output path beside the run, and whether the prefetch was used.
 
 It carries no rider text and none of the plan's `notes`: the rider's
-preferences reach the worker as the claims and the questions, which retires
+preferences reach the worker as each candidate's claims, which retires
 D-18's question of where the rider's words end inside a brief.
 
-The brief's candidates are in spending order with `first_round` (D-77), and a prefetched website's entry
+The brief's candidates are in spending order with `order` (D-77), and a prefetched website's entry
 names its readable `text` (D-80). Beside the result's schema,
 `save-research-plan` writes `workers/contract/worker-result.example.json`, a
 valid `WorkerResult` built from the models (`brief.example_result`) showing
@@ -755,11 +815,12 @@ field the example does not show.
 
 `save-worker-result` reads the worker's brief for the newest plan: it stamps
 `WorkerResult.brief` and refuses a result naming another
-(`worker_brief_mismatch`); refuses a claim the brief did not ask of that
-candidate (`worker_claim_not_asked`, an error against a brief and a warning
-against a topic), except one the plan's prefetch settled, read from the page
-the brief handed over, which is saved with a warning
-(`worker_claim_settled`) and stands over the prefetch's in the merge; flags a candidate the brief does not hold as an addition
+(`worker_brief_mismatch`); saves a claim the brief did not ask of that
+candidate with a warning, bought outside the plan (`worker_claim_not_asked`;
+two findings on one claim already merge to `contradicted` where they
+disagree), and one the plan's prefetch settled, read from the page the brief
+handed over, with `worker_claim_settled`, standing over the prefetch's in the
+merge; flags a candidate the brief does not hold as an addition
 (`worker_candidate_not_in_brief`); checks the floor against the brief's
 candidates; resolves the brief's prefetched records as it does the discovery
 register's (D-41); and measures `elapsed_since_plan_s` from the brief's
@@ -788,9 +849,10 @@ saves each raw response under `workers/prefetch/`, a `Source` per fetch
 `candidate_refs`), and `workers/prefetch-<NNN>.json` with what was fetched,
 each fetch's first line, what failed, and the elapsed time. It asserts
 nothing: the summary reaches the worker as a source the run holds, and the
-claim stays the worker's (D-11). A prefetched summary meets its candidate's
-floor (D-77) without spending the quota, and the merge counts it as no
-worker's spend.
+claim stays the worker's (D-11). A prefetched page is no retrieval: it takes
+the claim it answered off its candidate's list and nothing else, so it meets
+no floor (D-77, amended 2026-12-05, slice 9b task 15), and the merge counts it
+as no worker's spend.
 
 Bounded as discovery is: one user agent, a 10 s timeout per fetch, the
 pace below. The user agent names the project,
@@ -833,8 +895,8 @@ candidate (D-79), and the merge reads it as a finding of the prefetch's
 citing the source, so a candidate settled by the prefetch alone has a merged
 entry with no worker result; a worker's answer to it stands over it. A
 geosearched page and a website answer nothing here: the name rule's match and
-a chain's page stay the worker's to read. The first round and the floor are
-unchanged: a prefetched page is still the candidate's one retrieval.
+a chain's page stay the worker's to read. The candidate keeps its turns for
+the claims left (D-77): a prefetched page is not its one retrieval.
 
 **A chain's homepage gives way to the store.** A shop's `website` with no
 path is not fetched where the store of local facts holds facts for its
@@ -892,9 +954,8 @@ are one kind. A parish's article is never taken, nor a settlement's (one bare
 word, or disambiguated as a gmina or a village). The accepted article's summary
 is fetched and recorded as any Wikipedia summary, `crowd_sourced`, its entry
 `found_by: geosearch` and its source's limitation saying OpenStreetMap names
-no article for the place. Like any prefetched page it is the candidate's one
-retrieval, so the candidate leaves the first round. It does not move the
-place's rank.
+no article for the place. It answers no claim, so the candidate keeps every
+turn (D-77). It does not move the place's rank.
 
 - *The reach is the sights' picks*, and a plan's linkless sight at the top-up;
   never a service. A shop's or a tap's nearest articles are villages and
@@ -983,13 +1044,41 @@ path pattern for the inbox (any file there would pass, where the brief names
 the one asked for); refusing workers while more than one run is open (an
 interrupted run would block every later run's workers).
 
-### D-96 — A worker's raw result is never edited; a repair is a new file beside it
+### D-96 — A worker's raw result is never edited; a repair is the tool's, the coordinator's the fallback
 
-A refused result is repaired by the coordinator writing a new file beside the
-raw one in the run's inbox, `<worker>-plan-<v>-repair-<k>.json`, and saving
-that through `save-worker-result`. The raw file stays as the worker wrote it.
-The repair is the coordinator's judgement: no check can tell an edited raw
-file from an untouched one, so this is a procedure obligation, not a check.
+**Routine repairs are `save-worker-result`'s** (owner, 2026-12-05, slice 9b
+task 17). It reads the worker's file leniently, repairs what the run
+determines, and saves the repaired result; the raw file stays as written, each
+repair is an issue with its own code, and the saved result lists them in
+`repairs`. Repaired: a candidate's `name` and `at_km` from the brief and
+discovery, whatever the worker wrote (`worker_name_from_discovery`,
+`worker_position_from_discovery`; its own name kept as `name_as_returned`, and
+a worker's own find with no reference keeps the name it wrote), the
+reference written in another form (`worker_reference_form_repaired`), a
+control character inside a JSON string (`worker_result_control_character`), a
+`kind` outside the list saved as `other` (`worker_kind_outside_list`), and a
+`confirmed` claim on no source its bar admits (`worker_claim_below_bar`) or on
+sources whose stated period excludes the brief's ride date
+(`worker_claim_outside_ride_date`) saved as a `lead`, so a later brief asks it
+again; a source stating no period leaves it `confirmed`, validation's
+*untestable* verdict unchanged (D-29). The claims a returned candidate left
+unwritten are filled as D-77 says. Not built until a case: value-shape
+repairs (`"45 min"`, a missing `tier`, a value over 300 characters).
+
+**Refused, the coordinator's to repair**: a file not readable as JSON, a field
+outside the model, a result naming another brief, a citation resolving nowhere
+(the tool cannot tell a typo from an invention), a reference discovery never
+found or a position without one. The coordinator writes a new file beside the
+raw one in the run's inbox, `<worker>-plan-<v>-repair-<k>.json`, and saves
+that through `save-worker-result`. The repair is the coordinator's judgement:
+no check can tell an edited raw file from an untouched one, so this is a
+procedure obligation, not a check. In the recorded runs 5 of 66 saves were
+refused, and 4 of the 6 refusals counted with the smoke run's were repairable
+from what the run holds: a `kind` outside the list three times, every `name`
+missing once. Rejected: a candidate that looks invented dropped and the rest
+saved (the case is unseen, and the coordinator is the fallback); an
+unresolved citation removed with its claim made `not_found` (not a repair the
+tool can justify).
 
 Reason: in a recorded run the coordinator ran `sed -i` on the services
 result before saving it, and nothing in the run said what the worker had

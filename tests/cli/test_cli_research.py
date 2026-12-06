@@ -8,6 +8,7 @@ from pathlib import Path
 from helpers.cli_helpers import (
     GEOSEARCH,
     _found,
+    _issue,
     _issue_codes,
     _run,
     _run_with_places,
@@ -147,8 +148,9 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert (Path(run) / brief.example).exists()
     keys = list(json.loads(Path(briefs[0]["path"]).read_text("utf-8")))
     assert keys.index("example") < keys.index("contract")
-    # Zamek's prefetched summary was its one; the other is owed its first.
-    assert brief.first_round == ["node/12"]
+    # A prefetched page is no turn: every candidate has one in the first round (D-80).
+    first = {c.ref for c in brief.candidates}
+    assert {item.split()[0] for item in brief.order[: len(first)]} == first
     row = open_run(run).latest_document("brief", "research-sights")
     assert row["derived_from"][:2] == ["workers/research-plan-001.json", "places/ranking-v1.json"]
 
@@ -200,7 +202,7 @@ def _save_result(capsys, tmp_path, run, result: WorkerResult):
     return _run(capsys, "save-worker-result", str(path), "--run", run)
 
 
-def test_a_result_is_checked_against_its_brief_and_the_prefetch_meets_the_floor(
+def test_a_result_is_checked_against_its_brief_and_the_prefetch_is_no_retrieval(
     capsys, tmp_path, offline_fetch
 ):
     run, _ = _briefed_run(capsys, tmp_path)
@@ -208,9 +210,9 @@ def test_a_result_is_checked_against_its_brief_and_the_prefetch_meets_the_floor(
     code, envelope = _save_result(capsys, tmp_path, run, _result())
 
     assert code == EXIT_OK, envelope
-    codes = _issue_codes(envelope)
-    # Zamek's one is its prefetched summary, so zero worker retrievals is no gap.
-    assert "worker_candidate_below_floor" not in codes
+    # Zamek's summary took identity off its list and is no retrieval: its access
+    # was still owed one, and none was spent (D-80, D-77).
+    assert _issue(envelope, "worker_candidate_below_floor")["detail"]["candidates"] == ["node/11"]
     assert envelope["data"]["brief"] == "workers/brief-research-sights-v1.json"
     # The prefetched record is carried in, as the discovery register's is.
     assert "prefetch-1-1" in envelope["data"]["carried_sources"]
@@ -218,7 +220,8 @@ def test_a_result_is_checked_against_its_brief_and_the_prefetch_meets_the_floor(
     assert saved["brief"] == "workers/brief-research-sights-v1.json"
 
 
-def test_a_claim_the_brief_did_not_ask_for_is_refused(capsys, tmp_path, offline_fetch):
+def test_a_claim_the_brief_did_not_ask_for_is_saved_with_a_warning(capsys, tmp_path, offline_fetch):
+    """Bought outside the plan, and kept: the merge already contradicts a disagreement (D-96)."""
     run, _ = _briefed_run(capsys, tmp_path)
     result = _result()
     extra = result.candidates[0].model_copy(
@@ -233,8 +236,8 @@ def test_a_claim_the_brief_did_not_ask_for_is_refused(capsys, tmp_path, offline_
 
     code, envelope = _save_result(capsys, tmp_path, run, result)
 
-    assert code == EXIT_CHECKS_FAILED
-    assert "worker_claim_not_asked" in _issue_codes(envelope)
+    assert code == EXIT_OK
+    assert _issue(envelope, "worker_claim_not_asked")["severity"] == "warning"
 
 
 def test_a_result_naming_another_brief_is_refused(capsys, tmp_path, offline_fetch):
@@ -480,7 +483,7 @@ def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp
     text = brief.candidates[0].prefetched[0].text
     assert text is not None and text.startswith("workers/prefetch/prefetch-text-website-")
     assert (Path(run) / text).read_text("utf-8") == "Sobota 10-16"
-    assert brief.first_round == []
+    assert brief.order[0].startswith(brief.candidates[0].ref)
 
 
 def test_a_page_two_candidates_share_is_one_file_named_for_the_fetch(capsys, tmp_path, monkeypatch):

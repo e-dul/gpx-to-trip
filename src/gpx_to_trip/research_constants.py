@@ -10,6 +10,7 @@ __all__ = [
     "BRIEF",
     "CANDIDATE_CAP_REASON",
     "CANDIDATE_FLOOR",
+    "CLAIM_ORDER",
     "MERGED_CANDIDATES",
     "PREFETCH",
     "RANKING",
@@ -20,9 +21,24 @@ __all__ = [
 
 
 # The floor is one retrieval per candidate, spent on every candidate before
-# any candidate's second (D-77); a stage-3 prefetched
-# summary meets it without the quota.
+# any candidate's second (D-77). A prefetched page is no retrieval: it only
+# takes the claims it answered off the candidate's list (D-80).
 CANDIDATE_FLOOR = 1
+
+
+# A candidate's claims in the order they are asked and researched: a
+# candidate stops where its premise fails, so ``hours`` comes after an
+# ``access`` that may be open (D-77). The brief lists them so, its ``order``
+# deals them out in rounds, and the intake fills the claims after a failed
+# premise.
+CLAIM_ORDER: tuple[str, ...] = (
+    "identity",
+    "access",
+    "hours",
+    "water_available",
+    "visit_minutes",
+    "visit_forms",
+)
 
 
 CANDIDATE_CAP_REASON = (

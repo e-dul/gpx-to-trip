@@ -413,7 +413,9 @@ the figure was known before any stop was set.
   (run them first). Show the counts per category the ranking left, then the
   names you would take from its top, each with its prefetched `first_line`
   (`query-ranking` carries it once the prefetch is done) labelled *Wikipedia*, the claims it would settle and each claim's lead or
-  *no lead*. Beside each sight, its `alternative` with its first line, the
+  *no lead*: a place the rider will only look at from the road needs
+  `identity` alone, and the rider narrowing the claims ("no tours") is what
+  keeps the quota for the stops the day rests on. Beside each sight, its `alternative` with its first line, the
   swap if the rider leaves it out; beside a cluster's representative, its
   `summary_tier` with first lines and the count of the rest (`name_only`),
   any of which the rider may add. For the services, name the ranking's `rider`, `meal` and
@@ -542,15 +544,21 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 
 - **Leave `retrieval_cap` and every `retrieval_quota` out**: the budget is the
   tool's (D-36), and a stated one is kept as a visible override.
-- **A candidate is an OSM reference, nothing more** — `{"osm_type": "node",
-  "osm_id": 11}` and an optional one-line `note` saying why it is in this topic.
-  Never retype a name or a position; the tool reads them from the pass.
+- **A candidate is an OSM reference, its claims and a note** —
+  `{"osm_type": "node", "osm_id": 11, "claims": ["identity"], "note": "..."}`.
+  `claims` narrows the topic's list to what the day needs of that place, in
+  the rider's terms from §4.1: a look from the road `identity` alone, a stop
+  the rider visits every claim; left out, the topic's list. The `note` is the
+  plan's record of why the place is there and does not reach the worker
+  (D-79). Never retype a name or a position; the tool reads them from the pass.
 - **`--budget test` only when the owner asks for a test run**; a plan a rider
   will ride is planned on the default. The plan records which.
 - **Claims come from a fixed vocabulary** — `identity`, `access`,
-  `visit_forms`, `hours`, `visit_minutes`, `water_available` (D-76). What you
-  want beyond them is the candidate's `note`. Two topics may research one place for different claims,
-  never the same claim (refused).
+  `visit_forms`, `hours`, `visit_minutes`, `water_available` (D-76); a
+  candidate's are a subset of its topic's (refused otherwise). The worker
+  reports the hours on the ride date; whether the rider arrives inside them is
+  read by code after research. Two topics may research one place for
+  different claims, never the same claim (refused).
 - **The services' candidates are the ranking's triggers** (D-88). Each ranked
   service carries one: `rider`, a food or supplies place a stop line of the
   rider's took, the meal at a named restaurant among them (D-78); `meal`, the
@@ -564,9 +572,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 - **Read its `preferences` echo**: the rider's `interests` and
   `stop_preferences` verbatim; no tool matched them, that reading is yours.
 - **A topic may list no
-  more candidates than its quota** — each gets at least one retrieval, then at
-  most the topic's `candidate_cap`, which the tool fills (D-77); a longer list
-  is refused (`research_candidates_over_quota`).
+  more candidates than its quota** — each gets a turn in the first round, then
+  at most the topic's `candidate_cap`, which the tool fills (D-77); a longer
+  list is refused (`research_candidates_over_quota`).
 
 #### 5b. Issue both briefs in one step
 
@@ -575,7 +583,7 @@ Delegate to `research-sights` and `research-services` **in the same message**
 `not_delegated` already has its result in the run and gets no brief.
 
 `save-research-plan` wrote each brief (`data.briefs`, D-79), with the rider's
-candidates first and a `first_round` the worker spends in order: the delegation
+candidates first and an `order` of turns the worker takes: the delegation
 names the worker and its brief's path, and nothing else. **Do not compose a
 brief**, add to one or quote the rider in the prompt — a wrong brief is fixed
 in the plan and saved again. The worker writes its result to the brief's
@@ -595,16 +603,20 @@ uv run gpx-to-trip save-worker-result <result.json> --run <run>
 uv run gpx-to-trip merge-research --run <run>
 ```
 
-- **One call per result**, from the inbox. On a citation refusal fix the id or
-  the brief — never have a worker write a source it did not consult, or
-  restate a record it was handed (D-41).
-- **Never edit a worker's file.** A repair is a new file beside it,
-  `<worker>-plan-<v>-repair-<k>.json`, saved in its place; the worker's file
-  stays as it wrote it (D-96).
+- **One call per result**, from the inbox. The tool repairs what the run
+  determines — a name, a kilometre, a kind, a status its sources do not
+  support — and says each repair (D-96). What it refuses is yours: on a
+  citation refusal fix the id or the brief — never have a worker write a
+  source it did not consult, or restate a record it was handed (D-41).
+- **Never edit a worker's file.** A repair of a refusal is a new file beside
+  it, `<worker>-plan-<v>-repair-<k>.json`, saved in its place; the worker's
+  file stays as it wrote it (D-96).
 - It reports `retrievals_spent` against the topic's quota (D-36).
 - `merge-research` writes `workers/merged-candidates-v<N>.json`, one candidate
   per place, from every pass's results (D-64). **Take a stop's name from
-  there**, never from a worker's string. A refused result is repaired and saved
+  there**, never from a worker's string: a place whose own article the
+  prefetch reached is named by its title (D-41), and `resolve-stops` names
+  its stop so. A refused result is repaired and saved
   again before it (D-71).
 - **What research returned per candidate** (claims, `retrievals`, the
   failures naming it, the planned candidates no worker returned) is

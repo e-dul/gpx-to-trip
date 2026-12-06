@@ -127,8 +127,9 @@ bar: D-78 holds the table of steps.
 Places to see and services each have a worker, a quota and claims of their
 own, and neither borrows from the other (D-36). The cut, the order, the
 prefetch and the research question (§4.1) have run by now, so this step is
-the selection: the candidates recorded as a research plan, a floor and a cap
-per candidate (D-77), and one brief per topic derived from
+the selection: the candidates recorded as a research plan, each with the
+claims the day needs of it, turns in rounds of claims and a cap per candidate
+(D-77), and one brief per topic derived from
 it (D-79). A service is a candidate where the selected day turns on it — its
 meal, or the one backup of a stretch between its stops (D-88) — or where the
 rider asked for one. Whether water is available is
@@ -173,7 +174,7 @@ The brief hands the research what §3 already retrieved, with the right
 standing, derived from the plan rather than composed by the planner (D-79): a discovered contact detail is a starting point,
 and a discovered opening time is a claim to verify, never an answer (L-08). The worker's side of both, and of
 citing the discovery evidence by reference (D-41), is
-docs/trip-planning/research-worker.md § *What the brief already hands you*.
+docs/trip-planning/research-worker.md § *Your brief*.
 
 A merged result that contradicts the rider's interests — a castle that is a
 fenced ruin, a palace park closed on the date — is put to the rider right

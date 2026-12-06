@@ -177,6 +177,7 @@
    [
     "worker_citation_resolved_from_the_run",
     "worker_claim_settled",
+    "worker_name_from_discovery",
     "worker_not_breadth_first"
    ]
   ],

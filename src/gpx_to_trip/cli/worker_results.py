@@ -12,12 +12,11 @@ from ..models.prefetch import Prefetch
 from ..models.research import (
     ResearchPlan,
     WorkerBrief,
-    WorkerResult,
 )
 from ..models.sources import Source
 from ..research_constants import BRIEF, PREFETCH, RESEARCH_PLAN
 from ..research_plan_review import place_reference
-from ..result import Result
+from ..result import Refusal, Result
 from ..runs import (
     Document,
     DocumentRead,
@@ -25,6 +24,7 @@ from ..runs import (
     document_read,
     open_run,
 )
+from ..worker_intake import IntakeRefusal, read_worker_result, worker_named
 from ..worker_review import WorkerReview, answered_brief, candidate_spend, review_worker_result
 from .support import (
     add_command,
@@ -113,6 +113,10 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     citation inside a worker result would reach the plan as evidence that
     resolves to nothing.
 
+    The file is read leniently and repaired first from what the run determines
+    (``worker_intake``): each repair is an issue, the saved result lists them,
+    and the worker's file stays as written (D-96).
+
     A candidate's OSM reference is checked the same way and against the run's
     own discovery pass: null is the documented way to say "discovery did not
     have this", so a reference nothing in the run holds is either a
@@ -120,10 +124,17 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     a refusal.
     """
     run = open_run(args.run)
-    result = WorkerResult.model_validate_json(Path(args.result).read_text(encoding="utf-8"))
-    inputs = _read_review_inputs(run, result, args.places)
+    text = Path(args.result).read_text(encoding="utf-8")
+    try:
+        inputs = _read_review_inputs(run, worker_named(text) or "", args.places)
+        intake = read_worker_result(
+            text, brief=inputs.brief, references=inputs.references, recorded=inputs.recorded
+        )
+    except IntakeRefusal as exc:
+        raise Refusal("invalid_plan", str(exc)) from exc
     review = review_worker_result(
-        result,
+        intake.result,
+        repaired=intake.issues,
         references=inputs.references,
         places_read=inputs.places_read,
         places_path=inputs.places_path,
@@ -166,9 +177,7 @@ class _ReviewInputs:
     recorded: dict[str, Source]
 
 
-def _read_review_inputs(
-    run: Run, result: WorkerResult, places_argument: str | None
-) -> _ReviewInputs:
+def _read_review_inputs(run: Run, worker: str, places_argument: str | None) -> _ReviewInputs:
     """The discovery pass, the plan, the brief and the source register a result is checked with."""
     places_document = document_read(run, "places", places_argument)
     places_path = places_document.path
@@ -187,7 +196,7 @@ def _read_review_inputs(
 
     plan_row = run.latest_document(RESEARCH_PLAN)
     plan = _read_research_plan(run)
-    brief_row = run.latest_document(BRIEF, discriminator=worker_slug(result.worker))
+    brief_row = run.latest_document(BRIEF, discriminator=worker_slug(worker))
     try:
         brief = answered_brief(
             WorkerBrief.model_validate_json(

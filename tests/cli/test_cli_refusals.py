@@ -353,3 +353,67 @@ def test_settle_stop_on_a_run_with_no_stop_candidates_says_to_resolve_first(caps
     error = _first_error(envelope)
     assert error["code"] == "stop_candidates_missing"
     assert error["message"].startswith("This run holds no stop candidates to revise")
+
+
+ROUTE_2 = FIXTURES / "scenarios" / "route-2"
+ROUTE_2_SERVICES = ROUTE_2 / "inputs" / "039-research-services-plan-1.json"
+
+
+@pytest.fixture(scope="module")
+def briefed_route_2(tmp_path_factory) -> Path:
+    """Route 2 replayed to its research plan: the services brief written, no result saved."""
+    work = tmp_path_factory.mktemp("intake")
+    replayed = replay_scenario.replay(ROUTE_2, work, until=48)
+    assert not replayed.mismatched
+    return Path(replayed.run)
+
+
+def _saved(tmp_path: Path, run: Path, payload: dict, capsys) -> tuple[int, dict, dict]:
+    copy = shutil.copytree(run, tmp_path / "run")
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    code, envelope = _run(capsys, "save-worker-result", str(path), "--run", str(copy))
+    saved = (
+        json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+        if envelope.get("data")
+        else {}
+    )
+    return code, envelope, saved
+
+
+def test_a_recorded_result_without_names_or_with_kind_shop_is_saved_repaired(
+    briefed_route_2, tmp_path, capsys
+):
+    """The smoke run's nameless candidates and route 2's `shop`, both refused before (D-96)."""
+    payload = json.loads(ROUTE_2_SERVICES.read_text(encoding="utf-8"))
+    for candidate in payload["candidates"]:
+        del candidate["name"]
+        candidate["kind"] = "shop"
+
+    code, envelope, saved = _saved(tmp_path, briefed_route_2, payload, capsys)
+
+    assert code == EXIT_OK
+    codes = {issue["code"] for issue in envelope["issues"]}
+    assert {"worker_name_from_discovery", "worker_kind_outside_list"} <= codes
+    assert [c["name"] for c in saved["candidates"]] == [
+        "Rabat",
+        "Dino",
+        "Dino",
+        "Zajazd Żmigródek Grill S5",
+    ]
+    assert {c["kind"] for c in saved["candidates"]} == {"other"}
+    assert {r["code"] for r in saved["repairs"]} >= codes & {
+        "worker_name_from_discovery",
+        "worker_kind_outside_list",
+    }
+
+
+def test_an_unresolved_citation_is_still_refused(briefed_route_2, tmp_path, capsys):
+    """The tool cannot tell a typo from an invention: the coordinator's to repair."""
+    payload = json.loads(ROUTE_2_SERVICES.read_text(encoding="utf-8"))
+    payload["candidates"][0]["claims"]["hours"]["source_ids"] = ["nowhere-1"]
+
+    code, envelope, _ = _saved(tmp_path, briefed_route_2, payload, capsys)
+
+    assert code != EXIT_OK
+    assert "worker_source_ids_resolve" in {issue["code"] for issue in envelope["issues"]}

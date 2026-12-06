@@ -142,7 +142,7 @@ def example_stop_fit() -> dict[str, Any]:
 
 
 def example_research_plan() -> dict[str, Any]:
-    """One day, one topic per worker, a rider's candidate beside a planner's."""
+    """One day, one topic per worker, a rider's candidate beside a planner's look from the road."""
     plan = ResearchPlan(
         day=1,
         from_km=0,
@@ -163,6 +163,7 @@ def example_research_plan() -> dict[str, Any]:
                     ResearchCandidate(
                         osm_type="node",
                         osm_id=32,
+                        claims=["identity"],
                         note="A pass-by sight, 5 min at most.",
                     ),
                 ],

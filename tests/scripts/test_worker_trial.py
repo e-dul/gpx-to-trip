@@ -147,7 +147,7 @@ def test_the_empty_brief_holds_nothing_and_is_listed(tmp_path):
     run, brief_path = worker_trial.trial_state(case, tmp_path)
     assert brief_path == "workers/brief-research-services-v2.json"
     brief = json.loads((run / brief_path).read_text(encoding="utf-8"))
-    assert brief["candidates"] == brief["first_round"] == brief["settled"] == []
+    assert brief["candidates"] == brief["order"] == brief["settled"] == []
     assert brief["retrieval_quota"] == brief["candidate_floor"] == 0
     assert brief["output_path"] == str(run / "workers" / "inbox" / "research-services-empty.json")
     manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))

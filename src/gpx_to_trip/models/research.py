@@ -286,6 +286,16 @@ class Candidate(StrictModel):
     claims: dict[Claim, ClaimFinding] = Field(default_factory=dict, description=CLAIMS_DESCRIPTION)
     notes: str | None = None
     uncertainty: str | None = None
+    # Filled by save-worker-result where it named the candidate from the brief
+    # and discovery (D-96): the worker's own spelling, or None where it wrote
+    # none. Left out of the schema the worker writes.
+    name_as_returned: SkipJsonSchema[str | None] = Field(
+        default=None,
+        description=(
+            "The name the worker wrote, where save-worker-result replaced it with "
+            "discovery's; null where it wrote none or the name was kept."
+        ),
+    )
 
     @field_validator("claims")
     @classmethod
@@ -370,7 +380,9 @@ class MergedCandidate(StrictModel):
     ``places/places.json`` and not from either worker, so a worker's spelling
     cannot reach the plan at all. A candidate no worker could identify keeps
     the worker's own name, because nothing else holds one, and says so in
-    ``name_from``.
+    ``name_from``. Where the prefetch reached the article the place's own
+    ``wikipedia`` tag names, the article's title names it: a code-fetched
+    string, not a worker's, and unique where OpenStreetMap's is not («Pałac»).
 
     ``claims`` is the merge of the findings' claims, which never picks between
     them: findings that disagree make the claim ``contradicted`` and both stay
@@ -380,7 +392,18 @@ class MergedCandidate(StrictModel):
     osm_type: OsmType | None = None
     osm_id: int | None = None
     name: str
-    name_from: Literal["discovery", "worker"] = "discovery"
+    name_from: Literal["discovery", "worker", "prefetch"] = Field(
+        default="discovery",
+        description=(
+            "Where the name comes from: discovery; the worker, for a place no worker could "
+            "identify; or prefetch, the title of the article the place's own wikipedia tag "
+            "names, fetched by code (D-41), the OpenStreetMap name kept in osm_name."
+        ),
+    )
+    osm_name: str | None = Field(
+        default=None,
+        description="Discovery's name, where the candidate is named from the prefetch.",
+    )
     categories: list[str] = Field(default_factory=list)
     at_km: NonNegativeFloat | None = None
     offset_m: NonNegativeFloat | None = None
@@ -444,7 +467,20 @@ class ResearchCandidate(StrictModel):
         default=None, description="Assigned from places.json; not for the caller to state."
     )
     note: OneLine | None = Field(
-        default=None, description="Why the planner put this candidate in this topic."
+        default=None,
+        description=(
+            "Why the planner put this candidate in this topic: the plan's record, never "
+            "in the brief (D-79)."
+        ),
+    )
+    claims: list[Claim] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "The claims this candidate is to settle, from its topic's: a look from the road "
+            "carries identity alone. Left out, the topic's whole list, filled by "
+            "save-research-plan."
+        ),
     )
     selected_by: Literal["planner", "rider"] = Field(
         default="planner",
@@ -473,6 +509,13 @@ class ResearchCandidate(StrictModel):
     @classmethod
     def _check_note(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _one_line(value, str(info.field_name))
+
+    @field_validator("claims")
+    @classmethod
+    def _check_claims(cls, value: list[str] | None) -> list[str] | None:
+        if value is not None and len(set(value)) != len(value):
+            raise ValueError("a candidate names each claim once")
+        return value
 
     def ref(self) -> str:
         """How a worker's records name this candidate (``Source.candidate_refs``)."""
@@ -641,15 +684,42 @@ class FailedResearch(StrictModel):
 
 
 class NotResearched(StrictModel):
-    """A candidate the worker spent nothing on, and why (D-77).
+    """A candidate, or one claim of it, the worker never reached, and why (D-77).
 
     The reason is one of two, so a reader can count them: the quota ran out
-    before the candidate was reached, or nothing about it was searchable.
+    before it was reached, or nothing about it was searchable.
     ``budget_note`` said this in prose nothing could trace to a candidate.
+    With ``claim`` the entry is one claim of a candidate the result returned,
+    filled by ``save-worker-result`` for a claim the worker left unwritten: a
+    claim never reached is not one looked for and not found.
     """
 
     candidate_ref: str
     reason: Literal["quota_spent", "nothing_searchable"]
+    claim: Claim | None = Field(
+        default=None,
+        description=(
+            "The claim never reached, on a candidate the result returned; null where the "
+            "candidate itself got nothing."
+        ),
+    )
+
+
+class ResultRepair(StrictModel):
+    """One change ``save-worker-result`` made to a worker's file before saving it (D-96).
+
+    The raw file stays as the worker wrote it; this is the list a reader diffs
+    against it, each entry named by the issue code that reported it. The
+    closest type is ``Issue``, which reports the repair in the response; a
+    response is not kept with the document, so the saved result holds its own
+    record of what changed.
+    """
+
+    code: str
+    candidate_ref: str | None = None
+    field: str
+    was: str | None = None
+    now: str | None = None
 
 
 class WorkerResult(StrictModel):
@@ -727,15 +797,28 @@ class WorkerResult(StrictModel):
         ),
     )
     budget_note: str | None = None
+    # Filled by save-worker-result, never by the worker: what it repaired in the
+    # worker's file before saving, the raw file kept as written (D-96).
+    repairs: SkipJsonSchema[list[ResultRepair]] = Field(
+        default_factory=list,
+        description=(
+            "What save-worker-result changed in the worker's file before saving it, each "
+            "entry under the code of the issue that reported it."
+        ),
+    )
 
 
 class BriefCluster(StrictModel):
-    """The span and members of a cluster a brief's candidate stands for."""
+    """The span of a cluster a brief's candidate stands for.
+
+    No members: what the centre offers is answered from the representative's
+    page, and a member nothing checks is not in the brief (D-79); the members
+    are the rider's at §4.1 (D-78).
+    """
 
     id: str
     from_km: NonNegativeFloat
     to_km: NonNegativeFloat
-    members: list[str] = Field(description="Member names, as discovery names them.")
 
 
 class BriefPrefetched(StrictModel):
@@ -795,10 +878,12 @@ class BriefCandidate(StrictModel):
         default_factory=dict,
         description="Every other tag: a claim to confirm or contradict, never to repeat.",
     )
-    question: str | None = Field(
-        default=None, description="The planner's question about this place; answer it in notes."
+    claims: list[Claim] = Field(
+        description=(
+            "The claims to settle, only those still open, in the order to settle them: "
+            "identity, access, hours, water_available, visit_minutes, visit_forms."
+        )
     )
-    claims: list[Claim] = Field(description="The claims to settle: only those still open.")
     prefetched: list[BriefPrefetched] = Field(default_factory=list)
     cluster: BriefCluster | None = None
     trading_day: str | None = Field(
@@ -876,12 +961,13 @@ class WorkerBrief(StrictModel):
     candidates: list[BriefCandidate] = Field(
         description="Rider-selected candidates first, then the planner's in rank order."
     )
-    first_round: list[str] = Field(
+    order: list[str] = Field(
         default_factory=list,
         description=(
-            "The candidate refs still owed their one retrieval, in the order to spend it: "
-            "one retrieval each, in this order, before any candidate's second (D-77). A "
-            "candidate with a prefetched page already had its one and is not listed."
+            "The turns, in the order to take them: '<ref> <claim>', each candidate's first "
+            "open claim, then each one's second, and so on (D-77). A turn is one retrieval; "
+            "a claim an earlier page already settled is skipped. Quota left after the last "
+            "turn goes back over the unsettled ones in the same order, up to the cap."
         ),
     )
     settled: list[str] = Field(

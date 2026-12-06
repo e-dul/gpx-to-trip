@@ -1049,7 +1049,7 @@ def test_a_figure_with_no_source_is_refused():
         _researched(claims={"visit_minutes": {"status": "confirmed", "value": 45.0}})
 
 
-def test_a_claim_confirmed_below_its_bar_is_saved_and_reported(capsys, tmp_path):
+def test_a_claim_confirmed_below_its_bar_is_saved_as_a_lead(capsys, tmp_path):
     """D-29: hours confirmed by a blog are a lead whatever the worker called them."""
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())
@@ -1068,7 +1068,11 @@ def test_a_claim_confirmed_below_its_bar_is_saved_and_reported(capsys, tmp_path)
     )
 
     assert code == EXIT_OK
-    assert _issue(envelope, "worker_claim_below_bar")["detail"]["claims"][0]["claim"] == "hours"
+    repair = _issue(envelope, "worker_claim_below_bar")["detail"]["repairs"][0]
+    assert (repair["field"], repair["now"]) == ("claims.hours.status", "lead")
+    saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert saved["candidates"][0]["claims"]["hours"]["status"] == "lead"
+    assert "worker_claim_below_bar" in {r["code"] for r in saved["repairs"]}
 
 
 def test_save_plan_refuses_a_run_with_no_request_record(capsys, tmp_path):

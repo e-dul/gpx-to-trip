@@ -58,7 +58,10 @@ def candidate_spend(
     planned = list(planned)
     refs = list(dict.fromkeys([*planned, *(c.ref() for c in result.candidates)]))
     own = [source for source in result.sources if source.id not in carried]
-    reasons = {entry.candidate_ref: entry.reason for entry in result.not_researched}
+    # A candidate's own entry, not one of its claims never reached.
+    reasons = {
+        entry.candidate_ref: entry.reason for entry in result.not_researched if entry.claim is None
+    }
     rows = []
     for ref in refs:
         sources = [source.id for source in own if ref in source.candidate_refs]
@@ -86,7 +89,6 @@ def floor_issues(
     result: WorkerResult,
     topic: ResearchTopic | None,
     planned: Sequence[str] | None = None,
-    prefetched: Collection[str] = (),
 ) -> list[Issue]:
     """The floor, the cap and the breadth-first order, read off the result's records.
 
@@ -106,15 +108,14 @@ def floor_issues(
       and, where the sources carry ``retrieved_at``, from their order. A failed
       search has no time, so it counts towards the floor and not the order.
 
-    ``prefetched`` are the candidates the prefetch fetched a reference for: the
-    prefetch is their one, so the worker's first retrieval on one is its
-    second, and the floor is met without the quota (D-80).
+    A prefetched page is no retrieval: it took the claims it answered off the
+    candidate's list, and a candidate still in the brief owes its one (D-80).
     """
     if topic is None:
         return []
     rows = candidate_spend(result, topic, planned=planned)["per_candidate"]
     for row in rows:
-        row["reached"] = row["retrievals"] + (1 if row["candidate_ref"] in prefetched else 0)
+        row["reached"] = row["retrievals"]
     planned_rows = [row for row in rows if row["planned"]]
     owed = {
         row["candidate_ref"]
@@ -152,7 +153,7 @@ def floor_issues(
             (s for s in result.sources if s.retrieved_at is not None and s.candidate_refs),
             key=lambda s: s.retrieved_at,
         )
-        reached: dict[str, int] = dict.fromkeys(prefetched, 1)
+        reached: dict[str, int] = {}
         for source in timed:
             for ref in source.candidate_refs:
                 reached[ref] = reached.get(ref, 0) + 1
@@ -614,6 +615,7 @@ def review_worker_result(
     brief: WorkerBrief | None,
     brief_path: str | None,
     now: datetime | None = None,
+    repaired: Sequence[Issue] = (),
 ) -> WorkerReview:
     """Every check ``save-worker-result`` runs, over values the command line read.
 
@@ -621,7 +623,8 @@ def review_worker_result(
     register with the prefetch records that brief names. The one duration a
     result carries is the gap since its brief was written, else since the
     plan: the tool's figure, replacing any the worker wrote, unknown with
-    neither.
+    neither. ``repaired`` are the intake's issues, one per kind of repair it
+    made to the worker's file (``worker_intake``), reported first.
     """
     topic = next(
         (t for t in (plan.topics if plan else []) if t.worker == result.worker),
@@ -648,7 +651,6 @@ def review_worker_result(
         }
     )
     planned = [c.ref for c in brief.candidates] if brief is not None else None
-    prefetched = {c.ref for c in brief.candidates if c.prefetched} if brief is not None else set()
     asked = {c.ref: list(c.claims) for c in brief.candidates} if brief is not None else None
     settled = (
         {c.ref: {p.answered for p in c.prefetched if p.answered} for c in brief.candidates}
@@ -656,19 +658,14 @@ def review_worker_result(
         else {}
     )
     issues = [
+        *repaired,
         *worker_result_issues(
             result, references, places_read, places_path, recorded, register_path
         ),
         *spend_issues(result, topic),
         *candidate_ref_issues(result, topic),
-        *floor_issues(result, topic, planned, prefetched),
-        *claim_issues(
-            result,
-            topic,
-            {**recorded, **{source.id: source for source in result.sources}},
-            asked,
-            settled,
-        ),
+        *floor_issues(result, topic, planned),
+        *claim_issues(result, topic, asked, settled),
         *_brief_issues(result, brief, brief_path, mismatch),
     ]
     if not result.delegated:

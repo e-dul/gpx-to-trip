@@ -81,6 +81,7 @@ def query_research(
         for entry in result.not_researched:
             left.setdefault(entry.candidate_ref, []).append(
                 {"worker": result.worker, "reason": entry.reason}
+                | ({"claim": entry.claim} if entry.claim else {})
             )
 
     def keep(candidate: MergedCandidate) -> bool:

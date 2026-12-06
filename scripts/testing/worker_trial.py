@@ -161,7 +161,7 @@ def author_empty(run: Path, worker: str) -> str:
         retrieval_quota=0,
         candidate_floor=0,
         candidates=[],
-        first_round=[],
+        order=[],
         settled=[],
         output_path=str((run / "workers" / "inbox" / f"{worker}-empty.json").resolve()),
     )

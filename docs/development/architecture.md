@@ -75,6 +75,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `research_constants` | The names and figures the research modules share: the run files by kind, the candidate floor and cap reason, the reasons a worker result may be refused |
 | `research_plan_review` | A research plan resolved against the run's discovered places: the budget and each topic's cap, the checks on its quotas, workers, claims and spans, declined places, the result of a topic not delegated |
 | `research_merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
+| `worker_intake` | A worker's file read leniently and repaired from what the run determines before it is reviewed: names, positions, a kind, a status its sources do not support, the claims never reached (D-96) |
 | `worker_review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its spend, floor and references, the prefetch a brief takes |
 | `research_query` | The query over merged research: what a place or a topic holds |
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |

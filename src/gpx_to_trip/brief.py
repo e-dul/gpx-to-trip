@@ -5,7 +5,8 @@ in it is already in the run -- the plan's topics and candidates, discovery's tag
 the prefetch's summaries, and the claims the run's research has already
 settled -- so a brief derived from those cannot restate a name wrongly,
 mislabel a lead or forget D-19. It carries what to do and nothing about why:
-no rider text and no planner's notes, only each candidate's question.
+no rider text and no planner's notes, only each candidate's open claims and
+the order to take them in.
 
 Pure: the caller reads the documents and writes the brief.
 """
@@ -38,7 +39,7 @@ from .models.research import (
 from .models.sources import Source
 from .models.stops import LocalFactCited
 from .places import Place
-from .research_constants import CANDIDATE_FLOOR
+from .research_constants import CANDIDATE_FLOOR, CLAIM_ORDER
 from .research_plan_review import label_for
 
 __all__ = [
@@ -48,7 +49,7 @@ __all__ = [
     "derive_brief",
     "example_result",
     "prefetch_answered",
-    "prefetched_refs",
+    "spending_order",
 ]
 
 # The tags a worker opens directly: references OpenStreetMap holds, so D-19 is
@@ -56,8 +57,6 @@ __all__ = [
 STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
 # A claim at one of these needs no more research (D-76).
 SETTLED = ("confirmed", "not_applicable")
-# The members a cluster's candidate names, so a centre's brief stays small.
-MAX_CLUSTER_MEMBERS = 30
 
 
 @dataclass(frozen=True)
@@ -79,13 +78,6 @@ class BriefInputs:
     # The ride date where the route is: a shop's trading day and its chain's
     # facts (D-101). None reads neither.
     local_facts: LocalFacts | None = None
-
-
-def prefetched_refs(prefetch: Prefetch | None) -> set[str]:
-    """The candidates a prefetch fetched something for, which meets their floor."""
-    if prefetch is None:
-        return set()
-    return {entry.candidate_ref for entry in prefetch.fetched if entry.ok}
 
 
 def prefetch_answered(prefetch: Prefetch | None) -> dict[str, set[str]]:
@@ -127,17 +119,7 @@ def _candidate(
     if candidate.cluster and ranked is not None:
         entry = next((c for c in ranked.clusters if c.id == candidate.cluster), None)
         if entry is not None:
-            names = [
-                (ranked.place(member).name if ranked.place(member) else None) or member
-                for member in entry.members
-                if member != ref
-            ]
-            cluster = BriefCluster(
-                id=entry.id,
-                from_km=entry.from_km,
-                to_km=entry.to_km,
-                members=names[:MAX_CLUSTER_MEMBERS],
-            )
+            cluster = BriefCluster(id=entry.id, from_km=entry.from_km, to_km=entry.to_km)
 
     prefetched = []
     if inputs.prefetch is not None and inputs.prefetch_state == "used":
@@ -176,7 +158,6 @@ def _candidate(
         ),
         starting_points={k: v for k, v in tags.items() if k in STARTING_POINT_TAGS},
         leads={k: v for k, v in tags.items() if k not in STARTING_POINT_TAGS},
-        question=candidate.note,
         claims=claims,  # type: ignore[arg-type]
         prefetched=prefetched,
         cluster=cluster,
@@ -188,12 +169,27 @@ def _candidate(
 def _in_spending_order(candidates: Sequence[ResearchCandidate]) -> list[ResearchCandidate]:
     """The rider's candidates first, then the planner's, each in the plan's order.
 
-    The first round is spent in brief order, so this is the order a quota
-    that runs out leaves candidates behind in. A rider's candidate left at zero
-    was the 8a run's outcome when the worker chose its own order: the meal shop
-    the rider eats at got nothing while a ranked supermarket got three.
+    Each round is spent in this order, so it is the order a quota that runs
+    out leaves candidates behind in. A rider's candidate left at zero was the
+    8a run's outcome when the worker chose its own order: the meal shop the
+    rider eats at got nothing while a ranked supermarket got three.
     """
     return sorted(candidates, key=lambda c: c.selected_by != "rider")
+
+
+def spending_order(candidates: Sequence[BriefCandidate]) -> list[str]:
+    """The turns, ``"<ref> <claim>"``: round *k* holds each candidate's *k*-th open claim (D-77).
+
+    The candidates in brief order, which is spending order. P1 with
+    [identity, access] and P2 with [access, hours, visit_minutes] give
+    ``P1 identity, P2 access, P1 access, P2 hours, P2 visit_minutes``: every
+    candidate has a turn in the first round, and a rider's ``hours`` comes as
+    early as the claims before it allow.
+    """
+    rounds = max((len(c.claims) for c in candidates), default=0)
+    return [
+        f"{c.ref} {c.claims[k]}" for k in range(rounds) for c in candidates if k < len(c.claims)
+    ]
 
 
 def derive_brief(
@@ -201,12 +197,13 @@ def derive_brief(
 ) -> tuple[WorkerBrief, list[str]]:
     """One topic's brief, and the candidates left out because nothing is left to settle.
 
-    A candidate is asked only the topic's claims the run's merged research has
-    not yet ``confirmed`` or found ``not_applicable``, nor the plan's prefetch
-    settled (``identity`` from the place's own tag, rule 4); one with none left
-    is not in the brief at all. The candidates are in spending order, and
-    ``first_round`` lists those still owed their one retrieval (D-77): a
-    prefetched page was a candidate's one.
+    A candidate is asked only its own claims (the plan's, the topic's by
+    default) that the run's merged research has not yet ``confirmed`` or found
+    ``not_applicable``, nor the plan's prefetch settled (``identity`` from the
+    place's own tag), in ``CLAIM_ORDER``; one with none left is not in the
+    brief at all. The candidates are in spending order, and ``order`` deals
+    their claims out in rounds (D-77). The prefetch only takes claims off a
+    list: a prefetched page is no turn.
     """
     settled = _settled(inputs.merged)
     answered = prefetch_answered(inputs.prefetch if inputs.prefetch_state == "used" else None)
@@ -214,7 +211,8 @@ def derive_brief(
     left_out: list[str] = []
     for candidate in _in_spending_order(topic.candidates):
         done = settled.get(candidate.ref(), set()) | answered.get(candidate.ref(), set())
-        claims = [claim for claim in topic.claims if claim not in done]
+        own = candidate.claims if candidate.claims is not None else topic.claims
+        claims = sorted((c for c in own if c not in done), key=CLAIM_ORDER.index)
         if not claims:
             left_out.append(candidate.ref())
             continue
@@ -240,7 +238,7 @@ def derive_brief(
             output_path=output_path,
             prefetch=inputs.prefetch_state,  # type: ignore[arg-type]
             candidates=candidates,
-            first_round=[c.ref for c in candidates if not c.prefetched],
+            order=spending_order(candidates),
             settled=left_out,
         ),
         left_out,
@@ -248,7 +246,13 @@ def derive_brief(
 
 
 # The fields of a result the tool fills, left out of the example a worker copies.
-_TOOL_FIELDS = {"elapsed_since_plan_s", "research_plan_version", "delegated"}
+_TOOL_FIELDS = {
+    "elapsed_since_plan_s": True,
+    "research_plan_version": True,
+    "delegated": True,
+    "repairs": True,
+    "candidates": {"__all__": {"name_as_returned"}},
+}
 
 
 def example_result() -> dict:

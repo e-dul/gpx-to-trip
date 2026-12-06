@@ -41,7 +41,7 @@ from .models.research import (
     ResearchTopic,
     WorkerResult,
 )
-from .research_constants import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR
+from .research_constants import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
 from .result import Issue
 
 __all__ = [
@@ -319,10 +319,18 @@ def review_research_plan(
 
     issues: list[Issue] = []
     missing: list[str] = []
+    outside: list[str] = []
     topics: list[ResearchTopic] = []
     for topic in submitted.topics:
         resolved: list[ResearchCandidate] = []
         for candidate in topic.candidates:
+            listed = candidate.claims if candidate.claims is not None else topic.claims
+            outside.extend(
+                f"{topic.name}: {candidate.ref()} {c}" for c in listed if c not in topic.claims
+            )
+            candidate = candidate.model_copy(
+                update={"claims": sorted(listed, key=CLAIM_ORDER.index)}
+            )
             found = by_reference.get((candidate.osm_type, candidate.osm_id))
             if not found:
                 missing.append(f"{topic.name}: {candidate.osm_type}/{candidate.osm_id}")
@@ -353,6 +361,20 @@ def review_research_plan(
                     "a plan than in a refusal."
                 ),
                 detail={"candidates": missing[:20], "total": len(missing)},
+            )
+        )
+
+    if outside:
+        issues.append(
+            Issue(
+                code="research_candidate_claims_outside_topic",
+                severity="error",
+                message=(
+                    f"{len(outside)} candidate claims are not their topic's: "
+                    f"{', '.join(outside[:10])}. A candidate's claims narrow its topic's "
+                    "list; a claim the topic does not settle is another topic's."
+                ),
+                detail={"claims": outside[:20], "total": len(outside)},
             )
         )
 
@@ -496,7 +518,7 @@ def _claim_issues(plan: ResearchPlan) -> list[Issue]:
     for topic in plan.topics:
         for candidate in topic.candidates:
             within[(topic.name, candidate.osm_type, candidate.osm_id)] += 1
-            for claim in topic.claims:
+            for claim in candidate.claims or topic.claims:
                 key = (candidate.osm_type, candidate.osm_id, claim)
                 owners.setdefault(key, []).append(topic.name)
 

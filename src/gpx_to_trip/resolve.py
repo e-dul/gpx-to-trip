@@ -48,6 +48,7 @@ __all__ = [
     "check_candidate",
     "check_candidates",
     "minutes_source_issues",
+    "named_by_research",
     "parse_place_ref",
     "read_lines",
     "resolve_stops",
@@ -1118,3 +1119,29 @@ def settled(
             ]
         }
     )
+
+
+def named_by_research(
+    candidates: Sequence[StopCandidate], names: Mapping[tuple[str, int], str]
+) -> list[StopCandidate]:
+    """Each candidate matched to a place, named as the run's merged research names it (D-41).
+
+    ``names`` are the merge's candidates named from the prefetch, by
+    reference: the title of the article the place's own ``wikipedia`` tag
+    names. Every other place keeps discovery's name, as does every outcome
+    that is not a place.
+    """
+    named = []
+    for candidate in candidates:
+        outcome = candidate.outcome
+        title = (
+            names.get((outcome.osm_type, outcome.osm_id))
+            if isinstance(outcome, PlaceResolution)
+            else None
+        )
+        if title is not None and title != outcome.name:
+            candidate = candidate.model_copy(
+                update={"outcome": outcome.model_copy(update={"name": title})}
+            )
+        named.append(candidate)
+    return named

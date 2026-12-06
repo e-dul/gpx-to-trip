@@ -17,7 +17,6 @@ from gpx_to_trip.models import (
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
-    Source,
     WorkerResult,
 )
 from gpx_to_trip.research_merge import (
@@ -189,7 +188,7 @@ def test_forms_of_visit_agree_whatever_order_they_were_listed_in():
     assert merged["visit_forms"].status == "confirmed"
 
 
-def test_claim_issues_name_what_was_not_asked_left_out_and_below_its_bar():
+def test_claim_issues_name_what_was_not_asked_and_left_out():
     topic = ResearchTopic(name="sights", worker="w", depth="deep", claims=["identity", "hours"])
     result = WorkerResult(
         worker="w",
@@ -206,13 +205,12 @@ def test_claim_issues_name_what_was_not_asked_left_out_and_below_its_bar():
             )
         ],
     )
-    sources = {"blog": Source(id="blog", title="A blog", tier="editorial")}
+    codes = {issue.code: issue for issue in claim_issues(result, topic)}
 
-    codes = {issue.code: issue for issue in claim_issues(result, topic, sources)}
-
+    # The bar is the intake's (worker_intake): a confirmed below it is saved a lead.
+    assert set(codes) == {"worker_claim_not_asked", "worker_claim_unreported"}
     assert codes["worker_claim_not_asked"].detail["claims"] == ["node/1: access"]
     assert codes["worker_claim_unreported"].detail["claims"] == ["node/1: identity"]
-    assert codes["worker_claim_below_bar"].detail["claims"][0]["claim"] == "hours"
     assert all(issue.severity == "warning" for issue in codes.values())
 
 

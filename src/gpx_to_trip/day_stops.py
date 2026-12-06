@@ -97,7 +97,11 @@ Places = Mapping[tuple[str, int], Place]
 def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     """What a rider's resolved stop is called in the plan.
 
-    The rider's name, else the place's; a place mapped without a name is called
+    The title research named the place by, where it did: a place the run's
+    merged research named from its own ``wikipedia`` tag's article
+    (``resolve-stops``, D-41) carries a name the pass does not hold, unique
+    where the mapped one is not («Pałac w Krzyżowej» for «Pałac»). Otherwise
+    the rider's name, else the place's; a place mapped without a name is called
     as every other stop calls it, by what its tags say it is and its OSM
     reference (``survey.place_label``), never by the line, whose text holds the
     minutes and the rider's notes (D-83). Its category and kilometre only where
@@ -106,6 +110,10 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     to call it by.
     """
     reading, outcome = candidate.reading, candidate.outcome
+    if isinstance(outcome, PlaceResolution) and outcome.name:
+        mapped = (places or {}).get((outcome.osm_type, outcome.osm_id))
+        if mapped is not None and mapped.name and outcome.name != mapped.name:
+            return outcome.name
     if reading.name:
         return reading.name
     if isinstance(outcome, PlaceResolution):

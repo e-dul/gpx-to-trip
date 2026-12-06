@@ -5,17 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from ..models.request import RequestRecord, TripRequest
+from ..models.research import MergedCandidates
 from ..models.stops import StopCandidates, StopReadings
 from ..places import Discovered
 from ..request import line_successors
+from ..research_constants import MERGED_CANDIDATES
 from ..resolve import (
     Resolution,
     check_candidate,
     minutes_source_issues,
+    named_by_research,
     parse_place_ref,
     read_lines,
     resolve_stops,
@@ -133,6 +137,11 @@ def _write_candidates(
             None,
             resolution.issues,
         )
+    merged_read, names = _research_names(run)
+    if names:
+        resolution = replace(resolution, candidates=named_by_research(resolution.candidates, names))
+        if merged_read.row is not None:
+            derived_from = [*derived_from, str(merged_read.row["path"])]
     document = StopCandidates(
         request_record=str((request_read.row or {}).get("path")),
         places=str((places_read.row or {}).get("path")),
@@ -169,6 +178,24 @@ def _write_candidates(
     return Result.from_issues(
         command, message, data, [*resolution.issues, *revision_unchanged(written)]
     )
+
+
+def _research_names(run: Run) -> tuple[DocumentRead, dict[tuple[str, int], str]]:
+    """The run's newest merge, and the places it names from the prefetch, by reference (D-41)."""
+    read = document_read(run, MERGED_CANDIDATES)
+    if read.path is None:
+        return read, {}
+    try:
+        merged = MergedCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise Refusal(
+            "research_unreadable", f"Could not read the run's research from {read.path}: {exc}."
+        ) from exc
+    return read, {
+        (c.osm_type, c.osm_id): c.name
+        for c in merged.candidates
+        if c.name_from == "prefetch" and c.osm_type is not None and c.osm_id is not None
+    }
 
 
 def _previous_candidates(run: Run) -> tuple[DocumentRead | None, StopCandidates | None]:

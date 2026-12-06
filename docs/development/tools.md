@@ -322,9 +322,9 @@ options:
 
 ### resolve-stops
 
-- **Reads:** the agent's `stop-readings`, the request (`--request`), a pass (`--places`), the newest stop candidates
+- **Reads:** the agent's `stop-readings`, the request (`--request`), a pass (`--places`), the newest stop candidates, the newest merged candidates (a place's name from its article, D-41)
 - **Writes:** `stops/stop-candidates-v<N>.json`
-- **Decisions:** D-55, D-72, D-90, D-99
+- **Decisions:** D-41, D-55, D-72, D-90, D-99
 
 <!-- help:resolve-stops -->
 ```text
@@ -354,9 +354,9 @@ options:
 
 ### save-stop-candidates
 
-- **Reads:** the edited draft, the version it revises (`--candidates`)
+- **Reads:** the edited draft, the version it revises (`--candidates`), the newest merged candidates
 - **Writes:** `stops/stop-candidates-v<N>.json`
-- **Decisions:** D-55
+- **Decisions:** D-41, D-55
 
 <!-- help:save-stop-candidates -->
 ```text
@@ -386,9 +386,9 @@ options:
 
 ### settle-stop
 
-- **Reads:** the stop candidates (`--candidates`) and their pass
+- **Reads:** the stop candidates (`--candidates`) and their pass, the newest merged candidates
 - **Writes:** `stops/stop-candidates-v<N>.json`
-- **Decisions:** D-55
+- **Decisions:** D-41, D-55
 
 <!-- help:settle-stop -->
 ```text
@@ -702,8 +702,8 @@ options:
 
 ### save-worker-result
 
-- **Reads:** a worker's raw result, from the run's inbox (`workers/inbox/`), the research plan and its brief, the pass's sources
-- **Writes:** `workers/worker-result-<worker>-<NNN>.json`
+- **Reads:** a worker's raw result, from the run's inbox (`workers/inbox/`), read leniently and repaired from the brief and the pass before it is checked (the raw file kept), the research plan and its brief, the pass's sources
+- **Writes:** `workers/worker-result-<worker>-<NNN>.json`, listing its repairs
 - **Decisions:** D-17, D-41, D-71, D-76, D-77, D-79, D-96
 
 <!-- help:save-worker-result -->

@@ -5,8 +5,10 @@
 D (tasks 9, 10, 12, 13) 2026-12-05, 0.46.0, its build decisions accepted by
 the owner as they stand and read at the driven run (owner, 2026-12-05). Each
 has its design and as-built sections below. Batch F, the last, which takes
-E's task 17 and G's task 20, designed 2026-12-05 (§ *Batch F's design*);
-next its build, then § *The close*. Task 18 dropped and task 19 and T7 moved to
+E's task 17 and G's task 20, designed 2026-12-05 (§ *Batch F's design*),
+built 2026-12-06, 0.47.0, with the worker documents' rewrite (§ *Batch F as
+built*); its build decisions are the owner's to review; next T3–T6, the
+worker trials, the smoke run and the driven run, then § *The close*. Task 18 dropped and task 19 and T7 moved to
 docs/plan/future.md, V2 (2026-12-05). What the batches change for the rider
 is read at the driven run at the slice's close (§ *Batches*). Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
@@ -81,8 +83,14 @@ a prefetch stand-in is added only where a replay stops on
 `recording_missing` for a URL. The prefetch recordings are keyed by URL and
 do not move with the queries.
 
+**A smoke run comes before the driven run** (owner, 2026-12-06): route 1's
+smoke scenario (testing § 13) on the code under test, after the worker trials,
+so a handoff F's code or the rewritten worker documents broke shows before
+the owner drives. It needs the owner's go, as the trials do; what it finds is
+fixed or filed before the driven run.
+
 **The driven run comes at the slice's close** (owner, 2026-12-03), after
-the batches: task 1's live Overpass time is read from its `overpass_query`
+the batches and the smoke run: task 1's live Overpass time is read from its `overpass_query`
 events, and every batch's rider-visible outcome from the same run.
 
 **F's code first, the worker documents and the trials once**
@@ -103,7 +111,8 @@ measured on route 1 with the same request — the fortress, S-7 in the worker
 trials.
 
 **The close** (owner, 2026-12-05), after F, T3–T6 (§ *Measuring what
-reaches research*) and the driven run, evaluated before the slice closes:
+reaches research*), the smoke run and the driven run, evaluated before the
+slice closes:
 
 1. Each test's outcome is recorded against the question it decides, and the
    driven run against the slice's outcome above.
@@ -2180,9 +2189,125 @@ T3–T6, the driven run and § *The close*.
 - the Krzyżowa stop is named «Pałac w Krzyżowej»;
 - at § *The close*: T3–T6 and the driven run read S-7, the slice's outcome.
 
+### Batch F as built (2026-12-06)
+
+Increments 1–4 and the rewrite (rule 9), 0.47.0. T3–T6, the live worker
+trials and the driven run are left, each on the owner's go.
+
+- *Modules*: `worker_intake` (rule 6, rule 2's filling), between
+  `research_merge` and `worker_review` in architecture.md's table;
+  `research_constants.CLAIM_ORDER`; `brief.spending_order`;
+  `resolve.named_by_research`. Stored shapes added:
+  `ResearchCandidate.claims`, `NotResearched.claim`, `Candidate.name_as_returned`
+  and `WorkerResult.repairs` (both tool-filled, out of the worker's schema),
+  `ResultRepair`, `MergedCandidate.name_from: prefetch` with `osm_name`;
+  `BriefCandidate.question`, `BriefCluster.members` and
+  `WorkerBrief.first_round` removed, `WorkerBrief.order` added.
+- *Issue codes*: `worker_result_control_character`,
+  `worker_reference_form_repaired`, `worker_kind_outside_list`,
+  `worker_name_from_discovery`, `worker_position_from_discovery`,
+  `worker_claim_after_closed_access`, `worker_claim_never_reached` (info);
+  `worker_claim_below_bar` (now a repair) and `worker_claim_outside_ride_date`
+  (warning); `research_candidate_claims_outside_topic` (error);
+  `worker_claim_not_asked` is a warning against a brief too.
+- *`D-` entries amended*: D-41 (a name from a tag-reached title), D-76 (the
+  bar at save), D-77 (rounds of claims, a premise that fails, a claim never
+  reached), D-79 (claims per candidate, no free line, no members, the
+  warning), D-80 (a prefetched page no retrieval), D-96 (routine repairs the
+  tool's); the index's D-96 title.
+- *Rewritten* (rule 9): research-worker.md 17.9 → 13.7 KB, research-sights.md
+  5.6 → 3.9 KB, research-services.md 3.3 → 2.5 KB (a first cut to 8.0, 2.2
+  and 1.7 KB dropped guidance the brief and the tool do not carry — the
+  coordinator's boundary, a missing example, the identity fields, the bar's
+  reasons, where a sight's hours are — and was redone at the owner's word,
+  2026-12-06: "rewrite may be too aggressive"); the skill's §4.1 and §5
+  and procedure §5 where they named `first_round`, the note, the repairs and
+  the stop's name. The contract's field list is gone, the example the one
+  copy. The review rows tagged F that the rewrite answers are listed below,
+  to delete at the owner's reading of the rewrite.
+- *Decided at the build, for the owner's review*:
+  1. *A research title names the stop over the reading's name.*
+     `day_stops._stop_name` puts the rider's reading first; a reading's name
+     is the agent's match key, and on both routes' final candidates every
+     given reading name equals the mapped name (7 of 7 on route 1, 9 of 9 on
+     route 2) except where research named the place. So a place whose
+     resolved name differs from the pass's is called by the resolved name;
+     nothing else moves. Rider-visible on the replays: route 1 «Pałac» →
+     «Pałac w Krzyżowej»; route 2 «Pałac Kornów» → «Pałac Kornów w
+     Pawłowicach», «Pałac» → «Pałac w Rzędziszowicach».
+  2. *The merge names from the title even where a worker answered
+     `identity`*: the title is code's whatever the claim's finding. Route 1's
+     merge also renames Bardo's church to «Bazylika Nawiedzenia Najświętszej
+     Maryi Panny w Bardzie» and «Dwór obronny w Bielawie» to «Dwór w
+     Bielawie», the second less telling than the mapped name.
+  3. *A reading is not matched by the title*: `resolve-stops` matches on the
+     mapped names as before and names the matched place after. A rider
+     writing «Pałac w Krzyżowej» resolves only through `settlement` as
+     today; matching by title would add a `NameTag`.
+  4. *Repairs that leave what a claim says are info*; the two that change a
+     status are warnings, so a replay's step status does not move for a
+     renamed candidate.
+  5. *A reference nothing in the run holds* gets its ref as a name, so the
+     review refuses it as undiscovered rather than the model as nameless.
+  6. *The bar is checked at the intake with or without a brief*;
+     `worker_claim_unreported` no longer fires against a brief (every
+     unwritten claim is filled), and still does against a topic.
+  7. *An unreadable merge at `resolve-stops`* refuses with
+     `research_unreadable`, as `adjust-variant` and `save-plan` do.
+  8. *The example result still shows `name` and `at_km`*: the tool overwrites
+     both for a briefed candidate, and a worker's own find needs its name.
+- *The sweep* (rule 4, offline): both recorded plans saved again with the
+  claims each `note` implies — a pass-by `identity` alone. Turns, the quota
+  ending after turn 12 (sights) and 5 (services); a page answering two claims
+  skips the second, so these are the latest each turn can fall:
+
+  | Route, topic | Candidates, turns | A rider's `hours` at turn | Left out by the prefetch |
+  | --- | --- | --- | --- |
+  | 1, sights | 8, 13 | fortress 9 (round 2) | 2 palaces (identity answered) |
+  | 1, services | 2, 4 | — | — |
+  | 2, sights | 8, 17 | Pałac Kornów 13, Wieża 16 | none |
+  | 2, services | 4, 8 | Rabat 5, Dino 6 | — |
+
+  Route 1 meets the outcome's premise. Route 2 puts five rider sights in the
+  first round, so two rider `hours` fall past the quota and the rider's Dino
+  past the services' 5, unless pages settle two claims at once. The design's
+  lever is the order inside a round; not changed here, read at the trials.
+- *`replay_versions.py --ref HEAD`* (the 12 scenarios): what differs is the
+  briefs (`question`, `members`, `first_round` gone; `order` added), the
+  plans' candidate `claims` (filled with the topic's list), the saved
+  results (`repairs`, `name_as_returned`; route 1 sights 4 names, route 2 1),
+  the merges (`name_from: prefetch`: route 1 6 candidates, route 2 3), the
+  stop candidates, stages, plans and validation of the renamed stops (item 1),
+  and the prefetch records' timings by a millisecond. No recorded result
+  needed a status repair or a never-reached claim: their workers answered
+  every claim the briefs asked. Baselines rewritten (11 changed: the repair
+  codes in the save steps); route-1-nothing-retrieved holds.
+- *Tests*: `test_worker_intake.py` (each repair, the refusals);
+  `test_cli_refusals.py`, route 2's recorded services result saved without
+  names and with `kind: shop`, and an unresolved citation still refused;
+  `test_cli_brief_rounds.py`, route 1's plan with the implied claims (the
+  fortress's `hours` in round 2, one turn a candidate a round, the pass-bys
+  the prefetch settled left out); the brief's claims, rounds and the
+  prefetch as no turn; the research plan's default and refusal; the floor no
+  longer credited for a prefetched page.
+- *Not done*: T3–T6 and the live trials (the worker baselines and the
+  constant cases' `brief` digest move there); whether `sights-empty` and
+  `services-empty` stay (the review row); the smoke run on route 1, then the
+  driven run (§ *Batches*).
+- *Review rows the rewrite answers*: § *From the owner's review*, every row
+  tagged F or 17 but the dropped 18's and the `retrieved_at` one (now said:
+  at the fetch, in UTC): the bar, the field list, research failures, the
+  whole-document rewrite, the repair files, the dependency section, a
+  definition's scope, *Stay inside your topic*, the bar paragraph, *nothing to
+  research*, the override path (now `contradicted`, both cited; the code
+  keeping a worker's own record is unchanged, not yet checked against the
+  replays), the brief followed as given, `question`, the narrowed claims,
+  `hours` after `access`, the stop between claims, the prefetch as no
+  confirmation, and *say what to do*.
+
 ### 14. Claims per candidate
 
-*Designed* (owner, 2026-12-05: § *Batch F's design*, rules 1–3). *Decided*
+*Built* 2026-12-06, 0.47.0 (§ *Batch F as built*). *Designed* (owner, 2026-12-05: § *Batch F's design*, rules 1–3). *Decided*
 before that. Item 2, P1-16; item 10's first half.
 
 - **What happens.** Every candidate of a topic is asked the topic's whole
@@ -2203,7 +2328,7 @@ before that. Item 2, P1-16; item 10's first half.
 
 ### 15. The first round follows the open claims
 
-*Designed* (owner, 2026-12-05: § *Batch F's design*, rule 4, the owner's
+*Built* 2026-12-06, 0.47.0 (§ *Batch F as built*). *Designed* (owner, 2026-12-05: § *Batch F's design*, rule 4, the owner's
 rounds of claims). *Decided* before that. Item 3, P1-17; item 10's second half; X-14, X-06.
 
 - **What happens.** The brief's `first_round` lists the candidates not
@@ -2258,7 +2383,7 @@ rounds of claims). *Decided* before that. Item 3, P1-17; item 10's second half; 
 
 ### 16. A cluster's members ride in the brief unchecked
 
-*Designed* (owner, 2026-12-05: § *Batch F's design*, rule 5). *Proposed*
+*Built* 2026-12-06, 0.47.0 (§ *Batch F as built*). *Designed* (owner, 2026-12-05: § *Batch F's design*, rule 5). *Proposed*
 before that (owner, 2026-11-30).
 
 - **What happens.** A candidate that stands for a ranking cluster carries
@@ -2280,7 +2405,7 @@ before that (owner, 2026-11-30).
 
 ### 17. A worker writes each fact once
 
-*Designed* (owner, 2026-12-05: § *Batch F's design*, rules 2, 6 and 7: (b)
+*Built* 2026-12-06, 0.47.0 (§ *Batch F as built*). *Designed* (owner, 2026-12-05: § *Batch F's design*, rules 2, 6 and 7: (b)
 in rule 2, reversed: an unwritten claim is never reached; (c) in rule 6's
 intake; (a) and (e) as text). *Decided* before
 that (P1-21 a–c, e), designed here with the research rework (owner,
@@ -2392,7 +2517,7 @@ the cluster logic the redesigned research wants, kept there in full.
 
 ### 20. A stop keeps its bare OSM name
 
-*Designed* (owner, 2026-12-05: § *Batch F's design*, rule 8). *Folded into
+*Built* 2026-12-06, 0.47.0 (§ *Batch F as built*). *Designed* (owner, 2026-12-05: § *Batch F's design*, rule 8). *Folded into
 F* before that (owner, 2026-12-05): the rule left is that a stop is named by
 its tag-reached Wikipedia article's title where the prefetch answered
 `identity` (D's rule 4), and by its OSM name otherwise. A code-fetched title

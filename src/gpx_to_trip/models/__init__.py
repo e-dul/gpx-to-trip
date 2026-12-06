@@ -146,6 +146,7 @@ from .research import (
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
+    ResultRepair,
     WorkerBrief,
     WorkerResult,
 )
@@ -276,6 +277,7 @@ __all__ = [
     "ResearchDepth",
     "ResearchPlan",
     "ResearchTopic",
+    "ResultRepair",
     "RiderFacts",
     "RiderPreferences",
     "RouteInterval",

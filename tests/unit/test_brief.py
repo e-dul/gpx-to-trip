@@ -6,7 +6,7 @@ import datetime as dt
 
 from helpers.place_helpers import _place
 
-from gpx_to_trip.brief import BriefInputs, derive_brief, prefetched_refs
+from gpx_to_trip.brief import BriefInputs, derive_brief, spending_order
 from gpx_to_trip.models import (
     ClaimFinding,
     MergedCandidate,
@@ -95,12 +95,12 @@ def test_the_brief_sorts_the_tags_into_starting_points_and_leads():
     assert set(candidate.starting_points) == {"wikipedia", "website"}
     assert candidate.leads == {"historic": "castle", "opening_hours": "Mo-Su 10:00-16:00"}
     assert candidate.source_ids == ["osm-attraction-1"]
-    assert candidate.question.startswith("Ruin, park, tower")
     assert brief.ride_date == dt.date(2026, 11, 20)
     assert (brief.candidate_cap, brief.retrieval_quota) == (2, 4)
 
 
 def test_the_brief_carries_no_rider_text_and_no_planner_notes():
+    """Not the plan's notes, and not a candidate's note: the claims carry its scope (D-79)."""
     topic = _topic()
     inputs = _inputs(topic)
     inputs = BriefInputs(
@@ -112,6 +112,7 @@ def test_the_brief_carries_no_rider_text_and_no_planner_notes():
     brief, _ = derive_brief(topic, inputs, "/tmp/out.json")
 
     assert "Izba" not in brief.model_dump_json()
+    assert "Ruin, park, tower" not in brief.model_dump_json()
 
 
 def test_a_stage_five_brief_asks_only_the_claims_not_yet_settled():
@@ -162,7 +163,6 @@ def test_a_prefetched_summary_reaches_the_brief_as_a_source_the_run_holds():
     assert brief.candidates[0].prefetched[0].source_id == "prefetch-1-1"
     # The record stays in the prefetch the brief names, not copied into it (D-94).
     assert "sources" not in brief.model_dump()
-    assert prefetched_refs(_prefetch()) == {"node/1"}
 
 
 def test_the_prefetch_switched_off_gives_the_same_references_as_starting_points():
@@ -181,7 +181,7 @@ def _two() -> ResearchTopic:
     return topic.model_copy(update={"candidates": [*topic.candidates, rider]})
 
 
-def test_the_riders_candidates_come_first_and_lead_the_first_round():
+def test_the_riders_candidates_come_first_and_lead_each_round():
     """8a run: the rider's meal shop got nothing while a ranked shop got three."""
     topic = _two()
     inputs = _inputs(topic)
@@ -200,15 +200,46 @@ def test_the_riders_candidates_come_first_and_lead_the_first_round():
     brief, _ = derive_brief(topic, inputs, "/tmp/out.json")
 
     assert [c.ref for c in brief.candidates] == ["node/2", "node/1"]
-    assert brief.first_round == ["node/2", "node/1"]
+    assert brief.order[:2] == ["node/2 identity", "node/1 identity"]
 
 
-def test_a_prefetched_candidate_already_had_its_one_and_is_not_in_the_first_round():
-    brief, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="used"), "/tmp/o.json")
-    off, _ = derive_brief(_topic(), _inputs(_topic(), _prefetch(), state="off"), "/tmp/o.json")
+def test_a_candidate_carries_only_its_own_claims_in_the_fixed_order():
+    """A look from the road carries identity alone; the topic's list is the default (D-79)."""
+    topic = _two()
+    look = topic.candidates[0].model_copy(update={"claims": ["hours", "identity"]})
+    topic = topic.model_copy(update={"candidates": [look, topic.candidates[1]]})
 
-    assert brief.first_round == []
-    assert off.first_round == ["node/1"]
+    brief, _ = derive_brief(topic, _inputs(topic), "/tmp/out.json")
+
+    claims = {c.ref: c.claims for c in brief.candidates}
+    assert claims == {"node/2": ["identity", "access", "hours"], "node/1": ["identity", "hours"]}
+
+
+def test_the_order_deals_each_candidate_s_claims_out_in_rounds():
+    """The design's example: P1 [identity, access], P2 [access, hours, visit_minutes]."""
+    from gpx_to_trip.models import BriefCandidate
+
+    p1 = BriefCandidate(ref="node/1", name="P1", claims=["identity", "access"])
+    p2 = BriefCandidate(ref="node/2", name="P2", claims=["access", "hours", "visit_minutes"])
+
+    assert spending_order([p1, p2]) == [
+        "node/1 identity",
+        "node/2 access",
+        "node/1 access",
+        "node/2 hours",
+        "node/2 visit_minutes",
+    ]
+
+
+def test_a_prefetch_takes_a_claim_off_the_list_and_is_no_turn():
+    """The answered identity leaves the list; the candidate still has its first turn (D-80)."""
+    answered = _prefetch()
+    answered.fetched[0].answered = "identity"
+    brief, _ = derive_brief(_topic(), _inputs(_topic(), answered, state="used"), "/tmp/o.json")
+    off, _ = derive_brief(_topic(), _inputs(_topic(), answered, state="off"), "/tmp/o.json")
+
+    assert brief.order == ["node/1 access", "node/1 hours"]
+    assert off.order == ["node/1 identity", "node/1 access", "node/1 hours"]
 
 
 def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
@@ -220,7 +251,7 @@ def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
 
     schema = WorkerResult.model_json_schema()
     assert set(example) == set(schema["properties"])
-    assert set(example["candidates"][0]) == set(Candidate.model_fields)
+    assert set(example["candidates"][0]) == set(Candidate.model_json_schema()["properties"])
     assert set(example["sources"][0]) == set(Source.model_fields)
     statuses = {f["status"] for f in example["candidates"][0]["claims"].values()}
     assert {"confirmed", "lead", "not_found"} <= statuses

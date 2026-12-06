@@ -138,3 +138,51 @@ def test_a_stated_cap_needs_its_reason():
     assert refused[0].code == "research_candidate_cap_unexplained"
     assert plan.topics[0].candidate_cap == 8
     assert stated[0].code == "research_candidate_cap_stated"
+
+
+def _claimed(*claims: str | None) -> ResearchPlan:
+    """One topic asking identity, access and hours, its candidates listing ``claims`` each."""
+    return ResearchPlan(
+        day=1,
+        from_km=0.0,
+        to_km=60.0,
+        topics=[
+            ResearchTopic(
+                name="sights",
+                worker="research-sights",
+                depth="deep",
+                claims=["identity", "access", "hours"],
+                candidates=[
+                    ResearchCandidate(
+                        osm_type="node", osm_id=i + 1, claims=None if c is None else c.split()
+                    )
+                    for i, c in enumerate(claims)
+                ],
+            )
+        ],
+    )
+
+
+def test_a_candidate_without_claims_gets_its_topic_s_and_a_list_is_put_in_order():
+    from gpx_to_trip.research_plan_review import review_research_plan
+
+    places = [_place(1.0, "attraction", 1), _place(2.0, "attraction", 2)]
+    review = review_research_plan(_claimed(None, "hours identity"), places)
+
+    assert [c.claims for c in review.plan.topics[0].candidates] == [
+        ["identity", "access", "hours"],
+        ["identity", "hours"],
+    ]
+    assert not review.refused
+
+
+def test_a_candidate_claim_its_topic_does_not_settle_is_refused():
+    from gpx_to_trip.research_plan_review import review_research_plan
+
+    review = review_research_plan(
+        _claimed("identity visit_minutes"), [_place(1.0, "attraction", 1)]
+    )
+
+    issue = next(i for i in review.issues if i.code == "research_candidate_claims_outside_topic")
+    assert issue.severity == "error"
+    assert issue.detail["claims"] == ["sights: node/1 visit_minutes"]
