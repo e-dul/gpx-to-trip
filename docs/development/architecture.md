@@ -226,3 +226,24 @@ are compact JSON from 0.18.0; at 0.14.0 stdout was about twice the logged
 
 How a command is built, and what each reads, writes and implements, is
 [tools.md](tools.md).
+
+## Runtime evolution
+
+Moved from docs/specification/index.md §4.6 (owner, 2026-12-07).
+
+Migration is optional, not an automatic next phase.
+
+Consider the Claude Agent SDK when the project needs to embed and control the
+agent runtime from its own application, CLI, or service.
+
+Consider LangGraph when explicit application-controlled transitions,
+checkpointing, interruption, and recovery justify a graph-based runtime.
+
+Before changing runtime:
+
+1. Identify a concrete limitation of the current implementation.
+2. Describe the behavior that is required.
+3. Test the smallest alternative that addresses it.
+4. Reuse existing tools, artifact formats, and scenarios where practical.
+
+Increasing project complexity alone is not sufficient justification.

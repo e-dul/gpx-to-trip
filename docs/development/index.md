@@ -23,7 +23,8 @@ exports and records a run without an LLM, and the planning workflow that drives
 it from Claude Code: the `/plan-trip` skill and the research workers in
 `.claude/`, the shared procedure in `docs/trip-planning/`. PLAN.md holds what is
 built and the active slice; [specification/index.md](../specification/index.md)
-§4.3–§4.6 the runtime boundaries.
+§4.3–§4.5 the runtime boundaries, and [architecture.md](architecture.md)
+§ Runtime evolution when to change the runtime.
 
 ## Repository layout
 

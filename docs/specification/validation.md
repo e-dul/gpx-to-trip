@@ -1,7 +1,7 @@
 # Specification: Validation and the report
 
 What a check reads, a verdict, and what a report says and how precisely. The
-requirements, assumptions and open questions every topic reads, and the index
+requirements and assumptions every topic reads, and the index
 of decisions, are in [index.md](index.md).
 
 ### D-16 — The report's §9 obligations are carried by a template, and audited
@@ -47,7 +47,7 @@ a model, and one fixed severity. The diagnostic is that **a check needing a
 list of exceptions to stay correct is a quality judgement wearing a check's
 clothes**.
 
-This settles §6's question about what a check can say about what a plan left
+This settled the open question of what a check can say about what a plan left
 out. The answer is almost nothing, and the reason is docs/vision.md's own
 division: validity is deterministic and never negotiable, quality is judgement
 carried out as a step someone performs and records. A plan omitting a category
@@ -105,8 +105,8 @@ or research deliberately switched off.
 
 And no waiver flag on the plan. A plan that marks its own omission as
 mitigated is a self-report no check can contradict. Scope belongs on the
-request, where the rider put it — which is what §6's post-request input
-question now also blocks.
+request, where the rider put it — which is what D-42's
+post-request input, another request version, also requires.
 
 ### D-34 — A derived figure is rounded to the precision the rule has, and says what it is
 

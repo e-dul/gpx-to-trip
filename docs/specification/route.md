@@ -1,7 +1,7 @@
 # Specification: The route and its terrain
 
 The track as measured: distance, elevation, day boundaries and the route table.
-The requirements, assumptions and open questions every topic reads, and the
+The requirements and assumptions every topic reads, and the
 index of decisions, are in [index.md](index.md).
 
 ### D-07 — Day boundaries snap to recorded track points

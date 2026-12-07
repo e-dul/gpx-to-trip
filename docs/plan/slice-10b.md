@@ -126,6 +126,24 @@ sync* lists where the layers meet this slice's items 2–5.
      command as a line in CLAUDE.md § Commands, and the format (dot with
      its SVG, as the samples, or Mermaid).
 
+3. **The triage of the registers, as slice 9c's task 1** (owner,
+   2026-12-07: the same scope as 9c's, not a subset; 9c left engineering.md
+   and PLAN.md's checklists to it: «ok until next consolidation triage in
+   10b», «skip until next triage»). By the method slice 9c's task 2 writes
+   down (docs/documentation.md § How a document stays current): the owner
+   marks, the agent checks each `[DONE?]` against the code, moves each item
+   where its mark says and rewrites every citation of a moved section.
+   Registers, in this order:
+   - docs/plan/engineering.md — its six `[V1?]` and two `[V2?]` tags (2026-12-07),
+     what 8c kept with "checked 2026-11-20", and what slices 9c, 10a and 10 add.
+   - docs/plan/future/ — against PLAN.md § V1 scope as it then stands; the
+     owner's `[V2?]` and `[V3?]` placements and `[NOTE …]`s; each `[DONE?]`.
+   - docs/trip-planning/lessons.md — each lesson still open, and each that has
+     landed where it said it must.
+   - docs/specification/index.md §6, and the `D-` entries amended so often
+     that the entry no longer reads as one decision.
+   - PLAN.md's milestone checklists (43 unticked on 2026-12-07), as 8c 1.2 did.
+
 ## What it deliberately leaves out
 
 - Behaviour: any change a replay shows is a fault of the slice.

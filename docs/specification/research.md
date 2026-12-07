@@ -1,7 +1,7 @@
 # Specification: Research
 
 The funnel from ranked candidates to a worker's verified claims, and what a
-source record says. The requirements, assumptions and open questions every
+source record says. The requirements and assumptions every
 topic reads, and the index of decisions, are in [index.md](index.md).
 
 ### D-12 — A source record says what kind of source it is, and never how good
@@ -97,7 +97,8 @@ with `retrieved_at` set and `applies_to` covering the date it is planned for.
 A source whose `status` is not `used` verifies nothing: a page recorded as
 `inconclusive`, `conflicting` or `superseded` did not establish the claim.
 Everything else is a lead, and a lead reaches a plan marked as one or not at
-all.** This settles §6's research-budget question in the only terms the
+all.** This settled the open question of the research
+budget in the only terms the
 project can check.
 
 **The bar is per claim type, not per place.** "This exists" and "this opens at

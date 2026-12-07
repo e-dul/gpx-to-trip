@@ -156,25 +156,6 @@ Workers run concurrently because delegating twice does that; nothing schedules t
   belongs in, and how one cites another instead of restating it, is
   docs/documentation.md.
 
-### 4.6 Possible runtime evolution
-
-Migration is optional, not an automatic next phase.
-
-Consider the Claude Agent SDK when the project needs to embed and control the
-agent runtime from its own application, CLI, or service.
-
-Consider LangGraph when explicit application-controlled transitions,
-checkpointing, interruption, and recovery justify a graph-based runtime.
-
-Before changing runtime:
-
-1. Identify a concrete limitation of the current implementation.
-2. Describe the behavior that is required.
-3. Test the smallest alternative that addresses it.
-4. Reuse existing tools, artifact formats, and scenarios where practical.
-
-Increasing project complexity alone is not sufficient justification.
-
 ## 5. Working assumptions
 
 These are implementation assumptions, not user requirements or established
@@ -207,38 +188,12 @@ estimate therefore reports the parameters that produced it, and R-03's
 
 ## 6. Open questions
 
-- The cheap stop. Nothing can offer a two-minute stop at something on the way
-  past, which is neither a rest nor a visit. Its deterministic half is built,
-  the ranking's pass-by list (D-78); whether and how it reaches the rider is
-  open under *A two-minute stop is a different kind of offer* in
-  docs/plan/future/v2.md (D-90 deferred a zero-minute stop as a kind of its own).
-- Is the derived stop budget (A-12) right, and in what terms should a rider
-  override it? A rider's stated minutes tune it (D-54) and D-85 makes it the
-  floor; no ride data supports or contradicts the parameters. The rider's own framing is that the budget is a reasonable
-  minimum for an average person, which they would normally raise — so the
-  *direction* of an override is part of this question and not only its terms,
-  and a day's stop time exceeding what the rule derived is the expected case
-  rather than a finding.
-- Where does a constraint's position live? How later input reaches the
-  request record is D-42's: another version. What a version cannot carry is
-  where a constraint applies — the position §3.1 establishes for a named stop,
-  the stretch a mid-run limit covers — because `TripRequest` holds values, not
-  positions along the track.
-- How does a rider narrow a run in a form a check can read? A rider who wants
-  only one category researched has nowhere to say so: `interests` is free text
-  with no relation to the category names, so a deliberately narrow run and a
-  run that skipped the work are the same record (D-28).
+None are kept here (owner, 2026-12-07). An assumption still open is its
+*Provisional* status in §5, with what would revise it. Open work is in the
+plan: the active slice, docs/plan/engineering.md, or docs/plan/future/ by
+version. Once settled, a question is a `D-` entry, listed in §9.
 
-Settled since this list was written: how a detour is costed, with no routing
-(D-49); what a day's stop time may contain (D-38–D-41); a settlement as a
-category that labels the route (D-83, D-84); which place data source backs the
-discovery pass (D-11); what a check may say about what a plan left out, which
-is almost nothing, the omission being made legible in fields and judged above
-the code (D-28); what research is required, which is a bar per claim type
-and a cap on cost rather than a quota (D-29); and how missing elevation
-affects stages, which is as flat ground with a warning, never a refusal (D-09).
-
-Do not treat unanswered questions as settled decisions.
+Do not treat an open question as a settled decision.
 
 ## 7. Acceptance examples
 

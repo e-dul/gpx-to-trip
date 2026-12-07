@@ -1,7 +1,7 @@
 # Specification: Place discovery
 
 What is searched along the route, through Overpass, and how an area is
-measured. The requirements, assumptions and open questions every topic reads,
+measured. The requirements and assumptions every topic reads,
 and the index of decisions, are in [index.md](index.md).
 
 ### D-10 — Place discovery is cheap first, deep later

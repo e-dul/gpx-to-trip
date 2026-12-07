@@ -76,9 +76,12 @@ Six tests, applied per sentence rather than per section.
    `D-` entry or a procedure step that both then cite.
 
 An unsettled question is not resolved in passing by whichever document met it
-first. It goes to docs/specification/index.md §6, and the other layers discharge it by
-citing it — which is what stops a procedure step inventing an answer to keep
-its own prose tidy.
+first. It goes to the plan, where the work that settles it waits: the active
+slice, docs/plan/engineering.md, or docs/plan/future/ by version; an
+assumption still open is its *Provisional* status in docs/specification/index.md
+§5. The specification keeps no open questions (§6). A runtime document says
+nothing in the question's place, which is what stops a procedure step
+inventing an answer to keep its own prose tidy.
 
 ## Which way a citation runs
 

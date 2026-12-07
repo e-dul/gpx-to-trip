@@ -108,7 +108,7 @@ not necessarily implemented.
 ## Product context
 
 Before changing product behavior, read docs/specification/index.md §1–8
-(requirements, assumptions, open questions), then the topic file the change
+(requirements, assumptions), then the topic file the change
 touches, or single entries by id (`grep -n '^### D-85'
 docs/specification/*.md`, then read from that line to the next `###` heading); and
 docs/trip-planning/procedure/index.md with the step's topic file it names. Read neither

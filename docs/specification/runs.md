@@ -1,7 +1,7 @@
 # Specification: Runs and their documents
 
 What a run records, how a document is named and versioned, and when a run is
-closed. The requirements, assumptions and open questions every topic reads, and
+closed. The requirements and assumptions every topic reads, and
 the index of decisions, are in [index.md](index.md).
 
 ### D-06 — Run artifacts are saved per run, with inputs copied

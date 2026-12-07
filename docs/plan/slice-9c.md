@@ -66,22 +66,46 @@ it; tasks 12–17 change behaviour and end in a run.
    what it found ("open, checked <date>: …" where it is not done), moves each
    item to where the mark says, and rewrites every citation of a moved
    section in the same change. Registers, in this order:
-   - docs/plan/engineering.md — what slice 9, slice 9b and 9a's triage added,
-     and what 8c kept with "checked 2026-11-20". The owner's staged triage of
-     2026-12-05 (476 → 389 lines) is its start.
+   - docs/plan/engineering.md — as the owner's staged pass of 2026-12-05 left
+     it (476 → 389 lines); the rest of its triage, its `[V1?]` and `[V2?]`
+     tags and what 8c kept with "checked 2026-11-20", is slice 10b's (owner,
+     2026-12-07).
    - docs/plan/future/ (split by version 2026-12-07, index.md) — against PLAN.md § V1
      scope: an item in V1 there leaves for the slice that builds it; each
      `[V2?]` and `[V3?]` placement is put to the owner. Its `[DONE?]` marks
      were checked against the code on 2026-12-07: the built items deleted
      (among them *Whether development instructions reach a planning worker*,
      answered by `omitClaudeMd: true`), the rest rewritten to what is left.
+     Read against every row of § V1 scope on 2026-12-07: no item there is V1;
+     each that names V1 says V1 leaves it out.
    - docs/trip-planning/lessons.md — each lesson still `Open`, and each that
      has landed where it said it must.
    - docs/specification/index.md §6 open questions, and the `D-` entries
      amended so often that the entry no longer reads as one decision. The
-     owner's notes on §4.6 and §6 (§ *The owner's review notes*) are this
-     item's.
-   - PLAN.md's milestone checklists, as 8c 1.2 did.
+     owner's notes on §4.6 and §6 were this item's: §4.6 moved to
+     docs/development/architecture.md § Runtime evolution (owner,
+     2026-12-07). §6 taken one by one (owner, 2026-12-07); a question leaves §6 for
+     the register that holds it, or becomes a `D-` entry:
+     - the cheap stop: removed from §6; its home is docs/plan/future/v2.md
+       § *Stops and days*, the specification keeping D-90's deferral.
+     - A-12's stop budget: removed from §6; the terms and direction of an
+       override joined *Settled since* (D-54, D-81, D-85), whether it is right
+       stays A-12's Provisional status and v2.md's *Refine the rest and meal
+       rule*. Noted, not decided: half of A-12's trigger («a rider states their
+       own pattern») has fired, in the smoke run's «snack breaks at shops every
+       ~25 km».
+     - Where a constraint's position lives: removed. A named stop's position
+       is the stop candidates' (D-25, D-55); a locked day end is slice 10's
+       MD-6 and engineering.md's *A locked boundary*; a limit over part of the
+       route is task 13 (a).
+     - How a rider narrows a run: removed. The priority is D-53; the exclusion
+       is docs/plan/future/v2.md § *A rider narrowing what is researched*.
+     - §6 itself: no questions kept; it says where they live (§5's
+       Provisional, the plan), *Settled since* dropped (§9 lists the ids), and
+       docs/documentation.md's rule for an unsettled question rewritten to
+       match.
+   - PLAN.md's milestone checklists: skipped until the next triage, slice
+     10b's (owner, 2026-12-07).
 2. **The triage method written down once.** 8c ran it by hand across one
    session. Before task 1 repeats it, docs/documentation.md § How a document
    stays current states the marks, what the agent verifies for each, and that
@@ -684,7 +708,6 @@ docs/plan/future/v2.md § *The planning workflow's structure*).
 | SKILL.md § 7 | "run as separate arg and in path, why?"; "*judgement*json is not versioned?" | to be clarified |
 | SKILL.md § 8 | "so why mentioning `--boundaries-km`?" | text fix |
 | SKILL.md § 10, the closed-run list | "mechanical tasks that can be done in code, but is this even checked after closing?" | to be clarified; code leaves for its slice |
-| docs/specification/index.md § 4.6, § 6 | "probably part of architecture file"; "spec is not a place for open questions!" | structural; task 1's triage of §6 |
 
 ### The budget warnings
 

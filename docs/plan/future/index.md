@@ -18,8 +18,9 @@ questions, measurements). An item is in exactly one version's file.
 | [v3.md](v3.md) | V3 — Broader trip composition | transport, information refresh, weather and time zones, scope needing separate decisions; reliability, runs compared, Overpass, places data, research across runs |
 | [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, group planning, collaboration |
 
-V1 is PLAN.md § V1 scope; what a slice before V1 takes is in its slice file
-or docs/plan/engineering.md, never here.
+V1 is PLAN.md § V1 scope. An item V1 takes leaves this folder for the slice
+that builds it, or for docs/plan/engineering.md with a note naming its V1 row;
+it is never kept here.
 
 ## Marks
 
@@ -48,6 +49,7 @@ or docs/plan/engineering.md, never here.
 | Planner parameters are configured, not hardcoded | one mechanism for profiles and a run's resolved parameters | |
 | The plan opens as a recommendation and is specified by the rider | a plan left open for the rider to specify | |
 | Better scheduling and fallback options | the rider's own place names, untrusted input, A-12 refined, fallbacks | |
+| A rider narrowing what is researched | a request field excluding a research topic, which a check reads | |
 | The audit agent | a separate context auditing the plan and the report | NOTE |
 | Planner dynamic UI | the plan through a simple, dynamic UI; richer interfaces | NOTE |
 

@@ -1,7 +1,7 @@
 # Specification: Stages and the day's schedule
 
 Stage variants, the selection and its adjustment, and what a day's schedule
-carries. The requirements, assumptions and open questions every topic reads,
+carries. The requirements and assumptions every topic reads,
 and the index of decisions, are in [index.md](index.md).
 
 ### D-15 — A day that rests on something unresolved is marked provisional

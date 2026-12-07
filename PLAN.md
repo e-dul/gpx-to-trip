@@ -77,8 +77,8 @@ slice needs to read:
   decision nobody has made yet.
 - **docs/plan/engineering.md** — design notes waiting for the slice that needs
   them. A note here is a candidate, not a commitment.
-- **docs/specification/index.md §6 Open questions** — what is unsettled, and §5 for
-  which assumptions a slice would be resting on.
+- **docs/specification/index.md §5** — the assumptions a slice would be
+  resting on, each Provisional one with what would revise it.
 - **Milestones 1–7 below** — what the checklists still have unticked.
 - **What a human-driven pass found** — the project owner planning a trip by
   hand against this procedure, and the scenarios that pass suggests. The
@@ -237,7 +237,7 @@ Read and build incrementally.
 ### 3.1–3.4 — complete
 
 The coordinator, the research workers and the deterministic tools were
-sketched and the direction recorded in docs/specification/index.md §4.6; the sketch is
+sketched and the direction recorded in docs/development/architecture.md § Runtime evolution; the sketch is
 retired, and its one unbuilt design, the audit agent, is docs/plan/future/v2.md
 § *The audit agent*. `.claude/skills/plan-trip/SKILL.md` walks every step,
 §0 to §10. Two topic workers (`research-sights`, `research-services`, slice 6,
