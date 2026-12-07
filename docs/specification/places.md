@@ -406,6 +406,30 @@ names it in `interest_categories` (D-53); a later request naming one restores it
 is matched among them too, never a nameless line's options, and the stop is
 found by reference. Searched, so never *not searched*.
 
+Reason (the glance kinds, owner, 2026-12-03): a grave and a stone cross were
+weighed as a palace, and Grób Powstańca, the only named place of its span, was a
+1-h rest's pick and rank 3 of 77 in the research order; a sweep of the `historic`
+values over both routes' passes grouped the glances (route 1: 17 stones, 8 pieces
+of rolling stock and guns in reach, route 2: 6 and 8).
+
+Reason: route 2 reported a 95.7 km water gap from one
+broken tap while 52 shops and 32 food places stood inside it, and queried 10
+toilets nothing reads; the minor kinds, 160 and 151 places, were all cut
+and none researched; every run re-used one track and single-day requests,
+where `overnight` is not read; route 2's rider named a set-aside sculpture.
+A trigger from a reading (a long gap on a hot day) needs a weather input.
+
+Rejected: a tool flag for the categories (the request is where a rider-owned
+fact lives, and a flag is a second path to the same choice); a flag on each
+set-aside place (every reader would filter it: D-73's two readings of one
+pass).
+
+Split on 2026-12-07 into this entry and D-84a.
+
+### D-84a — A pass carries what it answered, and says what it did not search
+
+Split from D-84 (2026-12-07).
+
 **A call carries what the run's newest pass answered and fetches what is
 missing**, into a new pass: a category it answered (`ok`) with the same track,
 radius overrides, segment length, query budget and endpoint is carried with its
@@ -439,25 +463,9 @@ register, a line under the backups where it is one of theirs, and a warning of
 proposal read: the stop candidates may name an earlier one, whose failure a
 later pass mended.
 
-Reason (the glance kinds, owner, 2026-12-03): a grave and a stone cross were
-weighed as a palace, and Grób Powstańca, the only named place of its span, was a
-1-h rest's pick and rank 3 of 77 in the research order; a sweep of the `historic`
-values over both routes' passes grouped the glances (route 1: 17 stones, 8 pieces
-of rolling stock and guns in reach, route 2: 6 and 8).
-
-Reason: route 2 reported a 95.7 km water gap from one
-broken tap while 52 shops and 32 food places stood inside it, and queried 10
-toilets nothing reads; the minor kinds, 160 and 151 places, were all cut
-and none researched; every run re-used one track and single-day requests,
-where `overnight` is not read; route 2's rider named a set-aside sculpture.
-A trigger from a reading (a long gap on a hot day) needs a weather input.
-
-Rejected: a tool flag for the categories (the request is where a rider-owned
-fact lives, and a flag is a second path to the same choice); a flag on each
-set-aside place (every reader would filter it: D-73's two readings of one
-pass); re-querying what the previous pass answered (an expired or disabled
-cache would send it again for nothing); a no-op without a new pass
-when nothing is missing (one path, and every pass names what it holds).
+Rejected: re-querying what the previous pass answered (an expired or disabled
+cache would send it again for nothing); a no-op without a new pass when
+nothing is missing (one path, and every pass names what it holds).
 
 ### D-100 — A test answers the network from recordings, below the cache
 

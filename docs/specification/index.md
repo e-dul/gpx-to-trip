@@ -260,6 +260,7 @@ by its bare id; the table below says which file holds it, and
 | D-12 | A source record says what kind of source it is, and never how good | [research.md](research.md) |
 | D-13 | A plan enters a run through `save-plan`, which assigns the version | [runs.md](runs.md) |
 | D-14 | Rest and meal stops are derived when the user states no stop time | [stops.md](stops.md) |
+| D-14a | The break budget and the food are floors, and a shortfall is told | [stops.md](stops.md) |
 | D-15 | A day that rests on something unresolved is marked provisional | [stages.md](stages.md) |
 | D-16 | The report's §9 obligations are carried by a template, and audited | [validation.md](validation.md) |
 | D-17 | A worker's output enters a run only through `save-worker-result` | [research.md](research.md) |
@@ -280,10 +281,12 @@ by its bare id; the table below says which file holds it, and
 | D-34 | A derived figure is rounded to the precision the rule has, and says what it is | [validation.md](validation.md) |
 | D-35 | A report says what the run did, not what the code does | [validation.md](validation.md) |
 | D-36 | A research plan is an artifact, and the cap is pre-allocated across topics | [research.md](research.md) |
+| D-36a | A result reports its spend, and the tool its time | [research.md](research.md) |
 | D-37 | A candidate carries its OSM identity, and results merge on it | [research.md](research.md) |
 | D-38 | A day's stop time is one budget plus named additions beside it | [stops.md](stops.md) |
 | D-39 | A stop with no riding on one side of it is not a break in the day | [stops.md](stops.md) |
 | D-40 | One step places every stop, against the position, the cost and the weight | [stops.md](stops.md) |
+| D-40a | Placement reads a candidate's mapped hours at the arrival | [stops.md](stops.md) |
 | D-41 | A citation resolves in the result or in the run's own discovery register | [research.md](research.md) |
 | D-42 | A request is drafted from the rider's words, and every value says whose it is | [request.md](request.md) |
 | D-43 | A document a tool writes is named by the run, per call | [runs.md](runs.md) |
@@ -298,6 +301,7 @@ by its bare id; the table below says which file holds it, and
 | D-53 | The categories a rider prioritises are a request field of discovery's own names | [request.md](request.md) |
 | D-54 | Rider facts that a tool reads are typed, and grouped | [request.md](request.md) |
 | D-55 | §3.1 matches a rider-named stop only where no judgement is needed | [stops.md](stops.md) |
+| D-55a | The stop candidates document: its checks, the decisions it carries and the rider's minutes | [stops.md](stops.md) |
 | D-56 | A plan names what it answers, and validation reads it back | [validation.md](validation.md) |
 | D-57 | Stage variants are proposed whole, and every one is returned | [stages.md](stages.md) |
 | D-58 | A variant's days carry their stops, and one variant commits to stretches | [stages.md](stages.md) |
@@ -319,12 +323,20 @@ by its bare id; the table below says which file holds it, and
 | D-75 | A day carries the sun's times, computed, not remembered | [stages.md](stages.md) |
 | D-76 | A claim is from a fixed vocabulary and carries one of six statuses | [research.md](research.md) |
 | D-77 | Every candidate gets one retrieval before any gets a second, and none more than its cap | [research.md](research.md) |
+| D-77a | A candidate stops where its premise fails, and an unwritten claim was never reached | [research.md](research.md) |
 | D-78 | Code ranks a day's candidates by the rider's stops, priority, a starting point and spread, and the plan cites the ranking | [research.md](research.md) |
+| D-78a | A cluster is one ranking entry, and a funnel of its own | [research.md](research.md) |
+| D-78b | The sight picks carry an alternative, and the research plan reads the ranking | [research.md](research.md) |
 | D-79 | A worker's brief is derived from the research plan, stored, and carries no why | [research.md](research.md) |
+| D-79a | The brief's example result and website text, and what save-worker-result reads from the brief | [research.md](research.md) |
 | D-80 | The prefetch is code, bounded and monitored, outside A-17's cap | [research.md](research.md) |
+| D-80a | What the prefetch carries across a run, settles, and keeps as text | [research.md](research.md) |
+| D-80b | The prefetch's pace | [research.md](research.md) |
+| D-80c | A linkless sight is geosearched, and matched by a name rule | [research.md](research.md) |
 | D-81 | The rider's preferences are one submodel, each field saying who reads it | [request.md](request.md) |
 | D-83 | A settlement is a category that labels the route, not a service | [places.md](places.md) |
 | D-84 | Discovery searches a first pass; the request fetches the rest, and an unfetched category is not searched | [places.md](places.md) |
+| D-84a | A pass carries what it answered, and says what it did not search | [places.md](places.md) |
 | D-85 | One merge of marks places a day's stops, whichever rule produced them | [stops.md](stops.md) |
 | D-86 | A stop's detour is time, and the reach budget goes | [stops.md](stops.md) |
 | D-87 | A candidate's weight is what it is worth to the stop's purpose | [stops.md](stops.md) |

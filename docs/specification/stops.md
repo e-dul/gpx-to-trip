@@ -36,6 +36,18 @@ budget or the food cannot pay for is no stop, and is said
 (`rest_stops_rounded_away`, `meal_stops_rounded_away`). Time the rule does
 not derive is named beside them (D-38).
 
+A derived stop is a position, not a place. Before anything is searched, nothing
+has been looked up there and the stop says so. Once a run has searched, it
+either takes a place in reach of that position or records what was searched for
+and not found; the sentence about nothing being known stops being available
+either way (D-25).
+
+Split on 2026-12-07 into this entry and D-14a.
+
+### D-14a — The break budget and the food are floors, and a shortfall is told
+
+Split from D-14 (2026-12-07).
+
 **Each rate is a floor, and the day promises totals** (owner, 2026-11-23;
 food 2026-12-01). After the merge (D-85) the breaks are read against the
 budget and the food against the food owed, a stop's minutes counted once, to
@@ -80,12 +92,6 @@ other breaks", false under a timed rhythm; whole meals of a fixed length, food
 a count while rest is a rate (4 h 50: one 30-minute meal against 57 owed);
 food asked in the breaks' form, about a length the rider had just given; food
 stops shortening the meals, a rule rest does not have.
-
-A derived stop is a position, not a place. Before anything is searched, nothing
-has been looked up there and the stop says so. Once a run has searched, it
-either takes a place in reach of that position or records what was searched for
-and not found; the sentence about nothing being known stops being available
-either way (D-25).
 
 ### D-25 — A stop takes a place in reach of its position, or records the search
 
@@ -327,6 +333,36 @@ position — a decided stop takes the position of the place it names, with the
 stated one kept in the placement and `decided_stop_moved_to_its_place` (info)
 where the two differ by more than D-07's 100 m.
 
+**The join is the OSM reference**, read from the stop document's own
+`osm_type` and `osm_id`, for the reason the research merge joins on it (D-37).
+Those two fields are dropped on the way into the plan, like `after_h` and
+`criterion`: they are the join, not a citation. A reference in `source_ids` is
+still accepted behind them and is not where a decision should state one — a
+recorded run put `osm-way-257204676` among a stop's citations and
+`source_ids_resolve` failed the plan, correctly, because a place is not a
+source record. A decided stop naming no
+reference the run discovered has an unknown cost and an unknown weight —
+`decided_stop_place_not_discovered` (info), with `unknown` saying why — never
+zero and never a fit. A place research established and discovery
+never matched is a legitimate case (D-04). A stop naming no reference at all
+is a position by design — a town walk is the route's stretch through the town
+(D-83) — so its `unknown` is kept and the reading is not raised: Bardo and
+Świdnica read it on every proposal of a run and asked nothing (owner,
+2026-11-30).
+
+Reason: the three criteria were in three places. The rule placed a position,
+`match-stops` resolved it, and a researched visit was chosen by hand and
+entered the day as a stop document nothing weighed — so the one stop in a day
+most worth inspecting was the one stop carrying no figures, and the skill had
+to tell the coordinator to apply the comparison itself. A choice is
+inspectable when the figures it was made on travel with it.
+
+Split on 2026-12-07 into this entry and D-40a.
+
+### D-40a — Placement reads a candidate's mapped hours at the arrival
+
+Split from D-40 (2026-12-07).
+
 **And the step reads the hours the run already holds.** A candidate's own
 mapped `opening_hours`, read against the hour the rider reaches that position,
 is one more component of the weight — `shut_on_arrival`, the only component
@@ -367,30 +403,6 @@ selectors, time ranges, `24/7` and `off`. Anything else — public holidays,
 sunrise, week numbers, comments, fallback rules — makes the whole value
 unreadable rather than partly believed, because a value half understood can
 assert a closure it does not state.
-
-**The join is the OSM reference**, read from the stop document's own
-`osm_type` and `osm_id`, for the reason the research merge joins on it (D-37).
-Those two fields are dropped on the way into the plan, like `after_h` and
-`criterion`: they are the join, not a citation. A reference in `source_ids` is
-still accepted behind them and is not where a decision should state one — a
-recorded run put `osm-way-257204676` among a stop's citations and
-`source_ids_resolve` failed the plan, correctly, because a place is not a
-source record. A decided stop naming no
-reference the run discovered has an unknown cost and an unknown weight —
-`decided_stop_place_not_discovered` (info), with `unknown` saying why — never
-zero and never a fit. A place research established and discovery
-never matched is a legitimate case (D-04). A stop naming no reference at all
-is a position by design — a town walk is the route's stretch through the town
-(D-83) — so its `unknown` is kept and the reading is not raised: Bardo and
-Świdnica read it on every proposal of a run and asked nothing (owner,
-2026-11-30).
-
-Reason: the three criteria were in three places. The rule placed a position,
-`match-stops` resolved it, and a researched visit was chosen by hand and
-entered the day as a stop document nothing weighed — so the one stop in a day
-most worth inspecting was the one stop carrying no figures, and the skill had
-to tell the coordinator to apply the comparison itself. A choice is
-inspectable when the figures it was made on travel with it.
 
 ### D-55 — §3.1 matches a rider-named stop only where no judgement is needed
 
@@ -444,6 +456,27 @@ agent's or the rider's choice afterwards.
   exception for the route's ends: the position is that kilometre with the town
   as its label, and a kilometre outside the town is unresolved with the
   conflict named.
+
+Reason: three of an early run's five named places reached the plan because the
+coordinator recognised them in the places pass, which is neither cheap nor
+reproducible, and a match rule held separately by the tool
+and the procedure would drift. Code settles what equality settles and offers
+the rest, because procedure §3.1 leaves a doubtful match to the rider.
+
+Rejected: substring or fuzzy matching, which settles a doubtful match in code;
+a kilometre as a gate, which hides a name the rider gave behind a kilometre
+they may have misremembered; a tie-break between two objects of one name
+within reach of the kilometre, or with none given — the options are offered
+instead; and
+a tolerant, folded match of the request line itself, which would blur the one
+place a misreading can be traced to.
+
+Split on 2026-12-07 into this entry and D-55a.
+
+### D-55a — The stop candidates document: its checks, the decisions it carries and the rider's minutes
+
+Split from D-55 (2026-12-07).
+
 - **Structural checks, run on creation and on every revision**: each reading's
   id names a line of the request version read (an edited line has a new id,
   so a reading of the old line is refused), every
@@ -479,20 +512,6 @@ the request version and the pass in itself, its row's `derived_from` and the
 response; a newer request version than the one read is a warning. A run cannot
 close `complete` without the call, and a request with no stop lines writes an
 empty document.
-
-Reason: three of an early run's five named places reached the plan because the
-coordinator recognised them in the places pass, which is neither cheap nor
-reproducible, and a match rule held separately by the tool
-and the procedure would drift. Code settles what equality settles and offers
-the rest, because procedure §3.1 leaves a doubtful match to the rider.
-
-Rejected: substring or fuzzy matching, which settles a doubtful match in code;
-a kilometre as a gate, which hides a name the rider gave behind a kilometre
-they may have misremembered; a tie-break between two objects of one name
-within reach of the kilometre, or with none given — the options are offered
-instead; and
-a tolerant, folded match of the request line itself, which would blur the one
-place a misreading can be traced to.
 
 ### D-65 — A stop's purpose is read against what is near it, and the agent may move a break
 

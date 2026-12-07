@@ -97,15 +97,12 @@ with `retrieved_at` set and `applies_to` covering the date it is planned for.
 A source whose `status` is not `used` verifies nothing: a page recorded as
 `inconclusive`, `conflicting` or `superseded` did not establish the claim.
 Everything else is a lead, and a lead reaches a plan marked as one or not at
-all.** This settled the open question of the research
-budget in the only terms the
-project can check.
+all.**
 
 **The bar is per claim type, not per place.** "This exists" and "this opens at
 09:00" are different claims with different volatility, and a single verified
 flag per place cannot carry "exists: confirmed, hours: unknown" — which is the
-normal state of nearly every candidate. The granularity is therefore the
-claim.
+normal state of nearly every candidate. The granularity is therefore the claim.
 
 Each of L-08's measurements falls out of it: OpenStreetMap `opening_hours` is
 `crowd_sourced` and so a lead, which is what both misleading values were; a
@@ -198,19 +195,6 @@ adjudicates. Both sides are recorded data — the ids and the claim lists are in
 the artifact — so the check needs no list of exceptions, which is the test D-28
 sets.
 
-**And what it makes checkable afterwards.** A result reports
-`retrievals_spent`, counted as the retrievals happen rather than derived from
-`len(sources)`: a retrieval that produced nothing usable lands in
-`failed_research` and not as a `Source`, so the subtraction would
-undercount the spend. `save-worker-result` reports that figure against the
-quota its topic stated, and `merge-research` reports the run's total against the
-cap. All three are warnings rather than refusals, deliberately: the retrievals
-are already spent by the time a result exists, so refusing to save it would
-lose the only record of what it cost, and A-17 is enforced where it can be — on
-the distribution, before anything is spent. A spend not reported is unknown and
-not zero, and it leaves the run's own cost unknown with it. Reaching the cap is
-reported as the declared limit D-29 requires it to be.
-
 **The cap and the quotas are the code's figures, not the planner's** (A-17):
 a planner typing them into every plan states a figure nothing measured (D-04).
 They are keyed on the *worker*, because that is the identity the plan already
@@ -231,6 +215,31 @@ was planned on, so a run planned on the test figures is never read as a run
 planned on A-17's.
 The test figures are not a measurement of anything and say so at the constant.
 
+Two topics must also be distinguishable in the run: distinct names, and
+distinct workers, since `save-worker-result` derives a result's path from the
+worker's own name. A candidate whose position falls outside the span the plan
+states is a warning rather than a refusal — the position came from discovery
+and the span is the figure a planner typed, so the span is the one in doubt.
+
+Split on 2026-12-07 into this entry and D-36a.
+
+### D-36a — A result reports its spend, and the tool its time
+
+Split from D-36 (2026-12-07).
+
+**And what it makes checkable afterwards.** A result reports
+`retrievals_spent`, counted as the retrievals happen rather than derived from
+`len(sources)`: a retrieval that produced nothing usable lands in
+`failed_research` and not as a `Source`, so the subtraction would
+undercount the spend. `save-worker-result` reports that figure against the
+quota its topic stated, and `merge-research` reports the run's total against the
+cap. All three are warnings rather than refusals, deliberately: the retrievals
+are already spent by the time a result exists, so refusing to save it would
+lose the only record of what it cost, and A-17 is enforced where it can be — on
+the distribution, before anything is spent. A spend not reported is unknown and
+not zero, and it leaves the run's own cost unknown with it. Reaching the cap is
+reported as the declared limit D-29 requires it to be.
+
 **Two figures, and only one of them bounded.** `save-worker-result` returns
 `data.cost`: `retrievals_spent`, the worker's own count, and
 `elapsed_since_plan_s`, the gap between the run's research plan and the result,
@@ -245,12 +254,6 @@ field — a recorded run's two durations agreed within 3 s, and nothing could
 fill `tokens`. Only retrievals are capped (A-17); the time is collected to be
 read, because research was 31% of one run's wall time and no artifact in that
 run said so.
-
-Two topics must also be distinguishable in the run: distinct names, and
-distinct workers, since `save-worker-result` derives a result's path from the
-worker's own name. A candidate whose position falls outside the span the plan
-states is a warning rather than a refusal — the position came from discovery
-and the span is the figure a planner typed, so the span is the one in doubt.
 
 ### D-37 — A candidate carries its OSM identity, and results merge on it
 
@@ -599,22 +602,6 @@ A recorded run: with the rule in the contract alone, both workers broke the
 order, one went over its cap, and the rider's meal shop got nothing while a
 ranked supermarket got three. Still warnings, for the reason above.
 
-**A candidate stops where its premise fails, and an unwritten claim was never
-reached.** `save-worker-result` fills each claim a returned candidate of the
-brief left unwritten: after an `access` that is `contradicted`, the claims
-after it `not_applicable`, citing the `access` sources (no hours apply to a
-closed place); after an `identity` that is `not_found`, a `not_researched`
-entry per claim with `nothing_searchable`; any other, a `not_researched`
-entry with its `claim` and `quota_spent` (`worker_claim_never_reached`,
-info). `not_found` stays the worker's, where it looked: written by the tool it
-would assert a search that never happened. Rejected: a new claim status
-(`not_reached`), a value every reader of the vocabulary would handle; a
-second research pass for `hours` (the rider waits twice); a rider's stop
-followed to its cap before any other's first (an exception the rounds make
-unnecessary); every candidate one retrieval with the prefetch counting for
-its claim (the fortress's second less likely: 11 owed of quota 12 on route 1's
-trial brief).
-
 Reason: D-36's quota bounds a topic and nothing inside it. In every run
 measured, one place took the topic's budget and 2–6 candidates got none; one
 spent 7 of 12 on the fortress, and the rider's two palaces then cost a second
@@ -630,6 +617,28 @@ last is reached); the cap as a sentence in the brief (nothing checks it); the
 spend reported by the worker beside its records (it could disagree with
 them); a singular `candidate_ref` (a page serving two candidates could count
 for one).
+
+Split on 2026-12-07 into this entry and D-77a.
+
+### D-77a — A candidate stops where its premise fails, and an unwritten claim was never reached
+
+Split from D-77 (2026-12-07).
+
+**A candidate stops where its premise fails, and an unwritten claim was never
+reached.** `save-worker-result` fills each claim a returned candidate of the
+brief left unwritten: after an `access` that is `contradicted`, the claims
+after it `not_applicable`, citing the `access` sources (no hours apply to a
+closed place); after an `identity` that is `not_found`, a `not_researched`
+entry per claim with `nothing_searchable`; any other, a `not_researched`
+entry with its `claim` and `quota_spent` (`worker_claim_never_reached`,
+info). `not_found` stays the worker's, where it looked: written by the tool it
+would assert a search that never happened. Rejected: a new claim status
+(`not_reached`), a value every reader of the vocabulary would handle; a
+second research pass for `hours` (the rider waits twice); a rider's stop
+followed to its cap before any other's first (an exception the rounds make
+unnecessary); every candidate one retrieval with the prefetch counting for
+its claim (the fortress's second less likely: 11 owed of quota 12 on route 1's
+trial brief).
 
 ### D-78 — Code ranks a day's candidates by the rider's stops, priority, a starting point and spread, and the plan cites the ranking
 
@@ -677,6 +686,28 @@ The funnel's five steps, by name:
     span's only place no longer outranks a denser span's best unless both are of
     one band. This is an order by what research can start from, the test the
     cluster representative already used, not a summed score.
+
+Reason: the plan's candidate list was one person's reading of hundreds of
+places, and in every run measured the rider added the places research missed
+at a second pass's cost. A tag score put the fortress 39th, so the ranking is
+read and departed from, never trusted.
+
+Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
+live query); a tag-prominence score (the order by a starting point is not one: it
+is a band, not a sum; the order without it put the rider's fortress 100th, and
+the starting point as a tie-break inside a span left a span's lone linkless
+place at rank 2); dropping cut places from the document
+(the pass-by list and a rider's interest both read them); a request field
+restoring a minor kind (reversed 2026-12-03: D-84's request names them); density over every
+place the corridor holds (off-track hills raised route 1's median to 9.5, made
+a pass a cluster and left the fortress out at every factor).
+
+Split on 2026-12-07 into this entry and D-78a, D-78b.
+
+### D-78a — A cluster is one ranking entry, and a funnel of its own
+
+Split from D-78 (2026-12-07).
+
   - *A cluster* is a run of consecutive 1 km bins each holding at least
     `CLUSTER_FACTOR` (3) times the day's median per occupied kilometre,
     **counted in reach** (cut by name or not), when the cut kept at least two
@@ -690,17 +721,7 @@ The funnel's five steps, by name:
     dozens of a route's places, is not read. Which member is the most notable is
     otherwise not decided here (Wikidata sitelinks, page views: V2). The ranking reports the dense and near-miss bins with their
     counts, so the factor is fitted from it.
-- **Each sight pick carries one alternative** (owner, 2026-12-05). The
-  picks are the topic's first ranks, as many as its quota. A rider's stop has
-  none: the rider chose it. Every other pick takes the next sight of its span
-  by rank that is no pick and no other pick's alternative, so picks sharing a
-  span get different ones; where the span runs out the pick has none, never
-  one from a neighbouring span. A place the name rule (`name_rule`, D-80)
-  matches to the pick within 300 m is the pick mapped as another object and is
-  skipped: route 1's Fort Ostróg drew Fort "Ostróg", one fort at km 17.827.
-  Services have none: their candidates are the triggers (D-88). Rejected: one
-  alternative per span, shared by its picks; the planner choosing from
-  `query-ranking --from-rank` (a judgement per pick, nothing checking it).
+
 - **A cluster is a funnel of its own**, its members in the order's key. Tier
   1, the representative, is researched. Tier 2, the next `SUMMARY_TIER_SIZE`
   (10, monitored) members carrying a `wikipedia` or `wikidata` tag, gets the
@@ -713,6 +734,34 @@ The funnel's five steps, by name:
   members researched by default (route 1's three clusters take three of the
   sights' 12 slots); ordering tier 2 by sitelinks or page views (a call, and a
   notability measure: V2); geosearching linkless members.
+
+Reason: the cluster factor and the minor kinds were starting figures. **Kept
+after two runs on route 2** (2026-11-18), unfitted, because two runs on one
+route can fit nothing:
+
+- *`CLUSTER_FACTOR`, 3.* Both runs gave Żmigród km 0–2, km 24–25 and
+  km 56–57, the three centres expected. The km 24 cluster stood for its
+  museum rather than its viewpoint, a choice of representative, not of factor.
+- *The minor kinds.* 52 cut on route 2 (wayside crosses 15, shrines 15,
+  artworks 14, memorials 8); neither rider asked for one. Moved into the
+  pass, 2026-12-03 (D-84).
+
+### D-78b — The sight picks carry an alternative, and the research plan reads the ranking
+
+Split from D-78 (2026-12-07).
+
+- **Each sight pick carries one alternative** (owner, 2026-12-05). The
+  picks are the topic's first ranks, as many as its quota. A rider's stop has
+  none: the rider chose it. Every other pick takes the next sight of its span
+  by rank that is no pick and no other pick's alternative, so picks sharing a
+  span get different ones; where the span runs out the pick has none, never
+  one from a neighbouring span. A place the name rule (`name_rule`, D-80)
+  matches to the pick within 300 m is the pick mapped as another object and is
+  skipped: route 1's Fort Ostróg drew Fort "Ostróg", one fort at km 17.827.
+  Services have none: their candidates are the triggers (D-88). Rejected: one
+  alternative per span, shared by its picks; the planner choosing from
+  `query-ranking --from-rank` (a judgement per pick, nothing checking it).
+
 - `rank-candidates`' `top` and `query-ranking` carry beside each entry its
   `alternative`, and beside a representative its `summary_tier` and
   `name_only`; `query-ranking` adds each one's prefetched `first_line`.
@@ -734,30 +783,6 @@ search, so the report comes before the spend instead of after it, as
 `worker_rider_candidate_unresearched`. A recorded run: the rider's two
 unnamed viewpoints reached the sights brief and came back
 `nothing_searchable`.
-
-Reason: the plan's candidate list was one person's reading of hundreds of
-places, and in every run measured the rider added the places research missed
-at a second pass's cost. A tag score put the fortress 39th, so the ranking is
-read and departed from, never trusted. The cluster factor and the minor kinds
-were starting figures. **Kept after two runs on route 2** (2026-11-18),
-unfitted, because two runs on one route can fit nothing:
-
-- *`CLUSTER_FACTOR`, 3.* Both runs gave Żmigród km 0–2, km 24–25 and
-  km 56–57, the three centres expected. The km 24 cluster stood for its
-  museum rather than its viewpoint, a choice of representative, not of factor.
-- *The minor kinds.* 52 cut on route 2 (wayside crosses 15, shrines 15,
-  artworks 14, memorials 8); neither rider asked for one. Moved into the
-  pass, 2026-12-03 (D-84).
-
-Rejected: ranking inside `find-places-along-route` (re-ranking would cost a
-live query); a tag-prominence score (the order by a starting point is not one: it
-is a band, not a sum; the order without it put the rider's fortress 100th, and
-the starting point as a tie-break inside a span left a span's lone linkless
-place at rank 2); dropping cut places from the document
-(the pass-by list and a rider's interest both read them); a request field
-restoring a minor kind (reversed 2026-12-03: D-84's request names them); density over every
-place the corridor holds (off-track hills raised route 1's median to 9.5, made
-a pass a cluster and left the fortress out at every factor).
 
 ### D-79 — A worker's brief is derived from the research plan, stored, and carries no why
 
@@ -808,6 +833,21 @@ It carries no rider text and none of the plan's `notes`: the rider's
 preferences reach the worker as each candidate's claims, which retires
 D-18's question of where the rider's words end inside a brief.
 
+Reason: every brief so far was prose retyped from the plan, so a result that
+looked wrong could not be traced to what the worker was asked. Everything a brief needs is in the
+run, so a derived one cannot restate a name wrongly or mislabel a lead.
+
+Rejected: an authored brief checked after the fact (two copies of one
+selection); the rider's quotes in the brief (the worker is the simpler model
+and needs only the task); passing times (whether the rider passes inside the
+hours is §6's reading).
+
+Split on 2026-12-07 into this entry and D-79a.
+
+### D-79a — The brief's example result and website text, and what save-worker-result reads from the brief
+
+Split from D-79 (2026-12-07).
+
 The brief's candidates are in spending order with `order` (D-77), and a prefetched website's entry
 names its readable `text` (D-80). A website the prefetch read no text from (a
 page drawn by script, as a Facebook page is) is left out of the brief, its
@@ -847,15 +887,6 @@ candidates; resolves the brief's prefetched records as it does the discovery
 register's (D-41); and measures `elapsed_since_plan_s` from the brief's
 write.
 
-Reason: every brief so far was prose retyped from the plan, so a result that
-looked wrong could not be traced to what the worker was asked. Everything a brief needs is in the
-run, so a derived one cannot restate a name wrongly or mislabel a lead.
-
-Rejected: an authored brief checked after the fact (two copies of one
-selection); the rider's quotes in the brief (the worker is the simpler model
-and needs only the task); passing times (whether the rider passes inside the
-hours is §6's reading).
-
 ### D-80 — The prefetch is code, bounded and monitored, outside A-17's cap
 
 `prefetch-references` fetches the own references of what each topic's
@@ -887,6 +918,33 @@ briefs carry the same references as
 `starting_points` only, and each records which way it went. The call may run
 in the background while the rider is asked §4.1's question; the plan is saved
 after it.
+
+**`prefetch` is the second module that touches the network**, imported only
+by `cli.prefetching` — shared by `prefetch-references` and
+`save-research-plan`'s top-up, imported by no other group — and not through
+`overpass` (`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
+holds, or a geosearch sent only a coordinate, so D-19 is not in play.
+
+Reason: a recorded run spent 11 retrievals learning from Wikipedia
+that two palaces are ruins, the claim a structured lookup makes for nothing.
+A fetch by code is in the run — raw response, `Source`, a spend that is
+counted rather than asserted — and testable offline.
+
+Rejected: a limit of 20 ranked places across both topics (the shops'
+websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per
+topic (the same); a cache across runs (D-06d); the 20 kept and a top-up beside
+them (a second path); a failed fetch carried for the run (one bad moment loses
+the page for the run); a re-order from a page's words (a judgement in code,
+D-11); an MCP server (the run sees no call, no response and no source
+until a hook records it; docs/plan/future/v3.md § *Wikipedia as a funnel
+stage*); the worker's fetch counted against its quota (what the prefetch
+exists to avoid); counting the prefetch against A-17 (the cap is the agents').
+
+Split on 2026-12-07 into this entry and D-80a, D-80b, D-80c.
+
+### D-80a — What the prefetch carries across a run, settles, and keeps as text
+
+Split from D-80 (2026-12-07).
 
 **A page is fetched once per run.** A call carries what the run's earlier
 prefetches answered, by how the page was found and the reference as planned,
@@ -927,6 +985,23 @@ fetched, so a chain new to the store keeps its one source; a shop's own page
 (`zabka.pl/…/sklep/…`) is always fetched. Route 2's six runs read the
 store's fact from Dino's 800 KB homepage.
 
+**A website is also kept as its readable text**, beside the raw response: the
+page's visible text with its links, scripts and markup dropped, a table row on
+one line, bounded in length. Nothing is extracted or
+judged: what the page says about hours or access stays the worker's to read
+and settle (D-11). The brief names the file per prefetched entry, the worker
+path hook admits it, and reading it is no retrieval. In a recorded run the brief
+carried only a website's first line (a name, a chain's slogan, or nothing),
+so the services worker fetched again a page the run held. A website stays
+tier `unknown`, and every URL is fetched once per run. The raw and the text are named for the fetch, as its source
+id `prefetch-<call>-<fetch>` is: named after the first candidate it served, a
+chain's page shared by every store read to the worker of another store as a
+wrong mapping.
+
+### D-80b — The prefetch's pace
+
+Split from D-80 (2026-12-07).
+
 **The pace** (`prefetch_pace`): every request to a Wikipedia or to Wikidata
 draws on one budget, at most three in flight and 200 a minute (Wikimedia's
 guidance, *Wikimedia APIs/Rate limits*: its limits are per client across its
@@ -946,18 +1021,9 @@ per call its time beside the sum of its fetches' (`fetch_time_s`); a line of
 `run_stats.py` counts them per run. Measured before (0.44.1, with the
 address): route 1 34.1 s a call, 10.6 s inside the fetches.
 
-**A website is also kept as its readable text**, beside the raw response: the
-page's visible text with its links, scripts and markup dropped, a table row on
-one line, bounded in length. Nothing is extracted or
-judged: what the page says about hours or access stays the worker's to read
-and settle (D-11). The brief names the file per prefetched entry, the worker
-path hook admits it, and reading it is no retrieval. In a recorded run the brief
-carried only a website's first line (a name, a chain's slogan, or nothing),
-so the services worker fetched again a page the run held. A website stays
-tier `unknown`, and every URL is fetched once per run. The raw and the text are named for the fetch, as its source
-id `prefetch-<call>-<fetch>` is: named after the first candidate it served, a
-chain's page shared by every store read to the worker of another store as a
-wrong mapping.
+### D-80c — A linkless sight is geosearched, and matched by a name rule
+
+Split from D-80 (2026-12-07).
 
 **A linkless sight is geosearched.** A named sight with no `wikipedia` or
 `wikidata` tag among the sights topic's first ranks, as many as its quota (12
@@ -1009,27 +1075,6 @@ the place's own); one to three nearby articles as leads (past 50 m they were
 villages and parishes); geosearch reaching as far as the limit's last pick
 (on a route with few tagged places, shops' websites pushed it to rank 38 and
 40 geosearches a call); every linkless sight (about 200 calls a run).
-
-**`prefetch` is the second module that touches the network**, imported only
-by `cli.prefetching` — shared by `prefetch-references` and
-`save-research-plan`'s top-up, imported by no other group — and not through
-`overpass` (`tests/repo/test_architecture.py`). What it fetches is what OpenStreetMap
-holds, or a geosearch sent only a coordinate, so D-19 is not in play.
-
-Reason: a recorded run spent 11 retrievals learning from Wikipedia
-that two palaces are ruins, the claim a structured lookup makes for nothing.
-A fetch by code is in the run — raw response, `Source`, a spend that is
-counted rather than asserted — and testable offline.
-
-Rejected: a limit of 20 ranked places across both topics (the shops'
-websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per
-topic (the same); a cache across runs (D-06d); the 20 kept and a top-up beside
-them (a second path); a failed fetch carried for the run (one bad moment loses
-the page for the run); a re-order from a page's words (a judgement in code,
-D-11); an MCP server (the run sees no call, no response and no source
-until a hook records it; docs/plan/future/v3.md § *Wikipedia as a funnel
-stage*); the worker's fetch counted against its quota (what the prefetch
-exists to avoid); counting the prefetch against A-17 (the cap is the agents').
 
 ### D-91 — A research worker reads and writes an allow-list of paths
 

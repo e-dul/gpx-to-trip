@@ -717,7 +717,7 @@ warnings:
 | Kind | Over budget |
 |---|---|
 | Documents | docs/specification/research.md 1112 lines (budget 924); .claude/skills/plan-trip/SKILL.md 920 (867); testing § 4 304 (203); testing § 5 193 (190); testing § 7 215 (190); docs/development/tools.md 1318 (1211) |
-| `D-` entries (budget 70 lines) | D-84 83; D-29 72; D-36 90; D-77 80; D-78 128; D-79 97; D-80 175; D-14 83; D-40 98; D-55 102 |
+| `D-` entries (budget 70 lines) | D-84 83; D-29 72; D-36 90; D-77 80; D-78 128; D-79 97; D-80 175; D-14 83; D-40 98; D-55 102. Cleared 2026-12-07: each split into lettered entries at its paragraphs, unchanged (D-80a–c, D-78a–b, D-14a, D-36a, D-40a, D-55a, D-77a, D-79a, D-84a), D-29 trimmed by one sentence of history |
 | Modules (budget 900 lines) | models/request.py 917; models/research.py 979; models/stops.py 944; report.py 940; request.py 1084; resolve.py 1147 |
 
 ## For slice 10b to sync
