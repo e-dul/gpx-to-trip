@@ -25,6 +25,7 @@ from .. import research_merge
 from ..day_stops import StopContext
 from ..geo import cumulative_distances_m, point_at_km
 from ..gpx_io import GpxError, load_track
+from ..models.prefetch import Prefetch
 from ..models.request import RequestRecord, TripRequest
 from ..models.research import MergedCandidates, ResearchPlan, WorkerResult
 from ..models.sources import Source
@@ -38,7 +39,7 @@ from ..models.stages import (
 from ..models.stops import StopCandidates
 from ..output import dumps
 from ..places import Discovered, discovered_places
-from ..research_constants import RESEARCH_PLAN, WORKER_RESULT
+from ..research_constants import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
 from ..result import EXIT_INPUT_ERROR, Issue, Refusal, Result
 from ..route_table import ViewBin
 from ..runs import Document, DocumentRead, Run, document_read
@@ -502,7 +503,11 @@ def worker_result_paths(run: Run) -> list[Path]:
 def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
     """Every source record the run holds, by id, and the ids a worker marked conflicting.
 
-    Discovery's registers first, then the workers'.
+    Discovery's registers first, then the prefetch's records, then the workers'.
+    The prefetch's are read because the merge cites them: a page that answered
+    a claim is a finding of its own (D-80), so a stop's sources name it, and a
+    run on 0.49.0 failed `source_ids_resolve` twice on `prefetch-1-*` records
+    the planner then copied in by hand.
 
     The first record of an id is kept. Discovery's ids are per pass and
     category, a worker's are its own, so a repeated id is the same record
@@ -520,6 +525,15 @@ def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
                 source = Source.model_validate(record)
             except ValueError:
                 continue
+            found.setdefault(source.id, source)
+    for row in run.documents(PREFETCH):
+        try:
+            prefetch = Prefetch.model_validate_json(
+                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        for source in prefetch.sources:
             found.setdefault(source.id, source)
     conflicting: set[str] = set()
     for path in worker_result_paths(run):

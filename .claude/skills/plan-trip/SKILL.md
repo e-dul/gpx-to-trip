@@ -41,8 +41,9 @@ refusal and run the step again. Research is guarded by the tools as well:
 answers (`research_topic_unanswered`), and `adjust-variant` refuses research
 planned and not merged (`research_not_merged`) (D-71).
 
-**A draft is a file you write with the Write tool**, then a call of its own
-runs the command on its path. Never `cat`, a heredoc or a redirect in the
+**A draft is a file you write with the Write tool**, in `<run>/drafts/`
+unless a step names another path, then a call of its own runs the command on
+its path. Never `cat`, a heredoc or a redirect in the
 command's call: a malformed one waits on input that never comes and holds the
 call two minutes. **Copy a draft's shape from `schema --model <model>
 --example`**, which every draft below has; read `schema --model <model>` only

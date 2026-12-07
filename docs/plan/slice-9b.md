@@ -16,9 +16,9 @@ open after them (*Open after sets 1–3*), 1, 4, 6 (c) and 8 built
 run 2026-12-07 (T5 dropped, sets 6 and 8 moved to slice 10a), set 5 rerun
 with the links asked for, item 9 built and `sights-constant`'s baseline
 written, 0.49.0; item 2 decided (c); item 3's `services-constant` baseline
-written and item 6 (a) run, (b) moved to slice 9c; left: the review of F's
-build decisions after the owner's test run, the driven run and § *The
-close*. Task 18 dropped and task 19 and T7 moved to
+written and item 6 (a) run, (b) moved to slice 9c; the driven run done
+2026-12-07 (§ *The driven run*), its four fixes built; left: the review of
+F's build decisions, the Overpass bench and § *The close*. Task 18 dropped and task 19 and T7 moved to
 docs/plan/future.md, V2 (2026-12-05). What the batches change for the rider
 is read at the driven run at the slice's close (§ *Batches*). Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
@@ -3486,6 +3486,106 @@ no smoke label reads research, so the slice's outcome, the fortress's hours
 on the first round, is read in the run's merge by hand. The trial directory
 `~/gpx-trial-smoke/repo` is at 7e6a49e (0.41.0) and is re-made at F.
 
+**The driven run, 2026-12-07** (the owner driving, route 1,
+`20261207T162340Z-single-day`, 0.49.0, planner Sonnet 5.5 at high, workers
+Haiku 5.5 at medium; session `65b389bd`). A December ride (Tue 8 Dec),
+start 09:00, 20 km/h, done by 16:40 for a 17:00 train; `historic` and
+`viewpoint` as interests, artwork brought back. Closed and accepted on plan
+v5: 11 stops, the day done 16:18 with the rider's 25 min buffer. 13 rider
+messages, 8 request versions, 5 plan versions, 3 reports.
+
+- *The owner's verdict*: «overall planning was ok, no major issues without
+  recovery with useable plan at the end»; «nice feedback along the way»;
+  responsive until the wait on research, the prefetch responsive enough.
+- *Figures* (`run_stats.py`, `transcript_stats.py`): wall 34 min 56 s,
+  model 11 min 50 s, tools 1 min 13 s, waiting on the rider or a worker
+  21 min 53 s. Planner 101 turns, 85.2k output, peak context 303k, cache
+  read 19.6M, write 300k (the smoke run on F: 76 turns, 66.4k, 245k,
+  11.7M). Sights worker 16 turns, 41.1k output, 12 of 12 retrievals,
+  4 min 29 s, about 150 s of it with the rider waiting; services 9 turns,
+  7.5k, 5 of 5, 55 s. Prefetch 32.6 s in the background: 48 fetches,
+  6 failed, 4 refused; 11 geosearches, 4 accepted.
+- *The slice's outcome, met a second time*: the fortress's `access`, `hours`
+  («Nov–Mar daily 10:00–17:00», forty.pl's hours page) and `visit_forms`
+  confirmed on the first round. The rider read it as "period not stated":
+  the page's season carries no year, which `Source.covers` could not test
+  (fix 3 below).
+- *Where the Fort Ostróg facts at §4.1 came from* (the owner's question):
+  the prefetch of the fort's OSM `website`, `spitzberg.pl` (`prefetch-1-5`),
+  whose meta description is the first line the planner quoted («Zwiedzanie
+  w roli jeńca oflagu z przewodnikiem w mundurze. Bilety 35/30 zł»). D's
+  rule as designed: a website answers no claim and gives a first line. The
+  977 KB page's text also held other forts (Fort Gerharda, Świnoujście),
+  so only the description was the place's.
+
+| Batch, task | Read in the run | Outcome |
+| --- | --- | --- |
+| A, 1: boxes | 6 requests, 152 s live (circles on 2026-11-13: 126 s, 9 requests) | not met; bench below |
+| A, 2: what is left out | told in the first summary; artwork restored from the carried pass in 80 ms, no query | met |
+| B, 3 and 4: interests, the rider's stops lifted | `historic`, `viewpoint`; the fortress `selected_by: rider`, 6 departures noted | met |
+| B, 6: a rider's pick reaches the plan | the rider accepted the list («list looks great»), recorded as the planner's picks | not exercised |
+| C: geosearch | 11 made, 4 accepted | works |
+| D: first lines, a runner-up per pick, clusters | at §4.1 with their sources; "Swaps and additions"; cluster members in one line | met |
+| F: claims per candidate | Fort Ostróg narrowed to `identity` and `access` | met |
+| F: the intake | the bar's repair and names from discovery worked; `tier: crowd-sourced` refused the services result, repaired by hand | partial; fix 2 |
+| F: `worker_candidate_below_floor`, `worker_not_breadth_first` | Fort Ostróg no retrieval; 3 second retrievals before 4 firsts | as the smoke run and sets 2–3 |
+| 20: stop names | «Pałac w Krzyżowej» | met |
+
+Calls lost to errors: `validate-plan` failed `source_ids_resolve` twice on
+`prefetch-1-*` records the stops cited through the merge, copied in by hand
+(fix 1); one refused worker save (fix 2); two `--field` paths that did not
+resolve (slice 9c's § *Finding a response's shape costs a failed call* and
+§ *`--field` over list items of different keys*); one write to the
+harness's scratchpad denied by a permission rule (fix 4).
+
+**What the owner decided on it** (2026-12-07), from the run's list:
+
+1. *The Overpass time*: a quick bench in the background, and monitored
+   («this is something to monitor and double check what else is different
+   in benchmark, maybe it's just busy time at server side»). Below.
+2. *Four local fixes*, built the same day (below).
+3. *A period stated for every year* is tested by `validate-plan`: built
+   (fix 3).
+4. *What is at a rider's stop*, *asking minutes before proposing places*
+   and *the buffer*: slice 9c's (§ *Appendix: for slice 9c*).
+5. *The time reminders*: «first question was reasonable to make me aware
+   of total budget, but then few other ones before first plan proposition
+   felt like too much, I can ignore them it's not a major issue»; with the
+   9c item.
+6. *The doubled «Świdnica»*: «make sense, but should have more descriptive
+   name - probably report generation issue»: fix 4.
+
+**The driven run's fixes as built** (2026-12-07, unreleased):
+
+1. *`save-plan` fills the prefetch's records*: `cli.support.run_sources`
+   reads every prefetch document's `sources` beside discovery's registers
+   and the workers' results; the merge cites them since D (a page that
+   answered `identity` is a finding).
+   `test_save_plan_fills_a_prefetch_record_a_stop_cites`.
+2. *A `tier` spelled with a hyphen is read*: `Source`'s `tier` takes
+   `crowd-sourced` as `crowd_sourced`, wherever a source is read.
+   `test_a_tier_spelled_with_a_hyphen_is_read`.
+3. *A season with no year*: `applies_to` takes ISO 8601's month-days,
+   `--11-01/--03-31`, a period repeated every year that wraps the year's
+   end; one month-day is that day of every year. `Source.covers` reads it
+   after the dated forms, so the intake's demotion and
+   `claims_verified_or_leads` read one answer. The field's description, the
+   worker contract (research-worker.md § *Settling a claim*, the bar) and D-29 say
+   so. *Decided while building*: the ISO form, not month names in the
+   page's words: «Nov–Mar», «listopad–marzec» and «winter» would each need
+   a reading of their own. Whether a worker writes it is unverified until a
+   live run. `test_a_period_stated_for_every_year_is_tested`.
+4. *A position stop is named by its purpose* in the report's table: «Meal
+   in Świdnica», «Time in Świdnica» (`report._POSITION_PURPOSE`); a place
+   keeps its name. *Decided while building*: the purpose word, not the
+   rider's line, which is a quote («then another 30min in Świdnica to walk
+   around») too long for a cell. Not changed: a meal at a place that is
+   not a food place («Jezioro Bielawskie») still reads by the place's name.
+   `test_a_position_stop_is_named_by_what_it_is_for`. Beside it, the skill
+   names `<run>/drafts/` for drafts and run-layout.md lists the folder: the
+   planner had tried the harness's scratchpad, refused by a permission
+   rule.
+
 ## From the owner's review of the worker documents (2026-12-03)
 
 Inline notes on the worker definitions, the shared contract and the skill,
@@ -3525,3 +3625,86 @@ slice 9c's § *From the owner's review of the skill and the specification*.
 | 7 | plan-trip/SKILL.md § 5a, "An unnamed place is not a research candidate" | "another spec?" | text fix | 7 decided: the rule's wording follows |
 | 1 | plan-trip/SKILL.md § 3, "An empty answer deserves one check" | "are technical details relevant here? is service message not clear enough?" | text fix | the tool's warning says it; the skill drops the detail |
 | 8 | research-services.md § Research your brief, as given | "are details like 'stretch between the day's stops holds' needed? it's going to be outdated at some point" | text fix | 8: the triggers are in the response; the definition says it in general terms |
+
+## Appendix: for slice 9c (2026-12-07)
+
+From the driven run (§ *The driven run*), decided by the owner for slice
+9c; kept here until the owner asks for the move (each row names its place
+in 9c). Run `20261207T162340Z-single-day`.
+
+### 1. What is at a rider's stop (to 9c, a new finding)
+
+- **What happens.** The rider named a stop at Przełęcz Wilcza for a rest.
+  `resolve-stops` matched the pass by name (`natural=saddle`, node/7298057791,
+  31 m off the track, km 10.5). The same pass holds an unnamed
+  `tourism=picnic_site` (43 m) and `amenity=shelter` (47 m), in
+  `places-002`'s `rest` category. The stop's `readings` were null: nothing
+  says what a rider's stop offers. The planner then searched by name
+  (`query-places --name "Wilcza"`) and offered the bench at the "Wilcza" bus
+  stop, km 8.8, as the place to rest; the rider corrected it («there should be
+  picnic spot at wilcza przelecz»), and only then did a search by position
+  (`--at-km 10.5 --within-km 0.5`) find both.
+- **Cost.** One question round, and a wrong suggestion put to the rider.
+- **Options.** (a) A reading on a rider's rest stop resolved to a natural
+  place (a saddle, a peak, a lake): the rest facilities within a short reach
+  (a roof, a picnic site, a bench), as a meal stop whose window holds no food
+  gets `food_before`, `food_after` and `shops_in_window`; adds one reading
+  kind, no rule. (b) The procedure tells the planner to search by position
+  around a named stop; nothing checks it. Recommended (a) (owner, 2026-12-07:
+  «ok 9c»).
+
+### 2. Minutes asked before places are proposed (to 9c, a rule question, to analyse)
+
+- **What happens.** SKILL.md §4 and D-68: for a day whose `spare_time` is
+  `ask`, ask *whether* to fill the room and with how many minutes, «never
+  where»; where is §5c's proposal after research. In the run, 7 exchanges
+  about time figures before and around the first proposal: how much of the
+  117 min of room to give to stops, asked before any proposal; whether the 60
+  min are on top of the rider's two stops; breaks 20 min against the model's
+  41 (effort floor); three readings of «wilcza and przelecz»; breaks 40
+  against 41, «effectively there»; lunch 30 against the model's 33, «just for
+  your information»; options a/b/c (shorten the walk, drop a stop, cut the
+  buffer) where the blocker was the planner's own buffer. When the rider
+  asked «how much more I should allocate?», the planner answered «60 min
+  still looks sensible» and named no place; the proposal came after research
+  (16:44), 13 min after the first question.
+- **The owner** (2026-12-07): «first question was reasonable to make me
+  aware of total budget, but then few other ones before first plan
+  proposition felt like too much, I can ignore them it's not a major issue»;
+  earlier: «without your plan propositions there is little to choose from».
+- **Options.** (a) Keep D-68 as it is. (b) Put the fill proposal with the
+  question: the ranked places the prefetch reached, priced by `fit-stops` at
+  the rider's or a default minutes, so the rider picks stops rather than a
+  figure; the first question about the total stays. (c) With (a) or (b), say
+  a floor comparison (effort, food) only where the difference is larger than
+  a threshold, never "for your information". Recommended (b) with (c); a
+  rider-visible change of D-68, so analysed in 9c before a rule is chosen.
+
+### 3. The buffer, again (to 9c; future.md § *A buffer per day* is the open shape)
+
+- **What happens.** The rider wrote «finish ~16:00 in Świdnica to catch
+  train 17:00, with 20min buffer», then clarified «reach end of route at
+  latest at 16:00, then spend some time round town and limit is 16:40, that
+  will leave me 20min to get to train». The planner typed 16:40 as
+  `max_finish_time`; «the route by 16:00» has no typed field and went to
+  `stop_preferences`, checked by hand at each proposal. It passed
+  `--buffer-minutes 45` on every `propose-stages`: 45 is `DEFAULT_BUFFER_H`
+  (0.75 h), and validation.md and SKILL.md §4 quote «its 45 min buffer
+  included» as the sentence to say. So the 45 min stood on top of the
+  rider's own 40 min between 16:00 and 16:40. It surfaced when request v6
+  ran 4 min over 16:40: the planner offered to shorten the walk, drop a stop,
+  or cut its buffer to 40; the rider: «why do you need to cut anything from
+  stops? there is a lot of time unitl 16:40...», then «your 45min buffer can
+  be just 25min and we are good». The owner: «not first times it happen,
+  maybe it wasn't fixed before»; «thi issue felt familiar».
+- **Earlier**: slice 7e's runs 1 and 2 (future.md § *A buffer per day*,
+  raised 2026-11-14); 7f's «keep 20min buffer» (D-74, `limits.buffer_minutes`);
+  slice 9d's batch A (one sentence for the day's end); 9c's § *The final plan
+  states two end times again*.
+- **Options.** (a) A typed limit for the end of the riding, apart from the
+  day's end, so «the route by 16:00» is checked by code. (b) The planner's
+  buffer does not stack on a margin the rider already keeps before a fixed
+  point, and the first proposal states it with its figure, as the rider's to
+  change. (c) The procedure's example sentence carries no figure the planner
+  copies. Recommended all three (owner, 2026-12-07: «ok lets try 9c»), with
+  future.md's open shape (a flat buffer per day) taken into 9c.

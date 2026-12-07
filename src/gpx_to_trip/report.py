@@ -324,6 +324,19 @@ class StopRow:
     research: str | None
 
 
+# A position stop is named by its settlement, which says where and not what:
+# run 20261207T162340Z's table held "Świdnica" twice, a meal and a walk.
+_POSITION_PURPOSE = {
+    "meal": "Meal",
+    "food": "Food",
+    "rest": "Break",
+    "water": "Water",
+    "resupply": "Shopping",
+    "attraction": "Time",
+    "other": "Stop",
+}
+
+
 @dataclass(frozen=True)
 class DayContent:
     """A day's figures as the report states them, read from the plan's day and schedule.
@@ -389,6 +402,8 @@ def day_contents(plan: Plan) -> list[DayContent]:
             elif stop.at_km is not None and after and stop.at_km >= ride_to - tolerance:
                 riding = "after"
             name = stop.name
+            if stop.resolution == "position":
+                name = f"{_POSITION_PURPOSE.get(stop.kind, 'Stop')} in {name}"
             if stop.span is not None:
                 name = f"{name} (area, km {stop.span.from_km:.1f}–{stop.span.to_km:.1f})"
             rows.append(

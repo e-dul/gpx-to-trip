@@ -122,7 +122,12 @@ set, and `applies_to` covering that date. The status clause came from a
 recorded run: an official menu page recorded `inconclusive`, its `applies_to` saying it
 "does not cover 2026-11-14", passed as verified because the date in that
 sentence was read as the period. A stop with no such source rests on a lead and
-is reported as doing so. Where an `applies_to` carries no date the coverage is
+is reported as doing so. A period a page states for every year, with no year
+(a season's hours, "November to March"), is written as ISO month-days,
+`--11-01/--03-31`, and tested as a period repeated every year, wrapping the
+year's end: run `20261207T162340Z` found the fortress's December hours on the
+operator's page and reported them untestable, its «Nov–Mar» carrying no date
+(2026-12-07). Where an `applies_to` carries no date the coverage is
 **untestable** and reported as that rather than as either answer — free text
 with no date in it says nothing, and calling it coverage would be D-04's fault
 applied to a period. An overnight area is out of scope: it is not a dated

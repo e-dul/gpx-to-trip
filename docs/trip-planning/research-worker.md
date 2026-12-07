@@ -131,7 +131,10 @@ only by the operator's or the authority's own page (tier `official`);
 `visit_forms` and `visit_minutes` also by an `editorial` one; `identity` also
 by a crowd-sourced one, such as an encyclopedia entry. A page stating a period
 that excludes the ride date — an official page retrieved in March stating
-summer hours, for a November ride — confirms nothing for it. A page you record
+summer hours, for a November ride — confirms nothing for it. Write the period
+a page states in its source's `applies_to` as ISO dates, and a season stated
+for every year ("November to March") as `--11-01/--03-31`: anything else is a
+period the tool cannot test against the ride date. A page you record
 as `inconclusive` or `conflicting` confirms nothing. Call each of these a
 `lead`; the tool saves a `confirmed` its sources do not support as a `lead`
 anyway, so the judgement you owe is of the page, not of the bar.

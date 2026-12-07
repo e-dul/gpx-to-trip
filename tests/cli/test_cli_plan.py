@@ -37,6 +37,7 @@ from gpx_to_trip.models import (
     WorkerResult,
     candidate_id,
 )
+from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
@@ -1122,6 +1123,29 @@ def test_save_plan_copies_the_request_and_the_sources_the_days_cite_from_the_run
     _, checked = _run(capsys, "validate-plan", envelope["data"]["path"], "--run", run)
     checks = {check["check"]: check["outcome"] for check in checked["data"]["checks"]}
     assert checks["source_ids_resolve"] == "fail"
+
+
+def test_save_plan_fills_a_prefetch_record_a_stop_cites(capsys, tmp_path):
+    """Run 20261207T162340Z: the merge cited `prefetch-1-6`, copied in by hand twice."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    _record_request(run, plan)
+    prefetch = Prefetch(
+        ranking="places/ranking-v1.json",
+        sources=[Source(id="prefetch-1-6", title="Pałac w Rudnicy", tier="crowd_sourced")],
+        made=1,
+        failed=0,
+        elapsed_s=0.1,
+    )
+    open_run(run).write_document(
+        research_constants.PREFETCH, prefetch.model_dump(mode="json"), directory="workers"
+    )
+    plan["sources"] = []
+    plan["days"][0]["overnight"]["source_ids"] = ["prefetch-1-6"]
+
+    _, envelope = _run(capsys, "save-plan", _write(tmp_path / "plan.json", plan), "--run", run)
+
+    assert envelope["data"]["sources_filled"] == ["prefetch-1-6"]
 
 
 def test_save_plan_brings_in_a_conflicting_worker_source_no_stop_cites(capsys, tmp_path):

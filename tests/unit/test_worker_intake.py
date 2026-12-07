@@ -113,6 +113,14 @@ def test_a_worker_s_own_find_keeps_the_name_it_wrote():
     assert "worker_name_from_discovery" not in _codes(intake)
 
 
+def test_a_tier_spelled_with_a_hyphen_is_read():
+    """Run 20261207T162340Z: `crowd-sourced` refused the services result."""
+    source = {**_official(), "tier": "crowd-sourced"}
+    intake = _read({"worker": "research-sights", "task": "t", "sources": [source]})
+
+    assert intake.result.sources[0].tier == "crowd_sourced"
+
+
 def test_a_kind_outside_the_list_is_saved_as_other():
     """Three recorded refusals: shop, restaurant, shop."""
     intake = _read(

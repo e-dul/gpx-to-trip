@@ -380,6 +380,22 @@ def test_each_stop_is_one_row_with_the_plans_own_arrival_and_minutes():
     assert (day.end_arrival, day.finish_time, day.day_end_time) == ("14:45", "14:55", "16:30")
 
 
+def test_a_position_stop_is_named_by_what_it_is_for():
+    """Run 20261207T162340Z: a meal and a walk both read "Świdnica" in the table."""
+    from gpx_to_trip.report import day_contents
+
+    plan = _written_plan()
+    stops = plan.days[0].stops
+    town = {"name": "Świdnica", "at_km": 64.7, "resolution": "position", "duration_min": 30}
+    stops[3] = stops[3].model_copy(update={**town, "kind": "meal"})
+    stops.append(stops[3].model_copy(update={**town, "kind": "attraction", "arrival": "15:15"}))
+
+    (day,) = day_contents(plan)
+
+    assert [r.name for r in day.stops[3:]] == ["Meal in Świdnica", "Time in Świdnica"]
+    assert day.stops[1].name == "Example | Castle"  # a place keeps its name
+
+
 def test_the_written_plan_section_quotes_the_figures_and_escapes_a_cell():
     from gpx_to_trip.report import day_lines
 

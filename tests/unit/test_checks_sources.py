@@ -374,6 +374,25 @@ def test_a_period_that_cannot_be_tested_is_reported_as_untestable():
     assert detail["period_untestable"][0]["name"] == "Zamek"
 
 
+@pytest.mark.parametrize(
+    ("applies_to", "verified"),
+    [("--11-01/--03-31", True), ("--04-01/--10-31", False), ("--12-08", True)],
+)
+def test_a_period_stated_for_every_year_is_tested(applies_to, verified):
+    """Run 20261207T162340Z: the fortress's «Nov–Mar» hours read as untestable for 8 Dec."""
+    plan = _plan(
+        [_day(date=date(2026, 12, 8), stops=[_visit()])],
+        sources=[
+            Source(id="s1", title="Regional tourism board"),
+            _official(applies_to=applies_to),
+        ],
+    )
+
+    detail = _check(validate_plan(plan), "claims_verified_or_leads").detail
+    assert not detail.get("period_untestable")
+    assert (not detail.get("leads")) is verified
+
+
 def test_a_riders_line_resolved_to_a_position_needs_no_source():
     """Run `20261118T172107Z`: the Bardo and Swidnica walks warned for citing nothing.
 

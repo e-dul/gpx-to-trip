@@ -7,6 +7,7 @@ import re
 
 from pydantic import (
     Field,
+    field_validator,
 )
 
 from .base import (
@@ -21,6 +22,9 @@ from .base import (
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _ISO_MONTH = re.compile(r"\b(\d{4}-\d{2})(?!-)")
 _ISO_YEAR = re.compile(r"\b(\d{4})\b(?!-)")
+# ISO 8601's month-day with no year (``--11-01``): a period the page states for
+# every year, as a season's opening hours are.
+_ISO_MONTH_DAY = re.compile(r"(?<![\d-])--(\d{2})-(\d{2})(?![\d-])")
 
 
 class Source(StrictModel):
@@ -55,8 +59,10 @@ class Source(StrictModel):
         default=None,
         description=(
             "The date or period the information applies to, as ISO dates "
-            "('2026-11-01 to 2027-03-31'), and nothing else. Null where the page "
-            "states none; why it does not cover a date belongs in limitations."
+            "('2026-11-01 to 2027-03-31'), and nothing else. A period the page states "
+            "for every year, with no year ('November to March'), as month-days: "
+            "'--11-01/--03-31'. Null where the page states none; why it does not cover "
+            "a date belongs in limitations."
         ),
     )
     claim: str | None = Field(
@@ -91,6 +97,16 @@ class Source(StrictModel):
         ),
     )
 
+    @field_validator("tier", mode="before")
+    @classmethod
+    def _tier_spelled_with_a_hyphen(cls, value: object) -> object:
+        """``crowd-sourced`` is ``crowd_sourced``: one word, two spellings.
+
+        Run ``20261207T162340Z``: a worker's ``crowd-sourced`` refused its whole
+        result, and the planner saved a repair copy by hand (D-96).
+        """
+        return value.replace("-", "_") if isinstance(value, str) else value
+
     def covers(self, day: dt.date) -> bool | None:
         """Whether ``applies_to`` says this source covers ``day``.
 
@@ -102,7 +118,9 @@ class Source(StrictModel):
         What is read: ISO dates in the text. Two or more mean the first and
         last bound a period; one means that day alone; a bare ``YYYY-MM``
         means that month, and a bare ``YYYY`` says nothing finer than the year
-        and is read as that year.
+        and is read as that year. With no year at all, ISO month-days
+        (``--11-01/--03-31``) bound a period repeated every year, wrapping
+        the year's end; one means that day of every year.
         """
         dates = [dt.date.fromisoformat(match) for match in _ISO_DATE.findall(self.applies_to or "")]
         if len(dates) >= 2:
@@ -115,6 +133,14 @@ class Source(StrictModel):
         years = _ISO_YEAR.findall(self.applies_to or "")
         if years:
             return day.strftime("%Y") in years
+        month_days = [(int(m), int(d)) for m, d in _ISO_MONTH_DAY.findall(self.applies_to or "")]
+        if len(month_days) >= 2:
+            start, end, today = month_days[0], month_days[-1], (day.month, day.day)
+            if start <= end:
+                return start <= today <= end
+            return today >= start or today <= end
+        if len(month_days) == 1:
+            return month_days[0] == (day.month, day.day)
         return None
 
     def verifies(self, day: dt.date | None) -> bool | None:
