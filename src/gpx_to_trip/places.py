@@ -434,6 +434,24 @@ LABEL_CATEGORIES: frozenset[str] = frozenset(
 )
 
 
+# A place's address and how to reach it: kept apart from its tags (``Place.contact``).
+CONTACT_TAG_PREFIXES: tuple[str, ...] = ("addr:", "contact:")
+CONTACT_TAGS: tuple[str, ...] = ("phone", "email")
+
+
+def contact_tags(tags: Mapping[str, Any]) -> dict[str, str]:
+    """The address and contact tags of an OSM element's tags.
+
+    One level under a prefix only: `addr:city:simc` and `addr:street:sym_ul`
+    are the Polish register's codes, no search term.
+    """
+    return {
+        key: str(value)
+        for key, value in tags.items()
+        if key in CONTACT_TAGS or (key.startswith(CONTACT_TAG_PREFIXES) and key.count(":") == 1)
+    }
+
+
 @dataclass(frozen=True)
 class Place:
     """One place found near the route, positioned against it."""
@@ -447,6 +465,11 @@ class Place:
     at_km: float
     offset_m: float
     tags: dict[str, str]
+    # Its address and contact tags (``CONTACT_TAG_PREFIXES``, ``CONTACT_TAGS``),
+    # apart from ``tags``: a worker's search terms and the number that closes a
+    # lead, which nothing ranks or filters on, so neither the ranking nor
+    # `query-places` carries them (D-79).
+    contact: dict[str, str] = field(default_factory=dict)
 
     @property
     def key(self) -> tuple[str, int, str]:
@@ -468,6 +491,7 @@ class Place:
             "at_km": round(self.at_km, 3),
             "offset_m": round(self.offset_m, 1),
             "tags": self.tags,
+            **({"contact": self.contact} if self.contact else {}),
         }
 
     @classmethod
@@ -483,6 +507,7 @@ class Place:
             at_km=entry["at_km"],
             offset_m=entry["offset_m"],
             tags=entry.get("tags", {}),
+            contact=entry.get("contact", {}),
         )
 
 

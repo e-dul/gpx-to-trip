@@ -46,11 +46,16 @@ change, and every request in it gives its date absolutely.
 One planner decision per case, taken by a real model from a run's documents
 alone and graded on what changed (L2a, slice 9 task 8). It tests the skill,
 the procedure and the model together; the tools are real, and the rider's
-messages, the evidence and the research are fixed.
+messages, the evidence and the research are fixed. The planner runs on Sonnet
+at high, the smoke run's default (owner, 2026-12-07), unless
+`--planner-model` and `--planner-effort` say otherwise; the baselines before
+it were taken on Opus at Claude Code's default effort, so the first Sonnet set
+of a case shows the model and the effort as moved and becomes its baseline
+once reviewed.
 
 ```bash
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline]
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline] [--planner-model M] [--planner-effort E]
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --grade-reply <reply.md>
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --trust
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --regrade T/results/planner-<case>-<stamp>.json
@@ -134,7 +139,7 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   cache write and output tokens, tool calls, model and tool seconds, each
   turn's model time); the time (the SDK's wall per message, the hooks' per
   tool call); each reply and the dialogue; and the versions: the package,
-  the commit, the model, Claude Code, the SDK, and digests of the
+  the commit, the model and its effort, Claude Code, the SDK, and digests of the
   instructions (the plan-trip skill and `docs/trip-planning/`), the restart
   summary and the grader. Each trial's run moves to `T/results/runs/`.
 - **The model grader: draft, trusted only so far.** One model call, no

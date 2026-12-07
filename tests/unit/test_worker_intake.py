@@ -312,3 +312,49 @@ def test_every_repair_is_listed_in_the_saved_result():
     )
 
     assert {r.code for r in intake.result.repairs} == _codes(intake)
+
+
+def _dated(*written: str) -> str:
+    return json.dumps(
+        {
+            "worker": "research-sights",
+            "task": "t",
+            "candidates": [],
+            "sources": [{**_official(f"s{i}"), "retrieved_at": w} for i, w in enumerate(written)],
+        }
+    )
+
+
+SAVED = dt.datetime(2026, 6, 2, 9, 30, tzinfo=dt.UTC)
+
+
+def _stamped(*written: str, created: dt.datetime | None = None):
+    brief = _brief(_briefed()).model_copy(update={"created_at": created})
+    return read_worker_result(
+        _dated(*written), brief=brief, references={}, recorded={}, saved_at=SAVED
+    )
+
+
+def test_a_source_dated_without_a_time_takes_the_saves_time_and_reports_nothing():
+    """D-96: a worker has no clock, so it writes the date and the save the time."""
+    intake = _stamped(
+        "2026-06-01", "2026-06-02", created=dt.datetime(2026, 6, 1, 23, 50, tzinfo=dt.UTC)
+    )
+    assert [s.retrieved_at for s in intake.result.sources] == [SAVED, SAVED]
+    assert _codes(intake) == set()
+
+
+def test_a_date_outside_the_brief_and_the_save_is_a_repair():
+    intake = _stamped("2026-06-03", "2026-05-30", created=dt.datetime(2026, 6, 1, 8, tzinfo=dt.UTC))
+    assert [s.retrieved_at for s in intake.result.sources] == [SAVED, SAVED]
+    assert _codes(intake) == {"worker_retrieved_at_outside_the_run"}
+    assert [(r.was, r.now) for r in intake.result.repairs] == [
+        ("2026-06-03", "2026-06-02T09:30:00Z"),
+        ("2026-05-30", "2026-06-02T09:30:00Z"),
+    ]
+
+
+def test_a_time_the_worker_wrote_is_kept():
+    intake = _stamped("2026-06-01T08:00:00Z")
+    assert intake.result.sources[0].retrieved_at == dt.datetime(2026, 6, 1, 8, tzinfo=dt.UTC)
+    assert _codes(intake) == set()

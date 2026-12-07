@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from math import hypot
 
+from .geo import Point, haversine_m
 from .models.stops import NearbyPlaces, SettlementGroup, StopSpan
 from .places import CATEGORIES, LABEL_CATEGORIES, Place, minor_kind
 
@@ -50,6 +51,20 @@ def distance_m(place: Place, at_km: float) -> float:
 
 def _nodes(places: Iterable[Place]) -> list[Place]:
     return [p for p in places if p.category in LABEL_CATEGORIES and p.name]
+
+
+def nearest(places: Iterable[Place], place: Place) -> tuple[Place, float] | None:
+    """The named settlement nearest ``place`` in a straight line, and its distance in metres.
+
+    A search term, not membership (D-83): no radius, so a café 2.7 km out of
+    a village is still searched by the village, and the distance says how far.
+    """
+    here = Point(lat=place.lat, lon=place.lon)
+    found = [(haversine_m(here, Point(lat=s.lat, lon=s.lon)), s.at_km, s) for s in _nodes(places)]
+    if not found:
+        return None
+    distance, _, settlement = min(found, key=lambda f: (f[0], f[1]))
+    return settlement, distance
 
 
 def label_span(places: Sequence[Place], from_km: float, to_km: float) -> list[str]:

@@ -104,9 +104,9 @@ def floor_issues(
       planner has to know before §6.
     - **Not breadth first**: a candidate's second retrieval while a planned
       candidate other than a ``nothing_searchable`` one had none yet. Read from
-      the counts -- a second retrieval anywhere beside a starved candidate --
-      and, where the sources carry ``retrieved_at``, from their order. A failed
-      search has no time, so it counts towards the floor and not the order.
+      the counts only -- a second retrieval anywhere beside a starved
+      candidate -- never from ``retrieved_at``, whose time the worker cannot
+      know (D-77, D-96).
 
     A prefetched page is no retrieval: it took the claims it answered off the
     candidate's list, and a candidate still in the brief owes its one (D-80).
@@ -145,23 +145,11 @@ def floor_issues(
         if row["candidate_ref"] in owed and row["reached"] == 0
     )
     deepened = sorted(row["candidate_ref"] for row in rows if row["reached"] > CANDIDATE_FLOOR)
+    # From the counts alone: a worker has no clock, so its `retrieved_at` times
+    # are made up and order nothing (D-77, D-96).
     out_of_order: list[dict[str, Any]] = []
     if starved and deepened:
         out_of_order.append({"deepened": deepened, "left_at_zero": starved})
-    else:
-        timed = sorted(
-            (s for s in result.sources if s.retrieved_at is not None and s.candidate_refs),
-            key=lambda s: s.retrieved_at,
-        )
-        reached: dict[str, int] = {}
-        for source in timed:
-            for ref in source.candidate_refs:
-                reached[ref] = reached.get(ref, 0) + 1
-                waiting = sorted(r for r in owed if r not in reached)
-                if reached[ref] > CANDIDATE_FLOOR and waiting:
-                    out_of_order.append({"deepened": [ref], "before": waiting, "at": source.id})
-            if out_of_order:
-                break
 
     riders = {c.ref() for c in topic.candidates if c.selected_by == "rider"}
     rider_unresearched = [
@@ -219,7 +207,7 @@ def floor_issues(
                 severity="warning",
                 message=(
                     f"{', '.join(out_of_order[0]['deepened'])} had a second retrieval while "
-                    f"{', '.join(out_of_order[0].get('left_at_zero') or out_of_order[0]['before'])} "
+                    f"{', '.join(out_of_order[0]['left_at_zero'])} "
                     "had none. Every candidate's one comes before any candidate's second."
                 ),
                 detail=out_of_order[0],

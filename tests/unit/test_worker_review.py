@@ -157,11 +157,12 @@ def test_one_place_over_its_cap_is_reported():
     assert _codes(result, topic) == {"worker_candidate_over_cap"}
 
 
-def test_a_second_retrieval_before_anothers_first_is_not_breadth_first():
+def test_the_order_of_retrieved_at_is_not_read():
+    """D-77: a worker's times are made up, so only the counts are read."""
     topic = _capped(4, 1, 2)
     late = _spent(_at(1, "node/1"), _at(2, "node/1"), _at(3, "node/2"))
 
-    assert _codes(late, topic) == {"worker_not_breadth_first"}
+    assert _codes(late, topic) == set()
 
 
 def test_a_deepened_candidate_beside_one_left_for_the_quota_is_not_breadth_first():

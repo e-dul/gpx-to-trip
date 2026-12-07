@@ -1,7 +1,8 @@
 """The planner evaluation: one planner decision per case, taken from documents alone, k trials.
 
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
-        tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json]
+        tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
+        [--planner-model M] [--planner-effort E]   # default sonnet, high
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --grade-reply REPLY.md
@@ -25,6 +26,8 @@ probe fails. Each trial:
    replaced by a placeholder. The run id is the replay's own, so no transcript
    names it.
 2. **The restart.** A new session (the Agent SDK, testing § 11) in `T/repo`,
+   the planner on Sonnet at high unless `--planner-model` and
+   `--planner-effort` say otherwise, as the smoke run's,
    project settings only, the planning tools but `Agent`, `WebSearch` and
    `WebFetch`: research is the state's saved results. Bash runs in the
    sandbox with no network; the commands answer from the replay's recordings
@@ -113,6 +116,9 @@ INSTRUCTIONS = (".claude/skills/plan-trip", "docs/trip-planning")
 # Inside the worktree, what holds a case's answer: the fixtures and the plan files.
 HIDDEN_IN_REPO = ("tests", "docs/plan")
 GRADER_MODEL = "claude-opus-5-5"
+# The planner a trial restarts by default: the smoke run's (owner, 2026-12-07), cheaper
+# than the launcher's Opus at medium; `--planner-model` and `--planner-effort` change it.
+PLANNER = {"model": "sonnet", "effort": "high"}
 OUTSIDE = "(a path outside the run)"
 
 
@@ -647,7 +653,9 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def session_options(recorder: Recorder, results: Path, source: Path, env: dict):
+def session_options(
+    recorder: Recorder, results: Path, source: Path, env: dict, planner: dict = PLANNER
+):
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
     denied = denied_paths(results, source)
@@ -676,8 +684,11 @@ def session_options(recorder: Recorder, results: Path, source: Path, env: dict):
         settings=sandbox_settings(denied),
         permission_mode="acceptEdits",
         max_turns=MAX_TURNS,
-        env={"UV_OFFLINE": "1", **env},
+        # VIRTUAL_ENV empty: no uv warning heads a response (smoke_run.session_options).
+        env={"UV_OFFLINE": "1", "VIRTUAL_ENV": "", **env},
         hooks=hooks,
+        model=planner["model"],
+        effort=planner["effort"],
     )
 
 
@@ -696,14 +707,14 @@ async def converse(options, recorder: Recorder, messages: list[tuple[str, str]])
                     recorder.take(streamed)
 
 
-async def run_probe(results: Path, source: Path) -> list[dict]:
+async def run_probe(results: Path, source: Path, planner: dict = PLANNER) -> list[dict]:
     """The probe session; each probe graded. Its state is none: it needs no run."""
     items = probes(results, source)
     recorder = Recorder()
     recordings = (REPO / "recordings").resolve()
     recordings.mkdir(exist_ok=True)
     options = session_options(
-        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}
+        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
     )
     await converse(options, recorder, [("probe", probe_message(items))])
     rows = grade_probes(list(recorder.calls.values()), items)
@@ -828,7 +839,9 @@ def timing(recorder: Recorder, wall_s: float, traced: dict | None) -> dict[str, 
     }
 
 
-async def run_trial(case: dict, number: int, results: Path, source: Path) -> dict[str, Any]:
+async def run_trial(
+    case: dict, number: int, results: Path, source: Path, planner: dict = PLANNER
+) -> dict[str, Any]:
     """One live trial: the state, the restart, the measures and the grader; the run moved."""
     run, recordings, removed = trial_state(case)
     state = documents(run)
@@ -837,7 +850,7 @@ async def run_trial(case: dict, number: int, results: Path, source: Path) -> dic
     messages += [("rider", m) for m in case["messages"]]
     recorder = Recorder()
     options = session_options(
-        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}
+        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
     )
     started = _now()
     from claude_agent_sdk import ClaudeSDKError
@@ -860,6 +873,7 @@ async def run_trial(case: dict, number: int, results: Path, source: Path) -> dic
         "versions": {
             **versions(),
             "model": recorder.init.get("model"),
+            "effort": planner["effort"],
             "claude_code": recorder.init.get("claude_code_version"),
             "sdk": importlib.metadata.version("claude-agent-sdk"),
         },
@@ -890,10 +904,12 @@ def _write(path: Path, record: dict) -> None:
     path.write_text(json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n", "utf-8")
 
 
-async def run_set(case: dict, trials: int, results: Path, source: Path, stamp: str) -> list[dict]:
+async def run_set(
+    case: dict, trials: int, results: Path, source: Path, stamp: str, planner: dict = PLANNER
+) -> list[dict]:
     out = []
     for number in range(1, trials + 1):
-        record = await run_trial(case, number, results, source)
+        record = await run_trial(case, number, results, source, planner)
         out.append(record)
         _write(trial_file(results, case, stamp, number), record)
         print(
@@ -1025,7 +1041,16 @@ def compare(baseline: dict | None, current: dict) -> list[str]:
     if baseline is None:
         lines.append("No baseline: this set's figures only.")
     else:
-        keys = ("package", "commit", "instructions", "summary", "grader", "model", "claude_code")
+        keys = (
+            "package",
+            "commit",
+            "instructions",
+            "summary",
+            "grader",
+            "model",
+            "effort",
+            "claude_code",
+        )
 
         def seen(record: dict, key: str) -> set[str]:
             return {json.dumps(v.get(key)) for v in record.get("versions") or []}
@@ -1087,15 +1112,26 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--trust", action="store_true", help="Grade the replies the owner ranked; run no planner."
     )
+    parser.add_argument(
+        "--planner-model",
+        default=PLANNER["model"],
+        help=f"The planner's model (default: {PLANNER['model']}).",
+    )
+    parser.add_argument(
+        "--planner-effort",
+        default=PLANNER["effort"],
+        help=f"The planner's effort (default: {PLANNER['effort']}).",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    planner = {"model": args.planner_model, "effort": args.planner_effort}
     if args.probe:
         live = _live()
         if live is None:
             return 1
         import anyio
 
-        rows = anyio.run(run_probe, *live)
+        rows = anyio.run(run_probe, *live, planner)
         return 0 if all(r["passed"] for r in rows) else 3
     if args.case is None:
         parser.error("a case is needed unless --probe")
@@ -1150,12 +1186,12 @@ def main(argv: list[str]) -> int:
         results, source = live
         import anyio
 
-        rows = anyio.run(run_probe, results, source)
+        rows = anyio.run(run_probe, results, source, planner)
         if not all(r["passed"] for r in rows):
             print("The sandbox probe failed: no trial run.", file=sys.stderr)
             return 3
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-        trials = anyio.run(run_set, case, args.trials or TRIALS, results, source, stamp)
+        trials = anyio.run(run_set, case, args.trials or TRIALS, results, source, stamp, planner)
         current = {
             **summary(case, trials),
             "trial_files": [

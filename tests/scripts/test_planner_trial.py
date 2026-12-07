@@ -354,6 +354,19 @@ def test_the_set_spreads_counts_and_keeps_no_words():
     assert "| label lake-stop-30-the-riders | 1 of 2 | 1 of 2 |" in lines
 
 
+def test_the_planners_effort_is_a_version_compared():
+    # The baselines were on Opus at the default effort; a set on Sonnet at high names both.
+    case = _case(CASES[0])
+    before, after = _trial(100, False, True), _trial(100, False, True)
+    before["versions"] = {"model": "claude-opus-5-5"}
+    after["versions"] = {"model": "claude-sonnet-5-5", "effort": "high"}
+    lines = planner_trial.compare(
+        planner_trial.summary(case, [before]), planner_trial.summary(case, [after])
+    )
+    assert lines[0] == "Versions that differ: model, effort"
+    assert planner_trial.PLANNER == {"model": "sonnet", "effort": "high"}
+
+
 def test_no_reply_is_not_sent_to_the_grader():
     import asyncio
 

@@ -599,6 +599,53 @@ is delegated is D-88's. To decide, for funnel B:
 The worker benchmark (docs/development/testing/, § 7 *The worker benchmark,
 live*) is how a change here would be measured.
 
+#### A chain shop researched for what the brief already holds (slice 9b's item 7)
+
+Moved from slice 9b (owner, 2026-12-07: «item #7 is going to fail now move
+to future V2»), kept as filed:
+
+The owner's question (2026-12-07: «why dino/zabka with confirmed hours and identity
+should be researched again?»). *Problem*: by the run's rules neither
+claim is settled before research, so a branded shop takes a retrieval
+that returns what the brief carried. *Example*: the smoke run on F
+(ride date Sat 2027-06-12), Dino `way/488569479`: OSM `shop=supermarket`,
+`brand=Dino`, `brand:wikidata=Q11694239`, mapped `Mo-Sa 06:00-22:30; Su
+08:30-20:00`; two chain facts from the store with the same standard
+hours; `trading_day`: «Whether a trading ban closes shops in PL on Sat
+2027-06-12 is unknown (no complete list of PL's 2027 public holidays; no
+complete list of PL's 2027 early closings), so its mapped hours may not
+hold: settle its hours on the date.» Claims `identity`, `hours`; nothing
+prefetched. The worker fetched marketdino.pl and saved `hours` a `lead`
+(«chain standard hours Mon-Sat 06:00-22:30») and `identity` `not_found`:
+one retrieval of five, nothing beyond the brief. The recorded runs show
+the same (slice 9b § *What the recorded runs show*: 11 of 12 services `hours`
+citations on Dino's homepage, a `lead` restating the chain standard).
+*Why each claim stays open*: `identity` — the prefetch settles it only
+from a Wikipedia summary reached by the place's own `wikipedia` or
+`wikidata` tag (D-80); `brand:wikidata` is the chain's, not the shop's.
+`hours` — the store holds no complete 2027 list, so the date is unknown
+and the mapped hours "may not hold" (D-101 §3); chain facts are leads,
+never verified (D-101 §5). 2027-06-12 is an ordinary Saturday, no Sunday
+ban and no public holiday: only the store's missing year makes it
+unknown.
+*Options*:
+(a) the store's 2027 year added (`extract-local-facts`, D-101 §7): the
+date reads known, the mapped hours hold, `trading_day` drops from the
+brief; no rule change;
+(b) a branded shop's `identity` settled by code from OSM (`brand` with
+`brand:wikidata` and a `shop` kind), as the Wikipedia summary settles it;
+amends D-80; adds a source kind for identity with no page read;
+(c) a chain shop leaves the brief where its mapped hours match the
+chain's standard and the date is placed, as task 13's filter leaves a
+candidate its prefetch settles; removes most chain shops from services
+research; the risk kept is the chain's own «selected markets open
+shorter hours», which the homepage does not resolve either;
+(d) unchanged: the worker re-reads the chain page and writes a lead.
+*Recommended*: (a) first, since it is data and no rule; then (b) and (c)
+decided together, each changing what research is asked (the owner's).
+*Bears on*: T5 (store against homepage), which asks the same question by
+trial and rests on real pages in the trial states (slice 9b item 1).
+
 ### What a day's stop time may contain
 
 #### What slice 8d left out of stop placement

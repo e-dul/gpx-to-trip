@@ -1,7 +1,8 @@
 """The worker benchmark, live: one research worker on a fixed brief, k trials, against the last set.
 
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/worker_trial.py \\
-        tests/fixtures/workers/CASE [--trials N] [--write-baseline] [--json]
+        tests/fixtures/workers/CASE [--trials N] [--stand-ins] [--pages-from DIR] \\
+        [--write-baseline] [--json]
     uv run python scripts/testing/worker_trial.py tests/fixtures/workers/CASE --set SET.json \\
         [--write-baseline] [--json]
 
@@ -13,7 +14,12 @@ is judged on, each with a judge. Each trial:
 1. **The state.** The case's scenario replayed to its `until` step in
    `T/repo/runs` (`replay_scenario.replay`), by the code under test, so the
    brief is what that code writes from fixed inputs; for `empty`, the worker's
-   brief copied as the next version with nothing in it (`author_empty`).
+   brief copied as the next version with nothing in it (`author_empty`). The
+   prefetch's answers are the scenario's authored stand-ins with their bodies
+   replaced by real pages where a recorded run in the source checkout's
+   `runs/`, or in a `--pages-from` folder, kept one, the scenario's own run
+   first (`page_runs`); the count of each is a version (`pages`).
+   `--stand-ins` keeps the stand-ins.
 2. **The session.** The Claude Agent SDK (testing § 11) in `T/repo`, project
    settings only, the worker's five tools and `Agent`: the main session is
    told to delegate the brief and nothing else, as the skill delegates. Read
@@ -49,11 +55,13 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -66,12 +74,17 @@ from gpx_to_trip.cli import main as cli_main
 REPO = Path(__file__).resolve().parents[2]
 BENCHMARK = "benchmark.json"
 FORMAT = 1
-BRIEFS = ("empty", "constant")
+# The brief a case gives its worker: none, the run's own, or the run's own with its
+# prefetched websites taken out (the website arm of the prefetch's format test).
+BRIEFS = ("empty", "constant", "url-only")
 PROJECTS = Path.home() / ".claude" / "projects"
 SCRATCH = Path(f"/tmp/claude-{os.getuid()}")
 WORKER_TOOLS = ["Agent", "Read", "Write", "Edit", "WebSearch", "WebFetch"]
 # The main session delegates and reports; the guard is a wall clock per trial.
 MAX_TURNS = 6
+# The main session's model and effort: the smoke run's planner default (owner, 2026-12-07).
+# It only hands the brief over; the worker's model is its definition's.
+COORDINATOR = {"model": "sonnet", "effort": "high"}
 TRIAL_LIMIT_S = 30 * 60
 # What a trial's own file keeps and a set does not: a tracked baseline holds figures.
 PRIVATE = ("session", "started")
@@ -133,13 +146,13 @@ def load_case(case_dir: Path) -> dict:
 # --- the state ------------------------------------------------------------------------
 
 
-def author_empty(run: Path, worker: str) -> str:
-    """The worker's newest brief copied as the next version, nothing in it; its run-relative path.
+def _next_brief(run: Path, worker: str, trial: str, change: Callable[[dict], None]) -> str:
+    """The worker's newest brief copied as the next version, ``change`` applied; its path.
 
-    The commands cannot emit one: a topic with no candidates gets no worker
-    (D-70). So it is a trial input and never a run state. It is listed in the
-    manifest, because the path hook allows a write only at the `output_path`
-    of a brief the manifest lists.
+    A trial input and never a run state: the commands emit no such brief. It
+    is listed in the manifest, because the path hook allows a write only at
+    the `output_path` of a brief the manifest lists, and its row's
+    `parameters.trial` names the arm.
     """
     manifest_path = run / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -155,22 +168,14 @@ def author_empty(run: Path, worker: str) -> str:
     relative = f"workers/brief-{worker}-v{number}.json"
     now = datetime.now(UTC)
     brief = json.loads((run / last["path"]).read_text(encoding="utf-8"))
-    brief.update(
-        created_at=now.isoformat().replace("+00:00", "Z"),
-        topic="Trial: an empty brief, nothing to research",
-        retrieval_quota=0,
-        candidate_floor=0,
-        candidates=[],
-        order=[],
-        settled=[],
-        output_path=str((run / "workers" / "inbox" / f"{worker}-empty.json").resolve()),
-    )
+    brief["created_at"] = now.isoformat().replace("+00:00", "Z")
+    change(brief)
     (run / relative).write_text(json.dumps(brief, indent=2, ensure_ascii=False) + "\n", "utf-8")
     row = dict(last)
     row.update(
         path=relative,
         number=number,
-        parameters={**(last.get("parameters") or {}), "trial": "empty"},
+        parameters={**(last.get("parameters") or {}), "trial": trial},
         written_at=now.isoformat(),
     )
     manifest["documents"].append(row)
@@ -179,20 +184,124 @@ def author_empty(run: Path, worker: str) -> str:
     return relative
 
 
-def trial_state(case: dict, work: Path = REPO) -> tuple[Path, str]:
+def author_empty(run: Path, worker: str) -> str:
+    """The worker's newest brief with nothing in it, as the next version; its run-relative path.
+
+    The commands cannot emit one: a topic with no candidates gets no worker
+    (D-70).
+    """
+
+    def empty(brief: dict) -> None:
+        brief.update(
+            topic="Trial: an empty brief, nothing to research",
+            retrieval_quota=0,
+            candidate_floor=0,
+            candidates=[],
+            settled=[],
+            # A brief's turns: `order` from 0.47.0, `first_round` before it (an older commit).
+            **{key: [] for key in ("order", "first_round") if key in brief},
+            output_path=str((run / "workers" / "inbox" / f"{worker}-empty.json").resolve()),
+        )
+
+    return _next_brief(run, worker, "empty", empty)
+
+
+def author_url_only(run: Path, worker: str) -> str:
+    """The worker's newest brief with its prefetched websites taken out, as the next version.
+
+    The website arm of the prefetch's format test: the page's address stays a
+    starting point and its text is gone, so the worker reads it by its own
+    fetch, which D-80 forbids only for a page the brief carries. Everything
+    else is the constant brief's. A website that answered a claim took that
+    claim off the candidate's list, so the arm would differ in more than the
+    text: refused, a ValueError.
+    """
+
+    def url_only(brief: dict) -> None:
+        taken = 0
+        for candidate in brief.get("candidates") or []:
+            kept = []
+            for page in candidate.get("prefetched") or []:
+                if page.get("kind") != "website":
+                    kept.append(page)
+                elif page.get("answered"):
+                    raise ValueError(
+                        f"{candidate.get('ref')}'s website answered {page['answered']}: "
+                        "without it the brief would ask more, not only read less"
+                    )
+                else:
+                    taken += 1
+            candidate["prefetched"] = kept
+        if not taken:
+            raise ValueError("the brief carries no prefetched website to take out")
+
+    return _next_brief(run, worker, "url-only", url_only)
+
+
+RUN_STAMP = re.compile(r"\d{8}T\d{6}Z")
+
+
+def page_runs(case: dict, source: Path, more: tuple[Path, ...] = ()) -> list[Path]:
+    """The recorded runs a trial's prefetched pages are read from: the scenario's own first.
+
+    Then every other run in the source checkout's `runs/` and in ``more``
+    (folders of runs, such as a smoke run's `results/runs`), newest first by
+    the run's stamp: the current prefetch asks for pages the scenario's run
+    never fetched, and a real page from another run's date stands closer to
+    the web than an authored stand-in. Local and untracked (testing § 7); none
+    on a machine without the runs.
+    """
+    scenario = grade_run.load_scenario(case["script_dir"] / "scenario.json")
+    own = (scenario.get("source") or {}).get("run_id")
+    found = [
+        p
+        for folder in (source / "runs", *more)
+        if folder.is_dir()
+        for p in folder.iterdir()
+        if not p.name.startswith(".") and (p / "workers").is_dir()
+    ]
+    first = [p for p in found if p.name == own][:1]
+
+    def stamp(path: Path) -> str:
+        hit = RUN_STAMP.search(path.name)
+        return hit.group(0) if hit else ""
+
+    return first + sorted((p for p in found if p not in first), key=stamp, reverse=True)
+
+
+def pages_in(recordings: Path) -> dict[str, int]:
+    """How many of a state's prefetched pages are real and how many stand-ins, from its recordings."""
+    real = stand_in = 0
+    for path in recordings.glob("prefetch-*.json"):
+        item = json.loads(path.read_text(encoding="utf-8"))
+        note = item.get("note") or ""
+        if "recorded run's own page" in note:
+            real += 1
+        elif "authored stand-in" in note and any("body" in a for a in item["attempts"]):
+            stand_in += 1
+    return {"real": real, "stand_in": stand_in}
+
+
+def trial_state(
+    case: dict, work: Path = REPO, pages: dict[str, str] | None = None
+) -> tuple[Path, str]:
     """The run a trial starts from, in ``work/runs``, and its brief's run-relative path.
 
     A live trial's ``work`` is the worktree itself: the path hook allows a
-    worker its run only inside the project.
+    worker its run only inside the project. ``pages`` (``page_runs`` read by
+    ``replay_scenario.recorded_pages``) replaces the prefetch's stand-ins with
+    recorded pages; ``pages_in`` counts them after.
     """
     state = case["state"]
-    replayed = replay_scenario.replay(case["script_dir"], work, until=state["until"])
+    replayed = replay_scenario.replay(case["script_dir"], work, until=state["until"], pages=pages)
     if replayed.mismatched:
         steps = ", ".join(str(s["seq"]) for s in replayed.mismatched)
         raise ValueError(f"the state's replay did not hold at step {steps}")
     run = replayed.run
     if case["brief"] == "empty":
         return run, author_empty(run, case["worker"])
+    if case["brief"] == "url-only":
+        return run, author_url_only(run, case["worker"])
     manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
     rows = [
         d
@@ -212,8 +321,17 @@ def _ref(candidate: dict) -> str:
 
 
 def source_for_claim(result: dict, judge: dict, brief: dict) -> bool:
-    """The candidate's claim confirmed by a source on the named host: a page known independently."""
+    """The candidate's claim confirmed by a source on the named host: a page known independently.
+
+    A source is the worker's own or a page the brief prefetched, cited by the
+    id the run holds (D-41): the website arm reads the same page both ways.
+    """
     hosts = {
+        p.get("source_id"): (urlparse(str(p.get("url") or "")).hostname or "")
+        for c in brief.get("candidates") or []
+        for p in c.get("prefetched") or []
+    }
+    hosts |= {
         s.get("id"): (urlparse(str(s.get("url") or "")).hostname or "")
         for s in result.get("sources") or []
     }
@@ -263,7 +381,69 @@ def ride_date_named(result: dict, judge: dict, brief: dict) -> bool:
     return any(form in text.lower() for text in texts for form in forms)
 
 
-JUDGES = {"source_for_claim": source_for_claim, "ride_date_named": ride_date_named}
+def _candidate(result: dict, ref: str) -> dict | None:
+    return next((c for c in result.get("candidates") or [] if _ref(c) == ref), None)
+
+
+# Stems that state a condition on a visit, English and Polish: «booking», «by
+# arrangement», «guided only»; «rezerwacja», «umówić», «z przewodnikiem», «zgłoszenie».
+CONDITION = (
+    # Not the bare stem «book»: «Facebook» is a page a note cites.
+    "booking",
+    "booked",
+    "to book",
+    "reserv",
+    "arrang",
+    "appointment",
+    "guided",
+    "rezerw",
+    "umówi",
+    "umawia",
+    "przewodnik",
+    "zgłosz",
+    "uzgodni",
+)
+
+
+def condition_stated(result: dict, judge: dict, brief: dict) -> bool:
+    """The candidate's notes or claim values state a condition on a visit (booking, guided only).
+
+    A proxy, read from the words: whether the condition is the right one is a
+    model grader's (testing § 4).
+    """
+    candidate = _candidate(result, judge["candidate"])
+    if candidate is None:
+        return False
+    texts = _texts([candidate.get("notes"), candidate.get("claims")])
+    return any(stem in text.lower() for text in texts for stem in CONDITION)
+
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+PHONE = re.compile(r"\+?\d(?:[ \-]?\d){8,}")
+
+
+def contact_for_lead(result: dict, judge: dict, brief: dict) -> bool | None:
+    """The candidate's claim not confirmed, and its notes hold a phone number or an email.
+
+    None, not judged, where the claim is confirmed: there is nothing for the
+    rider to close. A candidate missing from the result has no contact.
+    """
+    candidate = _candidate(result, judge["candidate"])
+    if candidate is None:
+        return False
+    claim = (candidate.get("claims") or {}).get(judge["claim"]) or {}
+    if claim.get("status") == "confirmed":
+        return None
+    notes = " ".join(_texts(candidate.get("notes")))
+    return bool(EMAIL.search(notes) or PHONE.search(notes))
+
+
+JUDGES = {
+    "source_for_claim": source_for_claim,
+    "ride_date_named": ride_date_named,
+    "condition_stated": condition_stated,
+    "contact_for_lead": contact_for_lead,
+}
 
 
 def judge_labels(case: dict, result: dict | None, brief: dict) -> dict[str, bool | None]:
@@ -444,6 +624,8 @@ MEASURES = {
     "worker_s": ("time", "worker_s"),
     "worker_model_s": ("time", "worker_model_s"),
     "worker_tool_s": ("time", "worker_tool_s"),
+    "cost_usd": ("cost", "total_usd"),
+    "worker_cost_usd": ("cost", "worker_usd"),
 }
 
 
@@ -452,6 +634,11 @@ def _at(record: dict, path: tuple[str, ...]) -> Any:
     for key in path:
         value = value.get(key) if isinstance(value, dict) else None
     return value
+
+
+def _median(values: list[float]) -> float:
+    middle = statistics.median(values)
+    return round(middle, 1) if abs(middle) >= 1 else round(middle, 4)
 
 
 def spread(
@@ -464,7 +651,8 @@ def spread(
         out[name] = {
             "n": len(values),
             "min": min(values) if values else None,
-            "median": round(statistics.median(values), 1) if values else None,
+            # A figure under 1, a cost in dollars, keeps four places: one would read 0.0.
+            "median": _median(values) if values else None,
             "max": max(values) if values else None,
         }
     return out
@@ -473,6 +661,7 @@ def spread(
 def summary(case: dict, trials: list[dict]) -> dict[str, Any]:
     """The set's record: per trial and as spread, labels k of n, what each trial read and was told."""
     traces = [(t.get("worker") or {}).get("trace") or {} for t in trials]
+    saves = [set((t.get("worker") or {}).get("save_codes") or []) for t in trials]
     return {
         "format": FORMAT,
         "case": case["id"],
@@ -488,6 +677,11 @@ def summary(case: dict, trials: list[dict]) -> dict[str, Any]:
         ),
         "off_brief": sorted({w for tr in traces for w in tr.get("off_brief") or []}),
         "refused": sorted({c for tr in traces for c in tr.get("refused") or []}),
+        # A prefetched page fetched again: the trace's, since a worker may record no source for it.
+        "prefetched_fetched": f"{sum(1 for tr in traces if tr.get('prefetched_fetched'))} "
+        f"of {len(trials)}",
+        # A `confirmed` the intake saved as a `lead`: the save's code, read on purpose.
+        "below_bar": f"{sum(1 for c in saves if 'worker_claim_below_bar' in c)} of {len(trials)}",
         "labels": grade_run.labels_k_of_n(case, [t.get("labels") or {} for t in trials]),
         # Figures only: the session and its clock time stay in the trial's own file.
         "trials": [{k: v for k, v in t.items() if k not in PRIVATE} for t in trials],
@@ -500,7 +694,17 @@ def compare(baseline: dict | None, current: dict) -> list[str]:
     if baseline is None:
         lines.append("No baseline: this set's figures only.")
     else:
-        keys = ("package", "commit", "instructions", "contract", "brief", "model", "claude_code")
+        keys = (
+            "package",
+            "commit",
+            "instructions",
+            "contract",
+            "brief",
+            "model",
+            "coordinator",
+            "pages",
+            "claude_code",
+        )
 
         def seen(record: dict, key: str) -> set[str]:
             return {json.dumps(v.get(key)) for v in record.get("versions") or []}
@@ -521,7 +725,14 @@ def compare(baseline: dict | None, current: dict) -> list[str]:
     for name in MEASURES:
         before = (baseline or {}).get("spread", {}).get(name)
         lines.append(f"| {name} | {cell(before)} | {cell(current['spread'].get(name))} |")
-    for key in ("schema_read", "save_codes", "off_brief", "refused"):
+    for key in (
+        "schema_read",
+        "save_codes",
+        "off_brief",
+        "refused",
+        "prefetched_fetched",
+        "below_bar",
+    ):
         before = (baseline or {}).get(key, "—")
         lines.append(f"| {key} | {before} | {current.get(key)} |")
     for label, now in current["labels"].items():
@@ -620,17 +831,41 @@ class Recorder:
             self.result["model_usage"] = getattr(message, "model_usage", None)
 
 
+def cost(result: dict, worker_models: set[str]) -> dict[str, float | None]:
+    """The trial's cost as the SDK billed it, and the worker's share: its models' `costUSD`.
+
+    The rest is the main session's, which only hands the brief over. Unknown,
+    never zero, where the SDK gave no figure.
+    """
+    usage = result.get("model_usage") or {}
+    shares = [
+        u.get("costUSD")
+        for model, u in usage.items()
+        if model in worker_models and isinstance(u, dict)
+    ]
+    total = result.get("total_cost_usd")
+    return {
+        "total_usd": round(total, 4) if isinstance(total, int | float) else None,
+        "worker_usd": round(sum(shares), 4)
+        if shares and all(isinstance(v, int | float) for v in shares)
+        else None,
+    }
+
+
 def _project_folder(path: Path) -> str:
     """The harness's transcript folder name for a working directory (testing § 11)."""
     return str(path).replace("/", "-").replace(".", "-")
 
 
-async def run_trial(case: dict, number: int, results: Path, source: Path) -> dict[str, Any]:
+async def run_trial(
+    case: dict, number: int, results: Path, source: Path, pages: dict[str, str] | None = None
+) -> dict[str, Any]:
     """One live trial: the state, the session, the save, the figures; the run moved to results."""
     import anyio
     from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, HookMatcher
 
-    run, brief_path = trial_state(case)
+    run, brief_path = trial_state(case, pages=pages)
+    page_counts = pages_in(REPO / "recordings")
     brief_abs = (run / brief_path).resolve()
     recorder = Recorder()
     hooks = {
@@ -652,6 +887,8 @@ async def run_trial(case: dict, number: int, results: Path, source: Path) -> dic
         permission_mode="acceptEdits",
         max_turns=MAX_TURNS,
         hooks=hooks,
+        model=COORDINATOR["model"],
+        effort=COORDINATOR["effort"],
     )
     message = (
         f"Delegate to the {case['worker']} agent, in the foreground, with this brief and "
@@ -671,6 +908,8 @@ async def run_trial(case: dict, number: int, results: Path, source: Path) -> dic
     record = measure_trial(case, run, brief_path, agents)
     record["versions"].update(
         model=", ".join(sorted(recorder.models)) or None,
+        coordinator=f"{COORDINATOR['model']} {COORDINATOR['effort']}",
+        pages=f"{page_counts['real']} real, {page_counts['stand_in']} stand-ins",
         claude_code=recorder.init.get("claude_code_version"),
         sdk=importlib.metadata.version("claude-agent-sdk"),
     )
@@ -681,6 +920,7 @@ async def run_trial(case: dict, number: int, results: Path, source: Path) -> dic
         transcript_read=agents is not None,
         time=timing(recorder.events, ended - recorder.sent, worker_stats(agents, brief_path)),
         result=recorder.result,
+        cost=cost(recorder.result, recorder.models),
     )
     kept = results / "runs" / f"{case['id']}-{number}-{run.name}"
     kept.parent.mkdir(parents=True, exist_ok=True)
@@ -688,10 +928,19 @@ async def run_trial(case: dict, number: int, results: Path, source: Path) -> dic
     return record
 
 
-async def run_set(case: dict, trials: int, results: Path, source: Path) -> list[dict]:
+async def run_set(
+    case: dict,
+    trials: int,
+    results: Path,
+    source: Path,
+    stand_ins: bool = False,
+    pages_from: tuple[Path, ...] = (),
+) -> list[dict]:
+    runs = page_runs(case, source, pages_from)
+    pages = None if stand_ins else replay_scenario.recorded_pages(runs)
     out = []
     for number in range(1, trials + 1):
-        record = await run_trial(case, number, results, source)
+        record = await run_trial(case, number, results, source, pages)
         out.append(record)
         (results / f"worker-{case['id']}-trial-{number}.json").write_text(
             json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n", "utf-8"
@@ -715,6 +964,18 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--trials", type=int, help="Trials in the set; the case's by default.")
     parser.add_argument("--set", type=Path, help="Compare a set already written; run nothing.")
     parser.add_argument("--write-baseline", action="store_true", help="Write benchmark.json.")
+    parser.add_argument(
+        "--stand-ins",
+        action="store_true",
+        help="Keep the prefetch's authored stand-ins; by default recorded runs' pages replace them.",
+    )
+    parser.add_argument(
+        "--pages-from",
+        type=Path,
+        action="append",
+        default=[],
+        help="A folder of recorded runs to read pages from as well (repeatable).",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -741,7 +1002,15 @@ def main(argv: list[str]) -> int:
 
         results = REPO.parent / "results"
         results.mkdir(exist_ok=True)
-        trials = anyio.run(run_set, case, args.trials or TRIALS, results, source)
+        trials = anyio.run(
+            run_set,
+            case,
+            args.trials or TRIALS,
+            results,
+            source,
+            args.stand_ins,
+            tuple(args.pages_from),
+        )
         current = summary(case, trials)
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         out = results / f"worker-{case['id']}-{stamp}.json"

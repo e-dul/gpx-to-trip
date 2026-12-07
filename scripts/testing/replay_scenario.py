@@ -63,6 +63,8 @@ grade_run = _script("testing/grade_run")
 class Replayed:
     run: Path
     steps: list[dict[str, Any]] = field(default_factory=list)
+    # With a recorded run's pages: (pages put in, stand-ins left); None without.
+    pages: tuple[int, int] | None = None
 
     @property
     def mismatched(self) -> list[dict[str, Any]]:
@@ -86,6 +88,55 @@ def _recordings(scenario_dir: Path, scenario: dict, work: Path) -> Path:
         for path in folder.glob("*.json"):
             shutil.copy(path, merged / path.name)
     return merged
+
+
+def recorded_pages(runs: list[Path]) -> dict[str, str]:
+    """The bodies recorded runs' prefetches kept, by the URL each answered; empty with none.
+
+    Each prefetch document's fetched entries name the raw file the answer was
+    written to (`workers/prefetch/`). The first run holding a URL gives its
+    page, so the scenario's own run goes first; within a run a later
+    document's answer replaces an earlier one's, as the stand-ins are made
+    from the last.
+    """
+    pages: dict[str, str] = {}
+    for run in runs:
+        own: dict[str, str] = {}
+        for document in sorted((run / "workers").glob("prefetch-[0-9][0-9][0-9].json")):
+            for entry in json.loads(document.read_text(encoding="utf-8")).get("fetched", []):
+                raw = run / str(entry.get("raw") or "")
+                if entry.get("ok") and entry.get("raw") and raw.is_file():
+                    own[entry["url"]] = raw.read_text(encoding="utf-8", errors="replace")
+        for url, body in own.items():
+            pages.setdefault(url, body)
+    return pages
+
+
+def with_pages(recordings: Path, pages: dict[str, str]) -> tuple[int, int]:
+    """The prefetch's stand-ins in ``recordings`` given the recorded run's own bodies, in place.
+
+    Only a recording the scenario already holds is changed, and only the body
+    of an attempt that answered: the attempts, their times and statuses stay
+    the stand-in's, so the replay makes the same requests. The pages are third
+    parties' and stay out of the repository (D-100): they are read from the
+    run, never written into a fixture. Returns (pages put in, stand-ins left).
+    """
+    put = left = 0
+    for path in sorted(recordings.glob("prefetch-*.json")):
+        item = json.loads(path.read_text(encoding="utf-8"))
+        if "authored stand-in" not in (item.get("note") or ""):
+            continue
+        body = pages.get(item["key"])
+        answered = [a for a in item["attempts"] if "body" in a]
+        if body is None or not answered:
+            left += bool(answered)
+            continue
+        for attempt in answered:
+            attempt["body"] = body
+        item["note"] = f"{item['note']} Its body is the recorded run's own page."
+        path.write_text(json.dumps(item, ensure_ascii=False), encoding="utf-8")
+        put += 1
+    return put, left
 
 
 def steps_of(script_path: Path) -> list[tuple[Path, dict]]:
@@ -138,13 +189,18 @@ def issue_codes(value: Any) -> set[str]:
 
 
 def replay(
-    scenario_dir: Path, work: Path, until: int | None = None, skip: tuple[int, ...] = ()
+    scenario_dir: Path,
+    work: Path,
+    until: int | None = None,
+    skip: tuple[int, ...] = (),
+    pages: dict[str, str] | None = None,
 ) -> Replayed:
     """The scenario's script run in ``work``, step by step; with ``until``, its steps to that seq.
 
     A model trial's state is built so: the run as the script leaves it at one
     step (testing § 5), written by the code under test; ``skip`` leaves steps
-    out, a worker result never returned.
+    out, a worker result never returned; ``pages`` (``recorded_pages``) puts
+    the recorded run's own prefetched pages in place of the stand-ins.
     """
     scenario = grade_run.load_scenario(scenario_dir / "scenario.json")
     steps = steps_of(scenario_dir / scenario["script"])
@@ -154,6 +210,7 @@ def replay(
     runs = work / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     recordings = _recordings(scenario_dir, scenario, work)
+    page_counts = with_pages(recordings, pages) if pages else None
     places = {
         "repo": str(REPO),
         "runs": str(runs.resolve()),
@@ -164,7 +221,9 @@ def replay(
     # From the repository, as a planner calls it: the track's path is the run's own.
     try:
         with contextlib.chdir(REPO):
-            return _steps(steps, places)
+            replayed = _steps(steps, places)
+        replayed.pages = page_counts
+        return replayed
     finally:
         if before is None:
             os.environ.pop(ENVIRONMENT, None)

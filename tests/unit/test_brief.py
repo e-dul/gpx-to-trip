@@ -352,3 +352,31 @@ def test_a_sight_carries_no_trading_day():
 
     assert brief.candidates[0].trading_day is None
     assert brief.candidates[0].chain_facts == []
+
+
+def test_a_candidates_address_contact_and_nearest_settlement_are_leads():
+    """D-79: a name and a kilometre are nothing to search a place by."""
+    topic = _topic()
+    inputs = _inputs(topic)
+    castle = _place(
+        1.6,
+        "attraction",
+        1,
+        name="Zamek",
+        tags=TAGS,
+        contact={"addr:street": "Zamkowa", "phone": "+48 1"},
+    )
+    town = _place(
+        2.0, "settlement", 50, name="Żmigród", lat=49.0, lon=20.01, tags={"place": "town"}
+    )
+    inputs = BriefInputs(**{**inputs.__dict__, "discovered": place_reference([castle, town])})
+    candidate = derive_brief(topic, inputs, "/tmp/out.json")[0].candidates[0]
+
+    assert candidate.leads == {
+        "historic": "castle",
+        "opening_hours": "Mo-Su 10:00-16:00",
+        "addr:street": "Zamkowa",
+        "phone": "+48 1",
+        "near": "Żmigród (town), 0.7 km",
+    }
+    assert set(candidate.starting_points) == {"wikipedia", "website"}

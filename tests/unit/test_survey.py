@@ -42,6 +42,40 @@ def test_node_is_positioned_against_the_track():
     assert place.tags == {"amenity": "drinking_water"}
 
 
+def test_an_address_and_a_contact_are_kept_apart_from_the_tags():
+    """D-79: a worker's search terms, out of what is ranked and filtered on."""
+    element = {
+        "type": "node",
+        "id": 7,
+        "lat": 50.0,
+        "lon": 20.0,
+        "tags": {
+            "amenity": "drinking_water",
+            "addr:street": "Ogrodowa",
+            "addr:city:simc": "0881740",
+            "contact:facebook": "https://example.org/fb",
+            "phone": "+48 600 000 000",
+            "operator": "Gmina",
+        },
+    }
+    place = place_from_element(element, "water", CATEGORIES["water"].tags, TrackIndex(_line()))
+
+    assert place.tags == {"amenity": "drinking_water"}
+    assert place.contact == {
+        "addr:street": "Ogrodowa",
+        "contact:facebook": "https://example.org/fb",
+        "phone": "+48 600 000 000",
+    }
+    assert Place.from_dict(place.to_dict()).contact == place.contact
+    bare = place_from_element(
+        _fixture("water-1.json")["elements"][0],
+        "water",
+        CATEGORIES["water"].tags,
+        TrackIndex(_line()),
+    )
+    assert "contact" not in bare.to_dict()
+
+
 def test_way_and_relation_are_read_from_their_centre():
     """Campsites and hotels are often mapped as areas, not nodes."""
     elements = _fixture("overnight-1.json")["elements"]

@@ -40,6 +40,7 @@ import shutil
 import sys
 import tempfile
 import unicodedata
+import urllib.parse
 from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
@@ -391,7 +392,39 @@ def _trace_of(brief_path: str, brief: dict, agents: list[Any]) -> dict[str, Any]
             if c.tool == "WebSearch"
             for word in off_brief(c.summary.removeprefix("WebSearch "), brief)
         ],
+        "prefetched_fetched": prefetched_fetched(
+            [c.summary.removeprefix("WebFetch ") for c in calls if c.tool == "WebFetch"], brief
+        ),
     }
+
+
+def _page(url: str) -> str:
+    """A URL as the page it names: no scheme, no `www.`, no trailing slash, percent-decoded."""
+    url = urllib.parse.unquote(url.strip())
+    url = re.sub(r"^[a-z]+://", "", url, flags=re.IGNORECASE)
+    return url.removeprefix("www.").rstrip("/")
+
+
+def prefetched_fetched(fetched: list[str], brief: dict) -> list[str]:
+    """The brief's prefetched URLs the worker fetched again (D-80: a prefetched page is its own).
+
+    The same page only: a Wikipedia article fetched beside its prefetched
+    summary is another page. A summary cut at the transcript's 160 characters
+    matches a URL it begins.
+    """
+    pages = {
+        _page(p.get("url") or "")
+        for c in brief.get("candidates") or []
+        for p in c.get("prefetched") or []
+        if p.get("url")
+    }
+    out = []
+    for url in fetched:
+        page = _page(url)
+        cut = len(url) >= 160 - len("WebFetch ")
+        if page in pages or (cut and any(p.startswith(page) for p in pages)):
+            out.append(url)
+    return out
 
 
 def measure(

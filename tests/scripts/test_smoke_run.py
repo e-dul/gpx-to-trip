@@ -245,3 +245,21 @@ def test_a_run_cut_by_an_error_counts_in_no_k_of_n():
     current = smoke_run.summary(scenario, runs)
     assert current["labels"]["wilcza-in-plan"] == "1 of 1"
     assert current["stops"] == {"closed": 1, "error": 1}
+
+
+def test_the_planner_session_reads_no_uv_warning(tmp_path, monkeypatch):
+    """VIRTUAL_ENV is emptied, not inherited from the runner's environment."""
+    import types
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeAgentOptions = lambda **kwargs: kwargs
+    fake.HookMatcher = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    monkeypatch.setenv("VIRTUAL_ENV", "/elsewhere/.venv")
+    smoke = smoke_run.session_options(
+        smoke_run.Recorder(), tmp_path, tmp_path / "results", tmp_path / "source", "recorded", {}
+    )
+    trial = smoke_run.planner_trial.session_options(
+        smoke_run.planner_trial.Recorder(), tmp_path / "results", tmp_path / "source", {}
+    )
+    assert smoke["env"]["VIRTUAL_ENV"] == trial["env"]["VIRTUAL_ENV"] == ""

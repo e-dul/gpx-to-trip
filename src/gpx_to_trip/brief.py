@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from . import settlements
 from .local_facts import LocalFacts, chain_leads, covered
 from .models.prefetch import Prefetch
 from .models.ranking import CandidateRanking
@@ -55,6 +56,8 @@ __all__ = [
 # The tags a worker opens directly: references OpenStreetMap holds, so D-19 is
 # not in play. Every other tag is a lead to confirm or contradict.
 STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
+# The lead naming the nearest settlement: no OSM tag is spelled so.
+NEAR = "near"
 # A claim at one of these needs no more research (D-76).
 SETTLED = ("confirmed", "not_applicable")
 
@@ -110,8 +113,10 @@ def _candidate(
 ) -> BriefCandidate:
     found = inputs.discovered.get((candidate.osm_type, candidate.osm_id), [])
     tags: dict[str, str] = {}
+    contact: dict[str, str] = {}
     for place in found:
         tags.update(place.tags)
+        contact.update(place.contact)
     ref = candidate.ref()
 
     cluster = None
@@ -157,13 +162,39 @@ def _candidate(
             {i for place in found for i in inputs.source_ids.get(place.category, ())}
         ),
         starting_points={k: v for k, v in tags.items() if k in STARTING_POINT_TAGS},
-        leads={k: v for k, v in tags.items() if k not in STARTING_POINT_TAGS},
+        leads={
+            **{k: v for k, v in tags.items() if k not in STARTING_POINT_TAGS},
+            **contact,
+            **_near(found, inputs.discovered),
+        },
         claims=claims,  # type: ignore[arg-type]
         prefetched=prefetched,
         cluster=cluster,
         trading_day=trading_day,
         chain_facts=chain_facts,
     )
+
+
+def _near(
+    found: Sequence[Place], discovered: Mapping[tuple[str, int], Sequence[Place]]
+) -> dict[str, str]:
+    """The settlement nearest the place, as a lead: ``near``, a search term (D-79).
+
+    Its key is no OSM tag's, so it never reads as mapped data. A name alone is
+    no identity, and ``at_km`` means nothing on the web; the run's own
+    settlement nodes (D-83's first pass) give every candidate a place to search
+    it in. Empty with no settlement found or no place.
+    """
+    if not found:
+        return {}
+    every = [p for places in discovered.values() for p in places]
+    hit = settlements.nearest(every, found[0])
+    if hit is None:
+        return {}
+    settlement, distance = hit
+    kind = settlement.tags.get("place")
+    named = f"{settlement.name} ({kind})" if kind else str(settlement.name)
+    return {NEAR: f"{named}, {distance / 1000:.1f} km"}
 
 
 def _in_spending_order(candidates: Sequence[ResearchCandidate]) -> list[ResearchCandidate]:
@@ -327,4 +358,8 @@ def example_result() -> dict:
         retrievals_spent=2,
         budget_note=None,
     )
-    return result.model_dump(mode="json", exclude=_TOOL_FIELDS)
+    example = result.model_dump(mode="json", exclude=_TOOL_FIELDS)
+    # A worker writes the date it fetched on; the save gives the time (D-96).
+    for source in example["sources"]:
+        source["retrieved_at"] = source["retrieved_at"][:10]
+    return example

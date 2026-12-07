@@ -44,7 +44,13 @@ class Source(StrictModel):
     title: str
     publisher: str | None = None
     url: str | None = None
-    retrieved_at: dt.datetime | None = None
+    retrieved_at: dt.datetime | None = Field(
+        default=None,
+        description=(
+            "When the page was read, in UTC. A worker writes the date alone (YYYY-MM-DD): it "
+            "has no clock, and save-worker-result gives the save's time."
+        ),
+    )
     applies_to: str | None = Field(
         default=None,
         description=(

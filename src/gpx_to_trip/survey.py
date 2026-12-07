@@ -30,7 +30,7 @@ from math import ceil
 from typing import Any
 
 from .geo import Point, TrackIndex
-from .places import LABEL_CATEGORIES, Category, CategoryResult, Place, TagFilter
+from .places import LABEL_CATEGORIES, Category, CategoryResult, Place, TagFilter, contact_tags
 from .text import fold
 
 # A stretch without a given service longer than this is worth the caller's
@@ -173,6 +173,7 @@ def place_from_element(
         at_km=position.at_km,
         offset_m=position.offset_m,
         tags=_matched_tags(tags, filters),
+        contact=contact_tags(tags),
     )
 
 

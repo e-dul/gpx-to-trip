@@ -7,8 +7,12 @@ the owner as they stand and read at the driven run (owner, 2026-12-05). Each
 has its design and as-built sections below. Batch F, the last, which takes
 E's task 17 and G's task 20, designed 2026-12-05 (§ *Batch F's design*),
 built 2026-12-06, 0.47.0, with the worker documents' rewrite (§ *Batch F as
-built*); its build decisions are the owner's to review; next T3–T6, the
-worker trials, the smoke run and the driven run, then § *The close*. Task 18 dropped and task 19 and T7 moved to
+built*); its build decisions are the owner's to review. Worker trial sets
+1–3 run 2026-12-07 (§ *Measuring what reaches research*, *Sets 2 and 3*);
+the smoke run on F the same day, closed with every label met; of the items
+open after them (*Open after sets 1–3*), 1, 4, 6 (c) and 8 built
+2026-12-07, 0.48.0, and 7 moved to docs/plan/future.md; then sets 4
+and 5 (T5 dropped, sets 6 and 8 moved to slice 10a), the driven run and § *The close*. Task 18 dropped and task 19 and T7 moved to
 docs/plan/future.md, V2 (2026-12-05). What the batches change for the rider
 is read at the driven run at the slice's close (§ *Batches*). Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
@@ -1596,11 +1600,11 @@ sights citations are `identity` from Wikipedia, and 11 of 12 services
       state on a scratch copy, its newest ranking; only
       `prefetch-references` sent anything):
 
-      | Route | User-Agent | Made | Failed | Call | Inside the fetches |
-      | --- | --- | --- | --- | --- | --- |
-      | 1 | today's, no contact | 23 | 8: **6 Wikipedia summaries refused, HTTP 429**, a hostel's 404, a Wikidata entity with no Polish article | 37.3 s | 13.3 s |
-      | 1 | with the project's address, today's pacing | 23 | 2: the 404 and the Wikidata entity | 34.1 s | 10.6 s |
-      | 2 | with the project's address, today's pacing | 20 | 2: two Wikidata entities with no Polish article; 5 geosearches answered, none refused | 28.8 s | 7.9 s |
+   | Route | User-Agent | Made | Failed | Call | Inside the fetches |
+   | --- | --- | --- | --- | --- | --- |
+   | 1 | today's, no contact | 23 | 8: **6 Wikipedia summaries refused, HTTP 429**, a hostel's 404, a Wikidata entity with no Polish article | 37.3 s | 13.3 s |
+   | 1 | with the project's address, today's pacing | 23 | 2: the 404 and the Wikidata entity | 34.1 s | 10.6 s |
+   | 2 | with the project's address, today's pacing | 20 | 2: two Wikidata entities with no Polish article; 5 geosearches answered, none refused | 28.8 s | 7.9 s |
 
       **The unidentified tier is enforced now**: today's User-Agent lost 6
       of route 1's Wikipedia pages in one call, where the recorded runs up
@@ -2653,14 +2657,15 @@ recorded again after it.
 | T1 | Offline: where the hours and price lines sit in the 11 text files workers read | whether a page cut to its hours lines loses anything (task 12(b)) | free | done 2026-12-05, below |
 | T2 | A worker case from route 2's `20261203T090048Z` services brief (Dino's homepage with its chain facts) | needed by every website test: `services-constant` has no readable page | free | done 2026-12-05, below |
 | T3 | T2's case, k=3 live | the baseline T4 and T5 read against | about $0.25 | with F |
-| T4 | Format. Websites on T2's case: none / full text (the hours-lines arm dropped after T1). Wikipedia on `sights-constant`: extract / full article. k=3 each; tokens per page read from the transcripts | question 1: text against WebFetch on tokens, claims and quota | about $0.50 + $0.55 | with F |
-| T5 | Store against homepage: T2's case with and without the Dino homepage, the chain facts in both, k=3 | whether the store replaces a chain's homepage with no loss | about $0.25 | with F |
-| T6 | Prefetch on and off (`--no-prefetch`) on `sights-constant`, k=3 | the prefetch's whole value in quota and tokens | about $0.55 | with F |
+| T4 | Format (its Wikipedia arm moved to slice 10a 2026-12-07, owner). Websites on T2's case: none / full text (the hours-lines arm dropped after T1). Wikipedia on `sights-constant`: extract / full article. k=3 each; tokens per page read from the transcripts | question 1: text against WebFetch on tokens, claims and quota | about $0.50 + $0.55 | with F |
+| T5 | *Dropped 2026-12-07 with `services-route-2` (owner): F's store already replaces the homepage (D-80, D-101).* Store against homepage: T2's case with and without the Dino homepage, the chain facts in both, k=3 | whether the store replaces a chain's homepage with no loss | about $0.25 | with F |
+| T6 | *Moved to slice 10a 2026-12-07 (owner).* Prefetch on and off (`--no-prefetch`) on `sights-constant`, k=3 | the prefetch's whole value in quota and tokens | about $0.55 | with F |
 
 Read on each: `web_calls`, `retrievals_spent`, output and writing-turn
 tokens, the claims citing prefetch by claim and status, and the case's label
-(S-7, S-11). T3–T6 together are about $2.15 live, and each run needs the
-owner's go.
+(S-7, S-11). Each run needs the owner's go; the costs above are on the
+main session's Opus, re-estimated with it on Sonnet in § *Ready for the
+worker trials* below (2026-12-07).
 
 **T1, done** (2026-12-05). The 11 text files read (6 of them Dino's
 homepage on as many runs), each line matched for a time range, an hours
@@ -2692,6 +2697,604 @@ S-11 as `services-constant`'s. The state builds offline
 It holds no shop page of its own (Żabka's and Biedronka's were route 2's
 11-23 and 11-30 runs, not this one), so a shop page's arm needs another
 case if it is wanted.
+
+**Ready for the worker trials** (2026-12-07, offline; nothing run live).
+What a trial reads, beyond S-7 and S-11 (testing § 7, *A case*):
+
+| Label or measure | Case | Reads | Catches |
+| --- | --- | --- | --- |
+| S-12 `condition_stated` | `sights-constant` | Krzyżowa's notes or claims state booking or a guided tour only | the rewrite's section on unschedulable sights dropping its effect |
+| S-13 `contact_for_lead` | `sights-constant` | the fortress's `hours` not confirmed → a phone or email in its notes; not judged when confirmed | *A lead the rider can close in a phone call* |
+| S-14 `first_round_in_order` (dropped 2026-12-07, item 4: it read `retrieved_at`) | the three constant cases | each candidate's first source, by `retrieved_at`, in the brief's `order` | turn order beyond `worker_not_breadth_first` |
+| `prefetched_fetched` | every case, from the trace | a `WebFetch` of a URL the brief prefetched | D-80's "do not fetch its `url` again" |
+| `below_bar` | every case, from the save | trials whose `confirmed` the intake saved as a `lead` | the signal the intake's repair hides |
+
+Limits, each a proxy for a model grader: S-12 and S-13 match words and
+patterns; S-14 trusts the worker's `retrieved_at` (it has no clock), leaves
+out a candidate with a failed search (no time) and a prefetched page carried
+into the file, and reads only round one, since a source does not name its
+claim. On route 1's recorded result (0.31.0): S-12 missed (Krzyżowa not
+reached), S-13 not judged (the hours confirmed), S-14 met on Pieszyce and
+Pokoju, the fortress being left out for its failed search; that worker also
+fetched the prefetched kosciolpokoju.pl homepage again. Not labelled: a
+mapped opening time contradicted with both cited — no case has known-wrong
+mapped hours.
+
+*The old documents cannot be run on F's code.* 3217b10's research-worker.md
+tells the worker to spend `first_round` and answer each `question`, and F's
+brief has neither, so that arm would test documents against a brief they do
+not describe. The rewrite is measured with F as one change: the *before* set
+on 3217b10 (code and documents), the *after* on F, the same day.
+
+The sets, in order (the empty cases first: cheap, no web), three trials an
+arm (owner, 2026-12-07). The main session that hands the brief over runs on
+Sonnet at high (testing § 7): on Opus it cost $0.034–0.080 a trial, and at
+Sonnet's half price about $0.02–0.04. Each trial's estimate is 0.41.0's
+worker cost (Haiku: sights $0.12–0.13, services $0.043, empty $0.003) plus
+that; F's brief may move the worker's share, which the sets now record.
+
+| # | Set | Worktree | Trials | A trial | Set |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `sights-empty`, `services-empty`: the rewrite's fixed load | 3217b10 and F | 3 an arm, 12 | about $0.02 | about $0.25 |
+| 2 | T8: `sights-constant`, before and after F | 3217b10 and F | 3 an arm, 6 | about $0.15 | about $0.90 |
+| 3 | T8: `services-constant`, before and after F | 3217b10 and F | 3 an arm, 6 | about $0.06 | about $0.35 |
+| 4 | T3 (recut): `sights-constant` on real pages, its post-F baseline and T4's full-text arm | F | 3 | about $0.15 | about $0.45 |
+| 5 | T4 websites, no text (recut): `sights-url-only` | F | 3 | about $0.15 | about $0.45 |
+| 6 | T4 Wikipedia, the full article: moved to slice 10a (owner, 2026-12-07) | — | — | — | — |
+| 7 | T5: dropped with `services-route-2` (owner, 2026-12-07) | — | — | — | — |
+| 8 | T6, `--no-prefetch`: moved to slice 10a (owner, 2026-12-07) | — | — | — | — |
+
+Sets 1–3, the rewrite's question, about $1.50; 4–8, the prefetch's, about
+$0.90 for 4 and 5 alone, about $2.40 in all: T5 dropped, and 6 (the
+Wikipedia full article) and 8 (T6, prefetch off) moved to slice 10a
+(owner, 2026-12-07: «set 6 and 8 can go to slice 10a to review it then with
+more data based on current solution»), the test set's objective being
+which way of giving a worker a website is the more efficient, the page
+prefetched or the worker's own fetch. Wikipedia summaries and the
+geosearch stay prefetched whatever it decides, since a summary settles
+`identity` by code (D-80). The website arm is built (`sights-url-only`,
+below). A set's figures move by three trials' spread:
+read a label's k of n beside the trials' own results (testing § 7).
+
+**T3–T5 on F, recut 2026-12-07** (owner: «cut a sights case with website
+text for T3–T5»). Item 1's pages make `sights-constant` itself the case
+with website text: its brief carries Kościół Pokoju's homepage (20 KB of
+text, real from the smoke runs' pages) beside nine Wikipedia summaries,
+and no other sights state holds a website (route 2's sights brief has
+none). So no new state was cut; the arm was:
+
+- *T3*: `sights-constant` on the real pages (`--pages-from
+  ~/gpx-trial-smoke/results/runs`), k=3: its post-F baseline (item 3, for
+  the sights) and T4's full-text arm, one set for both.
+- *T4, websites*: `sights-url-only`, a new case on the same state, the
+  brief kind `url-only` (`worker_trial.author_url_only`): the constant
+  brief with its prefetched websites taken out and their addresses left as
+  starting points, written as the next brief version, so the worker reads
+  the page by its own fetch; everything else is the constant brief's, and
+  a website that answered a claim is refused, since taking it out would
+  make the brief ask more. Label S-15, on both cases: Kościół Pokoju's
+  `access` `confirmed` on `kosciolpokoju.pl`, the judge now reading a
+  prefetched page cited by its id as well. The homepage holds no hours or
+  entry terms, but links to its visiting page (`/zwiedzanie/`): with the
+  text the worker can follow the link, without it it fetches the homepage
+  and gets WebFetch's answer. `access` is the label, not `hours`: Kościół
+  Pokoju is the tenth of ten candidates, so its round-one turn is reached
+  within the quota of 12 and its `hours`, round two, mostly is not. The
+  route 1 run's own result scores S-15 not met (its `access` a lead). The
+  arm differs by one page of ten candidates: read S-15, the candidate's own
+  retrievals and the tokens of the turns on it before the set's totals.
+- *T5, store against homepage*: dropped, and `services-route-2` with it
+  (owner, 2026-12-07). Not a sights question, and on F its premise is
+  gone: the store holds Dino's facts, so the homepage is left unfetched
+  (D-80, D-101; `test_a_chains_homepage_the_store_holds_is_left_unfetched_with_why`
+  holds it) and the case's brief carried no page.
+
+**Set 1, run 2026-12-07** (the owner's go; 12 trials, $0.27). The *before*
+arm on 3217b10 with F's runner and worker fixtures copied in, the *after* on
+748b51a with this change's 11 files copied in, both `dirty`; workers on
+Haiku, the handover on Sonnet at high. Medians, before → after, 3 trials an
+arm:
+
+| Case | Peak context | Output | Writing turn | Worker s | Trial $ (worker $) |
+| --- | --- | --- | --- | --- | --- |
+| `services-empty` | 15,564 → 12,516 | 1,867 → 1,522 | 837 → 756 | 10.6 → 8.8 | 0.025 → 0.020 (0.0033 → 0.0025) |
+| `sights-empty` | 15,099 → 13,486 | 1,624 → 1,531 | 913 → 806 | 9.4 → 9.1 | 0.020 → 0.020 (0.0029 → 0.0027) |
+
+- *The rewrite cut the fixed load*: peak context 1.6–3.0k lower, outside
+  the *before* arm's min–max in both cases (services 14.4–16.1k →
+  12.4–13.6k; sights 15.0–16.3k → 13.0–14.1k); output lower for services,
+  inside the spread for sights. No schema read, no web call, no refused save
+  in either arm.
+- *New after F*: `worker_silent_about_finding_nothing` in 1 of 3 of each
+  case — an empty result saying why only in `task` («nothing to research»),
+  with `uncertainties` empty. The rewrite cut the empty-result guidance to
+  one paragraph (the review row on *nothing to research*); an empty brief is
+  a trial input only, since a topic with no candidates gets no worker
+  (D-70). Not changed; it bears on whether the empty cases stay (the review
+  row).
+- *A refused read*: one `sights-empty` worker tried to read
+  `workers/inbox` before writing; the path hook refused it, and the write
+  that followed held.
+- *The handover on Sonnet* costs about $0.017 a trial (Opus: $0.034–0.043):
+  an empty trial is $0.020, the worker's share 12%. One *before* trial cost
+  $0.041, its handover alone $0.038.
+- The *after* arm's sets are the empty cases' baselines (owner,
+  2026-12-07), replacing 0.33.1's.
+
+**Sets 2 and 3, run 2026-12-07** (the owner's go; 12 trials, $0.68). As set
+1's arms. Medians (min–max where it matters), before → after:
+
+| | `sights-constant` | `services-constant` |
+| --- | --- | --- |
+| Output | 36.3k → 25.7k (23.2–40.7k) | 9.4k → 6.0k |
+| Writing turn | 23.1k → 13.3k | 6.0k → 3.6k |
+| Peak context | 72.0k → 57.2k | 26.2k → 21.8k |
+| Retrievals | 12 → 12 | 2 → 3 (2–5) |
+| Candidates returned | 4 → 1 (1, 1, 4) | 2 → 0 |
+| Sources written | 4 → 1 | 0 → 0 |
+| Worker s | 183 → 201 | 50 → 44 |
+| Trial $ | 0.169 → 0.174 | 0.050 → 0.059 |
+| Labels | S-7 0 → 1 of 3; S-12 3 → 1 of 3; S-13 0 of 3 → 1 of 2; S-14 3 of 3 | S-11 2 → 0 of 3; S-14 3 of 3 |
+| Save codes | `worker_not_breadth_first` both; after F also `worker_claim_never_reached`, `worker_name_from_discovery`, `worker_citation_resolved_from_the_run` | before `worker_candidate_without_source`; after `worker_found_nothing` |
+
+- *The writing turn halved and the output fell by a third*: task 17's
+  aim, outside the *before* arm's spread in the median for both cases. No
+  refused save, no schema read after F (1 of 3 before), no prefetched page
+  fetched again, no `confirmed` saved as a `lead`.
+- *The fortress's hours, the slice's outcome*: 1 of 3 after F confirmed on
+  forty.pl's hours page (trial 2, via its visiting rules and the hours
+  page); 0 of 3 before. In the other two the worker reached forty.pl and kept
+  the hours a `lead`, the hours page linked and not fetched before the quota
+  ran out.
+- *Fewer candidates returned*: F's `order` puts all ten candidates in round
+  one, where 3217b10's `first_round` held three (those with no prefetched
+  `identity`). Ten of twelve retrievals went to round one; most were searches
+  that read no page, which the contract records as `failed_research`, and a
+  candidate with no source is left out. What the searches said lands in
+  `uncertainties` (Krzyżowa's booking among them, which S-12, reading the
+  candidate, misses). In services, `identity` `not_found` ends a candidate's
+  turns (rule: a premise that fails), so neither candidate is returned and
+  S-11 has no candidate text to read; before F both were returned with no
+  source (`worker_candidate_without_source`).
+- *Every prefetched page in the trial states is a stand-in.* The recordings
+  keep no page: each Wikipedia entry's `extract` reads «An authored stand-in:
+  the summary is not kept.», and each website's `text` file the same; route
+  2's Dino homepage too (53 of route 1's 54 prefetch recordings). Both arms
+  read the same stand-ins, so sets 1–3 compare fairly, but a brief that
+  drops `identity` as answered by a prefetch gives the worker nothing to read
+  for it, unlike a live run. T3–T5 rest on Dino's homepage text and T4's
+  Wikipedia arm and T6 on the extracts: as built, sets 4–8 would measure
+  stand-ins. Not run.
+
+**Where this stands** (2026-12-07, to pick up from). Run: worker sets 1–3
+(the rewrite and F against 3217b10) and the smoke run on F; not run: sets
+4–8 and the driven run. Found: F halves the worker's writing turn and cuts
+its fixed load; the fortress's hours confirmed in 1 of 3 trials (0 before)
+and in the smoke run; the smoke run closed with every label met. Open, each
+below in full with its options:
+
+| # | Item | Recommended | Blocks |
+| --- | --- | --- | --- |
+| 1 | Trial states hold stand-in pages, not the prefetched ones | built 2026-12-07: recorded runs' pages in place of the stand-ins (`page_runs`, `--pages-from`); T3–T4 recut on `sights-constant` and the new `sights-url-only`; T5 dropped (§ *T3–T5 on F*) | sets 4–8 |
+| 2 | F's `order` returns few candidates: searches that open no page are no source | decide at the close, after 1 | the close |
+| 3 | The constant cases' baselines | hold until 1 and 2 | — |
+| 4 | `retrieved_at` invented by the worker | built 2026-12-07, 0.48.0: (c) breadth from the counts, S-14 dropped; (d) the date written, the save's time given; (b) dropped | — |
+| 5 | The planner's peak context 195k → 245k | read (done): mostly item 6, research +19 KB | — |
+| 6 | The planner stopped filtering responses; what its filters kept | (c) built 2026-12-07: `VIRTUAL_ENV` empty in the smoke and planner sessions; open: (a) the cause on Claude Code 2.1.334 (~$3) before (b) response changes | tool changes |
+| 7 | A chain shop (Dino, Żabka) researched for what the brief already holds | moved to docs/plan/future.md, V2 (owner, 2026-12-07) | — |
+| 8 | A candidate with nothing to search it by but its name | built 2026-12-07, 0.48.0: address and contact as leads (`Place.contact`, kept out of the ranking and `query-places`), `near` the nearest settlement | — |
+| 9 | A website prefetched with no text (a Facebook page built by JavaScript): the worker is barred from fetching it | decide with T4 (URL alone against text); if websites stay prefetched, an empty-text page is left to the worker's fetch (a) | T4, item 1 |
+
+**Open after sets 1–3** (put to the owner 2026-12-07, kept for the owner's
+return; nothing decided):
+
+1. **Real pages for the trial states.** *Problem*: the committed recordings
+   keep no prefetched page (above), so a trial's brief marks `identity`
+   answered by a page the worker cannot read, and no test of the prefetch's
+   format or value is valid. *Example*: `sights-constant` after F, trial 3's
+   uncertainties: «Prefetched Wikipedia summaries are not kept in the run
+   (text null, marked as stand-ins)»; `services-route-2`'s Dino homepage is
+   a stand-in, so T3–T5's premise (a brief with readable website text) does
+   not hold. *Options*:
+   (a) a local, untracked page store from the recorded runs (each run's
+   `workers/prefetch/` pages, keyed by URL), read by `trial_state` when
+   present and the stand-in used otherwise — as the smoke run's offline
+   briefs under `runs/.evidence/`; adds a case where the state reads outside
+   the fixtures (testing § 7 says nothing is read from `runs/`), keeps the
+   trial offline and the pages as on the run's date; the repository stays
+   free of third-party pages;
+   (b) the prefetch run live when the state is built; adds the network and
+   the web's drift to the state, the two arms of a set then needing one
+   fetch shared between them;
+   (c) sets 4–8 moved to docs/plan/future.md with this evidence; removes the
+   prefetch's measure from 9b's close.
+   *Recommended*: (a), since without real pages no prefetch test is valid,
+   and it costs no live call. *Effort*: a small runner change and a copy
+   step.
+   *Built 2026-12-07* (owner's go, option (a), with no copy step): the runner
+   reads the pages where the runs keep them. `replay_scenario.recorded_pages`
+   maps each prefetch document's fetched URL to its raw file;
+   `with_pages` swaps the body into the stand-in of the same key, the
+   attempts, times and statuses kept, so the replay makes the same requests
+   (both cases' replays hold at every step with the pages in).
+   `worker_trial.page_runs` reads the scenario's own run first, then every
+   run in the source checkout's `runs/` and in `--pages-from` folders,
+   newest first by the run's stamp; `--stand-ins` keeps the old state; the
+   trial's `pages` version counts real pages and stand-ins left, and is
+   compared. Testing § 7 says so. Coverage, with the smoke runs added
+   (`--pages-from ~/gpx-trial-smoke/results/runs`): route 1's state 35
+   real and 15 stand-ins (the rest geosearch and Wikidata answers, already
+   authored from their records, and two pages no run fetched), every page
+   in `sights-constant`'s brief real (the fortress's, Kościół Pokoju's
+   summary and its website text among them); from the checkout's runs
+   alone 18 real, Kościół Pokoju's two stand-ins. Route 2's 13 real of 34.
+   *Found while building, bearing on T3–T5*: on F, `services-route-2`'s
+   brief carries no prefetched page at all, since the store holds Dino's
+   facts and the chain's homepage is left unfetched (D-80, D-101; a test
+   holds it), and `services-constant`'s only one is Przystań. Tu's Facebook
+   page, which has no text (item 9). So T3's and T5's premise, a services
+   brief with the Dino homepage's text, does not hold on F, and T4's
+   websites arm has no services case with a readable page: the sets need a
+   case cut where a website's text reaches the brief (a sights one:
+   Kościół Pokoju's, 20 KB, or Fort Ostróg's), or T5 compared at the
+   brief's level (store facts with and without), before they run. Recut
+   the same day: § *T3–T5 on F*, above.
+2. **Fewer candidates returned under F's `order`.** *Problem*: with the
+   quota spread over every candidate's first claim, most turns are searches
+   that open no page, recorded as `failed_research`; a candidate with no
+   source is left out, so a result returns one candidate of ten. *Example*:
+   `sights-constant` after F returned 1, 1 and 4 candidates (before F: 3–4,
+   the quota on three `first_round` candidates); Krzyżowa's booking reached
+   only `uncertainties`. *Options*:
+   (a) a search result that states the claim counts as a source (tier and
+   bar as any page; `identity` from a summary would meet its bar, `hours`
+   would stay a `lead`); adds a source kind with no page read;
+   (b) round one narrowed again to what no page answers, as 3217b10's
+   `first_round` was; removes the rider-first breadth F designed;
+   (c) unchanged, the uncertainties carrying what searches said; the merge
+   and the planner read fewer candidates.
+   *Recommended*: decide at the close (item 3 of § *The close*: a rule
+   change goes to the next slice or future.md with its evidence), after
+   decision 1, since stand-ins also leave `identity` unread.
+3. **The constant cases' baselines.** *Problem*: the after-F sets of
+   `sights-constant` and `services-constant` were measured on stand-in
+   pages. *Options*: write them now as the post-F baselines; or hold them
+   until 1 and 2 are settled. *Recommended*: hold.
+4. **`retrieved_at` is invented by the worker** (added after the smoke run
+   on F, as is 5). *Problem*: the contract
+   tells the worker to set `retrieved_at` "as you fetch it", and the worker
+   has no clock, so the times are made up; the turn order is read from
+   them by `worker_not_breadth_first` (where the counts do not settle it)
+   and by the trials' S-14. *Example*: the smoke run's sights result dates
+   forty.pl's hours page 09:50 and Kościół Pokoju's page 09:35, after the run
+   ended at 09:15; services dates Dino's homepage 09:12:00. *Options*:
+   (a) the tool stamps each source from the session's own record of the
+   fetch (the hooks or the transcript), the worker's field dropped; adds a
+   dependency of the intake on the harness, which the code boundaries
+   forbid for `src/` (it could live in the coordinator's step instead);
+   (b) the worker writes sources in the order fetched and the tool reads
+   order from the list, `retrieved_at` kept as an optional note; removes the
+   clock, keeps one more rule for the worker;
+   (c) the order no longer checked: `worker_not_breadth_first` from the
+   counts only, S-14 dropped; removes a check that reads invented data;
+   (d) the owner's (2026-12-07): «retrieved at could be just date, or
+   intake can overwrite it (when only date is provided without time) to more
+   specific timestamp that will be good enough». The worker writes the date
+   only, which it can know (the session states it; the brief's `created_at`
+   carries it), and the intake, where a value has no time, stamps its own
+   clock's, the save time, a bound the fetch cannot be later than. What
+   reads the field supports it: D-29's bar needs `retrieved_at` set
+   (`Source.verifies`), and the report prints its date only
+   (`report.py`, «retrieved YYYY-MM-DD»); only the order checks read the
+   time. In building: `retrieved_at` is a `datetime`, and pydantic 2.14
+   takes a bare date as midnight (checked 2026-12-07: `"2026-12-07"` →
+   `2026-12-07 00:00:00`), which a stated 00:00 cannot be told from, so
+   the intake reads the raw value before the model; and a date the worker
+   gets wrong too, which the intake
+   could hold to the brief's date and the save's. It removes the invented
+   time but gives no fetch order: every source of one save carries one
+   stamp, so it goes with (c), or (b) where order is still wanted.
+   *Recommended*: (c) now, since a check on made-up times reports nothing,
+   with (d) as the field's fix (owner's proposal), and (b) weighed with item
+   2. *Effort*: small for (c) and (d).
+   *Built 2026-12-07* (owner's go, (c) and (d)), 0.48.0. (c):
+   `worker_not_breadth_first` reads the counts only (`worker_review`); its
+   timed-order branch, test and the specification's words on it went, and
+   S-14 with its judge left the three constant cases. (d): the contract
+   asks for the date (research-worker.md; the schema's field description;
+   the example result's `"2026-06-01"`), and `save-worker-result` gives a
+   source dated without a time the save's time (`worker_intake._stamp`),
+   silently where the date is the brief's day, the save's or one between,
+   as the repair `worker_retrieved_at_outside_the_run` otherwise; a written
+   time is kept (D-96 amended). The intake reads the raw value, since the
+   model takes a bare date as midnight.
+   *(b) dropped* (owner, 2026-12-07). A source list holds only pages
+   opened, not the searches F's turns mostly are, so its order is not the
+   worker's turns unless item 2 makes a search result a source; and with
+   the quota spent, the counts already show a candidate left at zero
+   (`worker_not_breadth_first`, `worker_rider_candidate_unresearched`).
+   Where the turn order is wanted, a trial can read it from its trace,
+   which holds every `WebSearch` and `WebFetch` in order from the
+   transcript: offline, no worker rule (not built).
+5. **The planner's peak context grew.** *Problem*: the smoke run on F
+   peaked at 245k against 195k on 0.41.0, in fewer turns (76 against 99),
+   and the workers wrote 64.3k against 43.0k; one run each, not read
+   further. *Example*: the two runs' records,
+   `smoke-route-1-baseline-20261207T090058Z-run-1.json` and
+   `-20261203T083007Z-run-1.json` in `~/gpx-trial-smoke/results`.
+   *Options*: read the run's transcript for what entered the context (a
+   response, a document read whole, the workers' reports) before deciding
+   anything; or wait for the driven run to show whether it holds.
+   *Recommended*: read the transcript first, offline
+   (`scripts/measure/transcript_stats.py`), since a 26% rise in one step
+   is a cost on every later turn.
+   *Read 2026-12-07* (`transcript_stats.py` on both sessions, the owner's
+   reading being «prefetch is much larger and there is more context for
+   research candidates»): tool results in the planner's context 189.8 KB
+   → 314.6 KB (≈48.6k → 80.5k tokens) over 106 → 124 calls. The research
+   step's share grew about 19 KB (`query-research` 10.0 KB, new;
+   `save-worker-result` 1.5 → 8.9; `save-research-plan` 1.3 → 5.3;
+   `merge-research` 7.4 → 4.7); the prefetch's own response stayed small in
+   the planner's context (0.6 → 1.7 KB; 12.7 → 21.4 KB as written). The
+   rest is spread: `schema` 10.0 → 28.5 KB, runtime documents 43.6 → 57.7,
+   `validate-plan` 2.7 → 14.8, `query-places` 11.9 → 20.7, `settle-stop`
+   5.5 → 13.5, `propose-stages` 12.9 → 20.4, other 10.8 → 20.4, run files
+   18.1 → 25.1. On 0.41.0 the planner piped most responses (`(piped)` in
+   the classes) and read them cut; on F it piped none. For the workers the
+   reading holds: the sights brief carried 11 prefetched pages against 3
+   (live extracts and a website's text), the brief 7.3 → 9.4 KB, and the
+   sights worker's window 133 → 302 s. Whether the unpiped responses are
+   the planner's choice that run or something F's text changed: item 6.
+6. **The planner stopped filtering responses** (read 2026-12-07; the owner:
+   «it's also another trigger for tools creation or fine tuning»).
+   *Problem*: every earlier smoke run piped most commands, many through an
+   inline Python filter printing a few fields; the run on F piped none and
+   read every response whole, which is most of item 5's growth.
+   *Evidence*, `gpx-to-trip` commands per run (piped / through a Python
+   filter):
+
+   | Run | Planner, Claude Code | Commands | Piped | Python-filtered |
+   | --- | --- | --- | --- | --- |
+   | 11-27 ×2 baseline, 11-27 ×2 lake-edit | Opus, 2.1.331 | 33–56 | 22–43 | 15–35 |
+   | 11-28 baseline | Opus, 2.1.331 | 51 | 39 | 1 |
+   | 11-30 baseline | Opus, 2.1.331 | 54 | 44 | 22 |
+   | 11-30 baseline | Sonnet high, 2.1.332 | 64 | 60 | 37 |
+   | 12-03 baseline (0.41.0) | Sonnet high, 2.1.334 | 63 | 58 | 28 |
+   | 12-07 baseline (F, 0.47.0) | Sonnet high, 2.1.335 | 77 | 0 | 0 |
+
+   Every response in every run opens with uv's `VIRTUAL_ENV=… does not
+   match` warning (the trial environment's, not the tool's); the earlier
+   planners dropped it with `tail -n +2` before parsing, the F planner read
+   through it. The skill and procedure diff 7e6a49e..748b51a holds no line
+   on piping or reading responses; Claude Code moved 2.1.334 → 2.1.335 (the
+   first call's harness context 24,663 → 24,751 tokens; its changelog names
+   nothing on Bash output). The cause is not settled: the skill's F text,
+   the harness, or one run.
+   *What the filters asked for* (all earlier runs, by command; the field
+   names the filters read): `schema` 40 (`properties`, `description`,
+   `required`, `enum` — a field's shape, not the whole schema);
+   `query-places` 24 (`name`, `tags`, `osm_type`/`osm_id`, `at_km`,
+   `offset_m`, `detour_min`, `category`); `save-request` and
+   `save-worker-result` 17 each (`status`, `issues` `code`/`severity`,
+   `message`); `query-ranking` 15 (`name`, `rank`, `at_km`, `ref`,
+   `first_line`, `worker`); `resolve-stops` 13 (`outcome`, `candidates`,
+   `resolution`); `select-variant` 11; `append-note` 10; `save-research-plan`
+   and `save-plan` 8 each; others fewer. Read as tool input: a save is read
+   for its status and issues alone, `schema` for one field, `query-places`
+   for a table of a few fields per place.
+   *Options*: (a) settle the cause first — the smoke run once more on F
+   with Claude Code 2.1.334 (still installed,
+   `~/.local/share/claude/versions/2.1.334`, as the runner's `cli_path`),
+   about $3; (b) act on the filters whatever the cause: responses that
+   lead with what the filters kept (a save's status and issues; `schema`
+   for one field, which `--example` partly is; `query-places` as a compact
+   table), each a change to a command's response
+   (docs/development/tools.md); (c) the uv warning removed from the trial
+   environment (`VIRTUAL_ENV` unset in the smoke and trial runners), a
+   testing fix for slice 10a whatever else is chosen.
+   *Recommended*: (c) as a fix; (a) before (b), since (b) is several
+   response changes, and whether F's planner would filter again under
+   2.1.334 decides whether the filters still describe what it wants.
+   *Built 2026-12-07* (owner's go, (c)): the smoke run's and the planner
+   trial's sessions set `VIRTUAL_ENV` empty (the SDK puts `options.env`
+   over the inherited environment); uv prints no warning with it empty,
+   unset or the project's own, and does with the runner's
+   (checked by hand); a test holds both runners to it. The worker trial
+   runs no Bash. (a) and (b) stay open.
+7. **A chain shop researched for what the brief already holds**: moved to
+   docs/plan/future.md, V2, § *Services research for small shops* (owner,
+   2026-12-07: «item #7 is going to fail now move to future V2»), with its
+   example, options and recommendation as filed here.
+8. **A candidate with nothing to search it by but its name** (owner
+   2026-12-07, on the smoke run's services brief: «some research items need
+   better starting point; at_km doesn't provide any hint for researcher,
+   could get settlement it belongs to or address; name is not unique id»).
+   *Problem*: a brief candidate carries `name`, `at_km` and its tags split
+   into `starting_points` (`website`, `wikipedia`, `wikidata`) and `leads`
+   (the rest of what `survey.KEPT_TAGS` keeps). `at_km` means nothing on the
+   web, and the kept tags drop every `addr:*`, `phone` and `contact:*` the
+   Overpass answer holds, so a candidate with no website is searched by its
+   name and a town the worker guesses. *Example*: the smoke run on F, the
+   services brief (`workers/brief-research-services-v1.json`), quota 5:
+
+   | Candidate | In OSM, dropped before the brief | Nearest settlement node (along-route distance) | The worker's search, and what came of it |
+   | --- | --- | --- | --- |
+   | Café Przełęcz `way/183553497`, km 17.2 | nothing beyond `amenity=cafe` | Nowa Wieś Kłodzka, 2.7 km | «Café Przełęcz kawiarnia», no place named: nothing found |
+   | Sklep «Dorota» `node/1389690511`, km 22.8 | nothing | Srebrna Góra, 0.1 km | «Sklep Dorota Bielawa Dzierżoniów sklep spożywczy»: the wrong towns, nothing found |
+   | Cukrem i solą `way/1123446311`, km 40.3 | nothing | Bielawa, 2.4 km | «"Cukrem i solą" Bielawa»: a namesake food truck in Iława, rightly set aside |
+   | Przystań. Tu `node/7651466474`, km 39.9 | `phone=+48 600 773 290` | Bielawa, 2.1 km | address from the prefetched Facebook extract; the worker's note names «by phone» as the contact that would close `hours`, without the number |
+   | Dino `way/488569479`, km 44.1 | `addr:street=Ogrodowa`, `addr:housenumber=52`, `addr:city=Pieszyce`, `addr:postcode=58-250` | Pieszyce, 0.6 km | the chain's homepage; uncertainty: «no store address found on the chain's site», `identity` `not_found` |
+
+   Three of five got nothing, one search on wrong towns; the Dino's store
+   could not be tied to the chain's page though OSM held its address. Every
+   figure in the third column comes from the run's own discovery
+   (`settlement` is in the first pass, D-84), with no new query.
+   *Options*:
+   (a) keep `addr:*`, `phone` and `contact:*` in `KEPT_TAGS`: in the
+   Overpass answer already, so no query or cache change; they reach the
+   brief as leads (a phone is a lead to quote, not a page to open, so not a
+   starting point). Covers only what mappers tagged: here one address and
+   one phone of five;
+   (b) the nearest of the run's settlement nodes as one more lead: its
+   name and its distance (and, if wanted, the next larger town), as a
+   search term, not membership. No new brief field (owner 2026-12-07: «no
+   need for new fields in brief, it could be another lead or starting
+   point»): `leads` and `starting_points` are already maps, so it is one
+   more key. A lead, not a starting point, since a starting point is a
+   page the worker opens and a settlement's name is a term it searches;
+   its key must not be an OSM tag's, so it never reads as mapped data
+   (`near`, say). The same for (d)'s coordinates. Covers every candidate on a
+   route whose settlements were found. Not D-83's rejected `addr:city`
+   membership or the 1.5 km stop label (`settlements.label_point`): a café
+   2.7 km from Nowa Wieś Kłodzka is not in it but is searched by it, so the
+   distance is stated and there is no radius;
+   (c) reverse geocoding (Nominatim) in the prefetch: an address for every
+   candidate, but a new outside service with a 1-per-second limit, its own
+   failures and cache, and the post town on rural addresses
+   (docs/plan/future.md § *A settlement*);
+   (d) `lat`/`lon` as leads: unambiguous, and lets a worker match a
+   result's map pin, but no search engine takes coordinates as a query;
+   cheap beside (a) or (b), little alone;
+   (e) unchanged: the worker guesses a town from the route or the topic.
+   *Recommended*: (a) and (b) together, both offline and from data the run
+   already holds; (d) with them if cheap; (c) only if a run shows candidates
+   (a) and (b) leave without a usable term. Measured by a services trial
+   state with Sklep «Dorota» and Café Przełęcz (`services-route-2` dropped
+   with T5, 2026-12-07), the
+   label a found-by-name count, on item 1's real pages.
+   *Bears on*: item 7 (b): with the store's address, a branded shop's
+   identity could be matched to the chain's store locator, or settled from
+   OSM with the address quoted; and the worker documents' search guidance,
+   which would name the settlement lead as a search term.
+   *Built 2026-12-07* (owner's go, (a) and (b)), 0.48.0, D-79 amended. (a)
+   went into a field of its own, not `KEPT_TAGS`: the ranking copies a
+   place's tags and `query-places` prints them, so 163 of the smoke run's
+   1,442 places carrying 17.7 KB of address and contact would have reached
+   the planner's context (item 6). `Place.contact` holds `addr:*`,
+   `contact:*` (one level: `addr:city:simc`, a register code, left out),
+   `phone` and `email`, written only where present; `query-places` leaves
+   it out; the brief puts it in `leads`. (b): `leads.near`, the nearest
+   named settlement node in a straight line, with its `place` kind and
+   distance (`settlements.nearest`), from the run's own pass. Route 2's
+   services brief now: Dino «Trzebnicka 14, Zawonia», `near` «Zawonia
+   (village), 0.0 km»; a Dino at `addr:place` Ujeździec Wielki is `near`
+   «Ujeździec Mały (village), 1.6 km», so the address is the better term
+   where one is mapped. research-worker.md names both as search terms and
+   a phone or email as the contact that closes a lead. (d), coordinates,
+   not built and skipped (owner, 2026-12-07: «not now, skip it»).
+9. **A website prefetched with no text: a page built by JavaScript**
+   (owner 2026-12-07, asked why some prefetched entries carry an `extract`
+   and others a `.md` file). *How the forms differ*, by kind
+   (`prefetch.py`, `read_response` and `page_text`): `wikipedia` fetches the
+   summary API's JSON, so the entry holds the article's opening as `extract`
+   (cut at 600 characters) and no text file, the summary being text already;
+   `website` fetches the HTML, so `extract` is the page's meta description
+   (empty when the page has none) and `text` a `.md` file of the visible
+   text with links kept, cut at 20,000 characters, too large to inline.
+   *Problem*: a page whose HTML holds no visible text yields no text file,
+   so the entry is a meta description only. *Example*: the smoke run on F,
+   Przystań. Tu `node/7651466474`, `website` its Facebook page: 549 KB of
+   HTML saved, `page_text` on it returns an empty string, `extract` 117
+   characters («… 58-260 Bielawa ul. Wysoka 1», follower counts, no hours).
+   The worker: «the prefetch held no text file. The extract shows no opening
+   hours»; `hours` `not_found`, and «the quota did not allow a second read
+   of that URL», since D-80 tells it not to fetch a prefetched URL again.
+   The same run's other two websites read: Fort Ostróg 3.5 KB of text,
+   Kościół Pokoju 20 KB (cut, its meta description empty). Facebook is often
+   a small Polish venue's only `website` tag, so this recurs in services.
+   *Ties to question 1 and T4* (owner: the scheduled tests were to decide
+   whether a URL alone is better than prefetched raw or Markdown text,
+   since earlier measurement suggested the worker's WebFetch is efficient):
+   task 12 measured WebFetch handing the worker a smaller model's answer of
+   0.2–2.2 KB, about 1 KB typical, against a prefetched text file read
+   whole at 6–19 KB (§ *What the recorded runs show*); which is cheaper per
+   claim settled is unmeasured, and T4's websites arm (none against full
+   text) is that test. A page with no text is the case where the prefetch
+   adds least and the D-80 rule costs most: it bars the fetch that could
+   read it. Whether WebFetch reads a Facebook page any better is itself
+   unknown.
+   *Options*:
+   (a) a prefetched website with no text is not prefetched for the brief:
+   its URL stays a starting point, no `prefetched` entry, so the worker may
+   fetch it; the meta description is lost or kept as a lead;
+   (b) keep the entry but lift D-80's «do not fetch again» where `text` is
+   null, the extract marked as a page's description, not its content;
+   (c) known JavaScript-built hosts (facebook.com, instagram.com) skipped
+   by the prefetch by host: a list to maintain, and the address in the
+   description lost;
+   (d) the whole website path decided by T4: if a URL alone wins, every
+   website leaves the prefetch and this case with it;
+   (e) unchanged.
+   *Recommended*: decide with T4 (d), which needs item 1's real pages; if
+   websites stay prefetched, (a) or (b) for the empty-text case, (a) the
+   simpler since it adds no exception to D-80. A trial label for it: the
+   `prefetched_fetched` row already counts a WebFetch of a prefetched URL.
+   *Bears on*: item 1, T4, item 8 (the description's address is the same
+   kind of search term).
+
+**The smoke run on F, 2026-12-07** (the owner's go; `route-1-baseline`, one
+run, 748b51a with this change's files copied in, planner Sonnet at high;
+`~/gpx-trial-smoke/results/smoke-route-1-baseline-20261207T090058Z.json`).
+Closed, reliable, in 742 s on 6 rider messages; every label met (Wilcza,
+the fortress, the lake, speed 19, the 40-min meal, the shop breaks); every
+property passed, `source_minutes_cite_a_finding` skipped; no complaint.
+Against the 2026-12-03 run on 0.41.0 (891 s): planner output 66.4k (71.2k),
+76 turns (99), cache read 11.7M (12.1M), peak context 245k (195k), workers'
+output 64.3k (43.0k). Priced at the published rates, about $3.2 (planner
+$2.8: cache read $1.17, write $0.98, output $0.66; workers about $0.3; the
+rider model about $0.1); the record holds tokens, not dollars.
+
+- *The slice's outcome is met here*: the fortress's `access`, `hours`
+  (Apr–Jun, Sep–Oct 10:00–18:00, for the June ride) and `visit_forms`
+  `confirmed` on forty.pl's hours page; Kościół Pokoju's `access` and
+  `hours` confirmed on its own page. Live, the prefetch carried real
+  Wikipedia extracts and Fort Ostróg's website text, unlike the trial
+  states.
+- *The sights worker*: 11 candidates, 9 of them `selected_by: rider`
+  (the opening's historic places), quota 12, 19 turns in `order`; 5
+  candidates returned, 2 sources of its own retrievals and 3 carried from
+  the run, 10 failed searches. Saved with `worker_rider_candidate_unresearched`,
+  `worker_candidate_below_floor` and `worker_not_breadth_first`: Przełęcz
+  Wilcza and Fort Ostróg got no retrieval of their own, their claims
+  answered from the run's records (a discovery source, the fort's
+  prefetched page), which F stopped crediting toward the floor. The same
+  pattern as sets 2 and 3: round one spread over every candidate, most
+  turns a search that opened no page (*Open after sets 1–3*, item 2).
+- *`retrieved_at` is invented*: the fortress's hours page is dated 09:50 and
+  Kościół Pokoju's 09:35, after the run ended at 09:15; services' Dino page
+  09:12:00. The worker has no clock, so S-14 and `worker_not_breadth_first`'s
+  order rest on figures the worker makes up.
+- *The intake's bar*: `worker_claim_below_bar` repaired three claims
+  (Fort Ostróg's two, Przystań. Tu's one), each a `confirmed` saved as a
+  `lead`.
+- *Services*: 5 candidates, quota 5, spent 5; Dino's `hours` a `lead` from
+  the chain's homepage (the store's chain standard), Przystań. Tu's
+  `identity` a `lead`; Café Przełęcz, Cukrem i solą and Sklep «Dorota» not
+  found by name.
+
+State left for the return: both trial worktrees in place
+(`~/gpx-trial-workers/repo` at 748b51a with this change's files copied in,
+`~/gpx-trial-workers-before/repo` at 3217b10 with F's runner and worker
+fixtures); the sets in each `results/`; the empty cases' baselines written.
+
+Every row is live and needs the owner's go. Before the sets: the
+runner's changes and the labels are committed or copied into both
+worktrees, the *before* worktree with the new runner over 3217b10's
+(its `scripts/` and `tests/fixtures/workers/` from F). S-14 reads `order`,
+which 3217b10's brief lacks: it is not judged on the *before* arm.
+
+**The smoke run needs no change for F** (checked 2026-12-07, offline).
+`route-1-baseline` matches its stops through the register's names
+(`place_ref`), so F's renamed stops move no label; no property or runner
+reads `first_round`, `question` or `members`; `test_smoke_run.py` and
+`test_rider_model.py` pass on F. Its last run (2026-12-03, 0.41.0) closed in
+891 s of the 1460 s cap and 71k of 110k output, room for F's longer turn
+list. Two limits it keeps: the sandbox refuses a prefetch of a place's own
+website (testing § 13), so its briefs carry Wikipedia only and F's website
+path (a prefetched page read, not fetched) is the driven run's to show; and
+no smoke label reads research, so the slice's outcome, the fortress's hours
+on the first round, is read in the run's merge by hand. The trial directory
+`~/gpx-trial-smoke/repo` is at 7e6a49e (0.41.0) and is re-made at F.
 
 ## From the owner's review of the worker documents (2026-12-03)
 

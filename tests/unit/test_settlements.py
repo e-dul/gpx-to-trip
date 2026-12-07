@@ -12,6 +12,7 @@ from gpx_to_trip.settlements import (
     label_span,
     near_point,
     near_span,
+    nearest,
 )
 
 
@@ -167,3 +168,37 @@ def test_a_minor_kind_is_counted_beside_a_stop_and_never_named():
 
     assert around["attraction"].count == 3
     assert around["attraction"].names == ["Zamek"]
+
+
+def test_the_nearest_settlement_is_by_the_straight_line_with_no_radius():
+    """D-79: a search term for a candidate, not a stop's label."""
+    cafe = _place(17.2, "food", 9, lat=50.5723, lon=16.6481)
+    places = [
+        _place(
+            14.0,
+            "settlement",
+            1,
+            name="Nowa Wieś",
+            lat=50.5600,
+            lon=16.6200,
+            tags={"place": "village"},
+        ),
+        _place(
+            18.0,
+            "settlement",
+            2,
+            name="Żdanów",
+            lat=50.6100,
+            lon=16.6900,
+            tags={"place": "village"},
+        ),
+        _place(
+            17.0, "settlement", 3, name=None, lat=50.5723, lon=16.6481, tags={"place": "hamlet"}
+        ),
+        cafe,
+    ]
+
+    settlement, distance = nearest(places, cafe)
+    assert settlement.name == "Nowa Wieś"
+    assert 2000 < distance < 3000
+    assert nearest([cafe], cafe) is None

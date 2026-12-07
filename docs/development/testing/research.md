@@ -49,7 +49,7 @@ benchmark measures over recorded traces (§ 4, *The run benchmark*, the
 `/workers` rows), on a brief that does not change between the sets compared.
 
 ```bash
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N] [--write-baseline]
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N] [--pages-from DIR] [--stand-ins] [--write-baseline]
 uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --set T/results/worker-<case>-<stamp>.json [--write-baseline]
 ```
 
@@ -62,34 +62,69 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   research behaviour: spend order and cap, off-brief queries, the writing
   turn. What it found is judged against the seed labels (S-7 for the
   sights, S-11 for the services), reported as k of n with no threshold,
-  since the web varies.
+  since the web varies. A *url-only* brief (`sights-url-only`) is the
+  constant brief with its prefetched websites taken out and their addresses
+  left as starting points, as the next brief version: the website arm of the
+  prefetch's format test, read beside `sights-constant` on the same pages
+  (slice 9b's T4). A website that answered a claim cannot be taken out
+  without the brief asking more, so such a brief is refused.
 - **A case** is an L2b `scenario.json` (§ 8): its `state` a script cut at a
   step (`cut: step`, `script`, `until`) and the brief taken there
-  (`brief: {worker, kind}`, `kind` `empty` or `constant`); each label carries
-  a `judge` that reads the worker's own file. `source_for_claim` holds when
-  the candidate's claim is `confirmed` by a source on a host known
-  independently (S-7: the fortress's `hours` on `forty.pl`).
+  (`brief: {worker, kind}`, `kind` `empty`, `constant` or `url-only`); each
+  label carries a `judge` that reads the worker's own file.
+  `source_for_claim` holds when the candidate's claim is `confirmed` by a
+  source on a host known independently, the worker's own or a prefetched page
+  cited by its id (S-7: the fortress's `hours` on `forty.pl`; S-15: Kościół
+  Pokoju's `access` on `kosciolpokoju.pl`, whose homepage the full-text arm
+  carries and the url-only arm names).
   `ride_date_named` holds when a claim, note or uncertainty names the ride
   date's weekday or its trading status; the date alone is not enough, since
-  «hours on 2026-11-28 not settled» says the hours were not found. Both are
-  proxies a model grader would replace (§ 4).
+  «hours on 2026-11-28 not settled» says the hours were not found.
+  `condition_stated` holds when the candidate's notes or claims state a
+  condition on a visit, booking or a guided tour only, in English or Polish
+  (S-12: Krzyżowa's palace, a tour arranged ahead in route 1's run).
+  `contact_for_lead` holds when the candidate's claim is not `confirmed` and
+  its notes carry a phone number or an email, and is not judged where the
+  claim is confirmed (S-13: the fortress's `hours`). The turn order is not
+  labelled: S-14 read it from `retrieved_at`, which a worker with no clock
+  makes up, and was dropped with the save's own order check (slice 9b,
+  item 4). All are proxies a model grader would replace (§ 4). Not labelled yet: a
+  mapped opening time the operator contradicts, both cited, which needs a
+  case whose mapped hours are known to be wrong, and a grader.
 - **The state** is the case's script replayed to its step by the code under
-  test, so the brief is what that code writes from fixed inputs, and nothing
-  is read from `runs/`. A brief that moves with the code shows as a different
-  `brief` digest. The empty brief is the worker's newest brief copied as the
-  next version, with no candidates and a quota of zero, and listed in the
-  manifest so the path hook allows its write.
+  test, so the brief is what that code writes from fixed inputs. A brief that
+  moves with the code shows as a different `brief` digest. The prefetch's
+  answers are the scenario's authored stand-ins (D-100), whose summaries and
+  pages say only that they are not kept, so a worker reading them reads
+  nothing; the runner gives each stand-in the body of the same URL from a
+  recorded run where one kept it (`workers/prefetch/`), the scenario's own
+  run first, then the source checkout's `runs/` and any `--pages-from`
+  folder, newest first (slice 9b, item 1). Only the bodies change: the
+  attempts and their times stay the stand-in's, so the replay makes the same
+  requests, and the pages, third parties', are read where they are and never
+  copied into a fixture. A page no run kept stays a stand-in. How many of
+  each is the trial's `pages` version, so a set on stand-ins and a set on
+  pages are not compared as alike; `--stand-ins` keeps them all. The empty
+  brief is the worker's newest brief copied as the next version, with no
+  candidates and a quota of zero, and listed in the manifest so the path hook
+  allows its write.
 - **The session.** The Agent SDK (§ 11), project settings only, the
   worker's tools and `Agent`. The main session is told to delegate the brief
-  and nothing else, as the skill delegates. Read deny rules keep the session
+  and nothing else, as the skill delegates; it runs on Sonnet at high, the
+  smoke run's planner setting (owner, 2026-12-07), since on the default Opus
+  its handover was 20–45% of a constant trial's cost and over 90% of an
+  empty one's. The worker's model is its definition's. Read deny rules keep the session
   out of every transcript folder, every session's scratch, the source
   repository and `T/results`. The worker's own path hook (D-91) limits it to
   its run and the two shared documents, and no Bash runs, so the sandbox of
   § 12 is not needed.
 - **What it records**, per trial: the run benchmark's `/workers/<agent>`
-  figures (its trace from the session's transcript); § 4's properties on
+  figures (its trace from the session's transcript, with any prefetched URL
+  the worker fetched again, `prefetched_fetched`); § 4's properties on
   the run (most skip, since a worker trial has no plan); the labels; the
-  time; and the versions it ran under: the package, the commit, the model,
+  time; the cost as the SDK billed it, the worker's share apart; and the
+  versions it ran under: the package, the commit, the worker's model, the
+  main session's model and effort,
   Claude Code and the SDK, and digests of the instructions (the worker's
   definition, `research-worker.md`, `source-records.md`), the contract and the
   brief. The runner, not the model, saves the result with
@@ -104,7 +139,10 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   0.14 s. Nothing is graded on time, since the web and the API vary.
 - **The comparison.** Each measure's spread (min / median / max, with the
   number of trials that have it) beside the baseline's; how many trials read
-  the schema; the save codes and off-brief words seen; the labels as k of n;
+  the schema, fetched a prefetched page again, or had a `confirmed` saved as
+  a `lead` (`below_bar`, the intake's `worker_claim_below_bar`); the save
+  codes and off-brief words seen; the labels as k of n, an unjudged trial
+  not among the n;
   and which versions differ. Nothing fails. A different model or instruction
   digest means the sets compare different things: such a set becomes the new
   baseline once it is reviewed (§ 8).

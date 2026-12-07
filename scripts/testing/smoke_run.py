@@ -438,7 +438,10 @@ def session_options(
             ("PostToolUseFailure", "failed"),
         )
     }
-    env = {"UV_OFFLINE": "1"}
+    # Empty, not inherited: the runner's own `uv run --with` environment would make every
+    # `uv run gpx-to-trip` open with uv's "VIRTUAL_ENV does not match" warning, read by
+    # the planner as part of each response (slice 9b, item 6).
+    env = {"UV_OFFLINE": "1", "VIRTUAL_ENV": ""}
     for key, name in (
         ("model", "GPX_TO_TRIP_PLANNER_MODEL"),
         ("effort", "GPX_TO_TRIP_PLANNER_EFFORT"),

@@ -42,7 +42,11 @@ do and nothing about why. Per candidate:
   confirm or contradict, never one to repeat as found. A mapped opening time
   ages badly, and planning on it puts a rider at a closed door (L-08). Where
   it and the operator's own differ, the operator's wins and the disagreement
-  is recorded, both cited, not dropped.
+  is recorded, both cited, not dropped. Its address and contact (`addr:*`,
+  `phone`, `contact:*`) and `near`, the nearest settlement the run found and
+  how far, are what to search the place by: a name alone is not unique, and
+  `at_km` means nothing on the web. A phone or an email is the contact that
+  closes a lead.
 - **`prefetched`** — pages the run already fetched for it, each with the
   `source_id` the run holds. A website's entry names a `text` file: the page
   as a person reads it, markup stripped, links kept, nothing extracted. Read
@@ -156,8 +160,8 @@ nowhere else.
   and say so in `failed_research`.
 - **A source is one retrieval**, recorded on docs/trip-planning/source-records.md's
   terms, its `tier` `unknown` where you cannot tell, never left out. Set
-  `retrieved_at` to the time you fetched it, in UTC, as you fetch it: it is how
-  the order of your turns is read. Its `candidate_refs` name the candidates it
+  `retrieved_at` to the date you fetched it, `YYYY-MM-DD`, and no time: you
+  have no clock, and the save gives the time. Its `candidate_refs` name the candidates it
   served, as `"<osm_type>/<osm_id>"`, both where one page served two. Three
   pages restating one announcement are one original and two `derived` records
   naming it, not three confirmations (D-12).

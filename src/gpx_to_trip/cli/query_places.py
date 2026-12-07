@@ -259,7 +259,8 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         "detour_speed_kmh": speed,
         "places": [
             {
-                **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon")},
+                # No address or contact: the worker's, not the planner's (D-79).
+                **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon", "contact")},
                 # Out and back in minutes, a straight-line lower bound (D-86).
                 "detour_min": round(detour, 1),
             }

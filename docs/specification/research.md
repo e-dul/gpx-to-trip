@@ -571,8 +571,8 @@ candidate of the topic or the result is refused
 a planned candidate at zero with no reason (`worker_candidate_below_floor`), one
 over its cap (`worker_candidate_over_cap`), and a second retrieval while a
 candidate still owed its one had none (`worker_not_breadth_first`, from the
-counts and from `Source.retrieved_at`; a failed search has no time and counts
-for the floor only).
+counts only: a worker has no clock, so `Source.retrieved_at` orders nothing,
+slice 9b item 4).
 
 **The order is handed over, not left to the worker, in rounds of claims**
 (owner, 2026-12-05, slice 9b task 15). A candidate's claims are listed
@@ -767,7 +767,11 @@ Per candidate it carries the OSM reference (D-94), discovery's name, `at_km`,
 `selected_by`, the discovery source ids, the tags in
 two maps — `starting_points` (`website`, `wikipedia`, `wikidata`, opened
 directly, D-19 not in play) and `leads` (every other tag, to confirm or
-contradict) — a cluster's id and span, the plan's own prefetch's pages, and
+contradict, with the place's address and contact tags, which discovery keeps
+apart from its tags so neither the ranking nor `query-places` carries them,
+and `near`, the nearest settlement node in a straight line with its distance:
+a search term, not membership, D-83; slice 9b item 8) — a cluster's id and
+span, the plan's own prefetch's pages, and
 **only its own claims the run's merged research has not yet `confirmed` or
 found `not_applicable`, nor the plan's prefetch settled** (`identity` from the
 place's own tag, D-80; the page names the claim it `answered`), in D-77's
@@ -1062,7 +1066,14 @@ sources whose stated period excludes the brief's ride date
 (`worker_claim_outside_ride_date`) saved as a `lead`, so a later brief asks it
 again; a source stating no period leaves it `confirmed`, validation's
 *untestable* verdict unchanged (D-29). The claims a returned candidate left
-unwritten are filled as D-77 says. Not built until a case: value-shape
+unwritten are filled as D-77 says. A source's `retrieved_at` written as a date
+alone, as the contract asks (a worker has no clock, and the smoke run on 0.47.0
+dated pages after the run had ended), is given the save's time, which no fetch
+comes after: silently where the date is the brief's day, the save's or one
+between, and as a repair otherwise (`worker_retrieved_at_outside_the_run`); a
+time the worker wrote is kept (owner, 2026-12-07, slice 9b item 4). Nothing
+reads order from it: the save's breadth check reads the counts (D-77). Not
+built until a case: value-shape
 repairs (`"45 min"`, a missing `tier`, a value over 300 characters).
 
 **Refused, the coordinator's to repair**: a file not readable as JSON, a field

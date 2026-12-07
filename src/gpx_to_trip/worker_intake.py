@@ -3,8 +3,9 @@
 ``save-worker-result`` repairs what the brief and discovery already settle --
 a candidate's name, its position, its reference's form, a kind outside the
 list, a control character inside a string, a ``confirmed`` the claim's bar or
-the ride date does not support -- and fills the claims a returned candidate
-left unwritten as never reached. Each repair is an issue with its own code and
+the ride date does not support -- fills the claims a returned candidate left
+unwritten as never reached, and gives a source dated without a time the
+save's time. Each repair is an issue with its own code and
 an entry in the saved result's ``repairs``; the raw file stays as written.
 What the tool cannot justify -- a file not JSON, a citation resolving nowhere,
 a reference discovery never found -- is left for the review to refuse, the
@@ -16,10 +17,11 @@ Pure: the caller reads the file and the run's documents.
 from __future__ import annotations
 
 import json
+import re
 import typing
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 from . import places
@@ -43,6 +45,8 @@ __all__ = ["Intake", "IntakeRefusal", "read_worker_result", "worker_named"]
 _KINDS = frozenset(typing.get_args(StopKind))
 # Where a premise fails: the claims after it in CLAIM_ORDER cannot apply.
 _ENDS = {"identity": "not_found", "access": "contradicted"}
+# A source's `retrieved_at` as a worker writes it: the date, never a time it cannot know.
+_DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class IntakeRefusal(ValueError):
@@ -78,12 +82,15 @@ def read_worker_result(
     brief: WorkerBrief | None,
     references: Mapping[tuple[str, int], Sequence[places.Place]],
     recorded: Mapping[str, Source],
+    saved_at: datetime | None = None,
 ) -> Intake:
     """The worker's file as a ``WorkerResult``, repaired where the run determines the value.
 
     Raises ``IntakeRefusal`` for a file that is not JSON, and lets the model's
     ``ValidationError`` through for one that is JSON and still breaks the
-    model once repaired: both are refused with nothing saved.
+    model once repaired: both are refused with nothing saved. ``saved_at``,
+    the save's time (now by default), is what a source dated without a time
+    is given (``_stamp``).
     """
     repairs: list[ResultRepair] = []
     try:
@@ -101,6 +108,7 @@ def read_worker_result(
             )
         )
     if isinstance(payload, dict):
+        repairs.extend(_stamp(payload, brief, saved_at or datetime.now(UTC)))
         briefed = {c.ref: c for c in brief.candidates} if brief is not None else {}
         for entry in payload.get("candidates") or []:
             if isinstance(entry, dict):
@@ -120,6 +128,42 @@ def read_worker_result(
         repairs.extend(fixed)
     result = result.model_copy(update={"repairs": repairs})
     return Intake(result=result, issues=_issues(repairs))
+
+
+def _stamp(payload: dict, brief: WorkerBrief | None, saved_at: datetime) -> list[ResultRepair]:
+    """Each source dated without a time given the save's time, in place (D-96).
+
+    A worker has no clock: it writes the date it fetched on, and the save,
+    which comes after every fetch, gives the time. A date outside the brief's
+    day and the save's is the worker's mistake as well and is a repair; one
+    inside them is the contract followed and reports nothing. A time the
+    worker did write is kept as written.
+    """
+    first = brief.created_at.astimezone(UTC).date() if brief and brief.created_at else None
+    last = saved_at.astimezone(UTC).date()
+    stamp = saved_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
+    repairs: list[ResultRepair] = []
+    for source in payload.get("sources") or []:
+        if not isinstance(source, dict):
+            continue
+        written = source.get("retrieved_at")
+        if not isinstance(written, str) or not _DATE_ONLY.fullmatch(written.strip()):
+            continue
+        source["retrieved_at"] = stamp
+        try:
+            day = date.fromisoformat(written.strip())
+        except ValueError:
+            day = None
+        if day is None or day > last or (first is not None and day < first):
+            repairs.append(
+                ResultRepair(
+                    code="worker_retrieved_at_outside_the_run",
+                    field=f"sources.{source.get('id')}.retrieved_at",
+                    was=written,
+                    now=stamp,
+                )
+            )
+    return repairs
 
 
 def _repair_candidate(
@@ -347,6 +391,10 @@ _MESSAGES = {
     "worker_claim_after_closed_access": (
         "{n} claims follow an access found closed and were saved as not_applicable, citing "
         "the access sources: {refs}."
+    ),
+    "worker_retrieved_at_outside_the_run": (
+        "{n} sources were dated outside the brief's day and the save's, and were given the "
+        "save's time: {refs}."
     ),
     "worker_claim_never_reached": (
         "{n} claims of returned candidates were left unwritten and were saved as never "

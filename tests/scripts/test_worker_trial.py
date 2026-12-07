@@ -71,9 +71,9 @@ def test_every_case_loads():
     assert cases == [
         "services-constant",
         "services-empty",
-        "services-route-2",
         "sights-constant",
         "sights-empty",
+        "sights-url-only",
     ]
     for name in cases:
         case = _case(name)
@@ -123,23 +123,118 @@ def test_the_constant_brief_is_the_runs_own(tmp_path):
     assert brief["output_path"].startswith(str(run))
 
 
-def test_route_2s_services_brief_carries_the_stores_facts_and_not_the_chains_homepage(tmp_path):
-    case = _case("services-route-2")
-    run, brief_path = worker_trial.trial_state(case, tmp_path)
-    assert brief_path == "workers/brief-research-services-v1.json"
+OSTROSZOWICE = "https://pl.wikipedia.org/api/rest_v1/page/summary/Pa%C5%82ac_w_Ostroszowicach"
+
+
+def test_a_recorded_page_replaces_its_stand_in_and_is_counted(tmp_path):
+    case = _case("sights-constant")
+    page = json.dumps({"title": "Pałac w Ostroszowicach", "extract": "An authored real page."})
+    run, brief_path = worker_trial.trial_state(case, tmp_path, pages={OSTROSZOWICE: page})
     brief = json.loads((run / brief_path).read_text(encoding="utf-8"))
-    assert brief["ride_date"] == "2026-12-04"
-    dinos = [c for c in brief["candidates"] if c["name"] == "Dino"]
-    assert dinos and all(c["chain_facts"] for c in dinos)
-    # The store holds Dino's facts for PL: its homepage is left unfetched (D-80).
-    assert not [p for c in dinos for p in c["prefetched"]]
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    top_up = next(
-        json.loads((run / d["path"]).read_text(encoding="utf-8"))
-        for d in reversed(manifest["documents"])
-        if d["kind"] == "prefetch"
+    extracts = {
+        p["url"]: p["extract"] for c in brief["candidates"] for p in c["prefetched"] if p["url"]
+    }
+    assert extracts[OSTROSZOWICE] == "An authored real page."
+    assert "An authored stand-in: the summary is not kept." in extracts.values()
+    counts = worker_trial.pages_in(tmp_path / "recordings")
+    assert counts["real"] == 1 and counts["stand_in"] > 1
+    # Without pages the state is the stand-ins', as before.
+    worker_trial.trial_state(case, tmp_path / "plain")
+    assert worker_trial.pages_in(tmp_path / "plain" / "recordings")["real"] == 0
+
+
+def _recorded_run(runs: Path, name: str, url: str, body: str, ok: bool = True) -> Path:
+    run = runs / name
+    (run / "workers" / "prefetch").mkdir(parents=True)
+    raw = "workers/prefetch/prefetch-raw-website-1-1-001.html"
+    (run / raw).write_text(body, encoding="utf-8")
+    entry = {"url": url, "ok": ok, "raw": raw if ok else None}
+    (run / "workers" / "prefetch-001.json").write_text(json.dumps({"fetched": [entry]}), "utf-8")
+    return run
+
+
+def test_pages_come_from_the_scenarios_own_run_first_then_the_newest(tmp_path):
+    case = _case("sights-constant")
+    runs = tmp_path / "runs"
+    own = json.loads((case["script_dir"] / "scenario.json").read_text("utf-8"))["source"]["run_id"]
+    _recorded_run(runs, "20991231T000000Z-single-day", "https://a.example/", "newest")
+    _recorded_run(runs, "20000101T000000Z-single-day", "https://b.example/", "oldest")
+    _recorded_run(runs, "20991231T000001Z-single-day", "https://c.example/", "lost", ok=False)
+    _recorded_run(runs, own, "https://a.example/", "own")
+    (runs / ".evidence" / "workers").mkdir(parents=True)
+    # A smoke run's results name a run by its scenario first: ordered by the stamp.
+    smoke = tmp_path / "smoke" / "runs"
+    _recorded_run(
+        smoke, "route-1-baseline-1-20500101T000000Z-single-day", "https://b.example/", "x"
     )
-    assert {h["url"] for h in top_up["homepages"]} == {"https://www.marketdino.pl/"}
+    ordered = worker_trial.page_runs(case, tmp_path, (smoke, tmp_path / "missing"))
+    assert [p.name for p in ordered] == [
+        own,
+        "20991231T000001Z-single-day",
+        "20991231T000000Z-single-day",
+        "route-1-baseline-1-20500101T000000Z-single-day",
+        "20000101T000000Z-single-day",
+    ]
+    pages = worker_trial.replay_scenario.recorded_pages(ordered)
+    assert pages == {"https://a.example/": "own", "https://b.example/": "x"}
+    assert worker_trial.page_runs(case, tmp_path / "nowhere") == []
+
+
+POKOJU = "way/257204676"
+
+
+def test_the_url_only_brief_takes_the_websites_out_and_leaves_their_address(tmp_path):
+    case = _case("sights-url-only")
+    run, brief_path = worker_trial.trial_state(case, tmp_path)
+    assert brief_path == "workers/brief-research-sights-v2.json"
+    brief = json.loads((run / brief_path).read_text(encoding="utf-8"))
+    constant = json.loads(
+        (run / "workers" / "brief-research-sights-v1.json").read_text(encoding="utf-8")
+    )
+    pokoju = next(c for c in brief["candidates"] if c["ref"] == POKOJU)
+    assert [p["kind"] for p in pokoju["prefetched"]] == ["wikipedia"]
+    assert pokoju["starting_points"]["website"].startswith("https://kosciolpokoju.pl")
+    # Only the websites differ: the claims, the order and every other page are the constant's.
+    for c in constant["candidates"]:
+        c["prefetched"] = [p for p in c["prefetched"] if p["kind"] != "website"]
+    assert {k: v for k, v in brief.items() if k != "created_at"} == {
+        k: v for k, v in constant.items() if k != "created_at"
+    }
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    row = next(d for d in manifest["documents"] if d["path"] == brief_path)
+    assert row["parameters"]["trial"] == "url-only"
+
+
+def test_a_url_only_brief_needs_a_website_that_answered_nothing(tmp_path):
+    run, brief_path = worker_trial.trial_state(_case("sights-constant"), tmp_path)
+    path = run / brief_path
+    brief = json.loads(path.read_text(encoding="utf-8"))
+    pokoju = next(c for c in brief["candidates"] if c["ref"] == POKOJU)
+    website = next(p for p in pokoju["prefetched"] if p["kind"] == "website")
+    website["answered"] = ["access"]
+    path.write_text(json.dumps(brief), encoding="utf-8")
+    with pytest.raises(ValueError, match="answered"):
+        worker_trial.author_url_only(run, "research-sights")
+    pokoju["prefetched"] = [p for p in pokoju["prefetched"] if p["kind"] != "website"]
+    path.write_text(json.dumps(brief), encoding="utf-8")
+    with pytest.raises(ValueError, match="no prefetched website"):
+        worker_trial.author_url_only(run, "research-sights")
+
+
+def test_s15_counts_the_prefetched_page_cited_by_its_id(sights_brief):
+    result = _recorded("research-sights")
+    website = next(
+        p
+        for c in sights_brief["candidates"]
+        if c["ref"] == POKOJU
+        for p in c["prefetched"]
+        if p["kind"] == "website"
+    )
+    pokoju = _candidate(result, POKOJU)
+    pokoju["claims"]["access"] = {"status": "confirmed", "source_ids": [website["source_id"]]}
+    assert _labels(result, sights_brief)["S-15"] is True
+    pokoju["claims"]["access"]["status"] = "lead"
+    assert _labels(result, sights_brief)["S-15"] is False
 
 
 def test_the_empty_brief_holds_nothing_and_is_listed(tmp_path):
@@ -154,6 +249,11 @@ def test_the_empty_brief_holds_nothing_and_is_listed(tmp_path):
     row = next(d for d in manifest["documents"] if d["path"] == brief_path)
     assert row["kind"] == "brief" and row["discriminator"] == "research-services"
     assert row["parameters"]["trial"] == "empty"
+    # A brief from before 0.47.0 names its turns `first_round`: emptied, and no `order` added.
+    older = {k: v for k, v in brief.items() if k != "order"} | {"first_round": ["way/1"]}
+    (run / brief_path).write_text(json.dumps(older), encoding="utf-8")
+    again = json.loads((run / worker_trial.author_empty(run, case["worker"])).read_text("utf-8"))
+    assert again["first_round"] == [] and "order" not in again
 
 
 def test_a_recorded_result_measures_as_task_6_did(tmp_path):
@@ -168,7 +268,9 @@ def test_a_recorded_result_measures_as_task_6_did(tmp_path):
     assert worker["sources_per_retrieval"] == 0.5
     assert worker["brief_candidates"] == 10
     assert worker["trace"] is None  # no transcript read
-    assert record["labels"] == {"S-7": True}
+    # Krzyżowa was not reached; the fortress's hours are confirmed, so no contact is owed;
+    # Kościół Pokoju's access is a lead: its homepage named no entry terms.
+    assert record["labels"] == {"S-7": True, "S-12": False, "S-13": None, "S-15": False}
     assert "fail" not in record["graders"].values()
     assert set(record["versions"]) >= {"package", "instructions", "contract", "brief"}
 
@@ -179,7 +281,7 @@ def test_s7_is_missed_without_the_operators_page(tmp_path):
         if "forty.pl" in source["url"]:
             source["url"] = "https://example.org/fortress"
     _, _, _, record = _trial("sights-constant", tmp_path, result)
-    assert record["labels"] == {"S-7": False}
+    assert record["labels"]["S-7"] is False
 
 
 def test_s11_needs_the_days_status_not_its_date():
@@ -187,14 +289,99 @@ def test_s11_needs_the_days_status_not_its_date():
     brief = {"ride_date": "2026-11-28"}
     result = _recorded("research-services")
     # Route 1's result names the date only to say its hours were not found.
-    assert worker_trial.judge_labels(case, result, brief) == {"S-11": False}
+    assert worker_trial.judge_labels(case, result, brief)["S-11"] is False
     told = copy.deepcopy(result)
     told["uncertainties"].append("2026-11-28 is a Saturday, a normal trading day.")
-    assert worker_trial.judge_labels(case, told, brief) == {"S-11": True}
+    assert worker_trial.judge_labels(case, told, brief)["S-11"] is True
     polish = copy.deepcopy(result)
     polish["candidates"][0]["notes"] = "W sobotę sklepy są otwarte."
-    assert worker_trial.judge_labels(case, polish, brief) == {"S-11": True}
+    assert worker_trial.judge_labels(case, polish, brief)["S-11"] is True
     assert worker_trial.judge_labels(case, None, brief) == {"S-11": None}
+
+
+@pytest.fixture(scope="module")
+def sights_brief(tmp_path_factory):
+    """`sights-constant`'s brief as the code under test writes it."""
+    run, brief_path = worker_trial.trial_state(
+        _case("sights-constant"), tmp_path_factory.mktemp("sights")
+    )
+    return json.loads((run / brief_path).read_text(encoding="utf-8"))
+
+
+def _labels(result: dict, brief: dict) -> dict:
+    return worker_trial.judge_labels(_case("sights-constant"), result, brief)
+
+
+def _candidate(result: dict, ref: str) -> dict:
+    return next(c for c in result["candidates"] if f"{c['osm_type']}/{c['osm_id']}" == ref)
+
+
+KRZYZOWA, FORTRESS = "way/256692653", "way/183552969"
+
+
+def test_s12_needs_a_condition_on_krzyzowas_visit(sights_brief):
+    result = _recorded("research-sights")
+    palace = _candidate(result, KRZYZOWA)
+    palace["notes"] = "Zwiedzanie tylko z przewodnikiem, po wcześniejszym zgłoszeniu e-mailem."
+    assert _labels(result, sights_brief)["S-12"] is True
+    palace["notes"] = "A 90–120 minute tour, booked by email."
+    assert _labels(result, sights_brief)["S-12"] is True
+    palace["notes"] = "Its Facebook page names the park and the palace."
+    assert _labels(result, sights_brief)["S-12"] is False
+    palace["notes"] = "Not searched: quota spent."
+    assert _labels(result, sights_brief)["S-12"] is False
+    result["candidates"].remove(palace)
+    assert _labels(result, sights_brief)["S-12"] is False
+
+
+def test_s13_needs_a_contact_only_for_hours_left_open(sights_brief):
+    result = _recorded("research-sights")
+    fortress = _candidate(result, FORTRESS)
+    assert _labels(result, sights_brief)["S-13"] is None  # confirmed: nothing to close
+    fortress["claims"]["hours"]["status"] = "lead"
+    fortress["notes"] = "Hours a lead; the operator's office is the way to settle them."
+    assert _labels(result, sights_brief)["S-13"] is False
+    fortress["notes"] = "Hours a lead; call the operator, tel. +48 74 818 00 00."
+    assert _labels(result, sights_brief)["S-13"] is True
+    fortress["notes"] = "Hours a lead; write to biuro@example.pl."
+    assert _labels(result, sights_brief)["S-13"] is True
+
+
+def test_a_prefetched_page_fetched_again_is_named():
+    brief = {
+        "candidates": [
+            {"prefetched": [{"url": "https://kosciolpokoju.pl/"}]},
+            {
+                "prefetched": [
+                    {"url": "https://pl.wikipedia.org/api/rest_v1/page/summary/Pa%C5%82ac"}
+                ]
+            },
+        ]
+    }
+    fetched = [
+        "http://www.kosciolpokoju.pl",
+        "https://pl.wikipedia.org/api/rest_v1/page/summary/Pałac",
+        "https://pl.wikipedia.org/wiki/Pałac",  # the article: another page
+        "https://kosciolpokoju.pl/zwiedzanie",
+    ]
+    found = worker_trial.run_benchmark.prefetched_fetched(fetched, brief)
+    assert found == fetched[:2]
+
+
+def test_the_set_counts_refetched_pages_and_below_bar_repairs():
+    case = _case("sights-constant")
+    trials = [
+        {"worker": {"save_codes": ["worker_claim_below_bar"], "trace": {}}},
+        {"worker": {"save_codes": [], "trace": {"prefetched_fetched": ["https://x.pl"]}}},
+        {"worker": None},
+    ]
+    current = worker_trial.summary(case, trials)
+    assert current["below_bar"] == "1 of 3"
+    costs = [{"cost": {"total_usd": v}} for v in (0.0196, 0.0199, 0.0412)]
+    assert worker_trial.spread(costs)["cost_usd"]["median"] == 0.0199
+    assert current["prefetched_fetched"] == "1 of 3"
+    lines = worker_trial.compare(None, current)
+    assert "| below_bar | — | 1 of 3 |" in lines
 
 
 def test_an_empty_trial_with_no_result_is_measured_as_unknown(tmp_path):
@@ -255,7 +442,8 @@ def test_the_spread_and_the_labels_of_a_set():
     current = _set([28, 40, 33])
     assert current["spread"]["output_tokens"] == {"n": 3, "min": 28, "median": 33, "max": 40}
     assert current["spread"]["turns"] == {"n": 0, "min": None, "median": None, "max": None}
-    assert current["labels"] == {"S-7": "2 of 3"}
+    assert current["labels"]["S-7"] == "2 of 3"
+    assert current["labels"]["S-12"] == "0 of 0"  # not judged: no trial has it
     assert current["schema_read"] == "2 of 3"
     assert len(current["versions"]) == 1
 
@@ -297,3 +485,27 @@ def test_a_set_of_another_case_is_refused(tmp_path, capsys):
 def test_a_live_set_is_refused_in_the_source_checkout(capsys):
     assert worker_trial.main([str(CASES / "sights-empty")]) == 1
     assert "trial worktree" in capsys.readouterr().err
+
+
+def test_a_trials_cost_is_split_between_the_worker_and_the_main_session():
+    # Figures from a 0.41.0 sights trial: the worker on Haiku, the main session on Opus.
+    result = {
+        "total_cost_usd": 0.20364716,
+        "model_usage": {
+            "claude-haiku-5-5": {"costUSD": 0.12352336},
+            "claude-opus-5-5": {"costUSD": 0.0801238},
+        },
+    }
+    assert worker_trial.cost(result, {"claude-haiku-5-5"}) == {
+        "total_usd": 0.2036,
+        "worker_usd": 0.1235,
+    }
+    # Unknown, never zero, where the SDK gave no figure.
+    assert worker_trial.cost({}, {"claude-haiku-5-5"}) == {"total_usd": None, "worker_usd": None}
+
+
+def test_the_main_sessions_model_is_a_version_compared():
+    before = _set([28])
+    after = copy.deepcopy(before)
+    after["versions"][0]["coordinator"] = "sonnet high"
+    assert worker_trial.compare(before, after)[0] == "Versions that differ: coordinator"

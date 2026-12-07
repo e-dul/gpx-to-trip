@@ -42,6 +42,25 @@ def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_pa
     assert "By tag" not in envelope["message"]
 
 
+def test_query_places_leaves_a_places_address_and_contact_to_the_worker(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-79: kept for the brief's leads, never in the planner's answer."""
+    dino = _found("Dino", 64.7, category="supplies", osm_id=1, tags={"shop": "supermarket"})
+    run = _searched_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        [{**dino, "contact": {"addr:street": "Ogrodowa", "phone": "+48 600 000 000"}}],
+        {"supplies": 1500.0},
+    )
+
+    _, envelope = _run(capsys, "query-places", "--run", run, "--from-km", "60", "--to-km", "70")
+
+    assert [p["name"] for p in envelope["data"]["places"]] == ["Dino"]
+    assert "contact" not in envelope["data"]["places"][0]
+
+
 def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
     capsys, tmp_path, single_day_gpx
 ):
