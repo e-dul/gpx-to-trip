@@ -123,7 +123,7 @@ uv run python scripts/measure/bench_endpoints.py             # 6 requests, 2 s a
 Compares Overpass instances on what each says about itself (data timestamp,
 rate-limit slots), on latency for the same real query, and on parity — the set
 of `(osm_type, osm_id)` each returns. It prints the tables to paste into
-[docs/plan/future.md](docs/plan/future.md) § *Rotating Overpass instances*,
+[docs/plan/future/v3.md](docs/plan/future/v3.md) § *Rotating Overpass instances*,
 which holds the rotation decision; `--json` keeps the raw
 figures. It asserts nothing: a difference is a measurement.
 

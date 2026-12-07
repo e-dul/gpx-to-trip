@@ -110,7 +110,7 @@ and leaves one row in docs/specification/index.md § 10, which
 `tests/repo/test_documentation.py` resolves every citation against.
 
 **A finding lives in one place.** A review or pass finding is recorded once,
-as a task in the slice that fixes it, or in plan/future.md, carrying its
+as a task in the slice that fixes it, or in plan/future/ under its version, carrying its
 source's id. The review or pass document is input: it is deleted once each
 finding has a home, and nothing cites it onward. A finding is closed by the
 test or `validate` check that would have caught it, or by the `D-` entry that
@@ -128,7 +128,7 @@ design and its working log; there is no separate log file, and
 `tests/repo/test_doc_budget.py` warns when the file passes `SLICE_LINES`. At
 close the measurements a decision rests on move into that `D-` entry's Reason,
 in a few lines; an observation goes to lessons.md as a lesson, where it lands;
-what is left goes to the next slice or to plan/future.md; what the slice did is
+what is left goes to the next slice or to plan/future/; what the slice did is
 one row in plan/history.md, naming the commit that holds its text; then the
 slice file is deleted. Until then the slice file is where a measurement lives,
 because a run directory is not tracked.

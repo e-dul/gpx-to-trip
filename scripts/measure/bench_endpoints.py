@@ -58,7 +58,7 @@ radius given is the radius sent, with vertices at ``VERTEX_SPACING_FRACTION``
 of it: the bench measures a query as stated.
 
 It is not a test and asserts nothing: a difference is a measurement to record,
-not a failure. Paste the table into docs/plan/future.md § Rotating Overpass
+not a failure. Paste the table into docs/plan/future/v3.md § Rotating Overpass
 instances, which holds the decision.
 
 **It queries community-run instances.** Requests go one at a time with a pause

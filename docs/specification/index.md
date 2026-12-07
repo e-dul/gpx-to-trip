@@ -184,7 +184,7 @@ facts. Revisit them when evidence changes.
 |---|---|---|---|
 | A-01 | File-based state is sufficient for the demonstrator. | Provisional | Concurrent writes or recovery become difficult. |
 | A-02 | Attractions and logistics can be researched by separate workers. | **Held** — a recorded run was its test: the topics shared no input, neither read the other's output, the two results merged without contradiction, and each spent its own quota (12 of 12, 4 of 5). | Repeated coordination problems reduce result quality. |
-| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate (procedure §1). The zone is an IANA name, and the country an ISO code, held together as the request's `stretches`, assumed from the route's country unless the rider names them (D-75, D-101). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future.md, V2). |
+| A-03 | The track stays within one time zone, and every time is the route's local time. Assumed rather than checked: nothing derives a zone from a coordinate (procedure §1). The zone is an IANA name, and the country an ISO code, held together as the request's `stretches`, assumed from the route's country unless the rider names them (D-75, D-101). | Demo constraint | A real route crosses a boundary, which this version plans as though it did not. Cross-time-zone support is a later-version feature (docs/plan/future/v3.md, Weather and time zones). |
 | A-05 | Riding time can be estimated from distance and ascent using uncalibrated parameters: 16 km/h on the flat, plus one hour per 1000 m of ascent. | Provisional | Real rides provide actual times, or input tracks carry point timestamps. |
 | A-05a | A speed the rider states is their average over their own terrain and already contains what their climbing costs them, so it replaces A-05's parameters rather than calibrating them: the riding time is the distance at that average and the ascent carries no penalty on top. | Provisional, decided 2026-11-09 | A rider's stated average turns out to be a flat-ground figure, or a day's climbing is so unlike the terrain behind the average that the estimate misleads. |
 | A-06 | Elevation change below 3 m is GPS noise rather than ascent. | Provisional | Ascent totals disagree materially with a trusted source for the same track. |
@@ -211,7 +211,7 @@ estimate therefore reports the parameters that produced it, and R-03's
   past, which is neither a rest nor a visit. Its deterministic half is built,
   the ranking's pass-by list (D-78); whether and how it reaches the rider is
   open under *A two-minute stop is a different kind of offer* in
-  docs/plan/future.md (D-90 deferred a zero-minute stop as a kind of its own).
+  docs/plan/future/v2.md (D-90 deferred a zero-minute stop as a kind of its own).
 - Is the derived stop budget (A-12) right, and in what terms should a rider
   override it? A rider's stated minutes tune it (D-54) and D-85 makes it the
   floor; no ride data supports or contradicts the parameters. The rider's own framing is that the budget is a reasonable
@@ -258,7 +258,7 @@ Then:
 
 ## 8. Out of scope for the current milestone
 
-Refer to docs/plan/future.md for future-version priorities.
+Refer to docs/plan/future/index.md for future-version priorities.
 List only exclusions needed to prevent ambiguity in the current behavior.
 
 ## 9. Key decisions

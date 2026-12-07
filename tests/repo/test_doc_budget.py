@@ -146,7 +146,7 @@ def key_document_overruns(root: Path, budgets: dict[str, int]) -> list[str]:
 def slice_citations(text: str, own: str) -> set[str]:
     """The other `docs/plan/slice-*.md` files ``text`` cites by path.
 
-    The registers every slice may cite — engineering.md, future.md and
+    The registers every slice may cite — engineering.md, the future/ files and
     history.md — are not slices, so they are not counted.
     """
     return set(re.findall(r"docs/plan/(slice-[a-z0-9-]+)\.md", text)) - {own}

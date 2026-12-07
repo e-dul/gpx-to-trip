@@ -669,7 +669,7 @@ time has to hold.
 What D-31 fixed stays fixed: a candidate along the route is weighed rather than
 gated, and a recorded day's Bielawa shops 1.8 km past the mark are inside its
 window. A routed detour (road distance) would replace the straight line, but it
-is an external service and a new data transfer: docs/plan/future.md if a run
+is an external service and a new data transfer: docs/plan/future/v3.md if a run
 shows the lower bound misleads. The overnight area's detour is unchanged (D-49).
 
 ### D-87 — A candidate's weight is what it is worth to the stop's purpose

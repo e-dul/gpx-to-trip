@@ -30,7 +30,7 @@ meets them.
   owner ranks at least two replies for it, one good and one bad, as slice 9
   task 8's trust set did. A label reports and fails nothing until the grader
   agrees with that ranking (testing § 4), then leaves the checklist. A judge
-  of the whole run is V2 (docs/plan/future.md § *A whole-run judge*).
+  of the whole run is V2 (docs/plan/future/v2.md § *A whole-run judge*).
 - **More planner cases from the script** (slice 9, seen and not built,
   owner 2026-11-26: replay and the planner trial together support more
   focused tests). Every scenario step where the recorded model decided (a

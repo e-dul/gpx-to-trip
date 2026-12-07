@@ -18,13 +18,13 @@ it.
 - **[V1]**: a row of the scope holds it.
 - **[V1?]**, **[V2?]**: the owner's call, the tag being the recommendation and
   its reason the topic's last line or the line under its heading.
-- V2 is not here: docs/plan/future.md § *V2 — Engineering notes*.
+- V2 is not here: docs/plan/future/v2.md § Engineering; V3 and later the other files of docs/plan/future/.
 
 ## Multi-day: what to settle before it is built
 
 For the slice that plans multi-day; none blocks single-day planning. The loop
 track, a position relative to a day and time near the overnight area are V2:
-docs/plan/future.md § *Multi-day: not in the basic version*.
+docs/plan/future/v2.md § *Multi-day: not in the basic version*.
 
 - [V1?] **A locked boundary** — *day 2 ends in Nowy Sacz* (example/request.full.json).
   §3.1 reads a locked line only as a stop, and a boundary is not one; and a town
@@ -41,7 +41,7 @@ docs/plan/future.md § *Multi-day: not in the basic version*.
 
 The run event log exists (D-06a) and is the evidence the items below need.
 *Reuse a previous run's worker results* and the token profile are V2:
-docs/plan/future.md § *Observability and reuse*.
+docs/plan/future/v2.md § *Observability and reuse*.
 
 ### Which ad-hoc scripts matter
 
@@ -119,7 +119,7 @@ stage document: 254 KB on disk, 148 KB compact, 131 KB of it six variants.
 
 **Status: built in slice 8b** (closed 2026-11-18, docs/plan/history.md; D-83,
 D-84). Kept here is the bound on its wording, because every slice that names
-a place over an area answers to it. What it left out is docs/plan/future.md
+a place over an area answers to it. What it left out is docs/plan/future/v2.md
 § *A settlement: what slice 8b left out*.
 
 [V1] **Three mapped restaurants are three mapped restaurants** (D-83). What D-83
@@ -132,9 +132,9 @@ does not say is how far that sharpens: only as far as the mapped hours go,
 What a day's stop time is for, and what may be counted inside it. D-38, D-39
 and slice 8d's D-85–D-90 answer most of it; the notes below are what is
 left in V1's reach, and a slice taking one reads the others first, those in
-docs/plan/future.md included: § *What a day's stop time may contain* (the
-final hour, meals) and § Engineering, not scheduled (the two-minute stop, the
-buffer's shape, the routed detour).
+docs/plan/future/v2.md included: § *What a day's stop time may contain* (the
+final hour, meals) and § *Stops and days* (the two-minute stop); the buffer's
+shape is docs/plan/slice-9c.md's task 13, and docs/plan/future/v3.md § *A routed detour*.
 
 ### What slice 8d left out of stop placement
 

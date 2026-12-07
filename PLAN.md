@@ -51,9 +51,9 @@ order is not build order. *Not in V1* means V2.
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
 | 8e's open findings | 9d, closed 2026-12-03 | its local fixes, and the rules it holds to design first | | |
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
-| Research | 9b, closed 2026-12-07 | tasks 1–17 and 20 (18 dropped, 19 to future.md) | research as a list of small tasks (future.md, V2) | |
-| Consolidation | 9c | tasks 1–17 as triaged 2026-12-07: the registers, the layers, the load, the text fixes of the review of the planning-rule notes, and the findings of 9d and 9b placed there | the review's structural notes, the step files split by reader (future.md) | the stop and place outlook and pyreverse, deferred to 10b |
-| Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
+| Research | 9b, closed 2026-12-07 | tasks 1–17 and 20 (18 dropped, 19 to future/v3.md) | research as a list of small tasks (future/v2.md) | |
+| Consolidation | 9c | tasks 1–17 as triaged 2026-12-07: the registers, the layers, the load, the text fixes of the review of the planning-rule notes, and the findings of 9d and 9b placed there | the review's structural notes, the step files split by reader (future/v2.md) | the stop and place outlook and pyreverse, deferred to 10b |
+| Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future/v2.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
 | Discovery defaults | 9b, closed 2026-12-07 | minor kinds kept on demand, two name filters, rider told | | |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
 | Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
@@ -118,7 +118,7 @@ replays pass as before.
 
 A slice that has to run between two that already have files takes a letter
 rather than a number — `6a` runs after 6 and before 7. The numbers are cited
-from docs/specification/, docs/plan/engineering.md, docs/plan/future.md and
+from docs/specification/, docs/plan/engineering.md, docs/plan/future/ and
 the slice files themselves, so renumbering to keep the digits in order would
 rewrite twenty references and buy nothing. **A letter is not always after the
 whole of its number**: 7a to 7g ran inside slice 7, between its measurement
@@ -202,8 +202,8 @@ to another level on the owner's word.
   produced.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
-- **docs/plan/future.md** — V2 and beyond, and the engineering notes no
-  slice before V1 needs. Proposed directions, not commitments.
+- **docs/plan/future/** — V2 and beyond, one file per version with an
+  index: what no slice before V1 needs. Proposed directions, not commitments.
 
 Deferred, and the reason this file still carries some inventory in prose: a
 `cache ls` / `runs ls` subcommand returning the usual JSON envelope, so the
@@ -238,7 +238,7 @@ Read and build incrementally.
 
 The coordinator, the research workers and the deterministic tools were
 sketched and the direction recorded in docs/specification/index.md §4.6; the sketch is
-retired, and its one unbuilt design, the audit agent, is docs/plan/future.md
+retired, and its one unbuilt design, the audit agent, is docs/plan/future/v2.md
 § *The audit agent*. `.claude/skills/plan-trip/SKILL.md` walks every step,
 §0 to §10. Two topic workers (`research-sights`, `research-services`, slice 6,
 docs/plan/history.md) run in one step against pre-allocated quotas (D-36),
@@ -330,7 +330,7 @@ Each of these belongs in deterministic code rather than in model output:
       does the report say what it needs to say to be acted on. Judgement, so it is a delegated
       pass rather than a check — a check can confirm the template was filled,
       not that it communicates (D-16). Pairs with the §7 whole-trip review. The
-      design is docs/plan/future.md § *The audit agent*, which carries
+      design is docs/plan/future/v2.md § *The audit agent*, which carries
       both passes, the bound on the second, where an assessment would be
       persisted, and the procedure sign-off it waits on.
 
@@ -396,7 +396,7 @@ named.
       slices 8 to 8d; this one needs a second day. Slice 10.
 - [ ] Save a new plan version, the agent stating what changed and any
       remaining conflict (D-95). Versions are saved (R-06). **V2:** code
-      comparing two, docs/plan/future.md § Runs compared and grouped.
+      comparing two, docs/plan/future/v3.md § Runs compared and grouped.
 - [ ] Exercise one failed research/tool call and return an honest partial
       result or actionable error. Exercised offline: the fault scenarios of
       testing § 6 (discovery, research, nothing retrieved); not yet in a live
@@ -528,7 +528,7 @@ first, geosearch and a prefetch per topic, claims per candidate and a
 worker result the tool completes. Closed on the worker trials, a smoke run
 and the owner's driven run on route 1 (`20261207T162340Z-single-day`),
 where the fortress's hours were settled on the first round; its four fixes
-built in 0.50.0, its findings to 9c and docs/plan/future.md
+built in 0.50.0, its findings to 9c and docs/plan/future/
 (docs/plan/history.md). **Next: slice 9c** (docs/plan/slice-9c.md), the
 third consolidation, holding three of 9b's findings the owner placed there;
 then 10 by § Slice order.

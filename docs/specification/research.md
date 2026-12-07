@@ -85,7 +85,7 @@ public data keeps the capability useful while the question is still open.
 
 Status: the constraint is the current decision, not the intended end state. A
 later iteration lifts it, and what that needs is recorded in
-docs/plan/future.md § *Better scheduling and fallback options* — the
+docs/plan/future/v2.md § *Better scheduling and fallback options* — the
 rider's agreement, disclosure in the report of what was sent where, and
 escaping for any user string that reaches a query language.
 
@@ -1026,7 +1026,7 @@ topic (the same); a cache across runs (D-06d); the 20 kept and a top-up beside
 them (a second path); a failed fetch carried for the run (one bad moment loses
 the page for the run); a re-order from a page's words (a judgement in code,
 D-11); an MCP server (the run sees no call, no response and no source
-until a hook records it; docs/plan/future.md § *Wikipedia as a funnel
+until a hook records it; docs/plan/future/v3.md § *Wikipedia as a funnel
 stage*); the worker's fetch counted against its quota (what the prefetch
 exists to avoid); counting the prefetch against A-17 (the cap is the agents').
 
@@ -1050,7 +1050,7 @@ What it does not bind: the hook is given the tool call and the working
 directory, never the brief the worker was launched with, so with two runs
 open a worker of one may write at the path the other's brief names for the
 same worker and plan version. Binding a worker to its run is V2's
-(docs/plan/future.md).
+(docs/plan/future/v2.md).
 
 Reason: a worker that opened `places/places-*.json` (411 KB on route 2) or
 another topic's result spent its context on what the brief had already cut,

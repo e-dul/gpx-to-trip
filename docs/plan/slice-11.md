@@ -122,7 +122,7 @@ the mechanism and the layout, not that the content is covered.
   accepted for V1). The agent omits the section and writes its own, or the
   core improves.
 - **V2:** the report's wording as a whole; the audit of the agent's edits
-  (docs/plan/future.md § *The audit agent*), so added prose is unchecked in
+  (docs/plan/future/v2.md § *The audit agent*), so added prose is unchecked in
   V1; PDF.
 - **HTML**: slice 12.
 
@@ -181,7 +181,7 @@ slice 9e:
   with no projection of the plan or the sources (D-16's Reason). *Why it is
   a slice* reads them as done.
 - **Measured:** the report's cost before and after is D-16's Reason; the
-  report's delegation to a cheaper model is future.md § *Cheaper models and
+  report's delegation to a cheaper model is future/v2.md § *Cheaper models and
   further delegation*.
 
 ## From slice 9d (2026-11-27)

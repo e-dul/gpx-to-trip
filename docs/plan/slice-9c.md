@@ -12,8 +12,8 @@ it before task 12 starts.
 Every slice ends with more open items than it started with (slice 9a,
 docs/plan/history.md), and each run's findings land in the registers whether or
 not a slice takes them. Slice 8c triaged docs/plan/engineering.md from 2,052
-to 873 lines and moved what no slice before V1 needs to docs/plan/future.md
-(597 lines, 2026-11-20). Slices 9 and 9b will add their own findings. PLAN.md
+to 873 lines and moved what no slice before V1 needs to the future register (597 lines, 2026-11-20; docs/plan/future/
+since 2026-12-07). Slices 9 and 9b will add their own findings. PLAN.md
 § V1 scope says by topic what is V1, and that is only useful if the registers
 are then rearranged to follow it. Without a slice that
 does it, the planning load grows back as it did between 7g and 8c, when the
@@ -38,20 +38,20 @@ moved item is in full at its destination.
 - **X-12** (every backup reads "0 min out and back") removed: slice 11 holds
   it, § *Backups a rider can choose between*.
 - **A break rhythm dropped where the rider's own stops are close**: V2,
-  docs/plan/future.md § *What a day's stop time may contain*.
+  docs/plan/future/v2.md § *What a day's stop time may contain*.
 - **T-2** (D-48's compatibility line held by shape, not version): D-48
   amended to say shape (task 4).
 - **Responses**: one task (task 12).
 - **What a planning run reads, and the step files**: the split by reader and
-  a cheaper model with a dedicated script go to V2 (docs/plan/future.md § *The
+  a cheaper model with a dedicated script go to V2 (docs/plan/future/v2.md § *The
   planning workflow's structure*); the precedence paragraph's move and the
   measurement stay (tasks 6 and 10).
 - **The owner's review notes on the skill and the specification**: the text
-  fixes are this slice's (task 6), the structural notes V2 (future.md, as
+  fixes are this slice's (task 6), the structural notes V2 (future/v2.md, as
   above), the unclear ones asked, `--budget test` dropped (task 17).
 - **The owner's note of 2026-12-05**: command discovery (task 7) and the
   README's sources (task 8) here; a pilot of the pipeline building its own
-  tools here (task 9), the main part V2 (future.md, as above).
+  tools here (task 9), the main part V2 (future/v2.md, as above).
 - **The worker's own record overriding the register's** (slice 9b's
   leftover): checked here, a count of the results that use it (task 11).
 
@@ -69,11 +69,12 @@ it; tasks 12–17 change behaviour and end in a run.
    - docs/plan/engineering.md — what slice 9, slice 9b and 9a's triage added,
      and what 8c kept with "checked 2026-11-20". The owner's staged triage of
      2026-12-05 (476 → 389 lines) is its start.
-   - docs/plan/future.md — against PLAN.md § V1 scope: an item in V1 there
-     leaves for the slice that builds it; § Engineering, not scheduled is
-     re-read for what a run since has asked for. *Whether development
-     instructions reach a planning worker* is answered: both worker
-     definitions set `omitClaudeMd: true`.
+   - docs/plan/future/ (split by version 2026-12-07, index.md) — against PLAN.md § V1
+     scope: an item in V1 there leaves for the slice that builds it; each
+     `[V2?]` and `[V3?]` placement is put to the owner. Its `[DONE?]` marks
+     were checked against the code on 2026-12-07: the built items deleted
+     (among them *Whether development instructions reach a planning worker*,
+     answered by `omitClaudeMd: true`), the rest rewritten to what is left.
    - docs/trip-planning/lessons.md — each lesson still `Open`, and each that
      has landed where it said it must.
    - docs/specification/index.md §6 open questions, and the `D-` entries
@@ -235,7 +236,7 @@ it; tasks 12–17 change behaviour and end in a run.
    «Self tooling and improving pipeline - make pipeline build tools it uses
    along a way and improve - human input should be limited to setup and
    potential experiment/test ideas (self review + post planning?)»; split
-   2026-12-07: a pilot here, the main part V2, docs/plan/future.md § *The
+   2026-12-07: a pilot here, the main part V2, docs/plan/future/v2.md § *The
    planning workflow's structure*). In 9c: one tool this slice's own work
    needs, built by the agent as the work reaches it, and a few lines on what
    it saved and what the owner still had to do. Candidates, not decided: the
@@ -298,8 +299,8 @@ it; tasks 12–17 change behaviour and end in a run.
     (§ *The buffer stacks on the rider's own margin*, § *The final plan states
     two end times again*). Options (a)–(c) there, recommended together; the
     plan's message at step 10 states the day's end as §4.1 does.
-    docs/plan/future.md § *A buffer per day* holds the open shape and comes
-    with it.
+    § *A buffer per day, flat whatever the day's length* holds the open shape
+    and comes with it.
 14. **What is at a rider's stop** (§ *What is at a rider's stop*).
     Recommended: (a), a reading of the rest facilities within a short reach.
 15. **Minutes asked before places are proposed** (§ *Minutes asked before
@@ -391,7 +392,7 @@ first call. The other six step files (route, places, stops, stages, research,
 validation, 45 KB) were never read in run 3, although SKILL.md tells the
 coordinator to read the step's file at each step. What follows from that, the
 step files against SKILL.md and the split by reader, is V2
-(docs/plan/future.md § *The planning workflow's structure*).
+(docs/plan/future/v2.md § *The planning workflow's structure*).
 
 In the index, which is read: the precedence paragraph (lines 3–6, which names
 docs/development/index.md) and § *How to read a step* (2.4 KB) speak to whoever
@@ -568,8 +569,8 @@ For task 15. To analyse (owner, 2026-12-07); a rider-visible change of D-68.
 #### The buffer stacks on the rider's own margin
 
 For task 13. The owner: «not first times it happen»; «ok lets try 9c».
-docs/plan/future.md § *A buffer per day* holds the open shape and comes with
-it.
+§ *A buffer per day, flat whatever the day's length* below holds the open
+shape and comes with it.
 
 - **What happens.** The rider wrote «finish ~16:00 in Świdnica to catch
   train 17:00, with 20min buffer», then «reach end of route at latest at
@@ -584,7 +585,7 @@ it.
   shorten the walk, drop a stop, or cut its buffer to 40; the rider: «why do
   you need to cut anything from stops? there is a lot of time unitl
   16:40...», then «your 45min buffer can be just 25min and we are good».
-- **Earlier**: slice 7e's runs 1 and 2 (future.md, raised 2026-11-14); 7f's
+- **Earlier**: slice 7e's runs 1 and 2 (future/v2.md, raised 2026-11-14); 7f's
   «keep 20min buffer» (D-74); 9d's batch A (one sentence for the day's end);
   § *The final plan states two end times again* above.
 - **Options**, recommended together: (a) a typed limit for the end of the
@@ -593,6 +594,44 @@ it.
   and the first proposal states it with its figure as the rider's to
   change; (c) the procedure's example sentence carries no figure the planner
   copies.
+
+#### A buffer per day, flat whatever the day's length
+
+For task 13. Moved from docs/plan/future/v2.md (owner, 2026-12-07), with
+§ *The buffer stacks on the rider's own margin*, from slice 9b's driven run.
+
+[NOTE: review and update]
+Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
+a deadline is put to the rider, and when the buffer is named in the report, is
+D-68's spare-time rule, which carries that evidence. What is left is the
+buffer's shape, and where the buffer is stated.
+
+`DEFAULT_BUFFER_H = 0.75` (src/gpx_to_trip/pacing.py:30) is a flat figure per
+day, set by the agent with `propose-stages --buffer-minutes` where the rider
+states none (D-57, D-74); run 1 used
+1.0 h. A 2-hour day and an 8-hour day get the same contingency.
+
+- [ ] Whether a flat buffer per day is the right shape. The figure itself was
+      not exercised on slice 8's second route (the agent set 0.5 h; slice 9's
+      verdict table, docs/plan/history.md); the shape is decided here. Slice 7f's rule uses the buffer as its threshold, so a change of
+      shape changes when the rider is asked.
+- [ ] Whether the buffer is stated only where it changes something. D-68 states
+      it once per day, because `finish_time` and `day_end_time` include it and
+      an unstated buffer is an hour the reader cannot see. Leaving it out on a
+      day where it changes nothing needs an end time without the buffer from
+      code (moved from slice 7f, 2026-11-16).
+- [x] Where a buffer the rider states lives: `limits.buffer_minutes`, the
+      flag refused where it is set (D-74, 0.39.0). Raised 2026-11-15 from slice 7f's
+      closing run: the rider said "keep 20min buffer", and D-54 makes the
+      buffer the planner's setting (then `--buffer-h`), not a request field, so the
+      rider's figure survives only as the stage selection's reason and a note.
+      Pacing's `sources` reads `buffer_h: flag`, so a reader of the run cannot
+      tell it from a figure the agent chose. Two shapes: a rider fact,
+      `rider.buffer_h`, read by `propose-stages` with the flag as an override
+      (amends D-54); or the flag kept and its origin recorded — `sources`
+      gaining `rider` beside `request`, `flag` and `default`, the quote in the
+      selection. The second is smaller; the first lets `save-request` account
+      for it under D-42.
 
 #### A repeated query is refused, and discovery loses the category
 
@@ -626,7 +665,7 @@ contract or the brief are slice 9b's § *From the owner's review of the worker
 documents* (docs/plan/history.md). An entry is deleted when resolved; the tag
 stays. The structural rows (the skill split, the repeated "quoted verbatim"
 rules abstracted, the state machine) went to V2 (owner, 2026-12-07;
-docs/plan/future.md § *The planning workflow's structure*).
+docs/plan/future/v2.md § *The planning workflow's structure*).
 
 | Anchor | Owner's words | Kind |
 | --- | --- | --- |

@@ -354,7 +354,7 @@ is the `place` node answering the name, folded as every match is (D-55); two
 nodes of one name are a judgement. Its places are those inside the D-27
 windows labelled with it, or, where it has no window, those within 1.5 km of
 its node — a hamlet and a city alike; a radius per `place` rank is the
-alternative kept in docs/plan/future.md. A line naming a facility is
+alternative kept in docs/plan/future/v2.md. A line naming a facility is
 matched among the town's places only, by D-55's rule. A line naming no
 facility resolves to a position in the town, with what of its category is
 there listed (D-55), no reach test and no detour: the name stands for the
@@ -374,7 +374,7 @@ threshold and never become stop time; an allowance derived from a window would
 be a time nobody gave.
 
 Rejected: an administrative boundary or `addr:city` as membership
-(docs/plan/future.md § *A settlement: what slice 8b left out*).
+(docs/plan/future/v2.md § *A settlement: what slice 8b left out*).
 
 ### D-84 — Discovery searches a first pass; the request fetches the rest, and an unfetched category is not searched
 
@@ -577,4 +577,4 @@ country from OSM's boundaries (a new query and data layer) or from the zone
 (Europe/Berlin covers DE, DK, NO and SE); a store under `runs/` (unreviewed,
 unversioned, a fresh checkout reading every holiday unknown); a store runs
 write, workers reporting facts typed, a chain's hours derived from OSM
-(docs/plan/future.md § Research).
+(docs/plan/future/v3.md § Research).
