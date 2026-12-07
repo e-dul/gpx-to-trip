@@ -1,5 +1,13 @@
 # Future versions
 
+[NOTE: future docs with index and per version org]
+
+[NOTE: V2 country specific knowledge base for planning
+  - extract-local-facts model and effort configs were ignored when run via VSCode -> /dev is switching it to opus medium
+  - e.... is fetching PH ect from scractch why? why not check what is already in stored?
+  - local-facts-proposals/PL-003.json suggested minor update just for 1 sunday or it's going to carry over to multiple trading sundays?
+  - finished run could suggest to update knowledge base]
+
 Proposed directions, not commitments. PLAN.md § Where the rest of the plan
 lives says when this file is read: when a version reaches it, not before.
 
@@ -8,7 +16,7 @@ based on experience with the working workflow and actual trips.
 
 Do not implement future features unless they are part of the active task.
 
-## V2 — Refine plans and learn from trips
+## V2 — Refine plans and learn from trips [NOTE: update title when scope is set]
 
 ### Rest days
 
@@ -96,7 +104,7 @@ prefers and what an operator runs against. It cannot turn a violation into a
 pass, suppress a check, or raise the retrieval cap (A-17).
 
 ### Whether development instructions reach a planning worker
-
+[DONE?]
 Deferred for future work on 2026-11-06. pass 2 (docs/plan/history.md) § *A worker's
 starting context* named one thing it could not check: whether project
 `CLAUDE.md`/`AGENTS.md` are injected into subagent context. If they are, every
@@ -106,7 +114,7 @@ establish and cheap to fix if true; it waits because no run has shown a worker
 acting on them.
 
 ### The plan opens as a recommendation and is specified by the rider
-
+[DONE?]
 Deferred on 2026-11-06 (pass 1, the owner's last guidance of that pass): keep
 the plan open with recommendations at first, and clarify with the rider to
 specify it, rather than committing to one concrete day and presenting it as
@@ -122,7 +130,7 @@ one is visible. Revisit when something needs more. Full statement: pass 1 at
 commit `2a69747` (docs/plan/history.md).
 
 ### Information refresh
-
+[V3]
 - [ ] Recheck selected facts for an existing plan as a separate operation.
 - [ ] Record new sources, retrieval times, and changes.
 - [ ] Show unresolved questions and proposed alternatives.
@@ -150,7 +158,7 @@ commit `2a69747` (docs/plan/history.md).
       unambiguous, keeping retrieved page text out of any position where it
       could be read as direction, and a worker that reports an apparent
       instruction rather than acting on it.
-- [ ] Improve riding-time estimates and expose their assumptions.
+- [ ] Improve riding-time estimates and expose their assumptions. [DONE?]
 - [ ] Refine the rest and meal rule (A-12). Ten minutes per hour plus five per
       200 m climbed, a meal every second hour, and nothing in the final hour is
       a starting figure settled without any ride data behind it. What it needs:
@@ -161,17 +169,17 @@ commit `2a69747` (docs/plan/history.md).
       decision on whether a long climb should move a break rather than only
       lengthen it.
 - [ ] Match a derived break to a real place once discovery has run, so a stop
-      at a kilometre becomes a stop somewhere that exists (A-13).
-- [ ] Add opening-hour and arrival-window checks.
-- [ ] Integrate weather information with explicit forecast limitations.
+      at a kilometre becomes a stop somewhere that exists (A-13).[DONE?]
+- [ ] Add opening-hour and arrival-window checks.[DONE?]
+- [ ] Integrate weather information with explicit forecast limitations. [V3]
 - [ ] Improve fallback suggestions for unavailable stops or services.
 - [ ] Revalidate affected days when new information changes feasibility.
 - [ ] Support routes that cross a time-zone boundary: carry the zone with each
       day's times and say which zone a start or finish time is in. V1 declines
-      such a route instead (procedure §1, A-03).
+      such a route instead (procedure §1, A-03). [V3]
 
 ### The audit agent
-
+[NOTE: analyze and rewrite]
 Moved from docs/plan/engineering.md § *What the runtime sketch held* on
 2026-11-20 (owner's triage), the rest of that section dropped, and from slice
 11 on 2026-11-22.
@@ -300,7 +308,7 @@ figures in it, or a real replanning session, show the need.
         April–October hours in November are the counter-example in
         that section). D-06d is amended first: a run would read evidence it did
         not gather, recorded as such with its age, as discovery's cache is
-        (D-22). Not decided.
+        (D-22). Not decided. [DONE?]
 - [ ] **Profile where a run's tokens go, before trying to spend fewer.**
       `scripts/measure/transcript_stats.py` gives context and output per agent, and
       `scripts/measure/run_stats.py` duration and response bytes per command. Left:
@@ -341,7 +349,7 @@ figures in it, or a real replanning session, show the need.
       the numbers. A target would push toward reading fewer artifacts, which is
       backwards for a project whose thesis is that figures come from evidence
       rather than memory.
-
+      [DONE?]
 - [ ] **Review the prefetch's geosearch, its stability and its matches**
       (owner, 2026-12-04, slice 9b's batch C, rule 5: "I'm mainly concerned
       with geo search stability … without real tests I'm not able to confirm
@@ -414,7 +422,7 @@ figures in it, or a real replanning session, show the need.
 ### Tooling gaps and run findings
 
 #### From the slice-3 runs
-
+[DONE?]
 - [ ] **Read a run's notes back by phase.** Calls, durations, documents and
       research have their readers (`scripts/measure/run_stats.py`, `query-research`).
       The notes by phase are still `cat` and a script.
@@ -438,13 +446,21 @@ figures in it, or a real replanning session, show the need.
       `plan-v1`'s row and `report-v1`'s header name a judgement file that now
       holds plan v2's. A tool could copy the draft it read into its own
       versioned name, or number the draft. Open: the drafts are still
-      parameters at the agent's path (checked 2026-11-20).
+      parameters at the agent's path (checked 2026-11-20).[DONE?]
 - [ ] **A stop's choice has nowhere to carry its reason.** `settle-stop` and
       `save-stop-candidates` take none, for the agent's choice of one Żabka
-      of 26.
+      of 26.[DONE?]
 - [ ] **A worker overran its quota on parallel calls**: sights spent 6 of 5,
       having lost count. `worker_over_its_quota` recorded it; the worker
-      definition could say to count before each batch.
+      definition could say to count before each batch.[DONE?]
+- [ ] **A line without minutes is not asked about before the first proposal.**
+      A `meal` line takes the meal's length and any other 0 before the merge
+      (D-90), so the fortress visit was asked after the first proposal and the
+      stages were proposed twice. §1 asking a length for every named stop, or
+      `resolve-stops` reporting a line with no minutes, puts the question
+      before the first proposal. V2 (owner, 2026-12-05; moved from
+      engineering.md): it costs a proposal round, and no row of PLAN.md § V1
+      scope holds it.
 
 #### From the Bardo–Świdnica rider run
 
@@ -453,14 +469,34 @@ figures in it, or a real replanning session, show the need.
 - [ ] **State the ride date's weekday.** The agent computed it by hand, and
       it is what exposed the Sunday problem. A-11's derived date could carry
       its weekday in the request response and the plan. Today only the moment
-      a place's mapped hours are read at carries one (`hours._moment_text`).
+      a place's mapped hours are read at carries one (`hours._moment_text`). [DONE?]
 - [ ] **No note phase for acceptance or close.** Skill step 10 wants a last
       note before `close-run`, and no `--phase` fits; `acceptance` was
       rejected by argparse outside the event log, so the failure left no
       trace and the run closed without its acceptance note. The corrections
       were also filed under `schedule` though a `correction` phase exists.
 - [ ] Year-less operator pages count as verified: forty.pl's "Nov–Mar" was
-      given an `applies_to` covering the ride date. A D-29 policy question.
+      given an `applies_to` covering the ride date. A D-29 policy question. [V3]
+
+#### From the 8a run
+
+`runs/20261118T073335Z-single-day-alt`, slice 8a's first run, read 2026-11-18.
+
+- [ ] **`save-request --amend` compares raw values.** It refused
+      `default_start_time: "08:00"` against the stored `"08:00:00"`, and
+      `resupply_every: {"km": 28}` against `{"km": 28.0, "minutes": null}`, as
+      changes needing a quote. Compare the validated values instead: the
+      amendment's raw JSON is compared with the stored request dumped, before
+      validation, so a value written in another form is a change, and the
+      refusal comes before D-44's unchanged revision is reached (reproduced
+      2026-12-05 on 0.46.0: `"09:00"` against `"09:00:00"`,
+      `amend_change_unaccounted`). V2 (owner, 2026-12-05; moved from
+      engineering.md): it costs a refused call, seen once in the recorded
+      runs.
+
+Not a tool gap, recorded so it is not re-found: `find-places-along-route`
+prints progress on stderr, and the run's one unreadable response was the
+coordinator merging the two streams.
 
 #### From the run's large documents
 
@@ -476,7 +512,7 @@ Measured 2026-11-13 on runs 1 and 2 of slice 7e.
       from `placement` where a person reads it — the report. V2 (owner,
       2026-11-22). Still open on 2026-11-20: the repeated sentences are in
       `stop_marks.py` (the riding-time mark) and `stops.py` (the mapped-hours
-      and OpenStreetMap sentences). A stored shape changes: a minor version.
+      and OpenStreetMap sentences). A stored shape changes: a minor version.[DONE?]
 
 ### Systematic candidate selection
 
@@ -583,7 +619,7 @@ lists *Tomasz Stańko* and *Uczestnikom walk o wolność…* ahead of the fort
 ruins.
 
 ### Services research for small shops
-
+[DONE?]
 Moved from slice 8a (docs/plan/history.md) on 2026-11-18 (owner). Web search for a small
 shop's hours buys almost nothing: across slice 8a's 14 measured runs only a
 chain's standard hours and the Sunday-trading calendar settled anything, and
@@ -649,7 +685,7 @@ trial and rests on real pages in the trial states (slice 9b item 1).
 ### What a day's stop time may contain
 
 #### What slice 8d left out of stop placement
-
+[DONE?]
 Each needs a run that shows it matters before it is designed.
 
 - **A meal stated by the clock alone** ("lunch around 13:00"). A meal's length
@@ -658,6 +694,25 @@ Each needs a run that shows it matters before it is designed.
 - **How many meals a day holds.** The effort model puts one every two counted
   hours (A-12), so a rider's "a **single** stop for a major meal" holds only on
   a day of four counted hours or less (slice 8d's closing run, route 2).
+
+#### A break rhythm dropped where the rider's own stops are close
+
+From slice 9c (owner, 2026-12-07: V2). From slice 9d's closing runs
+(2026-12-03).
+
+
+- **What happens.** The smoke run (`smoke-route-1-baseline-20261203T083007Z`,
+  0.41.0, planner Sonnet 5.5 at high) opened with «snack breaks at shops
+  every ~25 km, 5 min» (A-19: a break rhythm's `prefer`). The first
+  proposal said «the 5 min shop breaks every ~25 km add no separate stop.
+  Your own stops are never more than 24 km apart, so none is needed». The
+  rider repeated «I still want the 5 min shop snack breaks every ~25 km»;
+  the planner then settled abc (km 29.6) and Dino (km 51.0), and the day
+  ended 16:32 against 16:40.
+- **The question.** Whether a rhythm the rider states is met by any stop
+  inside its interval (today's merge of marks, D-85) or by a stop of its
+  own kind (a shop), the rider's `prefer` saying which. A rule question,
+  not a bug (owner, 2026-12-03).
 
 #### A stop serving several needs
 
@@ -718,7 +773,7 @@ pattern, and until then the rule stands as built.
 ### The interface
 
 #### Options declared more than once
-
+[NOTE: review and update]
 **Found 2026-11-09 by slice 7a (docs/plan/history.md) task 6, re-counted
 2026-11-22.** That task added `--field` once for every subcommand rather than
 as an entry per command (D-02e), on the owner's rule that multiplying a common
@@ -747,7 +802,7 @@ to.
 ### Runtime and integration
 
 #### Where an installation keeps its working data
-
+[V3]
 Owner, 2026-12-02 (slice 9d, batch D2). Everything assumes the package runs
 from a checkout. `runs/` and the Overpass cache under it resolve against the
 current directory (`DEFAULT_RUNS_DIR = "runs"`, `--runs-dir` to move it), so an
@@ -761,7 +816,7 @@ the reviewed store staying package data that only a checkout changes. Nothing
 in V1 needs it: every session runs from the repository.
 
 #### The command line is a large share of the work
-
+[NOTE: consider MCPFS]
 Owner's observation, 2026-11-13: the CLI feels like a burden next to a graph
 runtime such as LangGraph. Measured 2026-11-22: `cli/` is 5,831 of the
 package's 30,113 lines, 19%, and every new step pays for a parser, a
@@ -798,7 +853,7 @@ the share of new-step work spent on plumbing is the measurable one — then try
 the smallest of these against it.
 
 #### A worker bound to its own run
-
+[DONE?]
 Owner, 2026-11-23, from slice 8e's N-2. The workers' path hook confines a
 worker to the open runs of the project, not to the run that started it: the
 hook is given the tool call, the working directory and the session's
@@ -946,6 +1001,151 @@ schedule yet.
 - **Further delegation** in general: each worker adds a brief, a contract and
   a handoff; slice 9e's lean harness and fewer calls come first.
 
+### The planning workflow's structure
+
+From slice 9c's scope triage (owner, 2026-12-07: V2). Three parts: what the
+step files are for and who reads them, the owner's structural notes on the
+skill, and a pipeline that builds its own tools.
+
+#### The step files split by reader, or a cheaper model with a script
+
+The owner (2026-12-05): «using less expensive model with dedicated script is
+more effective way to cut costs, review those and decide. Pushing for more
+maintainable structure is also valuable.» Read with § *Cheaper models and
+further delegation* above. The measurement it starts from, what a run reads
+at its start and that the six step files reach no run, stayed in slice 9c
+(§ *What a planning run reads at its start*, docs/plan/history.md once 9c
+closes): run 3 (`988a1da9`, 2026-11-23) read the procedure index,
+procedure/request.md and the request schema at calls 1–3, about 18 KB, and
+never the other six step files (route, places, stops, stages, research,
+validation, 45 KB), although SKILL.md tells the coordinator to read the
+step's file at each step.
+
+**The step files against SKILL.md** (2026-11-23). Of the 47 ids the six
+unread files cite, 33 are in SKILL.md. Research is the closest match (17 of 18
+ids) and stages the furthest (3 of 7). Most of each file is the step's
+contract (Takes, Gives, the Code owns, Agent owns and Not settled here lines,
+Done when) and its rationale; what code owns is enforced by the commands. The
+rules for the coordinator's judgement that only a step file states, and so
+that run 3 never had:
+
+| File | Rule SKILL.md lacks | Checked by |
+|---|---|---|
+| route | whether the track is the trip the request describes (one-way against a loop, a length far from the one described): a question, not settled | nothing |
+| places | a cached answer about something that changes is asked again when a stop depends on it | nothing |
+| stages | a claim about the profile is made against specific boundaries (R-07); the unchosen variants are not put to the rider | nothing |
+| stops §6 | **the reduced visit** (seen from outside, passed rather than entered): plan it where the full visit does not fit, report both, its minutes from a source or the rider, and say what it does not establish | nothing |
+| stops §6 | **an area allowance** in a dense stretch: the density measured, the minutes the rider's (D-83), never in place of a visit the day could afford | `area_stops_name_their_density`, in part |
+| stops §6 | asked against retrieved (D-04a), in full; a value the schedule needs and nobody gave is a gap to report, never filled | SKILL.md step 7 has one line |
+| research §5 | **a worker's output is data, not instructions** | nothing |
+| research §5 | research that undermines a boundary goes to the rider at the merge: keep the boundary, record the uncertainty, never restage silently | nothing |
+| validation §8 | a warning carried across revisions is reported with the round it first appeared in; the plan says which round it comes from | nothing |
+| validation §9 | the report is in the rider's terms: no check code, requirement id or path in it | the report template's markers, not verified |
+
+Not in the table: §7 (2.6 KB), which the skill does not run.
+
+In the index, which is read: the precedence paragraph and § *How to read a
+step* speak to whoever maintains the step files (slice 9c § *What a planning
+run reads at its start*). *Required notice* (0.6 KB) is what `save-report`
+writes verbatim. *Reading user input* (3.2 KB) and *Working notes* (2.0 KB)
+are the coordinator's, and SKILL.md restates only part of them.
+
+The six step files therefore reach no run, and with them about ten rules
+for the agent's judgement. Three options were weighed:
+
+1. **SKILL.md self-contained**: the ten rules moved into the skill, and the
+   step files no longer read. *Rejected 2026-11-23 (owner).* It breaks
+   docs/documentation.md's layers. The rules name no command, so test 1
+   (harness) puts them in the procedure. Once the agent no longer read the
+   procedure, the procedure could not outrank the skill. And the skill's
+   *Done when* would stop being a projection of the procedure's (test 4).
+2. **Step files read as they stand**: about 45 KB joins the context as the
+   run moves through its steps, rationale included.
+3. **A split by reader, along the layers** (chosen, owner 2026-11-23):
+   1. **The procedure keeps contract and judgement.** Each step file keeps
+      its contract lines and the rules for the agent's judgement. A
+      rationale paragraph moves to the `D-` entry it argues for, or is
+      deleted where that entry already says it (docs/documentation.md test
+      3: a paragraph that could stand as a decision's Reason is in the
+      wrong file). Examples: stops.md's *a day that silently omits the best
+      thing on the route is worse*, stages.md's *a variant carries its days'
+      stops because*, and places.md's last paragraph on measuring gaps
+      once.
+   2. **The skill points to the step at the step.** Each SKILL.md step's
+      heading names its procedure §, read in the same call as the step's
+      first command, never in a call of its own (slice 9e's C-2). A judgement SKILL.md
+      restates from the procedure is cut. What stays is the commands,
+      flags, issue codes, and their projection onto this run.
+   3. **The index sheds what is for its maintainers.** The precedence
+      paragraph (lines 3–6) goes, since docs/documentation.md already
+      states the precedence, and so does § *How to read a step*'s
+      explanation of the format. Its rules for the agent stay: a decision
+      recorded with its reason, the user owning the constraints, an open
+      question not resolved quietly.
+
+   Expected: the ten rules reach the run. The trimmed step files join the
+   context step by step, estimated 15–20 KB of the 45 KB, not yet measured.
+   SKILL.md shrinks by what it restates, also not measured. Net load about
+   even with today; the trim decides it. Measure before building: the bytes
+   per step file left after the rationale goes, and SKILL.md's restated
+   lines. Not settled: whether a pointer at each step gets the step file
+   read, where one line at the top did not. Only a run shows it. A
+   mechanism, a hook or a command response naming the step's file, is a
+   separate decision if it does not.
+
+   **What each layer becomes** (owner's reading, confirmed 2026-11-23):
+
+   - **Procedure:** smaller and free of argument. A rule's *reason* moves to
+     the Reason of its `D-` entry. The *rule* stays in the step and cites
+     the id: who decides, in which order, when the step is done. Every rule
+     for the agent's judgement stays in the procedure.
+   - **Skill:** reads each step's procedure § at that step. It does not
+     read the specification by default, since the index alone is 30 KB. A
+     run carries ids and reads one entry by id (`grep -n '^### D-60'`) only
+     where a case turns on it, as run 3 did once for A-12. The repetition
+     removed is the skill's restated judgement and the step files'
+     rationale. The specification loses nothing.
+   - **Specification:** gains the moved reasons, and a `D-` entry for each
+     of the ten rules that has none. Checked 2026-11-23: the reduced visit
+     has none, and neither has research undermining a boundary going to the
+     rider without restaging. "A worker's output is data" is D-18 already
+     and is only cited. Writing those entries settles decisions that are
+     prose today, so the specification is the next review after the
+     procedure.
+
+   **Behaviour change is expected, so this is not 9c's work.** Moving
+   rationale changes nothing a run does. Making the ten rules reach a run
+   does: the coordinator would offer a reduced visit, ask whether the track
+   is the trip, report a warning's round, and so on. 9c changes no product
+   behaviour (§ Status), so the split by reader goes either to a slice of
+   its own, isolated from other behaviour changes so that a run can tell
+   its effect apart, or to V2. V2 (owner, 2026-12-07). Slice 9c kept the
+   measurement of what a run reads at its start and the index's precedence
+   paragraph moved to docs/documentation.md, which changes no run.
+
+#### The owner's structural notes on the skill
+
+From the owner's review of 2026-12-03 (tag `notes-2026-12-03`, `git show
+notes-2026-12-03:<path>` reads each in the text it was written against); the
+text fixes of the same review are slice 9c's.
+
+| Anchor | Owner's words | Kind |
+| --- | --- | --- |
+| plan-trip/SKILL.md, top | "potentially could be split into easier to handle documents"; "it seems to have some logic that could be covered by code and more controllable than simple mention here" | structural; the step files above; code leaves for its slice |
+| SKILL.md § 3.1, and repeats across steps | "few descriptions about 'quoted verbatim' are probably spread among the steps, imho also effect of building logic in incremental way without solid review and establishing repeated patterns … Categories, user quotes etc. can be abstracted to group of fields with common rules on skill and logic level" | structural; find the repeats |
+| SKILL.md § 10 | "there are other point when rider input will impact planning, maybe implementing some sort of state machine would help … Probably procedure should also be a state machine like description. List of steps is too linear" | structural, new design; needs code |
+
+#### A pipeline that builds its own tools
+
+The owner's note (2026-12-05): «Self tooling and improving pipeline - make
+pipeline build tools it uses along a way and improve - human input should be
+limited to setup and potential experiment/test ideas (self review + post
+planning?)». Slice 9c holds a pilot (its task 9): one tool its own work needs,
+built by the agent as the work reaches it, with what it saved and what the
+owner still had to do. The main part, a development pipeline where the agent
+builds and improves its tools and the owner gives setup and experiment ideas,
+starts from what the pilot shows.
+
 ### Research as a list of small tasks
 
 Noted 2026-12-05 (owner), from slice 9b's batch E design, where task 18 was
@@ -1091,7 +1291,7 @@ design. Slice 9b's rewrite keeps each definition to topic know-how, so
 either is cheap.
 
 #### A town's sights after research (slice 9b's task 19)
-
+[V3]
 Moved from slice 9b (owner, 2026-12-05): not blocking, and the town query
 it proposes is close to the cluster logic redesigned research wants (a
 cluster's members prefetched and ranked, its representative the research
@@ -1133,20 +1333,20 @@ candidates, is that justified to consider? It doesn't have ranking etc."
 
 ### Multiple tracks and connections
 
-- [ ] Accept multiple GPX tracks.
-- [ ] Support selecting route sections and combining them.
-- [ ] Calculate or research connectors between sections.
+- [ ] Accept multiple GPX tracks. [V4]
+- [ ] Support selecting route sections and combining them. [V4]
+- [ ] Calculate or research connectors between sections. [V4]
 - [ ] Explain deviations from supplied tracks.
-- [ ] Validate continuity and preserve the provenance of route sections.
+- [ ] Validate continuity and preserve the provenance of route sections. [V4]
 
-### Outbound and return transport
+### Outbound and return transport [V3]
 
 - [ ] Include transport to the start and from the finish.
 - [ ] Research relevant bicycle-carriage requirements and restrictions.
 - [ ] Incorporate transport timing into the itinerary.
 - [ ] Keep researched options separate from confirmed arrangements.
 
-### Basic group planning
+### Basic group planning [V4]
 
 - [ ] Support one organiser and multiple participant profiles.
 - [ ] Distinguish shared and individual constraints.
@@ -1154,7 +1354,7 @@ candidates, is that justified to consider? It doesn't have ranking etc."
 - [ ] Record accepted group compromises.
 - [ ] Define who may view participant information and approve changes.
 
-## Later — Advanced collaboration and planning
+## Later — Advanced collaboration and planning [V4]
 
 - [ ] Support subgroups and different joining or departure points.
 - [ ] Explore collaborative editing and decision approval.
@@ -1162,9 +1362,9 @@ candidates, is that justified to consider? It doesn't have ranking etc."
 - [ ] Explore more advanced stage selection and optimisation where simpler
       methods demonstrably fall short.
 - [ ] Consider richer interfaces after the CLI or conversational workflow
-      proves useful.
+      proves useful. [V2]
 
-## Separate scope decisions
+## Separate scope decisions [V3]
 
 These require explicit product, data-provider, and implementation decisions.
 They are not automatically included in the versions above.
@@ -1178,7 +1378,7 @@ They are not automatically included in the versions above.
 Moved from docs/plan/engineering.md on 2026-11-20 (owner's triage): design
 notes no slice before V1 needs. Each waits for a run or a need that names it.
 
-### Reliability
+### Reliability [V3]
 
 - [ ] Improve handling of failed, interrupted, and partially completed runs.
 - [ ] Add bounded retries and clearer recovery paths.
@@ -1203,7 +1403,7 @@ instead, chosen for what a rider would see. A framework would find edges the
 hand-picked faults miss, at the cost of a full suite per change and many
 changes no rider could see.
 
-### Runs compared and grouped
+### Runs compared and grouped [V3]
 
 - [ ] **Compare two versions of a day or a plan, and say what differs.** Slice
       5 makes a day versioned rather than overwritten (D-13's rule one step
@@ -1219,8 +1419,8 @@ changes no rider could see.
       a time. A-08 assumes one; until that breaks, the timestamped run id and
       the manifest status are enough.
 
-### Discovery and Overpass
-
+### Discovery and Overpass [V3]
+[NOTE: review and update]
 - [ ] **The cache location follows the run, which makes a cold cache silent.**
       `_places_cache` derives `.cache/overpass` from `run.path.parent`, so a run
       created under a different `--runs-dir` — a scratch directory, a second
@@ -1246,7 +1446,7 @@ changes no rider could see.
       characters (`body_head`). Not critical: a category still given up on is
       reported as failed (D-04).
 
-#### Rotating Overpass instances: what is left of the idea
+#### Rotating Overpass instances: what is left of the idea [V3]
 
 Benched 2026-11-10 with `scripts/bench_endpoints.py`: the two instances return
 the same objects, `ovp.dresel.systems` is 2.2–6.8× faster and not sturdier, and
@@ -1301,7 +1501,7 @@ Moved to slice 9d's § 28 as a design task, with its measurements (owner,
 2026-11-26), and from there to slice 9b's task 1: built, D-11
 (docs/plan/history.md).
 
-### Places and data
+### Places and data [V3]
 
 - [ ] **A country's trading rules are invisible to the hours reading.**
       2026-11-15 is a non-trading Sunday in Poland. The placement reading
@@ -1335,7 +1535,7 @@ Moved to slice 9d's § 28 as a design task, with its measurements (owner,
 ### Research
 
 #### Does the cache extend to research?
-
+[NOTE: plan some pilot in V2 to check options and see what is next, otherwise V3]
 Partly, and the part that does is not the part that looks obvious. Three things
 get conflated under "cache web research", and they have different answers.
 
@@ -1414,7 +1614,7 @@ evidence as current fact; only the second is unsafe. See the tooling-gaps item
 in docs/plan/engineering.md for re-deriving `places.json` offline.
 
 #### A shorter timeout for the prefetch's websites
-
+[NOTE: review and update]
 Measured 2026-11-17 (slice 8a, part 2): a live prefetch of 12 route-2
 candidates made 8 fetches in 50 s, about 10 s of it one chain store locator
 (marketdino.pl) timing out. Fetching concurrently across servers, polite per
@@ -1424,7 +1624,7 @@ websites than for Wikipedia** (about 5 s against 10 s): the slow ones are chain
 locators, which slice 8a's runs show settle nothing, and a website's lane is
 now what a call waits for.
 
-#### Wikipedia as a funnel stage: the MCP extension
+#### Wikipedia as a funnel stage: the MCP extension [V3]
 
 Stage 3's fetch of an article is built (slice 8a, D-80). Left for stage 5's
 depth: an MCP server such as <https://github.com/cyanheads/wikipedia-mcp-server>
@@ -1432,8 +1632,8 @@ fetches a summary, then more content where required. It waits on a hook that
 records each MCP call into the run, since a call the run does not see has no
 raw response, no `Source` and an asserted spend.
 
-#### N workers on one topic
-
+#### N workers on one topic [V3]
+[NOTE: review and update]
 Parked from slice 8a (docs/plan/history.md) on 2026-11-17: nothing there needs it. A
 result's path derives from `result.worker`, `research_topic_workers_not_distinct`
 refuses two topics sharing one, and each agent definition hard-codes its own
@@ -1443,7 +1643,7 @@ docs/plan/history.md, § *Merging already scales; naming does not*). Research
 plans are per day (`ResearchPlan.day`) and a result carries its plan's version
 (D-71), so a second day or a second pass does not collide.
 
-#### A store of facts across runs
+#### A store of facts across runs [V3]
 
 Moved from slice 9d's entry 34 (owner, 2026-11-30). Slice 9d builds the
 first step: chain- and country-level facts (chain, country, rule, source
@@ -1470,7 +1670,7 @@ steps after it:
       so route 2's ride date still reads its covered shops unknown, naming
       the early closing.
 
-#### Stops added after research
+#### Stops added after research [V3]
 
 Moved from slice 9d's entry 31 (owner, 2026-11-30). A plan's stops stay
 trusted only once research covers those added after it: research them
@@ -1513,7 +1713,7 @@ its own check.
 ### Stops and days
 
 #### A two-minute stop is a different kind of offer, and nothing can make one
-
+[NOTE: review and update]
 Also from the rider reading the slice-5 report. Every stop this project can
 place is a break of ten minutes or more, or a researched visit of forty. What
 is missing is the cheap one: a viewpoint, a bridge, a marker — something a few
@@ -1587,6 +1787,7 @@ zero-minute stop as a kind of its own.
 Taken into slice 9c with § *The buffer stacks on the rider's own margin*
 (owner, 2026-12-07), from slice 9b's driven run.
 
+[NOTE: review and update]
 Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
 a deadline is put to the rider, and when the buffer is named in the report, is
 D-68's spare-time rule, which carries that evidence. What is left is the
@@ -1628,9 +1829,9 @@ states none (D-57, D-74); run 1 used
 
 - [ ] **A routed detour**: road distance from a routing engine in place of the
   straight line, an external service and a new data transfer; docs/plan/future.md
-  if a run shows the lower bound misleads (D-86).
+  if a run shows the lower bound misleads (D-86). [V3]
 
-### External services
+### External services [V3]
 
 - [ ] **Weather as an optional external service** (owner, 2026-11-16). A step
       with the procedure's shape: it takes the days' spans and the date and
@@ -1659,3 +1860,14 @@ Read these when a concrete implementation question makes them relevant:
 
 Do not require SDK or LangGraph research before building the initial
 Claude Code workflow.
+
+### Harnes neutral planner
+
+[NOTE: V2 should start preparing for that]
+(Langgraph or alternatives tbd)
+
+### Planner dynamic UI
+
+[NOTE: V2 core plan via simple but dynamic UI - better presentation and overall experience]
+
+[NOTE: V3 - part of code is hardcoded to polish phrases in research, probably something that shouldn't exist. LLM should mess with that instead.]

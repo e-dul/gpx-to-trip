@@ -37,116 +37,22 @@ docs/plan/future.md § *Multi-day: not in the basic version*.
   *V1?: expose the conflict in V1; honouring the day end is V2. It is open in
   PLAN.md § V1 scope (MD-6), and acceptance's correction row depends on it.*
 
-## What discovery fetches by default [V1]
-
-**V1, as simple decisions** (owner, 2026-11-20; triaged 2026-11-22, moved from
-slice 9a, docs/plan/history.md). Slice 9b builds it (owner, 2026-11-22).
-Measured on both routes' runs
-(`20261118T172107Z-single-day`, `20261120T075846Z-single-day-alt`) by matched
-tag, followed through the ranking, the briefs and the plan.
-
-- **Kept only on demand:** artwork (sculptures, murals, statues, dwarfs),
-  wayside crosses and shrines, memorials. That is `places.MINOR_KINDS`: 160
-  and 151 places, every one cut by the ranking and none researched. The
-  trigger is the request's `preferences.extra_categories` from the rider's
-  words ("murals", "roadside shrines").
-- **They are filtered after the fetch, not left out of the query** (checked
-  2026-11-22). Attractions are fetched with `historic=*`, which returns
-  crosses, shrines and memorials whatever else is asked; artwork alone has a
-  query value of its own (32 and 72 of the two runs' minor places). One filter
-  for all four also leaves the queries, and so recordings keyed by them, as
-  they are; the name filters below change them (2026-12-03). Unlike taps and toilets (D-84) these kinds are then searched and
-  set aside, so *not searched* would be untrue of them.
-- **Still kept, filtered:** water only where it has a name, without
-  wastewater, basins, rivers, streams or canals (363 and 634 found, 92–96%
-  unnamed, none researched; a rider asks for a lake by name, so all-water on
-  demand would break "stop at the lake in Bielawa"). `historic=building` only
-  with a name (107 on route 1, 87 unnamed). **Both filters go into the
-  query** (owner, 2026-12-03, slice 9b task 2's design): what is never
-  researched is not transferred, and slice 9b's batch A changes every query
-  and re-records once anyway. Measured 2026-12-03: `natural` within the
-  radius 584 → 199 and 680 → 76 places, `attraction` 422 → 326 on route 1,
-  at about the same query time.
-- **Unchanged:** food, supplies, rest (bus stops and shelters carry the
-  breaks), peaks, named attractions, settlements.
-- **The rider is told what is left out.** Discovery's message names the
-  categories not searched (D-84), without saying what they hold, and knows of
-  no kind set aside. Its response is to name both, each with its description,
-  from the code and never written into the procedure, and §1's first summary
-  says them in one line ("left out unless you ask: water taps, toilets,
-  artwork, roadside crosses and shrines, memorials").
-- **A kind the rider asks for is not cut by the ranking** (owner,
-  2026-12-03, slice 9b task 2's design). It is in the pass only because the
-  request named it, so it ranks as any attraction; the pass keeps the kinds
-  it set aside in a `set_aside` list, from which a later request restores
-  them without a query.
-- **What it costs:** D-83's settlement counts stop counting the minor kinds,
-  so a village holding only those reads emptier in the density windows.
-- **The decisions it needs:** D-84 amended (the kinds set aside, how a pass
-  records them, and the rider being told), D-83 for the counts, D-78 for the
-  ranking's minor-kind cut. The pass and
-  a response change: a minor version.
-
 ## Observability and reuse
 
 The run event log exists (D-06a) and is the evidence the items below need.
 *Reuse a previous run's worker results* and the token profile are V2:
 docs/plan/future.md § *Observability and reuse*.
 
-### Tooling gaps the slice-3 runs exposed
+### Which ad-hoc scripts matter
 
-Every ad-hoc script a planning run needs is a tool that should exist. Slice 3
-was walked twice and needed four scripts plus a dozen one-line readers of the
-run's own files; each is listed here with what it stood in for. The test for
-whether one matters is not how awkward it was: **a figure that reaches the plan
-or the report has to come from a tool, and a figure that only informs the
+Every ad-hoc script a planning run needs is a tool that should exist. The test
+for whether one matters is not how awkward it was: **a figure that reaches the
+plan or the report has to come from a tool, and a figure that only informs the
 agent's judgement may come from a script but is never cited as evidence.** The
-prominence ranking in the second run was the latter and is recorded as such.
-
-- [ ] [V1] **Re-derive `places.json` from a run's recorded raw responses, offline.**
-      This is how the per-bin counting fix was verified against the real
-      407-element answer without a live query, and it needed a script that
-      monkey-patched `fetch`. It is also the honest half of the caching
-      question: replaying recorded evidence to re-test our own parsing is not
-      the same as replaying it as current fact, and only the first is safe.
-      Built by slice 9 task 2, and closed here when that is (Y-9, moved from
-      slice 9, 2026-11-22).
-
-### Tooling gaps run 2 of slice 7e exposed
-
-`20261113T203317Z-single-day` needed 24 ad-hoc scripts, read back
-2026-11-13 against the rule above. What is left of them is work the procedure
-gives to code, done by the agent, whose figures reached the plan or the report.
-
-#### Code-owned work the agent did by hand
-
-- [ ] [V1] **`save-report` emits the register, the checklist and the day table.**
-      §9 says code emits the register and the checklist "so none of them can
-      be omitted or paraphrased away"; `save-report` leaves both as `TO WRITE`
-      markers, and the run's were typed from `plan.sources` and
-      `plan.verification_tasks`. The day's figures and stop arrivals were
-      pulled by script and retyped, hours converted to "h min" by hand.
-      Slice 11 builds it, and decides there what a register row, a checklist
-      line and a figure's class are.
-
-The judgement drafts — research plan, selection, adjustment — are the right
-shape and need nothing. Clock reads and provenance greps are bookkeeping.
-
-### What the closing run of slice 7e found
-
-`runs/20261114T110140Z-single-day`, read 2026-11-14 (slice 7e (docs/plan/history.md)
-task 21, run 3; slice 7a (docs/plan/history.md) and slice 7d (docs/plan/history.md) § *The closing
-run's reading*). The defect it found was fixed in the run; these are what it
-left.
-
-- [ ] [V2?] **A line without minutes is not asked about before the first proposal.**
-      A `meal` line takes the meal's length and any other 0 before the merge
-      (D-90), so the fortress visit was asked after the first proposal and the
-      stages were proposed twice. §1 asking a length for every named stop, or
-      `resolve-stops` reporting a line with no minutes, puts the question
-      before the first proposal.
-      *V2?: it costs a proposal round, but slice 9c takes the largest costs
-      and no row there holds it.*
+prominence ranking in slice 3's second run was the latter and is recorded as
+such. Of slice 7e's second run's scripts, the judgement drafts (research plan,
+selection, adjustment) are the right shape and need nothing; clock reads and
+provenance greps are bookkeeping.
 
 ### What the Bardo–Świdnica rider run found
 
@@ -180,30 +86,6 @@ designed: an item is a finding, and where it may land is a proposal.
 What worked: the rule meal gave way to the rider's meal cleanly (D-85's rule
 now), and the versioning kept three requests, five stop-candidate revisions
 and three plans traceable.
-
-### Tooling gaps the 8a run exposed
-
-`runs/20261118T073335Z-single-day-alt`, slice 8a's first run
-(docs/plan/history.md), read 2026-11-18. These are the ad hoc scripts the
-coordinator wrote that no item above covers. The ones already covered gained
-evidence and stay where they are:
-
-- [V1] `save-report`'s register, checklist and day table (§ *Code-owned work the
-  agent did by hand*): both reports' registers and checklists were typed, and
-  v2's prose was patched from v1's by script.
-- [V1] The worker result's cost: slice 8c 2.4, measured by the run benchmark
-  over recorded traces and the worker benchmark live (docs/development/testing/,
-  § 4 *The run benchmark*, § 7 *The worker benchmark, live*).
-
-- [ ] [V2?] **`save-request --amend` compares raw values.** It refused
-      `default_start_time: "08:00"` against the stored `"08:00:00"`, and
-      `resupply_every: {"km": 28}` against `{"km": 28.0, "minutes": null}`, as
-      changes needing a quote. Compare the validated values instead.
-      *V2?: it costs a refused call, seen once in the recorded runs, and no
-      row of slice 9c holds it.*
-Not a tool gap, recorded so it is not re-found: `find-places-along-route`
-prints progress on stderr, and the run's one unreadable response was the
-coordinator merging the two streams.
 
 ### Preprocess the run's large documents in the tools
 
@@ -291,33 +173,42 @@ is this note's question.
 - **The method**: slice 9's input sweeps, the candidate relation stop spacing
   against the longest gap between stops, with the figures above as the first
   case.
-- **Swept** (slice 9 task 4a, 2026-11-25, `scripts/testing/sweep.py --case spacing`):
-  the figures above reproduce on 0.26.0, 0.27.0 and 0.32.4 alike (5-min
-  rhythm: 63, 53, 10), so nothing since has moved them. The candidate relation
-  in five forms, cases of 1,106 (158 positions × 7 lengths), the same on both
-  versions:
+- **Swept** (slice 9 task 4a, 2026-11-25; re-run 2026-12-05 on 0.46.0,
+  `scripts/testing/sweep.py --case spacing`): the figures above reproduce on
+  0.26.0, 0.27.0, 0.32.4 and 0.46.0 alike (5-min rhythm: 63, 53, 10). The
+  candidate relation in five forms, cases of 1,106 (158 positions × 7
+  lengths), on 0.46.0:
 
-  | Relation | Default | 5-min rhythm | 20-min meal |
+  | Relation | Default | 5-min rhythm | 20-min meals |
   | --- | --- | --- | --- |
-  | adding a stop never removes a rule stop | 555 | 381 | 555 |
+  | adding a stop never removes a rule stop | 555 | 381 | 495 |
   | … only by a fold into it, never by the reset alone | 234 | 60 | 234 |
   | … never lengthens the longest gap between stops | 534 | 360 | 534 |
   | … between rests | 708 | 708 | 708 |
   | … between rests, by more than A-18's window (5 km) | 428 | 358 | 428 |
 
-  A rest is a rule rest or meal, or a rider's stop one folded into; the base
-  day's longest gap between rests is 20 km. The strict forms count the reset's
-  designed shift (a stop at km 0.5 moves every rest half a km); against
-  A-18's window, the rule's own figure, three kinds of case are left:
+  Only the meal shape moved since 0.32.4, its first row from 555; slice 9d
+  made meals a food rate (`preferences.meal_every`, here 20 min every 120),
+  not traced to a commit. A rest is a rule rest or meal, or a rider's stop one folded into; the
+  base day's longest gap between rests is 20 km. The strict forms count the
+  reset's designed shift (a stop at km 0.5 moves every rest half a km);
+  against A-18's window, the rule's own figure, three kinds of case are left:
   - the reset: a 1-min stop at km 15 leaves 40 km with no rest, one at km 5.5
-    25.5 km (the photo stop above);
+    25.5 km (the photo stop above), **with no warning** in the default shape
+    (348 of its 428 cases);
   - a fold beyond the meal: a 30-min stop at km 40.5 takes the meal mark and
-    leaves 39.5 km;
-  - a stated 0: at km 35, 45 km with no rest, warned (`stop_time_below_effort_floor`),
-    since the time is lost too.
+    leaves 39.5 km (default and meal shapes; the 5-min rhythm keeps a rest
+    near it), warned `food_time_below_model`, as the stop is no food stop;
+  - a stated 0: at km 35, 45 km with no rest (40 km in the meal shape),
+    warned `food_time_below_model`, since the meal's time is lost too.
 
+  Every warning in the other two shapes is their base day's own (the 5-min
+  rhythm is under the effort floor, `stop_time_below_effort_floor`; the meal
+  shape warns `food_time_below_model`), so no warning there marks the gap.
   Which form should hold, if any, is the question; the last is the one that
-  separates the note's two faults from the reset's shift.
+  separates the note's two faults from the reset's shift. The sweep has one
+  stop a day, so it does not reproduce the second fault (several stops,
+  Fort Ostróg's).
 
 *V1?: the owner's call, now answerable from the sweep; no row of PLAN.md § V1
 scope holds it.*
@@ -346,10 +237,32 @@ What the rule would change, read against that build:
 - Run 2's v6 against plan v1 would ask about Dino alone, and tell Shelter, the
   bus stop and Dwór w Siedlcu.
 
+Evidence since (read 2026-12-05): `runs/20261130T123033Z-single-day-alt`,
+route 2, two corrections after plan v1. Every ask in stages v5–v7 was about a
+stop the model placed or sized, so the rule would have told all of them:
+
+| Finding | Plan v1's stop | Its origin |
+| --- | --- | --- |
+| `planned_place_reapplicable` (v5), unnamed viewpoint km 42.2 | `d1-rest-2.12h` | the agent's settle (`placed_by: decision`) |
+| `planned_place_reapplicable` (v5), `planned_place_out_of_reach` (v6), Pałac Kornów km 90.5 | `d1-rest-4.40h` | the agent's settle |
+| `planned_place_reapplicable` (v6), `planned_place_out_of_reach` (v7), Pałac km 71.3 | `d1-rest-3.40h` | the placement step (`rhythm`) |
+| `planned_stop_minutes_changed` (v6), Rabat km 22.3, 11 → 22 min | the rider's line, no figure | `effort` |
+
+Against the rule, from the same run: asked about the viewpoint, the rider
+answered «keep the km 42.2 viewpoint» (the run's notes.md), so a place they
+were shown and the model chose was one they wanted.
+
 What to analyse first: whether a rider who saw a place in a plan, and said
-nothing, owns it (X-16 is that run: three settled places went unannounced);
+nothing, owns it (X-16 is that run: three settled places went unannounced;
+the viewpoint above is the counter-case, a place asked about and kept);
 whether every rule that asks today reads an origin, so the asks follow from
 one field; and the same rule for task 10's lock and task 13's quotes.
+
+Related to § *Where the day's breaks fall* by one premise, a rule break's
+place is the model's (D-14, D-85), and decided apart: that note is where one
+proposal puts its breaks, this one what a re-plan asks when they move. A
+spacing fix that moves breaks more between proposals raises more D-89
+findings, which makes this rule worth more.
 
 *V1?: one rule by origin, two codes fewer, and group 2's "placement is the
 model's" carried through; the owner's call after analysis.*
@@ -387,12 +300,12 @@ is the right shape.
 
 **The outlook, in the order it can land:**
 
-1. **The stop lifecycle collapses: slice 9c item 7.** `StopPlan`,
+1. **The stop lifecycle collapses: slice 10b § *From slice 9c*, item 1.** `StopPlan`,
    `StopAddition`, `StopPosition`, `StopMatch` and `DecidedStop` are live
    internals of `stop_plan`, `day_load`, `day_stops` and the placement step (D-40). On the
    wire it is done: a `StopCandidate` on the request side, a `PlannedStop` on
    the plan side, joined by `candidate_id`.
-2. **One place reference: slice 9c item 7, as a change of its own**, now every
+2. **One place reference: slice 10b § *From slice 9c*, item 1, as a change of its own**, now every
    consumer exists: a `PlaceRef` (`osm_type`, `osm_id`, `category`) and a resolved
    `PlaceOnRoute` (label, `at_km`, `offset_m`, always filled by code from the
    pass), carried by `Candidate`, `ResearchCandidate`, `MergedCandidate`,

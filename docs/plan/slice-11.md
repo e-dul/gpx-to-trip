@@ -106,9 +106,9 @@ the mechanism and the layout, not that the content is covered.
 - **The decisions and documents that follow when it is built:** D-16 (the
   edits replace editing in place, the classes' form, the audit is V2),
   procedure §9 (*code owns*, and *Done when* with a section omitted), the
-  skill, run-layout.md, tools.md, architecture.md. engineering.md's
-  *`save-report` emits the register, the checklist and the day table* is this
-  slice's, except as RP-1 and the classes above settle it: the plan's sources
+  skill, run-layout.md, tools.md, architecture.md. What slice 9e's item 5
+  left of the register, the checklist and the day table is this slice's, as
+  RP-1 and the classes above settle it: the plan's sources
   alone are not every source consulted, a failed search is no register row
   (source-records.md), and the pacing's `sources` give no §9 class.
 - **Tests:** properties on the core (every stop once, figures equal to the
