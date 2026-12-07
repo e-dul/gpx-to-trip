@@ -58,6 +58,7 @@ __all__ = [
 STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
 # The lead naming the nearest settlement: no OSM tag is spelled so.
 NEAR = "near"
+WEBSITE_DESCRIPTION = "website_description"
 # A claim at one of these needs no more research (D-76).
 SETTLED = ("confirmed", "not_applicable")
 
@@ -138,7 +139,13 @@ def _candidate(
                 answered=entry.answered,
             )
             for entry in inputs.prefetch.fetched
-            if entry.candidate_ref == ref and entry.ok and entry.source_id
+            if entry.candidate_ref == ref
+            and entry.ok
+            and entry.source_id
+            # A website with no text -- a page drawn by script, as a Facebook
+            # page is -- is left to the worker's own fetch: carried, it bars
+            # that fetch (D-80) and gives a description with no links.
+            and not (entry.kind == "website" and not entry.text)
         ]
 
     trading_day = None
@@ -166,6 +173,7 @@ def _candidate(
             **{k: v for k, v in tags.items() if k not in STARTING_POINT_TAGS},
             **contact,
             **_near(found, inputs.discovered),
+            **_described(ref, inputs),
         },
         claims=claims,  # type: ignore[arg-type]
         prefetched=prefetched,
@@ -173,6 +181,29 @@ def _candidate(
         trading_day=trading_day,
         chain_facts=chain_facts,
     )
+
+
+def _described(ref: str, inputs: BriefInputs) -> dict[str, str]:
+    """A website with no text: what it says of itself, as a lead (D-79, D-80).
+
+    A page drawn by script yields a meta description and no readable text, so
+    it stays out of ``prefetched`` and the worker may fetch it. Its
+    description, often the address, is a search term, not a finding. Its key
+    is no OSM tag's, as ``near``'s is not. Empty where no such page has a
+    description, or the prefetch was not used.
+    """
+    if inputs.prefetch is None or inputs.prefetch_state != "used":
+        return {}
+    for entry in inputs.prefetch.fetched:
+        if (
+            entry.candidate_ref == ref
+            and entry.ok
+            and entry.kind == "website"
+            and not entry.text
+            and entry.extract
+        ):
+            return {WEBSITE_DESCRIPTION: entry.extract}
+    return {}
 
 
 def _near(

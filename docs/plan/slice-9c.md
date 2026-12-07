@@ -493,6 +493,31 @@ re-recording (run `20261203T090048Z-single-day-alt`, the owner driving,
   does, in one sentence at `day_end_time`, its buffer named once, a visit
   after the ride named as such.
 
+## From slice 9b (2026-12-07)
+
+### The planner reads every response whole
+
+- **What happens.** Every smoke run before slice 9b's batch F piped most
+  `gpx-to-trip` commands, many through an inline Python filter (12-03: 63
+  commands, 58 piped, 29 filtered). Both runs on F, 12-07, piped none (77
+  and 74 commands), and the second had Claude Code 2.1.334, the version
+  the earlier runs filtered under, so the harness is not the cause. Peak
+  context grew 195k → 245k and 275k, most of it whole responses. Evidence
+  in slice 9b's open item 6 (docs/plan/history.md once 9b closes).
+- **What the filters kept**, all earlier runs: a save's `status` and
+  `issues` (`code`, `severity`, `message`); `schema` for one field
+  (`properties`, `description`, `required`, `enum`); `query-places` as a
+  few fields a place (`name`, `tags`, `osm_type`/`osm_id`, `at_km`,
+  `offset_m`, `detour_min`, `category`); `query-ranking` (`name`, `rank`,
+  `at_km`, `ref`, `first_line`, `worker`); `resolve-stops` (`outcome`,
+  `candidates`, `resolution`).
+- **Fix, proposed** (9b's option (b)): responses that lead with what the
+  filters kept, each a change to a command's response
+  (docs/development/tools.md); or first, why F's planner stopped (its
+  skill and procedure diff 7e6a49e..748b51a holds no line on piping).
+- **Joins** § *What a planning run reads* and § *Finding a response's
+  shape costs a failed call*.
+
 ## From the owner's review of the skill and the specification (2026-12-03)
 
 Inline notes, kept as commit `ab53f74` (tag `notes-2026-12-03`, branch

@@ -380,3 +380,39 @@ def test_a_candidates_address_contact_and_nearest_settlement_are_leads():
         "near": "Żmigród (town), 0.7 km",
     }
     assert set(candidate.starting_points) == {"wikipedia", "website"}
+
+
+def test_a_website_with_no_text_is_left_to_the_workers_own_fetch():
+    """D-80: carried, a page drawn by script bars the fetch that could read it."""
+    topic = _topic()
+    prefetch = _prefetch()
+    prefetch.fetched.append(
+        PrefetchedReference(
+            candidate_ref="node/1",
+            kind="website",
+            url="https://example.org",
+            ok=True,
+            source_id="prefetch-1-2",
+            extract="A page's description.",
+            text=None,
+        )
+    )
+    candidate = derive_brief(topic, _inputs(topic, prefetch, "used"), "/tmp/out.json")[
+        0
+    ].candidates[0]
+
+    assert [p.kind for p in candidate.prefetched] == ["wikipedia"]
+    assert candidate.starting_points["website"] == "https://example.org"
+    # What the page says of itself stays, as a search term (D-79).
+    assert candidate.leads["website_description"] == "A page's description."
+    prefetch.fetched[-1] = prefetch.fetched[-1].model_copy(update={"extract": None})
+    candidate = derive_brief(topic, _inputs(topic, prefetch, "used"), "/tmp/out.json")[
+        0
+    ].candidates[0]
+    assert "website_description" not in candidate.leads
+    prefetch.fetched[-1] = prefetch.fetched[-1].model_copy(update={"text": "workers/prefetch/t.md"})
+    candidate = derive_brief(topic, _inputs(topic, prefetch, "used"), "/tmp/out.json")[
+        0
+    ].candidates[0]
+    assert [p.kind for p in candidate.prefetched] == ["wikipedia", "website"]
+    assert "website_description" not in candidate.leads

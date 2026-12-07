@@ -803,7 +803,18 @@ preferences reach the worker as each candidate's claims, which retires
 D-18's question of where the rider's words end inside a brief.
 
 The brief's candidates are in spending order with `order` (D-77), and a prefetched website's entry
-names its readable `text` (D-80). Beside the result's schema,
+names its readable `text` (D-80). A website the prefetch read no text from (a
+page drawn by script, as a Facebook page is) is left out of the brief, its
+address still a starting point, so the worker may fetch it: carried, it would
+bar that fetch and give a description with no links. Its description, where
+it has one, is kept among the candidate's leads as `website_description`
+(D-79): a page of this kind often states its address there, which the map may
+not hold. The text is kept because
+a worker follows its links: on slice 9b's sets 4 and 5 (2026-12-07), Kościół
+Pokoju's homepage text led each worker to its visiting page and `access`,
+`hours` and `visit_minutes` confirmed, 3 of 3, where its address alone,
+fetched with WebFetch, gave an answer with no links and no claim confirmed,
+for the same one retrieval (owner, 2026-12-07). Beside the result's schema,
 `save-research-plan` writes `workers/contract/worker-result.example.json`, a
 valid `WorkerResult` built from the models (`brief.example_result`) showing
 every field a worker writes. The worker copies its shape and opens the schema

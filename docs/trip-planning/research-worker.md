@@ -45,8 +45,11 @@ do and nothing about why. Per candidate:
   is recorded, both cited, not dropped. Its address and contact (`addr:*`,
   `phone`, `contact:*`) and `near`, the nearest settlement the run found and
   how far, are what to search the place by: a name alone is not unique, and
-  `at_km` means nothing on the web. A phone or an email is the contact that
-  closes a lead.
+  `at_km` means nothing on the web. `website_description` is what a website
+  with no readable text says of itself, often its address: the same kind of
+  search term. The run already fetched that page and this is all it gave:
+  fetched again it gives its title, not its hours, so spend the turn on a
+  search instead. A phone or an email is the contact that closes a lead.
 - **`prefetched`** — pages the run already fetched for it, each with the
   `source_id` the run holds. A website's entry names a `text` file: the page
   as a person reads it, markup stripped, links kept, nothing extracted. Read
@@ -88,6 +91,13 @@ page a search found — the operator's hours page its homepage links — is
 fetched on that candidate's next turn. After the last turn, quota left goes
 back over the turns still unsettled, in the same order, up to
 `candidate_cap` retrievals per candidate.
+
+**A fetched page comes back as an answer to what you asked**, not as the
+page: ask only for the claims, and its links go missing. So when you fetch an
+operator's page, ask for the candidate's open claims and for the page's
+links to its visiting, opening-hours, ticket or contact pages. A link it
+returns is the next turn's page. A prefetched `text` file already keeps its
+links, so this applies only to pages you fetch yourself.
 
 **A candidate stops where its premise fails.** An `identity` that is
 `not_found` or an `access` that is `contradicted` (closed, gone, no public

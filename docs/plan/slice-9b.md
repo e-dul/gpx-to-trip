@@ -7,12 +7,18 @@ the owner as they stand and read at the driven run (owner, 2026-12-05). Each
 has its design and as-built sections below. Batch F, the last, which takes
 E's task 17 and G's task 20, designed 2026-12-05 (§ *Batch F's design*),
 built 2026-12-06, 0.47.0, with the worker documents' rewrite (§ *Batch F as
-built*); its build decisions are the owner's to review. Worker trial sets
+built*); its build decisions are the owner's to review, after the owner's
+own test run (owner, 2026-12-07). Worker trial sets
 1–3 run 2026-12-07 (§ *Measuring what reaches research*, *Sets 2 and 3*);
 the smoke run on F the same day, closed with every label met; of the items
 open after them (*Open after sets 1–3*), 1, 4, 6 (c) and 8 built
-2026-12-07, 0.48.0, and 7 moved to docs/plan/future.md; then sets 4
-and 5 (T5 dropped, sets 6 and 8 moved to slice 10a), the driven run and § *The close*. Task 18 dropped and task 19 and T7 moved to
+2026-12-07, 0.48.0, and 7 moved to docs/plan/future.md; sets 4 and 5
+run 2026-12-07 (T5 dropped, sets 6 and 8 moved to slice 10a), set 5 rerun
+with the links asked for, item 9 built and `sights-constant`'s baseline
+written, 0.49.0; item 2 decided (c); item 3's `services-constant` baseline
+written and item 6 (a) run, (b) moved to slice 9c; left: the review of F's
+build decisions after the owner's test run, the driven run and § *The
+close*. Task 18 dropped and task 19 and T7 moved to
 docs/plan/future.md, V2 (2026-12-05). What the batches change for the rider
 is read at the driven run at the slice's close (§ *Batches*). Filed 2026-11-18 (owner) as the
 research-funnel findings of pass 8b-1. Its place in the sequence is
@@ -2876,14 +2882,14 @@ below in full with its options:
 | # | Item | Recommended | Blocks |
 | --- | --- | --- | --- |
 | 1 | Trial states hold stand-in pages, not the prefetched ones | built 2026-12-07: recorded runs' pages in place of the stand-ins (`page_runs`, `--pages-from`); T3–T4 recut on `sights-constant` and the new `sights-url-only`; T5 dropped (§ *T3–T5 on F*) | sets 4–8 |
-| 2 | F's `order` returns few candidates: searches that open no page are no source | decide at the close, after 1 | the close |
-| 3 | The constant cases' baselines | hold until 1 and 2 | — |
+| 2 | F's `order` returns few candidates: searches that open no page are no source | (c) unchanged (owner, 2026-12-07); on real pages 2–7 returned, 1–4 on stand-ins; (a) moved to docs/plan/future.md | — |
+| 3 | The constant cases' baselines | written 2026-12-07 (owner): `sights-constant` set 4, `services-constant` a set on recorded pages | — |
 | 4 | `retrieved_at` invented by the worker | built 2026-12-07, 0.48.0: (c) breadth from the counts, S-14 dropped; (d) the date written, the save's time given; (b) dropped | — |
 | 5 | The planner's peak context 195k → 245k | read (done): mostly item 6, research +19 KB | — |
-| 6 | The planner stopped filtering responses; what its filters kept | (c) built 2026-12-07: `VIRTUAL_ENV` empty in the smoke and planner sessions; open: (a) the cause on Claude Code 2.1.334 (~$3) before (b) response changes | tool changes |
+| 6 | The planner stopped filtering responses; what its filters kept | (c) built 2026-12-07; (a) run 2026-12-07: no filtering on 2.1.334 either, so not the harness; (b) moved to slice 9c | — |
 | 7 | A chain shop (Dino, Żabka) researched for what the brief already holds | moved to docs/plan/future.md, V2 (owner, 2026-12-07) | — |
 | 8 | A candidate with nothing to search it by but its name | built 2026-12-07, 0.48.0: address and contact as leads (`Place.contact`, kept out of the ranking and `query-places`), `near` the nearest settlement | — |
-| 9 | A website prefetched with no text (a Facebook page built by JavaScript): the worker is barred from fetching it | decide with T4 (URL alone against text); if websites stay prefetched, an empty-text page is left to the worker's fetch (a) | T4, item 1 |
+| 9 | A website prefetched with no text (a Facebook page built by JavaScript): the worker is barred from fetching it | built 2026-12-07, 0.49.0: (a), left out of `prefetched`, the worker fetches it; its description kept as the lead `website_description` | — |
 
 **Open after sets 1–3** (put to the owner 2026-12-07, kept for the owner's
 return; nothing decided):
@@ -2956,10 +2962,40 @@ return; nothing decided):
    *Recommended*: decide at the close (item 3 of § *The close*: a rule
    change goes to the next slice or future.md with its evidence), after
    decision 1, since stand-ins also leave `identity` unread.
+   *On real pages* (sets 4 and 5, after item 1): a prefetched page cited by
+   its `source_id` counts as a source the same as one fetched, so a
+   candidate with no retrieval of its own is returned on it. The sets
+   returned 7, 3 and 4 candidates (set 4), 7, 2 and 5 (set 5), 4, 3 and 4
+   (set 5 again), against 1, 1 and 4 on stand-ins, with 1 to 9 prefetched
+   sources carried a trial. Most of the problem was the stand-ins; what is
+   left is a search whose snippet states a claim, still no source (a).
+   *Decided 2026-12-07* (owner: «go item 2 (c)»): (c), unchanged; (a) moved
+   to docs/plan/future.md, § *A search result as a source*, with this
+   evidence.
 3. **The constant cases' baselines.** *Problem*: the after-F sets of
    `sights-constant` and `services-constant` were measured on stand-in
    pages. *Options*: write them now as the post-F baselines; or hold them
    until 1 and 2 are settled. *Recommended*: hold.
+   *Written 2026-12-07 for `sights-constant`* (owner: «ok», after sets 4
+   and 5): set 4, the full text on recorded pages
+   (`worker-sights-constant-20261207T130327Z.json`), is its baseline, with
+   `--set … --write-baseline`; no new trials. `services-constant` keeps its
+   earlier baseline: no set on recorded pages has been run for it.
+   *Written 2026-12-07 for `services-constant`* (owner: «run item 3 set»):
+   three trials on recorded pages, 0.49.0, Claude Code 2.1.335, $0.22
+   (`worker-services-constant-20261207T142058Z.json`), written as its
+   baseline in place of 0.41.0's. Against that: retrievals 3 → 5, sources
+   written 0 → 1 median, candidates 1 → 1, output 8.3k → 6.8k, S-11 2/3 →
+   1/3. *S-11 read*: the brief carries no `trading_day` (a Saturday, a
+   restaurant and a café, no shop), so naming the weekday is incidental;
+   trial 1 wrote «Saturday 2026-11-28», trials 2 and 3 the date alone. The
+   label measures the trading day only where the brief carries one.
+   *Item 9 on this case*: Przystań. Tu's Facebook page, now out of
+   `prefetched`, was fetched by the worker in every trial, and WebFetch read
+   its title alone («the page body did not render»): `identity` a `lead`
+   twice, the candidate left out once. So WebFetch reads a Facebook page no
+   better than the prefetch did: item 9 traded the meta description (with
+   the address) for the page's title, at one retrieval.
 4. **`retrieved_at` is invented by the worker** (added after the smoke run
    on F, as is 5). *Problem*: the contract
    tells the worker to set `retrieved_at` "as you fetch it", and the worker
@@ -3101,6 +3137,32 @@ return; nothing decided):
    unset or the project's own, and does with the runner's
    (checked by hand); a test holds both runners to it. The worker trial
    runs no Bash. (a) and (b) stay open.
+   *Decided 2026-12-07* (owner: «a before slice is closed then b either drop
+   or move to another slice»): (a) runs before the close, on the owner's go
+   for the run; its outcome decides (b), dropped if F's planner filters
+   again under 2.1.334, else moved to a later slice with the evidence.
+   *(a) run 2026-12-07* (the owner's go, «run … item 6 (a)»): the smoke
+   worktree as it ran F that morning (0.47.0, commit 748b51a with the same
+   copied files, the `VIRTUAL_ENV` warning still printed), `route-1-baseline`,
+   one run, with Claude Code 2.1.334 put first on `PATH` (the runner takes
+   `shutil.which("claude")`); every version the set records the same as the
+   morning's but `claude_code`. Set
+   `~/gpx-trial-smoke/results/smoke-route-1-baseline-20261207T141744Z.json`.
+   `gpx-to-trip` commands, piped and Python-filtered (the table's count,
+   which gives 63 / 58 / 29 on 12-03's run):
+
+   | Run | Claude Code | Commands | Piped | Python-filtered | Peak context |
+   | --- | --- | --- | --- | --- | --- |
+   | 12-07 morning (F, 0.47.0) | 2.1.335 | 77 | 0 | 0 | 245k |
+   | 12-07 afternoon (F, 0.47.0) | 2.1.334 | 74 | 0 | 0 | 275k |
+
+   The run closed with every label met and every property passing or
+   skipped, 865 s, 67k output tokens. *Read*: the harness is not the cause;
+   both F runs read every response whole, under either version, so what
+   changed is F (its skill and procedure text, or what its responses
+   hold), not Claude Code. Two runs, not a measure of how often. By the
+   owner's rule, (b) moves: slice 9c, § *From slice 9b (2026-12-07)*, with
+   this evidence and the filters' fields above.
 7. **A chain shop researched for what the brief already holds**: moved to
    docs/plan/future.md, V2, § *Services research for small shops* (owner,
    2026-12-07: «item #7 is going to fail now move to future V2»), with its
@@ -3231,6 +3293,134 @@ return; nothing decided):
    `prefetched_fetched` row already counts a WebFetch of a prefetched URL.
    *Bears on*: item 1, T4, item 8 (the description's address is the same
    kind of search term).
+   *Built 2026-12-07* (owner: «ok», after sets 4 and 5 kept the text),
+   0.49.0: (a). `brief.py` leaves a `website` entry with no `text` out of a
+   candidate's `prefetched`; its URL stays among the `starting_points`, so
+   D-80's bar does not reach it and the worker's own WebFetch reads it.
+   Whether WebFetch reads a Facebook page better is still unmeasured.
+   Specification D-80's paragraph and
+   `test_a_website_with_no_text_is_left_to_the_workers_own_fetch`.
+   *Its description kept as a lead, 2026-12-07* (owner: «keep the meta
+   description as a lead for no-text websites», then «ok, add it no need to
+   bump version»), after the `services-constant` set (item 3) showed
+   WebFetch reading Przystań. Tu's Facebook page as its title alone, 3 of 3,
+   where the left-out entry's description held its address («58-260 Bielawa
+   ul. Wysoka 1») and the place maps none. `brief._described` puts the
+   entry's `extract` among the candidate's leads as `website_description`,
+   a key no OSM tag has, as `near`; none where the page has no description.
+   research-worker.md's `leads` bullet names it a search term; specification
+   D-80's paragraph and the same test. Still 0.49.0 (owner).
+   *Measured 2026-12-07* (owner: «run services-constant set»): three
+   trials against item 3's new baseline, only `instructions` and `brief`
+   differing, $0.23
+   (`worker-services-constant-20261207T145640Z.json`, not written as the
+   baseline). The description reached every brief. Every worker searched
+   by the address («"Przystań. Tu" Bielawa ul. Wysoka 1»), none before; the
+   search found the address shared by a lakeside campsite (Camping Sudety,
+   Sudecka Plaza) and the name only in Wrocław, so `identity` stayed a
+   `lead` from the page's title (twice; once the candidate left out) and
+   `hours` `not_found`, as before. Each still fetched the Facebook page and
+   read its title alone. Cost, retrievals (4–5) and candidates (0–1) as the
+   baseline's; S-11 0/3, incidental as before (no `trading_day`). One
+   off-brief word, «Kraszewskiego», a street searched for Łukowa that no
+   brief field holds; its first appearance in the transcript is the
+   worker's own query, so it came from no page read (a guessed address,
+   a search term only, written nowhere in the result). *Read*: the worker uses the lead as meant, a search
+   term, and it bought a clue (the campsite), not a settled claim; the
+   retrieval spent fetching the page stays spent.
+   *Then* (owner: «add the docs sentence about not refetching
+   description-only pages»): research-worker.md's `leads` bullet says the
+   run already fetched such a page, that fetched again it gives its title,
+   and to spend the turn on a search instead. Evidence: 6 of 6 fetches
+   today read the title alone. Advice, not a bar: the URL stays a starting
+   point, and no check counts the fetch. Unmeasured.
+
+**Sets 4 and 5, run 2026-12-07** (the owner's go: «run set 4 then 5 to
+unblock progress»; 6 trials, $0.97). 0.48.0 in
+`~/gpx-trial-workers/repo` (this change's files copied in, `dirty`),
+`--pages-from ~/gpx-trial-smoke/results/runs`, workers on Haiku, the
+handover on Sonnet at high; sets
+`results/worker-sights-constant-20261207T130327Z.json` and
+`worker-sights-url-only-20261207T131456Z.json`. The arms differ by one
+page, Kościół Pokoju's homepage (20.6 KB of text: no hours, a link to
+`/zwiedzanie/`). Medians, full text → URL only:
+
+| Measure | Set 4, full text | Set 5, URL only |
+| --- | --- | --- |
+| S-15, Kościół Pokoju's `access` confirmed on its site | 3 of 3 | 0 of 3 |
+| S-7, the fortress's `hours` on forty.pl | 2 of 3 | 3 of 3 |
+| Trial $ (worker $) | 0.166 (0.142) | 0.153 (0.133) |
+| Peak context | 79.0k | 69.1k |
+| Output tokens | 35.5k | 36.9k |
+| Writing turn | 21.5k | 23.4k |
+| Retrievals spent | 12 | 12 |
+| Candidates returned | 4 | 5 |
+| Worker s | 202 | 231 |
+
+*On Kościół Pokoju itself*, from the transcripts and the saved results:
+with the text, each worker read the file once (no retrieval), followed its
+link with one `WebFetch` of `/zwiedzanie/` (a 1.8–2.0 KB answer) and
+confirmed `access`, `hours` and `visit_minutes` there, the November row
+(Mon–Sat 09:00–16:30, so the ride date's Saturday), the donation ticket
+(18 zł) and wheelchair access: 3 of 3. With the URL only, each spent one
+`WebFetch` on the homepage (a 0.9–1.5 KB answer from WebFetch's model),
+which named a booking widget and a «Zwiedzanie» section but not its
+address, and no worker followed it: `access` a `lead` twice, the
+candidate left out once (in `failed_research`: «states no visiting
+hours»), `hours` never. The same one retrieval each way; the text cost
+about 10k tokens of context and about $0.013 a trial, 8%.
+
+*Read*: on this page the prefetched text wins, and why is specific: the
+text keeps the page's links, WebFetch's answer drops them, so the worker
+could go one page deeper only with the text. S-7's 2 → 3 is the fortress,
+not this page, and within three trials' spread. One page and three trials
+a side: a strong signal on the one thing measured, not a measure of
+websites in general (a page whose own text holds the answer would favour
+WebFetch's cheaper answer). It answers question 1 for websites as built:
+prefetched text, kept whole (T1), and it bears on item 9 (a page with no
+text has no links either) and on the worker documents (a WebFetch prompt
+asking for the page's links to its visiting or hours pages would be the
+URL arm's remedy; built and rerun below).
+
+**Set 5 again, with the links asked for, run 2026-12-07** (the owner:
+«apply the draft and rerun set 5»). research-worker.md § *Spending the
+quota* gained the paragraph «A fetched page comes back as an answer to what
+you asked»: on an operator's page, ask for the open claims and the links to
+its visiting, opening-hours, ticket or contact pages. Same case
+(`sights-url-only`), same pages (`--pages-from` the smoke runs), 0.49.0,
+three trials, $0.45 (set
+`worker-sights-url-only-20261207T135506Z.json`).
+
+| Measure | Set 4, full text | Set 5, URL only | Set 5 again, links asked |
+| --- | --- | --- | --- |
+| S-15 | 3/3 | 0/3 | 0/3 |
+| S-7 | 2/3 | 3/3 | 3/3 |
+| `/zwiedzanie/` named in WebFetch's answer | (in the text) | 0/3 | 3/3 |
+| `/zwiedzanie/` fetched | 3/3 | 0/3 | 0/3 |
+| Cost per trial (median) | $0.166 | $0.153 | $0.151 |
+| Peak context (median) | 79k | 69k | 68k |
+| Retrievals spent | 12 | 12 | 12 |
+
+*What changed*: every worker now asked for the links, and every answer
+listed `https://kosciolpokoju.pl/zwiedzanie/`, with the visitor contact
+(zwiedzanie@kosciolpokoju.pl, +48 603 331 578). *What did not*: no worker
+fetched it. Kościół Pokoju's homepage was its first-round turn, ninth of
+the order, and the quota of 12 ran out in round two on the turns before
+its own: the fortress's hours page, Bardo's parish site, a search for
+Ostroszowice. Each worker wrote the link as unread in its notes and the
+claims as `not_researched` (`quota_spent`): `access` a `lead` twice, and
+once `not_found`, though that worker had read the page and found the
+contact.
+
+*Read*: the documents' remedy works, and the gap is now the quota, not the
+links. With the text, the homepage cost no retrieval, which left one for
+`/zwiedzanie/`. With the URL, the homepage takes the turn that the text
+would have left for the deeper page. For a candidate whose answer is one
+link deep, the prefetched text buys one retrieval of depth. It costs about
+11k tokens of peak context and $0.015 a trial. That keeps question 1's
+answer, prefetched text for websites, and keeps the new paragraph for every
+page the worker fetches itself: since item 9, that includes a website with
+no text. Still three trials and one page a side.
 
 **The smoke run on F, 2026-12-07** (the owner's go; `route-1-baseline`, one
 run, 748b51a with this change's files copied in, planner Sonnet at high;

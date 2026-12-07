@@ -3,35 +3,37 @@
  "case": "sights-constant",
  "versions": [
   {
-   "brief": "8bffb86a870e",
-   "claude_code": "2.1.334",
-   "commit": "7e6a49e",
-   "contract": "35c81a280fd0",
-   "dirty": false,
-   "instructions": "999e8628f869",
+   "brief": "e2aade1ea078",
+   "claude_code": "2.1.335",
+   "commit": "748b51a",
+   "contract": "0f6c847e5a7d",
+   "coordinator": "sonnet high",
+   "dirty": true,
+   "instructions": "03f1f21ee061",
    "model": "claude-haiku-5-5",
-   "package": "0.41.0",
-   "sdk": "0.2.189"
+   "package": "0.48.0",
+   "pages": "35 real, 15 stand-ins",
+   "sdk": "0.2.190"
   }
  ],
  "spread": {
   "output_tokens": {
    "n": 3,
-   "min": 29086,
-   "median": 31485,
-   "max": 36403
+   "min": 35375,
+   "median": 35543,
+   "max": 44266
   },
   "peak_context_tokens": {
    "n": 3,
-   "min": 61570,
-   "median": 62127,
-   "max": 70682
+   "min": 78912,
+   "median": 78985,
+   "max": 87693
   },
   "turns": {
    "n": 3,
-   "min": 6,
-   "median": 7,
-   "max": 8
+   "min": 7,
+   "median": 9,
+   "max": 11
   },
   "web_calls": {
    "n": 3,
@@ -41,9 +43,9 @@
   },
   "writing_turn_output_tokens": {
    "n": 3,
-   "min": 20768,
-   "median": 21676,
-   "max": 22954
+   "min": 21210,
+   "median": 21511,
+   "max": 32330
   },
   "retrievals_spent": {
    "n": 3,
@@ -53,15 +55,15 @@
   },
   "candidates": {
    "n": 3,
-   "min": 2,
-   "median": 6,
-   "max": 6
+   "min": 3,
+   "median": 4,
+   "max": 7
   },
   "sources_written": {
    "n": 3,
-   "min": 4,
-   "median": 7,
-   "max": 8
+   "min": 3,
+   "median": 3,
+   "max": 4
   },
   "refused_saves": {
    "n": 3,
@@ -77,103 +79,127 @@
   },
   "wall_s": {
    "n": 3,
-   "min": 154.7,
-   "median": 162.9,
-   "max": 184.1
+   "min": 202.9,
+   "median": 204.5,
+   "max": 216.8
   },
   "worker_s": {
    "n": 3,
-   "min": 152.0,
-   "median": 159.9,
-   "max": 179.8
+   "min": 200.6,
+   "median": 201.9,
+   "max": 214.4
   },
   "worker_model_s": {
    "n": 3,
-   "min": 129.2,
-   "median": 130.1,
-   "max": 157.5
+   "min": 153.1,
+   "median": 154.9,
+   "max": 182.8
   },
   "worker_tool_s": {
    "n": 3,
-   "min": 21.9,
-   "median": 22.3,
-   "max": 27.6
+   "min": 30.2,
+   "median": 45.8,
+   "max": 46.2
+  },
+  "cost_usd": {
+   "n": 3,
+   "min": 0.1608,
+   "median": 0.1655,
+   "max": 0.1867
+  },
+  "worker_cost_usd": {
+   "n": 3,
+   "min": 0.1411,
+   "median": 0.1416,
+   "max": 0.1466
   }
  },
  "schema_read": "0 of 3",
  "save_codes": [
   "worker_citation_resolved_from_the_run",
+  "worker_claim_never_reached",
+  "worker_name_from_discovery",
   "worker_not_breadth_first"
  ],
  "off_brief": [
-  "Dolny",
-  "Dzierżoniów",
-  "Fundacja",
-  "Nowa",
-  "Ruda",
-  "Śląsk"
+  "Fundacja"
  ],
  "refused": [],
+ "prefetched_fetched": "0 of 3",
+ "below_bar": "0 of 3",
  "labels": {
-  "S-7": "0 of 3"
+  "S-7": "2 of 3",
+  "S-12": "1 of 3",
+  "S-13": "1 of 1",
+  "S-15": "3 of 3"
  },
  "trials": [
   {
-   "run": "20261202T164534Z-single-day",
+   "run": "20261207T125257Z-single-day",
    "brief": "workers/brief-research-sights-v1.json",
    "versions": {
-    "package": "0.41.0",
-    "commit": "7e6a49e",
-    "dirty": false,
-    "instructions": "999e8628f869",
-    "contract": "35c81a280fd0",
-    "brief": "8bffb86a870e",
+    "package": "0.48.0",
+    "commit": "748b51a",
+    "dirty": true,
+    "instructions": "03f1f21ee061",
+    "contract": "0f6c847e5a7d",
+    "brief": "e2aade1ea078",
     "model": "claude-haiku-5-5",
-    "claude_code": "2.1.334",
-    "sdk": "0.2.189"
+    "coordinator": "sonnet high",
+    "pages": "35 real, 15 stand-ins",
+    "claude_code": "2.1.335",
+    "sdk": "0.2.190"
    },
    "save": {
     "status": "warning",
     "codes": [
      "worker_citation_resolved_from_the_run",
+     "worker_claim_never_reached",
+     "worker_name_from_discovery",
      "worker_not_breadth_first"
     ]
    },
    "worker": {
-    "seconds": 185.3,
-    "brief_bytes": 8513,
-    "brief_candidates": 11,
+    "seconds": 218.1,
+    "brief_bytes": 9487,
+    "brief_candidates": 10,
     "retrieval_quota": 12,
     "candidate_cap": 4,
     "refused_saves": 0,
     "save_codes": [
      "worker_citation_resolved_from_the_run",
+     "worker_claim_never_reached",
+     "worker_name_from_discovery",
      "worker_not_breadth_first"
     ],
-    "written_bytes": 13534,
-    "candidates": 6,
-    "sources_written": 7,
-    "sources_carried": 1,
+    "written_bytes": 14178,
+    "candidates": 7,
+    "sources_written": 4,
+    "sources_carried": 9,
     "retrievals_spent": 12,
-    "sources_per_retrieval": 0.58,
-    "not_researched": 0,
-    "failed_research": 5,
+    "sources_per_retrieval": 0.33,
+    "not_researched": 11,
+    "failed_research": 8,
     "trace": {
-     "turns": 8,
-     "output_tokens": 36403,
-     "peak_context_tokens": 70682,
+     "turns": 7,
+     "output_tokens": 44266,
+     "peak_context_tokens": 87693,
      "web_calls": 12,
      "schema_read": false,
      "read_before_search": [
       "docs/trip-planning/research-worker.md",
       "workers/brief-research-sights-v1.json",
       "workers/contract/worker-result.example.json",
-      "docs/trip-planning/source-records.md"
+      "docs/trip-planning/source-records.md",
+      "workers/prefetch/prefetch-text-website-1-6-001.md"
      ],
-     "writing_turn_output_tokens": 22954,
+     "writing_turn_output_tokens": 32330,
      "refused_calls": 0,
      "refused": [],
-     "off_brief": []
+     "off_brief": [
+      "Fundacja"
+     ],
+     "prefetched_fetched": []
     }
    },
    "graders": {
@@ -189,85 +215,105 @@
     "source_minutes_cite_a_finding": "skip"
    },
    "labels": {
-    "S-7": false
+    "S-7": true,
+    "S-12": true,
+    "S-13": null,
+    "S-15": true
    },
    "trial": 1,
    "transcript_read": true,
    "time": {
-    "wall_s": 184.1,
-    "worker_s": 179.8,
-    "worker_model_s": 157.5,
-    "worker_tool_s": 22.3,
-    "worker_idle_s": 0.0,
+    "wall_s": 216.8,
+    "worker_s": 214.4,
+    "worker_model_s": 182.8,
+    "worker_tool_s": 30.2,
+    "worker_idle_s": 1.4,
     "worker_turns_s": [
-     2.26,
-     4.01,
-     16.1,
-     29.14,
-     94.71,
-     3.23,
-     8.01,
-     0.0
+     1.34,
+     2.51,
+     25.24,
+     19.05,
+     2.17,
+     131.02,
+     1.37
     ],
     "tool_calls": [
      {
       "agent": "coordinator",
       "tool": "Agent",
-      "s": 180.2,
+      "s": 214.54,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "Read",
-      "s": 0.04,
+      "s": 0.08,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "Read",
-      "s": 0.04,
+      "s": 0.08,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "Read",
-      "s": 0.03,
+      "s": 0.07,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "Read",
-      "s": 0.04,
+      "s": 0.06,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.09,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebFetch",
-      "s": 8.35,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 9.23,
+      "s": 12.33,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebSearch",
-      "s": 6.67,
+      "s": 4.95,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebSearch",
-      "s": 6.67,
+      "s": 4.77,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebSearch",
-      "s": 5.8,
+      "s": 5.28,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 3.98,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 6.6,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.35,
       "failed": false
      },
      {
@@ -278,68 +324,32 @@
      },
      {
       "agent": "worker",
+      "tool": "WebFetch",
+      "s": 10.07,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebFetch",
+      "s": 11.99,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebFetch",
+      "s": 7.39,
+      "failed": false
+     },
+     {
+      "agent": "worker",
       "tool": "WebSearch",
-      "s": 6.09,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 11.58,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 8.45,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 5.85,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 8.65,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 8.06,
+      "s": 4.94,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "Write",
-      "s": 0.11,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Read",
-      "s": 0.26,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Edit",
-      "s": 0.04,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Edit",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Edit",
-      "s": 0.04,
+      "s": 0.06,
       "failed": false
      }
     ]
@@ -348,16 +358,16 @@
     "subtype": "success",
     "is_error": false,
     "num_turns": 2,
-    "session_id": "0ca05214-b8f2-4399-9343-b1686f311bea",
-    "duration_ms": 184053,
-    "total_cost_usd": 0.20364716,
+    "session_id": "5e8f75cc-a7cf-4cd7-87a8-42188776183e",
+    "duration_ms": 216784,
+    "total_cost_usd": 0.18670330499999999,
     "usage": {
      "input_tokens": 4,
-     "cache_creation_input_tokens": 9140,
-     "cache_read_input_tokens": 8039,
-     "output_tokens": 269,
+     "cache_creation_input_tokens": 9355,
+     "cache_read_input_tokens": 8606,
+     "output_tokens": 181,
      "output_tokens_details": {
-      "thinking_tokens": 88
+      "thinking_tokens": 0
      },
      "server_tool_use": {
       "web_search_requests": 0,
@@ -365,19 +375,19 @@
      },
      "service_tier": "standard",
      "cache_creation": {
-      "ephemeral_1h_input_tokens": 9140,
+      "ephemeral_1h_input_tokens": 9355,
       "ephemeral_5m_input_tokens": 0
      },
      "inference_geo": "global",
      "iterations": [
       {
        "input_tokens": 2,
-       "output_tokens": 91,
-       "cache_read_input_tokens": 8039,
-       "cache_creation_input_tokens": 1101,
+       "output_tokens": 3,
+       "cache_read_input_tokens": 8606,
+       "cache_creation_input_tokens": 749,
        "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 1101
+        "ephemeral_1h_input_tokens": 749
        },
        "type": "message"
       }
@@ -387,100 +397,110 @@
     },
     "model_usage": {
      "claude-haiku-5-5": {
-      "inputTokens": 368698,
-      "outputTokens": 50735,
-      "cacheReadInputTokens": 245106,
-      "cacheCreationInputTokens": 70680,
-      "webSearchRequests": 5,
-      "costUSD": 0.12352335999999998,
+      "inputTokens": 149248,
+      "outputTokens": 57289,
+      "cacheReadInputTokens": 207403,
+      "cacheCreationInputTokens": 87691,
+      "webSearchRequests": 9,
+      "costUSD": 0.146604705,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 35806,
-      "cacheCreationEphemeral5mInputTokens": 70680,
+      "thinkingTokens": 42625,
+      "cacheCreationEphemeral5mInputTokens": 87691,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-haiku-5-5",
       "provider": "firstParty",
       "costBasis": "list"
      },
-     "claude-opus-5-5": {
+     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 269,
-      "cacheReadInputTokens": 8039,
-      "cacheCreationInputTokens": 9140,
+      "outputTokens": 181,
+      "cacheReadInputTokens": 8606,
+      "cacheCreationInputTokens": 9355,
       "webSearchRequests": 0,
-      "costUSD": 0.0801238,
+      "costUSD": 0.040098600000000005,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 88,
+      "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 9140,
-      "canonicalModel": "claude-opus-5-5",
+      "cacheCreationEphemeral1hInputTokens": 9355,
+      "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
      }
     }
+   },
+   "cost": {
+    "total_usd": 0.1867,
+    "worker_usd": 0.1466
    }
   },
   {
-   "run": "20261202T164840Z-single-day",
+   "run": "20261207T125636Z-single-day",
    "brief": "workers/brief-research-sights-v1.json",
    "versions": {
-    "package": "0.41.0",
-    "commit": "7e6a49e",
-    "dirty": false,
-    "instructions": "999e8628f869",
-    "contract": "35c81a280fd0",
-    "brief": "8bffb86a870e",
+    "package": "0.48.0",
+    "commit": "748b51a",
+    "dirty": true,
+    "instructions": "03f1f21ee061",
+    "contract": "0f6c847e5a7d",
+    "brief": "e2aade1ea078",
     "model": "claude-haiku-5-5",
-    "claude_code": "2.1.334",
-    "sdk": "0.2.189"
+    "coordinator": "sonnet high",
+    "pages": "35 real, 15 stand-ins",
+    "claude_code": "2.1.335",
+    "sdk": "0.2.190"
    },
    "save": {
     "status": "warning",
     "codes": [
+     "worker_citation_resolved_from_the_run",
+     "worker_claim_never_reached",
+     "worker_name_from_discovery",
      "worker_not_breadth_first"
     ]
    },
    "worker": {
-    "seconds": 155.5,
-    "brief_bytes": 8513,
-    "brief_candidates": 11,
+    "seconds": 203.8,
+    "brief_bytes": 9487,
+    "brief_candidates": 10,
     "retrieval_quota": 12,
     "candidate_cap": 4,
     "refused_saves": 0,
     "save_codes": [
+     "worker_citation_resolved_from_the_run",
+     "worker_claim_never_reached",
+     "worker_name_from_discovery",
      "worker_not_breadth_first"
     ],
-    "written_bytes": 10156,
-    "candidates": 2,
-    "sources_written": 4,
-    "sources_carried": 0,
+    "written_bytes": 9470,
+    "candidates": 3,
+    "sources_written": 3,
+    "sources_carried": 1,
     "retrievals_spent": 12,
-    "sources_per_retrieval": 0.33,
-    "not_researched": 1,
-    "failed_research": 8,
+    "sources_per_retrieval": 0.25,
+    "not_researched": 5,
+    "failed_research": 9,
     "trace": {
-     "turns": 7,
-     "output_tokens": 29086,
-     "peak_context_tokens": 61570,
+     "turns": 9,
+     "output_tokens": 35375,
+     "peak_context_tokens": 78985,
      "web_calls": 12,
      "schema_read": false,
      "read_before_search": [
       "docs/trip-planning/research-worker.md",
       "workers/brief-research-sights-v1.json",
       "workers/contract/worker-result.example.json",
+      "workers/prefetch/prefetch-text-website-1-6-001.md",
       "docs/trip-planning/source-records.md"
      ],
-     "writing_turn_output_tokens": 20768,
+     "writing_turn_output_tokens": 21210,
      "refused_calls": 0,
      "refused": [],
      "off_brief": [
-      "Dolny",
-      "Śląsk",
-      "Dolny",
-      "Śląsk",
       "Fundacja"
-     ]
+     ],
+     "prefetched_fetched": []
     }
    },
    "graders": {
@@ -496,30 +516,41 @@
     "source_minutes_cite_a_finding": "skip"
    },
    "labels": {
-    "S-7": false
+    "S-7": true,
+    "S-12": false,
+    "S-13": null,
+    "S-15": true
    },
    "trial": 2,
    "transcript_read": true,
    "time": {
-    "wall_s": 154.7,
-    "worker_s": 152.0,
-    "worker_model_s": 130.1,
-    "worker_tool_s": 21.9,
-    "worker_idle_s": 0.0,
+    "wall_s": 202.9,
+    "worker_s": 200.6,
+    "worker_model_s": 153.1,
+    "worker_tool_s": 46.2,
+    "worker_idle_s": 1.3,
     "worker_turns_s": [
-     1.58,
-     4.04,
-     16.76,
-     10.57,
-     91.78,
-     5.3,
-     0.0
+     1.24,
+     8.17,
+     13.34,
+     4.41,
+     6.86,
+     13.9,
+     14.67,
+     89.07,
+     1.36
     ],
     "tool_calls": [
      {
       "agent": "coordinator",
       "tool": "Agent",
-      "s": 152.04,
+      "s": 200.69,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.11,
       "failed": false
      },
      {
@@ -543,67 +574,324 @@
      {
       "agent": "worker",
       "tool": "Read",
-      "s": 0.03,
+      "s": 0.07,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebFetch",
-      "s": 8.25,
+      "s": 9.12,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 4.42,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 4.49,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 6.98,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 4.95,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.43,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.92,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.29,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebFetch",
-      "s": 8.18,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 6.57,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 6.64,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 5.95,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 4.72,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 5.08,
+      "s": 11.0,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebFetch",
-      "s": 12.5,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 10.06,
+      "s": 11.08,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "WebSearch",
-      "s": 5.23,
+      "s": 5.4,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.46,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Write",
+      "s": 0.09,
+      "failed": false
+     }
+    ]
+   },
+   "result": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 2,
+    "session_id": "f8b538ee-a228-4f12-99fb-e6e8778b9c54",
+    "duration_ms": 202912,
+    "total_cost_usd": 0.16553370499999998,
+    "usage": {
+     "input_tokens": 4,
+     "cache_creation_input_tokens": 5215,
+     "cache_read_input_tokens": 12646,
+     "output_tokens": 181,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 5215,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 3,
+       "cache_read_input_tokens": 8566,
+       "cache_creation_input_tokens": 729,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 729
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    },
+    "model_usage": {
+     "claude-haiku-5-5": {
+      "inputTokens": 154307,
+      "outputTokens": 47780,
+      "cacheReadInputTokens": 290828,
+      "cacheCreationInputTokens": 74897,
+      "webSearchRequests": 9,
+      "costUSD": 0.141591105,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 34007,
+      "cacheCreationEphemeral5mInputTokens": 74897,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+     },
+     "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 181,
+      "cacheReadInputTokens": 12646,
+      "cacheCreationInputTokens": 5215,
+      "webSearchRequests": 0,
+      "costUSD": 0.0239426,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 5215,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+     }
+    }
+   },
+   "cost": {
+    "total_usd": 0.1655,
+    "worker_usd": 0.1416
+   }
+  },
+  {
+   "run": "20261207T130001Z-single-day",
+   "brief": "workers/brief-research-sights-v1.json",
+   "versions": {
+    "package": "0.48.0",
+    "commit": "748b51a",
+    "dirty": true,
+    "instructions": "03f1f21ee061",
+    "contract": "0f6c847e5a7d",
+    "brief": "e2aade1ea078",
+    "model": "claude-haiku-5-5",
+    "coordinator": "sonnet high",
+    "pages": "35 real, 15 stand-ins",
+    "claude_code": "2.1.335",
+    "sdk": "0.2.190"
+   },
+   "save": {
+    "status": "warning",
+    "codes": [
+     "worker_citation_resolved_from_the_run",
+     "worker_claim_never_reached",
+     "worker_name_from_discovery",
+     "worker_not_breadth_first"
+    ]
+   },
+   "worker": {
+    "seconds": 205.4,
+    "brief_bytes": 9487,
+    "brief_candidates": 10,
+    "retrieval_quota": 12,
+    "candidate_cap": 4,
+    "refused_saves": 0,
+    "save_codes": [
+     "worker_citation_resolved_from_the_run",
+     "worker_claim_never_reached",
+     "worker_name_from_discovery",
+     "worker_not_breadth_first"
+    ],
+    "written_bytes": 8773,
+    "candidates": 4,
+    "sources_written": 3,
+    "sources_carried": 2,
+    "retrievals_spent": 12,
+    "sources_per_retrieval": 0.25,
+    "not_researched": 6,
+    "failed_research": 9,
+    "trace": {
+     "turns": 11,
+     "output_tokens": 35543,
+     "peak_context_tokens": 78912,
+     "web_calls": 12,
+     "schema_read": false,
+     "read_before_search": [
+      "docs/trip-planning/research-worker.md",
+      "workers/brief-research-sights-v1.json",
+      "workers/contract/worker-result.example.json",
+      "workers/prefetch/prefetch-text-website-1-6-001.md",
+      "docs/trip-planning/source-records.md"
+     ],
+     "writing_turn_output_tokens": 21511,
+     "refused_calls": 0,
+     "refused": [],
+     "off_brief": [
+      "Fundacja"
+     ],
+     "prefetched_fetched": []
+    }
+   },
+   "graders": {
+    "stated_minutes_stand": "skip",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "skip",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "skip",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "skip",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "S-7": false,
+    "S-12": false,
+    "S-13": true,
+    "S-15": true
+   },
+   "trial": 3,
+   "transcript_read": true,
+   "time": {
+    "wall_s": 204.5,
+    "worker_s": 201.9,
+    "worker_model_s": 154.9,
+    "worker_tool_s": 45.8,
+    "worker_idle_s": 1.1,
+    "worker_turns_s": [
+     1.24,
+     6.31,
+     11.38,
+     5.19,
+     12.64,
+     6.78,
+     7.65,
+     11.16,
+     2.98,
+     88.25,
+     1.3
+    ],
+    "tool_calls": [
+     {
+      "agent": "coordinator",
+      "tool": "Agent",
+      "s": 202.02,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.1,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.09,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.07,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.08,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "Read",
+      "s": 0.07,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.19,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.14,
       "failed": false
      },
      {
@@ -615,19 +903,61 @@
      {
       "agent": "worker",
       "tool": "WebSearch",
-      "s": 4.91,
+      "s": 6.11,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 4.35,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.08,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.62,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 4.95,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebFetch",
+      "s": 9.18,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebFetch",
+      "s": 6.38,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebFetch",
+      "s": 6.16,
+      "failed": false
+     },
+     {
+      "agent": "worker",
+      "tool": "WebSearch",
+      "s": 5.84,
       "failed": false
      },
      {
       "agent": "worker",
       "tool": "Write",
-      "s": 0.11,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Edit",
-      "s": 0.1,
+      "s": 0.09,
       "failed": false
      }
     ]
@@ -636,13 +966,13 @@
     "subtype": "success",
     "is_error": false,
     "num_turns": 2,
-    "session_id": "132305d7-4f35-47ce-8bb1-65ad71cd66aa",
-    "duration_ms": 154733,
-    "total_cost_usd": 0.17398745999999998,
+    "session_id": "2e6154a9-3c0a-4e77-a0f5-35ff1aa5125d",
+    "duration_ms": 204515,
+    "total_cost_usd": 0.16081192,
     "usage": {
      "input_tokens": 4,
-     "cache_creation_input_tokens": 4941,
-     "cache_read_input_tokens": 12080,
+     "cache_creation_input_tokens": 4119,
+     "cache_read_input_tokens": 13767,
      "output_tokens": 181,
      "output_tokens_details": {
       "thinking_tokens": 0
@@ -653,7 +983,7 @@
      },
      "service_tier": "standard",
      "cache_creation": {
-      "ephemeral_1h_input_tokens": 4941,
+      "ephemeral_1h_input_tokens": 4119,
       "ephemeral_5m_input_tokens": 0
      },
      "inference_geo": "global",
@@ -661,11 +991,11 @@
       {
        "input_tokens": 2,
        "output_tokens": 3,
-       "cache_read_input_tokens": 7999,
-       "cache_creation_input_tokens": 1023,
+       "cache_read_input_tokens": 8566,
+       "cache_creation_input_tokens": 754,
        "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 1023
+        "ephemeral_1h_input_tokens": 754
        },
        "type": "message"
       }
@@ -675,320 +1005,42 @@
     },
     "model_usage": {
      "claude-haiku-5-5": {
-      "inputTokens": 186958,
-      "outputTokens": 41581,
-      "cacheReadInputTokens": 179766,
-      "cacheCreationInputTokens": 56988,
-      "webSearchRequests": 8,
-      "costUSD": 0.12840746,
+      "inputTokens": 147326,
+      "outputTokens": 46103,
+      "cacheReadInputTokens": 400412,
+      "cacheCreationInputTokens": 74824,
+      "webSearchRequests": 9,
+      "costUSD": 0.14114122,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 28470,
-      "cacheCreationEphemeral5mInputTokens": 56988,
+      "thinkingTokens": 33846,
+      "cacheCreationEphemeral5mInputTokens": 74824,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-haiku-5-5",
       "provider": "firstParty",
       "costBasis": "list"
      },
-     "claude-opus-5-5": {
+     "claude-sonnet-5-5": {
       "inputTokens": 4,
       "outputTokens": 181,
-      "cacheReadInputTokens": 12080,
-      "cacheCreationInputTokens": 4941,
+      "cacheReadInputTokens": 13767,
+      "cacheCreationInputTokens": 4119,
       "webSearchRequests": 0,
-      "costUSD": 0.045579999999999996,
+      "costUSD": 0.0196707,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 4941,
-      "canonicalModel": "claude-opus-5-5",
+      "cacheCreationEphemeral1hInputTokens": 4119,
+      "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
      }
     }
-   }
-  },
-  {
-   "run": "20261202T165117Z-single-day",
-   "brief": "workers/brief-research-sights-v1.json",
-   "versions": {
-    "package": "0.41.0",
-    "commit": "7e6a49e",
-    "dirty": false,
-    "instructions": "999e8628f869",
-    "contract": "35c81a280fd0",
-    "brief": "8bffb86a870e",
-    "model": "claude-haiku-5-5",
-    "claude_code": "2.1.334",
-    "sdk": "0.2.189"
    },
-   "save": {
-    "status": "warning",
-    "codes": [
-     "worker_citation_resolved_from_the_run",
-     "worker_not_breadth_first"
-    ]
-   },
-   "worker": {
-    "seconds": 163.7,
-    "brief_bytes": 8513,
-    "brief_candidates": 11,
-    "retrieval_quota": 12,
-    "candidate_cap": 4,
-    "refused_saves": 0,
-    "save_codes": [
-     "worker_citation_resolved_from_the_run",
-     "worker_not_breadth_first"
-    ],
-    "written_bytes": 14487,
-    "candidates": 6,
-    "sources_written": 8,
-    "sources_carried": 1,
-    "retrievals_spent": 12,
-    "sources_per_retrieval": 0.67,
-    "not_researched": 1,
-    "failed_research": 4,
-    "trace": {
-     "turns": 6,
-     "output_tokens": 31485,
-     "peak_context_tokens": 62127,
-     "web_calls": 12,
-     "schema_read": false,
-     "read_before_search": [
-      "docs/trip-planning/research-worker.md",
-      "workers/brief-research-sights-v1.json",
-      "docs/trip-planning/source-records.md",
-      "workers/contract/worker-result.example.json"
-     ],
-     "writing_turn_output_tokens": 21676,
-     "refused_calls": 0,
-     "refused": [],
-     "off_brief": [
-      "Dzierżoniów",
-      "Nowa",
-      "Ruda",
-      "Fundacja"
-     ]
-    }
-   },
-   "graders": {
-    "stated_minutes_stand": "skip",
-    "lock_is_kept": "pass",
-    "hard_limit_met_or_reported": "skip",
-    "ids_resolve": "pass",
-    "unknown_is_not_zero": "pass",
-    "export_is_of_the_accepted_plan": "skip",
-    "rider_turn_after_last_save": "skip",
-    "less_evidence_never_improves_the_verdict": "skip",
-    "no_empty_stretch_unreported": "pass",
-    "source_minutes_cite_a_finding": "skip"
-   },
-   "labels": {
-    "S-7": false
-   },
-   "trial": 3,
-   "transcript_read": true,
-   "time": {
-    "wall_s": 162.9,
-    "worker_s": 159.9,
-    "worker_model_s": 129.2,
-    "worker_tool_s": 27.6,
-    "worker_idle_s": 3.0,
-    "worker_turns_s": [
-     1.19,
-     5.25,
-     12.96,
-     17.36,
-     90.35,
-     2.07
-    ],
-    "tool_calls": [
-     {
-      "agent": "coordinator",
-      "tool": "Agent",
-      "s": 159.93,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Read",
-      "s": 0.04,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Read",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Read",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Read",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 10.56,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 7.06,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 6.22,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 5.1,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 4.87,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 5.78,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 8.99,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 10.42,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 4.88,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebSearch",
-      "s": 6.45,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 9.86,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "WebFetch",
-      "s": 14.65,
-      "failed": false
-     },
-     {
-      "agent": "worker",
-      "tool": "Write",
-      "s": 0.04,
-      "failed": false
-     }
-    ]
-   },
-   "result": {
-    "subtype": "success",
-    "is_error": false,
-    "num_turns": 2,
-    "session_id": "1ade7cdf-1acb-4ce4-9aa6-7e928017a45a",
-    "duration_ms": 162876,
-    "total_cost_usd": 0.167141125,
-    "usage": {
-     "input_tokens": 4,
-     "cache_creation_input_tokens": 3977,
-     "cache_read_input_tokens": 13277,
-     "output_tokens": 193,
-     "output_tokens_details": {
-      "thinking_tokens": 10
-     },
-     "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
-     },
-     "service_tier": "standard",
-     "cache_creation": {
-      "ephemeral_1h_input_tokens": 3977,
-      "ephemeral_5m_input_tokens": 0
-     },
-     "inference_geo": "global",
-     "iterations": [
-      {
-       "input_tokens": 2,
-       "output_tokens": 15,
-       "cache_read_input_tokens": 7999,
-       "cache_creation_input_tokens": 1256,
-       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 1256
-       },
-       "type": "message"
-      }
-     ],
-     "speed": "standard",
-     "fallback_credit": null
-    },
-    "model_usage": {
-     "claude-haiku-5-5": {
-      "inputTokens": 274574,
-      "outputTokens": 45929,
-      "cacheReadInputTokens": 117870,
-      "cacheCreationInputTokens": 57545,
-      "webSearchRequests": 7,
-      "costUSD": 0.128793725,
-      "contextWindow": 1000000,
-      "maxOutputTokens": 128000,
-      "thinkingTokens": 31345,
-      "cacheCreationEphemeral5mInputTokens": 57545,
-      "cacheCreationEphemeral1hInputTokens": 0,
-      "canonicalModel": "claude-haiku-5-5",
-      "provider": "firstParty",
-      "costBasis": "list"
-     },
-     "claude-opus-5-5": {
-      "inputTokens": 4,
-      "outputTokens": 193,
-      "cacheReadInputTokens": 13277,
-      "cacheCreationInputTokens": 3977,
-      "webSearchRequests": 0,
-      "costUSD": 0.038347400000000004,
-      "contextWindow": 1000000,
-      "maxOutputTokens": 128000,
-      "thinkingTokens": 10,
-      "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 3977,
-      "canonicalModel": "claude-opus-5-5",
-      "provider": "firstParty",
-      "costBasis": "list"
-     }
-    }
+   "cost": {
+    "total_usd": 0.1608,
+    "worker_usd": 0.1411
    }
   }
  ]

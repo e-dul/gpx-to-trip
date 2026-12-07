@@ -1048,6 +1048,24 @@ brief variant built from `sights-constant`, k=3, about $0.55, read on
 citing the prefetch, and S-7. It can share its case with the trial arm
 above.
 
+#### A search result as a source (slice 9b's item 2)
+
+Moved from slice 9b's open items (owner, 2026-12-07: «go item 2 (c)»).
+Under slice 9b's brief order (D-77), every candidate's first claim takes a
+turn, and most first turns are searches. A search whose results state the
+claim, but open no page, is written as `failed_research`, not a source, and
+a candidate with no source is left out of the result. On stand-in pages
+`sights-constant` returned 1, 1 and 4 candidates of ten. On recorded pages
+(slice 9b's sets 4 and 5) it returned 2 to 7, because a prefetched page
+cited by its `source_id` counts as a source, so most of the gap was the
+stand-ins. What remains: a snippet stating a claim is evidence that has no
+record. The option: a search result counts as a source of its own kind,
+tier and bar as any page, so `identity` from an encyclopedia snippet could
+be confirmed and `hours` would stay a `lead`. It adds a source with no page
+read, which D-12's and D-29's rules would have to name. The test: the
+candidates returned and the claims settled per retrieval on
+`sights-constant`, against its baseline.
+
 #### One research worker or two
 
 Moved from slice 9b's review table (owner, 2026-12-05). The owner's notes
