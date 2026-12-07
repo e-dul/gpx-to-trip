@@ -518,12 +518,114 @@ re-recording (run `20261203T090048Z-single-day-alt`, the owner driving,
 - **Joins** § *What a planning run reads* and § *Finding a response's
   shape costs a failed call*.
 
+### What is at a rider's stop
+
+Placed here by the owner at slice 9b's close (2026-12-07: «ok 9c»), with
+the two below; each needs code, so 9c's triage decides whether 9c builds it
+or names the slice that does (§ *What it deliberately leaves out*). The
+evidence is the driven run `20261207T162340Z-single-day` (0.49.0, route 1,
+the owner driving).
+
+- **What happens.** The rider named a stop at Przełęcz Wilcza for a rest.
+  `resolve-stops` matched the pass by name (`natural=saddle`,
+  node/7298057791, 31 m off the track, km 10.5). The same pass holds an
+  unnamed `tourism=picnic_site` (43 m) and `amenity=shelter` (47 m), in
+  `places-002`'s `rest` category. The stop's `readings` were null: nothing
+  says what a rider's stop offers. The planner searched by name
+  (`query-places --name "Wilcza"`) and offered the bench at the "Wilcza" bus
+  stop, km 8.8; the rider corrected it («there should be picnic spot at
+  wilcza przelecz»), and only then did a search by position (`--at-km 10.5
+  --within-km 0.5`) find both.
+- **Cost.** One question round, and a wrong suggestion put to the rider.
+- **Options.** (a) A reading on a rider's rest stop resolved to a natural
+  place (a saddle, a peak, a lake): the rest facilities within a short reach
+  (a roof, a picnic site, a bench), as a meal stop whose window holds no food
+  gets `food_before`, `food_after` and `shops_in_window`; one reading kind,
+  no rule. (b) The procedure tells the planner to search by position around
+  a named stop; nothing checks it. Recommended (a).
+
+### Minutes asked before places are proposed
+
+To analyse (owner, 2026-12-07); a rider-visible change of D-68.
+
+- **What happens.** SKILL.md §4 and D-68: for a day whose `spare_time` is
+  `ask`, ask *whether* to fill the room and with how many minutes, «never
+  where»; where is §5c's proposal after research. The run held 7 exchanges
+  about time figures before and around the first proposal: how much of the
+  117 min of room to give to stops, asked before any proposal; whether the 60
+  min are on top of the rider's two stops; breaks 20 min against the model's
+  41 (effort floor); three readings of «wilcza and przelecz»; breaks 40
+  against 41, «effectively there»; lunch 30 against the model's 33, «just for
+  your information»; options a/b/c (shorten the walk, drop a stop, cut the
+  buffer) where the blocker was the planner's own buffer. Asked «how much
+  more I should allocate?», the planner answered «60 min still looks
+  sensible» and named no place; the proposal came after research, 13 min
+  after the first question.
+- **The owner**: «first question was reasonable to make me aware of total
+  budget, but then few other ones before first plan proposition felt like
+  too much, I can ignore them it's not a major issue»; «without your plan
+  propositions there is little to choose from».
+- **Options.** (a) D-68 as it is. (b) The fill proposal with the question:
+  the ranked places the prefetch reached, priced by `fit-stops` at the
+  rider's or a default minutes, so the rider picks stops rather than a
+  figure; the first question about the total stays. (c) With either, a floor
+  comparison (effort, food) said only past a threshold, never "for your
+  information". Recommended (b) with (c).
+
+### The buffer stacks on the rider's own margin
+
+The owner: «not first times it happen»; «ok lets try 9c». docs/plan/future.md
+§ *A buffer per day* holds the open shape and comes with it.
+
+- **What happens.** The rider wrote «finish ~16:00 in Świdnica to catch
+  train 17:00, with 20min buffer», then «reach end of route at latest at
+  16:00, then spend some time round town and limit is 16:40, that will leave
+  me 20min to get to train». The planner typed 16:40 as `max_finish_time`;
+  «the route by 16:00» has no typed field and went to `stop_preferences`,
+  checked by hand at each proposal. It passed `--buffer-minutes 45` on every
+  `propose-stages`: 45 is `DEFAULT_BUFFER_H`, and validation.md and SKILL.md
+  §4 quote «its 45 min buffer included» as the sentence to say. The 45 min
+  stood on top of the rider's own 40 min between 16:00 and 16:40. It
+  surfaced when request v6 ran 4 min over 16:40: the planner offered to
+  shorten the walk, drop a stop, or cut its buffer to 40; the rider: «why do
+  you need to cut anything from stops? there is a lot of time unitl
+  16:40...», then «your 45min buffer can be just 25min and we are good».
+- **Earlier**: slice 7e's runs 1 and 2 (future.md, raised 2026-11-14); 7f's
+  «keep 20min buffer» (D-74); 9d's batch A (one sentence for the day's end);
+  § *The final plan states two end times again* above.
+- **Options**, recommended together: (a) a typed limit for the end of the
+  riding, apart from the day's end, checked by code; (b) the planner's
+  buffer does not stack on a margin the rider keeps before a fixed point,
+  and the first proposal states it with its figure as the rider's to
+  change; (c) the procedure's example sentence carries no figure the planner
+  copies.
+
+### A repeated query is refused, and discovery loses the category
+
+- **What happens** (2026-12-07, after the run, live). `find-places-along-route
+  --no-cache` over route 1 twice, a minute apart: the second call's
+  `attraction`, `rest` and `natural` came back in 0.5 s as an HTML page (the
+  endpoint's duplicate-query refusal, testing's bench note), recorded as
+  `failed` with no retry, D-11 not retrying a body that is not JSON. Three
+  of six categories lost; `food`, `supplies` and `settlement` answered.
+- **When it bites.** A planning run does not repeat a query, but a second
+  run over the same track within minutes with the cache off or missed does.
+- **Options.** (a) Recognise the page and retry after a wait; (b) leave it
+  to the cache (D-20); (c) nothing. Not decided.
+
+### Leftovers of slice 9b's review of the worker documents
+
+- **The override path** (9b's batch F): the contract's sentence letting a
+  worker's own record replace the register's went; the code that does it
+  (`worker_review._carried_sources`) was not checked against the replays.
+- Two of the owner's 2026-12-03 notes on the skill, rows of the table below.
+
 ## From the owner's review of the skill and the specification (2026-12-03)
 
 Inline notes, kept as commit `ab53f74` (tag `notes-2026-12-03`, branch
 `docs-review`; `git show notes-2026-12-03:<path>` reads each in the text it was
 written against). Those that bear on the worker contract or the brief are
-slice 9b's § *From the owner's review of the worker documents*. An entry is
+slice 9b's § *From the owner's review of the worker documents* (docs/plan/history.md). An entry is
 deleted when resolved; the tag stays. Where a fix needs code, it leaves for
 the slice that builds it (§ *What it deliberately leaves out*).
 
@@ -535,6 +637,8 @@ the slice that builds it (§ *What it deliberately leaves out*).
 | SKILL.md § Commands; § 0 | "why commands are top header for procedure?"; "common commands like append notes could be here"; "skill implements procedure but doesn't have to 100% mirror structure imho" | text fix |
 | SKILL.md § 0, "Another run's `plans/`… are not inputs" | "more like rule not a note" | text fix |
 | SKILL.md § 1, quote rules; § 3.1 "Never estimate a position"; § 4.1 "resolve-stops reads those lines"; § 5a "selected_by: rider"; "An unnamed place is not a research candidate"; § 4.1 "how much here is just rewritten spec?" | "are those more general rules or only dedicated to request? do they have to be so specific?"; "sounds like spec to me"; "another spec?"; "how much here is just rewritten spec?" | text fix: what belongs in the spec, not the skill |
+| SKILL.md § 1 (`extra_categories`) | "should all potential categories be mentioned here?" (the pass now names what it set aside in its response) | text fix |
+| SKILL.md § 3, "An empty answer deserves one check" | "are technical details relevant here? is service message not clear enough?" | text fix |
 | SKILL.md § 3.1 | "rewrite to cleaner decision criteria: when planner vs when rider" (unresolved line) | text fix |
 | SKILL.md § 4 (buffer; choose) | "why is it here?"; "what is criteria for choice? why intermediate manual draft is required?" | text fix, and a question on `selection-draft.json` |
 | SKILL.md § 4.1 | "it doesn't always close as one exchange, so this can be misleading" | text fix |

@@ -77,7 +77,9 @@ found in 73 comparisons, found places within the radius they missed (up to
 48 a category), and answered 2–10× faster; 10 km was the fastest stretch for
 every category, since shorter ones at a wide radius overlap and the server
 scans the same ground again. The cost is transfer filtered locally, up to
-60% of an answer.
+60% of an answer. The server's speed moves 5–10× between days, so forms are
+compared at one hour (2026-12-07: boxes 2.4–5× faster, nothing lost); a
+run's time, route 1's pass 85–152 s that day, is monitored across runs.
 
 The retries answer what the public instance did: of 252 queries in 52 runs,
 246 answered, 3 failed on a 502 or 504 after the single retry then made, 2 on

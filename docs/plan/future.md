@@ -973,7 +973,14 @@ failed in research is elsewhere:
   rider's three stops got hours for the ride date while the quota went to
   palaces seen from outside.
 - *Breadth first breaks*: the fortress took 7 of 12 retrievals in one run,
-  four candidates left at nothing.
+  four candidates left at nothing. Slice 9b's batch F (claims per
+  candidate, the first round by open claims, the floor checked at save) did
+  not stop it: the smoke run on F, worker sets 2 and 3, and the driven run
+  `20261207T162340Z-single-day` (0.49.0) each saved with
+  `worker_candidate_below_floor` and `worker_not_breadth_first` (in the
+  last, Fort Ostróg no retrieval of its own; three candidates a second
+  before four had a first). The slice's outcome, the fortress's hours on the
+  first round, was met in the smoke run and the driven run.
 - *The cost is thinking, not writing.* Thinking is 74–82% of a sights
   worker's output (23.7–35.2k of 30.8–43.2k); the writing turn's thinking
   spreads 13.4–26.0k on identical inputs, reasoning over a whole result
@@ -1291,8 +1298,8 @@ pair compared returned the same `(osm_type, osm_id)` set unless stated.
 #### Query geometry: boxes against circles
 
 Moved to slice 9d's § 28 as a design task, with its measurements (owner,
-2026-11-26), and from there to docs/plan/slice-9b.md, *Discovery queries
-circles where boxes answer faster and miss less*.
+2026-11-26), and from there to slice 9b's task 1: built, D-11
+(docs/plan/history.md).
 
 ### Places and data
 
@@ -1576,6 +1583,9 @@ costs the rider to be told while riding, is open here: D-90 deferred a
 zero-minute stop as a kind of its own.
 
 #### A buffer per day, flat whatever the day's length
+
+Taken into slice 9c with § *The buffer stacks on the rider's own margin*
+(owner, 2026-12-07), from slice 9b's driven run.
 
 Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
 a deadline is put to the rider, and when the buffer is named in the report, is

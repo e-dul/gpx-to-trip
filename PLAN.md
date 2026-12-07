@@ -51,10 +51,10 @@ order is not build order. *Not in V1* means V2.
 | Stabilization | 8e, closed 2026-11-23 | tasks 1–19 (19, a closed run takes no write: added as critical) | | |
 | 8e's open findings | 9d, closed 2026-12-03 | its local fixes, and the rules it holds to design first | | |
 | Testing | 9, closed 2026-11-27; 10a | tasks 1–10 and 3a, at the depth each states: delivered or draft; 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
-| Research | 9b | tasks 4, 5, 9, 11, 12, 14, 15, 17 | anything added later, unless critical | design |
+| Research | 9b, closed 2026-12-07 | tasks 1–17 and 20 (18 dropped, 19 to future.md) | research as a list of small tasks (future.md, V2) | |
 | Consolidation | 9c | items 1–9, its X- and T-rows, review of the planning-rule notes | most changes that review suggests | |
 | Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
-| Discovery defaults | 9b, built 2026-12-03 (batch A) | minor kinds kept on demand, two name filters, rider told (engineering.md) | | the driven run at 9b's close |
+| Discovery defaults | 9b, closed 2026-12-07 | minor kinds kept on demand, two name filters, rider told | | |
 | Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
 | Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
 | Overnight area | 10 | area's name and source | rest of MD-7, MD-8 | |
@@ -133,7 +133,6 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9b  discovery and ranking: what reaches research     in progress
 9c  the third consolidation                          placeholder
 10  multi-day, the overnight area                    placeholder
 ├── 10a multi-day test coverage, test fixes          placeholder
@@ -146,7 +145,7 @@ deleted are in docs/plan/history.md.
 - **One after another to 10** (owner, 2026-11-27): the cost first (9e,
   closed), so that the fixes after it run on the cheaper workflow and its
   figures are their baseline; 9d's fixes under slice 9's regression (9d,
-  closed); 9b's discovery change
+  closed); 9b's discovery change (closed)
   re-records every scenario's recordings (a new query text misses every
   recording, D-100), so it comes after the fixes; 9c consolidates the three
   before multi-day. 10b after 10a (owner, 2026-11-30): the restructuring
@@ -522,17 +521,17 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 9d closed on 2026-12-03** (package 0.41.1), 8e's open findings:
-the finish and the buffer, what reaches research, responses and records,
-opening hours read at arrival against a store of local facts (D-101), the
-buffer and the room priced by code, meals as a food rate, what the rider
-and the planner are told, and a revision that changes nothing written
-once. Closed on its closing runs: the worker trials, a smoke run on route
-1, and route 2 re-recorded by the owner with its scenarios extracted
-again; what they found went to 9b, 9c and docs/plan/future.md
-(docs/plan/history.md). **Next: slice 9b** (docs/plan/slice-9b.md),
-discovery and ranking, what reaches research; then 9c and 10 by § Slice
-order.
+**Slice 9b closed on 2026-12-07** (package 0.50.0), discovery and
+ranking, what reaches research: discovery by padded rectangles (D-11), the
+minor kinds set aside, a ranking by starting point with the rider's stops
+first, geosearch and a prefetch per topic, claims per candidate and a
+worker result the tool completes. Closed on the worker trials, a smoke run
+and the owner's driven run on route 1 (`20261207T162340Z-single-day`),
+where the fortress's hours were settled on the first round; its four fixes
+built in 0.50.0, its findings to 9c and docs/plan/future.md
+(docs/plan/history.md). **Next: slice 9c** (docs/plan/slice-9c.md), the
+third consolidation, holding three of 9b's findings the owner placed there;
+then 10 by § Slice order.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
