@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.research import (
     CandidateFinding,
     ClaimFinding,
     MergedCandidate,
@@ -10,9 +10,9 @@ from gpx_to_trip.models import (
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
-    Source,
     WorkerResult,
 )
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_query import query_research
 from gpx_to_trip.worker_review import spend_report
 
@@ -80,7 +80,7 @@ def _merged_two() -> MergedCandidates:
 
 
 def _answered() -> tuple[WorkerResult, list[dict]]:
-    from gpx_to_trip.models import FailedResearch, NotResearched
+    from gpx_to_trip.models.research import FailedResearch, NotResearched
 
     result = _spent(
         _at(1, "node/1"),

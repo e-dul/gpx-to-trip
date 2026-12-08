@@ -163,8 +163,7 @@ tasks 12–17 change behaviour and end in a run.
        The exceptions are `cli` re-exporting `main` and `models` keeping
        `MODELS`, the schema registry.
      - **No aliased import** of a package name (`import x as y`,
-       `from m import n as o`), and no `from gpx_to_trip import <module>`
-       from the new layers: one name, one path, one module object.
+       `from m import n as o`): one name, one path, one module object.
    - **Names are `constants/<domain>.py` and `types/<domain>.py`**, with no
      `_constants` or `_types` suffix (owner, 2026-12-03): the folder
      already says the kind. `models/request.py` beside `request.py`
@@ -675,7 +674,11 @@ replay of a route 1 or route 2 scenario differed by a millisecond.
   the module path over the absolute imports.
 - **Stage 3, the constants.** By § *The map under (b)*: the whole-module
   moves, `places.py`'s split, the 86 constants, the 73 renamed private,
-  and the utilities. One commit per domain file; a new package's row
+  and the utilities. The package `__init__`'s `USER_AGENT` and `CONTACT` move
+  to `constants/network.py`, which imports the version, and their readers are
+  rewritten (owner, 2026-12-08, after stage 1). A `constants/` module needs no
+  test file of its own; any other module that moves takes its test file with
+  it, renamed to its dotted path (owner, 2026-12-08, after stage 2). One commit per domain file; a new package's row
   joins architecture.md's table in its first commit; a per-name move is one
   `move_definitions.py` call per map row, never by hand. `replay_scenario.py` keeps
   `from gpx_to_trip.recorded import ENVIRONMENT`: the harness also runs the
@@ -770,6 +773,10 @@ alongside today's tests, which stay):
   import X` fails unless `X` is a submodule. Exceptions: `gpx_to_trip.__version__`,
   `gpx_to_trip.cli.main` and `gpx_to_trip.models.MODELS`. Applies to `tests`
   and `scripts` as well.
+- A name is imported from the module that defines it, in `src`, `tests` and
+  `scripts`, not from a module that only imports it, with
+  `replay_scenario.py`'s `ENVIRONMENT` allowed (owner, 2026-12-08, after
+  stage 1).
 - `constants/__init__.py`, `utils/__init__.py`, `types/__init__.py` hold a
   docstring and nothing else.
 - No alias of a package name, with one exception: a module imported under

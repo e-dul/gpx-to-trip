@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.text import fold, slug
+from gpx_to_trip.utils.text import fold, slug
 
 
 def test_folding_equals_a_riders_ascii_spelling_of_letters_nfkd_leaves_whole():

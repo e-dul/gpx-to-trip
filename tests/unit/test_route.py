@@ -5,9 +5,9 @@ from __future__ import annotations
 import gpxpy
 import pytest
 
-from gpx_to_trip.geo import Point, haversine_m
 from gpx_to_trip.gpx_io import Track, load_track
 from gpx_to_trip.route import MAX_REPORTED_ITEMS, SUMMARY_PROFILE_BINS, inspect_route
+from gpx_to_trip.utils.geo import Point, haversine_m
 
 
 def _finding_codes(summary) -> set[str]:

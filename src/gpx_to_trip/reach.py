@@ -14,11 +14,12 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from gpx_to_trip import hours as hours_reader
-from gpx_to_trip.clock import Moment
+from gpx_to_trip import hours
+from gpx_to_trip.hours import Verdict
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.places import Place
+from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
@@ -58,7 +59,7 @@ class InReach:
     place: Place
     detour_min: float
     weight: CandidateWeight
-    hours: hours_reader.Verdict
+    hours: Verdict
 
 
 def in_reach(
@@ -84,7 +85,7 @@ def in_reach(
     for place in places:
         if place.category not in categories or not low <= place.at_km <= high:
             continue
-        verdict = hours_reader.read_place(place, at_time, local_facts)
+        verdict = hours.read_place(place, at_time, local_facts)
         weight = candidate_weight(
             place,
             is_researched(place, researched),

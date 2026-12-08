@@ -6,20 +6,15 @@ from datetime import date, time
 
 from helpers.place_helpers import _place
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day_stops import StopContext
-from gpx_to_trip.models import (
-    BreakAdjustment,
-    DailyLimits,
-    PlaceResolution,
-    Plan,
-    StopCandidate,
-    StopReading,
-    TripRequest,
-)
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.stages import BreakAdjustment
+from gpx_to_trip.models.stops import PlaceResolution, StopCandidate, StopReading, candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
-from gpx_to_trip.places import CATEGORIES, Discovered
+from gpx_to_trip.places import Discovered
 from gpx_to_trip.replan import changes_from_plan
-from gpx_to_trip.resolve import candidate_id
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stage_adjust import adjust_variant
 from gpx_to_trip.stage_proposal import propose_variants

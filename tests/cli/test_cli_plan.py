@@ -24,20 +24,12 @@ from helpers.paths import REPO_ROOT
 from pydantic import ValidationError
 
 from gpx_to_trip import research_constants
-from gpx_to_trip.models import (
-    Candidate,
-    ClaimFinding,
-    DayPlan,
-    FailedResearch,
-    Plan,
-    RequestRecord,
-    RiderPreferences,
-    Source,
-    TripRequest,
-    WorkerResult,
-    candidate_id,
-)
+from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequest
+from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run

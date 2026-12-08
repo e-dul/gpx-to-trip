@@ -6,7 +6,7 @@ from datetime import date, time
 
 import pytest
 
-from gpx_to_trip.clock import add_hours, finish_window_h, sun_times, zone
+from gpx_to_trip.utils.clock import add_hours, finish_window_h, sun_times, zone
 
 WARSAW = zone("Europe/Warsaw")
 
@@ -64,6 +64,6 @@ def test_a_zone_the_system_does_not_know_is_refused():
 
 
 def test_a_duration_is_written_out_as_it_is_quoted():
-    from gpx_to_trip.clock import duration_text
+    from gpx_to_trip.utils.clock import duration_text
 
     assert [duration_text(m) for m in (0, 45, 120, 134)] == ["0 min", "45 min", "2 h", "2 h 14 min"]

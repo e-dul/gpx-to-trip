@@ -107,7 +107,7 @@ def _longest_gap(at_km: list[float]) -> float:
 def outcomes() -> dict[str, Any]:
     """Every case of every shape on the package this process imports."""
     from gpx_to_trip.legs import Leg
-    from gpx_to_trip.models import TripRequest
+    from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.pacing import AREA_STRETCH_H, trip_pacing
     from gpx_to_trip.stop_marks import StopAddition
     from gpx_to_trip.stop_plan import derive_stop_plan
@@ -262,8 +262,8 @@ def outcomes_projection() -> dict[str, Any]:
     """Every target of every track, the scan's index and the grid's at each cell size."""
     import random
 
-    from gpx_to_trip.geo import Point, TrackIndex, haversine_m
     from gpx_to_trip.gpx_io import load_track
+    from gpx_to_trip.utils.geo import Point, TrackIndex, haversine_m
 
     out: dict[str, Any] = {}
     for track in TRACKS:

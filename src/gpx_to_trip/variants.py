@@ -42,7 +42,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.clock import Moment, duration_text
 from gpx_to_trip.day_split import day_counts, minimum_days
 from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.legs import window_km
@@ -60,6 +59,7 @@ from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.stop_backups import meal_food_gap, supplies_gaps
+from gpx_to_trip.utils.clock import Moment, duration_text
 
 __all__ = [
     "BreakReach",

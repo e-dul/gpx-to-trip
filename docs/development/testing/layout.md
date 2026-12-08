@@ -15,7 +15,7 @@ The tests sit in folders by kind:
 
 | Folder | Holds |
 |---|---|
-| `tests/unit/` | One `test_<module>.py` per package module |
+| `tests/unit/` | One `test_<module>.py` per package module, the dots of its path as underscores (`test_utils_geo.py`); a `constants/` module has one only where it is needed |
 | `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
 | `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
 | `tests/scripts/` | Tests of `scripts/` |
@@ -25,7 +25,7 @@ The tests sit in folders by kind:
 
 `pythonpath = ["tests"]` in `pyproject.toml` is what makes `helpers.*`
 importable from every folder. `tests/repo/test_suite_layout.py` fails when a
-package module has no test file of its own.
+package module outside `constants/` has no test file of its own.
 
 The repository checks run by default. To leave them out, run
 `uv run pytest -m "not repo and not network"`: a command-line `-m` replaces the

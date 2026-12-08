@@ -34,11 +34,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from gpx_to_trip.clock import Moment
 from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
 from gpx_to_trip.models.stops import LocalFactCited, StopHours
 from gpx_to_trip.places import Place
 from gpx_to_trip.result import Issue
+from gpx_to_trip.utils.clock import Moment
 
 __all__ = ["Verdict", "evaluate", "read_place"]
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from helpers.cli_helpers import _new_run
 
 from gpx_to_trip.cli.support import pick_minutes, rider_picks
-from gpx_to_trip.models import (
+from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,

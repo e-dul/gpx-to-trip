@@ -19,10 +19,10 @@ from helpers.stop_helpers import (
     _with_hours,
 )
 
-from gpx_to_trip.clock import add_hours
 from gpx_to_trip.legs import Leg, ride_position
 from gpx_to_trip.places import Discovered, discovered_places
 from gpx_to_trip.stops import place_day_stops
+from gpx_to_trip.utils.clock import add_hours
 
 
 def _sixty_km_day(*visits: tuple[str, float, float], stops=(), start="09:00"):

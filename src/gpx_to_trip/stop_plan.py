@@ -16,7 +16,6 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-from gpx_to_trip.clock import duration_text
 from gpx_to_trip.legs import Leg, ascent_within, km_at_riding_h
 from gpx_to_trip.pacing import AREA_STRETCH_H, DEFAULT_MEAL_MINUTES, RestModel, TripPacing
 from gpx_to_trip.result import Issue
@@ -32,6 +31,7 @@ from gpx_to_trip.stop_marks import (
     rule_stop,
     state_criteria,
 )
+from gpx_to_trip.utils.clock import duration_text
 
 
 @dataclass(frozen=True)

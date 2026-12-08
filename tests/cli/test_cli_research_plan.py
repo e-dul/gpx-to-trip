@@ -14,7 +14,7 @@ from helpers.cli_helpers import (
     _write,
 )
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.research import (
     DEFAULT_RETRIEVAL_CAP,
     TEST_RETRIEVAL_CAP,
     TEST_WORKER_QUOTAS,

@@ -16,12 +16,14 @@ from pydantic import ValidationError
 
 from gpx_to_trip import __version__
 from gpx_to_trip.cli.support import add_command, add_run_option, newest_request
-from gpx_to_trip.local_facts import day_facts, load, run_days, store_countries
+from gpx_to_trip.local_facts import day_facts, run_days
 from gpx_to_trip.local_facts_store import (
     DEFAULT_PROPOSALS_DIR,
     label,
+    load,
     merge,
     read_json,
+    store_countries,
     store_file,
     unquoted,
     write_proposal,

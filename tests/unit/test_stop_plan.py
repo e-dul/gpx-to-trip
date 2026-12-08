@@ -9,7 +9,7 @@ import pytest
 
 from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.legs import Leg
-from gpx_to_trip.models import StopRhythm
+from gpx_to_trip.models.request import StopRhythm
 from gpx_to_trip.pacing import (
     DEFAULT_BUFFER_H,
     RestModel,

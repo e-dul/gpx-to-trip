@@ -66,10 +66,9 @@ from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.cli.support import read_discovered
 from gpx_to_trip.day_split import MAX_DAY_COUNTS, day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
-from gpx_to_trip.geo import cumulative_distances_m, elevation_stats
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.models import RequestRecord, StopCandidates, TripRequest
-from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, list_items
+from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, RequestRecord, TripRequest, list_items
+from gpx_to_trip.models.stops import StopCandidates
 from gpx_to_trip.overpass import DEFAULT_QUERY_BUDGET, group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.places import searched_categories
@@ -78,6 +77,7 @@ from gpx_to_trip.request import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stage_proposal import build_variant
+from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
 
 REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1

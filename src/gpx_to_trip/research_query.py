@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.models.research import MergedCandidate, MergedCandidates, WorkerResult
-from gpx_to_trip.text import fold
+from gpx_to_trip.utils.text import fold
 
 __all__ = [
     "ResearchQuery",

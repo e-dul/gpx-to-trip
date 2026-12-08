@@ -11,7 +11,7 @@ from pydantic import (
     Field,
 )
 
-from gpx_to_trip.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES, ON_DEMAND
+from gpx_to_trip.constants.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES, ON_DEMAND
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 OsmType = Literal["node", "way", "relation"]

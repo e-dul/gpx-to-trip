@@ -25,7 +25,7 @@ from helpers.cli_helpers import _found
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip.cli import main
-from gpx_to_trip.models import candidate_id
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.runs import open_run
 
 SCRIPT = REPO_ROOT / "scripts" / "testing" / "grade_run.py"

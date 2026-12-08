@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.models import (
-    DayPlan,
-    PlannedStop,
-    ResearchPlan,
-    ResearchTopic,
-    StopPlacement,
-)
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.research import ResearchPlan, ResearchTopic
+from gpx_to_trip.models.stops import PlannedStop, StopPlacement
 from gpx_to_trip.ranking import (
     rank_candidates,
 )

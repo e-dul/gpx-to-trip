@@ -18,16 +18,9 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip import prefetch as prefetch_module
-from gpx_to_trip.models import (
-    Candidate,
-    ClaimFinding,
-    RequestRecord,
-    RiderPreferences,
-    Source,
-    TripRequest,
-    WorkerBrief,
-    WorkerResult,
-)
+from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequest
+from gpx_to_trip.models.research import Candidate, ClaimFinding, WorkerBrief, WorkerResult
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_OK
 from gpx_to_trip.runs import open_run
 

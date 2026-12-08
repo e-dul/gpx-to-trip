@@ -17,7 +17,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from gpx_to_trip.models import DayPlan, StopFit
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.stages import StopFit
 from gpx_to_trip.places import Place
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Refusal

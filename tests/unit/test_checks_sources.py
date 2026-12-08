@@ -15,15 +15,9 @@ from helpers.validate_helpers import (
     _visit,
 )
 
-from gpx_to_trip.models import (
-    NearestCandidate,
-    OvernightArea,
-    Plan,
-    PlannedStop,
-    Source,
-    StopAlternative,
-    StopSearch,
-)
+from gpx_to_trip.models.plan import OvernightArea, Plan
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StopAlternative, StopSearch
 from gpx_to_trip.validate import validate_plan
 
 

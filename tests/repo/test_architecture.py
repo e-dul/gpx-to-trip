@@ -29,7 +29,7 @@ MODEL_OR_HARNESS = {"anthropic", "claude_agent_sdk", "claude_code_sdk", "openai"
 
 
 def _name(path: Path) -> str:
-    """The module's dotted name inside the package: ``geo``, ``cli.support``, ``cli``."""
+    """The module's dotted name inside the package: ``utils.geo``, ``cli.support``, ``cli``."""
     parts = path.relative_to(PACKAGE).with_suffix("").parts
     if parts[-1] == "__init__":
         parts = parts[:-1]
@@ -102,9 +102,9 @@ CORE = set(GRAPH) - CLI
 
 def test_the_graph_is_read():
     """The parser sees the package, so an empty graph cannot pass the rest."""
-    assert {"geo", "models", "runs", "cli.app", "cli.support"} <= set(GRAPH)
+    assert {"utils.geo", "models", "runs", "cli.app", "cli.support"} <= set(GRAPH)
     assert GROUPS
-    assert "geo" in GRAPH["survey"]
+    assert "utils.geo" in GRAPH["survey"]
 
 
 def test_no_import_cycle():
@@ -196,8 +196,8 @@ def _network_imports(path: Path) -> set[str]:
 
 def test_geo_stands_alone():
     """The arithmetic stays cross-checkable against an independent implementation."""
-    assert not GRAPH["geo"]
-    assert not EXTERNAL["geo"] & {"gpxpy", "pydantic"}
+    assert not GRAPH["utils.geo"]
+    assert not EXTERNAL["utils.geo"] & {"gpxpy", "pydantic"}
 
 
 def test_nothing_in_the_package_calls_a_model_or_depends_on_a_harness():
@@ -447,6 +447,58 @@ def test_no_name_is_imported_through_a_package_init():
             for package in _through_an_init(path)
         },
     )
+
+
+# The one name taken from a module that only imports it: the replay harness also
+# runs an earlier commit's package, where ``recorded`` is what holds it (D-102).
+INDIRECT_ALLOWED = {"scripts/testing/replay_scenario.py: gpx_to_trip.recorded.ENVIRONMENT"}
+
+
+def _reexports(path: Path) -> set[str]:
+    """The names ``path`` binds by importing them from the package, submodules apart."""
+    return {
+        alias.asname or alias.name
+        for node in _tree(path).body
+        if isinstance(node, ast.ImportFrom) and (node.module or "").partition(".")[0] == NAME
+        for alias in node.names
+        if f"{node.module}.{alias.name}" not in DOTTED
+    }
+
+
+REEXPORTS = {
+    f"{NAME}.{module}": _reexports(path)
+    for module, path in PATHS.items()
+    if path.name != "__init__.py"
+}
+
+
+def _indirect(path: Path) -> set[str]:
+    """The names ``path`` takes from a module that imported them, as ``module.name``."""
+    tree = _tree(path)
+    taken: set[tuple[str, str]] = set()
+    bound: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                taken.add((node.module or "", alias.name))
+                bound[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+        elif isinstance(node, ast.Import):
+            bound.update({a.asname: a.name for a in node.names if a.asname})
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            taken.add((bound.get(node.value.id, ""), node.attr))
+    return {f"{module}.{name}" for module, name in taken if name in REEXPORTS.get(module, ())}
+
+
+def test_a_name_is_imported_from_the_module_that_defines_it():
+    """A moved definition leaves no reader on its old path; tests and scripts too."""
+    found = {
+        f"{path.relative_to(REPO_ROOT).as_posix()}: {name}"
+        for tree in ("src", "tests", "scripts")
+        for path in (REPO_ROOT / tree).rglob("*.py")
+        for name in _indirect(path)
+    }
+    _check("indirect", found - INDIRECT_ALLOWED)
 
 
 def test_the_new_layers_inits_hold_a_docstring_only():

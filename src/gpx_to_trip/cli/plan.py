@@ -17,6 +17,7 @@ from gpx_to_trip.assemble import (
     saved_plan_issues,
     settles_not_carried,
 )
+from gpx_to_trip.check_result import ValidationReport
 from gpx_to_trip.cli.support import (
     add_command,
     call_parameters,
@@ -56,7 +57,7 @@ from gpx_to_trip.runs import (
     open_run,
     superseded_inputs,
 )
-from gpx_to_trip.validate import ValidationReport, validate_plan
+from gpx_to_trip.validate import validate_plan
 
 __all__ = ["add_subcommands"]
 

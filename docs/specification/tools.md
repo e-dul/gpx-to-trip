@@ -22,7 +22,9 @@ package, and a module outside those four folders and `cli` is core. It imports
 its own layer or one below. `constants`, `utils` and `types` import no
 external package, `models` only pydantic. Imports in the package are absolute.
 No name is imported through a package `__init__`, in tests and scripts too,
-save the version, `cli.main` and `models.MODELS`; no package name is imported
+save the version, `cli.main` and `models.MODELS`; a name is imported from the
+module that defines it, save the replay harness's `ENVIRONMENT`, which it also
+reads from an earlier commit's package; no package name is imported
 under another, save a command group in `cli.app` as `cli_<group>`. The
 `__init__` of `constants`, `utils` and `types` holds a docstring only. A core
 module defines no public constant and no public dataclass: a constant only it

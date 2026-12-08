@@ -6,16 +6,10 @@ from datetime import time
 
 import pytest
 
-from gpx_to_trip.models import (
-    DayPlan,
-    PlannedStop,
-    StageProposal,
-    StageSelection,
-    StageVariant,
-    StopCandidates,
-    StopPlacement,
-    TripRequest,
-)
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stages import StageProposal, StageSelection, StageVariant
+from gpx_to_trip.models.stops import PlannedStop, StopCandidates, StopPlacement
 from gpx_to_trip.places import Discovered
 from gpx_to_trip.result import Issue, Refusal
 from gpx_to_trip.variants import (

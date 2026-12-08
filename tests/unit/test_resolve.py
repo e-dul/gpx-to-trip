@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.request import RiderPreferences, TripRequest
+from gpx_to_trip.models.stops import (
     PlaceResolution,
     PositionResolution,
-    RiderPreferences,
     StopCandidates,
     StopReading,
     StopSpan,
-    TripRequest,
     UnresolvedResolution,
     candidate_id,
 )
@@ -851,7 +850,7 @@ def test_a_towns_places_are_named_nearest_first_and_the_unnamed_counted():
 
 def test_the_window_around_a_riders_kilometre_is_a_quarter_hour_at_their_speed():
     """D-86: no reach budget; the merge window at the rider's own speed."""
-    from gpx_to_trip.models import RiderFacts
+    from gpx_to_trip.models.request import RiderFacts
     from gpx_to_trip.resolve import stop_window_km
 
     stated = TripRequest(

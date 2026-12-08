@@ -35,8 +35,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.plan import Plan
-from gpx_to_trip.places import CATEGORIES
 from gpx_to_trip.result import Issue
 
 REQUIRED_NOTICE = (

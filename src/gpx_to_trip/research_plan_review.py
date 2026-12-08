@@ -32,6 +32,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from gpx_to_trip import places, survey
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -412,7 +413,7 @@ def label_for(found: Sequence[places.Place]) -> str:
     to list them.
     """
     first = min(found, key=lambda place: place.category)
-    category = places.CATEGORIES.get(first.category)
+    category = CATEGORIES.get(first.category)
     if category is not None:
         return survey.place_label(first, category)
     # A category this build no longer defines. The place is still what the run

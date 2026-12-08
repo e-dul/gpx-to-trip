@@ -5,10 +5,8 @@ from __future__ import annotations
 from helpers.place_helpers import _place
 from helpers.ranking_helpers import _day, _meal, _plan, _rank, _sights
 
-from gpx_to_trip.models import (
-    ResearchCandidate,
-    StretchBackups,
-)
+from gpx_to_trip.models.research import ResearchCandidate
+from gpx_to_trip.models.stops import StretchBackups
 from gpx_to_trip.ranking_selection import (
     apply_ranking,
     query_ranking,
@@ -141,7 +139,7 @@ def test_a_ranking_names_a_day_without_backups_and_a_stretch_whose_backups_found
 def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds():
     import pytest
 
-    from gpx_to_trip.models import StageVariant
+    from gpx_to_trip.models.stages import StageVariant
     from gpx_to_trip.ranking_selection import query_checks, ranked_day
     from gpx_to_trip.result import Refusal
 

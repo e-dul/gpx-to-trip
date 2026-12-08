@@ -8,23 +8,22 @@ from datetime import date, time
 import pytest
 from helpers.place_helpers import _place
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day_stops import StopContext, label_stops
-from gpx_to_trip.models import (
-    DailyLimits,
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.request import DailyLimits, StopRhythm, TripRequest
+from gpx_to_trip.models.stops import (
     PlaceResolution,
-    Plan,
     PlannedStop,
     PositionResolution,
     StopCandidate,
     StopReading,
-    StopRhythm,
     StopSpan,
-    TripRequest,
     UnresolvedResolution,
     candidate_id,
 )
 from gpx_to_trip.pacing import SpeedModel, TripPacing
-from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.validate import validate_plan

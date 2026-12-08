@@ -20,9 +20,10 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from math import hypot
 
-from gpx_to_trip.geo import Point, haversine_m
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.stops import NearbyPlaces, SettlementGroup, StopSpan
-from gpx_to_trip.places import CATEGORIES, LABEL_CATEGORIES, Place, minor_kind
+from gpx_to_trip.places import LABEL_CATEGORIES, Place, minor_kind
+from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [
     "MAX_NAMES",

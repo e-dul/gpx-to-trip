@@ -43,7 +43,7 @@ from typing import Any, Literal
 
 from gpx_to_trip import __version__
 from gpx_to_trip.output import dumps
-from gpx_to_trip.text import slug
+from gpx_to_trip.utils.text import slug
 
 DEFAULT_RUNS_DIR = "runs"
 

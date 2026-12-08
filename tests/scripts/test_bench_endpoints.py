@@ -9,8 +9,8 @@ import sys
 import pytest
 from helpers.paths import REPO_ROOT
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.overpass import filter_count
-from gpx_to_trip.places import CATEGORIES
 
 _SCRIPT = REPO_ROOT / "scripts" / "measure" / "bench_endpoints.py"
 _spec = importlib.util.spec_from_file_location("bench_endpoints", _SCRIPT)

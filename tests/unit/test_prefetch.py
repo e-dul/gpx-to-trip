@@ -162,7 +162,7 @@ def test_a_website_fetch_carries_its_text_and_a_summary_none():
 
 
 def _ranking(*topics):
-    from gpx_to_trip.models import CandidateRanking
+    from gpx_to_trip.models.ranking import CandidateRanking
 
     return CandidateRanking(
         day=1,
@@ -176,7 +176,7 @@ def _ranking(*topics):
 
 
 def test_a_call_fetches_the_sights_first_ranks_as_many_as_the_quota():
-    from gpx_to_trip.models import TopicRanking
+    from gpx_to_trip.models.ranking import TopicRanking
     from gpx_to_trip.prefetch import chosen, ranking_lang
 
     tagged = _ranked(wikipedia="pl:Zamek").model_copy(update={"rank": 2})
@@ -204,7 +204,7 @@ def test_a_call_fetches_the_sights_first_ranks_as_many_as_the_quota():
 
 
 def test_the_services_fetch_only_the_entries_research_takes():
-    from gpx_to_trip.models import TopicRanking
+    from gpx_to_trip.models.ranking import TopicRanking
     from gpx_to_trip.prefetch import chosen
 
     def shop(n, trigger):
@@ -316,7 +316,7 @@ def test_a_page_an_earlier_call_answered_is_carried_with_no_request():
 
 
 def test_a_geosearch_an_earlier_call_made_is_judged_again_with_no_request():
-    from gpx_to_trip.models import Geosearch, GeosearchArticle
+    from gpx_to_trip.models.prefetch import Geosearch, GeosearchArticle
     from gpx_to_trip.prefetch import Earlier
     from gpx_to_trip.prefetch_geosearch import geosearch_url
 
@@ -403,7 +403,7 @@ def test_a_homepage_the_caller_leaves_is_named_and_not_fetched():
 
 
 def test_the_alternatives_and_a_picked_clusters_tier_two_follow_every_pick():
-    from gpx_to_trip.models import RankedCluster, TopicRanking
+    from gpx_to_trip.models.ranking import RankedCluster, TopicRanking
     from gpx_to_trip.prefetch import chosen
 
     def place(n, rank, **update):

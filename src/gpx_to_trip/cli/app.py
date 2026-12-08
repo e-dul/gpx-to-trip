@@ -54,8 +54,7 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.gpx_io import GpxError
 from gpx_to_trip.output import dumps
-from gpx_to_trip.recorded import ENVIRONMENT as RECORDINGS
-from gpx_to_trip.recorded import RecordingMissing
+from gpx_to_trip.recorded import ENVIRONMENT, RecordingMissing
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from gpx_to_trip.runs import RunClosedError, open_run
 
@@ -273,7 +272,7 @@ def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -
             issue_codes=[issue.code for issue in result.issues],
             args=_logged_arguments(args),
             # A call answered from recordings says so, and which (D-100).
-            **({"replayed": os.environ[RECORDINGS]} if os.environ.get(RECORDINGS) else {}),
+            **({"replayed": os.environ[ENVIRONMENT]} if os.environ.get(ENVIRONMENT) else {}),
         )
     except OSError as exc:
         if result.exit_code != EXIT_OK:

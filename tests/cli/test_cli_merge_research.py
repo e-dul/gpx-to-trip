@@ -16,14 +16,14 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip import research_constants, research_merge
-from gpx_to_trip.models import (
+from gpx_to_trip.models.research import (
     Candidate,
     ClaimFinding,
     FailedResearch,
     MergedCandidates,
-    Source,
     WorkerResult,
 )
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import document_read, open_run
 

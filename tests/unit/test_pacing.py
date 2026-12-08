@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from gpx_to_trip.legs import Leg
-from gpx_to_trip.models import RiderFacts, RouteInterval, TripRequest
+from gpx_to_trip.models.request import RiderFacts, RouteInterval, TripRequest
 from gpx_to_trip.pacing import (
     DEFAULT_BUFFER_H,
     DEFAULT_FLAT_SPEED_KMH,

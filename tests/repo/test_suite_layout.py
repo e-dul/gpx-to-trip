@@ -2,7 +2,8 @@
 
 One test module per package module: a module tested only through the CLI has
 logic no test reaches directly, which is how `research` and `cli.support` went
-untested on their own for a while.
+untested on their own for a while. A `constants` module holds no logic (D-102),
+so it needs none until something there is worth asserting.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ TESTS = REPO_ROOT / "tests"
 
 
 def _expected_test_file(module: str):
-    """``geo`` → ``unit/test_geo.py``; ``cli.places`` → ``cli/test_cli_places.py``."""
+    """``utils.geo`` → ``unit/test_utils_geo.py``; ``cli.places`` → ``cli/test_cli_places.py``."""
     folder = "cli" if module.startswith("cli.") else "unit"
     return TESTS / folder / f"test_{module.replace('.', '_')}.py"
 
@@ -27,7 +28,13 @@ def _unit(path) -> str:
 
 
 def test_every_package_module_has_its_own_test_file():
-    modules = sorted({_unit(path) for path in PACKAGE.rglob("*.py") if path.stem != "__init__"})
+    modules = sorted(
+        {
+            _unit(path)
+            for path in PACKAGE.rglob("*.py")
+            if path.stem != "__init__" and path.relative_to(PACKAGE).parts[0] != "constants"
+        }
+    )
     missing = [
         str(_expected_test_file(module).relative_to(REPO_ROOT))
         for module in modules

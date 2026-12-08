@@ -19,14 +19,7 @@ import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.paths import REPO_ROOT
 
-from gpx_to_trip.geo import (
-    BoundingBox,
-    Point,
-    cumulative_distances_m,
-    haversine_m,
-    padded_box,
-    track_segments,
-)
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     BODY_HEAD_CHARS,
@@ -43,7 +36,14 @@ from gpx_to_trip.overpass import (
     group_queries,
     max_boxes_for,
 )
-from gpx_to_trip.places import CATEGORIES
+from gpx_to_trip.utils.geo import (
+    BoundingBox,
+    Point,
+    cumulative_distances_m,
+    haversine_m,
+    padded_box,
+    track_segments,
+)
 
 FIXTURES = TEST_FIXTURES / "overpass"
 
@@ -698,10 +698,10 @@ def test_live_endpoint_answers_a_small_query():
 
 def _query_digest_script(gpx: Path) -> str:
     return (
-        "from gpx_to_trip.geo import cumulative_distances_m, track_segments\n"
+        "from gpx_to_trip.utils.geo import cumulative_distances_m, track_segments\n"
         "from gpx_to_trip.gpx_io import load_track\n"
         "from gpx_to_trip.overpass import group_queries\n"
-        "from gpx_to_trip.places import CATEGORIES\n"
+        "from gpx_to_trip.constants.places import CATEGORIES\n"
         "import hashlib\n"
         f"points = load_track({str(gpx)!r}).points\n"
         "category = CATEGORIES['water']\n"

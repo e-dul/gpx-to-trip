@@ -15,7 +15,6 @@ from pydantic import (
     model_validator,
 )
 
-from gpx_to_trip.clock import zone
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     PLACE_REF_PATTERN,
@@ -30,6 +29,7 @@ from gpx_to_trip.models.base import (
     _bounded_text,
     _one_line,
 )
+from gpx_to_trip.utils.clock import zone
 
 
 class DailyLimits(StrictModel):

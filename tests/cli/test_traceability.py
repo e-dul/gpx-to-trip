@@ -19,7 +19,7 @@ import pytest
 from helpers.cli_helpers import _found, _run, _staged_run
 
 from gpx_to_trip.arrivals import DayClock
-from gpx_to_trip.models import RunManifest
+from gpx_to_trip.models.manifest import RunManifest
 from gpx_to_trip.result import EXIT_OK
 
 

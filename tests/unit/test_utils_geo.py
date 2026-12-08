@@ -9,7 +9,8 @@ from math import cos, degrees, pi, radians, sin
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 
-from gpx_to_trip.geo import (
+from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.utils.geo import (
     DEFAULT_CELL_M,
     EARTH_RADIUS_M,
     Point,
@@ -25,7 +26,6 @@ from gpx_to_trip.geo import (
     path_length_m,
     segment_lengths_m,
 )
-from gpx_to_trip.gpx_io import load_track
 
 EXAMPLES = REPO_ROOT / "example"
 

@@ -12,10 +12,10 @@ from helpers.validate_helpers import (
     _request,
 )
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import (
     NearestCandidate,
     PlannedStop,
-    Source,
     StopHours,
     StopPlacement,
     StopSearch,

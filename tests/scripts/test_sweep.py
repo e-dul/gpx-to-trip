@@ -75,7 +75,7 @@ def test_a_longer_stop_never_gives_less_time_off(swept):
 def test_a_rider_stop_of_one_minute_under_a_five_minute_rhythm_gives_no_less_than_none():
     """The relation's first failing input, kept as a named case: 0.26.0 gave 36 against 40."""
     from gpx_to_trip.legs import Leg
-    from gpx_to_trip.models import TripRequest
+    from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.pacing import trip_pacing
     from gpx_to_trip.stop_marks import StopAddition
     from gpx_to_trip.stop_plan import derive_stop_plan

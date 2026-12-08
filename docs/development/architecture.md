@@ -11,12 +11,13 @@ Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
 imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` open a connection
 (`recorded` imports `urllib.error` alone, D-100),
-only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `geo` stands
+only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `utils.geo` stands
 alone, nothing calls a model, and this table lists every module below what it
 imports — are asserted by
 `tests/repo/test_architecture.py`. The same file asserts the layers below: every
 module has one, the import order and each layer's external imports, no relative
-import, no name through a package `__init__`, the new layers' empty
+import, no name through a package `__init__` or through a module that only
+imports it, the new layers' empty
 `__init__`s, no alias, and no public constant or unlisted dataclass in a core
 module.
 Today's import graph, line counts, models and checks are not kept here: `uv run
@@ -47,14 +48,13 @@ change has to know, and why it is shaped as it is. The table is one line each.
 
 | Module | Responsibility |
 |---|---|
-| `geo` | Distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries (D-11) |
-| `text` | Text as the package compares it: `fold`, a name with case, diacritics and spacing folded away (D-55) |
-| `clock` | Clock arithmetic every module shares (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known), IANA zones, and the sun's times at a position on a date (D-75) |
+| `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share) |
+| `utils` | Functions that know nothing of a trip: `geo` (distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries, D-11), `text` (`fold`, a name with case, diacritics and spacing folded away, D-55), `clock` (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known; IANA zones; the sun's times at a position on a date, D-75) |
 | `result` | The response envelope and the `Issue` wire format |
 | `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
 | `gpx_io` | Reading, slicing, and writing GPX |
 | `route` | Route summaries and data-quality findings |
-| `places` | The types every place module shares: the category vocabulary, `Place`, a category's result, `Discovered` (the places a run found), what makes a place sheltered |
+| `places` | The types every place module shares: `Place`, a category's result, `Discovered` (the places a run found), what makes a place sheltered |
 | `survey` | The discovery pass: reading Overpass elements into places, the centre tolerance, dedup, what a place is called, service gaps, the survey payload |
 | `weights` | What a candidate is worth: tag weights and research |
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |
@@ -121,7 +121,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |
 
-`geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
+`utils.geo` is deliberately free of GPX and pydantic imports. It holds the arithmetic
 that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 

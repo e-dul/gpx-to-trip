@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from gpx_to_trip.geo import Point, cumulative_distances_m, path_length_m
 from gpx_to_trip.gpx_io import GpxError, load_track, slice_points, write_gpx
+from gpx_to_trip.utils.geo import Point, cumulative_distances_m, path_length_m
 
 
 def test_load_single_day_track(single_day_gpx):

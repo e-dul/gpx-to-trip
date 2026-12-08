@@ -27,7 +27,7 @@ from gpx_to_trip.models.base import (
     _one_line,
 )
 from gpx_to_trip.models.country_facts import FactSource
-from gpx_to_trip.text import slug
+from gpx_to_trip.utils.text import slug
 
 
 class NearestCandidate(StrictModel):

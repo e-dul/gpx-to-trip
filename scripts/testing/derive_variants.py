@@ -36,7 +36,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from gpx_to_trip.geo import Point, haversine_m
+from gpx_to_trip.utils.geo import Point, haversine_m
 
 REPO = Path(__file__).resolve().parents[2]
 TRACK = REPO / "example" / "single-day.gpx"
@@ -136,12 +136,12 @@ def authored_answer(query: str, recorded: dict[tuple, dict[tuple, dict]]) -> lis
 def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
     """Every query discovery sends over ``track``, answered from route 1's places, by file name."""
     from gpx_to_trip.discovery import category_geometry, select_categories
-    from gpx_to_trip.geo import cumulative_distances_m
     from gpx_to_trip.gpx_io import load_track
-    from gpx_to_trip.models import TripRequest
+    from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.overpass import DEFAULT_QUERY_BUDGET, group_queries
     from gpx_to_trip.places import searched_categories
     from gpx_to_trip.recorded import recording, recording_name
+    from gpx_to_trip.utils.geo import cumulative_distances_m
 
     points = load_track(track).points
     distances = cumulative_distances_m(points)
@@ -185,7 +185,7 @@ def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
 
 def moved_readings(readings: dict, original: str, moved: str) -> dict:
     """``readings`` with each kilometre at the same spot on the ``moved`` track."""
-    from gpx_to_trip.geo import TrackIndex, cumulative_distances_m, point_at_km
+    from gpx_to_trip.utils.geo import TrackIndex, cumulative_distances_m, point_at_km
 
     def track(text: str) -> list[Point]:
         return [Point(lat=float(m.group(1)), lon=float(m.group(2))) for m, _ in _points(text)]

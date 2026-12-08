@@ -11,28 +11,20 @@ from typing import get_args
 import pytest
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from gpx_to_trip.models import (
-    MAX_LINE_CHARS,
-    MAX_LIST_ITEMS,
-    MAX_TEXT_CHARS,
-    MODELS,
-    Candidate,
+from gpx_to_trip.constants.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES
+from gpx_to_trip.models import MODELS
+from gpx_to_trip.models.base import MAX_LINE_CHARS, MAX_LIST_ITEMS, MAX_TEXT_CHARS
+from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
+from gpx_to_trip.models.request import (
     DailyLimits,
-    DayJudgement,
-    DayPlan,
-    FailedResearch,
-    OvernightArea,
-    Plan,
-    PlannedStop,
     RequestRecord,
-    ResearchCandidate,
     RiderPreferences,
     RouteInterval,
-    Source,
     TripRequest,
-    WorkerResult,
 )
-from gpx_to_trip.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES
+from gpx_to_trip.models.research import Candidate, FailedResearch, ResearchCandidate, WorkerResult
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import PlannedStop
 
 
 def test_example_request_parses(example_request_path):
@@ -489,7 +481,7 @@ def test_an_extra_category_may_name_a_minor_kind_the_pass_would_set_aside():
 def test_a_riding_day_falls_on_the_start_date_plus_its_number_less_one():
     from datetime import date, time
 
-    from gpx_to_trip.models import TripRequest
+    from gpx_to_trip.models.request import TripRequest
 
     request = TripRequest(
         title="t", track="t.gpx", default_start_time=time(9, 0), start_date=date(2026, 6, 1)

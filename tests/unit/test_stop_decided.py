@@ -16,7 +16,7 @@ from helpers.stop_helpers import (
     _with_hours,
 )
 
-from gpx_to_trip.models import StopPlacement
+from gpx_to_trip.models.stops import StopPlacement
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stop_decided import place_decided
 

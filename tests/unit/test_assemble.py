@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.models import DayJudgement, OvernightArea
+from gpx_to_trip.models.plan import DayJudgement, OvernightArea
 
 # --- a judgement over a variant's day (D-59) ---------------------------
 
 
 def test_a_judgement_over_a_variant_day_adds_and_never_clears_what_the_variant_said():
     from gpx_to_trip.assemble import judge_variant_day
-    from gpx_to_trip.models import DayPlan
+    from gpx_to_trip.models.plan import DayPlan
 
     day = DayPlan(
         day=1,
@@ -44,14 +44,15 @@ def test_a_judgement_over_a_variant_day_adds_and_never_clears_what_the_variant_s
 def _plan_with(days, sources=()):
     from datetime import time
 
-    from gpx_to_trip.models import Plan, TripRequest
+    from gpx_to_trip.models.plan import Plan
+    from gpx_to_trip.models.request import TripRequest
 
     request = TripRequest(title="t", track="t.gpx", default_start_time=time(9, 0))
     return Plan(title="t", request=request, days=days, sources=list(sources))
 
 
 def _day(day, end_km, stops=(), source_ids=()):
-    from gpx_to_trip.models import DayPlan
+    from gpx_to_trip.models.plan import DayPlan
 
     return DayPlan(
         day=day,
@@ -65,7 +66,7 @@ def _day(day, end_km, stops=(), source_ids=()):
 
 def test_a_plan_is_filled_with_the_sources_it_cites_or_conflicts_on_and_no_other():
     from gpx_to_trip.assemble import fill_sources
-    from gpx_to_trip.models import Source
+    from gpx_to_trip.models.sources import Source
 
     held = {sid: Source(id=sid, title=sid) for sid in ("s1", "s2", "s3")}
     plan = _plan_with([_day(1, 10.0, source_ids=["s1", "gone"])])
@@ -79,10 +80,10 @@ def test_a_plan_is_filled_with_the_sources_it_cites_or_conflicts_on_and_no_other
 
 def test_a_plan_is_filled_with_what_its_alternatives_and_backups_cite():
     from gpx_to_trip.assemble import fill_sources
-    from gpx_to_trip.models import (
+    from gpx_to_trip.models.sources import Source
+    from gpx_to_trip.models.stops import (
         NearestCandidate,
         PlannedStop,
-        Source,
         StopAlternative,
         StretchBackups,
     )
@@ -117,7 +118,8 @@ def test_a_plan_is_filled_with_what_its_alternatives_and_backups_cite():
 
 def test_a_settle_the_plan_does_not_carry_is_named_info_when_a_rider_stop_holds_it():
     from gpx_to_trip.assemble import earlier_settles, settles_not_carried
-    from gpx_to_trip.models import BreakAdjustment, PlannedStop, StageAdjustment, StopPlacement
+    from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment
+    from gpx_to_trip.models.stops import PlannedStop, StopPlacement
 
     settle = BreakAdjustment(
         break_id="d1-rest-3.00h", action="settle", osm_type="node", osm_id=5, reason="r"
@@ -154,7 +156,7 @@ def test_judgements_are_one_per_day_or_none():
     import pytest
 
     from gpx_to_trip.assemble import judged_days
-    from gpx_to_trip.models import StageVariant
+    from gpx_to_trip.models.stages import StageVariant
     from gpx_to_trip.result import Refusal
 
     variant = StageVariant(
@@ -191,7 +193,8 @@ def test_the_export_cuts_are_the_plans_own_day_ends_and_refuse_one_past_the_trac
 
 def test_a_stop_cites_the_research_about_the_place_it_took_and_nothing_moves():
     from gpx_to_trip.assemble import cite_research
-    from gpx_to_trip.models import PlannedStop, StageVariant, StopPlacement
+    from gpx_to_trip.models.stages import StageVariant
+    from gpx_to_trip.models.stops import PlannedStop, StopPlacement
 
     def stop(name, ref, sources):
         placement = StopPlacement(placed_by="decision", place_ref=ref)

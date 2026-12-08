@@ -20,10 +20,9 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from gpx_to_trip import hours as hours_reader
-from gpx_to_trip import survey
-from gpx_to_trip.clock import Moment
-from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
+from gpx_to_trip import hours, survey
+from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.hours import Verdict, hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import Leg, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import (
@@ -34,10 +33,11 @@ from gpx_to_trip.models.stops import (
     StopWeight,
 )
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import criterion_sentence
+from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
@@ -126,7 +126,7 @@ class StopMatch:
     # What the match's own mapped hours say at the moment the day reaches it.
     # Carried rather than read again for the same reason ``researched`` is: the
     # weight a reader is shown has to be the weight the choice was made on.
-    hours: hours_reader.Verdict | None = None
+    hours: Verdict | None = None
     # A place a decision chose for this break rather than the ranking: the
     # cost and weight are reported, not used, and nothing was ranked, so how
     # many were in reach is not stated (D-40).
@@ -266,7 +266,7 @@ def match_stop(
 
     in_window = [p for p in pool if low <= p.at_km <= high]
     readings = {
-        place.key: hours_reader.read_place(
+        place.key: hours.read_place(
             place, arrival(place) if arrival is not None else stop.at_time, local_facts
         )
         for place in in_window

@@ -28,16 +28,15 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from gpx_to_trip import hours as hours_reader
-from gpx_to_trip import survey
+from gpx_to_trip import hours, survey
 from gpx_to_trip.arrivals import DayClock, order_mark
-from gpx_to_trip.clock import Moment
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.hours import hours_sentence
 from gpx_to_trip.legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_decided import DecidedStop, decided_place, place_decided
@@ -52,6 +51,7 @@ from gpx_to_trip.stop_match import (
     places_by_category,
 )
 from gpx_to_trip.stop_readings import break_reading, purpose_reading
+from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = ["DEFAULT_STOP_TARGETS", "Placed", "place_day_stops"]
@@ -248,7 +248,7 @@ def place_day_stops(
                     place=place,
                     nearest=(),
                     researched=is_researched(place, researched),
-                    hours=hours_reader.read_place(place, at, local_facts),
+                    hours=hours.read_place(place, at, local_facts),
                     decided=True,
                     speed_kmh=speed_kmh,
                 )
@@ -608,7 +608,7 @@ def _area_stop(
 
     weighed = []
     for place in found.values():
-        reading = hours_reader.read_place(place, at_time, local_facts)
+        reading = hours.read_place(place, at_time, local_facts)
         weight = candidate_weight(
             place,
             is_researched(place, researched),

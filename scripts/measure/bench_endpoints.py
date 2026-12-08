@@ -91,7 +91,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
+from gpx_to_trip.constants.places import CATEGORIES, Category
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
     DEFAULT_ENDPOINT,
@@ -101,7 +101,7 @@ from gpx_to_trip.overpass import (
     filter_count,
     http_transport,
 )
-from gpx_to_trip.places import CATEGORIES, Category
+from gpx_to_trip.utils.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
 
 # The circles' vertex spacing as a fraction of the radius, as the package sent
 # them before rectangles replaced them (D-11). Bench-only, so the two forms

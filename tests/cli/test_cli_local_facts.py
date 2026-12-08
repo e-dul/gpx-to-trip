@@ -10,8 +10,8 @@ import pytest
 from helpers.cli_helpers import _issue_codes, _new_run, _run
 
 from gpx_to_trip import local_facts
-from gpx_to_trip.models import RequestRecord, TripRequest
 from gpx_to_trip.models.country_facts import CountryFacts
+from gpx_to_trip.models.request import RequestRecord, TripRequest
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 

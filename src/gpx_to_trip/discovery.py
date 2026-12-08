@@ -34,11 +34,11 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from gpx_to_trip.geo import BoundingBox, Point, Segment, track_segments
+from gpx_to_trip.constants.places import CATEGORIES, Category
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH, interval_km
-from gpx_to_trip.places import CATEGORIES, Category, CategoryResult, Place, set_aside
+from gpx_to_trip.places import CategoryResult, Place, set_aside
 from gpx_to_trip.reach import cheapest_to_reach
 from gpx_to_trip.result import Issue, Refusal
 from gpx_to_trip.route_table import (
@@ -55,6 +55,7 @@ from gpx_to_trip.survey import (
     tag_breakdown,
     within_radius,
 )
+from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
 
 __all__ = [
     "CARRY_PARAMETERS",

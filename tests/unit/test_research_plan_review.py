@@ -4,11 +4,7 @@ from __future__ import annotations
 
 from helpers.place_helpers import _place
 
-from gpx_to_trip.models import (
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
-)
+from gpx_to_trip.models.research import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.research_plan_review import not_delegated_result, place_reference
 
 

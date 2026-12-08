@@ -29,16 +29,10 @@ from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
 
-from gpx_to_trip.geo import Point, TrackIndex
-from gpx_to_trip.places import (
-    LABEL_CATEGORIES,
-    Category,
-    CategoryResult,
-    Place,
-    TagFilter,
-    contact_tags,
-)
-from gpx_to_trip.text import fold
+from gpx_to_trip.constants.places import Category, TagFilter
+from gpx_to_trip.places import LABEL_CATEGORIES, CategoryResult, Place, contact_tags
+from gpx_to_trip.utils.geo import Point, TrackIndex
+from gpx_to_trip.utils.text import fold
 
 # A stretch without a given service longer than this is worth the caller's
 # attention rather than being left in the figures.

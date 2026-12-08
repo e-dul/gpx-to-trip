@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from gpx_to_trip.models import DayPlan, Plan, PlannedStop, Source
+from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.report import (
     BACKUPS_HEADING,
     CLAIMS_HEADING,

@@ -7,24 +7,23 @@ from datetime import date, time
 import pytest
 from helpers.place_helpers import _place
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day_stops import StopContext
-from gpx_to_trip.geo import Point, elevation_profile, elevation_stats
-from gpx_to_trip.models import (
-    DailyLimits,
+from gpx_to_trip.models.request import DailyLimits, Stretch, TripRequest
+from gpx_to_trip.models.stops import (
     PlaceResolution,
     PositionResolution,
     StopCandidate,
     StopReading,
-    Stretch,
-    TripRequest,
     UnresolvedResolution,
     candidate_id,
 )
 from gpx_to_trip.pacing import SpeedModel, TripPacing
-from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
+from gpx_to_trip.utils.geo import Point, elevation_profile, elevation_stats
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 
@@ -430,7 +429,8 @@ def test_a_place_the_rider_picked_for_research_that_no_stop_takes_is_read_with_i
     """D-67: an addition holds for research; a stop there is the rider's yes, priced by code."""
     from types import SimpleNamespace
 
-    from gpx_to_trip.models import DayPlan, PlannedStop, StopPlacement
+    from gpx_to_trip.models.plan import DayPlan
+    from gpx_to_trip.models.stops import PlannedStop, StopPlacement
     from gpx_to_trip.variants import research_pick_readings
 
     palace = _place(12.0, "attraction", 1, name="Pałac", offset_m=300.0)

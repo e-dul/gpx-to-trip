@@ -7,17 +7,16 @@ import datetime as dt
 from helpers.place_helpers import _place
 
 from gpx_to_trip.brief import BriefInputs, derive_brief, spending_order
-from gpx_to_trip.models import (
+from gpx_to_trip.models.prefetch import Prefetch, PrefetchedReference
+from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
-    Prefetch,
-    PrefetchedReference,
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
-    Source,
 )
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import place_reference
 
 TAGS = {
@@ -217,7 +216,7 @@ def test_a_candidate_carries_only_its_own_claims_in_the_fixed_order():
 
 def test_the_order_deals_each_candidate_s_claims_out_in_rounds():
     """The design's example: P1 [identity, access], P2 [access, hours, visit_minutes]."""
-    from gpx_to_trip.models import BriefCandidate
+    from gpx_to_trip.models.research import BriefCandidate
 
     p1 = BriefCandidate(ref="node/1", name="P1", claims=["identity", "access"])
     p2 = BriefCandidate(ref="node/2", name="P2", claims=["access", "hours", "visit_minutes"])
@@ -244,7 +243,7 @@ def test_a_prefetch_takes_a_claim_off_the_list_and_is_no_turn():
 
 def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
     from gpx_to_trip.brief import example_result
-    from gpx_to_trip.models import Candidate, ClaimFinding, WorkerResult
+    from gpx_to_trip.models.research import Candidate, ClaimFinding, WorkerResult
 
     example = example_result()
     WorkerResult.model_validate(example)
@@ -289,8 +288,8 @@ def test_a_shop_the_ride_dates_rule_may_close_carries_why_and_its_chains_leads(m
     """D-101: the worker settles the shop's hours on the date, from its chain's facts."""
     from gpx_to_trip import local_facts
     from gpx_to_trip.local_facts import LocalFacts
-    from gpx_to_trip.models import Stretch, TripRequest
     from gpx_to_trip.models.country_facts import CountryFacts
+    from gpx_to_trip.models.request import Stretch, TripRequest
 
     source = {
         "url": "https://example.org/zabka",

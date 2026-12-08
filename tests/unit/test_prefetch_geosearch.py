@@ -8,7 +8,7 @@ import urllib.error
 import pytest
 from helpers.prefetch_helpers import SUMMARY, _ranked
 
-from gpx_to_trip.models import RankedPlace
+from gpx_to_trip.models.ranking import RankedPlace
 from gpx_to_trip.prefetch import (
     prefetch_all,
     references,

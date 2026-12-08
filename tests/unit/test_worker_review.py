@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.research import (
     Candidate,
     CandidateFinding,
     ClaimFinding,
@@ -13,9 +13,9 @@ from gpx_to_trip.models import (
     ResearchCandidate,
     ResearchPlan,
     ResearchTopic,
-    Source,
     WorkerResult,
 )
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.worker_review import worker_result_issues
 
 
@@ -76,7 +76,7 @@ def _capped(cap: int, *osm_ids: int) -> ResearchTopic:
 
 def test_the_spend_per_candidate_is_derived_from_the_records_that_name_it():
     """D-77: one retrieval for two candidates counts for both."""
-    from gpx_to_trip.models import FailedResearch, NotResearched
+    from gpx_to_trip.models.research import FailedResearch, NotResearched
     from gpx_to_trip.worker_review import candidate_spend
 
     result = WorkerResult(
@@ -136,7 +136,7 @@ def test_every_candidate_once_then_deeper_is_clean():
 
 
 def test_a_candidate_at_zero_needs_its_reason():
-    from gpx_to_trip.models import NotResearched
+    from gpx_to_trip.models.research import NotResearched
 
     topic = _capped(4, 1, 2)
     silent = _spent(_at(1, "node/1"))
@@ -166,7 +166,7 @@ def test_the_order_of_retrieved_at_is_not_read():
 
 
 def test_a_deepened_candidate_beside_one_left_for_the_quota_is_not_breadth_first():
-    from gpx_to_trip.models import NotResearched
+    from gpx_to_trip.models.research import NotResearched
 
     topic = _capped(4, 1, 2)
     result = _spent(
@@ -180,7 +180,7 @@ def test_a_deepened_candidate_beside_one_left_for_the_quota_is_not_breadth_first
 
 def test_a_riders_candidate_left_at_zero_is_named_whatever_the_reason():
     """8a run: the rider's meal shop was left at quota_spent."""
-    from gpx_to_trip.models import NotResearched
+    from gpx_to_trip.models.research import NotResearched
 
     topic = _capped(4, 1, 2)
     rider = topic.candidates[1].model_copy(update={"selected_by": "rider"})

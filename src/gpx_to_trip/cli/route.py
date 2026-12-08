@@ -20,9 +20,9 @@ from gpx_to_trip.examples import (
     example_stop_fit,
     example_stop_readings,
 )
-from gpx_to_trip.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.models import MODELS, TripRequest
+from gpx_to_trip.models import MODELS
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.output import dumps
 from gpx_to_trip.request import example_record
 from gpx_to_trip.resolve import stop_lines
@@ -34,6 +34,7 @@ from gpx_to_trip.route import (
     inspect_route,
 )
 from gpx_to_trip.runs import open_run, slug_for_track
+from gpx_to_trip.utils.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 
 __all__ = ["add_subcommands"]
 

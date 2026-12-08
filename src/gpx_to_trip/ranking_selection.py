@@ -19,7 +19,7 @@ from gpx_to_trip.models.research import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import StageVariant
 from gpx_to_trip.ranking_order import name_only
 from gpx_to_trip.result import Issue, Refusal
-from gpx_to_trip.text import fold
+from gpx_to_trip.utils.text import fold
 
 __all__ = [
     "RankingQuery",

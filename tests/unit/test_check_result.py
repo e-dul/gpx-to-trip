@@ -7,9 +7,7 @@ from helpers.validate_helpers import (
     _plan,
 )
 
-from gpx_to_trip.models import (
-    Source,
-)
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.validate import validate_plan
 
 

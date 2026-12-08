@@ -12,7 +12,7 @@ import datetime as dt
 import pytest
 from pydantic import ValidationError
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.request import (
     RequestAmendment,
     RequestRecord,
     RiderPreferences,

@@ -15,9 +15,7 @@ from helpers.cli_helpers import (
     _write,
 )
 
-from gpx_to_trip.models import (
-    candidate_id,
-)
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.models import PlannedStop, StopPlacement
+from gpx_to_trip.models.stops import PlannedStop, StopPlacement
 from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.stop_backups import BACKUPS_PER_STRETCH, day_backups, supplies_gaps
 

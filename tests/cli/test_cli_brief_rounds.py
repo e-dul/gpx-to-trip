@@ -21,7 +21,7 @@ import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip.cli import main
-from gpx_to_trip.models import WorkerBrief
+from gpx_to_trip.models.research import WorkerBrief
 
 _spec = importlib.util.spec_from_file_location(
     "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"

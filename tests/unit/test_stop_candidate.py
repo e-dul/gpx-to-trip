@@ -8,13 +8,13 @@ import sys
 import pytest
 from pydantic import ValidationError
 
-from gpx_to_trip.models import (
-    MODELS,
+from gpx_to_trip.models import MODELS
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stops import (
     PlaceResolution,
     StopCandidate,
     StopReading,
     StopReadings,
-    TripRequest,
     UnresolvedResolution,
     candidate_id,
 )
@@ -73,7 +73,7 @@ def test_the_id_depends_on_the_field_and_the_line_and_nothing_else():
 def test_the_id_is_stable_across_processes():
     """``hash()`` is salted per process; an id built on it would change every run."""
     script = (
-        "from gpx_to_trip.models import candidate_id;"
+        "from gpx_to_trip.models.stops import candidate_id;"
         "print(candidate_id('mandatory_stops', 'Lunch in Bielawa'))"
     )
     other = subprocess.run(

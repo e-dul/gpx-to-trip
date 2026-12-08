@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 from helpers.place_helpers import _place
 
-from gpx_to_trip.models import DayPlan, StopFit
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.stages import StopFit
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Refusal
 from gpx_to_trip.stop_fit import price_stops

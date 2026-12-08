@@ -6,11 +6,11 @@ import pytest
 from helpers.place_helpers import _place
 from pydantic import ValidationError
 
-from gpx_to_trip.models import (
+from gpx_to_trip.models.base import Claim
+from gpx_to_trip.models.research import (
     CLAIMS,
     Candidate,
     CandidateFinding,
-    Claim,
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,

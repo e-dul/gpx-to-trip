@@ -14,8 +14,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from gpx_to_trip import hours as hours_reader
-from gpx_to_trip.clock import Moment
+from gpx_to_trip import hours
 from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import Leg, riding_h_at_km
 from gpx_to_trip.local_facts import LocalFacts
@@ -25,6 +24,7 @@ from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_match import detour_issue
+from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = [
@@ -130,7 +130,7 @@ def place_decided(
 
     at_km = stated_km if stated_km is not None else place.at_km
     weighed = is_researched(place, researched)
-    reading = hours_reader.read_place(place, at_time, local_facts)
+    reading = hours.read_place(place, at_time, local_facts)
     weight = candidate_weight(
         place,
         weighed,

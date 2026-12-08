@@ -29,19 +29,16 @@ from helpers.cli_helpers import (
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
-from gpx_to_trip.geo import Point
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.models import (
-    RequestRecord,
-    Source,
-    TripRequest,
-    candidate_id,
-)
+from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
 from gpx_to_trip.overpass_cache import FileCache
 from gpx_to_trip.places import FIRST_PASS
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.utils.geo import Point
 
 OVERPASS_FIXTURES = FIXTURES / "overpass"
 
@@ -901,9 +898,9 @@ def test_a_place_past_the_radius_but_inside_the_query_is_dropped_without_a_warni
     A place there is filtered back to the category's 400 m, and that is not the
     endpoint answering a different query: only a place outside every rectangle is.
     """
+    from gpx_to_trip.constants.places import CATEGORIES
     from gpx_to_trip.discovery import category_geometry
-    from gpx_to_trip.geo import cumulative_distances_m, haversine_m
-    from gpx_to_trip.places import CATEGORIES
+    from gpx_to_trip.utils.geo import cumulative_distances_m, haversine_m
 
     track = load_track(multi_day_gpx).points
     boxes = [

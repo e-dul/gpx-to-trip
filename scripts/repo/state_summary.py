@@ -108,7 +108,8 @@ def _models() -> list[tuple[str, str, set[str]]]:
 
 def _checks() -> list[str]:
     """The check codes `validate_plan` reports, from running it on an empty plan."""
-    from gpx_to_trip.models import Plan, TripRequest
+    from gpx_to_trip.models.plan import Plan
+    from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.validate import validate_plan
 
     request = TripRequest(title="snapshot", track="none.gpx", default_start_time=time(9, 0))

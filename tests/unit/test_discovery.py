@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.discovery import (
     answer_age_s,
     carried_results,
@@ -22,11 +23,12 @@ from gpx_to_trip.discovery import (
     select_categories,
     stretch_view,
 )
-from gpx_to_trip.geo import BoundingBox, Point
-from gpx_to_trip.models import RouteInterval, Source
-from gpx_to_trip.places import CATEGORIES, CategoryResult, Place
+from gpx_to_trip.models.request import RouteInterval
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.places import CategoryResult, Place
 from gpx_to_trip.result import Refusal
 from gpx_to_trip.survey import PlaceSurvey
+from gpx_to_trip.utils.geo import BoundingBox, Point
 
 
 def _place(osm_id: int, at_km: float, offset_m: float, category: str = "food") -> Place:

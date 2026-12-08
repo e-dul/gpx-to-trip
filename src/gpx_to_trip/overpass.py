@@ -48,8 +48,8 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from gpx_to_trip import USER_AGENT
-from gpx_to_trip.geo import BoundingBox, Segment
-from gpx_to_trip.places import Category, TagGroup
+from gpx_to_trip.constants.places import Category, TagGroup
+from gpx_to_trip.utils.geo import BoundingBox, Segment
 
 # Measured 2026-11-10 against `overpass-api.de`, over two runs of three
 # interleaved rounds on `example/single-day.gpx`: this instance answered the

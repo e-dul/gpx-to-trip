@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from helpers.place_helpers import _place
 
-from gpx_to_trip.models import NearbyPlaces, StopSpan
+from gpx_to_trip.models.stops import NearbyPlaces, StopSpan
 from gpx_to_trip.settlements import (
     empty_reading,
     group_windows,

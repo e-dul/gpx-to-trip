@@ -21,13 +21,13 @@ from dataclasses import asdict, dataclass, field
 from datetime import time
 from typing import Any
 
-from gpx_to_trip.clock import add_hours, finish_window_h
 from gpx_to_trip.legs import OFF_RIDE_TOLERANCE_KM, ride_position
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import StopPlan
+from gpx_to_trip.utils.clock import add_hours, finish_window_h
 
 
 @dataclass(frozen=True)

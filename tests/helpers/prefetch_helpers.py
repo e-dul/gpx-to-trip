@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from gpx_to_trip.models import RankedPlace
+from gpx_to_trip.models.ranking import RankedPlace
 
 
 def _ranked(**tags) -> RankedPlace:

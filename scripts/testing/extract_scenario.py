@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli import app
-from gpx_to_trip.models import CandidateRanking
+from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch import ranking_lang, references, summary_url
 from gpx_to_trip.prefetch_geosearch import geosearch_reach, linkless
 from gpx_to_trip.recorded import recording, recording_name

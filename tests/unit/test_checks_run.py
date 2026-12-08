@@ -14,20 +14,16 @@ from helpers.validate_helpers import (
     _visit,
 )
 
-from gpx_to_trip.models import (
-    Candidate,
-    ClaimFinding,
-    FailedResearch,
-    Plan,
+from gpx_to_trip.models.plan import Plan, UnresolvedStop
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import (
     PlannedStop,
-    Source,
     StopCandidate,
     StopPlacement,
     StopReading,
-    TripRequest,
     UnresolvedResolution,
-    UnresolvedStop,
-    WorkerResult,
     candidate_id,
 )
 from gpx_to_trip.validate import validate_plan

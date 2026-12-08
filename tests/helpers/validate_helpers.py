@@ -4,15 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime, time
 
-from gpx_to_trip.models import (
-    DailyLimits,
-    DayPlan,
-    OvernightArea,
-    Plan,
-    PlannedStop,
-    Source,
-    TripRequest,
-)
+from gpx_to_trip.models.plan import DayPlan, OvernightArea, Plan
+from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import PlannedStop
 
 
 def _request(**limits) -> TripRequest:

@@ -6,7 +6,7 @@ import pytest
 from helpers.place_helpers import _candidate, _reference
 from helpers.stop_helpers import _day, _derived, _discovered, _place_stops
 
-from gpx_to_trip.models import StopPlacement
+from gpx_to_trip.models.stops import StopPlacement
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stop_match import StopPosition, match_stops
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 import itertools
 from collections.abc import Mapping, Sequence
 
-from gpx_to_trip.clock import finish_window_h
 from gpx_to_trip.day_split import STRATEGIES, Span, day_ends, split_days
 from gpx_to_trip.day_stops import StopContext, assess_day, name_breaks, place_stops, unresolved_note
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
@@ -30,6 +29,7 @@ from gpx_to_trip.pacing import AREA_STRETCH_H, TripPacing
 from gpx_to_trip.route_table import ViewBin, overnight_areas
 from gpx_to_trip.settlements import group_windows
 from gpx_to_trip.stage_readings import route_windows
+from gpx_to_trip.utils.clock import finish_window_h
 
 
 def _characteristics(

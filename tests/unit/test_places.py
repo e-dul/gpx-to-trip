@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.places import (
-    CATEGORIES,
     category_priority_rank,
     interest_names,
     minor_kind,

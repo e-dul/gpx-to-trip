@@ -18,13 +18,8 @@ from helpers.cli_helpers import (
     _write,
 )
 
-from gpx_to_trip.models import (
-    Candidate,
-    ClaimFinding,
-    FailedResearch,
-    Source,
-    WorkerResult,
-)
+from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 

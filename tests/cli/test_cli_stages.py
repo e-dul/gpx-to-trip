@@ -17,14 +17,13 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip import research_constants
-from gpx_to_trip.models import (
+from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.stages import StageProposal
+from gpx_to_trip.models.stops import (
     PlaceResolution,
-    RequestRecord,
-    StageProposal,
     StopCandidate,
     StopCandidates,
     StopReading,
-    TripRequest,
     candidate_id,
 )
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK

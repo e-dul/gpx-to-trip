@@ -8,7 +8,8 @@ import re
 import pytest
 
 from gpx_to_trip import examples
-from gpx_to_trip.models import MODELS, BreakAdjustment
+from gpx_to_trip.models import MODELS
+from gpx_to_trip.models.stages import BreakAdjustment
 from gpx_to_trip.request import example_record
 
 BUILDERS = {
@@ -33,7 +34,7 @@ def test_each_example_is_valid_by_its_model(model):
 
 
 def test_the_judgement_example_holds_every_field_a_judgement_takes():
-    from gpx_to_trip.models import DayJudgement
+    from gpx_to_trip.models.plan import DayJudgement
 
     assert set(examples.example_day_judgement()) == set(DayJudgement.model_fields)
 
@@ -51,7 +52,8 @@ def test_the_readings_example_shows_a_name_a_kilometre_and_a_settlement():
 
 
 def test_the_readings_example_names_its_lines_by_the_ids_a_request_gives_them():
-    from gpx_to_trip.models import StopReadings, TripRequest
+    from gpx_to_trip.models.request import TripRequest
+    from gpx_to_trip.models.stops import StopReadings
     from gpx_to_trip.resolve import read_lines
 
     request = TripRequest.model_validate(

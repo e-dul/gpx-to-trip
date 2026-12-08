@@ -19,7 +19,6 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from gpx_to_trip.geo import Point, haversine_m
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stops import (
     STOP_LINE_FIELDS,
@@ -40,7 +39,8 @@ from gpx_to_trip.pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.places import LABEL_CATEGORIES, Place, priority_rank
 from gpx_to_trip.result import Issue, Refusal
 from gpx_to_trip.settlements import SETTLEMENT_RADIUS_M, distance_m
-from gpx_to_trip.text import fold
+from gpx_to_trip.utils.geo import Point, haversine_m
+from gpx_to_trip.utils.text import fold
 
 __all__ = [
     "MAX_ALTERNATIVES",

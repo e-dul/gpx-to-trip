@@ -6,10 +6,9 @@ from datetime import time
 
 import pytest
 
-from gpx_to_trip.clock import finish_window_h
 from gpx_to_trip.day_load import check_finish, check_limits, evaluate_day
 from gpx_to_trip.legs import Leg
-from gpx_to_trip.models import DailyLimits
+from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.pacing import (
     DEFAULT_BUFFER_H,
     RestModel,
@@ -18,6 +17,7 @@ from gpx_to_trip.pacing import (
 )
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.utils.clock import finish_window_h
 
 
 def _codes(violations) -> set[str]:

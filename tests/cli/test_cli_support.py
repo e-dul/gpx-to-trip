@@ -20,7 +20,7 @@ from gpx_to_trip.cli.support import (
     read_discovered,
     read_model,
 )
-from gpx_to_trip.models import StageSelection
+from gpx_to_trip.models.stages import StageSelection
 from gpx_to_trip.result import EXIT_INPUT_ERROR, Refusal
 from gpx_to_trip.runs import create_run
 

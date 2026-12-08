@@ -13,7 +13,6 @@ import datetime as dt
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from gpx_to_trip.clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
 from gpx_to_trip.day_load import LIMIT_FIELDS
 from gpx_to_trip.day_split import bounded
 from gpx_to_trip.models.plan import DayPlan
@@ -24,6 +23,7 @@ from gpx_to_trip.places import LABEL_CATEGORIES, Discovered
 from gpx_to_trip.result import Issue
 from gpx_to_trip.route_table import DensityBin, ViewBin, density_scan
 from gpx_to_trip.settlements import label_span, near_span
+from gpx_to_trip.utils.clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
 
 # The core factor a day's windows are found at: every window at or above the
 # background. A window does not change with the factor, only whether it is
