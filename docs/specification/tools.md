@@ -14,6 +14,35 @@ needs no server, no protocol, and no framework, and it keeps the calculation
 layer free of any dependency on a harness or model provider. Revisit if
 sharing these tools across clients makes MCP worthwhile.
 
+### D-102 — The package is layered; a core module holds logic, and its constants and records sit below it
+
+The layers, lowest first: `constants`, `utils`, `models`, `types`, the core
+modules, `cli`. A module's layer is the first segment of its path in the
+package, and a module outside those four folders and `cli` is core. It imports
+its own layer or one below. `constants`, `utils` and `types` import no
+external package, `models` only pydantic. Imports in the package are absolute.
+No name is imported through a package `__init__`, in tests and scripts too,
+save the version, `cli.main` and `models.MODELS`; no package name is imported
+under another, save a command group in `cli.app` as `cli_<group>`. The
+`__init__` of `constants`, `utils` and `types` holds a docstring only. A core
+module defines no public constant and no public dataclass: a constant only it
+reads is private, any other is in `constants`, and a record that is pure data
+is in `types`. Core logic stays in small modules: a definition moves down a
+layer, and logic is never merged into a bigger module.
+
+Allowed: a dataclass that does I/O or logic, or holds a record that does,
+stays in its module, on the allowlist of `tests/repo/test_architecture.py`
+with its reason. What does not yet follow a rule is on the same list.
+
+Reason: `models` is the contract, and it imported three runtime modules. A
+constant or record defined in a core module couples every reader to that
+module's logic, and a module mixing them is harder to read than either part. A
+path that names its layer stays valid when a module moves.
+
+Rejected: moving only what two or more modules share (a module's contract
+stays inside its logic, and the test needs a count of readers); moving every
+constant (a figure leaves the only code that reads it).
+
 ### D-02 — One response envelope for every tool
 
 Every subcommand returns the same object: `status` (`ok`, `warning`, `error`),

@@ -5,13 +5,20 @@ rules those edges follow, each for a reason the edge list cannot state, and
 holds the table's order to the graph. A new import that keeps to them needs no
 change here, unless it reaches down the table, which then is reordered. One that breaks one is a
 design change, and is argued in a `D-` entry before the rule is edited.
+
+The layer rules (D-102) are the second half. What breaks one today is listed in
+``helpers/layer_allowlist.py``, each entry with its reason; a listed violation
+that is gone fails too, so the list only shrinks.
 """
 
 from __future__ import annotations
 
 import ast
+import re
+import sys
 from pathlib import Path
 
+from helpers.layer_allowlist import ALLOWED
 from helpers.paths import REPO_ROOT
 
 PACKAGE = REPO_ROOT / "src" / "gpx_to_trip"
@@ -292,12 +299,13 @@ def test_the_models_submodules_run_one_way():
 
 
 ARCHITECTURE = REPO_ROOT / "docs" / "development" / "architecture.md"
+LAYERS_ONE_ROW = ("constants", "utils", "models", "types")
 
 
 def _row(module: str) -> str:
     """The table row a module is listed under: a submodule under its package, a group under ``cli.<group>``."""
-    if module.startswith("models."):
-        return "models"
+    if (package := module.partition(".")[0]) in LAYERS_ONE_ROW:
+        return package
     if module in GROUPS:
         return "cli.<group>"
     return module
@@ -325,3 +333,196 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
         and position[_row(dependency)] > position[_row(module)]
     )
     assert not upward
+
+
+# The layers (D-102), lowest first: a module imports its own or one before it.
+LAYERS = ("constants", "utils", "models", "types", "core", "cli")
+SUBPACKAGES = set(LAYERS) - {"core"}
+EXTERNAL_ALLOWED = {
+    "constants": set(sys.stdlib_module_names),
+    "utils": set(sys.stdlib_module_names),
+    "models": set(sys.stdlib_module_names) | {"pydantic"},
+    "types": set(sys.stdlib_module_names),
+}
+DOCSTRING_ONLY = ("constants", "utils", "types")
+# The names a package ``__init__`` may hand out.
+FROM_INIT = {f"{NAME}.__version__", f"{NAME}.cli.main", f"{NAME}.models.MODELS"}
+DOTTED = {f"{NAME}.{module}" for module in PATHS if module != "__init__"} | {NAME}
+PACKAGES = {NAME} | {f"{NAME}.{m}" for m, path in PATHS.items() if path.name == "__init__.py"}
+
+
+def _layer(module: str) -> str:
+    """The module's first path segment where that names a layer, else ``core``."""
+    first = module.partition(".")[0]
+    return first if first in SUBPACKAGES else "core"
+
+
+def _tree(path: Path) -> ast.Module:
+    return ast.parse(path.read_text(encoding="utf-8"))
+
+
+def _check(rule: str, found: set[str]) -> None:
+    allowed = {entry for entries in ALLOWED[rule].values() for entry in entries}
+    new, gone = sorted(found - allowed), sorted(allowed - found)
+    assert not new and not gone, "\n".join(
+        [f"{rule}: {len(found)} found, {len(new)} not allowed, {len(gone)} to remove"]
+        + [f"NEW {entry}" for entry in new]
+        + [f"GONE {entry}" for entry in gone]
+    )
+
+
+def test_every_module_has_a_layer():
+    """A new subpackage is a new layer, not silently part of the core."""
+    folders = {path.relative_to(PACKAGE).parts[0] for path in PACKAGE.rglob("*/**/*.py")}
+    assert {"cli", "models"} <= folders <= SUBPACKAGES
+    assert not GRAPH["__init__"]
+
+
+def test_a_module_imports_its_own_layer_or_one_below():
+    _check(
+        "order",
+        {
+            f"{module} -> {dependency}"
+            for module, dependencies in GRAPH.items()
+            if module != "__init__"
+            for dependency in dependencies
+            if LAYERS.index(_layer(dependency)) > LAYERS.index(_layer(module))
+        },
+    )
+
+
+def test_the_lower_layers_import_few_external_modules():
+    _check(
+        "external",
+        {
+            f"{module} -> {name}"
+            for module, names in EXTERNAL.items()
+            if (allowed := EXTERNAL_ALLOWED.get(_layer(module))) is not None
+            for name in names - allowed
+        },
+    )
+
+
+def test_no_import_in_the_package_is_relative():
+    relative = [
+        f"{module}:{node.lineno}"
+        for module, path in PATHS.items()
+        for node in ast.walk(_tree(path))
+        if isinstance(node, ast.ImportFrom) and node.level
+    ]
+    assert not relative
+
+
+def _through_an_init(path: Path) -> set[str]:
+    """The package ``__init__``s ``path`` takes a name through, other than ``FROM_INIT``'s."""
+    tree = _tree(path)
+    taken: set[tuple[str, str]] = set()
+    bound: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module in PACKAGES:
+            for alias in node.names:
+                taken.add((node.module, alias.name))
+                bound[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+        elif isinstance(node, ast.Import):
+            bound.update({a.asname: a.name for a in node.names if a.asname})
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and (package := bound.get(node.value.id)) in PACKAGES
+            and not node.attr.startswith("__")
+        ):
+            taken.add((package, node.attr))
+    return {package for package, name in taken if f"{package}.{name}" not in DOTTED | FROM_INIT}
+
+
+def test_no_name_is_imported_through_a_package_init():
+    """A path names the module that holds the name; tests and scripts too."""
+    _check(
+        "facade",
+        {
+            f"{path.relative_to(REPO_ROOT).as_posix()}: {package}"
+            for tree in ("src", "tests", "scripts")
+            for path in (REPO_ROOT / tree).rglob("*.py")
+            for package in _through_an_init(path)
+        },
+    )
+
+
+def test_the_new_layers_inits_hold_a_docstring_only():
+    for layer in DOCSTRING_ONLY:
+        if not (PACKAGE / layer).is_dir():
+            continue
+        body = _tree(PACKAGE / layer / "__init__.py").body
+        assert len(body) == 1 and isinstance(body[0], ast.Expr), layer
+        assert isinstance(getattr(body[0].value, "value", None), str), layer
+
+
+def _aliases(module: str, path: Path) -> set[str]:
+    """The package names ``path`` imports under another name.
+
+    ``cli.app`` may import a group as ``cli_<group>``: the groups share names
+    with core modules.
+    """
+    found = set()
+    for node in ast.walk(_tree(path)):
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        base = f"{node.module}." if isinstance(node, ast.ImportFrom) else ""
+        for alias in node.names:
+            name = base + alias.name
+            if not alias.asname or name.partition(".")[0] != NAME:
+                continue
+            group = name == f"{NAME}.cli.{alias.name}" and name in DOTTED
+            if not (module == "cli.app" and group and alias.asname == f"cli_{alias.name}"):
+                found.add(f"{module}: {name} as {alias.asname}")
+    return found
+
+
+def test_a_package_name_is_not_aliased():
+    _check("alias", {found for module, path in PATHS.items() for found in _aliases(module, path)})
+
+
+def _public_constants(path: Path) -> set[str]:
+    targets = []
+    for node in _tree(path).body:
+        if isinstance(node, ast.Assign):
+            targets += node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets.append(node.target)
+    return {
+        name.id
+        for target in targets
+        for name in ast.walk(target)
+        if isinstance(name, ast.Name) and re.fullmatch(r"[A-Z][A-Z0-9_]*", name.id)
+    }
+
+
+def _public_dataclasses(path: Path) -> set[str]:
+    found = set()
+    for node in _tree(path).body:
+        if isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
+            for decorator in node.decorator_list:
+                target = decorator.func if isinstance(decorator, ast.Call) else decorator
+                if getattr(target, "attr", getattr(target, "id", None)) == "dataclass":
+                    found.add(node.name)
+    return found
+
+
+def _core_definitions(read) -> set[str]:
+    return {
+        f"{module}.{name}"
+        for module, path in PATHS.items()
+        if module != "__init__" and _layer(module) == "core"
+        for name in read(path)
+    }
+
+
+def test_a_core_module_defines_no_public_constant():
+    """A constant only its module reads is private; a shared one is in ``constants``."""
+    _check("constant", _core_definitions(_public_constants))
+
+
+def test_a_core_module_defines_no_record_off_the_allowlist():
+    """A pure-data dataclass is in ``types``; one with I/O or logic stays, with its reason."""
+    _check("dataclass", _core_definitions(_public_dataclasses))

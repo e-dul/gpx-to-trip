@@ -224,7 +224,7 @@ by its bare id; the table below says which file holds it, and
 
 | File | Topic | Decisions |
 |---|---|---|
-| [tools.md](tools.md) | Tools and the envelope | 13 |
+| [tools.md](tools.md) | Tools and the envelope | 14 |
 | [runs.md](runs.md) | Runs and their documents | 12 |
 | [route.md](route.md) | The route and its terrain | 4 |
 | [places.md](places.md) | Place discovery | 12 |
@@ -354,6 +354,7 @@ by its bare id; the table below says which file holds it, and
 | D-99 | Each list item keeps its own quotes, and an edit names the line it replaces | [request.md](request.md) |
 | D-100 | A test answers the network from recordings, below the cache | [places.md](places.md) |
 | D-101 | What a ride date is, read from a store of local facts | [places.md](places.md) |
+| D-102 | The package is layered; a core module holds logic, and its constants and records sit below it | [tools.md](tools.md) |
 
 ## 10. Retired ids
 

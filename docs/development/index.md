@@ -109,6 +109,12 @@ separate config file.
   and runtime documents cite `R-`, `A-`, `D-` or `L-` ids or a procedure
   section, never a slice, a task or a plan file, by path or by name
   (`tests/repo/test_plan_citations.py`). A run is cited by its id or date.
+- Imports are absolute. A name is imported from the module that defines it,
+  never through a package `__init__`, and under no alias but the group modules
+  in `cli/app.py`. `constants/`, `utils/` and `types/` are named by domain,
+  with no suffix. A core module holds logic, in small files, and a constant
+  only it reads is private (D-102; the layers are
+  [architecture.md](architecture.md) § The package).
 
 ## Where to look next
 

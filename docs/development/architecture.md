@@ -14,10 +14,33 @@ imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `pr
 only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `geo` stands
 alone, nothing calls a model, and this table lists every module below what it
 imports — are asserted by
-`tests/repo/test_architecture.py`.
+`tests/repo/test_architecture.py`. The same file asserts the layers below: every
+module has one, the import order and each layer's external imports, no relative
+import, no name through a package `__init__`, the new layers' empty
+`__init__`s, no alias, and no public constant or unlisted dataclass in a core
+module.
 Today's import graph, line counts, models and checks are not kept here: `uv run
 python scripts/repo/state_summary.py` writes them as an untracked snapshot of the
 current commit.
+
+**The layers** (D-102), lowest first. Each imports its own layer or one above it
+here; a module's layer is the first segment of its path.
+
+| Layer | Holds | External imports |
+|---|---|---|
+| constants | figures and vocabularies, with the row shapes their tables need | standard library |
+| utils | functions that know nothing of a trip | standard library |
+| models | the contracts | standard library, pydantic |
+| types | records that are pure data | standard library |
+| core | logic, in small modules | not limited by layer |
+| cli | the commands | not limited by layer |
+
+A core module defines no public constant and no public dataclass: a public
+figure or pure-data record is defined in a lower layer, and a constant only its
+module reads is private. A dataclass that does I/O or logic, or holds a record
+that does, stays in its module, on the test's allowlist
+(`tests/helpers/layer_allowlist.py`) with the reason; the list also holds what
+does not follow a rule yet.
 
 Each module's docstring holds its design -- what it keeps straight, the names a
 change has to know, and why it is shaped as it is. The table is one line each.
