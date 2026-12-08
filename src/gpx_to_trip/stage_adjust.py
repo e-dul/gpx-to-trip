@@ -14,19 +14,20 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
-from gpx_to_trip.day_split import Span, day_ends
+from gpx_to_trip.day_split import day_ends
 from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageVariant
 from gpx_to_trip.models.stops import StopCandidate
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.route_table import ViewBin, overnight_areas
+from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.stage_proposal import build_variant
 from gpx_to_trip.stage_readings import route_windows
 from gpx_to_trip.stop_backups import only_service_removed
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.route import Span, ViewBin
 
 
 def adjust_variant(

@@ -17,13 +17,14 @@ from typing import Any
 from gpx_to_trip import hours
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
-from gpx_to_trip.legs import Leg, riding_h_at_km
+from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopPlacement, StopWeight
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stop_match import detour_issue
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.route import Leg
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 

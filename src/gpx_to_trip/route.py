@@ -13,20 +13,17 @@ trustworthy.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
 from typing import Any
 
 from gpx_to_trip.constants.route import (
     DEFAULT_GAP_THRESHOLD_M,
     MAX_REPORTED_ITEMS,
-    SUMMARY_PROFILE_BINS,
 )
-from gpx_to_trip.gpx_io import Track
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.route import RouteSummary, Track
 from gpx_to_trip.utils.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
-    ElevationProfile,
     Point,
     bounding_box,
     elevation_profile,
@@ -38,67 +35,6 @@ from gpx_to_trip.utils.geo import (
 
 # Below this many points a route summary is unlikely to be meaningful.
 _MIN_USEFUL_POINTS = 10
-
-
-@dataclass(frozen=True)
-class RouteSummary:
-    """Deterministic summary of one GPX track."""
-
-    name: str | None
-    source_path: str
-    creator: str | None
-    point_count: int
-    track_count: int
-    segment_count: int
-    segment_point_counts: list[int]
-    waypoint_count: int
-    distance_km: float
-    ascent_m: float
-    descent_m: float
-    min_elevation_m: float | None
-    max_elevation_m: float | None
-    elevation_coverage: float
-    ascent_threshold_m: float
-    has_point_times: bool
-    start: dict[str, float] | None
-    end: dict[str, float] | None
-    # Straight-line metres from the first point to the last: whether the track
-    # returns to where it started, as a figure (procedure §2, *Code owns*).
-    # Whether that matches the trip the rider described is the agent's reading,
-    # so no threshold turns it into a verdict here.
-    start_end_distance_m: float | None
-    bbox: dict[str, float] | None
-    findings: list[Issue]
-    # Full resolution, as calculated. The response carries a coarsened form of
-    # it; the whole thing belongs in a run artifact.
-    profile: ElevationProfile
-
-    def to_dict(self) -> dict[str, Any]:
-        """JSON-serialisable form, including the findings.
-
-        The command line interface moves the findings into the response's issue
-        list, so they do not appear twice there.
-
-        ``segment_point_counts`` is capped: a pause-heavy recording can hold
-        hundreds of segments, and ``segment_count`` already carries the total.
-        """
-        data = asdict(self)
-        data["findings"] = [f.to_dict() for f in self.findings]
-        data["segment_point_counts"] = self.segment_point_counts[:MAX_REPORTED_ITEMS]
-        if self.segment_count > MAX_REPORTED_ITEMS:
-            data["segment_point_counts_truncated"] = True
-        data["profile"] = self.profile_summary()
-        return data
-
-    def profile_summary(self) -> dict[str, Any]:
-        """The profile as the response carries it: aggregates and coarse bins.
-
-        ``detail`` is left for the caller to fill in once it knows where the
-        full profile was written, and stays None when it was not persisted.
-        """
-        summary = self.profile.coarsen(SUMMARY_PROFILE_BINS).to_dict()
-        summary["detail"] = None
-        return summary
 
 
 def inspect_route(

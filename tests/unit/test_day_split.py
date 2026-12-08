@@ -6,11 +6,10 @@ from datetime import date, time
 
 from gpx_to_trip.day_load import day_load
 from gpx_to_trip.day_split import day_counts, minimum_days
-from gpx_to_trip.legs import Leg
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.pacing import SpeedModel, TripPacing
-from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.types.route import Leg, ViewBin
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 

@@ -19,9 +19,10 @@ from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.stops import MARK_TOLERANCE_H
-from gpx_to_trip.legs import Leg, ascent_between, km_at_riding_h, riding_h_at_km
+from gpx_to_trip.legs import ascent_between, km_at_riding_h, riding_h_at_km
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.types.route import Leg
 from gpx_to_trip.utils.text import extend_distinct
 
 # Which mark a stop is when two fold together: the rider's own stop, then the

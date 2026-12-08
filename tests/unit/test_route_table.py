@@ -8,14 +8,13 @@ from helpers.place_helpers import _place
 from gpx_to_trip.pacing import SpeedModel
 from gpx_to_trip.place_rules import CategoryResult
 from gpx_to_trip.route_table import (
-    DensityBin,
-    ViewBin,
     density_scan,
     density_windows,
     overnight_areas,
     route_bins,
     route_view,
 )
+from gpx_to_trip.types.route import DensityBin, ViewBin
 from gpx_to_trip.utils.geo import ProfileBin
 
 # --- the joined per-bin table ------------------------------------------------
@@ -493,7 +492,7 @@ def test_a_short_final_bin_reports_its_own_density():
 
 
 def _service_bins(food: dict[int, int], length_km: int, missing: frozenset = frozenset()):
-    from gpx_to_trip.route_table import DensityBin
+    from gpx_to_trip.types.route import DensityBin
 
     return [
         DensityBin(

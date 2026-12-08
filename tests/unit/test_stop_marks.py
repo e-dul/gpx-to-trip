@@ -6,7 +6,6 @@ from dataclasses import replace
 
 import pytest
 
-from gpx_to_trip.legs import Leg
 from gpx_to_trip.models.request import StopRhythm
 from gpx_to_trip.pacing import (
     RestModel,
@@ -15,6 +14,7 @@ from gpx_to_trip.pacing import (
 )
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.types.route import Leg
 
 
 def _codes(violations) -> set[str]:

@@ -20,10 +20,11 @@ from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageVariant
 from gpx_to_trip.models.stops import StopCandidate, StopSpan, UnresolvedResolution
-from gpx_to_trip.route_table import DensityBin, ViewBin, density_scan
+from gpx_to_trip.route_table import density_scan
 from gpx_to_trip.settlements import label_span, near_span
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.route import DensityBin, ViewBin
 from gpx_to_trip.utils.clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
 
 # The core factor a day's windows are found at: every window at or above the

@@ -6,7 +6,7 @@ The category vocabulary is ``constants.places`` and the records
 finds and summarises places, ``weights`` says what a candidate is worth, and
 ``route_table`` builds the per-kilometre route table and the density rule.
 Each depends on this module, and the one other edge among them is ``weights``
-reading ``route_table.DensityBin``.
+reading ``types.route.DensityBin``.
 
 Nothing here touches the network or the filesystem. Query building and HTTP
 live in ``overpass``; the artifacts are written by the ``cli_`` modules.

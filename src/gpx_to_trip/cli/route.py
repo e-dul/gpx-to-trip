@@ -26,9 +26,10 @@ from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.request import example_record
 from gpx_to_trip.resolve import stop_lines
-from gpx_to_trip.route import RouteSummary, inspect_route
+from gpx_to_trip.route import inspect_route
 from gpx_to_trip.runs import open_run, slug_for_track
 from gpx_to_trip.types.result import Issue, Result
+from gpx_to_trip.types.route import RouteSummary
 from gpx_to_trip.utils.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from gpx_to_trip.utils.output import dumps
 

@@ -20,17 +20,15 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Sequence
-from dataclasses import dataclass
 from math import ceil
 
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS, StageStrategy
 from gpx_to_trip.day_load import day_load
-from gpx_to_trip.legs import Leg
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.types.route import Leg, Span, ViewBin
 from gpx_to_trip.utils.clock import finish_window_h
 
 # Day counts tried where the request bounds nothing at all.
@@ -40,37 +38,6 @@ _UNBOUNDED_DAY_COUNTS: tuple[int, ...] = (1, 2, 3)
 # The furthest an even-split search for a duration minimum goes before it says
 # no count meets the limit.
 _MAX_MINIMUM_SEARCH = 60
-
-
-@dataclass(frozen=True)
-class Span:
-    """A run of the view's bins: one day, or the stretch a strategy weighs.
-
-    The closest existing type is :class:`~gpx_to_trip.legs.Leg`, and it
-    cannot hold the invariant this exists for: **the bins a day covers**, so
-    its climbing is the sum of theirs and its final hour can be found along it.
-    """
-
-    bins: tuple[ViewBin, ...]
-
-    @property
-    def from_km(self) -> float:
-        return self.bins[0].from_km
-
-    @property
-    def to_km(self) -> float:
-        return self.bins[-1].to_km
-
-    @property
-    def distance_km(self) -> float:
-        return self.to_km - self.from_km
-
-    @property
-    def ascent_m(self) -> float:
-        return sum(b.ascent_m for b in self.bins)
-
-    def legs(self) -> list[Leg]:
-        return [Leg(b.from_km, b.to_km, b.ascent_m) for b in self.bins]
 
 
 def _fits_duration(span_km: float, ascent_m: float, pacing: TripPacing, limit_h: float):

@@ -29,13 +29,13 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from gpx_to_trip.legs import Leg, window_km
+from gpx_to_trip.legs import window_km
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.stages import StageVariant
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.route import Leg, ViewBin
 
 __all__ = ["changes_from_plan"]
 

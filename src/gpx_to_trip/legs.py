@@ -17,40 +17,11 @@ Pure: legs and times come in as values.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
-
-
-@dataclass(frozen=True)
-class Leg:
-    """One stretch of a riding day, with the climbing recorded inside it.
-
-    The rest rule excludes the final hour of riding, so it has to know where
-    along the day that hour begins. Totals cannot say: a day that climbs early
-    and descends to the finish and a day that climbs at the end have the same
-    totals and different final hours. A sequence of legs can say, to whatever
-    resolution the caller supplies them at.
-
-    ``ascent_m`` is the profile's, which is flat where elevation is missing
-    (D-09).
-    """
-
-    from_km: float
-    to_km: float
-    ascent_m: float
-
-    def __post_init__(self) -> None:
-        if self.to_km < self.from_km:
-            raise ValueError("A leg cannot end before it starts")
-        if self.ascent_m < 0:
-            raise ValueError("ascent_m must not be negative")
-
-    @property
-    def distance_km(self) -> float:
-        return self.to_km - self.from_km
+from gpx_to_trip.types.route import Leg
 
 
 def ascent_within(legs: Sequence[Leg], leg_times: Sequence[float], counted_h: float) -> float:

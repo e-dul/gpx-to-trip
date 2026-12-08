@@ -34,7 +34,7 @@ from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import hours_sentence
-from gpx_to_trip.legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
+from gpx_to_trip.legs import km_at_riding_h, ride_position, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
 from gpx_to_trip.reach import detour_min
@@ -51,6 +51,7 @@ from gpx_to_trip.stop_match import (
 from gpx_to_trip.stop_readings import break_reading, purpose_reading
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.route import Leg
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 

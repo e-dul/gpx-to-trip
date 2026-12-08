@@ -19,10 +19,11 @@ from helpers.stop_helpers import (
     _with_hours,
 )
 
-from gpx_to_trip.legs import Leg, ride_position
+from gpx_to_trip.legs import ride_position
 from gpx_to_trip.place_rules import discovered_places
 from gpx_to_trip.stops import place_day_stops
 from gpx_to_trip.types.places import Discovered
+from gpx_to_trip.types.route import Leg
 from gpx_to_trip.utils.clock import add_hours
 
 
@@ -155,7 +156,7 @@ def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_i
 
     The mark now sits before the lunch: a break's window ends at the stop after
     it (D-25), so a mark past the lunch could not take a place before it."""
-    from gpx_to_trip.legs import Leg
+    from gpx_to_trip.types.route import Leg
 
     legs = [Leg(from_km=float(i), to_km=float(i + 1), ascent_m=0.0) for i in range(80)]
     leg_times = [0.05] * len(legs)  # 20 km/h

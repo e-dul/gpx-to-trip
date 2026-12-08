@@ -6,8 +6,9 @@ import gpxpy
 import pytest
 
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS, SUMMARY_PROFILE_BINS
-from gpx_to_trip.gpx_io import Track, load_track
+from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.route import inspect_route
+from gpx_to_trip.types.route import Track
 from gpx_to_trip.utils.geo import Point, haversine_m
 
 

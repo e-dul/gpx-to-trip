@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-import pytest
-
-from gpx_to_trip.legs import Leg, ride_position
-
-
-def test_leg_rejects_a_backwards_span():
-    with pytest.raises(ValueError, match="cannot end before"):
-        Leg(from_km=10.0, to_km=5.0, ascent_m=0.0)
+from gpx_to_trip.legs import ride_position
 
 
 def test_the_boundary_is_whether_riding_follows_not_a_distance():

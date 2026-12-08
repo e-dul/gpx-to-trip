@@ -12,36 +12,17 @@ route (D-07). A failure raises ``GpxError`` with the path in it.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 import gpxpy
 import gpxpy.gpx
 
+from gpx_to_trip.types.route import Track
 from gpx_to_trip.utils.geo import Point, cumulative_distances_m
 
 
 class GpxError(ValueError):
     """Raised when a GPX file cannot be read or contains no usable track."""
-
-
-@dataclass(frozen=True)
-class Track:
-    """A flattened track: all segments of all tracks, in file order.
-
-    V1 treats the supplied GPX as a single route backbone, so segments are
-    concatenated. ``segment_point_counts`` is retained because a segment break
-    may indicate a gap in the recorded route.
-    """
-
-    points: list[Point]
-    name: str | None
-    creator: str | None
-    segment_point_counts: list[int]
-    track_count: int
-    has_point_times: bool
-    waypoint_count: int
-    source_path: str
 
 
 def load_track(path: str | Path) -> Track:

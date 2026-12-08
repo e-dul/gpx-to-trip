@@ -16,7 +16,8 @@ import datetime as dt
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from gpx_to_trip.legs import Leg, riding_h_at_km
+from gpx_to_trip.legs import riding_h_at_km
+from gpx_to_trip.types.route import Leg
 from gpx_to_trip.utils.clock import Moment, add_hours
 
 __all__ = ["DayClock", "order_mark"]

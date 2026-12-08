@@ -41,12 +41,7 @@ from gpx_to_trip.models.sources import Source
 from gpx_to_trip.pacing import interval_km
 from gpx_to_trip.place_rules import CategoryResult, set_aside
 from gpx_to_trip.reach import cheapest_to_reach
-from gpx_to_trip.route_table import (
-    DensityBin,
-    ServiceStretch,
-    density_bins_from_rows,
-    service_stretches,
-)
+from gpx_to_trip.route_table import density_bins_from_rows, service_stretches
 from gpx_to_trip.survey import (
     PlaceSurvey,
     centre_tolerance_for,
@@ -57,6 +52,7 @@ from gpx_to_trip.survey import (
 )
 from gpx_to_trip.types.places import Place, PlacesAnswer
 from gpx_to_trip.types.result import Issue, Refusal
+from gpx_to_trip.types.route import DensityBin, ServiceStretch
 from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
 
 __all__ = [

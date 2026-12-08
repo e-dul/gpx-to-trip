@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H, DEFAULT_FLAT_SPEED_KMH, PACING_PARAMETERS
-from gpx_to_trip.legs import Leg
 from gpx_to_trip.models.request import RiderFacts, RouteInterval, TripRequest
 from gpx_to_trip.pacing import RestModel, SpeedModel, TripPacing, interval_km, trip_pacing
 from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.types.route import Leg
 
 
 def _request(avg_speed_kmh: float | None = None) -> TripRequest:
