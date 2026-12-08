@@ -26,6 +26,7 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.runs import document_read, open_run
+from gpx_to_trip.types.research import Researched
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 
@@ -91,7 +92,7 @@ def _researched_run(capsys, tmp_path) -> str:
     return run
 
 
-def _researched_at(path: Path) -> research_merge.Researched:
+def _researched_at(path: Path) -> Researched:
     return research_merge.researched(MergedCandidates.model_validate_json(path.read_text("utf-8")))
 
 

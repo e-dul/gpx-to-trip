@@ -3,40 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.models.research import MergedCandidate, MergedCandidates, WorkerResult
+from gpx_to_trip.types.research import ResearchQuery
 from gpx_to_trip.utils.text import fold
 
-__all__ = [
-    "ResearchQuery",
-    "query_research",
-]
-
-
-@dataclass(frozen=True)
-class ResearchQuery:
-    """What the run's research returned for the candidates one query names (D-94).
-
-    The closest existing type is :class:`~gpx_to_trip.models.MergedCandidate`,
-    which holds each worker's findings; it cannot hold the invariant this exists
-    for: **a candidate beside what research spent and failed on it**, read off
-    the worker results the merge joined, so a reader quoting research to the
-    rider does not join the merge and the results by script.
-    """
-
-    matched: int
-    candidates: list[dict[str, Any]]
-    unreached: list[dict[str, Any]]
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "matched": self.matched,
-            "listed": len(self.candidates),
-            "candidates": self.candidates,
-            "unreached": self.unreached,
-        }
+__all__ = ["query_research"]
 
 
 def _merged_ref(candidate: MergedCandidate) -> str:

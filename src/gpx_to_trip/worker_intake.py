@@ -20,7 +20,6 @@ import json
 import re
 import typing
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -38,9 +37,10 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import label_for
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.research import Intake
 from gpx_to_trip.types.result import Issue
 
-__all__ = ["Intake", "IntakeRefusal", "read_worker_result", "worker_named"]
+__all__ = ["IntakeRefusal", "read_worker_result", "worker_named"]
 
 _KINDS = frozenset(typing.get_args(StopKind))
 # Where a premise fails: the claims after it in CLAIM_ORDER cannot apply.
@@ -51,19 +51,6 @@ _DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 class IntakeRefusal(ValueError):
     """A worker's file that is not JSON even read leniently: the coordinator's to repair."""
-
-
-@dataclass(frozen=True)
-class Intake:
-    """A worker's result as read and repaired, with the issues that report each repair.
-
-    The closest type is ``WorkerReview``, a result as it would be saved; it
-    is built from a ``WorkerResult`` that already validated, and a nameless
-    candidate or a kind outside the list never gets that far.
-    """
-
-    result: WorkerResult
-    issues: list[Issue]
 
 
 def worker_named(text: str) -> str | None:

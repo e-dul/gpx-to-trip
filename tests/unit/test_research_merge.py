@@ -20,7 +20,6 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.research_merge import (
-    Researched,
     claim_issues,
     merge_claims,
     researched,
@@ -29,6 +28,7 @@ from gpx_to_trip.research_merge import (
     unknown_references,
 )
 from gpx_to_trip.research_plan_review import place_reference
+from gpx_to_trip.types.research import Researched
 
 
 def _finding(*source_ids: str) -> CandidateFinding:

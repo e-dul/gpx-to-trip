@@ -27,7 +27,6 @@ from __future__ import annotations
 import math
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -44,10 +43,10 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.research import ResearchPlanReview
 from gpx_to_trip.types.result import Issue
 
 __all__ = [
-    "ResearchPlanReview",
     "apply_budget",
     "assign",
     "candidate_cap",
@@ -58,19 +57,6 @@ __all__ = [
     "place_reference",
     "review_research_plan",
 ]
-
-
-@dataclass(frozen=True)
-class ResearchPlanReview:
-    """A research plan with its candidates resolved, and what is wrong with it."""
-
-    plan: ResearchPlan
-    issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        """Whether anything found makes the plan unsaveable."""
-        return any(issue.severity == "error" for issue in self.issues)
 
 
 def apply_budget(

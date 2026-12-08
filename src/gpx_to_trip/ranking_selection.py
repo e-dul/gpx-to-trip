@@ -10,7 +10,6 @@ No file or network input or output: the caller reads the documents.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.models.plan import DayPlan
@@ -18,34 +17,11 @@ from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanki
 from gpx_to_trip.models.research import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import StageVariant
 from gpx_to_trip.ranking_order import name_only
+from gpx_to_trip.types.research import RankingQuery
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.utils.text import fold
 
-__all__ = [
-    "RankingQuery",
-    "apply_ranking",
-    "query_checks",
-    "query_ranking",
-    "ranked_day",
-    "ranking_issues",
-]
-
-
-@dataclass(frozen=True)
-class RankingQuery:
-    """The entries of a stored ranking that answer one query, per topic (D-94).
-
-    The closest existing type is :class:`~gpx_to_trip.models.TopicRanking`,
-    which holds every entry of a topic; it cannot hold the invariant this
-    exists for: **one bounded page of it, each entry with its standing** --
-    ranked, cut, or absorbed into a cluster and which member stands for it --
-    so a reader finds rank 16 or a missing name without reading the document.
-    """
-
-    topics: list[dict[str, Any]]
-
-    def to_dict(self) -> dict[str, Any]:
-        return {"topics": self.topics}
+__all__ = ["apply_ranking", "query_checks", "query_ranking", "ranked_day", "ranking_issues"]
 
 
 def _standing(place: RankedPlace) -> str:

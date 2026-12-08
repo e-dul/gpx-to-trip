@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.constants.research import CANDIDATE_FLOOR, REFUSAL_REASONS
+from gpx_to_trip.constants.research import CANDIDATE_FLOOR
 from gpx_to_trip.models.research import ResearchPlan, ResearchTopic, WorkerBrief, WorkerResult
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_merge import claim_issues, topic_for, unknown_references
+from gpx_to_trip.types.research import WorkerReview
 from gpx_to_trip.types.result import Issue
 
 __all__ = [
-    "WorkerReview",
     "allocated_by",
     "answered_brief",
     "candidate_ref_issues",
@@ -558,37 +557,6 @@ def answered_brief(brief: WorkerBrief | None, plan: ResearchPlan | None) -> Work
     if brief is None or plan is None:
         return None
     return brief if brief.research_plan_version == plan.version else None
-
-
-@dataclass(frozen=True)
-class WorkerReview:
-    """A worker's result as it would be saved, and what the checks found.
-
-    ``result`` carries the tool's figures (the elapsed time, the plan version,
-    the brief); ``saved`` adds the run's own records its citations resolve
-    against (``carried``), copied verbatim (D-17, D-41). ``refused`` is set by
-    an error among ``issues``, and ``reason`` names the checks that refused it.
-    """
-
-    result: WorkerResult
-    saved: WorkerResult
-    carried: list[Source]
-    topic: ResearchTopic | None
-    planned: list[str] | None
-    issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        return any(issue.severity == "error" for issue in self.issues)
-
-    @property
-    def reason(self) -> str:
-        reasons = [
-            REFUSAL_REASONS.get(issue.code, issue.code)
-            for issue in self.issues
-            if issue.severity == "error"
-        ]
-        return "; ".join(dict.fromkeys(reasons))
 
 
 def review_worker_result(

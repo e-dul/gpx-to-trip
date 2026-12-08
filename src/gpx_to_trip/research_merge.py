@@ -4,11 +4,8 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.models.base import MAX_LINE_CHARS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import (
@@ -22,13 +19,11 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.research_plan_review import label_for, place_reference
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.research import Merge, PrefetchAnswer, Researched
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.text import extend_distinct, fold
 
 __all__ = [
-    "Merge",
-    "PrefetchAnswer",
-    "Researched",
     "claim_counts",
     "claim_issues",
     "merge_claims",
@@ -41,50 +36,6 @@ __all__ = [
     "unanswered_topics",
     "unknown_references",
 ]
-
-
-@dataclass(frozen=True)
-class Researched:
-    """Which places a run's research settled something about, and which it did not.
-
-    The weight component is keyed on the OSM reference alone, for the reason
-    the merge is (D-37). ``without_a_source`` is kept because it is the
-    interesting negative: a finding that cites nothing established nothing a
-    reader can check (D-17, D-29), so it earns no weight, and a run where that
-    is most of the findings should be able to see it rather than wonder why
-    research changed no ordering.
-    """
-
-    references: frozenset[tuple[str, int]]
-    names: dict[tuple[str, int], str]
-    without_a_source: list[str]
-    # Per reference, every source id its findings cite, so a stop that takes
-    # the place cites what research established about it (D-64).
-    source_ids: dict[tuple[str, int], list[str]] = field(default_factory=dict)
-
-    def __len__(self) -> int:
-        return len(self.references)
-
-    @classmethod
-    def empty(cls) -> Researched:
-        """What a run that has not researched anything weighs with."""
-        return cls(references=frozenset(), names={}, without_a_source=[])
-
-    def to_dict(self, path: Path | None = None) -> dict[str, Any]:
-        """What the response says about the research a weight read."""
-        return {
-            "merged_candidates": None if path is None else str(path),
-            "counted": sorted(f"{osm_type}/{osm_id}" for osm_type, osm_id in self.references),
-            "names": [self.names[key] for key in sorted(self.names)],
-            "findings_without_a_source": self.without_a_source,
-            "weight": CANDIDATE_WEIGHTS["researched"],
-            "basis": (
-                "A candidate a worker settled something about, citing a source, carries one "
-                "more weight component. It orders the candidates inside the reach budget "
-                "and buys no reach (D-87). It says research happened, never that research "
-                "was favourable: what a finding means is the coordinator's judgement."
-            ),
-        }
 
 
 def newest_plans(plans: Sequence[ResearchPlan]) -> list[ResearchPlan]:
@@ -195,18 +146,6 @@ def unknown_references(
     )
 
 
-@dataclass(frozen=True)
-class Merge:
-    """Every worker's findings joined on the places the run discovered."""
-
-    candidates: list[MergedCandidate]
-    issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        return any(issue.severity == "error" for issue in self.issues)
-
-
 def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTopic | None:
     """The topic a result answered, among every research plan of the run (D-64).
 
@@ -238,21 +177,6 @@ def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTo
     }
     holding = [t for t in owned if returned <= {(c.osm_type, c.osm_id) for c in t.candidates}]
     return holding[0] if returned and len(holding) == 1 else None
-
-
-@dataclass(frozen=True)
-class PrefetchAnswer:
-    """A claim the prefetch settled for one candidate: its source and what it read (rule 4)."""
-
-    osm_type: str
-    osm_id: int
-    claim: str
-    source_id: str
-    value: str
-    research_plan_version: int | None = None
-    # The article's title, which names the candidate (D-41); None where the
-    # record holds none.
-    title: str | None = None
 
 
 def prefetch_answers(prefetches: Sequence[tuple[Prefetch, int | None]]) -> list[PrefetchAnswer]:
