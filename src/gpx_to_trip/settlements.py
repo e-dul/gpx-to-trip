@@ -20,14 +20,13 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from math import hypot
 
-from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.places import LABEL_CATEGORIES, SETTLEMENT_RADIUS_M
 from gpx_to_trip.models.stops import NearbyPlaces, SettlementGroup, StopSpan
-from gpx_to_trip.places import LABEL_CATEGORIES, Place, minor_kind
+from gpx_to_trip.places import Place, minor_kind
 from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [
     "MAX_NAMES",
-    "SETTLEMENT_RADIUS_M",
     "empty_reading",
     "group_windows",
     "label_point",
@@ -36,7 +35,6 @@ __all__ = [
     "near_span",
 ]
 
-SETTLEMENT_RADIUS_M = CATEGORIES["settlement"].radius_m
 
 # How many names a category's entry carries; the count carries the rest.
 MAX_NAMES = 3

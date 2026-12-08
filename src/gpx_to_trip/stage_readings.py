@@ -13,13 +13,14 @@ import datetime as dt
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.places import LABEL_CATEGORIES
 from gpx_to_trip.day_load import LIMIT_FIELDS
 from gpx_to_trip.day_split import bounded
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageVariant
 from gpx_to_trip.models.stops import StopCandidate, StopSpan, UnresolvedResolution
-from gpx_to_trip.places import LABEL_CATEGORIES, Discovered
+from gpx_to_trip.places import Discovered
 from gpx_to_trip.result import Issue
 from gpx_to_trip.route_table import DensityBin, ViewBin, density_scan
 from gpx_to_trip.settlements import label_span, near_span

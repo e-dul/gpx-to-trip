@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip import places
+from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.models.base import MAX_LINE_CHARS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import (
@@ -23,7 +24,6 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.research_plan_review import label_for, place_reference
 from gpx_to_trip.result import Issue
 from gpx_to_trip.utils.text import fold
-from gpx_to_trip.weights import CANDIDATE_WEIGHTS
 
 __all__ = [
     "Merge",

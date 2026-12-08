@@ -29,13 +29,13 @@ from helpers.cli_helpers import (
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
+from gpx_to_trip.constants.places import FIRST_PASS
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import RequestRecord, TripRequest
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.overpass import DEFAULT_ENDPOINT, OverpassError
 from gpx_to_trip.overpass_cache import FileCache
-from gpx_to_trip.places import FIRST_PASS
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.utils.geo import Point

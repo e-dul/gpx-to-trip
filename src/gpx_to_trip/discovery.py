@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from gpx_to_trip.constants.places import CATEGORIES, Category
+from gpx_to_trip.constants.places import CARRY_PARAMETERS, CATEGORIES, DEFAULT_SEGMENT_KM, Category
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH, interval_km
@@ -58,8 +58,6 @@ from gpx_to_trip.survey import (
 from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
 
 __all__ = [
-    "CARRY_PARAMETERS",
-    "DEFAULT_SEGMENT_KM",
     "WATER_SOURCE_NAMES",
     "PlacesAnswer",
     "StretchView",
@@ -104,16 +102,6 @@ def select_categories(names: Sequence[str], radius: Sequence[str]) -> dict[str, 
         selected[name] = replace(selected[name], radius_m=radius_m)
 
     return selected
-
-
-# The parameters a pass's places depend on: a previous pass is carried only
-# where every one of them matches this call's.
-CARRY_PARAMETERS: tuple[str, ...] = ("radius", "segment_km", "query_budget", "endpoint")
-
-# Route kilometres per rectangle (D-11): the fastest of 2.5, 5 and 10 km for
-# every category on both example routes (2026-12-03), since shorter stretches
-# at a wide radius overlap and the server scans the same ground again.
-DEFAULT_SEGMENT_KM = 10.0
 
 
 def carries(previous: Mapping[str, Any], current: Mapping[str, Any]) -> bool:

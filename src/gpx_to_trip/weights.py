@@ -23,73 +23,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
+from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.places import Place, attraction_class, interest_names, minor_kind
-
-# What a candidate's own tags are worth, as increments on a base of 1.0. Not a
-# score of how good a place is, which nothing here could justify: each entry
-# names a tag that was *retained* at discovery and says what its presence is
-# worth, so a weight is always readable back as the tags that produced it.
-#
-# The case that asked for them: at km 10.54 of route 1 a shelter and
-# a picnic site sat at the same kilometre, and 7.8 metres of reach cost chose
-# between them. In rain the shelter is far the better stop, the discrimination
-# was available in the tags KEPT_TAGS already retains, and match time was
-# exactly where it did not happen.
-#
-# The *presence* of ``opening_hours`` is deliberately worth nothing. L-08
-# measured it across two runs: both values had to be verified anyway and both
-# were misleading, so a place carrying one is not a better stop for carrying
-# it. A crowd-sourced statement of what a place *is* ages well; one of when it
-# is *open* does not.
-#
-# What a mapped value *says* is a different question, and ``shut_on_arrival``
-# is the answer to it: the one component below that subtracts. A value this run
-# already holds, read against the hour the day arrives and saying the place is
-# shut then, orders that candidate behind an open one -- and no further, since
-# the value is a lead and the reading is of a syntax read in part (D-40).
-CANDIDATE_WEIGHTS: dict[str, float] = {
-    # A roof is the one quality that changes what a stop is for in bad
-    # weather. ``amenity=shelter`` is the place itself; ``shelter`` and
-    # ``covered`` are what separate a roofed bus stop from a bare pole.
-    "roofed": 0.5,
-    # Somewhere to sit, where the tags say so rather than the category
-    # implying it.
-    "seating": 0.25,
-    # Restores what A-15's named-first precedence was written to protect: an
-    # unnamed bench is not somewhere a rider can be told to meet.
-    "named": 0.5,
-    # A candidate with a record of its own, from tags D-27 already names as
-    # needing no research to use.
-    "documented": 0.25,
-    # The tag that paid, measured: a website let a worker fetch the operator
-    # directly instead of searching for them (L-08).
-    "contactable": 0.25,
-    # The one component that does not come from a tag: a worker settled
-    # something about this place against a source it cited. Worth more than
-    # ``documented``, which is a tag saying a record exists somewhere, because
-    # this is a record the run has read. It orders candidates inside a stop's
-    # window and widens nothing (D-87, D-86).
-    "researched": 0.5,
-    # The rider's interest: a place of a category, a class or a minor kind they
-    # prioritised, or a place they named for research, is worth more to any of
-    # their stops (D-87, revisiting D-65's choice to keep the priority out of
-    # the weight).
-    "priority": 0.5,
-    # A category the stop itself asked for: a break rhythm's ``prefer`` ("joined
-    # with resupply or viewpoint"), or supplies for a break that is also the
-    # resupply (D-85). Worth more than the priority, being this stop's words.
-    "preferred": 0.75,
-    # The only component that subtracts, and the only one read against a
-    # moment rather than off the place alone: the hours the run already holds
-    # say this place is shut when the day reaches it. Half, not a veto: the
-    # value is crowd-sourced and often wrong -- a run on route 1 met an
-    # ``Apr-Oct`` that was wrong about November -- so it orders the candidate
-    # behind an open one inside the same window and takes nothing else away.
-    # An absent or unreadable value is unknown and carries no component at
-    # all, which is how it stays distinct from a mapped closure (D-04).
-    "shut_on_arrival": -0.5,
-}
-
 
 # What a place *is* worth to each purpose (A-19). Each class is read off the
 # place's category and tags (``place_class``) and is named as a request names

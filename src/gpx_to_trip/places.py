@@ -30,12 +30,14 @@ from typing import Any
 from gpx_to_trip.constants.places import (
     ATTRACTION_CLASSES,
     CATEGORIES,
+    CONTACT_TAG_PREFIXES,
+    CONTACT_TAGS,
+    FIRST_PASS,
     MINOR_KIND_NAMES,
     MINOR_KINDS,
+    SHELTER_TAGS,
+    VISIT_TOURISM,
 )
-
-# What every pass searches, and what is fetched only on demand (D-84).
-FIRST_PASS: tuple[str, ...] = tuple(name for name, c in CATEGORIES.items() if c.first_pass)
 
 
 def searched_categories(days: int | None, extra: Sequence[str], has_request: bool) -> list[str]:
@@ -52,21 +54,6 @@ def searched_categories(days: int | None, extra: Sequence[str], has_request: boo
         if days != 1:
             wanted.add("overnight")
     return [name for name in CATEGORIES if name in wanted]
-
-
-# Each minor kind by the name a request gives it, with what it holds, as the
-# response names a kind it set aside (D-84).
-MINOR_KIND_DESCRIPTIONS: dict[str, str] = {
-    "wayside_cross": "Roadside crosses",
-    "wayside_shrine": "Roadside shrines and chapels",
-    "memorial": "Memorials, monuments, tombs and graves",
-    "marker": "Penance crosses, boundary stones and milestones",
-    "exhibit": "Cannons, aircraft, tanks and other vehicles on display",
-    "artwork": "Artwork: sculptures, murals and statues",
-}
-
-# The tourism values of a place with a door, the class ``museum`` (D-53).
-VISIT_TOURISM = frozenset({"museum", "gallery", "zoo", "aquarium", "theme_park"})
 
 
 def _tag_values(tags: Mapping[str, str], key: str) -> set[str]:
@@ -135,17 +122,6 @@ def set_aside_kind(tags: Mapping[str, str], kept: Collection[str]) -> str | None
     """
     kind = minor_kind(tags)
     return kind if kind is not None and kind not in kept else None
-
-
-# The categories that label the route rather than serve the rider.
-LABEL_CATEGORIES: frozenset[str] = frozenset(
-    name for name, category in CATEGORIES.items() if not category.service
-)
-
-
-# A place's address and how to reach it: kept apart from its tags (``Place.contact``).
-CONTACT_TAG_PREFIXES: tuple[str, ...] = ("addr:", "contact:")
-CONTACT_TAGS: tuple[str, ...] = ("phone", "email")
 
 
 def contact_tags(tags: Mapping[str, Any]) -> dict[str, str]:
@@ -264,14 +240,6 @@ class CategoryResult:
     @property
     def found(self) -> int | None:
         return None if self.places is None else len(self.places)
-
-
-# Tags that establish a rest place is under a roof. Nothing else is read as
-# evidence of one: a picnic site is frequently roofed and nothing in its tags
-# says so, and a bus stop silent about a shelter is unknown rather than open to
-# the sky -- forty-five of the ninety-five on the example track say nothing
-# either way (D-04).
-SHELTER_TAGS: tuple[tuple[str, str], ...] = (("shelter", "yes"), ("covered", "yes"))
 
 
 def category_priority_rank(category: str, priority: Sequence[str]) -> int:

@@ -29,24 +29,20 @@ from dataclasses import dataclass, field
 from math import ceil
 from typing import Any
 
-from gpx_to_trip.constants.places import Category, TagFilter
-from gpx_to_trip.places import LABEL_CATEGORIES, CategoryResult, Place, contact_tags
+from gpx_to_trip.constants.places import (
+    CENTRE_TOLERANCE_FRACTION,
+    DEFAULT_GAP_WARNING_KM,
+    LABEL_CATEGORIES,
+    Category,
+    TagFilter,
+)
+from gpx_to_trip.places import CategoryResult, Place, contact_tags
 from gpx_to_trip.utils.geo import Point, TrackIndex
 from gpx_to_trip.utils.text import fold
-
-# A stretch without a given service longer than this is worth the caller's
-# attention rather than being left in the figures.
-DEFAULT_GAP_WARNING_KM = 30.0
 
 # Where water is answered from, in the order a row names them: shops and food
 # places first, water points once fetched (D-35).
 WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
-
-
-# How far past its radius a way's reported centre may lie, as a fraction of
-# the radius: what a category accepts, not a property of the query's shape
-# (D-11). It was the circles' vertex spacing until the two were separated.
-CENTRE_TOLERANCE_FRACTION = 0.75
 
 
 def centre_tolerance_for(radius_m: float) -> float:

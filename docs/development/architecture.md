@@ -48,7 +48,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 
 | Module | Responsibility |
 |---|---|
-| `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share) |
+| `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share, the minor kinds and classes, a discovery pass's parameters, what a candidate is worth) |
 | `utils` | Functions that know nothing of a trip: `geo` (distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries, D-11), `text` (`fold`, a name with case, diacritics and spacing folded away, D-55), `clock` (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known; IANA zones; the sun's times at a position on a date, D-75) |
 | `result` | The response envelope and the `Issue` wire format |
 | `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |

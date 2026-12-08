@@ -20,10 +20,16 @@ from gpx_to_trip.cli.support import (
     progress,
     read_discovered,
 )
-from gpx_to_trip.constants.places import CATEGORIES, MINOR_KIND_NAMES, TagGroup
-from gpx_to_trip.discovery import (
+from gpx_to_trip.constants.places import (
     CARRY_PARAMETERS,
+    CATEGORIES,
+    DEFAULT_GAP_WARNING_KM,
     DEFAULT_SEGMENT_KM,
+    MINOR_KIND_DESCRIPTIONS,
+    MINOR_KIND_NAMES,
+    TagGroup,
+)
+from gpx_to_trip.discovery import (
     answer_age_s,
     carried_results,
     carries,
@@ -51,12 +57,12 @@ from gpx_to_trip.overpass import (
     group_queries,
 )
 from gpx_to_trip.overpass_cache import FileCache, cache_key
-from gpx_to_trip.places import MINOR_KIND_DESCRIPTIONS, CategoryResult, searched_categories
+from gpx_to_trip.places import CategoryResult, searched_categories
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.result import Result
 from gpx_to_trip.route_table import route_bins
 from gpx_to_trip.runs import Document, Run, open_run
-from gpx_to_trip.survey import DEFAULT_GAP_WARNING_KM, PlaceSurvey, place_from_element
+from gpx_to_trip.survey import PlaceSurvey, place_from_element
 from gpx_to_trip.utils.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
