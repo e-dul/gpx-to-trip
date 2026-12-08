@@ -44,8 +44,6 @@ from gpx_to_trip.research_plan_review import label_for
 from gpx_to_trip.types.places import Place
 
 __all__ = [
-    "SETTLED",
-    "STARTING_POINT_TAGS",
     "BriefInputs",
     "derive_brief",
     "example_result",
@@ -55,12 +53,12 @@ __all__ = [
 
 # The tags a worker opens directly: references OpenStreetMap holds, so D-19 is
 # not in play. Every other tag is a lead to confirm or contradict.
-STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
+_STARTING_POINT_TAGS: tuple[str, ...] = ("website", "wikipedia", "wikidata")
 # The lead naming the nearest settlement: no OSM tag is spelled so.
-NEAR = "near"
-WEBSITE_DESCRIPTION = "website_description"
+_NEAR = "near"
+_WEBSITE_DESCRIPTION = "website_description"
 # A claim at one of these needs no more research (D-76).
-SETTLED = ("confirmed", "not_applicable")
+_SETTLED = ("confirmed", "not_applicable")
 
 
 @dataclass(frozen=True)
@@ -103,7 +101,7 @@ def _settled(merged: MergedCandidates | None) -> dict[str, set[str]]:
     if merged is None:
         return {}
     return {
-        f"{c.osm_type}/{c.osm_id}": {claim for claim, f in c.claims.items() if f.status in SETTLED}
+        f"{c.osm_type}/{c.osm_id}": {claim for claim, f in c.claims.items() if f.status in _SETTLED}
         for c in merged.candidates
         if c.osm_type is not None
     }
@@ -168,9 +166,9 @@ def _candidate(
         source_ids=sorted(
             {i for place in found for i in inputs.source_ids.get(place.category, ())}
         ),
-        starting_points={k: v for k, v in tags.items() if k in STARTING_POINT_TAGS},
+        starting_points={k: v for k, v in tags.items() if k in _STARTING_POINT_TAGS},
         leads={
-            **{k: v for k, v in tags.items() if k not in STARTING_POINT_TAGS},
+            **{k: v for k, v in tags.items() if k not in _STARTING_POINT_TAGS},
             **contact,
             **_near(found, inputs.discovered),
             **_described(ref, inputs),
@@ -202,7 +200,7 @@ def _described(ref: str, inputs: BriefInputs) -> dict[str, str]:
             and not entry.text
             and entry.extract
         ):
-            return {WEBSITE_DESCRIPTION: entry.extract}
+            return {_WEBSITE_DESCRIPTION: entry.extract}
     return {}
 
 
@@ -225,7 +223,7 @@ def _near(
     settlement, distance = hit
     kind = settlement.tags.get("place")
     named = f"{settlement.name} ({kind})" if kind else str(settlement.name)
-    return {NEAR: f"{named}, {distance / 1000:.1f} km"}
+    return {_NEAR: f"{named}, {distance / 1000:.1f} km"}
 
 
 def _in_spending_order(candidates: Sequence[ResearchCandidate]) -> list[ResearchCandidate]:

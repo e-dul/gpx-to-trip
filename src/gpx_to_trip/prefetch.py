@@ -56,8 +56,6 @@ from gpx_to_trip.prefetch_pace import Pace, Refused, lane, retry_wait, wikimedia
 from gpx_to_trip.prefetch_page import page_text, read_response
 
 __all__ = [
-    "FETCH_TIMEOUT_S",
-    "RESEARCHED_TRIGGERS",
     "Fetched",
     "Prefetched",
     "beside",
@@ -74,10 +72,10 @@ __all__ = [
 
 # Per fetch. A summary answers in well under a second; a slow operator site is
 # given up on rather than waited for, and the failure is recorded.
-FETCH_TIMEOUT_S = 10.0
+_FETCH_TIMEOUT_S = 10.0
 
 
-def http_get(url: str, timeout_s: float = FETCH_TIMEOUT_S) -> tuple[int, str, str]:
+def http_get(url: str, timeout_s: float = _FETCH_TIMEOUT_S) -> tuple[int, str, str]:
     """GET ``url``: the HTTP status, the content type and the body as text."""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=timeout_s) as response:
@@ -341,7 +339,7 @@ def prefetch(
     lang: str,
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
-    timeout_s: float = FETCH_TIMEOUT_S,
+    timeout_s: float = _FETCH_TIMEOUT_S,
     clock: Callable[[], datetime] | None = None,
     geosearch: Collection[str] = (),
 ) -> list[Fetched]:
@@ -459,7 +457,7 @@ def prefetch_all(
     lang: str,
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
-    timeout_s: float = FETCH_TIMEOUT_S,
+    timeout_s: float = _FETCH_TIMEOUT_S,
     clock: Callable[[], datetime] | None = None,
     geosearch: Collection[str] = (),
     earlier: Earlier | None = None,
@@ -559,7 +557,7 @@ def _now() -> datetime:
 # --- What a call fetches ---------------------------------------------------------
 
 # The services entries research takes (D-88): the rest, ``spread``, it does not.
-RESEARCHED_TRIGGERS = ("rider", "meal", "sole_backup")
+_RESEARCHED_TRIGGERS = ("rider", "meal", "sole_backup")
 
 
 def ranking_lang(ranking: CandidateRanking) -> str:
@@ -578,11 +576,11 @@ def picks(topic: TopicRanking) -> list[RankedPlace]:
 
     The sights: the first ranks, as many as the quota -- the rider's stops,
     then the order's first round across the spans. The services: the trigger
-    entries (``RESEARCHED_TRIGGERS``), not the spread.
+    entries (``_RESEARCHED_TRIGGERS``), not the spread.
     """
     if topic.funnel == "places_to_see":
         return topic.ranked()[: geosearch_reach(topic.quota)]
-    return [p for p in topic.ranked() if p.trigger in RESEARCHED_TRIGGERS]
+    return [p for p in topic.ranked() if p.trigger in _RESEARCHED_TRIGGERS]
 
 
 def beside(topic: TopicRanking) -> list[RankedPlace]:

@@ -3,7 +3,7 @@
 ``check_hard_limits`` recomputes each day's budget from the plan's own
 distances, stops and detours rather than trusting a stored figure.
 ``check_off_preferred_days_give_a_reason`` warns on a day more than
-``BOUNDARY_TOLERANCE_KM`` off the preferred distance with no
+``_BOUNDARY_TOLERANCE_KM`` off the preferred distance with no
 ``boundary_reason`` (R-07).
 """
 
@@ -23,7 +23,7 @@ from gpx_to_trip.result import Issue
 # reason: one route-bins row, the width a stage boundary is chosen at (D-23).
 # A constant rather than the stages document's figure, because a plan on the
 # rider's own boundaries has no stages document (D-59).
-BOUNDARY_TOLERANCE_KM = 1.0
+_BOUNDARY_TOLERANCE_KM = 1.0
 
 
 # A time check the day's unknown buffer leaves undecided: a limit, or a preference.
@@ -229,20 +229,20 @@ def check_off_preferred_days_give_a_reason(plan: Plan) -> CheckResult:
     missing = [
         {"day": day.day, "distance_km": day.distance_km, "off_km": round(off, 3)}
         for day in plan.days
-        if abs(off := day.distance_km - preferred) > BOUNDARY_TOLERANCE_KM
+        if abs(off := day.distance_km - preferred) > _BOUNDARY_TOLERANCE_KM
         and not (day.boundary_reason or "").strip()
     ]
     if not missing:
         return CheckResult(
             code,
             "pass",
-            f"Every day within {BOUNDARY_TOLERANCE_KM:g} km of the preferred "
+            f"Every day within {_BOUNDARY_TOLERANCE_KM:g} km of the preferred "
             f"{preferred:g} km, or saying why it is not.",
         )
     return CheckResult(
         code,
         "warn",
-        f"{len(missing)} day(s) end more than {BOUNDARY_TOLERANCE_KM:g} km from the preferred "
+        f"{len(missing)} day(s) end more than {_BOUNDARY_TOLERANCE_KM:g} km from the preferred "
         f"{preferred:g} km without a boundary_reason saying why.",
         {"preferred_distance_km": preferred, "days": missing},
     )

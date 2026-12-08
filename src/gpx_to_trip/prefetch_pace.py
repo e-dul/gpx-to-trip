@@ -32,7 +32,6 @@ from dataclasses import dataclass
 from gpx_to_trip.constants.network import RETRY_CEILING_S, WIKIMEDIA_IN_FLIGHT, WIKIMEDIA_PER_MINUTE
 
 __all__ = [
-    "RETRY_DEFAULT_S",
     "Pace",
     "Refused",
     "lane",
@@ -41,7 +40,7 @@ __all__ = [
 ]
 
 # Wikimedia's own ask where a refusal carries no Retry-After.
-RETRY_DEFAULT_S = 5.0
+_RETRY_DEFAULT_S = 5.0
 
 
 def wikimedia(url: str) -> bool:
@@ -64,14 +63,14 @@ def retry_wait(retry_after: str | None) -> float | None:
 
     The server's ``Retry-After`` in seconds, up to ``RETRY_CEILING_S``; more
     is no retry. None given, or a form not read (an HTTP date), is
-    ``RETRY_DEFAULT_S``.
+    ``_RETRY_DEFAULT_S``.
     """
     if retry_after is None:
-        return RETRY_DEFAULT_S
+        return _RETRY_DEFAULT_S
     try:
         seconds = float(retry_after)
     except ValueError:
-        return RETRY_DEFAULT_S
+        return _RETRY_DEFAULT_S
     if seconds > RETRY_CEILING_S:
         return None
     return max(seconds, 0.0)

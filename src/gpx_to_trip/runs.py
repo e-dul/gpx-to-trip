@@ -46,16 +46,16 @@ from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
 from gpx_to_trip.utils.output import dumps
 from gpx_to_trip.utils.text import slug
 
-MANIFEST_NAME = "manifest.json"
-EVENTS_NAME = "events.jsonl"
-NOTES_NAME = "notes.md"
+_MANIFEST_NAME = "manifest.json"
+_EVENTS_NAME = "events.jsonl"
+_NOTES_NAME = "notes.md"
 
 # A run is open until it is closed deliberately. With one trip planned at a
 # time, this is what distinguishes work in progress from a previous attempt;
 # the timestamp in the run id supplies the chronology.
 RunStatus = Literal["in_progress", "complete", "abandoned"]
 
-NOTES_HEADER = """# Planning notes
+_NOTES_HEADER = """# Planning notes
 
 Append-only working notes for this run, newest last. They record why decisions
 were made, what was rejected, and what is still unresolved.
@@ -128,15 +128,15 @@ class Run:
 
     @property
     def manifest_path(self) -> Path:
-        return self.path / MANIFEST_NAME
+        return self.path / _MANIFEST_NAME
 
     @property
     def events_path(self) -> Path:
-        return self.path / EVENTS_NAME
+        return self.path / _EVENTS_NAME
 
     @property
     def notes_path(self) -> Path:
-        return self.path / NOTES_NAME
+        return self.path / _NOTES_NAME
 
     def write_json(self, relative_path: str, data: Any) -> Path:
         """Write ``data`` as JSON inside the run directory."""
@@ -479,7 +479,7 @@ class Run:
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         manifest.update(extra)
         manifest["artifacts"] = self.artifacts()
-        return self.write_json(MANIFEST_NAME, manifest)
+        return self.write_json(_MANIFEST_NAME, manifest)
 
     def append_event(self, kind: str, now: datetime | None = None, **fields: Any) -> dict[str, Any]:
         """Append one event to the run's log and return it as written.
@@ -511,7 +511,7 @@ class Run:
         """
         timestamp = (now or datetime.now(UTC)).isoformat()
         if not self.notes_path.exists():
-            self.notes_path.write_text(NOTES_HEADER, encoding="utf-8")
+            self.notes_path.write_text(_NOTES_HEADER, encoding="utf-8")
         with self.notes_path.open("a", encoding="utf-8") as stream:
             stream.write(f"\n## {timestamp} — {phase}\n\n{text.strip()}\n")
 
@@ -548,7 +548,7 @@ class Run:
 # visit the agent wrote, and a severity that had to tell those apart from the
 # path alone would need the list of exceptions D-28 names as the diagnostic of
 # a judgement wearing a check's clothes.
-TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
+_TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
     {
         "bins",
         "day",
@@ -642,7 +642,7 @@ def inputs_outside(
     tool is one each new tool can word differently or forget.
 
     Each row carries the role, the path as the caller gave it, and the severity
-    ``TOOL_WRITTEN_ROLES`` implies. The rows are data: the response envelope is
+    ``_TOOL_WRITTEN_ROLES`` implies. The rows are data: the response envelope is
     built from them by the caller, because this module knows nothing of
     ``Issue``.
     """
@@ -664,7 +664,7 @@ def inputs_outside(
                 {
                     "role": role,
                     "path": str(name),
-                    "severity": "error" if role in TOOL_WRITTEN_ROLES else "warning",
+                    "severity": "error" if role in _TOOL_WRITTEN_ROLES else "warning",
                 }
             )
     return outside
@@ -789,7 +789,7 @@ def create_run(
         inputs[key] = str(destination.relative_to(path))
 
     run.write_json(
-        MANIFEST_NAME,
+        _MANIFEST_NAME,
         {
             "run_id": run_id,
             "created_at": (now or datetime.now(UTC)).isoformat(),
@@ -815,9 +815,9 @@ def open_run(path: str | Path) -> Run:
     logs and notes across the filesystem.
     """
     path = Path(path)
-    manifest_path = path / MANIFEST_NAME
+    manifest_path = path / _MANIFEST_NAME
     if not manifest_path.is_file():
-        raise FileNotFoundError(f"Not a run directory, no {MANIFEST_NAME} in: {path}")
+        raise FileNotFoundError(f"Not a run directory, no {_MANIFEST_NAME} in: {path}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     return Run(

@@ -43,7 +43,7 @@ from gpx_to_trip.utils.text import fold
 
 # Where water is answered from, in the order a row names them: shops and food
 # places first, water points once fetched (D-35).
-WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
+_WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
 
 
 def centre_tolerance_for(radius_m: float) -> float:
@@ -186,7 +186,7 @@ def place_from_element(
 # research worker would otherwise spend its budget rediscovering -- on one
 # run, twelve searches went on opening hours and official pages that were in
 # the response already and had been dropped before anything could read them.
-KEPT_TAGS: tuple[str, ...] = (
+_KEPT_TAGS: tuple[str, ...] = (
     "heritage",
     "ref:nid",
     "wikidata",
@@ -216,7 +216,7 @@ KEPT_TAGS: tuple[str, ...] = (
 
 
 def _matched_tags(tags: dict[str, Any], filters: Sequence[TagFilter]) -> dict[str, str]:
-    """The tags the category matched on, plus the ones in ``KEPT_TAGS``."""
+    """The tags the category matched on, plus the ones in ``_KEPT_TAGS``."""
     matched = {}
     for key, values in filters:
         value = tags.get(key)
@@ -225,7 +225,7 @@ def _matched_tags(tags: dict[str, Any], filters: Sequence[TagFilter]) -> dict[st
         if values is None or value in values:
             matched[key] = str(value)
 
-    for key in KEPT_TAGS:
+    for key in _KEPT_TAGS:
         value = tags.get(key)
         if value is not None:
             matched[key] = str(value)
@@ -417,7 +417,7 @@ class PlaceSurvey:
         the pass holds none of the sources at all.
         """
         by_name = {result.name: result for result in self.results}
-        sources = [by_name[name] for name in WATER_SOURCES if name in by_name]
+        sources = [by_name[name] for name in _WATER_SOURCES if name in by_name]
         if not sources:
             return None
         answered = [result for result in sources if result.places is not None]

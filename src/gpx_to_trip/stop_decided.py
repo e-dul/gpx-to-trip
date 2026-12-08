@@ -28,7 +28,6 @@ from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = [
-    "DECIDED_POSITION_TOLERANCE_KM",
     "DecidedStop",
     "decided_place",
     "place_decided",
@@ -38,7 +37,7 @@ __all__ = [
 # How far a decided stop's stated position may sit from the place it names
 # before the move is reported. A hundred metres is the tolerance D-07 already
 # uses for a position on a recorded track, not a difference of substance.
-DECIDED_POSITION_TOLERANCE_KM = 0.1
+_DECIDED_POSITION_TOLERANCE_KM = 0.1
 
 
 _OSM_SOURCE_PREFIXES: tuple[str, ...] = ("osm-node-", "osm-way-", "osm-relation-")
@@ -188,7 +187,7 @@ def place_decided(
         )
     if reading.shut:
         issues.append(shut_issue(stop.get("name"), place, reading, document=document))
-    if stated_km is not None and abs(stated_km - place.at_km) > DECIDED_POSITION_TOLERANCE_KM:
+    if stated_km is not None and abs(stated_km - place.at_km) > _DECIDED_POSITION_TOLERANCE_KM:
         issues.append(
             Issue(
                 code="decided_stop_moved_to_its_place",

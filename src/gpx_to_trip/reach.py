@@ -23,7 +23,6 @@ from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
-    "DETOUR_FACTOR",
     "InReach",
     "cheapest_to_reach",
     "detour_min",
@@ -38,12 +37,12 @@ __all__ = [
 # bounded a fortress and a roadside chapel alike by a cost in metres that never
 # appeared in the day's time; the category radius is the one bound now, and
 # nothing past it is discovered.
-DETOUR_FACTOR = 2.0
+_DETOUR_FACTOR = 2.0
 
 
 def detour_min(place: Place, speed_kmh: float) -> float:
     """Riding out to ``place`` and back, in minutes at ``speed_kmh``: a lower bound."""
-    return DETOUR_FACTOR * place.offset_m / 1000.0 / speed_kmh * 60.0
+    return _DETOUR_FACTOR * place.offset_m / 1000.0 / speed_kmh * 60.0
 
 
 @dataclass(frozen=True)

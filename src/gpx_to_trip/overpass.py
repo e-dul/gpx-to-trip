@@ -59,13 +59,13 @@ from gpx_to_trip.constants.places import Category, TagGroup
 from gpx_to_trip.utils.geo import BoundingBox, Segment
 
 # Local socket timeout, generous enough to let the server reach its own.
-DEFAULT_HTTP_TIMEOUT_S = 180.0
+_DEFAULT_HTTP_TIMEOUT_S = 180.0
 
 
 # Statuses worth a retry. 429 is the documented rate-limit response; the
 # gateway statuses are what a loaded public instance returns instead of an
 # answer, and in practice they clear on a later attempt as often as not.
-RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
+_RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
 
 
 # Signature of the HTTP call: (endpoint, query) -> response body.
@@ -313,7 +313,7 @@ def group_queries(
 def http_transport(
     endpoint: str,
     query: str,
-    timeout_s: float = DEFAULT_HTTP_TIMEOUT_S,
+    timeout_s: float = _DEFAULT_HTTP_TIMEOUT_S,
 ) -> str:
     """POST ``query`` to ``endpoint`` and return the response body.
 
@@ -404,7 +404,7 @@ def _request(
         try:
             return _attempt(endpoint, query, transport, attempts)
         except urllib.error.HTTPError as exc:
-            if exc.code not in RETRYABLE_STATUSES:
+            if exc.code not in _RETRYABLE_STATUSES:
                 raise OverpassError(f"Overpass returned HTTP {exc.code}: {exc.reason}") from exc
             failure: Exception = exc
         except OSError as exc:

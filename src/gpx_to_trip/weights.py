@@ -39,7 +39,7 @@ from gpx_to_trip.types.places import Place
 # worth a visit and nothing to a break, a door seen from outside. A ``glance``,
 # a minor kind, is in the pass only where the rider asked for it and is worth a
 # short stop, below a historic place.
-KIND_WEIGHTS: dict[str, dict[str, float]] = {
+_KIND_WEIGHTS: dict[str, dict[str, float]] = {
     "rest": {
         "viewpoint": 1.0,
         "historic": 1.0,
@@ -75,7 +75,7 @@ def purpose_of(kind: str) -> str:
 
 
 def place_class(place: Place) -> str | None:
-    """What a place is, in the terms ``KIND_WEIGHTS`` prices.
+    """What a place is, in the terms ``_KIND_WEIGHTS`` prices.
 
     A minor kind is a ``glance``; the rest of an attraction is a ``viewpoint``,
     ``historic``, ``museum`` or plain ``attraction`` (``place_rules.attraction_class``).
@@ -102,7 +102,7 @@ def candidate_weight(
 ) -> CandidateWeight:
     """What ``place`` is worth to a stop of ``purpose``, and which terms said so.
 
-    The kind term is what the place is for that purpose (``KIND_WEIGHTS``);
+    The kind term is what the place is for that purpose (``_KIND_WEIGHTS``);
     comfort -- a roof, a seat -- counts for a break alone. ``priority`` is the
     rider's interest, read as the ranking reads it (``place_rules.interest_names``):
     the request's ``interest_categories``, and the references of the places the
@@ -117,12 +117,12 @@ def candidate_weight(
     components: list[str] = []
     tags = place.tags
     kind = place_class(place)
-    kind_table = KIND_WEIGHTS.get(purpose, {})
+    kind_table = _KIND_WEIGHTS.get(purpose, {})
     # A break that asked for a shop prices a shop as a resupply does: "snack
     # breaks at shops" lost to an unnamed palace 930 m off the track, a shop
     # being worth nothing to a break (A-19).
     if purpose == "rest" and kind == "sells" and "supplies" in prefer:
-        kind_table = {**kind_table, "sells": KIND_WEIGHTS["resupply"]["sells"]}
+        kind_table = {**kind_table, "sells": _KIND_WEIGHTS["resupply"]["sells"]}
     if kind is not None and kind in kind_table:
         components.append(kind)
     if purpose == "rest":

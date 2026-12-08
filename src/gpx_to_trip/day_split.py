@@ -34,12 +34,12 @@ from gpx_to_trip.stop_plan import derive_stop_plan
 from gpx_to_trip.utils.clock import finish_window_h
 
 # Day counts tried where the request bounds nothing at all.
-UNBOUNDED_DAY_COUNTS: tuple[int, ...] = (1, 2, 3)
+_UNBOUNDED_DAY_COUNTS: tuple[int, ...] = (1, 2, 3)
 
 
 # The furthest an even-split search for a duration minimum goes before it says
 # no count meets the limit.
-MAX_MINIMUM_SEARCH = 60
+_MAX_MINIMUM_SEARCH = 60
 
 
 @dataclass(frozen=True)
@@ -101,7 +101,7 @@ def minimum_days(
         minimum["max_ascent_m"] = max(1, ceil(total_ascent / limits.max_ascent_m))
     if limits.max_day_duration_h:
         found = None
-        for days in range(1, MAX_MINIMUM_SEARCH + 1):
+        for days in range(1, _MAX_MINIMUM_SEARCH + 1):
             ascent = total_ascent / days
             if _fits_duration(total_km / days, ascent, pacing, limits.max_day_duration_h):
                 found = days
@@ -112,7 +112,7 @@ def minimum_days(
     window = None if start_time is None else finish_window_h(limits.max_finish_time, start_time)
     if window is not None:
         found = None
-        for days in range(1, MAX_MINIMUM_SEARCH + 1):
+        for days in range(1, _MAX_MINIMUM_SEARCH + 1):
             ascent = total_ascent / days
             if _fits_duration(total_km / days, ascent, pacing, window):
                 found = days
@@ -136,7 +136,7 @@ def day_counts(total_km: float, request: TripRequest, minimum: dict[str, int | N
         return [request.days] + ([floor] if floor > request.days else [])
     limits = request.limits
     if not bounded(limits):
-        return list(UNBOUNDED_DAY_COUNTS)
+        return list(_UNBOUNDED_DAY_COUNTS)
     natural = (
         max(floor, ceil(total_km / limits.preferred_distance_km))
         if limits.preferred_distance_km

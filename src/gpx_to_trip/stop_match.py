@@ -374,7 +374,7 @@ def apply_match(
     described = ", ".join(f"{key}={value}" for key, value in identifying.items())
     # What the tags establish beyond the match itself. For a rest place this is
     # the difference between waiting out a shower and standing in it, and it is
-    # the reason those tags are kept at all (KEPT_TAGS).
+    # the reason those tags are kept at all (_KEPT_TAGS).
     qualities = ", ".join(
         f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
     )

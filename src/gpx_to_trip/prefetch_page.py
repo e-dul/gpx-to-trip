@@ -15,14 +15,13 @@ from html.parser import HTMLParser
 from gpx_to_trip.constants.network import MAX_BODY_BYTES, MAX_TEXT_CHARS
 
 __all__ = [
-    "MAX_EXTRACT_CHARS",
     "homepage",
     "page_text",
     "read_response",
 ]
 
 # What the brief carries of an extract.
-MAX_EXTRACT_CHARS = 600
+_MAX_EXTRACT_CHARS = 600
 
 
 class _Head(HTMLParser):
@@ -155,7 +154,7 @@ def read_response(kind: str, body: str) -> tuple[str | None, str | None, str | N
         # baroque palace and a Gothic tower" -- where Wikidata's description
         # is often a register label ("immovable monument in Lower Silesia").
         first = (extract and _first_sentence(extract)) or document.get("description")
-        return document.get("title"), first or None, extract and extract[:MAX_EXTRACT_CHARS]
+        return document.get("title"), first or None, extract and extract[:_MAX_EXTRACT_CHARS]
     head = _Head()
     head.feed(body[:200_000])
     return head.title, head.description, head.description

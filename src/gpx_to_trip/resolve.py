@@ -45,7 +45,6 @@ from gpx_to_trip.utils.geo import Point, haversine_m
 from gpx_to_trip.utils.text import fold
 
 __all__ = [
-    "MAX_ALTERNATIVES",
     "Resolution",
     "check_candidate",
     "check_candidates",
@@ -63,22 +62,22 @@ __all__ = [
 
 
 # The alternative-name tags a match is compared with, in the order they are
-# tried after discovery's own label. `survey.KEPT_TAGS` retains all three.
+# tried after discovery's own label. `survey._KEPT_TAGS` retains all three.
 _NAME_TAGS: tuple[NameTag, ...] = ("alt_name", "official_name", "short_name")
 
 # How many options an unresolved line carries; the total is reported beside
 # them, and what was cut is counted by stretch in the reason. The first figure
 # was 5; a recorded run cut twenty of 26 matches, so it grew as a compromise against the
 # document's size (owner, 2026-11-14).
-MAX_ALTERNATIVES = 10
+_MAX_ALTERNATIVES = 10
 
 # Where the line gives no kilometre the options are ordered by their offset
 # from the track, which says less about which one is meant than a kilometre
 # does, so fewer are listed and the stretch counts carry the rest.
-MAX_ALTERNATIVES_WITHOUT_KM = 5
+_MAX_ALTERNATIVES_WITHOUT_KM = 5
 
 # The width of a stretch the options left out are counted by.
-LEFT_OUT_STRETCH_KM = 10.0
+_LEFT_OUT_STRETCH_KM = 10.0
 
 # A word shorter than this is a preposition or an initial, and sharing one is
 # not a partial match (*w*, *na*, *St*).
@@ -210,7 +209,7 @@ def _ordered(
         listable = named
     else:
         listable = ordered
-    cap = MAX_ALTERNATIVES if at_km is not None else MAX_ALTERNATIVES_WITHOUT_KM
+    cap = _MAX_ALTERNATIVES if at_km is not None else _MAX_ALTERNATIVES_WITHOUT_KM
     return _Options(
         listed=[_considered(p, at_km, why) for p, why in listable[:cap]],
         total=len(ordered),
@@ -225,9 +224,9 @@ def _left_out(places: Sequence[Place]) -> str:
         return ""
     counts: dict[int, int] = {}
     for place in places:
-        stretch = int(place.at_km // LEFT_OUT_STRETCH_KM)
+        stretch = int(place.at_km // _LEFT_OUT_STRETCH_KM)
         counts[stretch] = counts.get(stretch, 0) + 1
-    width = LEFT_OUT_STRETCH_KM
+    width = _LEFT_OUT_STRETCH_KM
     stretches = ", ".join(
         f"km {index * width:g}-{(index + 1) * width:g}: {count}"
         for index, count in sorted(counts.items())

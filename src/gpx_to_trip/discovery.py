@@ -60,7 +60,6 @@ from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
 
 __all__ = [
-    "WATER_SOURCE_NAMES",
     "PlacesAnswer",
     "StretchView",
     "answer_age_s",
@@ -292,12 +291,12 @@ def discarded_issues(discarded: Mapping[str, int]) -> list[Issue]:
 
 
 # How the water row names each of its sources.
-WATER_SOURCE_NAMES = {"supplies": "supplies", "food": "food", "water": "water points"}
+_WATER_SOURCE_NAMES = {"supplies": "supplies", "food": "food", "water": "water points"}
 
 
 def water_source_names(names: Sequence[str], joiner: str = "and") -> str:
     """``supplies, food and water points``: the sources a water row names."""
-    named = [WATER_SOURCE_NAMES.get(name, name) for name in names]
+    named = [_WATER_SOURCE_NAMES.get(name, name) for name in names]
     return named[0] if len(named) == 1 else f"{', '.join(named[:-1])} {joiner} {named[-1]}"
 
 

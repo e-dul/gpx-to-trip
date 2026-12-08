@@ -31,7 +31,7 @@ from gpx_to_trip.utils.clock import SUN_TIMES_METHOD, add_hours, finish_window_h
 # accepted, so each carries its ``peak_ratio`` and the reader judges strength
 # from that figure instead of a second run (D-58). D-27's own
 # default stays ``propose-areas``' acceptance.
-WINDOW_CORE_FACTOR = 1.0
+_WINDOW_CORE_FACTOR = 1.0
 
 
 def route_windows(
@@ -54,7 +54,7 @@ def route_windows(
     categories = sorted({name for b in view for name in b.counts} - left_out)
     windows: list[StopSpan] = []
     for category in categories:
-        scan = density_scan(bins, category, core_factor=WINDOW_CORE_FACTOR)
+        scan = density_scan(bins, category, core_factor=_WINDOW_CORE_FACTOR)
         if scan is None:
             continue
         radius = discovered.radius_m.get(category)

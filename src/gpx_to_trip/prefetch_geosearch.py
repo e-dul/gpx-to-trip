@@ -27,8 +27,6 @@ from gpx_to_trip.name_rule import name_match, picks_reach
 from gpx_to_trip.prefetch_pace import Pace, retry_wait
 
 __all__ = [
-    "DEFAULT_GEOSEARCH_REACH",
-    "GEOSEARCH_RADIUS_M",
     "Transport",
     "geosearch_reach",
     "geosearch_url",
@@ -40,10 +38,10 @@ __all__ = [
 
 # A linkless sight's geosearch (D-80): the radius and the articles asked for,
 # as the 2026-12-04 sweep measured them.
-GEOSEARCH_RADIUS_M = 300
+_GEOSEARCH_RADIUS_M = 300
 # The sights' first ranks geosearched where a ranking names no quota.
-DEFAULT_GEOSEARCH_REACH = DEFAULT_PICKS
-GEOSEARCH_RESULTS = 5
+_DEFAULT_GEOSEARCH_REACH = DEFAULT_PICKS
+_GEOSEARCH_RESULTS = 5
 
 Transport = Callable[[str, float], tuple[int, str, str]]
 
@@ -55,8 +53,8 @@ def geosearch_url(lang: str, lat: float, lon: float) -> str:
             "action": "query",
             "list": "geosearch",
             "gscoord": f"{lat}|{lon}",
-            "gsradius": GEOSEARCH_RADIUS_M,
-            "gslimit": GEOSEARCH_RESULTS,
+            "gsradius": _GEOSEARCH_RADIUS_M,
+            "gslimit": _GEOSEARCH_RESULTS,
             "format": "json",
         }
     )
@@ -166,7 +164,7 @@ def verdicts(
         name=place.name or place.ref,
         lat=place.lat,
         lon=place.lon,
-        radius_m=GEOSEARCH_RADIUS_M,
+        radius_m=_GEOSEARCH_RADIUS_M,
         lang=lang,
         url=url,
         attempts=attempts,

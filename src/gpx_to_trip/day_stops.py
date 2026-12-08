@@ -126,7 +126,7 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
 # distance (D-49): twice the straight-line offset of the nearest area. Kept
 # as it was built when the stops' reach budget gave way to their detour time
 # (D-86).
-OVERNIGHT_DETOUR_FACTOR = 2.0
+_OVERNIGHT_DETOUR_FACTOR = 2.0
 
 
 def _additions(
@@ -203,7 +203,7 @@ def assess_day(
     distance (D-49).
     """
     detour_m = (
-        OVERNIGHT_DETOUR_FACTOR * area.nearest_offset_m
+        _OVERNIGHT_DETOUR_FACTOR * area.nearest_offset_m
         if area is not None and area.nearest_offset_m is not None
         else 0.0
     )

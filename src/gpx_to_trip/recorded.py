@@ -46,8 +46,8 @@ from typing import Any
 
 from gpx_to_trip.constants.network import ENVIRONMENT
 
-FORMAT = 1
-SERVICES = ("overpass", "prefetch")
+_FORMAT = 1
+_SERVICES = ("overpass", "prefetch")
 
 
 class RecordingMissing(Exception):
@@ -80,8 +80,8 @@ def recording(
     service: str, key: str, attempts: list[dict[str, Any]], recorded_at: str, note: str
 ) -> dict[str, Any]:
     """A recording as it is written, its attempts checked; a ValueError naming what is wrong."""
-    if service not in SERVICES:
-        raise ValueError(f"service {service!r} is not one of {', '.join(SERVICES)}")
+    if service not in _SERVICES:
+        raise ValueError(f"service {service!r} is not one of {', '.join(_SERVICES)}")
     if not attempts:
         raise ValueError("a recording holds at least one attempt")
     for index, attempt in enumerate(attempts):
@@ -94,7 +94,7 @@ def recording(
         elif status < 400 and not isinstance(attempt.get("body"), str):
             raise ValueError(f"attempt {index}: an answer with status {status} has no body")
     return {
-        "format": FORMAT,
+        "format": _FORMAT,
         "service": service,
         "key": key,
         "recorded_at": recorded_at,

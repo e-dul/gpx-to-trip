@@ -191,7 +191,7 @@ CATEGORIES: dict[str, Category] = {
                     ("leisure", ["park", "picnic_table"]),
                     # A roofed bench by the road is the best rest spot on a back road in
                     # rain, and it is mapped as a bus stop rather than as a shelter. The
-                    # pole with no roof matches too, which is why KEPT_TAGS carries
+                    # pole with no roof matches too, which is why _KEPT_TAGS carries
                     # shelter, covered and bench: the answer says which one it is rather
                     # than the category pretending every match is somewhere to sit.
                     ("highway", ["bus_stop"]),
@@ -382,7 +382,7 @@ CENTRE_TOLERANCE_FRACTION = 0.75
 # The case that asked for them: at km 10.54 of route 1 a shelter and
 # a picnic site sat at the same kilometre, and 7.8 metres of reach cost chose
 # between them. In rain the shelter is far the better stop, the discrimination
-# was available in the tags KEPT_TAGS already retains, and match time was
+# was available in the tags _KEPT_TAGS already retains, and match time was
 # exactly where it did not happen.
 #
 # The *presence* of ``opening_hours`` is deliberately worth nothing. L-08

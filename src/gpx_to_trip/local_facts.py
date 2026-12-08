@@ -42,7 +42,7 @@ __all__ = [
 # What a trading ban may cover where the store holds no rule for the country,
 # or the route no country: the supplies category's tags (D-101), so an unknown
 # ban reads the shops it would close unknown rather than open.
-FALLBACK_COVERS: tuple[str, ...] = tuple(
+_FALLBACK_COVERS: tuple[str, ...] = tuple(
     f"{key}={value}"
     for group in CATEGORIES["supplies"].groups
     for key, values in group.tags
@@ -152,7 +152,9 @@ def day_facts(country: str | None, on: dt.date, facts: CountryFacts | None = Non
     lists the whole year. A fact covers its own year only.
     """
     if country is None:
-        return DayFacts(on, None, None, None, None, FALLBACK_COVERS, "the request names no country")
+        return DayFacts(
+            on, None, None, None, None, _FALLBACK_COVERS, "the request names no country"
+        )
     facts = facts if facts is not None else load(country)
     if facts is None:
         return DayFacts(
@@ -161,7 +163,7 @@ def day_facts(country: str | None, on: dt.date, facts: CountryFacts | None = Non
             None,
             None,
             None,
-            FALLBACK_COVERS,
+            _FALLBACK_COVERS,
             f"the store holds no facts for {country}",
         )
     year = facts.years.get(str(on.year))
@@ -184,7 +186,7 @@ def day_facts(country: str | None, on: dt.date, facts: CountryFacts | None = Non
     if rule is None:
         ban = None
         why.append(f"the store holds no trading rule for {country}")
-        covers = FALLBACK_COVERS
+        covers = _FALLBACK_COVERS
     else:
         covers = tuple(rule.covers)
         answers: list[bool | None] = []

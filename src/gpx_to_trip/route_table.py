@@ -45,14 +45,14 @@ from gpx_to_trip.utils.geo import ProfileBin, rounded
 # exactly the two town centres a rider would name, so the factor is not
 # load-bearing over that range -- which is the property an absolute threshold
 # cannot have.
-DEFAULT_DENSITY_CORE_FACTOR = 2.0
+_DEFAULT_DENSITY_CORE_FACTOR = 2.0
 
 
 # The occupancy an allowance needs, stated in the unit the decision is in: an
 # hour's wandering at roughly ten minutes a look. This is what keeps a route
 # with no cluster from promoting its own noise -- where the mean is 1.5, a
 # kilometre holding 3 clears twice the mean and fails this.
-DEFAULT_DENSITY_MIN_CANDIDATES = 6
+_DEFAULT_DENSITY_MIN_CANDIDATES = 6
 
 
 @dataclass(frozen=True)
@@ -202,8 +202,8 @@ def _at_least(count: int | None, threshold: float) -> bool:
 def density_scan(
     bins: Sequence[DensityBin],
     category: str,
-    core_factor: float = DEFAULT_DENSITY_CORE_FACTOR,
-    min_candidates: int = DEFAULT_DENSITY_MIN_CANDIDATES,
+    core_factor: float = _DEFAULT_DENSITY_CORE_FACTOR,
+    min_candidates: int = _DEFAULT_DENSITY_MIN_CANDIDATES,
     weights: Mapping[int, float] | None = None,
 ) -> DensityScan | None:
     """Run the density rule over ``bins`` and keep what it rejected as well.
@@ -311,8 +311,8 @@ def density_scan(
 def density_windows(
     bins: Sequence[DensityBin],
     category: str,
-    core_factor: float = DEFAULT_DENSITY_CORE_FACTOR,
-    min_candidates: int = DEFAULT_DENSITY_MIN_CANDIDATES,
+    core_factor: float = _DEFAULT_DENSITY_CORE_FACTOR,
+    min_candidates: int = _DEFAULT_DENSITY_MIN_CANDIDATES,
     weights: Mapping[int, float] | None = None,
 ) -> list[DensityWindow]:
     """The stretches of ``bins`` dense enough in ``category`` to be an allowance.
@@ -399,7 +399,7 @@ class RouteBinTable:
 
 # Counts reported per bin beyond the categories searched, each derived from
 # places already found rather than from a query of its own.
-DERIVED_COUNTS: dict[str, tuple[str, Callable[[Place], bool]]] = {
+_DERIVED_COUNTS: dict[str, tuple[str, Callable[[Place], bool]]] = {
     "rest_sheltered": ("rest", is_sheltered),
 }
 
@@ -423,7 +423,7 @@ def route_bins(
                 continue
             inside = _places_in_bin(result.places, profile, final=index == last)
             counts[result.name] = len(inside)
-            for label, (category, predicate) in DERIVED_COUNTS.items():
+            for label, (category, predicate) in _DERIVED_COUNTS.items():
                 if category == result.name:
                     counts[label] = sum(1 for place in inside if predicate(place))
 

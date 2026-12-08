@@ -1203,7 +1203,7 @@ returned, never the one it computed.
 from.** A run document a command reads — the request record, a discovery
 pass, the version a revision supersedes — is named by a flag whose default is
 the run's newest of that kind, resolved through `runs.document_read`, refused
-when it comes from outside the run where `runs.TOOL_WRITTEN_ROLES` says so,
+when it comes from outside the run where `runs._TOOL_WRITTEN_ROLES` says so,
 and recorded in the row's `derived_from` and in the response. A path written
 inside the draft would be a second statement of which version was read, and
 the one nothing resolves.

@@ -65,21 +65,21 @@ def interval_km(
 # figure to be calibrated against real rides, not a measured constant. Ten
 # minutes off the bike for every hour ridden, and five more for every 200 m
 # climbed, because a climb costs more than the time it adds.
-DEFAULT_REST_MINUTES_PER_HOUR = 10.0
-DEFAULT_REST_MINUTES_PER_ASCENT_STEP = 5.0
-DEFAULT_REST_ASCENT_STEP_M = 200.0
+_DEFAULT_REST_MINUTES_PER_HOUR = 10.0
+_DEFAULT_REST_MINUTES_PER_ASCENT_STEP = 5.0
+_DEFAULT_REST_ASCENT_STEP_M = 200.0
 
 # Nothing is budgeted for the final hour of riding: a rider within an hour of
 # the finish rides on. The climbing inside that hour is excluded with it, which
 # is why this is applied along the track rather than to the day's totals.
-DEFAULT_UNBROKEN_TAIL_H = 1.0
+_DEFAULT_UNBROKEN_TAIL_H = 1.0
 
 # A meal at every second hour of riding, beside the breaks' budget rather than
 # out of it (A-12). Food is a rate, as rest is: 30 minutes per two hours of
 # riding counted is 15 per hour, owed over the day and shared between its meals.
 # A rider's meal rhythm spaces the meals and leaves the rate alone (A-12).
-DEFAULT_MEAL_INTERVAL_H = 2.0
-DEFAULT_FOOD_MINUTES_PER_HOUR = DEFAULT_MEAL_MINUTES / DEFAULT_MEAL_INTERVAL_H
+_DEFAULT_MEAL_INTERVAL_H = 2.0
+_DEFAULT_FOOD_MINUTES_PER_HOUR = DEFAULT_MEAL_MINUTES / _DEFAULT_MEAL_INTERVAL_H
 
 
 @dataclass(frozen=True)
@@ -177,12 +177,12 @@ class RestModel:
     rhythm replaces it, as a break rhythm replaces the hourly marks (D-81).
     """
 
-    rest_minutes_per_hour: float = DEFAULT_REST_MINUTES_PER_HOUR
-    rest_minutes_per_ascent_step: float = DEFAULT_REST_MINUTES_PER_ASCENT_STEP
-    ascent_step_m: float = DEFAULT_REST_ASCENT_STEP_M
-    unbroken_tail_h: float = DEFAULT_UNBROKEN_TAIL_H
-    meal_interval_h: float = DEFAULT_MEAL_INTERVAL_H
-    food_minutes_per_hour: float = DEFAULT_FOOD_MINUTES_PER_HOUR
+    rest_minutes_per_hour: float = _DEFAULT_REST_MINUTES_PER_HOUR
+    rest_minutes_per_ascent_step: float = _DEFAULT_REST_MINUTES_PER_ASCENT_STEP
+    ascent_step_m: float = _DEFAULT_REST_ASCENT_STEP_M
+    unbroken_tail_h: float = _DEFAULT_UNBROKEN_TAIL_H
+    meal_interval_h: float = _DEFAULT_MEAL_INTERVAL_H
+    food_minutes_per_hour: float = _DEFAULT_FOOD_MINUTES_PER_HOUR
     name: str = "hourly-rest-with-ascent-surcharge"
 
     def __post_init__(self) -> None:
@@ -338,7 +338,7 @@ class TripPacing:
                     )
                 },
                 food_minutes_per_hour=float(
-                    rest.get("food_minutes_per_hour", DEFAULT_FOOD_MINUTES_PER_HOUR)
+                    rest.get("food_minutes_per_hour", _DEFAULT_FOOD_MINUTES_PER_HOUR)
                 ),
             )
             return cls(

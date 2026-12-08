@@ -94,7 +94,7 @@ def test_way_and_relation_are_read_from_their_centre():
 
 
 def test_the_matched_tags_are_kept_and_so_is_an_opening_time():
-    """Tags outside the filters and KEPT_TAGS are dropped; those two are not.
+    """Tags outside the filters and _KEPT_TAGS are dropped; those two are not.
 
     ``cuisine`` says nothing a plan can use and goes. ``opening_hours`` is what
     a research worker would otherwise spend a search establishing, so it stays.
@@ -266,7 +266,7 @@ def test_a_place_keeps_the_tags_that_say_how_significant_it_is():
     assert place.tags["website"] == "https://example.invalid/"
     assert place.tags["opening_hours"] == "Tu-Su 10:00-17:00"
     assert place.tags["fee"] == "yes"
-    # Still not a tag soup: nothing outside the matched filters and KEPT_TAGS.
+    # Still not a tag soup: nothing outside the matched filters and _KEPT_TAGS.
     assert "building:material" not in place.tags
     assert "source" not in place.tags
 

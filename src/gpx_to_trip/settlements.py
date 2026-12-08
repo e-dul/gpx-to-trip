@@ -27,7 +27,6 @@ from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [
-    "MAX_NAMES",
     "empty_reading",
     "group_windows",
     "label_point",
@@ -38,7 +37,7 @@ __all__ = [
 
 
 # How many names a category's entry carries; the count carries the rest.
-MAX_NAMES = 3
+_MAX_NAMES = 3
 
 # The rank a label orders by: a city names a stretch before the hamlet in it.
 _RANK = {"city": 0, "town": 1, "village": 2, "hamlet": 3}
@@ -106,7 +105,7 @@ def _summarise(
         for place in found:
             if place.name and place.name not in named and minor_kind(place.tags) is None:
                 named.append(place.name)
-        summary[name] = NearbyPlaces(count=len(found), names=named[:MAX_NAMES])
+        summary[name] = NearbyPlaces(count=len(found), names=named[:_MAX_NAMES])
     return summary
 
 

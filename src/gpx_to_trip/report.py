@@ -47,7 +47,7 @@ from gpx_to_trip.utils.clock import duration_text
 
 # The section an area-level plan adds: its choices put to the rider rather
 # than left out of a plan that reads as specific (procedure § Completion, D-16).
-REFINE_SECTION = (
+_REFINE_SECTION = (
     "To refine with the rider",
     (
         "per area stop: the stretch, what it offers -- the count and the categories -- the "
@@ -576,17 +576,17 @@ def assumption_lines(plan: Plan) -> list[str]:
     ]
 
 
-OSM_ATTRIBUTION = (
+_OSM_ATTRIBUTION = (
     "Map data © OpenStreetMap contributors, available under the Open Database License "
     "(openstreetmap.org/copyright)."
 )
-WIKIPEDIA_ATTRIBUTION = "Summaries from Wikipedia, under CC BY-SA 4.0."
+_WIKIPEDIA_ATTRIBUTION = "Summaries from Wikipedia, under CC BY-SA 4.0."
 
 
 def source_lines(plan: Plan) -> list[str]:
     """The attribution, then each source the plan cites, one line each as the plan holds it."""
     wikipedia = any("wikipedia" in (s.publisher or "").lower() for s in plan.sources)
-    lines = [f"- {OSM_ATTRIBUTION}", *([f"- {WIKIPEDIA_ATTRIBUTION}"] if wikipedia else []), ""]
+    lines = [f"- {_OSM_ATTRIBUTION}", *([f"- {_WIKIPEDIA_ATTRIBUTION}"] if wikipedia else []), ""]
     if not plan.sources:
         return [*lines, "The plan cites no source.", ""]
     lines += ["The sources this plan cites:", ""]
@@ -751,7 +751,7 @@ def report_template(
     ]
     sections = list(SECTIONS)
     if stops is not None and stops.areas:
-        sections.insert(1, REFINE_SECTION)
+        sections.insert(1, _REFINE_SECTION)
     content = (
         {}
         if written is None

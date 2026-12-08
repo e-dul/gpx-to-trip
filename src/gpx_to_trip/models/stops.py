@@ -573,7 +573,7 @@ class StretchBackups(StrictModel):
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
 # The names a match is compared with (D-55): discovery's label and the three
-# alternative-name tags `survey.KEPT_TAGS` retains.
+# alternative-name tags `survey._KEPT_TAGS` retains.
 NameTag = Literal["name", "alt_name", "official_name", "short_name"]
 STOP_LINE_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions")
 

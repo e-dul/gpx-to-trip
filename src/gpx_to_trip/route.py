@@ -37,7 +37,7 @@ from gpx_to_trip.utils.geo import (
 )
 
 # Below this many points a route summary is unlikely to be meaningful.
-MIN_USEFUL_POINTS = 10
+_MIN_USEFUL_POINTS = 10
 
 
 @dataclass(frozen=True)
@@ -184,7 +184,7 @@ def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -
     points = track.points
     findings: list[Issue] = []
 
-    if len(points) < MIN_USEFUL_POINTS:
+    if len(points) < _MIN_USEFUL_POINTS:
         findings.append(
             Issue(
                 code="too_few_points",
@@ -193,7 +193,7 @@ def _findings(track: Track, elevation_coverage: float, gap_threshold_m: float) -
                     f"Track has only {len(points)} points, which is too few for a "
                     "meaningful route summary."
                 ),
-                detail={"point_count": len(points), "minimum": MIN_USEFUL_POINTS},
+                detail={"point_count": len(points), "minimum": _MIN_USEFUL_POINTS},
             )
         )
 

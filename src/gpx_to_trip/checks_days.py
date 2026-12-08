@@ -2,7 +2,7 @@
 
 Each reads the plan's own figures and nothing else. Day boundaries snap to
 recorded track points (D-07), so positions along the route never line up
-exactly: ``POSITION_TOLERANCE_KM`` is the margin treated as the same place.
+exactly: ``_POSITION_TOLERANCE_KM`` is the margin treated as the same place.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from gpx_to_trip.utils.text import join_numbers
 
 # Day boundaries snap to recorded track points (D-07), so positions along the
 # route never line up exactly. This is the margin treated as the same place.
-POSITION_TOLERANCE_KM = 0.5
+_POSITION_TOLERANCE_KM = 0.5
 
 
 def check_has_days(plan: Plan) -> CheckResult:
@@ -56,7 +56,7 @@ def check_distances_consistent(plan: Plan) -> CheckResult:
         span = day.end_km - day.start_km
         if span < 0:
             mismatched.append({"day": day.day, "reason": "end_km before start_km"})
-        elif abs(span - day.distance_km) > POSITION_TOLERANCE_KM:
+        elif abs(span - day.distance_km) > _POSITION_TOLERANCE_KM:
             mismatched.append(
                 {
                     "day": day.day,
@@ -107,7 +107,7 @@ def check_trip_is_continuous(plan: Plan) -> CheckResult:
     breaks: list[dict[str, Any]] = []
     for previous, current in itertools.pairwise(days):
         delta = current.start_km - previous.end_km
-        if abs(delta) <= POSITION_TOLERANCE_KM:
+        if abs(delta) <= _POSITION_TOLERANCE_KM:
             continue
         breaks.append(
             {
@@ -139,7 +139,7 @@ def check_trip_is_continuous(plan: Plan) -> CheckResult:
             {**detail, "breaks": breaks},
         )
 
-    if days[0].start_km > POSITION_TOLERANCE_KM:
+    if days[0].start_km > _POSITION_TOLERANCE_KM:
         return CheckResult(
             "trip_is_continuous",
             "warn",

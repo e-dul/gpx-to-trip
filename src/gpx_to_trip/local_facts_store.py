@@ -25,7 +25,6 @@ from gpx_to_trip.models.country_facts import CountryFacts, DateList, TradingBan,
 from gpx_to_trip.utils.output import dumps
 
 __all__ = [
-    "STORE",
     "Label",
     "label",
     "load",
@@ -39,12 +38,12 @@ __all__ = [
 ]
 
 # Where the store is, inside the package.
-STORE = "data/local-facts"
+_STORE = "data/local-facts"
 
 
 def store_countries() -> list[str]:
     """The countries the store holds a file for."""
-    folder = resources.files("gpx_to_trip").joinpath(STORE)
+    folder = resources.files("gpx_to_trip").joinpath(_STORE)
     if not folder.is_dir():
         return []
     return sorted(p.name[:-5] for p in folder.iterdir() if p.name.endswith(".json"))
@@ -53,7 +52,7 @@ def store_countries() -> list[str]:
 @cache
 def load(country: str) -> CountryFacts | None:
     """The country's file of the store, or None where it holds none."""
-    path = resources.files("gpx_to_trip").joinpath(STORE, f"{country}.json")
+    path = resources.files("gpx_to_trip").joinpath(_STORE, f"{country}.json")
     if not path.is_file():
         return None
     return CountryFacts.model_validate(json.loads(path.read_text(encoding="utf-8")))
@@ -391,7 +390,7 @@ def store_file(country: str) -> Path | None:
     The store is package data: only a checkout's copy may change, never an
     installed package's (D-101).
     """
-    folder = Path(str(resources.files("gpx_to_trip"))) / STORE
+    folder = Path(str(resources.files("gpx_to_trip"))) / _STORE
     package = folder.parent.parent
     if "site-packages" in package.parts or not os.access(package, os.W_OK):
         return None

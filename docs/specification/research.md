@@ -723,7 +723,7 @@ Split from D-78 (2026-12-07).
     counts, so the factor is fitted from it.
 
 - **A cluster is a funnel of its own**, its members in the order's key. Tier
-  1, the representative, is researched. Tier 2, the next `SUMMARY_TIER_SIZE`
+  1, the representative, is researched. Tier 2, the next `_SUMMARY_TIER_SIZE`
   (10, monitored) members carrying a `wikipedia` or `wikidata` tag, gets the
   prefetched summary and first line and no research. Tier 3, the rest, is the
   name alone, counted at §4.1 (`name_only`). A member the rider named is its

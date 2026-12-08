@@ -77,7 +77,7 @@ __all__ = [
 # said nothing about stops, declined places or resupply has no preference --
 # supposing one would plan a trip they did not ask for. A dotted key is its
 # field's: assuming 'preferences.interests' is assuming a preference.
-RIDER_ONLY_FIELDS: tuple[str, ...] = (
+_RIDER_ONLY_FIELDS: tuple[str, ...] = (
     "mandatory_stops",
     "locked_decisions",
     "preferences",
@@ -89,7 +89,7 @@ RIDER_ONLY_FIELDS: tuple[str, ...] = (
 # ``default_start_time`` has no default anywhere in the project (R-03), so it is
 # either the rider's or a labelled assumption, and the same holds for the date
 # A-11 fills in.
-TIMING_FIELDS: tuple[str, ...] = ("default_start_time", "start_date")
+_TIMING_FIELDS: tuple[str, ...] = ("default_start_time", "start_date")
 
 
 @dataclass(frozen=True)
@@ -107,16 +107,16 @@ class RequestReview:
 
 # What the rider handed over rather than decided, so it needs no provenance of
 # its own: the trip's name and the track the whole plan is about.
-HANDED_OVER_FIELDS: tuple[str, ...] = ("title", "track")
+_HANDED_OVER_FIELDS: tuple[str, ...] = ("title", "track")
 
 # Always accounted for, even when it happens to equal the project's own
 # default: there is no default start time anywhere (R-03), so the value is
 # either the rider's or an assumption, never a fact about the request.
-ALWAYS_ACCOUNTED_FIELDS: tuple[str, ...] = ("default_start_time",)
+_ALWAYS_ACCOUNTED_FIELDS: tuple[str, ...] = ("default_start_time",)
 
 # Fields whose every entry quotes the rider itself, so the field is accounted
 # for by its own entries rather than by a key in 'stated' (D-68).
-SELF_QUOTING_FIELDS: tuple[str, ...] = ("spare_time_taken",)
+_SELF_QUOTING_FIELDS: tuple[str, ...] = ("spare_time_taken",)
 
 
 def set_fields(request: TripRequest) -> list[str]:
@@ -137,8 +137,8 @@ def set_fields(request: TripRequest) -> list[str]:
     return sorted(
         field
         for field, value in dumped.items()
-        if field not in HANDED_OVER_FIELDS
-        and (field in ALWAYS_ACCOUNTED_FIELDS or (value is not None and value != baseline[field]))
+        if field not in _HANDED_OVER_FIELDS
+        and (field in _ALWAYS_ACCOUNTED_FIELDS or (value is not None and value != baseline[field]))
     )
 
 
@@ -160,7 +160,7 @@ def accounted_fields(record: RequestRecord) -> set[str]:
         key for key in LIST_QUOTE_FIELDS if list_items(record.request, key) and key not in unquoted
     }
     accounted = {key for key in named if "." not in key}
-    accounted |= {field for field in SELF_QUOTING_FIELDS if getattr(record.request, field)}
+    accounted |= {field for field in _SELF_QUOTING_FIELDS if getattr(record.request, field)}
     for field in NESTED_REQUEST_FIELDS:
         if field in accounted:
             continue
@@ -314,7 +314,7 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
         )
 
     assumed_decisions = sorted(
-        field for field in record.assumed if field.split(".")[0] in RIDER_ONLY_FIELDS
+        field for field in record.assumed if field.split(".")[0] in _RIDER_ONLY_FIELDS
     )
     if assumed_decisions:
         issues.append(
@@ -338,7 +338,7 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
     empty = [
         field
         for field in accounted
-        if field not in set_fields(request) and field not in HANDED_OVER_FIELDS
+        if field not in set_fields(request) and field not in _HANDED_OVER_FIELDS
     ] + unset_quoted
     empty += [
         f"{key} {item!r}"
@@ -415,7 +415,7 @@ def _track_issues(record: RequestRecord, track_found: bool | None) -> list[Issue
 def _timing_issues(record: RequestRecord) -> list[Issue]:
     """When the ride starts is the rider's or a labelled assumption, never silent."""
     issues: list[Issue] = []
-    assumed_timing = sorted(field for field in TIMING_FIELDS if field in record.assumed)
+    assumed_timing = sorted(field for field in _TIMING_FIELDS if field in record.assumed)
     if assumed_timing:
         issues.append(
             Issue(
@@ -836,7 +836,7 @@ def amend_record(
     values it still describes, since a dotted key takes precedence over it. Every changed value must then be
     accounted for by the amendment itself, which is the one rule that keeps a
     stale quote from covering a new figure; a cleared value needs nothing, and
-    a field in ``SELF_QUOTING_FIELDS`` brings its words in its own entries.
+    a field in ``_SELF_QUOTING_FIELDS`` brings its words in its own entries.
     A list field is quoted per item: an item kept, or a line edited and named
     in ``replaces``, carries its quotes, and the amendment's words are appended
     (``_amended_quotes``).
@@ -901,7 +901,7 @@ def amend_record(
         for key in changed
         if key not in LIST_QUOTE_FIELDS
         and not _cleared(_value_at(request, key))
-        and key not in SELF_QUOTING_FIELDS
+        and key not in _SELF_QUOTING_FIELDS
         and key not in amendment.derived
         and key not in amendment.stated
         and key not in amendment.assumed
@@ -1062,7 +1062,7 @@ def save_issues(
 
 
 # Why a record was refused, in the terms of the check that refused it.
-REFUSAL_REASONS = {
+_REFUSAL_REASONS = {
     "request_field_without_provenance": "a value in it is accounted for by nothing",
     "request_field_stated_and_assumed": "a field is recorded as both stated and assumed",
     "request_decision_assumed": "a decision only the rider can make was assumed",
@@ -1079,6 +1079,8 @@ REFUSAL_REASONS = {
 def refusal_reason(issues: Sequence[Issue]) -> str:
     """Why the record was refused, in the terms of the checks that refused it."""
     reasons = [
-        REFUSAL_REASONS.get(issue.code, issue.code) for issue in issues if issue.severity == "error"
+        _REFUSAL_REASONS.get(issue.code, issue.code)
+        for issue in issues
+        if issue.severity == "error"
     ]
     return "; ".join(dict.fromkeys(reasons))
