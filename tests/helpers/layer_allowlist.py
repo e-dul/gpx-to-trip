@@ -59,7 +59,6 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "pacing.TripPacing",
         ],
         "to move to types": [
-            "day_load.DaySchedule",
             "day_stops.StopContext",
             "hours.Verdict",
             "local_facts_store.Label",

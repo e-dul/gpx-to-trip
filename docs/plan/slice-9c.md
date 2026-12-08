@@ -719,6 +719,9 @@ replay of a route 1 or route 2 scenario differed by a millisecond.
   the map's names; a sample on 2026-12-08 found 3 files outside docs/plan/).
   Citations in docs/plan/history.md stay as they are. The
   allowlist ends with only the entries the design pass names.
+  `scripts/testing/sweep.py`'s docstring says that a `--ref` older than the
+  moved paths does not run: each move rewrote the script's imports, and no
+  fallback is added (owner, 2026-12-08).
   `scripts/repo/move_definitions.py` is deleted (§ *For slice 10b to sync*).
 
 #### The two replays
