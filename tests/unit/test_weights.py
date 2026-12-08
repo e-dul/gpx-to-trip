@@ -10,8 +10,8 @@ import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.place_helpers import _candidate, _reference
 
-from gpx_to_trip.places import Place
 from gpx_to_trip.stop_match import StopPosition, match_stops
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.weights import candidate_weight, is_researched, place_class
 
 

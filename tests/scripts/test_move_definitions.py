@@ -135,6 +135,18 @@ def test_a_record_takes_the_imports_it_reads(tmp_path):
     assert "    from gpx_to_trip.types.core import Stop\n" in reader  # indentation kept
 
 
+def test_a_field_named_as_a_staying_name_is_not_a_read_of_it(tmp_path):
+    _package(tmp_path)
+    core = tmp_path / "src/gpx_to_trip/core.py"
+    record = "\n\n@dataclass(frozen=True)\nclass Leg:\n    hours: float = 0.0\n"
+    core.write_text(core.read_text(encoding="utf-8") + record, encoding="utf-8")
+    assert _run(tmp_path, "core", "types.core", "Leg") == 0
+    assert "class Leg:\n    hours: float = 0.0\n" in _read(
+        tmp_path, "src/gpx_to_trip/types/core.py"
+    )
+    assert "def hours(" in _read(tmp_path, "src/gpx_to_trip/core.py")
+
+
 def test_a_definition_reading_a_staying_name_is_refused_and_nothing_written(tmp_path, capsys):
     _package(tmp_path)
     before = {p: p.read_text() for p in tmp_path.rglob("*.py")}

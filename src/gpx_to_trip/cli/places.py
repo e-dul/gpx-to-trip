@@ -57,7 +57,7 @@ from gpx_to_trip.overpass import (
     group_queries,
 )
 from gpx_to_trip.overpass_cache import FileCache, cache_key
-from gpx_to_trip.places import CategoryResult, searched_categories
+from gpx_to_trip.place_rules import CategoryResult, searched_categories
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.result import Result
 from gpx_to_trip.route_table import route_bins

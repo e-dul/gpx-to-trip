@@ -24,7 +24,6 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
-from gpx_to_trip import places
 from gpx_to_trip.models.base import StopKind
 from gpx_to_trip.models.research import (
     CLAIMS,
@@ -39,6 +38,7 @@ from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_constants import CLAIM_ORDER
 from gpx_to_trip.research_plan_review import label_for
 from gpx_to_trip.result import Issue
+from gpx_to_trip.types.places import Place
 
 __all__ = ["Intake", "IntakeRefusal", "read_worker_result", "worker_named"]
 
@@ -80,7 +80,7 @@ def read_worker_result(
     text: str,
     *,
     brief: WorkerBrief | None,
-    references: Mapping[tuple[str, int], Sequence[places.Place]],
+    references: Mapping[tuple[str, int], Sequence[Place]],
     recorded: Mapping[str, Source],
     saved_at: datetime | None = None,
 ) -> Intake:
@@ -169,7 +169,7 @@ def _stamp(payload: dict, brief: WorkerBrief | None, saved_at: datetime) -> list
 def _repair_candidate(
     entry: dict[str, Any],
     briefed: Mapping[str, Any],
-    references: Mapping[tuple[str, int], Sequence[places.Place]],
+    references: Mapping[tuple[str, int], Sequence[Place]],
 ) -> list[ResultRepair]:
     """One candidate's reference, name, position and kind, repaired in place."""
     repairs: list[ResultRepair] = []

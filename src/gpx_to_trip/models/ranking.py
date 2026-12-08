@@ -18,7 +18,7 @@ from gpx_to_trip.models.stops import StretchBackups
 class RankedPlace(StrictModel):
     """One discovery candidate as a topic's ranking holds it: ranked, cut or absorbed.
 
-    The closest existing type is ``places.Place``, and it cannot hold what this
+    The closest existing type is ``types.places.Place``, and it cannot hold what this
     exists for: where the place stands in one topic's funnel -- its rank, the
     stage-1 reason it was cut, the cluster it belongs to. One object matched in
     two of the topic's categories is one entry with both, as a research

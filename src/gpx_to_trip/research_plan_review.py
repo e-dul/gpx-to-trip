@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from gpx_to_trip import places, survey
+from gpx_to_trip import survey
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.research import (
     DEFAULT_BUDGET_NAME,
@@ -44,6 +44,7 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.research_constants import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
 from gpx_to_trip.result import Issue
+from gpx_to_trip.types.places import Place
 
 __all__ = [
     "ResearchPlanReview",
@@ -300,7 +301,7 @@ def fill_candidate_caps(plan: ResearchPlan) -> tuple[ResearchPlan, list[Issue]]:
 
 def review_research_plan(
     submitted: ResearchPlan,
-    discovered: Sequence[places.Place],
+    discovered: Sequence[Place],
     budget: ResearchBudget | None = None,
     allocated_before: int = 0,
 ) -> ResearchPlanReview:
@@ -314,7 +315,7 @@ def review_research_plan(
     plan's unstated cap and quotas are filled from; the default budget is used
     when the caller names none.
     """
-    by_reference: dict[tuple[str, int], list[places.Place]] = {}
+    by_reference: dict[tuple[str, int], list[Place]] = {}
     for place in discovered:
         by_reference.setdefault((place.osm_type, place.osm_id), []).append(place)
 
@@ -386,7 +387,7 @@ def review_research_plan(
     return ResearchPlanReview(plan=plan, issues=issues)
 
 
-def _resolved(candidate: ResearchCandidate, found: Sequence[places.Place]) -> ResearchCandidate:
+def _resolved(candidate: ResearchCandidate, found: Sequence[Place]) -> ResearchCandidate:
     """The candidate as discovery holds it: its name, categories and position.
 
     The label comes from the place rather than from the planner, which is what
@@ -405,7 +406,7 @@ def _resolved(candidate: ResearchCandidate, found: Sequence[places.Place]) -> Re
     )
 
 
-def label_for(found: Sequence[places.Place]) -> str:
+def label_for(found: Sequence[Place]) -> str:
     """How discovery names this object: its own name, or what its tags say it is.
 
     One object may have matched several categories; the label is taken from the
@@ -722,10 +723,10 @@ def assign(plan: ResearchPlan, run_id: str, version: int) -> ResearchPlan:
 
 
 def place_reference(
-    discovered: Sequence[places.Place],
-) -> dict[tuple[str, int], list[places.Place]]:
+    discovered: Sequence[Place],
+) -> dict[tuple[str, int], list[Place]]:
     """The discovered places by OSM reference, which is what a finding joins on."""
-    by_reference: dict[tuple[str, int], list[places.Place]] = {}
+    by_reference: dict[tuple[str, int], list[Place]] = {}
     for place in discovered:
         by_reference.setdefault((place.osm_type, place.osm_id), []).append(place)
     return by_reference

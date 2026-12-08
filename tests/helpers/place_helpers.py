@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from gpx_to_trip.places import Place
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point
 from helpers.paths import FIXTURES
 

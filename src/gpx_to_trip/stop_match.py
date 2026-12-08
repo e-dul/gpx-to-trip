@@ -33,10 +33,10 @@ from gpx_to_trip.models.stops import (
     StopWeight,
 )
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import criterion_sentence
+from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 

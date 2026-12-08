@@ -71,7 +71,7 @@ from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, RequestRecord, TripReq
 from gpx_to_trip.models.stops import StopCandidates
 from gpx_to_trip.overpass import DEFAULT_QUERY_BUDGET, group_queries
 from gpx_to_trip.pacing import trip_pacing
-from gpx_to_trip.places import searched_categories
+from gpx_to_trip.place_rules import searched_categories
 from gpx_to_trip.recorded import ENVIRONMENT, recording, recording_name
 from gpx_to_trip.request import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view

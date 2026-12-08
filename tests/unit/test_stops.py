@@ -20,8 +20,9 @@ from helpers.stop_helpers import (
 )
 
 from gpx_to_trip.legs import Leg, ride_position
-from gpx_to_trip.places import Discovered, discovered_places
+from gpx_to_trip.place_rules import discovered_places
 from gpx_to_trip.stops import place_day_stops
+from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.utils.clock import add_hours
 
 

@@ -33,7 +33,6 @@ from gpx_to_trip.models.research import (
     ResearchPlan,
     WorkerResult,
 )
-from gpx_to_trip.places import Discovered
 from gpx_to_trip.ranking_selection import apply_ranking
 from gpx_to_trip.research_constants import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
 from gpx_to_trip.research_plan_review import (
@@ -46,6 +45,7 @@ from gpx_to_trip.research_plan_review import (
 )
 from gpx_to_trip.result import Issue, Refusal, Result
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run
+from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.worker_review import allocated_by
 
 __all__ = ["add_subcommands"]

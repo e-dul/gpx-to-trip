@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.places import (
+from gpx_to_trip.place_rules import (
     category_priority_rank,
     interest_names,
     minor_kind,

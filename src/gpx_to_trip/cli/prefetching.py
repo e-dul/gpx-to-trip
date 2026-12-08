@@ -23,7 +23,6 @@ from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
 from gpx_to_trip.models.request import RequestRecord
 from gpx_to_trip.models.research import ResearchPlan
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.places import Place
 from gpx_to_trip.prefetch import Carried, Earlier, Prefetched, prefetch_all, ranking_lang
 from gpx_to_trip.prefetch_geosearch import linkless
 from gpx_to_trip.prefetch_pace import REFUSED_STATUSES
@@ -38,6 +37,7 @@ from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.research_constants import PREFETCH
 from gpx_to_trip.result import Issue
 from gpx_to_trip.runs import Run
+from gpx_to_trip.types.places import Place
 
 __all__ = [
     "WrittenPrefetch",

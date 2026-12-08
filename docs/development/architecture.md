@@ -50,11 +50,12 @@ change has to know, and why it is shaped as it is. The table is one line each.
 |---|---|
 | `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share, the minor kinds and classes, a discovery pass's parameters, what a candidate is worth) |
 | `utils` | Functions that know nothing of a trip: `geo` (distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries, D-11), `text` (`fold`, a name with case, diacritics and spacing folded away, D-55), `clock` (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known; IANA zones; the sun's times at a position on a date, D-75) |
+| `types` | Records that are pure data, one submodule a domain: `places` (`Place`, and `Discovered`, the places a run found) |
 | `result` | The response envelope and the `Issue` wire format |
 | `output` | How the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override |
 | `gpx_io` | Reading, slicing, and writing GPX |
 | `route` | Route summaries and data-quality findings |
-| `places` | The types every place module shares: `Place`, a category's result, `Discovered` (the places a run found), what makes a place sheltered |
+| `place_rules` | The rules every place module shares: the categories a pass searches, the minor kinds set aside, the rider's priority, a category's result, what makes a place sheltered |
 | `survey` | The discovery pass: reading Overpass elements into places, the centre tolerance, dedup, what a place is called, service gaps, the survey payload |
 | `weights` | What a candidate is worth: tag weights and research |
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |

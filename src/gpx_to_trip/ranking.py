@@ -45,7 +45,6 @@ from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
 from gpx_to_trip.name_rule import picks_reach
-from gpx_to_trip.places import Place
 from gpx_to_trip.ranking_order import (
     CLUSTER_FACTOR,
     alternatives,
@@ -55,6 +54,7 @@ from gpx_to_trip.ranking_order import (
     pass_by_list,
     summary_tier,
 )
+from gpx_to_trip.types.places import Place
 
 __all__ = [
     "FUNNELS",

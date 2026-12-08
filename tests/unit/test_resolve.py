@@ -14,7 +14,6 @@ from gpx_to_trip.models.stops import (
     UnresolvedResolution,
     candidate_id,
 )
-from gpx_to_trip.places import Place
 from gpx_to_trip.resolve import (
     minutes_source_issues,
     parse_place_ref,
@@ -25,6 +24,7 @@ from gpx_to_trip.resolve import (
     settled_outcome,
 )
 from gpx_to_trip.result import Refusal
+from gpx_to_trip.types.places import Place
 
 
 def _place(name, at_km, *, osm_id, category="attraction", offset_m=50.0, tags=None) -> Place:

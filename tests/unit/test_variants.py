@@ -10,8 +10,8 @@ from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageProposal, StageSelection, StageVariant
 from gpx_to_trip.models.stops import PlannedStop, StopCandidates, StopPlacement
-from gpx_to_trip.places import Discovered
 from gpx_to_trip.result import Issue, Refusal
+from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.variants import (
     break_at,
     candidate_notes,

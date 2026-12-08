@@ -36,7 +36,8 @@ from gpx_to_trip.constants.places import (
     Category,
     TagFilter,
 )
-from gpx_to_trip.places import CategoryResult, Place, contact_tags
+from gpx_to_trip.place_rules import CategoryResult, contact_tags
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point, TrackIndex
 from gpx_to_trip.utils.text import fold
 

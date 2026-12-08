@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip import places
 from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.models.base import MAX_LINE_CHARS
 from gpx_to_trip.models.prefetch import Prefetch
@@ -23,6 +22,7 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.research_plan_review import label_for, place_reference
 from gpx_to_trip.result import Issue
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.text import fold
 
 __all__ = [
@@ -181,7 +181,7 @@ def researched(merged: MergedCandidates) -> Researched:
 
 
 def unknown_references(
-    result: WorkerResult, by_reference: Mapping[tuple[str, int], Sequence[places.Place]]
+    result: WorkerResult, by_reference: Mapping[tuple[str, int], Sequence[Place]]
 ) -> list[str]:
     """References in ``result`` that nothing in the run holds."""
     return sorted(
@@ -289,7 +289,7 @@ def prefetch_answers(prefetches: Sequence[tuple[Prefetch, int | None]]) -> list[
 def merge_worker_results(
     results: Sequence[WorkerResult],
     plans: Sequence[ResearchPlan],
-    discovered: Sequence[places.Place],
+    discovered: Sequence[Place],
     prefetched: Sequence[PrefetchAnswer] = (),
 ) -> Merge:
     """One candidate per OSM reference, with each worker's findings kept apart.
@@ -431,7 +431,7 @@ def merge_worker_results(
 
 
 def _prefetch_finding(
-    answer: PrefetchAnswer, found: Sequence[places.Place], plans: Sequence[ResearchPlan]
+    answer: PrefetchAnswer, found: Sequence[Place], plans: Sequence[ResearchPlan]
 ) -> CandidateFinding:
     """The prefetch's answer as a finding: code's, citing the page it fetched (D-80)."""
     topic = next(
@@ -465,7 +465,7 @@ def _prefetch_finding(
 
 
 def _merged_from(
-    osm_type: str, osm_id: int, found: Sequence[places.Place], finding: CandidateFinding
+    osm_type: str, osm_id: int, found: Sequence[Place], finding: CandidateFinding
 ) -> MergedCandidate:
     """A merged candidate named and positioned by discovery, not by the worker."""
     first = min(found, key=lambda place: place.category)

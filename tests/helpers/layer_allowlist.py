@@ -177,7 +177,7 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "stop_plan.StopPlan",
         ],
         "stays: applies the set-aside rule": [
-            "places.CategoryResult",
+            "place_rules.CategoryResult",
         ],
         "stays: builds the report's lines": [
             "report.WrittenContent",
@@ -234,8 +234,6 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "overpass.Chunk",
             "overpass.FetchResult",
             "overpass.GroupQuery",
-            "places.Discovered",
-            "places.Place",
             "prefetch.Carried",
             "prefetch.Earlier",
             "prefetch.Fetched",

@@ -21,10 +21,10 @@ from gpx_to_trip.models.stops import (
     candidate_id,
 )
 from gpx_to_trip.pacing import SpeedModel, TripPacing
-from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import with_daylight
+from gpx_to_trip.types.places import Discovered, Place
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
 

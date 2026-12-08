@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
-from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.stop_backups import BACKUPS_PER_STRETCH, day_backups, supplies_gaps
+from gpx_to_trip.types.places import Discovered, Place
 
 
 def _shop(at_km: float, osm_id: int, offset_m: float = 100.0, category: str = "supplies") -> Place:

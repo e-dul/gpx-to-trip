@@ -6,7 +6,7 @@ import pytest
 from helpers.place_helpers import _place
 
 from gpx_to_trip.pacing import SpeedModel
-from gpx_to_trip.places import CategoryResult
+from gpx_to_trip.place_rules import CategoryResult
 from gpx_to_trip.route_table import (
     DensityBin,
     ViewBin,

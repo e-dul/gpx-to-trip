@@ -22,7 +22,8 @@ from math import hypot
 
 from gpx_to_trip.constants.places import LABEL_CATEGORIES, SETTLEMENT_RADIUS_M
 from gpx_to_trip.models.stops import NearbyPlaces, SettlementGroup, StopSpan
-from gpx_to_trip.places import Place, minor_kind
+from gpx_to_trip.place_rules import minor_kind
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [

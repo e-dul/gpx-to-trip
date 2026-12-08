@@ -51,7 +51,6 @@ from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea, StageProposal, StageSelection, StageVariant
 from gpx_to_trip.models.stops import PlannedStop, StopCandidate, StopCandidates
 from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
-from gpx_to_trip.places import Discovered
 from gpx_to_trip.reach import InReach, detour_min, in_reach
 from gpx_to_trip.result import Issue, Refusal
 from gpx_to_trip.route_table import ViewBin, overnight_areas, route_view
@@ -59,6 +58,7 @@ from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.stop_backups import meal_food_gap, supplies_gaps
+from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.utils.clock import Moment, duration_text
 
 __all__ = [

@@ -26,7 +26,7 @@ from gpx_to_trip.local_facts_store import load, store_countries
 from gpx_to_trip.models.country_facts import CountryFacts, DateList
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stops import LocalFactCited
-from gpx_to_trip.places import Place
+from gpx_to_trip.types.places import Place
 
 __all__ = [
     "DayFacts",

@@ -22,7 +22,6 @@ from gpx_to_trip.cli.support import (
 from gpx_to_trip.models.request import RequestRecord, TripRequest
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stops import StopCandidates, StopReadings
-from gpx_to_trip.places import Discovered
 from gpx_to_trip.request import line_successors
 from gpx_to_trip.research_constants import MERGED_CANDIDATES
 from gpx_to_trip.resolve import (
@@ -43,6 +42,7 @@ from gpx_to_trip.result import Refusal, Result
 from gpx_to_trip.route_table import density_bins_from_rows
 from gpx_to_trip.runs import DocumentRead, Run, document_read, inputs_outside, open_run
 from gpx_to_trip.stage_readings import route_windows
+from gpx_to_trip.types.places import Discovered
 
 __all__ = ["add_subcommands"]
 

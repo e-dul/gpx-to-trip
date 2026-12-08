@@ -5,7 +5,7 @@ from __future__ import annotations
 from helpers.place_helpers import _candidate
 from helpers.stop_helpers import _day, _discovered, _place_stops
 
-from gpx_to_trip.places import Place
+from gpx_to_trip.types.places import Place
 
 
 def _lunch_at(place: Place) -> tuple[str, dict]:

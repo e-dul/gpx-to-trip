@@ -138,7 +138,13 @@ def has_future_annotations(tree: ast.Module) -> bool:
 
 
 def loaded_names(nodes: list[ast.stmt]) -> set[str]:
-    return {n.id for node in nodes for n in ast.walk(node) if isinstance(n, ast.Name)}
+    """The names ``nodes`` read. A name only assigned, as a record's field is, is not one."""
+    return {
+        n.id
+        for node in nodes
+        for n in ast.walk(node)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+    }
 
 
 def block_start(lines: list[str], node: ast.stmt) -> int:

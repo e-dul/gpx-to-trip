@@ -24,7 +24,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
-from gpx_to_trip.places import Place, attraction_class, interest_names, minor_kind
+from gpx_to_trip.place_rules import attraction_class, interest_names, minor_kind
+from gpx_to_trip.types.places import Place
 
 # What a place *is* worth to each purpose (A-19). Each class is read off the
 # place's category and tags (``place_class``) and is named as a request names
@@ -77,7 +78,7 @@ def place_class(place: Place) -> str | None:
     """What a place is, in the terms ``KIND_WEIGHTS`` prices.
 
     A minor kind is a ``glance``; the rest of an attraction is a ``viewpoint``,
-    ``historic``, ``museum`` or plain ``attraction`` (``places.attraction_class``).
+    ``historic``, ``museum`` or plain ``attraction`` (``place_rules.attraction_class``).
     """
     if minor_kind(place.tags) is not None:
         return "glance"
@@ -103,7 +104,7 @@ def candidate_weight(
 
     The kind term is what the place is for that purpose (``KIND_WEIGHTS``);
     comfort -- a roof, a seat -- counts for a break alone. ``priority`` is the
-    rider's interest, read as the ranking reads it (``places.interest_names``):
+    rider's interest, read as the ranking reads it (``place_rules.interest_names``):
     the request's ``interest_categories``, and the references of the places the
     rider picked for research (D-67). ``prefer`` is what this stop asked for; a
     stop with a ``prefer`` takes no ``priority``. A break preferring supplies prices a shop as a resupply does. ``researched`` is what the run's own research

@@ -756,7 +756,7 @@ class ConsideredPlace(StrictModel):
     the invariant this exists for: **a place identified as discovery identified
     it, measured against the position the reading implied** -- an alternative
     is a planned stop's substitute, with no OSM reference and no distance.
-    Field names follow ``places.Place``, for the place reference a later model split may
+    Field names follow ``types.places.Place``, for the place reference a later model split may
     extract (D-37).
     """
 
@@ -779,7 +779,7 @@ class ConsideredPlace(StrictModel):
 class PlaceResolution(StrictModel):
     """The line names a place the discovery pass found.
 
-    The closest existing type is ``places.Place``, and it cannot hold the
+    The closest existing type is ``types.places.Place``, and it cannot hold the
     invariant this exists for: **an outcome a reader tells apart from the other
     two by its shape**, every field of the place required. It uses ``Place``'s
     field names so the place reference can later be extracted by a move (D-37).

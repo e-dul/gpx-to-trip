@@ -37,13 +37,14 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stops import StopCandidates
 from gpx_to_trip.output import dumps
-from gpx_to_trip.places import Discovered, discovered_places
+from gpx_to_trip.place_rules import discovered_places
 from gpx_to_trip.research_constants import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.result import EXIT_INPUT_ERROR, Issue, Refusal, Result
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read
 from gpx_to_trip.stage_adjust import adjust_variant
 from gpx_to_trip.stage_readings import with_daylight
+from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
 from gpx_to_trip.utils.text import slug
 from gpx_to_trip.variants import proposal_pacing, track_unreadable

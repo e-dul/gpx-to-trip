@@ -19,9 +19,9 @@ from gpx_to_trip import survey
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
 from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
+from gpx_to_trip.types.places import Discovered, Place
 
 __all__ = [
     "BACKUPS_PER_STRETCH",

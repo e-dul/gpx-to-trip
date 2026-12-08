@@ -34,13 +34,13 @@ from gpx_to_trip.models.stops import (
     UnresolvedResolution,
 )
 from gpx_to_trip.pacing import AREA_STRETCH_H, TripPacing
-from gpx_to_trip.places import Discovered, Place
 from gpx_to_trip.result import Issue
 from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
 from gpx_to_trip.stop_backups import BACKUP_CATEGORIES, day_backups, only_service_removed
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
 from gpx_to_trip.stops import DEFAULT_STOP_TARGETS, place_day_stops
+from gpx_to_trip.types.places import Discovered, Place
 
 
 def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:
@@ -234,7 +234,7 @@ def assess_day(
 class StopContext:
     """What placing a variant's stops reads beyond the day: the pass and its rules.
 
-    The closest existing type is :class:`~gpx_to_trip.places.Discovered`, and it
+    The closest existing type is :class:`~gpx_to_trip.types.places.Discovered`, and it
     cannot hold the invariant this exists for: **one placement setting for
     every variant of a proposal**, so two variants differ by their splits and
     their granularity, never by the rules their stops were placed under.

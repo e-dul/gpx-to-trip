@@ -30,7 +30,8 @@ from typing import Any
 
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.pacing import SpeedModel
-from gpx_to_trip.places import CategoryResult, Place, is_sheltered
+from gpx_to_trip.place_rules import CategoryResult, is_sheltered
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.utils.geo import ProfileBin
 
 # What makes a stretch dense enough to spend an allowance in, rather than to
