@@ -20,6 +20,7 @@ from gpx_to_trip import survey
 from gpx_to_trip.assemble import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, DEFAULT_STOP_TARGETS
 from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.day_split import Span
 from gpx_to_trip.local_facts import LocalFacts
@@ -37,10 +38,10 @@ from gpx_to_trip.models.stops import (
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.result import Issue
 from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
-from gpx_to_trip.stop_backups import BACKUP_CATEGORIES, day_backups, only_service_removed
+from gpx_to_trip.stop_backups import day_backups, only_service_removed
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
-from gpx_to_trip.stops import DEFAULT_STOP_TARGETS, place_day_stops
+from gpx_to_trip.stops import place_day_stops
 from gpx_to_trip.types.places import Discovered, Place
 
 

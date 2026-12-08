@@ -18,24 +18,14 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
+from gpx_to_trip.constants.stops import MARK_TOLERANCE_H
 from gpx_to_trip.legs import Leg, ascent_between, km_at_riding_h, riding_h_at_km
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.pacing import TripPacing
 
-# Two time marks are the same mark within this tolerance, in hours.
-MARK_TOLERANCE_H = 1e-9
-
-
 # Which mark a stop is when two fold together: the rider's own stop, then the
 # meal, then a break, then a resupply (D-85).
 _PRECEDENCE = {"rider": 0, "meal": 1, "rest": 2, "resupply": 3}
-
-
-# The purposes a rule mark serves, and the origins of a stated length (D-90).
-RULE_PURPOSES = ("rest", "meal", "resupply")
-
-
-STATED_ORIGINS = ("rider", "source")
 
 
 @dataclass(frozen=True)

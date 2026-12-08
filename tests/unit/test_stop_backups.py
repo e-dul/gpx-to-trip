@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from gpx_to_trip.constants.stops import BACKUPS_PER_STRETCH
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
-from gpx_to_trip.stop_backups import BACKUPS_PER_STRETCH, day_backups, supplies_gaps
+from gpx_to_trip.stop_backups import day_backups, supplies_gaps
 from gpx_to_trip.types.places import Discovered, Place
 
 

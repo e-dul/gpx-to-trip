@@ -23,6 +23,7 @@ from typing import Any
 from gpx_to_trip import hours, survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import Verdict, hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import Leg, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
@@ -41,7 +42,6 @@ from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
-    "AREA_OPTIONS",
     "StopMatch",
     "StopPosition",
     "apply_match",
@@ -54,12 +54,6 @@ __all__ = [
     "stop_search",
     "unmatched_note",
 ]
-
-
-# How many of an area's candidates it names as options, best weight first. The
-# count over the stretch is the figure; the options are what a rider or §6
-# chooses between, and a list of forty is a search result, not a choice.
-AREA_OPTIONS = 3
 
 
 @dataclass(frozen=True)

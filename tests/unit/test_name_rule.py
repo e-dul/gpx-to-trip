@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from gpx_to_trip.name_rule import DEFAULT_PICKS, name_match, picks_reach
+from gpx_to_trip.constants.stops import DEFAULT_PICKS
+from gpx_to_trip.name_rule import name_match, picks_reach
 
 
 @pytest.mark.parametrize(

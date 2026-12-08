@@ -32,6 +32,7 @@ from gpx_to_trip import hours, survey
 from gpx_to_trip.arrivals import DayClock, order_mark
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import hours_sentence
 from gpx_to_trip.legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
@@ -40,7 +41,6 @@ from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_decided import DecidedStop, decided_place, place_decided
 from gpx_to_trip.stop_match import (
-    AREA_OPTIONS,
     StopMatch,
     StopPosition,
     apply_match,
@@ -54,19 +54,8 @@ from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
-__all__ = ["DEFAULT_STOP_TARGETS", "Placed", "place_day_stops"]
+__all__ = ["Placed", "place_day_stops"]
 
-
-# Which categories may answer which kind of stop. Planning guidance rather than
-# arithmetic, which is why the command line lets a call override it rather than
-# it being a table inside ``places``; it lives here so a core caller -- stage
-# proposal -- reads the same table ``match-stops`` does. Water is deliberately
-# absent: a four-hundred-metre tap presented as a break is worse than the
-# day-level service gap the discovery pass already measures.
-DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
-    "rest": ("rest", "food", "supplies", "attraction"),
-    "meal": ("food", "supplies"),
-}
 
 # How far an area break runs either side of the riding mark the rule placed it
 # at, in riding hours (A-18), defined beside the merge it is also the window of

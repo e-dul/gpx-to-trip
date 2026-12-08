@@ -18,29 +18,18 @@ from typing import Any
 from gpx_to_trip import survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, BACKUPS_PER_STRETCH
 from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Discovered, Place
 
 __all__ = [
-    "BACKUPS_PER_STRETCH",
-    "BACKUP_CATEGORIES",
     "day_backups",
     "meal_food_gap",
     "only_service_removed",
     "supplies_gaps",
 ]
-
-
-# How many backups a stretch between two stops lists, food and supplies
-# together, by detour (A-20, D-88). A-18's three options for the
-# same reason: a choice, not a search result. A starting figure, fitted on the
-# closing run; ``StretchBackups.found`` keeps the count past it.
-BACKUPS_PER_STRETCH = 3
-
-
-BACKUP_CATEGORIES: tuple[str, ...] = ("food", "supplies")
 
 
 def day_backups(

@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["DEFAULT_PICKS", "name_match", "picks_reach"]
+from gpx_to_trip.constants.stops import DEFAULT_PICKS
 
-# The sights' first ranks research takes where a ranking names no quota: the
-# default budget's sights quota.
-DEFAULT_PICKS = 12
+__all__ = ["name_match", "picks_reach"]
 
 
 def picks_reach(quota: int | None) -> int:

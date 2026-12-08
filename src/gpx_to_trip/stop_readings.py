@@ -15,12 +15,12 @@ from typing import Any
 
 from gpx_to_trip import hours, survey
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import hours_sentence
 from gpx_to_trip.legs import Leg, km_at_riding_h, riding_h_at_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
 from gpx_to_trip.place_rules import category_priority_rank
-from gpx_to_trip.stop_match import AREA_OPTIONS
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
