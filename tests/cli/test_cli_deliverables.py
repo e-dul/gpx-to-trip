@@ -16,9 +16,9 @@ from helpers.cli_helpers import (
     _write,
 )
 
+from gpx_to_trip.constants.result import REQUIRED_NOTICE
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.request import TripRequest
-from gpx_to_trip.report import REQUIRED_NOTICE
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 
 

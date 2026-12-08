@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+from gpx_to_trip.constants.result import BACKUPS_HEADING, CLAIMS_HEADING, SECTIONS
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.report import (
-    BACKUPS_HEADING,
-    CLAIMS_HEADING,
-    SECTIONS,
     StopCounts,
     backup_lines,
     claim_lines,
@@ -432,7 +430,8 @@ def test_the_written_sections_carry_nothing_internal():
 
 
 def test_with_written_content_only_the_two_prose_markers_are_left():
-    from gpx_to_trip.report import MARKER, WRITTEN_MARKERS, WrittenContent, report_sections
+    from gpx_to_trip.constants.result import MARKER, WRITTEN_MARKERS
+    from gpx_to_trip.report import WrittenContent, report_sections
 
     plan = _written_plan()
     text = report_template(
