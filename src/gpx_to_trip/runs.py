@@ -42,10 +42,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from gpx_to_trip import __version__
+from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
 from gpx_to_trip.output import dumps
 from gpx_to_trip.utils.text import slug
-
-DEFAULT_RUNS_DIR = "runs"
 
 MANIFEST_NAME = "manifest.json"
 EVENTS_NAME = "events.jsonl"
@@ -568,36 +567,6 @@ TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
         # run's pass.
         "stop-candidates",
     }
-)
-
-
-# The calls a run cannot be `complete` without, each because the run would
-# otherwise be missing something a reader of it needs: the route it was planned
-# from, the places it was planned against, the arithmetic of a day, the stops
-# resolved against what was found, a plan, the checks over that plan, the
-# report the plan is delivered as, and the GPX the rider rides.
-#
-# Deliberately not every call the procedure walks. Research is bounded and a
-# day may legitimately turn on nothing that needs it; `adjust-variant` changes
-# nothing where the selected variant needs no change; a run opened with a track
-# alone has no request to save. A run that stopped short of any of the above is `abandoned`,
-# which is always available and is the honest word for it.
-REQUIRED_FOR_COMPLETE: tuple[str, ...] = (
-    "inspect-route",
-    "find-places-along-route",
-    # Even with no stop line to resolve: *nothing to resolve* is then a
-    # recorded answer rather than a skipped step (D-55).
-    "resolve-stops",
-    # Every run, single-day included: a route of one day still has its days'
-    # load checked and its variants proposed (D-57).
-    "propose-stages",
-    # The variant planning continues with is the agent's recorded choice
-    # (D-59); a plan built from none has no proposal behind it.
-    "select-variant",
-    "save-plan",
-    "validate-plan",
-    "save-report",
-    "export-days",
 )
 
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
+from gpx_to_trip.constants.runs import EXAMPLE_STOP_LINES
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.plan import DayJudgement, OvernightArea
 from gpx_to_trip.models.request import RequestAmendment
@@ -24,8 +25,6 @@ from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageSel
 from gpx_to_trip.models.stops import LineReading, StopReadings, candidate_id
 
 __all__ = [
-    "EXAMPLE_STOP_LINES",
-    "PLAN_TOOL_FIELDS",
     "example_country_facts",
     "example_day_judgement",
     "example_plan",
@@ -36,14 +35,6 @@ __all__ = [
     "example_stop_fit",
     "example_stop_readings",
 ]
-
-# The mandatory_stops lines the stop-readings example reads.
-EXAMPLE_STOP_LINES = (
-    "lunch at Example Castle, an hour",
-    "after 30 km a 15-minute break",
-    "a snack in Example Village",
-    "when the route finishes, 30 min to walk around Example Town",
-)
 
 
 def example_stop_readings() -> dict[str, Any]:
@@ -196,12 +187,6 @@ def example_day_judgement() -> dict[str, Any]:
     )
     # Every field, provisional's default included: a day's whole judgement.
     return judgement.model_dump(mode="json", exclude_none=True)
-
-
-# The fields of a plan ``save-plan`` fills from the run, left out of the draft
-# the agent writes: the days and pacing from the selection, the request from
-# the record the plan answers, the sources from the run's registers.
-PLAN_TOOL_FIELDS = {"version", "created_at", "request", "days", "sources"}
 
 
 def example_plan() -> dict[str, Any]:

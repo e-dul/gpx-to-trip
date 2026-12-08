@@ -17,9 +17,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from gpx_to_trip import survey
-from gpx_to_trip.assemble import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, DEFAULT_STOP_TARGETS
 from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.day_split import Span

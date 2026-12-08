@@ -53,7 +53,7 @@ def test_schema_rejects_an_unknown_model(capsys):
 def test_schema_example_is_a_document_the_saving_command_accepts(capsys):
     """Built from the models, an example validates; the request's passes save-request's review."""
     from gpx_to_trip.cli.route import EXAMPLES
-    from gpx_to_trip.examples import PLAN_TOOL_FIELDS
+    from gpx_to_trip.constants.runs import PLAN_TOOL_FIELDS
     from gpx_to_trip.models.request import RequestAmendment, RequestRecord
     from gpx_to_trip.request import amend_record, example_record, review_request
 

@@ -34,16 +34,6 @@ from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
 from gpx_to_trip.result import Issue, Refusal
 
-# Fields a schedule carries on a stop that are not part of a planned stop.
-# ``after_h`` and ``criterion`` are the rule's own working -- where the stop fell
-# in riding time, and what placed it -- and the criterion reaches the plan as
-# the opening of the stop's note. ``osm_type``/``osm_id`` are how a decided stop
-# names the place it was placed against (D-40, D-37); they are the join, not a
-# citation, and a plan carrying them would assert a reference no check reads.
-SCHEDULE_ONLY_STOP_FIELDS: frozenset[str] = frozenset(
-    {"after_h", "criterion", "osm_type", "osm_id", "rule", "prefer"}
-)
-
 
 def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
     """A stage variant's day with the agent's judgement laid over it (D-59).

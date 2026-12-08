@@ -8,6 +8,7 @@ import re
 import pytest
 
 from gpx_to_trip import examples
+from gpx_to_trip.constants.runs import EXAMPLE_STOP_LINES, PLAN_TOOL_FIELDS
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.stages import BreakAdjustment
 from gpx_to_trip.request import example_record
@@ -28,7 +29,7 @@ BUILDERS = {
 def test_each_example_is_valid_by_its_model(model):
     example = BUILDERS[model]()
     if model == "plan":
-        assert not examples.PLAN_TOOL_FIELDS & set(example)
+        assert not PLAN_TOOL_FIELDS & set(example)
         example = {**example, "request": example_record()["request"]}
     MODELS[model].model_validate(example)
 
@@ -59,14 +60,14 @@ def test_the_readings_example_names_its_lines_by_the_ids_a_request_gives_them():
     request = TripRequest.model_validate(
         {
             **example_record()["request"],
-            "mandatory_stops": list(examples.EXAMPLE_STOP_LINES),
+            "mandatory_stops": list(EXAMPLE_STOP_LINES),
             "spare_time_taken": [],
         }
     )
     drafts = StopReadings.model_validate(examples.example_stop_readings()).readings
     readings, refused = read_lines(drafts, request)
     assert refused == []
-    assert [r.line for r in readings] == list(examples.EXAMPLE_STOP_LINES)
+    assert [r.line for r in readings] == list(EXAMPLE_STOP_LINES)
 
 
 @pytest.mark.parametrize("model", sorted(BUILDERS))

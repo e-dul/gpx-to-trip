@@ -25,7 +25,6 @@ from gpx_to_trip.models.country_facts import CountryFacts, DateList, TradingBan,
 from gpx_to_trip.output import dumps
 
 __all__ = [
-    "DEFAULT_PROPOSALS_DIR",
     "STORE",
     "Label",
     "label",
@@ -59,11 +58,6 @@ def load(country: str) -> CountryFacts | None:
         return None
     return CountryFacts.model_validate(json.loads(path.read_text(encoding="utf-8")))
 
-
-# Where save-local-facts writes a proposal by default: beside `runs/`, in the
-# directory a command starts from, never in the package: a proposal is no data
-# any run reads (D-101).
-DEFAULT_PROPOSALS_DIR = "local-facts-proposals"
 
 Status = Literal["new", "held", "conflict"]
 
