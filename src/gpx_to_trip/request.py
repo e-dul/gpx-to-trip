@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
@@ -48,9 +47,9 @@ from gpx_to_trip.models.request import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.types.result import Issue, Refusal
+from gpx_to_trip.types.runs import RequestReview
 
 __all__ = [
-    "RequestReview",
     "accounted_fields",
     "amend_record",
     "drafted_record",
@@ -90,19 +89,6 @@ _RIDER_ONLY_FIELDS: tuple[str, ...] = (
 # either the rider's or a labelled assumption, and the same holds for the date
 # A-11 fills in.
 _TIMING_FIELDS: tuple[str, ...] = ("default_start_time", "start_date")
-
-
-@dataclass(frozen=True)
-class RequestReview:
-    """A request record and what is wrong with it."""
-
-    record: RequestRecord
-    issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        """Whether anything found makes the record unsaveable."""
-        return any(issue.severity == "error" for issue in self.issues)
 
 
 # What the rider handed over rather than decided, so it needs no provenance of

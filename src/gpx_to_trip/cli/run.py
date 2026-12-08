@@ -15,7 +15,6 @@ from gpx_to_trip.models.request import RequestRecord
 from gpx_to_trip.request import drafted_record, refusal_reason, save_issues, set_fields
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.runs import (
-    Document,
     close_run,
     create_run,
     missing_required_commands,
@@ -23,6 +22,7 @@ from gpx_to_trip.runs import (
     slug_for_track,
 )
 from gpx_to_trip.types.result import Issue, Result
+from gpx_to_trip.types.runs import Document
 
 __all__ = ["add_subcommands"]
 

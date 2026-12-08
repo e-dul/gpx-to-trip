@@ -36,13 +36,14 @@ from __future__ import annotations
 import json
 import shutil
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from gpx_to_trip import __version__
 from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
+from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.utils.output import dumps
 from gpx_to_trip.utils.text import slug
 
@@ -73,35 +74,6 @@ class RunClosedError(RuntimeError):
     run's artifacts are the record a report was built from, and a file that
     changed after the run closed cannot be told from one that did not.
     """
-
-
-@dataclass(frozen=True)
-class Document:
-    """A document a tool wrote, as the writer and the manifest both see it.
-
-    ``path`` is what a response hands back, ``relative`` is what the manifest
-    row and a ``derived_from`` elsewhere name it by, and ``row`` is the row as
-    written -- returned so a caller can put the same figures in its response
-    without reading the manifest again.
-    """
-
-    path: Path
-    relative: str
-    kind: str
-    number: int
-    numbering: Literal["call", "version"]
-    row: dict[str, Any] = field(default_factory=dict)
-    # False where a revision equal to the current version wrote nothing and
-    # this is the current version (D-44): a response says "unchanged" then,
-    # never "written".
-    written: bool = True
-
-    @property
-    def stated(self) -> str:
-        """What the call did with the document, for its response's message."""
-        if self.written:
-            return f"Written to {self.relative}"
-        return f"Unchanged: {self.relative} is current, so nothing was written"
 
 
 # What a revision carries that differs on every call: its own number and the
@@ -668,32 +640,6 @@ def inputs_outside(
                 }
             )
     return outside
-
-
-@dataclass(frozen=True)
-class DocumentRead:
-    """Which document a call read, and whether the caller or the run chose it.
-
-    Every consumer of a run document returns this, because a figure whose
-    document nobody named cannot be re-derived: the path alone does not say
-    which call wrote it, and the parameters are in the row rather than in the
-    name.
-    """
-
-    path: Path | None
-    row: dict[str, Any] | None
-    chosen: Literal["named", "newest", "none"]
-
-    def to_dict(self) -> dict[str, Any]:
-        """The read as a response states it."""
-        row = self.row or {}
-        return {
-            "path": str(self.path) if self.path is not None else None,
-            "chosen": self.chosen,
-            "kind": row.get("kind"),
-            "number": row.get("number"),
-            "parameters": row.get("parameters"),
-        }
 
 
 def document_read(

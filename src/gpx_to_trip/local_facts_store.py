@@ -15,17 +15,16 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
-from dataclasses import dataclass
 from functools import cache
 from importlib import resources
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from gpx_to_trip.models.country_facts import CountryFacts, DateList, TradingBan, YearFacts
+from gpx_to_trip.types.runs import Label
 from gpx_to_trip.utils.output import dumps
 
 __all__ = [
-    "Label",
     "label",
     "load",
     "merge",
@@ -56,21 +55,6 @@ def load(country: str) -> CountryFacts | None:
     if not path.is_file():
         return None
     return CountryFacts.model_validate(json.loads(path.read_text(encoding="utf-8")))
-
-
-Status = Literal["new", "held", "conflict"]
-
-
-@dataclass(frozen=True)
-class Label:
-    """What one proposed fact is against the store: new, already held, or a conflict, and why."""
-
-    path: str
-    status: Status
-    reason: str
-
-    def to_dict(self) -> dict[str, str]:
-        return {"path": self.path, "status": self.status, "reason": self.reason}
 
 
 def unquoted(proposal: CountryFacts) -> list[str]:

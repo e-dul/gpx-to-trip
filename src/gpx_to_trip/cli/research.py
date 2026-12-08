@@ -34,9 +34,10 @@ from gpx_to_trip.models.research import DEFAULT_BUDGET_NAME, RESEARCH_BUDGETS, R
 from gpx_to_trip.ranking import rank_candidates
 from gpx_to_trip.ranking_order import name_only
 from gpx_to_trip.ranking_selection import query_checks, query_ranking, ranked_day, ranking_issues
-from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run
+from gpx_to_trip.runs import Run, document_read, open_run
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal, Result
+from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.variants import proposal_pacing
 
 __all__ = ["add_subcommands"]

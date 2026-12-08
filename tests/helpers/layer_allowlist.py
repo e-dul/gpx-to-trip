@@ -58,12 +58,5 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "pacing.SpeedModel",
             "pacing.TripPacing",
         ],
-        "to move to types": [
-            "local_facts_store.Label",
-            "request.RequestReview",
-            "runs.Document",
-            "runs.DocumentRead",
-            "variants.BreakReach",
-        ],
     },
 }

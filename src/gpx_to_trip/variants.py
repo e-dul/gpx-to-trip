@@ -59,11 +59,11 @@ from gpx_to_trip.stop_backups import meal_food_gap, supplies_gaps
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import ViewBin
-from gpx_to_trip.types.stops import InReach, StopContext
+from gpx_to_trip.types.runs import BreakReach
+from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.clock import Moment, duration_text
 
 __all__ = [
-    "BreakReach",
     "Proposed",
     "break_at",
     "break_reach",
@@ -693,22 +693,6 @@ def break_at(
         "break_not_found",
         f"{variant.variant_id} has no break {name!r}; it has {', '.join(names) or 'none'}.",
     )
-
-
-@dataclass(frozen=True)
-class BreakReach:
-    """What is in reach of one break: its window, the speed it is timed at, the places.
-
-    ``taken`` is the place the break holds now, by its name and kilometre: a
-    placed stop keeps those, not its OSM reference (``SCHEDULE_ONLY_STOP_FIELDS``).
-    """
-
-    categories: list[str]
-    speed_kmh: float
-    window: tuple[float, float]
-    minutes: float
-    reach: list[InReach]
-    taken: tuple[str, float] | None
 
 
 def break_reach(

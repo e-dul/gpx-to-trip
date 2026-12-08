@@ -32,9 +32,10 @@ from gpx_to_trip.research_merge import (
     unanswered_topics,
 )
 from gpx_to_trip.research_query import query_research
-from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
+from gpx_to_trip.runs import Run, document_read, inputs_outside, open_run
 from gpx_to_trip.types.research import Merge, PrefetchAnswer
 from gpx_to_trip.types.result import Refusal, Result
+from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.worker_review import results_missing_issue, spend_report
 
 __all__ = ["add_subcommands"]
