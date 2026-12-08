@@ -253,8 +253,8 @@ tasks 12–17 change behaviour and end in a run.
    what `--help`, top level and per command, carries so a development
    session reads it in place of part of tools.md: the commands, their flags
    and one line each from the parser, tools.md keeping the response contract
-   and each command's design. Not decided: whether tools.md's command list is
-   generated from the parser or points to `--help`. The planner's side, a
+   and each command's design. Decided (owner, 2026-12-08): the CLI is the
+   reference, with `--help --verbose` for the detail (§ Batch C). The planner's side, a
    response's shape read at one deliberate miss, is task 12's.
 8. **The README's data sources** (owner's note, 2026-12-05: «OSM is mentioned
    in readme as data source, add wiki and geosearch»). README.md:95 names
@@ -369,29 +369,97 @@ tasks 12–17 change behaviour and end in a run.
     stop's minutes*:
     - a response leads with what the planners' filters kept, and stops
       repeating what a path and version would do (`places_read.parameters`,
-      absolute paths, `propose-stages`' `pacing`);
+      absolute paths, `propose-stages`' `pacing` but the applied buffer and
+      its source, which task 13 reads);
     - a `*` step's error names the item and how many hold the key, option
-      (a); every key on every item, option (b), decided with the shapes
-      above;
+      (a), decided (owner, 2026-12-08); option (b), every key on every item,
+      dropped, since it makes responses larger;
     - one skill line: an unknown path's error lists the keys at that level;
     - one name for a stop's minutes in the stages document, the response and
       the skill.
 
-    Not decided: whether to find first why batch F's planner stopped piping
-    (§ *The planner reads every response whole*).
-13. **The buffer on the rider's own margin, and the day's end said once**
-    (§ *The buffer stacks on the rider's own margin*, § *The final plan states
-    two end times again*). Options (a)–(c) there, recommended together; the
-    plan's message at step 10 states the day's end as §4.1 does.
-    § *A buffer per day, flat whatever the day's length* holds the open shape
-    and comes with it.
+    Decided (owner, 2026-12-08): no investigation of why batch F's planner
+    stopped piping first (§ Batch C).
+13. **The buffer: the planner's figure stated, never stacked, never copied;
+    the day's end said once** (§ *The buffer stacks on the rider's own
+    margin*, § *The final plan states two end times again*, § *A buffer per
+    day, flat whatever the day's length*; shape decided by the owner,
+    2026-12-08).
+    - **The case.** Route 1, 2026-12-07: «reach end of route at latest at
+      16:00, then spend some time round town and limit is 16:40». The request
+      held `max_finish_time: 16:40` and the town walk as the day's last stop.
+      The planner passed `--buffer-minutes 45` on all 13 `propose-stages`
+      calls, pacing recording `buffer_h: flag`; at v6 the walk ended 15:58,
+      +45 = 16:43, and the planner offered to cut a stop. The rider set 25.
+    - **Why.** The planner is never shown the default: SKILL.md § 4 says
+      «else yours, judged from the profile…», `--help` says «the project's
+      default applies» with no figure, and the one 45 it reads is the example
+      sentence (SKILL.md § 4, validation.md: «ends 16:36, its 45 min buffer
+      included»). The copied figure reads in the run as a choice.
+    - **No new limit** ((a) dropped, owner, 2026-12-08). `max_finish_time`,
+      the rider's stops and `limits.buffer_minutes` hold the case: the last
+      stop's arrival is the end of the route, and a rider who gives only
+      «route by 16:00» has a 16:00 finish.
+    - **(b) The planner's figure is stated, and does not stack.** Where the
+      rider gives no buffer, the first proposal states the planner's figure
+      and why, as the rider's to change; their answer is
+      `limits.buffer_minutes`. A day ending in a stop the rider can shorten
+      (time in town before a fixed point) carries no planner buffer, or a
+      small one, said so.
+    - **(c) No figure to copy.** The example sentence in SKILL.md § 4 and
+      validation.md loses its 45; the default is read from a tool, not from
+      prose.
+    - **The default reaches the planner where it already reads** (owner,
+      2026-12-08: «good enough»; a separate `query-defaults` command was
+      weighed and not taken: a new command, a registry beside the constants
+      and one more call a run, for what the response already carries). In
+      route 1's run the planner passed `--buffer-minutes 45` on its first
+      `propose-stages` call, read `request-record --example` (no
+      descriptions) and never opened `propose-stages --help`. So:
+      - **the skill routes it to the response**: SKILL.md § 4's buffer line,
+        in place of the example, says to propose without `--buffer-minutes`,
+        read the buffer applied and its source (`default`) from the
+        response's pacing, put that figure to the rider as theirs to change,
+        and pass the flag only for a reason of its own, said with it;
+      - **the response keeps the applied buffer and its source**, which
+        task 12's removal of `propose-stages`' `pacing` leaves in;
+      - **backup, generated from the constant**: the flag's default in
+        `--help` (argparse's `%(default)s`), and the request schema's
+        descriptions of fields that fall back to a code default naming the
+        figure from the constant (`buffer_minutes`, the pacing facts), the
+        hand-written «None means A-12's ten» replaced. Nothing sends the
+        planner to them.
+      - Not covered: a rider-fact default (speed, rest rate) is not in front
+        of the planner at step 1, `--example` carrying no descriptions. If
+        needed, `--example` comes with the defaults of the fields it leaves
+        empty; no command.
+    - **The day's end said once**: the plan's message at step 10 states it as
+      §4.1 does.
+    - **D-60's rule reworded** (owner, 2026-12-08, on *where a day's time is
+      spent is the agent's; how much a day holds is the rider's*: «not really
+      true, maybe it's source of planning struggles»). The run is the
+      counter-example: the planner set how much of the day was held back.
+      Reworded: the rider's facts set the day's load; the planner fills only
+      what the rider left unstated, says so, and offers it as the rider's to
+      change. (b) is that rule in the procedure.
+    - **Kept as is.** The units: `DEFAULT_BUFFER_H` and pacing's `buffer_h`
+      stay in hours for now (owner, 2026-12-08), beside
+      `limits.buffer_minutes` and `--buffer-minutes`. The shape: one flat
+      figure a trip, until a run shows a short day hurt by it.
+    - **Done when**: in the closing run the first proposal states the buffer
+      as the rider's to change, no planner buffer stands on a shortenable
+      last stop, no document quotes a buffer figure for the planner to
+      copy, and the planner omits `--buffer-minutes` unless it states its
+      own reason.
 14. **What is at a rider's stop** (§ *What is at a rider's stop*).
     Recommended: (a), a reading of the rest facilities within a short reach.
 15. **Minutes asked before places are proposed** (§ *Minutes asked before
     places are proposed*), a rider-visible change of D-68. Recommended: (b)
     with (c).
 16. **A repeated query refused** (§ *A repeated query is refused, and
-    discovery loses the category*). Options (a)–(c) there; not decided.
+    discovery loses the category*). Decided (owner, 2026-12-08): (b), left to
+    the cache (D-20); no code change. Closed by recording it in the option's
+    entry.
 17. **`--budget test` dropped** (D-36; the owner's note on SKILL.md § 5).
     Checked 2026-12-07: dead in use. Three runs chose it, all of
     2026-11-13/14; no run since, no scenario, trial set or script uses it;
@@ -405,8 +473,17 @@ tasks 12–17 change behaviour and end in a run.
     run's record lacks). It changes what a worker reads, so it comes after the
     second replay; a worker trial is its check, on the owner's go for cost.
 
-**Closing run**: a run on route 1, smoke or driven, the owner's choice on
-cost, whose findings are the next register.
+19. **The modules over budget split** (owner, 2026-12-08; from task 10's
+    warnings). Over the 800-line module budget: models/request.py 917,
+    models/research.py 948, models/stops.py 944, request.py 1072, resolve.py
+    1116, runs.py 810. Split by topic, by task 5's rule (b), a core module
+    holding logic in small files; no behaviour or wire shape changes, so it
+    comes before the second replay, which shows it.
+
+**Closing run** (owner, 2026-12-08): a driven run on route 1 with
+`20261207T162340Z-single-day`'s request, and task 18's worker trial (k = 2–3)
+on the same go; its findings are the next register, reviewed with task 9 (b)'s
+skill.
 
 ## Batches (proposed, 2026-12-07)
 
@@ -1123,29 +1200,66 @@ first delivery stops after stage 2) is dropped, and stages 0–5 run in order.
 | 16, a repeated query refused | A change to what discovery does on a refusal, once batch C picks the option | by the option |
 | 9 (b), the run review skill | A new development skill whose sections decide what every later review looks at | run on route 1's last run, against slice 9b's hand review of it |
 | 6, the skill's text fixes | The specification restated in SKILL.md cut: no rule changes, but what the planner reads does | a replay cannot show the model's behaviour; the closing run does |
+| 19, the modules split | Six modules over the 800-line budget split by topic; a move, no behaviour | the suite, then the second replay |
 | The second replay | The gate between the tasks above that change no behaviour (6, 7, 9 (b), 10's trims) and task 12; moved from batch A (owner, 2026-12-08) | § *The two replays*, based on task 17's commit |
 | 18, the worker contract's sentence | One sentence in research-worker.md; moved from batch A (owner, 2026-12-08), since it closes only on a live trial | a worker trial, its cost on one go with the closing run |
 
-Order inside the batch: 6, 7, 9 (b) and 10's trims; the second replay; then
-12–16 and 18.
+Order inside the batch: 6, 7, 9 (b), 10's trims and 19; the second replay;
+then 12–16 and 18.
 
 ### Batch C: waiting on the owner
 
 Taken one by one before batch B, which needs them.
 
 - Task 6: the three rows *to be clarified* (§ 5 after research, § 7, § 10),
-  and D-60 to review.
+  and D-60 to review. **§ 5 after research, dropped** (owner, 2026-12-08:
+  the note's point is not remembered); its row deleted. **§ 7, no change**
+  (owner, 2026-12-08: «keeping draft in relevant folder has value»): a
+  judgement stays in `plans/`, beside the documents it feeds; the drafts'
+  four places (`drafts/`, `stages/`, `plans/`) left until a simple rule
+  shows. **§ 10, decided** (owner, 2026-12-08): the closed-run
+  list leaves SKILL.md; `close-run` already refuses `complete` without the
+  calls in `REQUIRED_FOR_COMPLETE` (constants/runs.py), and checking the
+  research calls where a run researched is code, for the slice that builds
+  it. **D-60, decided** (owner, 2026-12-08): reviewed inside task 13.
 - Task 7: whether tools.md's command list is generated from the parser or
-  points to `--help`.
+  points to `--help`. **Decided** (owner, 2026-12-08): the CLI is the
+  reference, read on demand. The top-level `--help` groups the commands by
+  planning step and states the envelope, `--run`, `--field` and the network
+  commands once; each command's `--help` stays short, and `--help --verbose`
+  adds *Reads*, *Writes* and *Decisions* (moved from tools.md's rows) and
+  `--field` in full. tools.md keeps how to learn a command, the response
+  contract and how a command is built; its generated help blocks, the
+  generator and its test go, and the test that every command has a section
+  becomes one that every command's verbose help has the three lines. A
+  response's `data` shape on demand stays task 12's.
 - Task 10: what is trimmed and which budget changes. Measured 2026-12-08
   (§ *The load in 9c*); cutting the context stays the aim, whatever the cost
-  in money shows (owner, 2026-12-08).
+  in money shows (owner, 2026-12-08). **Decided** (owner, 2026-12-08): the
+  budgets adjusted by the owner (`tests/repo/test_doc_budget.py`: slice 2000,
+  module 800, `D-` entry 75, key-document allowance 200). Task 10 takes the
+  documents over budget: SKILL.md (918/917) and research.md (1157/974)
+  trimmed by content, carefully; tools.md (1308/1261) by task 7;
+  testing/assertions.md (304/253). The modules go to task 19.
 - Task 12: whether to find first why batch F's planner stopped piping.
-- Task 13: the owner's `[NOTE: review and update]` on § *A buffer per day,
-  flat whatever the day's length*.
-- Task 16: options (a)–(c).
+  **Decided** (owner, 2026-12-08): no investigation first. Counted in the
+  transcripts, `gpx-to-trip` commands: smoke 12-03 (0.41.0) 92% piped, 46%
+  through a Python filter, 17% with `--field`; smoke 12-07 (F) 0%, 0%, 29%;
+  the driven run 12-07 (F) 0%, 0%, 50% (102 of 202). F's planner narrows by
+  `--field` instead of pipes; what costs is the rest read whole (saves,
+  `schema`, `query-places`) and the failed `--field` calls. The closing run
+  measures the share of responses read whole and their bytes.
+- Task 13: the owner's note to review and update (marker removed 2026-12-08) on § *A buffer per day,
+  flat whatever the day's length*. **Decided** (owner, 2026-12-08): task
+  13's text, consolidated: (a) dropped, (b) and (c), D-60 reworded, the
+  units kept in hours for now, the shape flat.
+- Task 16: options (a)–(c). **Decided** (owner, 2026-12-08): (b), the cache
+  (D-20) covers it; the case needs a second run on the same track within
+  minutes with `--no-cache`, a development flag.
 - The closing run: smoke or driven, and task 18's worker trial on the same
-  go for cost.
+  go for cost. **Decided** (owner, 2026-12-08): driven, on route 1 with the
+  request of `20261207T162340Z-single-day`, so task 13's case compares
+  directly; task 18's worker trial at k = 2–3 on the same go.
 
 ## Evidence
 
@@ -1486,7 +1600,7 @@ shape and comes with it.
 - **Earlier**: slice 7e's runs 1 and 2 (future/v2.md, raised 2026-11-14); 7f's
   «keep 20min buffer» (D-74); 9d's batch A (one sentence for the day's end);
   § *The final plan states two end times again* above.
-- **Options**, recommended together: (a) a typed limit for the end of the
+- **Options** (decided 2026-12-08, task 13: (a) dropped, (b) and (c)): (a) a typed limit for the end of the
   riding, apart from the day's end, checked by code; (b) the planner's
   buffer does not stack on a margin the rider keeps before a fixed point,
   and the first proposal states it with its figure as the rider's to
@@ -1498,7 +1612,6 @@ shape and comes with it.
 For task 13. Moved from docs/plan/future/v2.md (owner, 2026-12-07), with
 § *The buffer stacks on the rider's own margin*, from slice 9b's driven run.
 
-[NOTE: review and update]
 Raised 2026-11-14 (owner), from runs 1 and 2 of slice 7e. When the room before
 a deadline is put to the rider, and when the buffer is named in the report, is
 D-68's spare-time rule, which carries that evidence. What is left is the
@@ -1544,7 +1657,7 @@ For task 16.
 - **When it bites.** A planning run does not repeat a query, but a second
   run over the same track within minutes with the cache off or missed does.
 - **Options.** (a) Recognise the page and retry after a wait; (b) leave it
-  to the cache (D-20); (c) nothing. Not decided.
+  to the cache (D-20); (c) nothing. **Decided (owner, 2026-12-08): (b).**
 
 #### Leftovers of slice 9b's review of the worker documents
 
@@ -1616,11 +1729,8 @@ docs/plan/future/v2.md § *The planning workflow's structure*).
 | SKILL.md § 4.1 | "it doesn't always close as one exchange, so this can be misleading" | text fix |
 | SKILL.md § 5 (opening); `--budget test` | "no need to set expectations about research depth here or quote research worker"; "imho dead feature, never used" | text fix; the feature dropped (task 17, D-36) |
 | SKILL.md § 5b | "why in same message is important/relevant?"; "this is missed opportunity to make better use of time, need better specification to increase usage. In multi day overlap per day will also naturally fill that space" | text fix; a planner finding |
-| SKILL.md § 5 (after research) | "review question scope?" | to be clarified |
 | SKILL.md § 6 | "not sure if I understand this logic" (`minutes_origin`); "does it suggest another merge?"; "what 'read' means in this case?"; "always 3 adjustments?"; "not really true, maybe it's source of planning struggles, something to review" (*where a day's time is spent is yours; how much is the rider's*, D-60) | text fix; D-60 to review |
-| SKILL.md § 7 | "run as separate arg and in path, why?"; "*judgement*json is not versioned?" | to be clarified |
 | SKILL.md § 8 | "so why mentioning `--boundaries-km`?" | text fix |
-| SKILL.md § 10, the closed-run list | "mechanical tasks that can be done in code, but is this even checked after closing?" | to be clarified; code leaves for its slice |
 
 ### The budget warnings
 
@@ -1665,6 +1775,20 @@ Recorded here, the owner moving each when asked.
   named with its reason; the suite and the offline replays pass as before.
 - **Tasks 12–17**: each its outcome in the closing run, or the reason it
   did not show.
+- **The slice as a whole** (owner, 2026-12-08):
+  - every task of batches A and B built or closed with its reason, and every
+    batch C answer applied where it says;
+  - the second replay passed (no scenario differs from task 17's commit but
+    as the tasks before it name) before task 12 starts;
+  - `uv run pytest` and `uv run ruff check .` pass on the last commit;
+  - each budget warning of `tests/repo/test_doc_budget.py` cleared or named
+    with the reason it stays, SKILL.md and the specification trimmed by
+    content, never by a budget raised;
+  - the closing run closed `complete`, task 18's trial recorded beside it,
+    and the run reviewed with task 9 (b)'s skill, each new finding placed
+    in a slice or a register;
+  - this file emptied by docs/documentation.md's rule, its line in
+    docs/plan/history.md, and PLAN.md § Next action naming the next slice.
 
 ## Not decided
 
@@ -1674,5 +1798,4 @@ Recorded here, the owner moving each when asked.
   and for the migration's tracking, is decided after the structure update.
 - **Its position**, decided (owner, 2026-11-27): after 9e, 9d and 9b, before
   10 (PLAN.md § Slice order).
-- The pilot's tool (task 9); option (a) or (b) of the `*` error and the
-  piping question (task 12); task 16's option.
+- The pilot's tool (task 9).

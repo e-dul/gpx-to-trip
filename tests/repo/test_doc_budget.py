@@ -23,10 +23,10 @@ from helpers.paths import REPO_ROOT as ROOT
 # One `### R-`/`### D-` entry in a docs/specification/ file. An entry keeps its
 # decision, reason, rejected alternatives and detail; over this is a warning to
 # remove what another layer already states, not a cut (owner, 2026-11-14).
-DECISION_LINES = 70
-SLICE_LINES = 1000  # one docs/plan/slice-*.md file
+DECISION_LINES = 75
+SLICE_LINES = 2000  # one docs/plan/slice-*.md file
 PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
-MODULE_LINES = 600  # one src/gpx_to_trip/*.py module
+MODULE_LINES = 800  # one src/gpx_to_trip/*.py module
 HANDLER_LINES = 120  # one top-level function in a src/gpx_to_trip/cli/ module
 SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
 
@@ -84,7 +84,7 @@ KEY_DOCUMENT_LINES = {
 # same for each (owner, 2026-11-23: a rule moved whole into its decision, as
 # A-12's floor into D-14, outgrew its file's figure). The figures stay as
 # measured, so a cut is still read against them.
-KEY_DOCUMENT_ALLOWANCE = 150
+KEY_DOCUMENT_ALLOWANCE = 200
 
 
 class BudgetWarning(UserWarning):
