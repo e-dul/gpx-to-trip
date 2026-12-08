@@ -27,10 +27,7 @@ from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.request import RequestRecord
 from gpx_to_trip.models.research import (
-    DEFAULT_BUDGET_NAME,
-    RESEARCH_BUDGETS,
     MergedCandidates,
-    ResearchBudget,
     ResearchPlan,
     WorkerResult,
 )
@@ -328,17 +325,6 @@ def _add_save_research_plan(subparsers: Any) -> None:
         ),
     )
     parser.add_argument(
-        "--budget",
-        choices=sorted(RESEARCH_BUDGETS),
-        default=DEFAULT_BUDGET_NAME,
-        help=(
-            "Which set of research figures to fill this plan's cap and quotas from "
-            "(default: %(default)s). This is the one place the research budget is set: "
-            "`test` is the small budget for a responsive development run, and the name is "
-            "saved with the plan so a run planned on it is never read as a full one."
-        ),
-    )
-    parser.add_argument(
         "--prefetch",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -371,18 +357,17 @@ def _handle_save_research_plan(args: argparse.Namespace) -> Result:
     submitted = ResearchPlan.model_validate_json(Path(args.plan).read_text(encoding="utf-8"))
     places_read, pass_read = _read_places(run, args.places)
     places_path = places_read.path
-    budget = RESEARCH_BUDGETS[args.budget]
     earlier_rows = run.documents(RESEARCH_PLAN)
 
-    checked = _check_plan(run, submitted, pass_read.places, budget, research_plans(run))
+    checked = _check_plan(run, submitted, pass_read.places, research_plans(run))
     if checked.refused:
-        return _refusal(submitted, budget, checked, places_path)
+        return _refusal(submitted, checked, places_path)
 
     saved = _save_plan(run, args, checked, pass_read, places_path, earlier_rows)
     return Result.from_issues(
         "save-research-plan",
-        _saved_message(saved, budget),
-        _saved_data(saved, checked, budget, places_read, places_path),
+        _saved_message(saved),
+        _saved_data(saved, checked, places_read, places_path),
         [*checked.issues, *saved.issues],
     )
 
@@ -420,15 +405,9 @@ def _check_plan(
     run: Run,
     submitted: ResearchPlan,
     discovered: list,
-    budget: ResearchBudget,
     earlier: list[ResearchPlan],
 ) -> _CheckedPlan:
-    review = review_research_plan(
-        submitted,
-        discovered,
-        budget=budget,
-        allocated_before=allocated_by(earlier),
-    )
+    review = review_research_plan(submitted, discovered, allocated_before=allocated_by(earlier))
     # The cut and the order are the deep pass's precondition: the plan names
     # the ranking it selected from and states each departure (D-78).
     ranking_read = document_read(run, RANKING)
@@ -467,7 +446,6 @@ def _check_plan(
 
 def _refusal(
     submitted: ResearchPlan,
-    budget: ResearchBudget,
     checked: _CheckedPlan,
     places_path: Path | None,
 ) -> Result:
@@ -477,7 +455,6 @@ def _refusal(
         f"Refused to save the research plan for day {submitted.day}. Nothing was written.",
         {
             "day": submitted.day,
-            "budget": budget.name,
             # Unknown rather than zero when a quota is unfilled: the
             # refusal may be the unbudgeted topic itself.
             "allocated": refused.allocated() if refused.budgeted() else None,
@@ -519,7 +496,7 @@ def _save_plan(
         RESEARCH_PLAN,
         plan.model_dump(mode="json"),
         directory="workers",
-        parameters=call_parameters(args, "budget", "places"),
+        parameters=call_parameters(args, "places"),
         # The pass the candidates were resolved against, and the plans whose
         # allocation this one's cap was checked beside.
         derived_from=[
@@ -544,10 +521,10 @@ def _save_plan(
     )
 
 
-def _saved_message(saved: _SavedPlan, budget: ResearchBudget) -> str:
+def _saved_message(saved: _SavedPlan) -> str:
     plan, not_delegated, briefs = saved.plan, saved.not_delegated, saved.briefs
     return (
-        f"Saved research plan {plan.version} for day {plan.day} on the {budget.name} budget: "
+        f"Saved research plan {plan.version} for day {plan.day}: "
         f"{len(plan.topics)} topics, "
         f"{plan.allocated()} of {plan.retrieval_cap} retrievals allocated, "
         f"{sum(len(topic.candidates) for topic in plan.topics)} candidates."
@@ -569,7 +546,6 @@ def _saved_message(saved: _SavedPlan, budget: ResearchBudget) -> str:
 def _saved_data(
     saved: _SavedPlan,
     checked: _CheckedPlan,
-    budget: ResearchBudget,
     places_read: DocumentRead,
     places_path: Path | None,
 ) -> dict[str, Any]:
@@ -593,7 +569,6 @@ def _saved_data(
         "day": plan.day,
         "from_km": plan.from_km,
         "to_km": plan.to_km,
-        "budget": budget.name,
         "cap": plan.retrieval_cap,
         "cap_reason": plan.cap_reason,
         "allocated": plan.allocated(),

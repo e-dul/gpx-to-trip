@@ -30,7 +30,7 @@ from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
-from gpx_to_trip.models.research import DEFAULT_BUDGET_NAME, RESEARCH_BUDGETS, ResearchBudget
+from gpx_to_trip.models.research import RESEARCH_BUDGET
 from gpx_to_trip.ranking import rank_candidates
 from gpx_to_trip.ranking_order import name_only
 from gpx_to_trip.ranking_selection import query_checks, query_ranking, ranked_day, ranking_issues
@@ -64,15 +64,6 @@ def _add_rank_candidates(subparsers: Any) -> None:
     parser.add_argument(
         "--places", default=None, help="A discovery pass in the run (default: the run's newest)."
     )
-    parser.add_argument(
-        "--budget",
-        choices=sorted(RESEARCH_BUDGETS),
-        default=DEFAULT_BUDGET_NAME,
-        help=(
-            "The research budget whose quotas set each topic's spans, one per retrieval "
-            "(default: %(default)s). Rank on the budget the plan will be saved on."
-        ),
-    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_rank_candidates)
 
@@ -99,14 +90,13 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         ) from refusal
     day_plan = ranked_day(selected.variant, args.day)
     read, discovered = _read_places(run, args.places)
-    budget = RESEARCH_BUDGETS[args.budget]
 
-    ranked = _rank_and_write(run, args, selected, day_plan, read, discovered, budget)
+    ranked = _rank_and_write(run, args, selected, day_plan, read, discovered)
     topics = _topic_rows(ranked.ranking)
     return Result.from_issues(
         "rank-candidates",
         _ranked_message(ranked, topics),
-        _ranked_data(ranked, topics, budget, read),
+        _ranked_data(ranked, topics, read),
         [*ranking_issues(day_plan, ranked.ranking), *revision_unchanged(ranked.document)],
     )
 
@@ -144,7 +134,6 @@ def _rank_and_write(
     day_plan: DayPlan,
     read: DocumentRead,
     discovered: Discovered,
-    budget: ResearchBudget,
 ) -> _Ranked:
     from_km, to_km = day_plan.start_km, day_plan.end_km
     # The request the selection was proposed from, so the priority is the one
@@ -161,8 +150,8 @@ def _rank_and_write(
         day=args.day,
         from_km=from_km,
         to_km=to_km,
-        quotas=dict(budget.worker_quotas),
-        budget=budget.name,
+        # The research budget's quotas set each topic's spans, one per retrieval.
+        quotas=dict(RESEARCH_BUDGET.worker_quotas),
         places_path=places_relative,
         priority=priority,
         selected=day_plan,
@@ -180,7 +169,7 @@ def _rank_and_write(
         RANKING,
         ranking.model_dump(mode="json"),
         directory="places",
-        parameters={**call_parameters(args, "day", "budget"), "from_km": from_km, "to_km": to_km},
+        parameters={**call_parameters(args, "day"), "from_km": from_km, "to_km": to_km},
         derived_from=[places_relative, request_path, selection_path],
     )
     if not document.written:
@@ -257,7 +246,7 @@ def _ranked_message(ranked: _Ranked, topics: list[dict[str, Any]]) -> str:
 
 
 def _ranked_data(
-    ranked: _Ranked, topics: list[dict[str, Any]], budget: ResearchBudget, read: DocumentRead
+    ranked: _Ranked, topics: list[dict[str, Any]], read: DocumentRead
 ) -> dict[str, Any]:
     ranking = ranked.ranking
     to_see = ranking.topic("research-sights")
@@ -267,7 +256,6 @@ def _ranked_data(
         "day": ranking.day,
         "from_km": ranked.from_km,
         "to_km": ranked.to_km,
-        "budget": budget.name,
         "priority": ranked.priority,
         "selection": ranked.selection_path,
         "variant_id": ranking.variant_id,

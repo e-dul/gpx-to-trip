@@ -737,7 +737,7 @@ def test_the_budget_fills_the_quotas_the_plan_leaves_out(capsys, tmp_path):
 
     assert code == EXIT_OK
     data = envelope["data"]
-    assert data["budget"] == "default"
+    assert "budget" not in data
     assert data["cap"] == 40
     assert data["allocated"] == 17
     saved = json.loads(Path(data["path"]).read_text(encoding="utf-8"))

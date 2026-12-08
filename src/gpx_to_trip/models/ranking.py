@@ -189,7 +189,6 @@ class CandidateRanking(StrictModel):
     from_km: NonNegativeFloat
     to_km: NonNegativeFloat
     places: str = Field(description="The discovery pass ranked.")
-    budget: str
     priority: list[str] = Field(
         default_factory=list, description="The request's interest_categories (D-53)."
     )

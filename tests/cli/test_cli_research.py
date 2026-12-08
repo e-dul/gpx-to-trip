@@ -18,11 +18,31 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip import prefetch as prefetch_module
+from gpx_to_trip.cli import research as research_cli
 from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequest
-from gpx_to_trip.models.research import Candidate, ClaimFinding, WorkerBrief, WorkerResult
+from gpx_to_trip.models.research import (
+    RESEARCH_BUDGET,
+    Candidate,
+    ClaimFinding,
+    ResearchBudget,
+    WorkerBrief,
+    WorkerResult,
+)
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_OK
+
+
+def _rank_differently(capsys, monkeypatch, run: str) -> None:
+    """Re-rank on smaller quotas, so the ranking differs and is a new version (D-44)."""
+    smaller = ResearchBudget(
+        retrieval_cap=RESEARCH_BUDGET.retrieval_cap,
+        cap_reason=RESEARCH_BUDGET.cap_reason,
+        worker_quotas={"research-sights": 5, "research-services": 2},
+    )
+    monkeypatch.setattr(research_cli, "RESEARCH_BUDGET", smaller)
+    _run(capsys, "rank-candidates", "--run", run)
+    monkeypatch.setattr(research_cli, "RESEARCH_BUDGET", RESEARCH_BUDGET)
 
 
 def _plan(*sights, services=()) -> dict:
@@ -260,7 +280,7 @@ def test_a_prefetched_record_is_no_workers_spend_in_the_merge(capsys, tmp_path, 
 
 
 def test_a_re_rank_reaches_the_brief_with_its_pages_carried_not_fetched_again(
-    capsys, tmp_path, offline_fetch
+    capsys, tmp_path, offline_fetch, monkeypatch
 ):
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
@@ -268,7 +288,7 @@ def test_a_re_rank_reaches_the_brief_with_its_pages_carried_not_fetched_again(
     fetched_before = len(offline_fetch)
     # Re-ranked after the prefetch, differently. An identical re-rank is no new
     # version (D-44).
-    _run(capsys, "rank-candidates", "--budget", "test", "--run", run)
+    _rank_differently(capsys, monkeypatch, run)
 
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
@@ -572,7 +592,9 @@ def test_query_ranking_pages_the_order_and_refuses_an_unknown_topic(
     assert "unknown_topic" in _issue_codes(envelope)
 
 
-def test_query_ranking_carries_each_places_prefetched_first_line(capsys, tmp_path, offline_fetch):
+def test_query_ranking_carries_each_places_prefetched_first_line(
+    capsys, tmp_path, offline_fetch, monkeypatch
+):
     run = _run_with_places(capsys, tmp_path)
     _run(capsys, "rank-candidates", "--run", run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
@@ -590,7 +612,7 @@ def test_query_ranking_carries_each_places_prefetched_first_line(capsys, tmp_pat
 
     # Re-ranked after the prefetch, differently: a line is the place's own
     # page's, whichever call fetched it (D-80, rule 2).
-    _run(capsys, "rank-candidates", "--budget", "test", "--run", run)
+    _rank_differently(capsys, monkeypatch, run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
     assert envelope["data"]["prefetch"] == "used"
     lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["entries"]}

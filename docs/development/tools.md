@@ -571,26 +571,21 @@ options:
 
 <!-- help:rank-candidates -->
 ```text
-usage: gpx-to-trip rank-candidates [-h] [--day DAY] [--places PLACES] [--budget {default,test}]
-                                   --run RUN [--field PATH]
+usage: gpx-to-trip rank-candidates [-h] [--day DAY] [--places PLACES] --run RUN [--field PATH]
 
 options:
-  -h, --help            show this help message and exit
-  --day DAY             The selected variant's day ranked (default: 1). Its span, its meal and its
-                        backups are read from the run's selection (D-88).
-  --places PLACES       A discovery pass in the run (default: the run's newest).
-  --budget {default,test}
-                        The research budget whose quotas set each topic's spans, one per retrieval
-                        (default: default). Rank on the budget the plan will be saved on.
-  --run RUN             Path to a run directory created by new-run. The call is recorded in the
-                        run's event log.
-  --field PATH          Print only these paths of the response's data, repeatable: a dotted path
-                        relative to data, with list indexes, as in stops.0.at_km, or * for every
-                        item of a list, as in days.*.stops.*.name, which gives a list per list.
-                        The envelope is unchanged -- status, command, message and issues are all
-                        still there -- and the run records the call, not the view. A path that
-                        does not resolve is an error, so a mistyped field cannot read as a missing
-                        figure.
+  -h, --help       show this help message and exit
+  --day DAY        The selected variant's day ranked (default: 1). Its span, its meal and its
+                   backups are read from the run's selection (D-88).
+  --places PLACES  A discovery pass in the run (default: the run's newest).
+  --run RUN        Path to a run directory created by new-run. The call is recorded in the run's
+                   event log.
+  --field PATH     Print only these paths of the response's data, repeatable: a dotted path
+                   relative to data, with list indexes, as in stops.0.at_km, or * for every item
+                   of a list, as in days.*.stops.*.name, which gives a list per list. The envelope
+                   is unchanged -- status, command, message and issues are all still there -- and
+                   the run records the call, not the view. A path that does not resolve is an
+                   error, so a mistyped field cannot read as a missing figure.
 ```
 <!-- /help -->
 
@@ -664,7 +659,7 @@ options:
 
 <!-- help:save-research-plan -->
 ```text
-usage: gpx-to-trip save-research-plan [-h] [--places PLACES] --run RUN [--budget {default,test}]
+usage: gpx-to-trip save-research-plan [-h] [--places PLACES] --run RUN
                                       [--prefetch | --no-prefetch] [--field PATH]
                                       plan
 
@@ -678,11 +673,6 @@ options:
                         read from discovery rather than retyped beside it.
   --run RUN             Path to a run directory created by new-run. The research plan is saved
                         inside it and the call is recorded in its event log.
-  --budget {default,test}
-                        Which set of research figures to fill this plan's cap and quotas from
-                        (default: default). This is the one place the research budget is set:
-                        `test` is the small budget for a responsive development run, and the name
-                        is saved with the plan so a run planned on it is never read as a full one.
   --prefetch, --no-prefetch
                         Fetch the references the plan's candidates still lack, carrying what the
                         run's prefetches hold, and hand the pages to the workers in their briefs

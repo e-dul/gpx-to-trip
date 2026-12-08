@@ -35,10 +35,8 @@ from gpx_to_trip.models.stops import LocalFactCited
 # The research budget: A-17's cap and the per-worker quotas that fit inside it.
 # It is here, as figures, and not in the skill as prose, because it is the one
 # thing a planner must not type: a quota a model states is a number nothing
-# measured (D-04), and lowering the budget for a test run then means editing
-# prose a model may or may not follow. ``save-research-plan --budget`` names
-# which of these a run uses, and a plan that states a figure itself keeps it
-# and says so, so raising the budget stays visible in the artifact.
+# measured (D-04). A plan that states a figure itself keeps it and says so, so
+# raising the budget stays visible in the artifact.
 #
 # A-17: a development-stage guard rather than a measured figure. The quotas are
 # the shape the first recorded research spend supports -- it spent 18 on the sights and 3 on the
@@ -53,39 +51,22 @@ DEFAULT_WORKER_QUOTAS: dict[str, int] = {
     "research-services": 5,
 }
 
-# The test budget. Not a measurement of anything: it is small enough that a
-# development run reaches the end of the research step while the owner watches,
-# which is what makes the step's own machinery testable. A plan saved under it
-# says so in ``budget``, so a run planned on the test cap is never mistaken for
-# one planned on A-17's.
-TEST_RETRIEVAL_CAP = 10
-TEST_RETRIEVAL_CAP_REASON = (
-    f"The test budget: {TEST_RETRIEVAL_CAP} retrievals across all workers, chosen for a "
-    "responsive development run rather than for plan quality. Not a measured figure and "
-    "not A-17."
-)
-TEST_WORKER_QUOTAS: dict[str, int] = {
-    "research-sights": 5,
-    "research-services": 2,
-}
-
 
 @dataclass(frozen=True)
 class ResearchBudget:
-    """One named set of research figures: the cap, its reason, and the quotas.
+    """The research figures: the cap, its reason, and the quotas.
 
     A budget is keyed by *worker* rather than by topic name: the worker is the
     identity ``save-research-plan`` already requires to be distinct across
     topics, while a topic's name is free text a planner chooses.
     """
 
-    name: str
     retrieval_cap: int
     cap_reason: str
     worker_quotas: dict[str, int]
 
     def quota_for(self, worker: str) -> int | None:
-        """This budget's quota for ``worker``, or None when it has none.
+        """The quota for ``worker``, or None when it has none.
 
         None is unknown and not zero: a worker the budget says nothing about
         gets no quota, and the plan is refused rather than silently allocated
@@ -94,20 +75,11 @@ class ResearchBudget:
         return self.worker_quotas.get(worker)
 
 
-RESEARCH_BUDGETS: dict[str, ResearchBudget] = {
-    "default": ResearchBudget(
-        name="default",
-        retrieval_cap=DEFAULT_RETRIEVAL_CAP,
-        cap_reason=RETRIEVAL_CAP_REASON,
-        worker_quotas=DEFAULT_WORKER_QUOTAS,
-    ),
-    "test": ResearchBudget(
-        name="test",
-        retrieval_cap=TEST_RETRIEVAL_CAP,
-        cap_reason=TEST_RETRIEVAL_CAP_REASON,
-        worker_quotas=TEST_WORKER_QUOTAS,
-    ),
-}
+RESEARCH_BUDGET = ResearchBudget(
+    retrieval_cap=DEFAULT_RETRIEVAL_CAP,
+    cap_reason=RETRIEVAL_CAP_REASON,
+    worker_quotas=DEFAULT_WORKER_QUOTAS,
+)
 
 
 @dataclass(frozen=True)
@@ -163,7 +135,6 @@ CLAIMS: dict[str, ClaimRule] = {
         "Whether a tap gives water on the ride date; often seasonal.",
     ),
 }
-DEFAULT_BUDGET_NAME = "default"
 
 
 class ClaimFinding(StrictModel):

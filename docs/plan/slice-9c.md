@@ -1,10 +1,16 @@
 # Slice 9c — the third consolidation, and the findings placed in it
 
-**Status: scoped, waiting for design** (owner, 2026-12-07). Scope triaged
-the same day (§ *Scope, triaged*); tasks 1–3 done, tasks 4–17 not started. It is the consolidation slice the cadence in PLAN.md § Planning the
+**Status: batch A done, waiting on batch C** (2026-12-08). Scope triaged
+2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
+(0.51.0), and task 10's measurement; the first replay passed. Open from task
+10: what is trimmed, which is batch C's, and the re-count of the documents at
+the second replay. Its growth in tokens is not a growth in cost: the planner
+now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
+still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 12–16, 18 and the
+second replay) waits on batch C, the owner's answers (§ Batches). It is the consolidation slice the cadence in PLAN.md § Planning the
 next slice calls for after slice 8c; its place in the sequence is PLAN.md
 § Slice order's. Unlike 8c it also holds findings that change behaviour, which
-the owner placed here (tasks 12–17). Tasks 1–11 change none, and a replay shows
+the owner placed here (tasks 12–18). Tasks 1–11 change none, and a replay shows
 it before task 12 starts.
 
 ## Why it is a slice
@@ -352,6 +358,10 @@ tasks 12–17 change behaviour and end in a run.
 **Before task 12:** `uv run pytest` and the offline replays pass as before
 (docs/development/testing/index.md § 6), the consolidation's *Done when*.
 
+- First replay, 2026-12-08, `ecee586`..`84eb1ba`: `uv run pytest` 2149 passed
+  (5 deselected, 8 xfailed), `uv run ruff check .` clean, no scenario differs
+  (12 of 12).
+
 12. **What a response carries.** One minor version for the response shapes it
     changes. Joined from § *What a response repeats*, § *`--field` over list
     items of different keys*, § *Finding a response's shape costs a failed
@@ -387,6 +397,7 @@ tasks 12–17 change behaviour and end in a run.
     2026-11-13/14; no run since, no scenario, trial set or script uses it;
     only its own tests (test_cli_research.py, test_cli_research_plan.py)
     call it. It goes from both `save-research-plan` and `rank-candidates`.
+    Done 2026-12-08, 0.51.0 (§ *State of batch A*).
 18. **The contract's sentence on a worker's own record, back** (task 11's
     outcome; owner, 2026-12-08). One sentence in research-worker.md: a worker
     writes its own record under a source id the brief gave only where its
@@ -401,7 +412,10 @@ cost, whose findings are the next register.
 
 The open tasks grouped by who can do them. Two replays (owner, 2026-12-08):
 one after batch A's tasks that change no behaviour (4, 8, 11, 5), one before
-task 12, after the rest of 1–11 (6, 7, 9 (b), 10). Task 17 follows the second.
+task 12, after the rest of 1–11 (6, 7, 9 (b), 10's trims). Reordered so batch
+A closes without batch B (owner, 2026-12-08): task 10 measured now, task 17
+built before the second replay, which then compares against 17's commit; the
+second replay and task 18 moved to batch B.
 
 ### Batch A: mechanical, for a cheaper model with design hints
 
@@ -428,22 +442,31 @@ re-run, self-review.md) before it reaches the owner.
 - Never weaken a test or an assertion to pass a check.
 
 **Order**: 9 (a), so that every later report carries its line; then 4, 8,
-11, 5 (stages 0–5); then the first replay. After 6, 7 and 9 (b): 10, so its
-figures hold the refactor and the skill's trim; then the second replay; then
-17 and 18, which change behaviour.
+11, 5 (stages 0–5); then the first replay; then 10, measured after the
+refactor; then 17, which changes behaviour. Batch A closes on 10's table,
+17's check and the owner's reading of task 8.
+
+Why 10 does not wait for task 6 (owner, 2026-12-08): its run figures come from
+the recorded runs' transcripts, which no document change moves until the next
+live run. Only the document bytes and the budget warnings change after task 6,
+and those are re-counted at the second replay (§ *The two replays*).
 
 #### State of batch A, 2026-12-08
 
-All uncommitted. Not started: task 5, so no replay yet. Reviewed by the
-agent, 2026-12-08: 9 (a), 4 and 8 as built, with one clause added to
+Committed: 9 (a), 4, 8 and 11's record in `bd5f1e4`, task 5 in `540569f`
+..`84eb1ba`; the first replay passed (§ *Tasks*, *Before task 12*). Reviewed
+by the agent, 2026-12-08: 9 (a), 4 and 8 as built, with one clause added to
 README.md's Wikipedia line; 11 decided by the owner, below.
 
 | Task | State |
 |---|---|
 | 9 (a) | built: .claude/skills/dev/self-review.md |
 | 4 | built, D-48. Beyond the brief (owner): the first paragraph's two refusals reworded as what a reader undertakes, because they contradicted the new paragraph |
-| 8 | built, README.md § Sources and attribution; the owner's reading, its check, is open |
+| 8 | done, README.md § Sources and attribution; approved by the owner, 2026-12-08 |
 | 11 | done: some, 2 of 59; the sentence back as task 18 (§ *Task 11 as it stands*) |
+| 5 | built, stages 0–5 (D-102), 0.50.23; the move script deleted in `84eb1ba` |
+| 10 | measured: § Evidence, *The load in 9c*. Left: the trims (batch C), and steps 3 and 4 again at the second replay |
+| 17 | done, 0.51.0: below |
 
 Seen while building, each placed by the agent's review (owner, 2026-12-08):
 
@@ -456,6 +479,40 @@ Seen while building, each placed by the agent's review (owner, 2026-12-08):
   the repository ships*.
 - *Tool candidate* `scripts/repo/check.py`: not built; task 5's brief chains
   the three commands in one line.
+
+Task 17, built by the agent (owner, 2026-12-08: batch A finished without
+delegating):
+
+- `RESEARCH_BUDGETS`, `DEFAULT_BUDGET_NAME` and the test figures became one
+  `RESEARCH_BUDGET`; `ResearchBudget` keeps its cap, reason and quotas, without
+  `name`. `review_research_plan` defaults to it; the two handlers no longer
+  pass a budget, so `cli/research_plan.py`'s refusal, message and data
+  builders lost their `budget` parameter.
+- Removed on the wire: `budget` in the ranking document, in `rank-candidates`'
+  and `save-research-plan`'s responses (saved and refused), in the logged
+  call parameters, and in the `research_quota_unbudgeted` and
+  `research_budget_applied` details. Messages name the cap or "the research
+  budget", not a budget's name.
+- Documents: SKILL.md § 5a's line gone; tools.md's two help blocks
+  regenerated (`scripts/repo/tools_manual.py`), its response tables never
+  listed the key; D-36's paragraph on the test budget replaced by one saying
+  there is one budget and nothing names it, amended in place; A-17's row
+  names `RESEARCH_BUDGET`.
+- Tests: `test_the_test_budget_lowers_the_cap_and_every_quota_from_one_flag`
+  removed; `test_the_budget_fills_the_quotas_the_plan_leaves_out` asserts the
+  key is gone. **Decided while building**: two tests in test_cli_research.py
+  used `--budget test` only to make a re-rank differ from the first (D-44: an
+  identical re-rank is no new version), and test that a prefetched page is
+  carried across it (D-80, rule 2). Kept, not removed: a helper re-ranks on
+  smaller quotas by patching `RESEARCH_BUDGET` in `cli/research.py`.
+- **Check**: `uv run pytest` 2148 passed (5 deselected, 8 xfailed; one test
+  fewer, the one removed); `uv run ruff check .` and `ruff format --check`
+  clean; the brief's grep finds nothing outside docs/plan/;
+  `replay_versions.py --ref 84eb1ba`: 11 of 12 scenarios differ only by
+  `/budget: removed` in each `places/ranking-v*.json`, and
+  route-1-nothing-retrieved, which ranks nothing, not at all. Its commit is
+  the second replay's base.
+- Tool candidates: none.
 
 #### Task 9 (a): self-review asks what could become a tool
 
@@ -553,7 +610,13 @@ Seen while building, each placed by the agent's review (owner, 2026-12-08):
      (route 1 `20261207T162340Z-single-day`; route 2 the latest
      `*-single-day-alt` in `runs/`), find the transcript under
      `~/.claude/projects/-home-emil-gpx-to-trip/` by grepping the `.jsonl`
-     files for the run id.
+     files for the run id. Development sessions name the id too (8 files
+     for route 1's, 19 for route 2's on 2026-12-08), and some of them also
+     run `close-run` on a scratch copy. The run's transcript is the one whose
+     first user message is the `/plan-trip` command **and** that has a
+     `close-run` call naming the id; on 2026-12-08 that was exactly one file
+     per run (`65b389bd…` for route 1, `e4872a9f…` for route 2's
+     `20261203T090048Z-single-day-alt`).
   2. Per run: `run_benchmark.py <scenario> --recorded runs/<run> --session
      <jsonl>` for the coordinator's first call, the call at `close-run`, and
      output to `close-run`; `transcript_stats.py <jsonl> --run <run-id>` for
@@ -574,7 +637,11 @@ Seen while building, each placed by the agent's review (owner, 2026-12-08):
   naming its reason is batch C's.
 - **Not in this batch**: the worker's fixed load live (testing § 7's empty
   cases). They are trials, which cost money, and they wait for the owner's go.
-- **Stop if**: no transcript holds a run's id. Record the gap and go on.
+- **After task 6** (at the second replay, batch B): steps 3 and 4 re-run and
+  added to the table as a column; the transcript figures stay until the
+  closing run.
+- **Stop if**: no transcript holds a run's id, or more than one matches the
+  rule in step 1. Record the gap and go on.
 
 #### Task 5: the layers, stages 0–5
 
@@ -726,19 +793,32 @@ replay of a route 1 or route 2 scenario differed by a millisecond.
 
 #### The two replays
 
-- **First**, after tasks 4, 8, 11 and 5. **Second**, before task 12, after
-  tasks 6, 7, 9 (b) and 10 and what task 10 trims; the consolidation's *Done
-  when*.
+- **First**, batch A, after tasks 4, 8, 11 and 5: done 2026-12-08.
+  **Second**, batch B, before task 12, after tasks 6, 7, 9 (b) and what task
+  10 trims; the consolidation's *Done when*. Task 17 is committed before it
+  (owner, 2026-12-08), so the second replay compares against 17's commit,
+  not `ecee586`: 17's own check covers its difference, and the second
+  replay then shows that what came after it changes nothing.
 - **Do**, each time: `uv run pytest`; `uv run ruff check .`;
-  `uv run python scripts/testing/replay_versions.py --ref ecee586`, the base
-  commit of task 5's brief.
+  `uv run python scripts/testing/replay_versions.py --ref <base>`: `ecee586`
+  for the first, the base commit of task 5's brief; task 17's commit for the
+  second. At the second, also task 10's steps 3 and 4 (§ *Task 10*, *After
+  task 6*).
 - **Result**: a line under § Tasks' *Before task 12*: the commit range, the
   suite's count, and "no scenario differs". Any difference is a stop: tasks
   1–11 change no behaviour.
 
 #### Task 17: `--budget test` dropped
 
-After the second replay: it changes behaviour.
+After the first replay, before the second (owner, 2026-12-08): it changes
+behaviour, so it is checked against `84eb1ba`, and the second replay is then
+based on its commit (§ *The two replays*).
+
+The line numbers below were written before task 5's commits and have moved
+by a few lines (`cli/research.py:273` is `:270` at `84eb1ba`); find each by
+the name it cites, and stop only where the name is gone. The writer of the
+ranking document's `budget` is `ranking.py:71`'s parameter, which
+`cli/research.py` passes.
 
 - **Read**: D-36 and D-36a (docs/specification/research.md);
   `models/research.py:37–112`; `cli/research_plan.py:336` and
@@ -771,8 +851,9 @@ After the second replay: it changes behaviour.
   the budget. tools.md's response tables for both commands lose the key.
   The example under the design pass's item 3 shows the result.
 - **Check**: `uv run pytest`; `grep -rn "budget\.name\|RESEARCH_BUDGETS\|DEFAULT_BUDGET_NAME\|--budget" src scripts tests .claude docs`
-  finds nothing outside docs/plan/; the replays are re-recorded and differ only by
-  the removed key.
+  finds nothing outside docs/plan/; `replay_versions.py --ref 84eb1ba`
+  differs only by the removed key. The result names its commit, the second
+  replay's base.
 
 ### Task 5's design pass (2026-12-08, for the owner's approval)
 
@@ -1042,6 +1123,11 @@ first delivery stops after stage 2) is dropped, and stages 0–5 run in order.
 | 16, a repeated query refused | A change to what discovery does on a refusal, once batch C picks the option | by the option |
 | 9 (b), the run review skill | A new development skill whose sections decide what every later review looks at | run on route 1's last run, against slice 9b's hand review of it |
 | 6, the skill's text fixes | The specification restated in SKILL.md cut: no rule changes, but what the planner reads does | a replay cannot show the model's behaviour; the closing run does |
+| The second replay | The gate between the tasks above that change no behaviour (6, 7, 9 (b), 10's trims) and task 12; moved from batch A (owner, 2026-12-08) | § *The two replays*, based on task 17's commit |
+| 18, the worker contract's sentence | One sentence in research-worker.md; moved from batch A (owner, 2026-12-08), since it closes only on a live trial | a worker trial, its cost on one go with the closing run |
+
+Order inside the batch: 6, 7, 9 (b) and 10's trims; the second replay; then
+12–16 and 18.
 
 ### Batch C: waiting on the owner
 
@@ -1051,12 +1137,15 @@ Taken one by one before batch B, which needs them.
   and D-60 to review.
 - Task 7: whether tools.md's command list is generated from the parser or
   points to `--help`.
-- Task 10: after the measurement, what is trimmed and which budget changes.
+- Task 10: what is trimmed and which budget changes. Measured 2026-12-08
+  (§ *The load in 9c*); cutting the context stays the aim, whatever the cost
+  in money shows (owner, 2026-12-08).
 - Task 12: whether to find first why batch F's planner stopped piping.
 - Task 13: the owner's `[NOTE: review and update]` on § *A buffer per day,
   flat whatever the day's length*.
 - Task 16: options (a)–(c).
-- The closing run: smoke or driven.
+- The closing run: smoke or driven, and task 18's worker trial on the same
+  go for cost.
 
 ## Evidence
 
@@ -1143,6 +1232,71 @@ docs/development/index.md) and § *How to read a step* (2.4 KB) speak to whoever
 maintains the step files. They describe the documents' layout, not planning,
 and a coordinator that reads no step file gains nothing from them. The
 precedence paragraph's move is task 6.
+
+#### The load in 9c
+
+Task 10, measured 2026-12-08 at `84eb1ba` (package 0.50.23), offline. The
+runs are the latest of each route: route 1 `20261207T162340Z-single-day`
+(package 0.49.0, transcript `65b389bd…`) and route 2
+`20261203T090048Z-single-day-alt` (0.41.0, `e4872a9f…`). Their figures
+predate task 5 and move only with the next live run. Commands:
+`run_benchmark.py <scenario> --recorded runs/<run> --session <jsonl>
+--run-id <run>`, `transcript_stats.py <jsonl> --run <run>`, `run_stats.py`
+over the four runs (8c's 1 and 2 beside these), `wc -c`. Documents in KB as
+bytes ÷ 1000, run data in the script's KB (÷ 1024); tokens are the
+transcripts', none estimated. The 8c column is § *Tokens*' and slice 8c's
+closing figures (history.md, `86cbcc8`); a pair is route 1 / route 2, and
+route 1's 8c figure is run 1's, run 3's beside it where it differs.
+
+| Figure | 8c | Today | Difference |
+|---|---|---|---|
+| Planning load: SKILL.md + procedure/ | 102.2 KB (41.3 + 60.9) | 119.6 KB (51.5 + 68.1) | +17.4 KB, **grew** |
+| procedure/'s new files | — | user-input.md 4.2, corrections.md 2.3 | part of the above |
+| research-worker.md | 16.7 KB | 14.9 KB | −1.8 KB |
+| Development session's default load | 51.5 KB (PLAN.md 2.3, slice 35.4, 13.8 loaded automatically) | 127.6 KB (PLAN.md's two sections 3.9, this file 100.0 before this section, AGENTS.md and CLAUDE.md 7.8, the dev skill and its two files 11.7, MEMORY.md 4.2) | +76.1 KB, **grew**; this file is 78% of it |
+| Coordinator, first call | 59k (9e: 50.9k / 54.0k) | 42.6k / 40.4k (skill 12.9k / 12.2k, harness 29.5k / 27.9k) | −16.4k / −18.6k |
+| Coordinator after the start reads (turn 4) | 58–59k (§ *What a planning run reads at its start*) | 56.7k / 58.4k | about level |
+| Coordinator at `close-run` | 167k (188k) / 215k | 303.1k / 218.2k | +136k / +3k, **grew** |
+| Coordinator output to `close-run` | 44.5k (62.9k) / 68.8k | 85.2k / 88.2k | +40.7k / +19.4k, **grew** |
+| Coordinator calls to `close-run` | 68 (81) / 87 | 158 / 105 | +90 / +18, **grew** |
+| research-sights: calls, first → largest, output | 6, 5.6k → 76k, 41k / 7, 5.6k → 88k, 50k | 19, 5.1k → 86.6k, 41.1k / 17, 5.9k → 77.4k, 41.4k | route 1 largest +10.6k, calls +13, **grew**; route 2 first +0.3k, calls +10, **grew** |
+| research-services: the same | 9, 4.9k → 43k, 16k / 7, 4.9k → 41k, 16k | 9, 4.6k → 24.4k, 7.5k / 9, 5.1k → 36.7k, 13.6k | route 2 first +0.2k, calls +2, **grew**; the rest lower |
+| Run files | 105 (119) / 137 | 146 / 111 | +41 / −26; route 1 **grew** |
+| Run bytes | 8664 KB / 6237 KB | 5451 KB / 6320 KB | −3213 / +83; route 2 **grew** |
+| Tool responses | 207 KB (229) / 359 KB | 443 KB / 365 KB | +236 / +5, **grew** |
+| Budget warnings | 22 (2026-12-07) | 28 | +6: below |
+
+**How the planner was started changes what the figures mean** (owner,
+2026-12-08). 8c's run 3 coordinator ran on `claude-opus-5-5` (transcript
+`988a1da9`; 8c's runs record no model); both runs here ran on
+`claude-sonnet-5-5` at `high` effort, as their manifests'
+`planner_model`/`planner_effort` say. Tokens compare across models, cost does
+not: a run here costs less overall, on the cheaper model, even where its tokens
+grew. That does not make cutting the context wrong. A token not read is saved
+on any model, and the trims are still batch C's to name. A later comparison
+states each run's model and effort beside its figures.
+
+Seen with the figures, not their reasons (batch C names those):
+
+- **Route 1's run went through more rounds.** Logged calls 50 against 8c run
+  1's: `propose-stages` 2 → 7, `save-plan` 1 → 5, `validate-plan` 2 → 5,
+  `query-places` 5 → 15; 89 calls in all. Its layers grew with them (KB, 8c
+  run 1 → today): stages 143.5 → 572.4, exports 186.1 → 558.4, plan 29.3 →
+  254.3, discovery 311.6 → 592.8, report 9.5 → 43.1, request 13.0 → 43.5,
+  validation 8.8 → 36.1. The prefetch fell 6352.0 → 1952.6.
+- **Route 2's workers read more at the start**: research-worker.md was 19.0
+  KB in that run (0.41.0), and source-records.md 3.1 KB beside it; today
+  research-worker.md is 14.9 KB, and route 1's workers (0.49.0) read only it.
+- **The warnings**:
+  - documents 6 → 7: this file is new (1573 lines, budget 1000), and
+    docs/specification/research.md grew from 1112 to 1158 lines;
+  - `D-` entries 10 → 0, cleared 2026-12-07;
+  - modules 6 → 21, because task 5 lowered the module budget from 900 to 600
+    lines (`7f58ca5`, D-102). Five of the six over 900 still are
+    (resolve.py 1116, request.py 1072, models/research.py 977,
+    models/stops.py 944, models/request.py 917); report.py went 940 → 762.
+- **Not measured**: a worker's fixed load live (testing § 7's empty cases).
+  Those are trials, so they wait for the owner's go on cost.
 
 ### What a response repeats
 
@@ -1495,7 +1649,7 @@ Recorded here, the owner moving each when asked.
 - **The move script.** `scripts/repo/move_definitions.py`, built for task 5's
   stages 3–4 and deleted in stage 5 (owner, 2026-12-08). 10b's item 4 moves
   value types again; it may restore the script from git (the commit deleting
-  it is in task 5's record).
+  it is `84eb1ba`).
 
 ## What it deliberately leaves out
 

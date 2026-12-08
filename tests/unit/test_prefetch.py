@@ -182,7 +182,6 @@ def _ranking(*topics):
         day=1,
         from_km=0.0,
         to_km=60.0,
-        budget="default",
         cluster_factor=3.0,
         places="p",
         topics=list(topics),

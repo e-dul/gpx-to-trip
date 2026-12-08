@@ -207,13 +207,12 @@ default. A topic whose worker the budget has no quota for is **refused and not
 allocated zero**: a quota of zero is a topic permitted to spend nothing, which
 is a different plan from one whose budget forgot it.
 
-**And a second named budget, `test`, is what makes the step developable.**
-Lowering the figures for a development run meant editing prose a model may or
-may not follow, in two documents; the test budget lowers the cap and every
-quota together, and the plan records which budget it
-was planned on, so a run planned on the test figures is never read as a run
-planned on A-17's.
-The test figures are not a measurement of anything and say so at the constant.
+**There is one budget, and nothing names it** (amended 2026-12-08). A second,
+smaller budget for development runs, chosen by a flag on `rank-candidates` and
+`save-research-plan` and recorded by name in the ranking and the plan, was
+removed with its name: no run had chosen it since 2026-11-14. The plan's
+`retrieval_cap`, `cap_reason` and quotas are what record the figures a run was
+planned on.
 
 Two topics must also be distinguishable in the run: distinct names, and
 distinct workers, since `save-worker-result` derives a result's path from the

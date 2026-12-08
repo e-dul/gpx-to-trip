@@ -34,8 +34,7 @@ from gpx_to_trip import survey
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.research import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
 from gpx_to_trip.models.research import (
-    DEFAULT_BUDGET_NAME,
-    RESEARCH_BUDGETS,
+    RESEARCH_BUDGET,
     ResearchBudget,
     ResearchCandidate,
     ResearchPlan,
@@ -66,8 +65,7 @@ def apply_budget(
 
     The cap and the quotas are the two numbers a planner would otherwise type,
     and a figure a model states is a figure nothing measured (D-04). So the
-    budget is the source and the plan states nothing -- which is also what
-    makes one flag enough to lower the whole thing for a test run.
+    budget is the source and the plan states nothing.
 
     A figure the plan *does* state is kept rather than overwritten, and
     reported as an override: a run that raises its own cap has to be visible in
@@ -132,8 +130,8 @@ def apply_budget(
                 severity="error" if exhausted else "warning",
                 message=(
                     f"This run's earlier research plans allocated {allocated_before} of the "
-                    f"{budget.name} budget's {budget.retrieval_cap} retrievals, so the "
-                    f"budget's quotas were cut to what is left: {', '.join(cut)}."
+                    f"run's cap of {budget.retrieval_cap} retrievals, so the "
+                    f"quotas were cut to what is left: {', '.join(cut)}."
                     + (
                         f" {', '.join(exhausted)} would get none, which is a topic that may "
                         "spend nothing; the plan is refused rather than saved with it."
@@ -156,14 +154,13 @@ def apply_budget(
                 code="research_quota_unbudgeted",
                 severity="error",
                 message=(
-                    f"The {budget.name} research budget has no quota for "
+                    f"The research budget has no quota for "
                     f"{', '.join(unbudgeted)}, and the plan states none. An unbudgeted topic "
                     "is a topic whose spend is unknown, not one allowed to spend nothing, so "
                     "it is refused rather than allocated zero. Add the worker to the budget "
                     "in models/research.py, or state the quota in the plan."
                 ),
                 detail={
-                    "budget": budget.name,
                     "topics": unbudgeted,
                     "workers_budgeted": sorted(budget.worker_quotas),
                 },
@@ -175,7 +172,7 @@ def apply_budget(
             code="research_budget_applied",
             severity="info",
             message=(
-                f"The {budget.name} research budget supplied {len(filled)} of this plan's "
+                f"The research budget supplied {len(filled)} of this plan's "
                 f"figures: {', '.join(filled) or 'none'}. "
                 + (
                     f"The plan stated {', '.join(stated)} itself, which overrides the budget."
@@ -184,7 +181,6 @@ def apply_budget(
                 )
             ),
             detail={
-                "budget": budget.name,
                 "cap": budget.retrieval_cap,
                 "worker_quotas": dict(budget.worker_quotas),
                 "filled": filled,
@@ -288,7 +284,7 @@ def fill_candidate_caps(plan: ResearchPlan) -> tuple[ResearchPlan, list[Issue]]:
 def review_research_plan(
     submitted: ResearchPlan,
     discovered: Sequence[Place],
-    budget: ResearchBudget | None = None,
+    budget: ResearchBudget = RESEARCH_BUDGET,
     allocated_before: int = 0,
 ) -> ResearchPlanReview:
     """Resolve the plan against ``discovered``, apply a budget, and check it.
@@ -297,9 +293,9 @@ def review_research_plan(
     the budget's cap is the run's (D-64).
 
     ``discovered`` is the run's own places artifact, read by the caller so this
-    module stays off the filesystem. ``budget`` is the named set of figures the
-    plan's unstated cap and quotas are filled from; the default budget is used
-    when the caller names none.
+    module stays off the filesystem. ``budget`` is the set of figures the
+    plan's unstated cap and quotas are filled from: the run's, unless a caller
+    names another.
     """
     by_reference: dict[tuple[str, int], list[Place]] = {}
     for place in discovered:
@@ -328,11 +324,7 @@ def review_research_plan(
         topics.append(topic.model_copy(update={"candidates": resolved}))
 
     plan = submitted.model_copy(update={"topics": topics})
-    plan, budget_issues = apply_budget(
-        plan,
-        budget if budget is not None else RESEARCH_BUDGETS[DEFAULT_BUDGET_NAME],
-        allocated_before,
-    )
+    plan, budget_issues = apply_budget(plan, budget, allocated_before)
     issues.extend(budget_issues)
     plan, cap_issues = fill_candidate_caps(plan)
     issues.extend(cap_issues)

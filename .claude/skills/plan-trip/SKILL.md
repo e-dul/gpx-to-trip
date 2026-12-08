@@ -552,8 +552,6 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   the rider visits every claim; left out, the topic's list. The `note` is the
   plan's record of why the place is there and does not reach the worker
   (D-79). Never retype a name or a position; the tool reads them from the pass.
-- **`--budget test` only when the owner asks for a test run**; a plan a rider
-  will ride is planned on the default. The plan records which.
 - **Claims come from a fixed vocabulary** — `identity`, `access`,
   `visit_forms`, `hours`, `visit_minutes`, `water_available` (D-76); a
   candidate's are a subset of its topic's (refused otherwise). The worker

@@ -18,7 +18,6 @@ def _rank(places, quotas=None, priority=(), to_km=60.0, **kwargs):
         from_km=0.0,
         to_km=to_km,
         quotas=quotas or {"research-sights": 3, "research-services": 2},
-        budget="default",
         places_path="places/places-001.json",
         priority=priority,
         **kwargs,
