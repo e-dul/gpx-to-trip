@@ -29,12 +29,10 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
+from gpx_to_trip.constants.network import RETRY_CEILING_S, WIKIMEDIA_IN_FLIGHT, WIKIMEDIA_PER_MINUTE
+
 __all__ = [
-    "REFUSED_STATUSES",
-    "RETRY_CEILING_S",
     "RETRY_DEFAULT_S",
-    "WIKIMEDIA_IN_FLIGHT",
-    "WIKIMEDIA_PER_MINUTE",
     "Pace",
     "Refused",
     "lane",
@@ -42,15 +40,8 @@ __all__ = [
     "wikimedia",
 ]
 
-WIKIMEDIA_IN_FLIGHT = 3
-WIKIMEDIA_PER_MINUTE = 200
-# The longest Retry-After waited before the one retry (owner, 2026-12-05:
-# "server asking for 10s is still ok, but 30 is not worth it").
-RETRY_CEILING_S = 15.0
 # Wikimedia's own ask where a refusal carries no Retry-After.
 RETRY_DEFAULT_S = 5.0
-# A server's refusal, as distinct from a page that is not there.
-REFUSED_STATUSES = frozenset({429, 503})
 
 
 def wikimedia(url: str) -> bool:

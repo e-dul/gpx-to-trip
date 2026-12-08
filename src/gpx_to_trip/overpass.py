@@ -47,60 +47,25 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from gpx_to_trip import USER_AGENT
+from gpx_to_trip.constants.network import (
+    BODY_HEAD_CHARS,
+    DEFAULT_QUERY_BUDGET,
+    DEFAULT_QUERY_TIMEOUT_S,
+    DEFAULT_RETRY_AFTER_S,
+    RETRY_DELAYS_S,
+    USER_AGENT,
+)
 from gpx_to_trip.constants.places import Category, TagGroup
 from gpx_to_trip.utils.geo import BoundingBox, Segment
-
-# Measured 2026-11-10 against `overpass-api.de`, over two runs of three
-# interleaved rounds on `example/single-day.gpx`: this instance answered the
-# same objects -- equal digests of the sorted `(osm_type, osm_id)` set on
-# `water`, `attraction`, `food` and `overnight` -- in a fifth to a half of the
-# time, 38 s against 92 s on the budget-sized `water` chunk. It is not the
-# sturdier of the two (5 of 15 attempts refused, against 6 of 15), and its
-# `timestamp_osm_base` was two days behind and unchanging, which is the field
-# to re-read before anything depends on this instance being current.
-DEFAULT_ENDPOINT = "https://ovp.dresel.systems/api/interpreter"
-
-# Declared inside each query. Well under the server's 180 s default, so a query
-# that is too broad fails as a query rather than occupying a slot for minutes.
-DEFAULT_QUERY_TIMEOUT_S = 120
 
 # Local socket timeout, generous enough to let the server reach its own.
 DEFAULT_HTTP_TIMEOUT_S = 180.0
 
-# Overpass statements per request. A corridor query over a whole long route can
-# exceed the server's time budget, and one failure then costs the entire route,
-# so a route is split until each request fits under this budget.
-#
-# A query holds one statement per exact tag filter per rectangle, so the
-# rectangles a request carries are the budget divided by the group's filter
-# count (D-24). Since rectangles the statement count no longer predicts the
-# time -- a rectangle's cost follows its area and what it holds -- and the
-# budget stays as the cap on one request's size: at 10 km a rectangle it holds
-# 600 km of ``rest``'s seven filters, so every category of a single-day route
-# is one request. 420 was the largest exact request measured as circles.
-DEFAULT_QUERY_BUDGET = 420
-
-# The pause before an empty answer is asked again (D-20), and the first retry's
-# wait.
-DEFAULT_RETRY_AFTER_S = 5.0
-
-# The waits before each retry, doubling (D-11). A 502 or 504 is the public
-# instance's queue being full, and a retry five seconds later meets the same
-# queue; the server's status page asks for doubling. 35 s of waiting is far
-# below the cost of a category given up on and queried again from scratch. A
-# 429 takes the server's ``Retry-After`` in place of the step's wait.
-RETRY_DELAYS_S: tuple[float, ...] = (DEFAULT_RETRY_AFTER_S, 10.0, 20.0)
 
 # Statuses worth a retry. 429 is the documented rate-limit response; the
 # gateway statuses are what a loaded public instance returns instead of an
 # answer, and in practice they clear on a later attempt as often as not.
 RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
-
-# How much of a body that is not JSON its attempt keeps. Such a body has been
-# seen twice and never read (an HTML page from the server, presumably); the
-# head is what says what it was.
-BODY_HEAD_CHARS = 200
 
 
 # Signature of the HTTP call: (endpoint, query) -> response body.

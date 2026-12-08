@@ -20,6 +20,7 @@ from gpx_to_trip.cli.support import (
     progress,
     read_discovered,
 )
+from gpx_to_trip.constants.network import DEFAULT_ENDPOINT, DEFAULT_QUERY_BUDGET
 from gpx_to_trip.constants.places import (
     CARRY_PARAMETERS,
     CATEGORIES,
@@ -46,8 +47,6 @@ from gpx_to_trip.discovery import (
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.overpass import (
-    DEFAULT_ENDPOINT,
-    DEFAULT_QUERY_BUDGET,
     Chunk,
     FetchResult,
     OverpassError,

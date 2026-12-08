@@ -14,17 +14,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from gpx_to_trip import overpass_cache
+from gpx_to_trip.constants.network import CACHE_FORMAT_VERSION, TTL_EMPTY, TTL_WITH_ELEMENTS
 from gpx_to_trip.constants.places import CATEGORIES, TagGroup
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import OverpassError, fetch_cached, group_queries
-from gpx_to_trip.overpass_cache import (
-    CACHE_FORMAT_VERSION,
-    TTL_EMPTY,
-    TTL_WITH_ELEMENTS,
-    FileCache,
-    MemoryCache,
-    cache_key,
-)
+from gpx_to_trip.overpass_cache import FileCache, MemoryCache, cache_key
 from gpx_to_trip.utils.geo import cumulative_distances_m, track_segments
 
 ENDPOINT = "https://example.invalid/api"
@@ -293,8 +287,9 @@ def test_a_live_query_is_asked_once_and_then_served_locally(tmp_path):
     whole point of the cache is that the second one costs the service nothing
     -- so this test sends exactly one request.
     """
+    from gpx_to_trip.constants.network import DEFAULT_ENDPOINT
     from gpx_to_trip.constants.places import CATEGORIES
-    from gpx_to_trip.overpass import DEFAULT_ENDPOINT, build_query
+    from gpx_to_trip.overpass import build_query
     from gpx_to_trip.utils.geo import Point, padded_box
 
     cache = FileCache(tmp_path / "overpass")

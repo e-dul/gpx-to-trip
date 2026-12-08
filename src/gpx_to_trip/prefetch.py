@@ -35,7 +35,13 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from gpx_to_trip import USER_AGENT
+from gpx_to_trip.constants.network import (
+    MAX_BODY_BYTES,
+    MIN_INTERVAL_S,
+    REFUSED_STATUSES,
+    USER_AGENT,
+    WIKIMEDIA_IN_FLIGHT,
+)
 from gpx_to_trip.models.prefetch import Geosearch, GeosearchAttempt
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.prefetch_geosearch import (
@@ -46,20 +52,11 @@ from gpx_to_trip.prefetch_geosearch import (
     search,
     verdicts,
 )
-from gpx_to_trip.prefetch_pace import (
-    REFUSED_STATUSES,
-    WIKIMEDIA_IN_FLIGHT,
-    Pace,
-    Refused,
-    lane,
-    retry_wait,
-    wikimedia,
-)
-from gpx_to_trip.prefetch_page import MAX_BODY_BYTES, page_text, read_response
+from gpx_to_trip.prefetch_pace import Pace, Refused, lane, retry_wait, wikimedia
+from gpx_to_trip.prefetch_page import page_text, read_response
 
 __all__ = [
     "FETCH_TIMEOUT_S",
-    "MIN_INTERVAL_S",
     "RESEARCHED_TRIGGERS",
     "Fetched",
     "Prefetched",
@@ -78,8 +75,6 @@ __all__ = [
 # Per fetch. A summary answers in well under a second; a slow operator site is
 # given up on rather than waited for, and the failure is recorded.
 FETCH_TIMEOUT_S = 10.0
-# Between two fetches of one call: a stranger's server, asked politely.
-MIN_INTERVAL_S = 1.0
 
 
 def http_get(url: str, timeout_s: float = FETCH_TIMEOUT_S) -> tuple[int, str, str]:

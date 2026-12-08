@@ -28,7 +28,8 @@ def test_a_website_is_kept_as_its_readable_text_and_links():
 
 
 def test_the_readable_text_is_bounded():
-    from gpx_to_trip.prefetch_page import MAX_TEXT_CHARS, page_text
+    from gpx_to_trip.constants.network import MAX_TEXT_CHARS
+    from gpx_to_trip.prefetch_page import page_text
 
     text = page_text("".join(f"<p>line {i}</p>" for i in range(20_000)), "https://e.pl")
 

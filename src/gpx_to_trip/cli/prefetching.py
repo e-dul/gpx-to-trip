@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.network import REFUSED_STATUSES
 from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.local_facts import LocalFacts, chain_leads
 from gpx_to_trip.models.prefetch import Geosearch, HomepageLeft, Prefetch, PrefetchedReference
@@ -26,7 +27,6 @@ from gpx_to_trip.models.research import ResearchPlan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.prefetch import Carried, Earlier, Prefetched, prefetch_all, ranking_lang
 from gpx_to_trip.prefetch_geosearch import linkless
-from gpx_to_trip.prefetch_pace import REFUSED_STATUSES
 from gpx_to_trip.prefetch_page import homepage
 from gpx_to_trip.prefetch_records import (
     fetch_entries,

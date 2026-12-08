@@ -91,16 +91,15 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.constants.places import CATEGORIES, Category
-from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import (
+from gpx_to_trip.constants.network import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,
     DEFAULT_QUERY_TIMEOUT_S,
     USER_AGENT,
-    filter_count,
-    http_transport,
 )
+from gpx_to_trip.constants.places import CATEGORIES, Category
+from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.overpass import filter_count, http_transport
 from gpx_to_trip.utils.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
 
 # The circles' vertex spacing as a fraction of the radius, as the package sent
@@ -118,7 +117,7 @@ ENDPOINTS = list(dict.fromkeys([DEFAULT_ENDPOINT, "https://overpass-api.de/api/i
 
 # One narrow-radius dense category and one wide-radius sparse one. `water` at
 # the full query budget is the largest request this project has measured
-# answering (overpass.DEFAULT_QUERY_BUDGET); `overnight` sends a tenth of the
+# answering (constants.network.DEFAULT_QUERY_BUDGET); `overnight` sends a tenth of the
 # geometry at ten times the radius. A difference that shows up in only one of
 # the two is a difference in how an instance handles the request rather than in
 # what it holds.

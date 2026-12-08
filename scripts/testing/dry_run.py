@@ -64,16 +64,17 @@ from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.cli.support import read_discovered
+from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET, ENVIRONMENT
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS
 from gpx_to_trip.day_split import day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, RequestRecord, TripRequest, list_items
 from gpx_to_trip.models.stops import StopCandidates
-from gpx_to_trip.overpass import DEFAULT_QUERY_BUDGET, group_queries
+from gpx_to_trip.overpass import group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import searched_categories
-from gpx_to_trip.recorded import ENVIRONMENT, recording, recording_name
+from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.request import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run

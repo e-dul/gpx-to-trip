@@ -12,17 +12,15 @@ import re
 import urllib.parse
 from html.parser import HTMLParser
 
+from gpx_to_trip.constants.network import MAX_BODY_BYTES, MAX_TEXT_CHARS
+
 __all__ = [
-    "MAX_BODY_BYTES",
     "MAX_EXTRACT_CHARS",
-    "MAX_TEXT_CHARS",
     "homepage",
     "page_text",
     "read_response",
 ]
 
-# What is read of a response, so a large page cannot fill the run.
-MAX_BODY_BYTES = 1_000_000
 # What the brief carries of an extract.
 MAX_EXTRACT_CHARS = 600
 
@@ -52,9 +50,6 @@ class _Head(HTMLParser):
             self.title = ((self.title or "") + " " + data.strip()).strip()
 
 
-# What a page's readable text keeps: enough for a café's hours page, not a
-# shop chain's whole catalogue.
-MAX_TEXT_CHARS = 20_000
 # Elements whose content is never something a person reads on the page.
 _SKIPPED = frozenset(
     {"script", "style", "noscript", "svg", "template", "head", "iframe", "canvas", "form"}

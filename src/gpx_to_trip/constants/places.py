@@ -226,7 +226,7 @@ CATEGORIES: dict[str, Category] = {
     # road crosses it, ``mountain_pass=yes`` on the road's node; both are asked.
     #
     # Six values, so six exact statements per vertex (D-51) against
-    # ``overpass.DEFAULT_QUERY_BUDGET``. As a regex this category timed out at
+    # ``constants.network.DEFAULT_QUERY_BUDGET``. As a regex this category timed out at
     # 120 s; matched exactly, ten vertices answered in 3 s. The radius is the
     # attraction tolerance: a named feature is a thing to go and look
     # at, not a service the day depends on passing.

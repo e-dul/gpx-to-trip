@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import json
 import urllib.error
+import urllib.request
 
+import pytest
 from helpers.prefetch_helpers import SUMMARY, _ranked
 
+from gpx_to_trip import __version__
+from gpx_to_trip.constants.network import CONTACT, USER_AGENT
+from gpx_to_trip.overpass import http_transport
 from gpx_to_trip.prefetch import (
-    USER_AGENT,
+    http_get,
     prefetch,
     prefetch_all,
     references,
@@ -118,11 +123,20 @@ def test_a_place_with_no_reference_is_not_fetched():
     assert references(_ranked(historic="castle"), "pl") == []
 
 
-def test_the_fetch_identifies_itself_as_discovery_does_with_a_contact():
+def test_the_fetch_identifies_itself_as_discovery_does_with_a_contact(monkeypatch):
     # Wikimedia counts a User-Agent with no contact as unidentified (D-80).
-    from gpx_to_trip import CONTACT, __version__, overpass
+    sent = []
 
-    assert USER_AGENT is overpass.USER_AGENT
+    def capture(request, timeout):
+        sent.append(request.get_header("User-agent"))
+        raise urllib.error.URLError("captured")
+
+    monkeypatch.setattr(urllib.request, "urlopen", capture)
+    for send in (lambda: http_get("https://example.org"), lambda: http_transport("https://x", "q")):
+        with pytest.raises(urllib.error.URLError):
+            send()
+
+    assert sent == [USER_AGENT, USER_AGENT]
     assert USER_AGENT == f"gpx-to-trip/{__version__} ({CONTACT})"
     assert "@" in CONTACT
 

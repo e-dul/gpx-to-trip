@@ -76,7 +76,7 @@ def replayed_run(tmp_path_factory) -> Path:
 @pytest.fixture
 def recordings(monkeypatch, replayed_run):
     """Where the replayed run's recorded responses are, for a command that would fetch."""
-    from gpx_to_trip.recorded import ENVIRONMENT
+    from gpx_to_trip.constants.network import ENVIRONMENT
 
     monkeypatch.setenv(ENVIRONMENT, str(replayed_run.parents[1] / "recordings"))
 

@@ -48,17 +48,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.network import CACHE_FORMAT_VERSION, TTL_EMPTY, TTL_WITH_ELEMENTS
 from gpx_to_trip.overpass import CachedResponse
-
-# Part of the key, so a change to the entry format cannot read an old entry as
-# if it were a new one. It does not cover query changes: those alter the query
-# body and therefore miss by construction, which is the point of keying on it.
-CACHE_FORMAT_VERSION = 1
-
-# An answer with elements is comparatively stable; "nothing found" is the answer
-# most likely to be wrong and the cheapest to ask again.
-TTL_WITH_ELEMENTS = timedelta(days=30)
-TTL_EMPTY = timedelta(days=7)
 
 # Entries are spread over one level of subdirectories named by the digest's
 # first two characters, so a long-lived cache never holds thousands of files in

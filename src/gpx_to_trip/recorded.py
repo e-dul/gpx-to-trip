@@ -44,7 +44,8 @@ from email.message import Message
 from pathlib import Path
 from typing import Any
 
-ENVIRONMENT = "GPX_TO_TRIP_RECORDINGS"
+from gpx_to_trip.constants.network import ENVIRONMENT
+
 FORMAT = 1
 SERVICES = ("overpass", "prefetch")
 

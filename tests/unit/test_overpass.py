@@ -19,12 +19,10 @@ import pytest
 from helpers.paths import FIXTURES as TEST_FIXTURES
 from helpers.paths import REPO_ROOT
 
+from gpx_to_trip.constants.network import BODY_HEAD_CHARS, DEFAULT_RETRY_AFTER_S, RETRY_DELAYS_S
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
-    BODY_HEAD_CHARS,
-    DEFAULT_RETRY_AFTER_S,
-    RETRY_DELAYS_S,
     OverpassError,
     OverpassIncomplete,
     OverpassRateLimited,
@@ -682,7 +680,7 @@ def test_a_cached_body_with_a_remark_is_a_miss_not_a_zero():
 @pytest.mark.network
 def test_live_endpoint_answers_a_small_query():
     """Run deliberately: `uv run pytest -m network`. Hits a public server."""
-    from gpx_to_trip.overpass import DEFAULT_ENDPOINT
+    from gpx_to_trip.constants.network import DEFAULT_ENDPOINT
 
     parsed, _ = fetch(DEFAULT_ENDPOINT, build_query(CATEGORIES["water"], _boxes(2)))
     assert "elements" in parsed

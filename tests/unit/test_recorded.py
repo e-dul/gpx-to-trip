@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 from gpx_to_trip import overpass
+from gpx_to_trip.constants.network import ENVIRONMENT
 from gpx_to_trip.recorded import (
-    ENVIRONMENT,
     RecordingMissing,
     Replay,
     from_environment,

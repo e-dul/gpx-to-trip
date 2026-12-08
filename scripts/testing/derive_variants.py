@@ -135,10 +135,11 @@ def authored_answer(query: str, recorded: dict[tuple, dict[tuple, dict]]) -> lis
 
 def sparse_recordings(track: Path, request: dict) -> dict[str, str]:
     """Every query discovery sends over ``track``, answered from route 1's places, by file name."""
+    from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET
     from gpx_to_trip.discovery import category_geometry, select_categories
     from gpx_to_trip.gpx_io import load_track
     from gpx_to_trip.models.request import TripRequest
-    from gpx_to_trip.overpass import DEFAULT_QUERY_BUDGET, group_queries
+    from gpx_to_trip.overpass import group_queries
     from gpx_to_trip.place_rules import searched_categories
     from gpx_to_trip.recorded import recording, recording_name
     from gpx_to_trip.utils.geo import cumulative_distances_m
