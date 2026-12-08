@@ -15,7 +15,6 @@ from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.day_split import day_ends
-from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageVariant
@@ -28,6 +27,7 @@ from gpx_to_trip.stop_backups import only_service_removed
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Span, ViewBin
+from gpx_to_trip.types.stops import StopContext
 
 
 def adjust_variant(

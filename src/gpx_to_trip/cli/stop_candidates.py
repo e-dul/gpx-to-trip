@@ -25,7 +25,6 @@ from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stops import StopCandidates, StopReadings
 from gpx_to_trip.request import line_successors
 from gpx_to_trip.resolve import (
-    Resolution,
     check_candidate,
     minutes_source_issues,
     named_by_research,
@@ -43,6 +42,7 @@ from gpx_to_trip.runs import DocumentRead, Run, document_read, inputs_outside, o
 from gpx_to_trip.stage_readings import route_windows
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal, Result
+from gpx_to_trip.types.stops import Resolution
 
 __all__ = ["add_subcommands"]
 

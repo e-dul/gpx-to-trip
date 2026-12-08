@@ -9,7 +9,7 @@ import pytest
 from helpers.place_helpers import _place
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.day_stops import StopContext, label_stops
+from gpx_to_trip.day_stops import label_stops
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, TripRequest
 from gpx_to_trip.models.stops import (
@@ -26,6 +26,7 @@ from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
+from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.validate import validate_plan
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))

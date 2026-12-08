@@ -8,7 +8,6 @@ import pytest
 from helpers.place_helpers import _place
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.models.request import DailyLimits, Stretch, TripRequest
 from gpx_to_trip.models.stops import (
     PlaceResolution,
@@ -23,6 +22,7 @@ from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
+from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.geo import Point, elevation_profile, elevation_stats
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))

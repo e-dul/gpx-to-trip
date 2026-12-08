@@ -12,22 +12,16 @@ Pure: places come in as values.
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
 
 from gpx_to_trip import hours
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.hours import Verdict
 from gpx_to_trip.local_facts import LocalFacts
-from gpx_to_trip.types.places import CandidateWeight, Place
+from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.stops import InReach
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
-__all__ = [
-    "InReach",
-    "cheapest_to_reach",
-    "detour_min",
-    "in_reach",
-]
+__all__ = ["cheapest_to_reach", "detour_min", "in_reach"]
 
 
 # A detour is ridden out to the place and back: twice its straight-line offset
@@ -43,22 +37,6 @@ _DETOUR_FACTOR = 2.0
 def detour_min(place: Place, speed_kmh: float) -> float:
     """Riding out to ``place`` and back, in minutes at ``speed_kmh``: a lower bound."""
     return _DETOUR_FACTOR * place.offset_m / 1000.0 / speed_kmh * 60.0
-
-
-@dataclass(frozen=True)
-class InReach:
-    """One place a break could take, with the figures it would be placed on.
-
-    The closest existing type is :class:`StopMatch`, which records the one
-    place a stop *took*; this is every place it *could* take, which the match
-    discards after ranking (D-60: a recorded run computed Tkalnia's reach cost
-    by hand to settle a break).
-    """
-
-    place: Place
-    detour_min: float
-    weight: CandidateWeight
-    hours: Verdict
 
 
 def in_reach(

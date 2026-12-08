@@ -24,7 +24,7 @@ from gpx_to_trip import hours, survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
-from gpx_to_trip.hours import Verdict, hours_sentence, shut_issue, stop_hours
+from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import (
@@ -39,6 +39,7 @@ from gpx_to_trip.stop_marks import criterion_sentence
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
+from gpx_to_trip.types.stops import Verdict
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 

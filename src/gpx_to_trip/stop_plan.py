@@ -21,7 +21,6 @@ from gpx_to_trip.constants.stops import MARK_TOLERANCE_H, RULE_PURPOSES, STATED_
 from gpx_to_trip.legs import ascent_within, km_at_riding_h
 from gpx_to_trip.pacing import RestModel, TripPacing
 from gpx_to_trip.stop_marks import (
-    Mark,
     StopAddition,
     fold_or_place,
     merge_marks,
@@ -30,6 +29,7 @@ from gpx_to_trip.stop_marks import (
 )
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
+from gpx_to_trip.types.stops import Mark
 from gpx_to_trip.utils.clock import duration_text
 from gpx_to_trip.utils.text import extend_distinct
 

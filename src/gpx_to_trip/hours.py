@@ -31,18 +31,16 @@ from __future__ import annotations
 import datetime as dt
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Literal
 
 from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
-from gpx_to_trip.models.stops import LocalFactCited, StopHours
+from gpx_to_trip.models.stops import StopHours
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.stops import Verdict
 from gpx_to_trip.utils.clock import Moment
 
-__all__ = ["Verdict", "evaluate", "read_place"]
+__all__ = ["evaluate", "read_place"]
 
-Reading = Literal["open", "shut", "unknown"]
 
 # Weekdays and months as the syntax writes them, in order, so a range reads as
 # a slice rather than as a lookup per name.
@@ -82,41 +80,6 @@ _UNREADABLE = (
 _TIME_RANGE = re.compile(r"^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$")
 _DAY_SELECTOR = re.compile(r"^[A-Za-z]{2}(-[A-Za-z]{2})?$")
 _MONTH_SELECTOR = re.compile(r"^[A-Za-z]{3}(-[A-Za-z]{3})?$")
-
-
-@dataclass(frozen=True)
-class Verdict:
-    """What one ``opening_hours`` value says about one moment, and why.
-
-    ``reading`` is the answer and ``reason`` is how it was reached, because a
-    verdict a reader cannot check against the value is a figure to be taken on
-    trust. ``rule`` names the part of the value that decided it, where one did.
-    """
-
-    reading: Reading
-    reason: str
-    rule: str | None = None
-    # The moment the value was read against, as a reader has to be able to
-    # check it: the date and the hour, or the hour alone where no date was
-    # given, or None where there was no moment to read it at.
-    checked_at: str | None = None
-    # The local facts the reading rests on: the date's holiday or ban status,
-    # and a chain's facts as leads (D-101).
-    facts: tuple[LocalFactCited, ...] = ()
-
-    @property
-    def shut(self) -> bool:
-        """Whether the value *says* the place is shut. Unknown is not shut."""
-        return self.reading == "shut"
-
-    def to_dict(self) -> dict[str, str | None]:
-        return {
-            "reading": self.reading,
-            "reason": self.reason,
-            "rule": self.rule,
-            "checked_at": self.checked_at,
-            "local_facts": [fact.model_dump(mode="json") for fact in self.facts],
-        }
 
 
 class _HolidayUnknown(Exception):

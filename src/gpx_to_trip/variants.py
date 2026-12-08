@@ -43,7 +43,6 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.day_split import day_counts, minimum_days
-from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.legs import window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
@@ -51,7 +50,7 @@ from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea, StageProposal, StageSelection, StageVariant
 from gpx_to_trip.models.stops import PlannedStop, StopCandidate, StopCandidates
 from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
-from gpx_to_trip.reach import InReach, detour_min, in_reach
+from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage_proposal import propose_variants
@@ -60,6 +59,7 @@ from gpx_to_trip.stop_backups import meal_food_gap, supplies_gaps
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import ViewBin
+from gpx_to_trip.types.stops import InReach, StopContext
 from gpx_to_trip.utils.clock import Moment, duration_text
 
 __all__ = [

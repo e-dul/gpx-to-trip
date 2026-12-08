@@ -12,15 +12,14 @@ while the rule's marks hold (D-85).
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip import survey
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
-from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, DEFAULT_STOP_TARGETS
+from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.request import TripRequest
@@ -43,6 +42,7 @@ from gpx_to_trip.stops import place_day_stops
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Span
+from gpx_to_trip.types.stops import StopContext
 
 
 def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:
@@ -230,25 +230,6 @@ def assess_day(
         "violations": [v.to_dict() for v in violations],
     }
     return schedule, violations
-
-
-@dataclass(frozen=True)
-class StopContext:
-    """What placing a variant's stops reads beyond the day: the pass and its rules.
-
-    The closest existing type is :class:`~gpx_to_trip.types.places.Discovered`, and it
-    cannot hold the invariant this exists for: **one placement setting for
-    every variant of a proposal**, so two variants differ by their splits and
-    their granularity, never by the rules their stops were placed under.
-    """
-
-    discovered: Discovered
-    targets: Mapping[str, Sequence[str]] = field(default_factory=lambda: dict(DEFAULT_STOP_TARGETS))
-    # What the run's research settled something about, by OSM reference. Empty
-    # at §4, which runs before research; §6's adjustment reads the merge (D-87).
-    researched: Collection[tuple[str, int]] = frozenset()
-    # The rider's interest_categories: what the readings name first (D-53, D-65).
-    priority: Sequence[str] = ()
 
 
 def _decided(

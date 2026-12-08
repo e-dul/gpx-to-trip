@@ -23,7 +23,6 @@ from pydantic import BaseModel
 
 from gpx_to_trip import research_merge
 from gpx_to_trip.constants.research import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
-from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.gpx_io import GpxError, load_track
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.request import RequestRecord, TripRequest
@@ -44,6 +43,7 @@ from gpx_to_trip.stage_readings import with_daylight
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, Issue, Refusal, Result
 from gpx_to_trip.types.route import ViewBin
+from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
 from gpx_to_trip.utils.output import dumps
 from gpx_to_trip.utils.text import slug

@@ -14,7 +14,6 @@ Pure: the variant's day, the pass's places and the day's room come in as values.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.models.plan import DayPlan
@@ -22,100 +21,9 @@ from gpx_to_trip.models.stages import StopFit
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Refusal
+from gpx_to_trip.types.stops import PricedStop, Pricing
 
-__all__ = ["PricedStop", "Pricing", "price_stops"]
-
-
-@dataclass(frozen=True)
-class PricedStop:
-    """One drafted stop with what it costs the day.
-
-    The closest existing type is :class:`~.reach.InReach`, and it cannot hold
-    the invariant this exists for: **the rider's minutes beside the detour** --
-    a place in reach is priced against a break's minutes, this against what
-    the agent proposes the rider spend there.
-    """
-
-    name: str | None
-    place: str | None
-    at_km: float
-    minutes: float
-    detour_min: float
-
-    @property
-    def cost_min(self) -> float:
-        return self.minutes + self.detour_min
-
-
-@dataclass(frozen=True)
-class Pricing:
-    """A draft's stops priced against one day's room.
-
-    The closest existing type is a ``spare_time`` entry, and it cannot hold
-    the invariant this exists for: **the room set against named stops, each
-    costing its detour** -- the entry says how much room a day has, this what
-    a proposal would spend of it, in the order it would spend it.
-    """
-
-    day: int
-    stops: list[PricedStop]
-    detour_speed_kmh: float
-    agreed_minutes: float | None
-    room_minutes: float | None
-    buffer_minutes: float | None
-
-    @property
-    def total_min(self) -> float:
-        return sum(stop.cost_min for stop in self.stops)
-
-    @property
-    def fit_count(self) -> int | None:
-        """How many stops, in order, fit the room; None where the room is unknown."""
-        if self.room_minutes is None:
-            return None
-        spent, count = 0.0, 0
-        for stop in self.stops:
-            spent += stop.cost_min
-            if spent > self.room_minutes + 1e-9:
-                break
-            count += 1
-        return count
-
-    def to_dict(self) -> dict[str, Any]:
-        total = self.total_min
-        running = 0.0
-        rows = []
-        for stop in self.stops:
-            running += stop.cost_min
-            rows.append(
-                {
-                    "name": stop.name,
-                    "place": stop.place,
-                    "at_km": round(stop.at_km, 3),
-                    "minutes": stop.minutes,
-                    "detour_min": round(stop.detour_min, 1),
-                    "cost_min": round(stop.cost_min, 1),
-                    "running_min": round(running, 1),
-                }
-            )
-        return {
-            "day": self.day,
-            "detour_speed_kmh": self.detour_speed_kmh,
-            "stops": rows,
-            "minutes": round(sum(stop.minutes for stop in self.stops), 1),
-            "detour_min": round(sum(stop.detour_min for stop in self.stops), 1),
-            "total_min": round(total, 1),
-            "agreed_minutes": self.agreed_minutes,
-            "over_agreed_min": (
-                None if self.agreed_minutes is None else round(total - self.agreed_minutes, 1)
-            ),
-            "buffer_minutes": self.buffer_minutes,
-            "room_minutes": self.room_minutes,
-            "room_left_min": (
-                None if self.room_minutes is None else round(self.room_minutes - total, 1)
-            ),
-            "fit_count": self.fit_count,
-        }
+__all__ = ["price_stops"]
 
 
 def _place(ref: str, places: Sequence[Place]) -> Place:

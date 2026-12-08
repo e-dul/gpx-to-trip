@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.route import STRATEGIES, StageStrategy
 from gpx_to_trip.day_split import day_ends, split_days
-from gpx_to_trip.day_stops import StopContext, assess_day, name_breaks, place_stops, unresolved_note
+from gpx_to_trip.day_stops import assess_day, name_breaks, place_stops, unresolved_note
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, DayCharacteristics, StageArea, StageVariant
@@ -26,6 +26,7 @@ from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.settlements import group_windows
 from gpx_to_trip.stage_readings import route_windows
 from gpx_to_trip.types.route import Span, ViewBin
+from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.clock import finish_window_h
 
 

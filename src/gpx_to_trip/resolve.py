@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
@@ -41,11 +41,11 @@ from gpx_to_trip.place_rules import priority_rank
 from gpx_to_trip.settlements import distance_m
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue, Refusal
+from gpx_to_trip.types.stops import Resolution
 from gpx_to_trip.utils.geo import Point, haversine_m
 from gpx_to_trip.utils.text import fold
 
 __all__ = [
-    "Resolution",
     "check_candidate",
     "check_candidates",
     "minutes_source_issues",
@@ -101,38 +101,6 @@ def _names(place: Place) -> Iterable[tuple[NameTag, str]]:
 
 def _key(place: Place) -> tuple[str, int]:
     return (place.osm_type, place.osm_id)
-
-
-@dataclass(frozen=True)
-class Resolution:
-    """The candidates a call produced and what it found wrong with them.
-
-    Empty candidates with an error among the issues means the call is refused
-    and nothing should be written.
-    """
-
-    candidates: list[StopCandidate]
-    issues: list[Issue] = field(default_factory=list)
-    # The candidates whose decided outcome in the run's previous version this
-    # call kept, by id (D-55).
-    carried: list[str] = field(default_factory=list)
-
-    @property
-    def refused(self) -> bool:
-        return any(issue.severity == "error" for issue in self.issues)
-
-    def counts(self) -> dict[str, int]:
-        counts = {"place": 0, "position": 0, "unresolved": 0}
-        for candidate in self.candidates:
-            counts[candidate.outcome.resolution] += 1
-        return counts
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "counts": self.counts(),
-            "carried": list(self.carried),
-            "candidates": [c.model_dump(mode="json") for c in self.candidates],
-        }
 
 
 # --- the match ---------------------------------------------------------------

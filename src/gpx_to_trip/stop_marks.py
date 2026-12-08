@@ -23,6 +23,7 @@ from gpx_to_trip.legs import ascent_between, km_at_riding_h, riding_h_at_km
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.types.route import Leg
+from gpx_to_trip.types.stops import Mark
 from gpx_to_trip.utils.text import extend_distinct
 
 # Which mark a stop is when two fold together: the rider's own stop, then the
@@ -75,25 +76,6 @@ class StopAddition:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
-
-
-@dataclass
-class Mark:
-    """One stop of the merge: a rule's mark or a rider's stop, and what it serves.
-
-    Internal to the merge. ``purposes`` starts with the mark's own and gains
-    each lower mark that folded into it; ``rule`` says which rule placed a rule
-    mark (``rhythm`` or ``effort``), None for the rider's. ``folded_h`` is the
-    riding hour each folded mark was due at, so what a fold took away can be
-    read where the mark would have stood (D-89).
-    """
-
-    h: float
-    kind: str
-    rule: str | None
-    purposes: list[str]
-    addition: int | None = None
-    folded_h: list[float] = field(default_factory=list)
 
 
 def fold_or_place(marks: list[Mark], mark: Mark) -> None:
