@@ -16,10 +16,10 @@ from gpx_to_trip.cli.support import (
     worker_slug,
     write_worker_result,
 )
+from gpx_to_trip.constants.research import BRIEF, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import ResearchPlan, WorkerBrief
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.research_constants import BRIEF, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.research_plan_review import place_reference
 from gpx_to_trip.result import Refusal, Result
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run

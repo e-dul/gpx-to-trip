@@ -5,6 +5,7 @@ from __future__ import annotations
 from helpers.cli_helpers import _new_run
 
 from gpx_to_trip.cli.support import pick_minutes, rider_picks
+from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
@@ -13,7 +14,6 @@ from gpx_to_trip.models.research import (
     ResearchPlan,
     ResearchTopic,
 )
-from gpx_to_trip.research_constants import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.runs import document_read, open_run
 
 

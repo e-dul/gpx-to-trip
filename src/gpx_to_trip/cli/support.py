@@ -22,6 +22,7 @@ from typing import Any, NoReturn, TypeVar
 from pydantic import BaseModel
 
 from gpx_to_trip import research_merge
+from gpx_to_trip.constants.research import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.gpx_io import GpxError, load_track
 from gpx_to_trip.models.prefetch import Prefetch
@@ -38,7 +39,6 @@ from gpx_to_trip.models.stages import (
 from gpx_to_trip.models.stops import StopCandidates
 from gpx_to_trip.output import dumps
 from gpx_to_trip.place_rules import discovered_places
-from gpx_to_trip.research_constants import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.result import EXIT_INPUT_ERROR, Issue, Refusal, Result
 from gpx_to_trip.route_table import ViewBin
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read

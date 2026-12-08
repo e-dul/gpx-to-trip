@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+from gpx_to_trip.constants.research import CLAIM_ORDER
 from gpx_to_trip.models.base import StopKind
 from gpx_to_trip.models.research import (
     CLAIMS,
@@ -35,7 +36,6 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.research_constants import CLAIM_ORDER
 from gpx_to_trip.research_plan_review import label_for
 from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Place

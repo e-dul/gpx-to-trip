@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip import research_constants, research_merge
+from gpx_to_trip import research_merge
 from gpx_to_trip.cli.support import (
     add_command,
     add_run_option,
@@ -24,6 +24,7 @@ from gpx_to_trip.cli.support import (
     rider_picks,
     track_locator,
 )
+from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import Plan
@@ -471,8 +472,8 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     )
     discovered, variant = selected.discovered, selected.variant
 
-    research_path = document_read(run, research_constants.MERGED_CANDIDATES).path
-    plan_path = document_read(run, research_constants.RESEARCH_PLAN).path
+    research_path = document_read(run, MERGED_CANDIDATES).path
+    plan_path = document_read(run, RESEARCH_PLAN).path
     readable, merged_for = _merged_for(research_path) if research_path else (True, None)
     # An unreadable merged list is reported by the read that follows.
     unmerged = (
@@ -608,7 +609,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
 
 def _researched(run: Run) -> set[tuple[str, int]]:
     """The OSM references the run's newest research merge settled something about (D-87)."""
-    path = document_read(run, research_constants.MERGED_CANDIDATES).path
+    path = document_read(run, MERGED_CANDIDATES).path
     if path is None:
         return set()
     try:
@@ -699,7 +700,7 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
                 variant,
                 pacing,
                 selected.discovered,
-                pick_minutes(run, document_read(run, research_constants.MERGED_CANDIDATES).path),
+                pick_minutes(run, document_read(run, MERGED_CANDIDATES).path),
             )
             if r["day"] == day.day
         ],

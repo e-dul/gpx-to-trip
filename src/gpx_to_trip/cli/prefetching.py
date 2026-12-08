@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.local_facts import LocalFacts, chain_leads
 from gpx_to_trip.models.prefetch import Geosearch, HomepageLeft, Prefetch, PrefetchedReference
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
@@ -34,7 +35,6 @@ from gpx_to_trip.prefetch_records import (
     prefetch_issues,
 )
 from gpx_to_trip.recorded import from_environment
-from gpx_to_trip.research_constants import PREFETCH
 from gpx_to_trip.result import Issue
 from gpx_to_trip.runs import Run
 from gpx_to_trip.types.places import Place

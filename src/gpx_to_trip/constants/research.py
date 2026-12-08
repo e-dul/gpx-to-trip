@@ -1,24 +1,12 @@
 """The names and figures the research modules share.
 
-The run files by kind, the least a candidate is given, and the reasons a worker
-result may be refused.
+The run files by kind, the least a candidate is given, the reasons a worker
+result may be refused, each topic's funnel and how dense a cluster is.
 """
 
 from __future__ import annotations
 
-__all__ = [
-    "BRIEF",
-    "CANDIDATE_CAP_REASON",
-    "CANDIDATE_FLOOR",
-    "CLAIM_ORDER",
-    "MERGED_CANDIDATES",
-    "PREFETCH",
-    "RANKING",
-    "REFUSAL_REASONS",
-    "RESEARCH_PLAN",
-    "WORKER_RESULT",
-]
-
+from dataclasses import dataclass
 
 # The floor is one retrieval per candidate, spent on every candidate before
 # any candidate's second (D-77). A prefetched page is no retrieval: it only
@@ -81,3 +69,46 @@ REFUSAL_REASONS = {
         "its candidates name discovered places and there is nothing to check them against"
     ),
 }
+
+
+@dataclass(frozen=True)
+class Funnel:
+    """One topic's funnel: its categories and how the cut reads a name."""
+
+    name: str
+    categories: tuple[str, ...]
+    # Funnel A: an unnamed place has nothing searchable and leaves research.
+    # Funnel B: a drinking-water tap is unnamed and still the answer, so it
+    # stays and ranks below a named shop.
+    unnamed_is_cut: bool
+    clusters: bool
+    # Funnel B: the selected day's meal and thin stretches trigger, and a shop
+    # ranks before a tap.
+    resupply: bool = False
+
+
+# Keyed by the worker, as the research budget is: the identity a plan already
+# requires to be distinct across topics.
+FUNNELS: dict[str, Funnel] = {
+    "research-sights": Funnel(
+        name="places_to_see",
+        categories=("attraction", "natural"),
+        unnamed_is_cut=True,
+        clusters=True,
+    ),
+    "research-services": Funnel(
+        name="services",
+        categories=("food", "supplies", "water"),
+        unnamed_is_cut=False,
+        clusters=False,
+        resupply=True,
+    ),
+}
+
+
+# A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
+# many times the day's median count per occupied kilometre, counted in reach.
+# A starting figure, measured on two routes (D-78): x3 to x4 holds Bardo,
+# the fortress, Krzyżowa and Świdnica on route 1; above x3 route 2 loses
+# Skarszyn, then Pałac Kornów. Kept at x3 after route 2's two runs (D-78).
+CLUSTER_FACTOR = 3.0

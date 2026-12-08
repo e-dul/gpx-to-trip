@@ -21,6 +21,7 @@ from gpx_to_trip.cli.support import (
     worker_slug,
     write_worker_result,
 )
+from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
@@ -34,7 +35,6 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.ranking_selection import apply_ranking
-from gpx_to_trip.research_constants import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
 from gpx_to_trip.research_plan_review import (
     ResearchPlanReview,
     assign,

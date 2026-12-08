@@ -23,7 +23,6 @@ from gpx_to_trip.place_rules import priority_rank
 from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [
-    "CLUSTER_FACTOR",
     "PASS_BY_PER_DAY",
     "REFERENCE_TAGS",
     "SHOP_CATEGORIES",
@@ -37,12 +36,7 @@ __all__ = [
     "summary_tier",
 ]
 
-# A cluster is a run of consecutive 1 km bins (D-23) each holding at least this
-# many times the day's median count per occupied kilometre, counted in reach.
-# A starting figure, measured on two routes (D-78): x3 to x4 holds Bardo,
-# the fortress, Krzyżowa and Świdnica on route 1; above x3 route 2 loses
-# Skarszyn, then Pałac Kornów. Kept at x3 after route 2's two runs (D-78).
-CLUSTER_FACTOR = 3.0
+# The width of the bins a cluster is a run of (D-23, D-78).
 CLUSTER_BIN_KM = 1.0
 # A centre is several places to see, not one: a dense kilometre whose places
 # the cut removed all but one of (unnamed ponds and a viewpoint) is no cluster.

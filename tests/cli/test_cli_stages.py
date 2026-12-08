@@ -16,7 +16,7 @@ from helpers.cli_helpers import (
     _staged_run,
 )
 
-from gpx_to_trip import research_constants
+from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.models.request import RequestRecord, TripRequest
 from gpx_to_trip.models.stages import StageProposal
 from gpx_to_trip.models.stops import (
@@ -375,10 +375,10 @@ def _write_research(run: str, plans: int, merged_for: str | None) -> None:
     """Research documents as the run records them; the check reads which plan a merge was for."""
     opened = open_run(run)
     for _ in range(plans):
-        opened.write_document(research_constants.RESEARCH_PLAN, {}, directory="workers")
+        opened.write_document(RESEARCH_PLAN, {}, directory="workers")
     if merged_for is not None:
         opened.write_revision(
-            research_constants.MERGED_CANDIDATES,
+            MERGED_CANDIDATES,
             {"research_plan": str(opened.path / "workers" / merged_for), "candidates": []},
             directory="workers",
         )

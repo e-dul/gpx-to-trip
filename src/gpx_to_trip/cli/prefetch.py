@@ -7,9 +7,9 @@ from typing import Any
 
 from gpx_to_trip.cli.prefetching import write_prefetch
 from gpx_to_trip.cli.support import add_command, add_run_option, call_parameters, read_model
+from gpx_to_trip.constants.research import RANKING
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch import chosen, ranking_lang
-from gpx_to_trip.research_constants import RANKING
 from gpx_to_trip.result import Result
 from gpx_to_trip.runs import document_read, open_run
 

@@ -33,6 +33,7 @@ from typing import Any
 
 from gpx_to_trip import survey
 from gpx_to_trip.constants.places import CATEGORIES
+from gpx_to_trip.constants.research import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
 from gpx_to_trip.models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
@@ -42,7 +43,6 @@ from gpx_to_trip.models.research import (
     ResearchTopic,
     WorkerResult,
 )
-from gpx_to_trip.research_constants import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
 from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Place
 

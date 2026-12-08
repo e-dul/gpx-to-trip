@@ -19,11 +19,11 @@ from gpx_to_trip.cli.support import (
     revision_unchanged,
     run_sources,
 )
+from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.models.request import RequestRecord, TripRequest
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stops import StopCandidates, StopReadings
 from gpx_to_trip.request import line_successors
-from gpx_to_trip.research_constants import MERGED_CANDIDATES
 from gpx_to_trip.resolve import (
     Resolution,
     check_candidate,

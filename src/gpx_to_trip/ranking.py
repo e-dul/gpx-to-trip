@@ -39,14 +39,13 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 
+from gpx_to_trip.constants.research import CLUSTER_FACTOR, FUNNELS, Funnel
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
 from gpx_to_trip.name_rule import picks_reach
 from gpx_to_trip.ranking_order import (
-    CLUSTER_FACTOR,
     alternatives,
     find_clusters,
     order_group,
@@ -57,45 +56,8 @@ from gpx_to_trip.ranking_order import (
 from gpx_to_trip.types.places import Place
 
 __all__ = [
-    "FUNNELS",
-    "Funnel",
     "rank_candidates",
 ]
-
-
-@dataclass(frozen=True)
-class Funnel:
-    """One topic's funnel: its categories and how the cut reads a name."""
-
-    name: str
-    categories: tuple[str, ...]
-    # Funnel A: an unnamed place has nothing searchable and leaves research.
-    # Funnel B: a drinking-water tap is unnamed and still the answer, so it
-    # stays and ranks below a named shop.
-    unnamed_is_cut: bool
-    clusters: bool
-    # Funnel B: the selected day's meal and thin stretches trigger, and a shop
-    # ranks before a tap.
-    resupply: bool = False
-
-
-# Keyed by the worker, as the research budget is: the identity a plan already
-# requires to be distinct across topics.
-FUNNELS: dict[str, Funnel] = {
-    "research-sights": Funnel(
-        name="places_to_see",
-        categories=("attraction", "natural"),
-        unnamed_is_cut=True,
-        clusters=True,
-    ),
-    "research-services": Funnel(
-        name="services",
-        categories=("food", "supplies", "water"),
-        unnamed_is_cut=False,
-        clusters=False,
-        resupply=True,
-    ),
-}
 
 
 def rank_candidates(

@@ -15,7 +15,8 @@ from helpers.cli_helpers import (
     _write,
 )
 
-from gpx_to_trip import research_constants, research_merge
+from gpx_to_trip import research_merge
+from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.models.research import (
     Candidate,
     ClaimFinding,
@@ -229,9 +230,9 @@ def test_every_research_document_has_a_manifest_row_naming_what_it_came_from(cap
     _run(capsys, "merge-research", "--run", run)
     opened = open_run(run)
 
-    (plan,) = opened.documents(research_constants.RESEARCH_PLAN)
-    results = opened.documents(research_constants.WORKER_RESULT)
-    (merged,) = opened.documents(research_constants.MERGED_CANDIDATES)
+    (plan,) = opened.documents(RESEARCH_PLAN)
+    results = opened.documents(WORKER_RESULT)
+    (merged,) = opened.documents(MERGED_CANDIDATES)
 
     places = opened.latest_document("places")["path"]
     assert places in plan["derived_from"]
@@ -248,7 +249,7 @@ def test_the_merged_file_is_what_a_weight_reads_research_from(capsys, tmp_path):
     _, envelope = _run(capsys, "merge-research", "--run", run)
 
     path = Path(envelope["data"]["path"])
-    assert document_read(open_run(run), research_constants.MERGED_CANDIDATES).path == path
+    assert document_read(open_run(run), MERGED_CANDIDATES).path == path
     weighed = _researched_at(path)
     assert weighed.references == frozenset({("node", 11), ("node", 22)})
     assert weighed.without_a_source == []

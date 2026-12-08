@@ -20,10 +20,10 @@ from gpx_to_trip.cli.support import (
     revision_unchanged,
     worker_result_paths,
 )
+from gpx_to_trip.constants.research import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import MergedCandidates, ResearchPlan, WorkerResult
-from gpx_to_trip.research_constants import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.research_merge import (
     Merge,
     PrefetchAnswer,

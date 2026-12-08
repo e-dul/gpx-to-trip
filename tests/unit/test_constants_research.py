@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.research_constants import (
+from gpx_to_trip.constants.research import (
     BRIEF,
     CANDIDATE_FLOOR,
     MERGED_CANDIDATES,

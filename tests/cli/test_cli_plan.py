@@ -23,7 +23,7 @@ from helpers.cli_helpers import (
 from helpers.paths import REPO_ROOT
 from pydantic import ValidationError
 
-from gpx_to_trip import research_constants
+from gpx_to_trip.constants.research import PREFETCH, WORKER_RESULT
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequest
@@ -1129,9 +1129,7 @@ def test_save_plan_fills_a_prefetch_record_a_stop_cites(capsys, tmp_path):
         failed=0,
         elapsed_s=0.1,
     )
-    open_run(run).write_document(
-        research_constants.PREFETCH, prefetch.model_dump(mode="json"), directory="workers"
-    )
+    open_run(run).write_document(PREFETCH, prefetch.model_dump(mode="json"), directory="workers")
     plan["sources"] = []
     plan["days"][0]["overnight"]["source_ids"] = ["prefetch-1-6"]
 
@@ -1154,7 +1152,7 @@ def test_save_plan_brings_in_a_conflicting_worker_source_no_stop_cites(capsys, t
         ],
     )
     open_run(run).write_document(
-        research_constants.WORKER_RESULT,
+        WORKER_RESULT,
         result.model_dump(mode="json"),
         directory="workers",
         discriminator=result.worker,

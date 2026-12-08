@@ -48,7 +48,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 
 | Module | Responsibility |
 |---|---|
-| `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share, the minor kinds and classes, a discovery pass's parameters, what a candidate is worth), `route` (the gap and stretch thresholds, the day counts tried and the split strategies, what a summary reports), `pacing` (the speed model's defaults, the buffer, the meal stop, the mark window, the pacing parameters, the limit fields), `stops` (the sight picks, the backups, the mark tolerance and purposes, an area's options, which categories answer a stop) |
+| `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share, the minor kinds and classes, a discovery pass's parameters, what a candidate is worth), `route` (the gap and stretch thresholds, the day counts tried and the split strategies, what a summary reports), `pacing` (the speed model's defaults, the buffer, the meal stop, the mark window, the pacing parameters, the limit fields), `stops` (the sight picks, the backups, the mark tolerance and purposes, an area's options, which categories answer a stop), `research` (the research documents' kinds, the candidate floor and cap reason, why a worker result is refused, each topic's funnel, the cluster factor) |
 | `utils` | Functions that know nothing of a trip: `geo` (distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries, D-11), `text` (`fold`, a name with case, diacritics and spacing folded away, D-55), `clock` (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known; IANA zones; the sun's times at a position on a date, D-75) |
 | `types` | Records that are pure data, one submodule a domain: `places` (`Place`, and `Discovered`, the places a run found) |
 | `result` | The response envelope and the `Issue` wire format |
@@ -96,7 +96,6 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `checks_stops` | The checks on a plan's stops against the placement they recorded: search, density, hours at the arrival, declined places (D-40, D-67) |
 | `checks_run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
 | `validate` | Plan consistency and constraint checks: the ordered list of every check, combined into one report |
-| `research_constants` | The names and figures the research modules share: the run files by kind, the candidate floor and cap reason, the reasons a worker result may be refused |
 | `research_plan_review` | A research plan resolved against the run's discovered places: the budget and each topic's cap, the checks on its quotas, workers, claims and spans, declined places, the result of a topic not delegated |
 | `research_merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
 | `worker_intake` | A worker's file read leniently and repaired from what the run determines before it is reviewed: names, positions, a kind, a status its sources do not support, the claims never reached (D-96) |
@@ -140,7 +139,7 @@ where it is, and passes the parsed model in. Which document a command reads is
 the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
 
-The research modules (`research_constants`, `research_plan_review`,
+The research modules (`constants.research`, `research_plan_review`,
 `research_merge`, `worker_review`) have the widest `cli.` fan-out of any:
 `cli.stages`, `cli.research`, `cli.research_plan`, `cli.worker_results`,
 `cli.merge_research` and `cli.plan` import them, with `cli.support`, so a change
