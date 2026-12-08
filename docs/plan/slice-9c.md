@@ -668,6 +668,25 @@ replay of a route 1 or route 2 scenario differed by a millisecond.
   private renames and documents to the session, which the layer test's
   failures list. Checked on the `pacing` domain file: suite green, the replay
   with no difference, each comment moved with its definition in the diff.
+  **Built 2026-12-08**, with `tests/scripts/test_move_definitions.py`. Its
+  check on the `pacing` row (the six `pacing` constants to
+  `constants/pacing.py`): 22 files written, 19 importers rewritten, the six
+  allowlist entries removed, each comment moved with its definition; the suite
+  (2137), `ruff check`, `ruff format --check` and the replay against `ecee586`
+  (no scenario differs) passed; then reverted, the move being stage 3's to
+  commit. What a session does with it:
+  - `--dry-run` first, per map row; then the same call without it.
+  - A new core module (`place_rules`) needs `--docstring`; a new
+    `constants/` or `types/` file gets a default one, which the session
+    rewrites to say what the file holds.
+  - Its *Check by eye* list names a definition taken from inside a group of
+    lines, whose comment sits above the group. On the `pacing` row:
+    `DEFAULT_MEAL_MINUTES`, under the meal rule's comment with
+    `DEFAULT_MEAL_INTERVAL_H`, which stays (renamed private). The session
+    copies the part of the comment that describes the moved figure; it never
+    moves a staying line to keep a group whole.
+  - A refusal is a stop: a definition reading a name its module keeps (move
+    them together, or the map is wrong), an import holding a comment.
   Counted 2026-12-08 against the map: per-name moves about 115 definitions,
   about 315 import sites. A whole-module move (`result`, `check_result`,
   `output`, `research_constants`) needs no script: `git mv` and one `sed` of
