@@ -20,6 +20,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.pacing import AREA_STRETCH_H
 
 
@@ -50,13 +51,6 @@ class Leg:
     @property
     def distance_km(self) -> float:
         return self.to_km - self.from_km
-
-
-# How close to the ride's own end a stop may sit and still break up riding.
-# The boundary is whether any riding follows, not a distance; this is the
-# metre-level slack that makes the question answerable from a plan's own
-# figures, since day boundaries snap to recorded track points (D-07).
-OFF_RIDE_TOLERANCE_KM = 0.1
 
 
 def ascent_within(legs: Sequence[Leg], leg_times: Sequence[float], counted_h: float) -> float:

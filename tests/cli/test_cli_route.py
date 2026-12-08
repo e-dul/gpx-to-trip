@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from helpers.cli_helpers import MINIMAL_GPX, _issue, _issue_codes, _new_run, _run, _run_exiting
 
+from gpx_to_trip.constants.route import SUMMARY_PROFILE_BINS
 from gpx_to_trip.models import (
     MODELS,
 )
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
-from gpx_to_trip.route import SUMMARY_PROFILE_BINS
 
 # --- schema ------------------------------------------------------------------
 

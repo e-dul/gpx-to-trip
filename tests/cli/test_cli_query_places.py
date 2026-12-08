@@ -12,8 +12,8 @@ from helpers.cli_helpers import (
     _searched_run,
 )
 
+from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
-from gpx_to_trip.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.runs import open_run
 
 

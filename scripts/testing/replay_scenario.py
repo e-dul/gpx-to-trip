@@ -408,6 +408,7 @@ CLOCK_KEYS = {
     "elapsed_since_plan_s",
     "started_s",
     "ended_s",
+    "fetch_time_s",
     "duration_ms",
     "run_id",
     "generated_at",

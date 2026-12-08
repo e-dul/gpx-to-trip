@@ -697,7 +697,11 @@ replay of a route 1 or route 2 scenario differed by a millisecond.
   to `constants/network.py`, which imports the version, and their readers are
   rewritten (owner, 2026-12-08, after stage 1). A `constants/` module needs no
   test file of its own; any other module that moves takes its test file with
-  it, renamed to its dotted path (owner, 2026-12-08, after stage 2). One commit per domain file; a new package's row
+  it, renamed to its dotted path (owner, 2026-12-08, after stage 2).
+  `STRATEGIES` takes its type `StageStrategy` from `models.stages` to
+  `constants/route.py`, which the map missed; `fetch_time_s` joins the replay's
+  clock keys, being a sum of measured times that differed by a millisecond on
+  one run of four (owner, 2026-12-08). One commit per domain file; a new package's row
   joins architecture.md's table in its first commit; a per-name move is one
   `move_definitions.py` call per map row, never by hand. `replay_scenario.py` keeps
   `from gpx_to_trip.recorded import ENVIRONMENT`: the harness also runs the

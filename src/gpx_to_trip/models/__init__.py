@@ -52,6 +52,7 @@ submodule imports this package, which would be a cycle through it.
 
 from __future__ import annotations
 
+from gpx_to_trip.constants.route import StageStrategy
 from gpx_to_trip.models.base import (
     MAX_LINE_CHARS,
     MAX_LIST_ITEMS,
@@ -150,7 +151,6 @@ from gpx_to_trip.models.stages import (
     StageArea,
     StageProposal,
     StageSelection,
-    StageStrategy,
     StageVariant,
     StopFit,
 )

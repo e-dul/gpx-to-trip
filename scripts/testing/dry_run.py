@@ -64,7 +64,8 @@ from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.cli.support import read_discovered
-from gpx_to_trip.day_split import MAX_DAY_COUNTS, day_ends
+from gpx_to_trip.constants.route import MAX_DAY_COUNTS
+from gpx_to_trip.day_split import day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, RequestRecord, TripRequest, list_items

@@ -24,6 +24,7 @@ from gpx_to_trip.cli.support import (
     rider_picks,
     track_locator,
 )
+from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import RequestRecord, TripRequest
@@ -38,7 +39,6 @@ from gpx_to_trip.models.stages import (
 from gpx_to_trip.models.stops import StopCandidates
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.result import Issue, Refusal, Result
-from gpx_to_trip.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from gpx_to_trip.stage_readings import spare_time
 from gpx_to_trip.stop_fit import price_stops

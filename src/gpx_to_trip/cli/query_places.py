@@ -13,11 +13,10 @@ from gpx_to_trip.cli.support import (
     outside_run_issues,
     read_discovered,
 )
+from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS, STRETCH_BREAK_KM
 from gpx_to_trip.discovery import check_categories, places_answer, query_span, stretch_view
 from gpx_to_trip.ranking import FUNNELS
 from gpx_to_trip.result import Result
-from gpx_to_trip.route import MAX_REPORTED_ITEMS
-from gpx_to_trip.route_table import STRETCH_BREAK_KM
 from gpx_to_trip.runs import Run, document_read, inputs_outside, open_run
 
 __all__ = ["add_subcommands"]

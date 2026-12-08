@@ -21,7 +21,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import time
 from typing import Any
 
-from gpx_to_trip.legs import OFF_RIDE_TOLERANCE_KM, ride_position
+from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
+from gpx_to_trip.legs import ride_position
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.result import Issue

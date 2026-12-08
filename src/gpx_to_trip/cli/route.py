@@ -9,6 +9,7 @@ from typing import Any
 
 from gpx_to_trip.brief import example_result
 from gpx_to_trip.cli.support import add_command, add_run_option
+from gpx_to_trip.constants.route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS
 from gpx_to_trip.examples import (
     example_country_facts,
     example_day_judgement,
@@ -27,12 +28,7 @@ from gpx_to_trip.output import dumps
 from gpx_to_trip.request import example_record
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.result import Issue, Result
-from gpx_to_trip.route import (
-    DEFAULT_GAP_THRESHOLD_M,
-    SUMMARY_PROFILE_BINS,
-    RouteSummary,
-    inspect_route,
-)
+from gpx_to_trip.route import RouteSummary, inspect_route
 from gpx_to_trip.runs import open_run, slug_for_track
 from gpx_to_trip.utils.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 

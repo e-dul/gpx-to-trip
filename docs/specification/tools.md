@@ -77,7 +77,7 @@ can return unparseable output.
 Tools summarise rather than echo their input, cap long collections and say
 when they did, and write anything unbounded into the run directory, returning
 a path and a summary. A capped list holds at most twenty items
-(`route.MAX_REPORTED_ITEMS`) beside the total it was cut from, and a list cut
+(`constants.route.MAX_REPORTED_ITEMS`) beside the total it was cut from, and a list cut
 short is marked `<key>_truncated`. No pagination or response-detail modes until a tool
 actually returns too much.
 

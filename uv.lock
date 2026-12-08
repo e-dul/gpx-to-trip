@@ -22,7 +22,7 @@ wheels = [
 
 [[package]]
 name = "gpx-to-trip"
-version = "0.50.5"
+version = "0.50.6"
 source = { editable = "." }
 dependencies = [
     { name = "gpxpy" },

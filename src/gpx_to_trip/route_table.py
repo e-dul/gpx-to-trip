@@ -28,6 +28,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from gpx_to_trip.constants.route import STRETCH_BREAK_KM
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.pacing import SpeedModel
 from gpx_to_trip.place_rules import CategoryResult, is_sheltered
@@ -528,12 +529,6 @@ def route_view(
             )
         )
     return view
-
-
-# The empty run of kilometres that breaks a service stretch. A village a
-# kilometre or two from the next is one stretch to a rider; five kilometres
-# with nothing is where "no shop" starts to matter. A starting figure.
-STRETCH_BREAK_KM = 5.0
 
 
 @dataclass(frozen=True)

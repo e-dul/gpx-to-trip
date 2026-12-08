@@ -8,7 +8,7 @@ import pytest
 from helpers.place_helpers import _place
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.day_split import STRATEGIES
+from gpx_to_trip.constants.route import STRATEGIES
 from gpx_to_trip.day_stops import StopContext
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, Stretch, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment

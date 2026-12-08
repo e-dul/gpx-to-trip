@@ -20,6 +20,7 @@ from gpx_to_trip.cli.support import (
     revision_unchanged,
     worker_result_paths,
 )
+from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import MergedCandidates, ResearchPlan, WorkerResult
 from gpx_to_trip.research_constants import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
@@ -34,7 +35,6 @@ from gpx_to_trip.research_merge import (
 )
 from gpx_to_trip.research_query import query_research
 from gpx_to_trip.result import Refusal, Result
-from gpx_to_trip.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from gpx_to_trip.worker_review import results_missing_issue, spend_report
 

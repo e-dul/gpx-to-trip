@@ -12,11 +12,10 @@ from pydantic import (
     model_validator,
 )
 
+from gpx_to_trip.constants.route import StageStrategy
 from gpx_to_trip.models.base import PLACE_REF_PATTERN, BoundedText, OneLine, OsmType, StrictModel
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stops import SettlementGroup, StopSpan
-
-StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]
 
 
 class StageArea(StrictModel):

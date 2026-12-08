@@ -16,6 +16,11 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from gpx_to_trip.constants.route import (
+    DEFAULT_GAP_THRESHOLD_M,
+    MAX_REPORTED_ITEMS,
+    SUMMARY_PROFILE_BINS,
+)
 from gpx_to_trip.gpx_io import Track
 from gpx_to_trip.result import Issue
 from gpx_to_trip.utils.geo import (
@@ -31,24 +36,8 @@ from gpx_to_trip.utils.geo import (
     segment_lengths_m,
 )
 
-# Consecutive track points further apart than this suggest a recording gap or a
-# straight-line jump rather than a surveyed route.
-DEFAULT_GAP_THRESHOLD_M = 500.0
-
 # Below this many points a route summary is unlikely to be meaningful.
 MIN_USEFUL_POINTS = 10
-
-# A response carries at most this many items of any one repeated detail. The
-# reader is a model with a context budget, and a count plus a sample answers
-# "is this track usable?" as well as the full list does (D-02b). Truncation is
-# always declared, so a short list is never mistaken for the whole of one.
-MAX_REPORTED_ITEMS = 20
-
-# How many profile bins the response itself carries. The full profile is a run
-# artifact; this is the shape of it a model can read in one go (D-02d). It is a
-# target bin count rather than a cap: an elevation profile is ordered data, so
-# truncating it would delete the end of the route rather than shorten a list.
-SUMMARY_PROFILE_BINS = 12
 
 
 @dataclass(frozen=True)
