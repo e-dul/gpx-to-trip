@@ -21,11 +21,11 @@ import datetime as dt
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from .local_facts_store import load, store_countries
-from .models.country_facts import CountryFacts, DateList
-from .models.request import TripRequest
-from .models.stops import LocalFactCited
-from .places import CATEGORIES, Place
+from gpx_to_trip.local_facts_store import load, store_countries
+from gpx_to_trip.models.country_facts import CountryFacts, DateList
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stops import LocalFactCited
+from gpx_to_trip.places import CATEGORIES, Place
 
 __all__ = [
     "DayFacts",

@@ -10,9 +10,7 @@ from pydantic import (
     PositiveInt,
 )
 
-from .base import (
-    StrictModel,
-)
+from gpx_to_trip.models.base import StrictModel
 
 
 class ManifestDocument(StrictModel):

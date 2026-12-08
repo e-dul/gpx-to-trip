@@ -5,6 +5,6 @@ what every group shares, and each other module one group of subcommands
 (docs/development/architecture.md § The command line).
 """
 
-from .app import main
+from gpx_to_trip.cli.app import main
 
 __all__ = ["main"]

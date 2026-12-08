@@ -18,11 +18,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from . import settlements
-from .local_facts import LocalFacts, chain_leads, covered
-from .models.prefetch import Prefetch
-from .models.ranking import CandidateRanking
-from .models.research import (
+from gpx_to_trip import settlements
+from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
+from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.ranking import CandidateRanking
+from gpx_to_trip.models.research import (
     BriefCandidate,
     BriefCluster,
     BriefPrefetched,
@@ -37,11 +37,11 @@ from .models.research import (
     WorkerBrief,
     WorkerResult,
 )
-from .models.sources import Source
-from .models.stops import LocalFactCited
-from .places import Place
-from .research_constants import CANDIDATE_FLOOR, CLAIM_ORDER
-from .research_plan_review import label_for
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import LocalFactCited
+from gpx_to_trip.places import Place
+from gpx_to_trip.research_constants import CANDIDATE_FLOOR, CLAIM_ORDER
+from gpx_to_trip.research_plan_review import label_for
 
 __all__ = [
     "SETTLED",

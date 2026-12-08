@@ -16,17 +16,14 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import survey
-from .assemble import SCHEDULE_ONLY_STOP_FIELDS
-from .day_load import evaluate_day
-from .day_split import Span
-from .local_facts import LocalFacts
-from .models.request import TripRequest
-from .models.stages import (
-    BreakAdjustment,
-    StageArea,
-)
-from .models.stops import (
+from gpx_to_trip import survey
+from gpx_to_trip.assemble import SCHEDULE_ONLY_STOP_FIELDS
+from gpx_to_trip.day_load import evaluate_day
+from gpx_to_trip.day_split import Span
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stages import BreakAdjustment, StageArea
+from gpx_to_trip.models.stops import (
     PlaceResolution,
     PlannedStop,
     PositionResolution,
@@ -35,20 +32,14 @@ from .models.stops import (
     StretchBackups,
     UnresolvedResolution,
 )
-from .pacing import AREA_STRETCH_H, TripPacing
-from .places import CATEGORIES, Discovered, Place
-from .result import Issue
-from .settlements import (
-    empty_reading,
-    label_point,
-    label_span,
-    near_point,
-    near_span,
-)
-from .stop_backups import BACKUP_CATEGORIES, day_backups, only_service_removed
-from .stop_marks import StopAddition
-from .stop_plan import derive_stop_plan
-from .stops import DEFAULT_STOP_TARGETS, place_day_stops
+from gpx_to_trip.pacing import AREA_STRETCH_H, TripPacing
+from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.result import Issue
+from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
+from gpx_to_trip.stop_backups import BACKUP_CATEGORIES, day_backups, only_service_removed
+from gpx_to_trip.stop_marks import StopAddition
+from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.stops import DEFAULT_STOP_TARGETS, place_day_stops
 
 
 def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:

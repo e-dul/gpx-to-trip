@@ -13,16 +13,16 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from . import hours as hours_reader
-from . import survey
-from .clock import Moment
-from .hours import hours_sentence
-from .legs import Leg, km_at_riding_h, riding_h_at_km
-from .local_facts import LocalFacts
-from .models.stops import StopAlternative, StopSpan
-from .places import CATEGORIES, Discovered, Place, category_priority_rank
-from .stop_match import AREA_OPTIONS
-from .weights import candidate_weight, is_researched, purpose_of
+from gpx_to_trip import hours as hours_reader
+from gpx_to_trip import survey
+from gpx_to_trip.clock import Moment
+from gpx_to_trip.hours import hours_sentence
+from gpx_to_trip.legs import Leg, km_at_riding_h, riding_h_at_km
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.models.stops import StopAlternative, StopSpan
+from gpx_to_trip.places import CATEGORIES, Discovered, Place, category_priority_rank
+from gpx_to_trip.stop_match import AREA_OPTIONS
+from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = [
     "break_reading",

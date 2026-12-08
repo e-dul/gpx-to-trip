@@ -48,7 +48,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from .overpass import CachedResponse
+from gpx_to_trip.overpass import CachedResponse
 
 # Part of the key, so a change to the entry format cannot read an old entry as
 # if it were a new one. It does not cover query changes: those alter the query

@@ -9,13 +9,23 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from ..models.request import RequestRecord, TripRequest
-from ..models.research import MergedCandidates
-from ..models.stops import StopCandidates, StopReadings
-from ..places import Discovered
-from ..request import line_successors
-from ..research_constants import MERGED_CANDIDATES
-from ..resolve import (
+from gpx_to_trip.cli.support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    outside_run_issues,
+    read_discovered,
+    read_model,
+    revision_unchanged,
+    run_sources,
+)
+from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.stops import StopCandidates, StopReadings
+from gpx_to_trip.places import Discovered
+from gpx_to_trip.request import line_successors
+from gpx_to_trip.research_constants import MERGED_CANDIDATES
+from gpx_to_trip.resolve import (
     Resolution,
     check_candidate,
     minutes_source_issues,
@@ -29,20 +39,10 @@ from ..resolve import (
     settled_outcome,
     stop_window_km,
 )
-from ..result import Refusal, Result
-from ..route_table import density_bins_from_rows
-from ..runs import DocumentRead, Run, document_read, inputs_outside, open_run
-from ..stage_readings import route_windows
-from .support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    outside_run_issues,
-    read_discovered,
-    read_model,
-    revision_unchanged,
-    run_sources,
-)
+from gpx_to_trip.result import Refusal, Result
+from gpx_to_trip.route_table import density_bins_from_rows
+from gpx_to_trip.runs import DocumentRead, Run, document_read, inputs_outside, open_run
+from gpx_to_trip.stage_readings import route_windows
 
 __all__ = ["add_subcommands"]
 

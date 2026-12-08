@@ -12,17 +12,9 @@ from pydantic import (
     model_validator,
 )
 
-from .base import (
-    PLACE_REF_PATTERN,
-    BoundedText,
-    OneLine,
-    OsmType,
-    StrictModel,
-)
-from .plan import (
-    DayPlan,
-)
-from .stops import SettlementGroup, StopSpan
+from gpx_to_trip.models.base import PLACE_REF_PATTERN, BoundedText, OneLine, OsmType, StrictModel
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.stops import SettlementGroup, StopSpan
 
 StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]
 

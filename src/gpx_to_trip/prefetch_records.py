@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from .models.prefetch import FetchRefusal, Geosearch, PrefetchedReference
-from .models.sources import Source
-from .prefetch import Fetched, host
-from .result import Issue
+from gpx_to_trip.models.prefetch import FetchRefusal, Geosearch, PrefetchedReference
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.prefetch import Fetched, host
+from gpx_to_trip.result import Issue
 
 __all__ = ["fetch_entries", "fetch_source", "geosearch_entry", "prefetch_issues"]
 

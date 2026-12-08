@@ -17,9 +17,9 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .legs import Leg, ascent_between, km_at_riding_h, riding_h_at_km
-from .models.request import RouteInterval
-from .pacing import AREA_STRETCH_H, TripPacing
+from gpx_to_trip.legs import Leg, ascent_between, km_at_riding_h, riding_h_at_km
+from gpx_to_trip.models.request import RouteInterval
+from gpx_to_trip.pacing import AREA_STRETCH_H, TripPacing
 
 # Two time marks are the same mark within this tolerance, in hours.
 MARK_TOLERANCE_H = 1e-9

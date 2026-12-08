@@ -19,9 +19,9 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from .geo import Point, haversine_m
-from .models.request import TripRequest
-from .models.stops import (
+from gpx_to_trip.geo import Point, haversine_m
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stops import (
     STOP_LINE_FIELDS,
     ConsideredPlace,
     LineReading,
@@ -36,11 +36,11 @@ from .models.stops import (
     UnresolvedResolution,
     candidate_id,
 )
-from .pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
-from .places import LABEL_CATEGORIES, Place, priority_rank
-from .result import Issue, Refusal
-from .settlements import SETTLEMENT_RADIUS_M, distance_m
-from .text import fold
+from gpx_to_trip.pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
+from gpx_to_trip.places import LABEL_CATEGORIES, Place, priority_rank
+from gpx_to_trip.result import Issue, Refusal
+from gpx_to_trip.settlements import SETTLEMENT_RADIUS_M, distance_m
+from gpx_to_trip.text import fold
 
 __all__ = [
     "MAX_ALTERNATIVES",

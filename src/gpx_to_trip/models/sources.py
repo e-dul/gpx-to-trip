@@ -10,11 +10,7 @@ from pydantic import (
     field_validator,
 )
 
-from .base import (
-    SourceStatus,
-    SourceTier,
-    StrictModel,
-)
+from gpx_to_trip.models.base import SourceStatus, SourceTier, StrictModel
 
 # What is read out of a source's free-text ``applies_to``. Nothing is inferred
 # from the surrounding words: a period either carries dates or says nothing

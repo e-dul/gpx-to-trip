@@ -23,17 +23,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil
 
-from .clock import finish_window_h
-from .day_load import day_load
-from .legs import Leg
-from .models.request import DailyLimits, TripRequest
-from .models.stages import (
-    StageArea,
-    StageStrategy,
-)
-from .pacing import TripPacing
-from .route_table import ViewBin
-from .stop_plan import derive_stop_plan
+from gpx_to_trip.clock import finish_window_h
+from gpx_to_trip.day_load import day_load
+from gpx_to_trip.legs import Leg
+from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.stages import StageArea, StageStrategy
+from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.route_table import ViewBin
+from gpx_to_trip.stop_plan import derive_stop_plan
 
 STRATEGIES: tuple[StageStrategy, ...] = ("preferred", "balanced", "long-first", "short-first")
 

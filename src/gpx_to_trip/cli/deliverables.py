@@ -8,17 +8,18 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from ..assemble import (
-    check_boundaries,
-    parse_boundaries,
-    plan_boundaries,
+from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
+from gpx_to_trip.cli.support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    plan_pass,
+    plan_versions,
 )
-from ..geo import path_length_m
-from ..gpx_io import load_track, slice_points, write_gpx
-from ..models.plan import (
-    Plan,
-)
-from ..report import (
+from gpx_to_trip.geo import path_length_m
+from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.report import (
     StopCounts,
     WrittenContent,
     backup_lines,
@@ -29,19 +30,9 @@ from ..report import (
     report_sections,
     report_template,
 )
-from ..result import Result
-from ..runs import (
-    Run,
-    open_run,
-)
-from ..stop_backups import BACKUP_CATEGORIES
-from .support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    plan_pass,
-    plan_versions,
-)
+from gpx_to_trip.result import Result
+from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.stop_backups import BACKUP_CATEGORIES
 
 __all__ = ["add_subcommands"]
 

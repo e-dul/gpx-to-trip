@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import Field, HttpUrl, field_validator, model_validator
 
-from .base import StrictModel
+from gpx_to_trip.models.base import StrictModel
 
 __all__ = [
     "ChainFact",

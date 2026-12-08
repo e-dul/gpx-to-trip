@@ -20,10 +20,10 @@ import urllib.parse
 from collections.abc import Callable
 from datetime import datetime
 
-from .models.prefetch import Geosearch, GeosearchArticle, GeosearchAttempt
-from .models.ranking import RankedPlace
-from .name_rule import DEFAULT_PICKS, name_match, picks_reach
-from .prefetch_pace import Pace, retry_wait
+from gpx_to_trip.models.prefetch import Geosearch, GeosearchArticle, GeosearchAttempt
+from gpx_to_trip.models.ranking import RankedPlace
+from gpx_to_trip.name_rule import DEFAULT_PICKS, name_match, picks_reach
+from gpx_to_trip.prefetch_pace import Pace, retry_wait
 
 __all__ = [
     "DEFAULT_GEOSEARCH_REACH",

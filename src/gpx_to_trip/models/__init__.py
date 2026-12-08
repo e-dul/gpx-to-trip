@@ -52,7 +52,7 @@ submodule imports this package, which would be a cycle through it.
 
 from __future__ import annotations
 
-from .base import (
+from gpx_to_trip.models.base import (
     MAX_LINE_CHARS,
     MAX_LIST_ITEMS,
     MAX_TEXT_CHARS,
@@ -74,19 +74,10 @@ from .base import (
     StopVerdict,
     StrictModel,
 )
-from .country_facts import CountryFacts
-from .manifest import (
-    ManifestDocument,
-    RunManifest,
-)
-from .plan import (
-    DayJudgement,
-    DayPlan,
-    OvernightArea,
-    Plan,
-    UnresolvedStop,
-)
-from .prefetch import (
+from gpx_to_trip.models.country_facts import CountryFacts
+from gpx_to_trip.models.manifest import ManifestDocument, RunManifest
+from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan, UnresolvedStop
+from gpx_to_trip.models.prefetch import (
     FetchRefusal,
     Geosearch,
     GeosearchArticle,
@@ -95,14 +86,14 @@ from .prefetch import (
     Prefetch,
     PrefetchedReference,
 )
-from .ranking import (
+from gpx_to_trip.models.ranking import (
     CandidateRanking,
     ClusterBin,
     RankedCluster,
     RankedPlace,
     TopicRanking,
 )
-from .request import (
+from gpx_to_trip.models.request import (
     LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
     DailyLimits,
@@ -120,7 +111,7 @@ from .request import (
     TripRequest,
     list_items,
 )
-from .research import (
+from gpx_to_trip.models.research import (
     CLAIMS,
     CLAIMS_DESCRIPTION,
     DEFAULT_BUDGET_NAME,
@@ -150,10 +141,8 @@ from .research import (
     WorkerBrief,
     WorkerResult,
 )
-from .sources import (
-    Source,
-)
-from .stages import (
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stages import (
     BreakAdjustment,
     DayCharacteristics,
     FitStop,
@@ -165,7 +154,7 @@ from .stages import (
     StageVariant,
     StopFit,
 )
-from .stops import (
+from gpx_to_trip.models.stops import (
     CANDIDATE_SLUG_CHARS,
     NEAR_DESCRIPTION,
     SETTLEMENTS_DESCRIPTION,

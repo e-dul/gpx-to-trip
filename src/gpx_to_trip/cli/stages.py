@@ -8,27 +8,42 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import research_constants, research_merge
-from ..local_facts import LocalFacts
-from ..models.plan import Plan
-from ..models.request import RequestRecord, TripRequest
-from ..models.research import MergedCandidates
-from ..models.stages import (
+from gpx_to_trip import research_constants, research_merge
+from gpx_to_trip.cli.support import (
+    add_command,
+    add_run_option,
+    apply_adjustments,
+    call_parameters,
+    current_variant,
+    outside_run_issues,
+    pick_minutes,
+    read_discovered,
+    read_model,
+    read_selected,
+    revision_unchanged,
+    rider_picks,
+    track_locator,
+)
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.stages import (
     StageAdjustment,
     StageProposal,
     StageSelection,
     StageVariant,
     StopFit,
 )
-from ..models.stops import StopCandidates
-from ..places import Discovered
-from ..replan import changes_from_plan
-from ..result import Issue, Refusal, Result
-from ..route import MAX_REPORTED_ITEMS
-from ..runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
-from ..stage_readings import spare_time
-from ..stop_fit import price_stops
-from ..variants import (
+from gpx_to_trip.models.stops import StopCandidates
+from gpx_to_trip.places import Discovered
+from gpx_to_trip.replan import changes_from_plan
+from gpx_to_trip.result import Issue, Refusal, Result
+from gpx_to_trip.route import MAX_REPORTED_ITEMS
+from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
+from gpx_to_trip.stage_readings import spare_time
+from gpx_to_trip.stop_fit import price_stops
+from gpx_to_trip.variants import (
     break_at,
     break_reach,
     candidate_notes,
@@ -44,21 +59,6 @@ from ..variants import (
     unapplied,
     variant_readings,
     variant_summary,
-)
-from .support import (
-    add_command,
-    add_run_option,
-    apply_adjustments,
-    call_parameters,
-    current_variant,
-    outside_run_issues,
-    pick_minutes,
-    read_discovered,
-    read_model,
-    read_selected,
-    revision_unchanged,
-    rider_picks,
-    track_locator,
 )
 
 __all__ = ["add_subcommands"]

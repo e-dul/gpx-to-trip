@@ -29,8 +29,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .models.plan import DayPlan
-from .models.request import (
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.request import (
     LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
     DailyLimits,
@@ -46,8 +46,8 @@ from .models.request import (
     TripRequest,
     list_items,
 )
-from .models.stops import candidate_id
-from .result import Issue, Refusal
+from gpx_to_trip.models.stops import candidate_id
+from gpx_to_trip.result import Issue, Refusal
 
 __all__ = [
     "RequestReview",

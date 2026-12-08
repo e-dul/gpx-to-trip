@@ -8,31 +8,27 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ..models.prefetch import Prefetch
-from ..models.research import (
-    ResearchPlan,
-    WorkerBrief,
-)
-from ..models.sources import Source
-from ..research_constants import BRIEF, PREFETCH, RESEARCH_PLAN
-from ..research_plan_review import place_reference
-from ..result import Refusal, Result
-from ..runs import (
-    Document,
-    DocumentRead,
-    Run,
-    document_read,
-    open_run,
-)
-from ..worker_intake import IntakeRefusal, read_worker_result, worker_named
-from ..worker_review import WorkerReview, answered_brief, candidate_spend, review_worker_result
-from .support import (
+from gpx_to_trip.cli.support import (
     add_command,
     inside_the_run,
     read_discovered,
     recorded_sources,
     worker_slug,
     write_worker_result,
+)
+from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.research import ResearchPlan, WorkerBrief
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.research_constants import BRIEF, PREFETCH, RESEARCH_PLAN
+from gpx_to_trip.research_plan_review import place_reference
+from gpx_to_trip.result import Refusal, Result
+from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run
+from gpx_to_trip.worker_intake import IntakeRefusal, read_worker_result, worker_named
+from gpx_to_trip.worker_review import (
+    WorkerReview,
+    answered_brief,
+    candidate_spend,
+    review_worker_result,
 )
 
 __all__ = ["add_subcommands"]

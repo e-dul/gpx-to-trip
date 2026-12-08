@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from .check_result import CheckResult, join_numbers
-from .models.plan import Plan
-from .text import fold
+from gpx_to_trip.check_result import CheckResult, join_numbers
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.text import fold
 
 # Wording that would turn an area suggestion into an accommodation offer.
 _OFFER_TERMS = (

@@ -17,10 +17,10 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
-from .geo import Point, haversine_m
-from .models.ranking import ClusterBin, RankedCluster, RankedPlace, TopicRanking
-from .name_rule import name_match
-from .places import priority_rank
+from gpx_to_trip.geo import Point, haversine_m
+from gpx_to_trip.models.ranking import ClusterBin, RankedCluster, RankedPlace, TopicRanking
+from gpx_to_trip.name_rule import name_match
+from gpx_to_trip.places import priority_rank
 
 __all__ = [
     "CLUSTER_FACTOR",

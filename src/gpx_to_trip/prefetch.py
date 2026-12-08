@@ -35,10 +35,10 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from . import USER_AGENT
-from .models.prefetch import Geosearch, GeosearchAttempt
-from .models.ranking import CandidateRanking, RankedPlace, TopicRanking
-from .prefetch_geosearch import (
+from gpx_to_trip import USER_AGENT
+from gpx_to_trip.models.prefetch import Geosearch, GeosearchAttempt
+from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
+from gpx_to_trip.prefetch_geosearch import (
     Transport,
     geosearch_reach,
     geosearch_url,
@@ -46,7 +46,7 @@ from .prefetch_geosearch import (
     search,
     verdicts,
 )
-from .prefetch_pace import (
+from gpx_to_trip.prefetch_pace import (
     REFUSED_STATUSES,
     WIKIMEDIA_IN_FLIGHT,
     Pace,
@@ -55,7 +55,7 @@ from .prefetch_pace import (
     retry_wait,
     wikimedia,
 )
-from .prefetch_page import MAX_BODY_BYTES, page_text, read_response
+from gpx_to_trip.prefetch_page import MAX_BODY_BYTES, page_text, read_response
 
 __all__ = [
     "FETCH_TIMEOUT_S",

@@ -7,8 +7,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ..brief import example_result
-from ..examples import (
+from gpx_to_trip.brief import example_result
+from gpx_to_trip.cli.support import add_command, add_run_option
+from gpx_to_trip.examples import (
     example_country_facts,
     example_day_judgement,
     example_plan,
@@ -19,16 +20,20 @@ from ..examples import (
     example_stop_fit,
     example_stop_readings,
 )
-from ..geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
-from ..gpx_io import load_track
-from ..models import MODELS, TripRequest
-from ..output import dumps
-from ..request import example_record
-from ..resolve import stop_lines
-from ..result import Issue, Result
-from ..route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS, RouteSummary, inspect_route
-from ..runs import open_run, slug_for_track
-from .support import add_command, add_run_option
+from gpx_to_trip.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
+from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.models import MODELS, TripRequest
+from gpx_to_trip.output import dumps
+from gpx_to_trip.request import example_record
+from gpx_to_trip.resolve import stop_lines
+from gpx_to_trip.result import Issue, Result
+from gpx_to_trip.route import (
+    DEFAULT_GAP_THRESHOLD_M,
+    SUMMARY_PROFILE_BINS,
+    RouteSummary,
+    inspect_route,
+)
+from gpx_to_trip.runs import open_run, slug_for_track
 
 __all__ = ["add_subcommands"]
 

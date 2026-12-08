@@ -11,11 +11,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from .check_result import CheckResult
-from .models.plan import Plan
-from .models.research import WorkerResult
-from .models.stops import PlannedStop, StopCandidate
-from .result import Issue
+from gpx_to_trip.check_result import CheckResult
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.research import WorkerResult
+from gpx_to_trip.models.stops import PlannedStop, StopCandidate
+from gpx_to_trip.result import Issue
 
 
 def check_worker_findings_reach_the_plan(

@@ -14,9 +14,10 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 
-from .. import __version__
-from ..local_facts import day_facts, load, run_days, store_countries
-from ..local_facts_store import (
+from gpx_to_trip import __version__
+from gpx_to_trip.cli.support import add_command, add_run_option, newest_request
+from gpx_to_trip.local_facts import day_facts, load, run_days, store_countries
+from gpx_to_trip.local_facts_store import (
     DEFAULT_PROPOSALS_DIR,
     label,
     merge,
@@ -26,10 +27,9 @@ from ..local_facts_store import (
     write_proposal,
     write_store,
 )
-from ..models.country_facts import CountryFacts
-from ..result import Issue, Result
-from ..runs import open_run
-from .support import add_command, add_run_option, newest_request
+from gpx_to_trip.models.country_facts import CountryFacts
+from gpx_to_trip.result import Issue, Result
+from gpx_to_trip.runs import open_run
 
 __all__ = ["add_subcommands"]
 

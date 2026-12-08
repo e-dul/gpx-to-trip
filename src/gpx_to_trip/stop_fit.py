@@ -17,10 +17,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .models import DayPlan, StopFit
-from .places import Place
-from .reach import detour_min
-from .result import Refusal
+from gpx_to_trip.models import DayPlan, StopFit
+from gpx_to_trip.places import Place
+from gpx_to_trip.reach import detour_min
+from gpx_to_trip.result import Refusal
 
 __all__ = ["PricedStop", "Pricing", "price_stops"]
 

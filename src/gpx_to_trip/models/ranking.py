@@ -11,12 +11,8 @@ from pydantic import (
     PositiveInt,
 )
 
-from .base import (
-    OneLine,
-    OsmType,
-    StrictModel,
-)
-from .stops import StretchBackups
+from gpx_to_trip.models.base import OneLine, OsmType, StrictModel
+from gpx_to_trip.models.stops import StretchBackups
 
 
 class RankedPlace(StrictModel):

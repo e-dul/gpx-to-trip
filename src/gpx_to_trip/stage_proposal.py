@@ -13,30 +13,23 @@ from __future__ import annotations
 import itertools
 from collections.abc import Mapping, Sequence
 
-from .clock import finish_window_h
-from .day_split import STRATEGIES, Span, day_ends, split_days
-from .day_stops import StopContext, assess_day, name_breaks, place_stops, unresolved_note
-from .models.plan import DayPlan, OvernightArea
-from .models.request import DailyLimits, TripRequest
-from .models.stages import (
+from gpx_to_trip.clock import finish_window_h
+from gpx_to_trip.day_split import STRATEGIES, Span, day_ends, split_days
+from gpx_to_trip.day_stops import StopContext, assess_day, name_breaks, place_stops, unresolved_note
+from gpx_to_trip.models.plan import DayPlan, OvernightArea
+from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.stages import (
     BreakAdjustment,
     DayCharacteristics,
     StageArea,
     StageStrategy,
     StageVariant,
 )
-from .models.stops import (
-    PlannedStop,
-    StopCandidate,
-    StopSpan,
-    StretchBackups,
-)
-from .pacing import AREA_STRETCH_H, TripPacing
-from .route_table import ViewBin, overnight_areas
-from .settlements import (
-    group_windows,
-)
-from .stage_readings import route_windows
+from gpx_to_trip.models.stops import PlannedStop, StopCandidate, StopSpan, StretchBackups
+from gpx_to_trip.pacing import AREA_STRETCH_H, TripPacing
+from gpx_to_trip.route_table import ViewBin, overnight_areas
+from gpx_to_trip.settlements import group_windows
+from gpx_to_trip.stage_readings import route_windows
 
 
 def _characteristics(

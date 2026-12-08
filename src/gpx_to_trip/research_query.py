@@ -6,8 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .models.research import MergedCandidate, MergedCandidates, WorkerResult
-from .text import fold
+from gpx_to_trip.models.research import MergedCandidate, MergedCandidates, WorkerResult
+from gpx_to_trip.text import fold
 
 __all__ = [
     "ResearchQuery",

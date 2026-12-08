@@ -35,9 +35,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .models.plan import Plan
-from .places import CATEGORIES
-from .result import Issue
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.places import CATEGORIES
+from gpx_to_trip.result import Issue
 
 REQUIRED_NOTICE = (
     "GPX to Trip is an experimental project. Generated plans may contain\n"

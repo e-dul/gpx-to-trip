@@ -9,41 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ..brief import BriefInputs, derive_brief, example_result
-from ..local_facts import LocalFacts
-from ..models.prefetch import Prefetch
-from ..models.ranking import CandidateRanking
-from ..models.request import RequestRecord
-from ..models.research import (
-    DEFAULT_BUDGET_NAME,
-    RESEARCH_BUDGETS,
-    MergedCandidates,
-    ResearchBudget,
-    ResearchPlan,
-    WorkerResult,
-)
-from ..places import Discovered
-from ..ranking_selection import apply_ranking
-from ..research_constants import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
-from ..research_plan_review import (
-    ResearchPlanReview,
-    assign,
-    declined_issues,
-    not_delegated_result,
-    place_reference,
-    review_research_plan,
-)
-from ..result import Issue, Refusal, Result
-from ..runs import (
-    Document,
-    DocumentRead,
-    Run,
-    document_read,
-    open_run,
-)
-from ..worker_review import allocated_by
-from .prefetching import top_up_places, write_prefetch
-from .support import (
+from gpx_to_trip.brief import BriefInputs, derive_brief, example_result
+from gpx_to_trip.cli.prefetching import top_up_places, write_prefetch
+from gpx_to_trip.cli.support import (
     add_command,
     call_parameters,
     inside_the_run,
@@ -53,6 +21,32 @@ from .support import (
     worker_slug,
     write_worker_result,
 )
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.ranking import CandidateRanking
+from gpx_to_trip.models.request import RequestRecord
+from gpx_to_trip.models.research import (
+    DEFAULT_BUDGET_NAME,
+    RESEARCH_BUDGETS,
+    MergedCandidates,
+    ResearchBudget,
+    ResearchPlan,
+    WorkerResult,
+)
+from gpx_to_trip.places import Discovered
+from gpx_to_trip.ranking_selection import apply_ranking
+from gpx_to_trip.research_constants import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
+from gpx_to_trip.research_plan_review import (
+    ResearchPlanReview,
+    assign,
+    declined_issues,
+    not_delegated_result,
+    place_reference,
+    review_research_plan,
+)
+from gpx_to_trip.result import Issue, Refusal, Result
+from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run
+from gpx_to_trip.worker_review import allocated_by
 
 __all__ = ["add_subcommands"]
 

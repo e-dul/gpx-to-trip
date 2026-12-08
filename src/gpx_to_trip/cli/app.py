@@ -30,28 +30,34 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .. import __version__
-from ..gpx_io import GpxError
-from ..output import dumps
-from ..recorded import ENVIRONMENT as RECORDINGS
-from ..recorded import RecordingMissing
-from ..result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
-from ..runs import RunClosedError, open_run
-from . import deliverables as cli_deliverables
-from . import local_facts as cli_local_facts
-from . import merge_research as cli_merge_research
-from . import places as cli_places
-from . import plan as cli_plan
-from . import prefetch as cli_prefetch
-from . import query_places as cli_query_places
-from . import research as cli_research
-from . import research_plan as cli_research_plan
-from . import route as cli_route
-from . import run as cli_run
-from . import stages as cli_stages
-from . import stop_candidates as cli_stop_candidates
-from . import worker_results as cli_worker_results
-from .support import FieldPathError, JsonArgumentParser, add_field_option, emit, project
+from gpx_to_trip import __version__
+from gpx_to_trip.cli import deliverables as cli_deliverables
+from gpx_to_trip.cli import local_facts as cli_local_facts
+from gpx_to_trip.cli import merge_research as cli_merge_research
+from gpx_to_trip.cli import places as cli_places
+from gpx_to_trip.cli import plan as cli_plan
+from gpx_to_trip.cli import prefetch as cli_prefetch
+from gpx_to_trip.cli import query_places as cli_query_places
+from gpx_to_trip.cli import research as cli_research
+from gpx_to_trip.cli import research_plan as cli_research_plan
+from gpx_to_trip.cli import route as cli_route
+from gpx_to_trip.cli import run as cli_run
+from gpx_to_trip.cli import stages as cli_stages
+from gpx_to_trip.cli import stop_candidates as cli_stop_candidates
+from gpx_to_trip.cli import worker_results as cli_worker_results
+from gpx_to_trip.cli.support import (
+    FieldPathError,
+    JsonArgumentParser,
+    add_field_option,
+    emit,
+    project,
+)
+from gpx_to_trip.gpx_io import GpxError
+from gpx_to_trip.output import dumps
+from gpx_to_trip.recorded import ENVIRONMENT as RECORDINGS
+from gpx_to_trip.recorded import RecordingMissing
+from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
+from gpx_to_trip.runs import RunClosedError, open_run
 
 __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
 

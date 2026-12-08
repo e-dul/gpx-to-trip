@@ -20,19 +20,25 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import hours as hours_reader
-from . import survey
-from .clock import Moment
-from .hours import hours_sentence, shut_issue, stop_hours
-from .legs import Leg, riding_h_at_km, window_km
-from .local_facts import LocalFacts
-from .models.stops import NearestCandidate, StopAlternative, StopPlacement, StopSearch, StopWeight
-from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import CATEGORIES, Discovered, Place
-from .reach import detour_min
-from .result import Issue
-from .stop_marks import criterion_sentence
-from .weights import CandidateWeight, candidate_weight, is_researched, purpose_of
+from gpx_to_trip import hours as hours_reader
+from gpx_to_trip import survey
+from gpx_to_trip.clock import Moment
+from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
+from gpx_to_trip.legs import Leg, riding_h_at_km, window_km
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.models.stops import (
+    NearestCandidate,
+    StopAlternative,
+    StopPlacement,
+    StopSearch,
+    StopWeight,
+)
+from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
+from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.reach import detour_min
+from gpx_to_trip.result import Issue
+from gpx_to_trip.stop_marks import criterion_sentence
+from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
     "AREA_OPTIONS",

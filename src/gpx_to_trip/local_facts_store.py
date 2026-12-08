@@ -21,8 +21,8 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Literal
 
-from .models.country_facts import CountryFacts, DateList, TradingBan, YearFacts
-from .output import dumps
+from gpx_to_trip.models.country_facts import CountryFacts, DateList, TradingBan, YearFacts
+from gpx_to_trip.output import dumps
 
 __all__ = [
     "DEFAULT_PROPOSALS_DIR",

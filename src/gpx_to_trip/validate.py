@@ -16,22 +16,22 @@ lists those rejected. The list of checks is in the state snapshot
 
 from __future__ import annotations
 
-from .check_result import CheckStatus, ValidationReport
-from .checks_days import (
+from gpx_to_trip.check_result import CheckStatus, ValidationReport
+from gpx_to_trip.checks_days import (
     check_distances_consistent,
     check_has_days,
     check_start_times,
     check_trip_is_continuous,
 )
-from .checks_limits import check_hard_limits, check_off_preferred_days_give_a_reason
-from .checks_run import (
+from gpx_to_trip.checks_limits import check_hard_limits, check_off_preferred_days_give_a_reason
+from gpx_to_trip.checks_run import (
     check_plan_inputs_are_current,
     check_request_reaches_the_plan,
     check_research_answered,
     check_searched_categories_answered,
     check_worker_findings_reach_the_plan,
 )
-from .checks_sources import (
+from gpx_to_trip.checks_sources import (
     check_claims_are_verified_or_leads,
     check_claims_have_sources,
     check_derived_sources_name_their_original,
@@ -40,17 +40,17 @@ from .checks_sources import (
     check_source_ids_resolve,
     check_uncertainty_visible,
 )
-from .checks_stops import (
+from gpx_to_trip.checks_stops import (
     check_area_stops_name_their_density,
     check_derived_stops_report_their_search,
     check_stop_hours_allow_the_arrival,
     check_stops_avoid_declined_places,
 )
-from .models.plan import Plan
-from .models.research import WorkerResult
-from .models.stops import StopCandidate
-from .pacing import TripPacing
-from .result import Issue
+from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.research import WorkerResult
+from gpx_to_trip.models.stops import StopCandidate
+from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.result import Issue
 
 
 def validate_plan(

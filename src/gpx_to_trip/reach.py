@@ -14,12 +14,12 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from . import hours as hours_reader
-from .clock import Moment
-from .local_facts import LocalFacts
-from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import Place
-from .weights import CandidateWeight, candidate_weight, is_researched, purpose_of
+from gpx_to_trip import hours as hours_reader
+from gpx_to_trip.clock import Moment
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
+from gpx_to_trip.places import Place
+from gpx_to_trip.weights import CandidateWeight, candidate_weight, is_researched, purpose_of
 
 __all__ = [
     "DETOUR_FACTOR",

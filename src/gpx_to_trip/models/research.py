@@ -16,7 +16,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from .base import (
+from gpx_to_trip.models.base import (
     BoundedText,
     Claim,
     ClaimStatus,
@@ -29,10 +29,8 @@ from .base import (
     _bounded_text,
     _one_line,
 )
-from .sources import (
-    Source,
-)
-from .stops import LocalFactCited
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import LocalFactCited
 
 # The research budget: A-17's cap and the per-worker quotas that fit inside it.
 # It is here, as figures, and not in the skill as prose, because it is the one

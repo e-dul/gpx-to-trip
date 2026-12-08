@@ -16,12 +16,12 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from .models.country_facts import CountryFacts
-from .models.plan import DayJudgement, OvernightArea
-from .models.request import RequestAmendment
-from .models.research import ResearchCandidate, ResearchPlan, ResearchTopic
-from .models.stages import BreakAdjustment, StageAdjustment, StageSelection, StopFit
-from .models.stops import LineReading, StopReadings, candidate_id
+from gpx_to_trip.models.country_facts import CountryFacts
+from gpx_to_trip.models.plan import DayJudgement, OvernightArea
+from gpx_to_trip.models.request import RequestAmendment
+from gpx_to_trip.models.research import ResearchCandidate, ResearchPlan, ResearchTopic
+from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageSelection, StopFit
+from gpx_to_trip.models.stops import LineReading, StopReadings, candidate_id
 
 __all__ = [
     "EXAMPLE_STOP_LINES",

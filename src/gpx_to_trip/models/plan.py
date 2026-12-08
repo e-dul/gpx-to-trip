@@ -14,7 +14,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from .base import (
+from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     BoundedText,
     BoundedTextList,
@@ -23,13 +23,9 @@ from .base import (
     StrictModel,
     _bounded_text,
 )
-from .request import (
-    TripRequest,
-)
-from .sources import (
-    Source,
-)
-from .stops import LocalFactCited, PlannedStop, StretchBackups
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import LocalFactCited, PlannedStop, StretchBackups
 
 
 class OvernightArea(StrictModel):

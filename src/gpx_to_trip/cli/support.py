@@ -21,32 +21,32 @@ from typing import Any, NoReturn, TypeVar
 
 from pydantic import BaseModel
 
-from .. import research_merge
-from ..day_stops import StopContext
-from ..geo import cumulative_distances_m, point_at_km
-from ..gpx_io import GpxError, load_track
-from ..models.prefetch import Prefetch
-from ..models.request import RequestRecord, TripRequest
-from ..models.research import MergedCandidates, ResearchPlan, WorkerResult
-from ..models.sources import Source
-from ..models.stages import (
+from gpx_to_trip import research_merge
+from gpx_to_trip.day_stops import StopContext
+from gpx_to_trip.geo import cumulative_distances_m, point_at_km
+from gpx_to_trip.gpx_io import GpxError, load_track
+from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.research import MergedCandidates, ResearchPlan, WorkerResult
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stages import (
     BreakAdjustment,
     StageAdjustment,
     StageProposal,
     StageSelection,
     StageVariant,
 )
-from ..models.stops import StopCandidates
-from ..output import dumps
-from ..places import Discovered, discovered_places
-from ..research_constants import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
-from ..result import EXIT_INPUT_ERROR, Issue, Refusal, Result
-from ..route_table import ViewBin
-from ..runs import Document, DocumentRead, Run, document_read
-from ..stage_adjust import adjust_variant
-from ..stage_readings import with_daylight
-from ..text import slug
-from ..variants import proposal_pacing, track_unreadable
+from gpx_to_trip.models.stops import StopCandidates
+from gpx_to_trip.output import dumps
+from gpx_to_trip.places import Discovered, discovered_places
+from gpx_to_trip.research_constants import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
+from gpx_to_trip.result import EXIT_INPUT_ERROR, Issue, Refusal, Result
+from gpx_to_trip.route_table import ViewBin
+from gpx_to_trip.runs import Document, DocumentRead, Run, document_read
+from gpx_to_trip.stage_adjust import adjust_variant
+from gpx_to_trip.stage_readings import with_daylight
+from gpx_to_trip.text import slug
+from gpx_to_trip.variants import proposal_pacing, track_unreadable
 
 __all__ = [
     "FieldPathError",

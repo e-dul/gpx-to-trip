@@ -41,12 +41,12 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from .models.plan import DayPlan
-from .models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
-from .models.stops import PlannedStop, StretchBackups
-from .name_rule import picks_reach
-from .places import Place
-from .ranking_order import (
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
+from gpx_to_trip.models.stops import PlannedStop, StretchBackups
+from gpx_to_trip.name_rule import picks_reach
+from gpx_to_trip.places import Place
+from gpx_to_trip.ranking_order import (
     CLUSTER_FACTOR,
     alternatives,
     find_clusters,

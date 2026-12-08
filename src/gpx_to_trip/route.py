@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from .geo import (
+from gpx_to_trip.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
     ElevationProfile,
@@ -28,8 +28,8 @@ from .geo import (
     path_length_m,
     segment_lengths_m,
 )
-from .gpx_io import Track
-from .result import Issue
+from gpx_to_trip.gpx_io import Track
+from gpx_to_trip.result import Issue
 
 # Consecutive track points further apart than this suggest a recording gap or a
 # straight-line jump rather than a surveyed route.

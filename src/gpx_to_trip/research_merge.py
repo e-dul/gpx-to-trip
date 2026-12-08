@@ -8,10 +8,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import places
-from .models.base import MAX_LINE_CHARS
-from .models.prefetch import Prefetch
-from .models.research import (
+from gpx_to_trip import places
+from gpx_to_trip.models.base import MAX_LINE_CHARS
+from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.research import (
     CandidateFinding,
     ClaimFinding,
     MergedCandidate,
@@ -20,10 +20,10 @@ from .models.research import (
     ResearchTopic,
     WorkerResult,
 )
-from .research_plan_review import label_for, place_reference
-from .result import Issue
-from .text import fold
-from .weights import CANDIDATE_WEIGHTS
+from gpx_to_trip.research_plan_review import label_for, place_reference
+from gpx_to_trip.result import Issue
+from gpx_to_trip.text import fold
+from gpx_to_trip.weights import CANDIDATE_WEIGHTS
 
 __all__ = [
     "Merge",

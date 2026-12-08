@@ -29,10 +29,10 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from .models.plan import DayJudgement, DayPlan, Plan
-from .models.sources import Source
-from .models.stages import BreakAdjustment, StageAdjustment, StageVariant
-from .result import Issue, Refusal
+from gpx_to_trip.models.plan import DayJudgement, DayPlan, Plan
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
+from gpx_to_trip.result import Issue, Refusal
 
 # Fields a schedule carries on a stop that are not part of a planned stop.
 # ``after_h`` and ``criterion`` are the rule's own working -- where the stop fell

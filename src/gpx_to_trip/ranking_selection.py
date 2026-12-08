@@ -13,13 +13,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .models.plan import DayPlan
-from .models.ranking import CandidateRanking, RankedPlace, TopicRanking
-from .models.research import ResearchPlan, ResearchTopic
-from .models.stages import StageVariant
-from .ranking_order import name_only
-from .result import Issue, Refusal
-from .text import fold
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
+from gpx_to_trip.models.research import ResearchPlan, ResearchTopic
+from gpx_to_trip.models.stages import StageVariant
+from gpx_to_trip.ranking_order import name_only
+from gpx_to_trip.result import Issue, Refusal
+from gpx_to_trip.text import fold
 
 __all__ = [
     "RankingQuery",

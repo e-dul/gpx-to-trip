@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ..assemble import (
+from gpx_to_trip.assemble import (
     cite_research,
     earlier_settles,
     fill_sources,
@@ -17,42 +17,7 @@ from ..assemble import (
     saved_plan_issues,
     settles_not_carried,
 )
-from ..models.plan import (
-    DayJudgement,
-    Plan,
-)
-from ..models.request import RequestRecord
-from ..models.research import (
-    MergedCandidates,
-    WorkerResult,
-)
-from ..models.stages import (
-    BreakAdjustment,
-    StageAdjustment,
-    StageVariant,
-)
-from ..models.stops import (
-    StopCandidates,
-)
-from ..pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH, trip_pacing
-from ..report import (
-    failed_searches,
-)
-from ..request import plan_input_issues, spare_time_issues
-from ..research_constants import MERGED_CANDIDATES
-from ..research_merge import researched, unanswered_topics
-from ..result import Issue, Refusal, Result
-from ..runs import (
-    Document,
-    DocumentRead,
-    Run,
-    document_read,
-    inputs_outside,
-    open_run,
-    superseded_inputs,
-)
-from ..validate import ValidationReport, validate_plan
-from .support import (
+from gpx_to_trip.cli.support import (
     add_command,
     call_parameters,
     current_variant,
@@ -67,6 +32,31 @@ from .support import (
     run_sources,
     worker_result_paths,
 )
+from gpx_to_trip.models.plan import DayJudgement, Plan
+from gpx_to_trip.models.request import RequestRecord
+from gpx_to_trip.models.research import MergedCandidates, WorkerResult
+from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
+from gpx_to_trip.models.stops import StopCandidates
+from gpx_to_trip.pacing import (
+    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    DEFAULT_FLAT_SPEED_KMH,
+    trip_pacing,
+)
+from gpx_to_trip.report import failed_searches
+from gpx_to_trip.request import plan_input_issues, spare_time_issues
+from gpx_to_trip.research_constants import MERGED_CANDIDATES
+from gpx_to_trip.research_merge import researched, unanswered_topics
+from gpx_to_trip.result import Issue, Refusal, Result
+from gpx_to_trip.runs import (
+    Document,
+    DocumentRead,
+    Run,
+    document_read,
+    inputs_outside,
+    open_run,
+    superseded_inputs,
+)
+from gpx_to_trip.validate import ValidationReport, validate_plan
 
 __all__ = ["add_subcommands"]
 

@@ -11,8 +11,8 @@ from pydantic import (
     PositiveInt,
 )
 
-from .base import StrictModel
-from .sources import Source
+from gpx_to_trip.models.base import StrictModel
+from gpx_to_trip.models.sources import Source
 
 
 class FetchRefusal(StrictModel):

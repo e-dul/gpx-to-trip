@@ -13,24 +13,19 @@ import itertools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from .day_split import Span, day_ends
-from .day_stops import StopContext
-from .legs import riding_h_at_km
-from .models.request import TripRequest
-from .models.stages import (
-    BreakAdjustment,
-    StageVariant,
-)
-from .models.stops import (
-    StopCandidate,
-)
-from .pacing import AREA_STRETCH_H, TripPacing
-from .places import Discovered
-from .result import Issue
-from .route_table import ViewBin, overnight_areas
-from .stage_proposal import build_variant
-from .stage_readings import route_windows
-from .stop_backups import only_service_removed
+from gpx_to_trip.day_split import Span, day_ends
+from gpx_to_trip.day_stops import StopContext
+from gpx_to_trip.legs import riding_h_at_km
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stages import BreakAdjustment, StageVariant
+from gpx_to_trip.models.stops import StopCandidate
+from gpx_to_trip.pacing import AREA_STRETCH_H, TripPacing
+from gpx_to_trip.places import Discovered
+from gpx_to_trip.result import Issue
+from gpx_to_trip.route_table import ViewBin, overnight_areas
+from gpx_to_trip.stage_proposal import build_variant
+from gpx_to_trip.stage_readings import route_windows
+from gpx_to_trip.stop_backups import only_service_removed
 
 
 def adjust_variant(

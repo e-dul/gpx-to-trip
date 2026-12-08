@@ -31,8 +31,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from . import places, survey
-from .models.research import (
+from gpx_to_trip import places, survey
+from gpx_to_trip.models.research import (
     DEFAULT_BUDGET_NAME,
     RESEARCH_BUDGETS,
     ResearchBudget,
@@ -41,8 +41,8 @@ from .models.research import (
     ResearchTopic,
     WorkerResult,
 )
-from .research_constants import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
-from .result import Issue
+from gpx_to_trip.research_constants import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
+from gpx_to_trip.result import Issue
 
 __all__ = [
     "ResearchPlanReview",

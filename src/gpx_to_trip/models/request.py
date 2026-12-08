@@ -15,8 +15,8 @@ from pydantic import (
     model_validator,
 )
 
-from ..clock import zone
-from .base import (
+from gpx_to_trip.clock import zone
+from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     PLACE_REF_PATTERN,
     BoundedText,

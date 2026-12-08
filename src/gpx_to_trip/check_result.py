@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from .result import Issue, Severity
+from gpx_to_trip.result import Issue, Severity
 
 CheckStatus = Literal["pass", "warn", "fail"]
 

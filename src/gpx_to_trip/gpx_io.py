@@ -18,7 +18,7 @@ from pathlib import Path
 import gpxpy
 import gpxpy.gpx
 
-from .geo import Point, cumulative_distances_m
+from gpx_to_trip.geo import Point, cumulative_distances_m
 
 
 class GpxError(ValueError):

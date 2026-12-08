@@ -15,12 +15,12 @@ import itertools
 from collections.abc import Sequence
 from typing import Any
 
-from . import survey
-from .models.stops import NearestCandidate, PlannedStop, StretchBackups
-from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import CATEGORIES, Discovered, Place
-from .reach import detour_min
-from .result import Issue
+from gpx_to_trip import survey
+from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
+from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
+from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.reach import detour_min
+from gpx_to_trip.result import Issue
 
 __all__ = [
     "BACKUPS_PER_STRETCH",

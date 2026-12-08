@@ -11,7 +11,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..discovery import (
+from gpx_to_trip.cli.support import (
+    add_command,
+    add_run_option,
+    call_parameters,
+    discovery_register,
+    newest_request,
+    progress,
+    read_discovered,
+)
+from gpx_to_trip.discovery import (
     CARRY_PARAMETERS,
     DEFAULT_SEGMENT_KM,
     answer_age_s,
@@ -27,7 +36,7 @@ from ..discovery import (
     select_categories,
     water_source_names,
 )
-from ..geo import (
+from gpx_to_trip.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
     Point,
@@ -35,9 +44,9 @@ from ..geo import (
     elevation_profile,
     path_length_m,
 )
-from ..gpx_io import load_track
-from ..models.sources import Source
-from ..overpass import (
+from gpx_to_trip.gpx_io import load_track
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.overpass import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,
     Chunk,
@@ -48,8 +57,8 @@ from ..overpass import (
     filter_count,
     group_queries,
 )
-from ..overpass_cache import FileCache, cache_key
-from ..places import (
+from gpx_to_trip.overpass_cache import FileCache, cache_key
+from gpx_to_trip.places import (
     CATEGORIES,
     MINOR_KIND_DESCRIPTIONS,
     MINOR_KIND_NAMES,
@@ -57,20 +66,11 @@ from ..places import (
     TagGroup,
     searched_categories,
 )
-from ..recorded import from_environment
-from ..result import Result
-from ..route_table import route_bins
-from ..runs import Document, Run, open_run
-from ..survey import DEFAULT_GAP_WARNING_KM, PlaceSurvey, place_from_element
-from .support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    discovery_register,
-    newest_request,
-    progress,
-    read_discovered,
-)
+from gpx_to_trip.recorded import from_environment
+from gpx_to_trip.result import Result
+from gpx_to_trip.route_table import route_bins
+from gpx_to_trip.runs import Document, Run, open_run
+from gpx_to_trip.survey import DEFAULT_GAP_WARNING_KM, PlaceSurvey, place_from_element
 
 __all__ = ["add_subcommands"]
 

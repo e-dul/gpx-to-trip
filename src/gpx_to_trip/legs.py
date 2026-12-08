@@ -20,7 +20,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .pacing import AREA_STRETCH_H
+from gpx_to_trip.pacing import AREA_STRETCH_H
 
 
 @dataclass(frozen=True)

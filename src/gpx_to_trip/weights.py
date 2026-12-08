@@ -23,7 +23,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
-from .places import Place, attraction_class, interest_names, minor_kind
+from gpx_to_trip.places import Place, attraction_class, interest_names, minor_kind
 
 # What a candidate's own tags are worth, as increments on a base of 1.0. Not a
 # score of how good a place is, which nothing here could justify: each entry

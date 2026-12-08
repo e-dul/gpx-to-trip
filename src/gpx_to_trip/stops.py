@@ -28,23 +28,20 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from . import hours as hours_reader
-from . import survey
-from .arrivals import DayClock, order_mark
-from .clock import Moment
-from .hours import hours_sentence
-from .legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
-from .local_facts import LocalFacts
-from .models.stops import (
-    StopAlternative,
-    StopSpan,
-)
-from .pacing import DEFAULT_FLAT_SPEED_KMH
-from .places import CATEGORIES, Discovered, Place
-from .reach import detour_min
-from .result import Issue
-from .stop_decided import DecidedStop, decided_place, place_decided
-from .stop_match import (
+from gpx_to_trip import hours as hours_reader
+from gpx_to_trip import survey
+from gpx_to_trip.arrivals import DayClock, order_mark
+from gpx_to_trip.clock import Moment
+from gpx_to_trip.hours import hours_sentence
+from gpx_to_trip.legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
+from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.models.stops import StopAlternative, StopSpan
+from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
+from gpx_to_trip.places import CATEGORIES, Discovered, Place
+from gpx_to_trip.reach import detour_min
+from gpx_to_trip.result import Issue
+from gpx_to_trip.stop_decided import DecidedStop, decided_place, place_decided
+from gpx_to_trip.stop_match import (
     AREA_OPTIONS,
     StopMatch,
     StopPosition,
@@ -54,8 +51,8 @@ from .stop_match import (
     match_stop,
     places_by_category,
 )
-from .stop_readings import break_reading, purpose_reading
-from .weights import candidate_weight, is_researched, purpose_of
+from gpx_to_trip.stop_readings import break_reading, purpose_reading
+from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = ["DEFAULT_STOP_TARGETS", "Placed", "place_day_stops"]
 

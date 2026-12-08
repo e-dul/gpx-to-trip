@@ -28,10 +28,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .geo import ProfileBin
-from .models.stages import StageArea
-from .pacing import SpeedModel
-from .places import CategoryResult, Place, is_sheltered
+from gpx_to_trip.geo import ProfileBin
+from gpx_to_trip.models.stages import StageArea
+from gpx_to_trip.pacing import SpeedModel
+from gpx_to_trip.places import CategoryResult, Place, is_sheltered
 
 # What makes a stretch dense enough to spend an allowance in, rather than to
 # visit one place in. Both figures are relative to something that means

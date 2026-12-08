@@ -16,8 +16,7 @@ from pydantic import (
     model_validator,
 )
 
-from ..text import slug
-from .base import (
+from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     PLACE_REF_PATTERN,
     CategoryName,
@@ -27,7 +26,8 @@ from .base import (
     StrictModel,
     _one_line,
 )
-from .country_facts import FactSource
+from gpx_to_trip.models.country_facts import FactSource
+from gpx_to_trip.text import slug
 
 
 class NearestCandidate(StrictModel):
