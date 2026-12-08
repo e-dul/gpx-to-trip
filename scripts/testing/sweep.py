@@ -15,7 +15,7 @@ the merge of a rider's stop into the day's rule stops
   `merge` the day's time off and the stop's own figure, `spacing` where the
   day's breaks fall (D-85's positional spacing, D-14's totals), with the
   figures it was first measured by;
-- `projection`, apart from the day: `geo.TrackIndex`'s nearest point against
+- `projection`, apart from the day: `utils.geo.TrackIndex`'s nearest point against
   a scan of every point (D-07), over every recorded place of the two single
   days, a lattice over each example track's box and 5 km around it, and a
   point within 60 m of every second track point, at five cell sizes. Its one
@@ -25,7 +25,8 @@ Each `--ref` is a version: a commit, whose `src/` is extracted with `git
 archive` into a temporary folder, or `worktree`, the working tree. Each runs
 in its own process (`--worker`), so two versions of the package never share
 one interpreter; the repository is not written to. Default: `HEAD` and
-`worktree`, a change against its commit.
+`worktree`, a change against its commit. The script imports the package by its
+current module paths, so a commit older than a path it imports does not run.
 
 The report, per version side by side: each relation's breaks per shape, the
 case's figures, and the outcome groups -- the relations a case breaks and the

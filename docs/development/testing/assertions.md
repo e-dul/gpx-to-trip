@@ -69,7 +69,7 @@ uv run python scripts/testing/sweep.py [--case merge|spacing|projection] [--ref 
   breaks fall: a rule stop removed, by a fold or the reset, and the longest
   stretch with no rest, against A-18's window), which reports its first
   figures beside its relations and accepts none yet; `projection`
-  (`geo.TrackIndex` against the scan of every point, over every recorded
+  (`utils.geo.TrackIndex` against the scan of every point, over every recorded
   place, a lattice over each example track's box and 5 km around it, and
   points within 60 m of the track, at five cell sizes: 126,505 cases, the
   index identical in all), whose one relation is accepted.

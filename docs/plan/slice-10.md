@@ -157,7 +157,7 @@ days only.
 - **Overnight places that need the rider's own equipment, on request.**
   `overnight` holds `camp_site`, `caravan_site`, `alpine_hut` and
   `wilderness_hut` beside hotels and hostels, searched whenever the request
-  needs an overnight area, unnamed (`places.py`).
+  needs an overnight area, unnamed (`constants/places.py`).
   Proposed: a category of their own, on demand like `water` or `toilets`, so
   a rider asks for it in their own words and the agent names it in
   `preferences.extra_categories` (D-84), the field that already carries a

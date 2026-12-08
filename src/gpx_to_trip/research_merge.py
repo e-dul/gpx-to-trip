@@ -463,7 +463,7 @@ def merge_claims(findings: Sequence[CandidateFinding]) -> dict[str, ClaimFinding
 def _comparable(value: Any) -> Any:
     """A claim's value in the form two findings are compared in.
 
-    Case, diacritics and spacing are not a disagreement (``text.fold``), and
+    Case, diacritics and spacing are not a disagreement (``utils.text.fold``), and
     the order a worker listed the forms of visit in is not either.
     """
     if isinstance(value, str):

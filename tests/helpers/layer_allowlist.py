@@ -1,7 +1,7 @@
-"""Today's violations of the layer rules (D-102), per rule: ``{reason: entries}``.
+"""The exceptions to the layer rules (D-102), per rule: ``{reason: entries}``.
 
-Generated from the layer tests' failure output. An entry is removed when what it
-names is gone; the tests fail on one left behind. A ``stays`` entry is not removed.
+Each ``stays`` entry is a definition kept in its module for the reason given. An
+entry is removed when what it names is gone; the tests fail on one left behind.
 """
 
 ALLOWED: dict[str, dict[str, list[str]]] = {

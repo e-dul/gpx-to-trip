@@ -123,7 +123,7 @@ record, and a sentence the correction made false had to be scrubbed by hand.
 ### D-53 — The categories a rider prioritises are a request field of discovery's own names
 
 `TripRequest.preferences.interest_categories` (D-81) lists what the rider
-prioritises, as `places.CATEGORIES` names it and two levels below it (owner,
+prioritises, as `constants.places.CATEGORIES` names it and two levels below it (owner,
 2026-12-03): the classes inside `attraction` (`historic`: any `historic` tag, a
 castle, a palace, a church, a fort; `viewpoint`; `museum`: a museum, gallery,
 zoo, aquarium or theme park), which `attraction` still covers all of, and the
@@ -132,7 +132,7 @@ minor kinds (D-84), so a rider who wants a kind first names it here as well as i
 words onto the vocabulary — *lakes* is `natural`, *historic places* is `historic`
 — and the words stay in `stated`; code holds the vocabulary and the schema
 publishes it as an enum. One predicate reads it for every ordering
-(`places.priority_rank`): the ranking, §3.1's options, the weight's `priority`
+(`place_rules.priority_rank`): the ranking, §3.1's options, the weight's `priority`
 term, each place by its category, its class and its kind. A
 name outside it, or one named twice, is refused by the model; an assumed value
 is refused by `save-request` with the other rider-only fields (D-42). Empty is

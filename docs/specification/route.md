@@ -15,7 +15,7 @@ supplied track. Consecutive days share a boundary point, so no route is lost.
 
 ### D-08 — Geodesic distance is implemented, not imported
 
-`geo.haversine_m` is written in the project; only GPX parsing and model
+`utils.geo.haversine_m` is written in the project; only GPX parsing and model
 validation are delegated to dependencies.
 
 Reason: distance underlies every stage and schedule figure, so it is kept
@@ -24,7 +24,7 @@ in the test suite.
 
 ### D-09 — The elevation profile is measured in one pass, and reports both forms
 
-`geo.elevation_profile` bins ascent and descent along the route in a single
+`utils.geo.elevation_profile` bins ascent and descent along the route in a single
 traversal, carrying the noise threshold's moving reference across bin edges, so
 the bins sum to the ascent `inspect-route` reports. Each bin carries its own
 ascent and the cumulative ascent to its end.

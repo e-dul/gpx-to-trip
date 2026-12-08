@@ -3,8 +3,8 @@
 A report used to be the one document in a run that nothing wrote: the agent
 produced `report.md` from prose in a skill, so its structure varied run to run
 and its path and required contents were held in instructions rather than in a
-tool. What is here is the part no run should restate -- the required notice,
-the headings §9 asks for, and a header naming the plan version the report is
+tool. What is here is the part no run should restate -- the required notice
+and the headings §9 asks for (``constants.result``), and a header naming the plan version the report is
 about and the documents that version was built from.
 
 The prose is the agent's and is not taken on the command line: a body passed

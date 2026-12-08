@@ -87,7 +87,7 @@ uv run pytest tests/unit/test_<module>.py   # one module; uv run pytest for the 
 - **What a failure means.** The code is wrong, or the test restates the rule
   wrongly: read the assertion against the `D-` entry it cites before changing
   either. L0 passes or fails and blocks the change (§ 4).
-- **Worked example.** `geo.TrackIndex` replaced a scan of every track point
+- **Worked example.** `utils.geo.TrackIndex` replaced a scan of every track point
   (slice 9, 0.32.8). Its 52 tests in `tests/unit/test_geo.py` hold the scan
   as the oracle and assert the same point index on every recorded place of
   both routes, random points along and far off each track, the ends, ties,

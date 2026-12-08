@@ -60,7 +60,7 @@ class FactSource(StrictModel):
 class TradingBan(StrictModel):
     """A country's rule closing shops on some days: what it covers and when (D-101).
 
-    The closest existing type is the ``supplies`` category in ``places``, a
+    The closest existing type is the ``supplies`` category in ``constants.places``, a
     set of OSM tags, and it cannot hold the invariant this exists for: **which
     places close is the country's law, sourced**, not the package's choice of
     what a cyclist buys food at.

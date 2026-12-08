@@ -41,9 +41,9 @@ length bound travels with its field: ``OneLine``, ``BoundedText``,
 and ``maxItems`` reach the schema, and the validators stay for what no JSON
 Schema keyword states, line breaks and control characters (D-18).
 
-The contracts are one submodule a topic, and this package re-exports every
-public name, so an import site names ``models`` and not the topic. The imports
-run one way: ``base`` imports no sibling; ``sources``, ``request``, ``stops``
+The contracts are one submodule a topic, and an import site names the topic
+that defines a name; through this package only ``MODELS`` is imported (D-102).
+The imports among the topics run one way: ``base`` imports no sibling; ``sources``, ``request``, ``stops``
 and ``manifest`` import only ``base``; ``research`` and ``ranking`` add
 ``sources``, ``ranking`` ``stops`` too; ``plan`` imports ``request``,
 ``sources`` and ``stops``; ``stages`` imports ``plan`` and ``stops``. No

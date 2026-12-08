@@ -51,7 +51,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share, the minor kinds and classes, a discovery pass's parameters, what a candidate is worth), `route` (the gap and stretch thresholds, the day counts tried and the split strategies, what a summary reports), `pacing` (the speed model's defaults, the buffer, the meal stop, the mark window, the pacing parameters, the limit fields), `stops` (the sight picks, the backups, the mark tolerance and purposes, an area's options, which categories answer a stop), `research` (the research documents' kinds, the candidate floor and cap reason, why a worker result is refused, each topic's funnel, the cluster factor), `network` (the endpoint and query budgets, retries, the cache's lifetimes, the prefetch's pace and bounds, the recordings variable, how a fetch identifies itself), `runs` (where runs and proposals are written, the calls a complete run needs, the plan and stop fields a tool fills or drops, the example stop lines), `result` (what a report must carry: the notice, the headings, each section, the markers left to write) |
 | `utils` | Functions that know nothing of a trip: `geo` (distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries, D-11; `rounded`, which keeps unknown as unknown), `text` (`fold`, a name with case, diacritics and spacing folded away, D-55; `join_numbers`; `extend_distinct`, a list extended in order without new repeats), `clock` (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known; IANA zones; the sun's times at a position on a date, D-75), `output` (how the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override) |
 | `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |
-| `types` | Records that are pure data, one submodule a domain: `places` (`Place`, and `Discovered`, the places a run found; `Gap` and `GapCoverage`; `CandidateWeight`; `PlacesAnswer`), `result` (the response envelope and the `Issue` wire format, `Refusal`, and the report's `StopRow`, `DayContent` and `StopCounts`), `check_result` (the outcome of a plan check, `pass`, `warn` or `fail`, and the report of all of them, mapped to issues for the envelope), `route` (`Track` and `RouteSummary`, `Leg`, the route bins at discovery and at the trip's pace with `Span`, the density rule's records, `ServiceStretch`), `pacing` (`DaySchedule`, one day's time budget and its violations), `stops` (an opening-hours `Verdict` with its `Reading`, `StopContext`, `InReach`, `Resolution`, `Pricing` and `PricedStop`, `Mark`), `research` (a research plan's, a worker result's and the merge's reviews, what research and the prefetch settled, the ranking and research query answers), `network` (an Overpass request and its answer, and what a prefetch call fetched, carried and was refused), `runs` (the document a call wrote or read, a drafted request's review, a break's reach, a proposed local fact's `Label` and `Status`) |
+| `types` | Records that are pure data, one submodule a domain: `places` (`Place`, and `Discovered`, the places a run found; `Gap` and `GapCoverage`; `CandidateWeight`; `PlacesAnswer`), `result` (the response envelope and the `Issue` wire format, `Refusal`, and the report's `StopRow`, `DayContent` and `StopCounts`), `check_result` (the outcome of a plan check, `pass`, `warn` or `fail`, and the report of all of them, mapped to issues for the envelope), `route` (`Track` and `RouteSummary`, `Leg`, the route bins at discovery and at the trip's pace with `Span`, the density rule's records, `ServiceStretch`), `pacing` (`DaySchedule`, one day's time budget and its violations), `stops` (an opening-hours `Verdict` with its `Reading`, `StopContext`, `InReach`, `Resolution`, `Pricing` and `PricedStop`, `Mark`), `research` (a research plan's, a worker result's and the merge's reviews, what research and the prefetch settled, the ranking and research query answers), `network` (an Overpass request and its answer, and what a prefetch call fetched, carried and was refused), `runs` (the document a call wrote or read, a drafted request's review, a break's reach, a proposed local fact's `Label` and `LabelStatus`) |
 | `gpx_io` | Reading, slicing, and writing GPX |
 | `route` | Route summaries and data-quality findings |
 | `place_rules` | The rules every place module shares: the categories a pass searches, the minor kinds set aside, the rider's priority, a category's result, what makes a place sheltered |
@@ -112,7 +112,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
 | `prefetch_records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
-| `report` | The §9 report's template: the notice, the section headings, the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
+| `report` | The §9 report's template, from `constants.result`'s notice and section headings: the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
@@ -123,7 +123,7 @@ that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
 `overpass` and `prefetch` are the only modules that use the network:
-`cli.places` alone imports the first, `cli.prefetching` alone the second (and `prefetch_records`, which reads its `Fetched`), and
+`cli.places` alone imports the first, `cli.prefetching` alone the second (and `prefetch_records`, which reads its `host`), and
 neither reaches through the other (D-80). `cli.prefetching` is shared by the
 two commands that fetch a place's references, `prefetch-references`
 (`cli.prefetch`) and `save-research-plan`'s top-up (`cli.research_plan`), and
@@ -176,7 +176,7 @@ committed.
 client dependency: one POST with a timeout and a few retries does not justify
 one, and the module stays readable without knowing a third library.
 
-Geodesic distance is implemented in `geo` rather than imported (D-08), which is
+Geodesic distance is implemented in `utils.geo` rather than imported (D-08), which is
 what `test_distance_agrees_with_gpxpy` cross-checks.
 
 
@@ -195,7 +195,7 @@ bytes, with about 4 bytes to a token.
 |---|---|---|---|---|---|---|
 | procedure §1 | the request from the rider's words | LLM | the rider's words | `input/request-draft.json` | 1.9 KB | — |
 | | `save-request` (`request`) | tool | the draft; an amendment per correction | `input/request-record-v<N>.json` | 2.5–2.9 KB ×3 | 7.6 KB, 3 calls |
-| §2 | `inspect-route` (`route`, `geo`) | tool | the track | `route/profile-<track>.json` | 27 KB | 4.8 KB |
+| §2 | `inspect-route` (`route`, `utils.geo`) | tool | the track | `route/profile-<track>.json` | 27 KB | 4.8 KB |
 | §3 | `find-places-along-route` (`discovery`, `survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
 | §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
 | | `resolve-stops` (`resolve`) | tool | the readings, the request, the pass | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |

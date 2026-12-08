@@ -133,7 +133,7 @@ Four things it settles:
   D-40 carried this to the stops the rule did not place: the same call takes
   them, so a day's stops are placed once by one arithmetic.
 - **Which categories may answer which kind of stop is a parameter**, not a
-  table in `places`: that is planning guidance, the same boundary candidate
+  table in `constants.places`: that is planning guidance, the same boundary candidate
   ranking draws. Water is not a target by default -- a tap found within 400 m
   and presented as a break is worse than the service gap already measured.
 - **The detour is in minutes, and the category radius is the only reach

@@ -8,7 +8,7 @@ its place.
 
 §9 says code emits the source register and the verification checklist "so none
 of them can be omitted or paraphrased away". `save-report` writes the notice,
-the section skeleton (`report.SECTIONS`), the backups and the verified-or-lead
+the section skeleton (`constants.result.SECTIONS`), the backups and the verified-or-lead
 lines, and warns on an unvalidated plan (D-66). The register, the checklist and
 the day table are `TO WRITE` markers the agent fills by retyping figures from
 the plan. Retyping is where run 2 of slice 7e's arrival defect surfaced, and
@@ -173,7 +173,7 @@ slice 9e:
   legend's form is item 5's first version. **RP-1 is not:** item 5 writes
   fixed attribution for OpenStreetMap and Wikipedia and lists the plan's
   `sources`; the register over every retrieval, grouped by source, is this
-  slice's, and `report.SECTIONS`' "one row per retrieval" is read against
+  slice's, and `constants.result.SECTIONS`' "one row per retrieval" is read against
   it then.
 - **Closed:** G-3 (the plan's section written by hand), G-8 (worker sources
   for the register) and slice 9d #14 (below): in the two smoke runs since

@@ -1,4 +1,4 @@
-"""Places and tracks the tests of `places`, `survey`, `weights` and `route_table` share."""
+"""Places and tracks the tests of `place_rules`, `survey`, `weights` and `route_table` share."""
 
 from __future__ import annotations
 

@@ -302,7 +302,7 @@ Each of these belongs in deterministic code rather than in model output:
       including the source register, the experimental notice, and the
       verification checklist. These must be emitted by code so they cannot
       be omitted or paraphrased away. **Partly:** `save-report` writes the
-      notice and the section skeleton (`report.SECTIONS`) and warns on an
+      notice and the section skeleton (`constants.result.SECTIONS`) and warns on an
       unvalidated plan (D-66); the register, the checklist and the day table
       are still `TO WRITE` markers the agent fills. Slice 11
       (docs/plan/slice-11.md).

@@ -110,7 +110,7 @@ def _bounded_lines(values: list[str], field: str) -> list[str]:
 
 
 # A category as the discovery pass names it. The names are the vocabulary
-# `places` owns, so the schema publishes them as an enum and a caller can see
+# `constants.places` owns, so the schema publishes them as an enum and a caller can see
 # what is accepted rather than learning it from a refusal (D-53).
 CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 

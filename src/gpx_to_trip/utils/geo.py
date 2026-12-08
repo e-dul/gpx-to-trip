@@ -478,7 +478,7 @@ def padded_box(points: Sequence[Point], radius_m: float) -> BoundingBox:
 
     The longitude pad is taken at the box's most poleward edge, where a degree
     of longitude is shortest, so the box holds every point within the radius of
-    one of ``points`` on the sphere ``geo.haversine_m`` measures on. A track
+    one of ``points`` on the sphere ``haversine_m`` measures on. A track
     crossing the antimeridian is not handled.
     """
     if not points:

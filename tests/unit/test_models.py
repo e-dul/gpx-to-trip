@@ -419,7 +419,7 @@ def test_what_the_agent_writes_is_published_and_what_a_tool_writes_is_not():
 
 
 def test_an_interest_category_is_a_discovery_category_name():
-    """The vocabulary is the one `places` owns; a name outside it is refused (D-53)."""
+    """The vocabulary is the one `constants.places` owns; a name outside it is refused (D-53)."""
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
     assert TripRequest.model_validate({**base, "preferences": {"interest_categories": ["natural"]}})
     with pytest.raises(ValidationError):

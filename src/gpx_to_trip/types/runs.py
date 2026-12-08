@@ -3,7 +3,7 @@
 ``Document`` is a document a call wrote, ``DocumentRead`` which one it read and
 who chose it. ``RequestReview`` is a drafted request with what is wrong with
 it, ``BreakReach`` what is in reach of one break, and ``Label`` what a proposed
-local fact is against the store, with its ``Status``.
+local fact is against the store, with its ``LabelStatus``.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ class DocumentRead:
         }
 
 
-Status = Literal["new", "held", "conflict"]
+LabelStatus = Literal["new", "held", "conflict"]
 
 
 @dataclass(frozen=True)
@@ -80,7 +80,7 @@ class Label:
     """What one proposed fact is against the store: new, already held, or a conflict, and why."""
 
     path: str
-    status: Status
+    status: LabelStatus
     reason: str
 
     def to_dict(self) -> dict[str, str]:

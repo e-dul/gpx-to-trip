@@ -178,7 +178,7 @@ def with_daylight(
     ``schedule.daylight`` holds sunrise at the day's start and sunset and the
     end of civil twilight at its end, each in the zone of the request's stretch
     it lies in (A-03,
-    computed by :func:`clock.sun_times`). Riding that ends after civil dusk is
+    computed by :func:`~gpx_to_trip.utils.clock.sun_times`). Riding that ends after civil dusk is
     ``finish_after_dusk``, an info carrying the finish, civil dusk and sunset:
     a hint the rider may adjust the plan by, worded by the agent, and no limit
     (D-75). ``finish_time`` is read, the riding day's end with its buffer, the
