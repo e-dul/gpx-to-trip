@@ -47,8 +47,6 @@ from gpx_to_trip.discovery import (
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.overpass import (
-    Chunk,
-    FetchResult,
     OverpassError,
     OverpassIncomplete,
     fetch_cached,
@@ -61,6 +59,7 @@ from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.route_table import route_bins
 from gpx_to_trip.runs import Document, Run, open_run
 from gpx_to_trip.survey import PlaceSurvey, place_from_element
+from gpx_to_trip.types.network import Chunk, FetchResult
 from gpx_to_trip.types.result import Result
 from gpx_to_trip.utils.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,

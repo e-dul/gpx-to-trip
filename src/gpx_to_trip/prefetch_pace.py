@@ -27,17 +27,10 @@ import urllib.parse
 from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
 
 from gpx_to_trip.constants.network import RETRY_CEILING_S, WIKIMEDIA_IN_FLIGHT, WIKIMEDIA_PER_MINUTE
 
-__all__ = [
-    "Pace",
-    "Refused",
-    "lane",
-    "retry_wait",
-    "wikimedia",
-]
+__all__ = ["Pace", "lane", "retry_wait", "wikimedia"]
 
 # Wikimedia's own ask where a refusal carries no Retry-After.
 _RETRY_DEFAULT_S = 5.0
@@ -74,17 +67,6 @@ def retry_wait(retry_after: str | None) -> float | None:
     if seconds > RETRY_CEILING_S:
         return None
     return max(seconds, 0.0)
-
-
-@dataclass(frozen=True)
-class Refused:
-    """One refused request: what the server said, and what was done about it."""
-
-    status: int | None
-    error_code: str | None
-    retry_after: str | None
-    waited_s: float | None
-    over_ceiling: bool
 
 
 class Pace:

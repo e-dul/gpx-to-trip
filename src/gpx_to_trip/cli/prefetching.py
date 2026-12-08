@@ -25,7 +25,7 @@ from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
 from gpx_to_trip.models.request import RequestRecord
 from gpx_to_trip.models.research import ResearchPlan
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.prefetch import Carried, Earlier, Prefetched, prefetch_all, ranking_lang
+from gpx_to_trip.prefetch import prefetch_all, ranking_lang
 from gpx_to_trip.prefetch_geosearch import linkless
 from gpx_to_trip.prefetch_page import homepage
 from gpx_to_trip.prefetch_records import (
@@ -36,6 +36,7 @@ from gpx_to_trip.prefetch_records import (
 )
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.runs import Run
+from gpx_to_trip.types.network import Carried, Earlier, Prefetched
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 

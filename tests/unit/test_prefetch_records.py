@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.prefetch import Fetched
+from gpx_to_trip.types.network import Fetched
 
 
 def _fetched(ok: bool = True, refs=("node/1",)):

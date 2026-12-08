@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.constants.network import CACHE_FORMAT_VERSION, TTL_EMPTY, TTL_WITH_ELEMENTS
-from gpx_to_trip.overpass import CachedResponse
+from gpx_to_trip.types.network import CachedResponse
 
 # Entries are spread over one level of subdirectories named by the digest's
 # first two characters, so a long-lived cache never holds thousands of files in

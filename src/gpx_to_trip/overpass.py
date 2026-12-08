@@ -43,7 +43,6 @@ import math
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -56,6 +55,7 @@ from gpx_to_trip.constants.network import (
     USER_AGENT,
 )
 from gpx_to_trip.constants.places import Category, TagGroup
+from gpx_to_trip.types.network import CachedResponse, Chunk, FetchResult, GroupQuery
 from gpx_to_trip.utils.geo import BoundingBox, Segment
 
 # Local socket timeout, generous enough to let the server reach its own.
@@ -116,14 +116,6 @@ class OverpassIncomplete(OverpassError):
         super().__init__(message)
 
 
-@dataclass(frozen=True)
-class CachedResponse:
-    """A response a cache already held, with the time it was actually fetched."""
-
-    body: str
-    fetched_at: datetime
-
-
 class ResponseCache(Protocol):
     """What ``fetch_cached`` needs of a cache, and nothing more.
 
@@ -147,37 +139,6 @@ class ResponseCache(Protocol):
         meta: Mapping[str, Any] | None = None,
         now: datetime | None = None,
     ) -> str: ...
-
-
-@dataclass(frozen=True)
-class FetchResult:
-    """One answer, and whether it came from the network or from a cache.
-
-    ``retrieved_at`` is the entry's own fetch time on a hit and the moment the
-    response arrived on a miss -- never the moment of the hit. It is what a
-    ``Source`` record carries, so a month-old answer cannot be reported as
-    newly checked (R-05, D-12). The caller takes this field rather than reading
-    a clock, which is the whole reason this type exists.
-    """
-
-    parsed: dict[str, Any]
-    body: str
-    retrieved_at: datetime
-    cached: bool
-
-    @property
-    def elements(self) -> int:
-        return len(self.parsed["elements"])
-
-
-@dataclass(frozen=True)
-class Chunk:
-    """The rectangles queried in a single request, and the route span they cover."""
-
-    index: int
-    from_km: float
-    to_km: float
-    boxes: list[BoundingBox]
 
 
 def max_boxes_for(category: Category | TagGroup, query_budget: int = DEFAULT_QUERY_BUDGET) -> int:
@@ -279,15 +240,6 @@ def _tag_filters(category: Category | TagGroup) -> list[str]:
         for value in (values or [None])
         for narrowing in [group.narrowing_for(key, value)]
     ]
-
-
-@dataclass(frozen=True)
-class GroupQuery:
-    """One request of a category's pass: a tag group over one chunk."""
-
-    group: TagGroup
-    chunk: Chunk
-    query: str
 
 
 def group_queries(

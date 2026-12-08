@@ -657,7 +657,8 @@ def test_a_cached_body_with_a_remark_is_a_miss_not_a_zero():
     """An entry written before the refusal existed must not be served as an answer."""
     from datetime import UTC, datetime
 
-    from gpx_to_trip.overpass import CachedResponse, fetch_cached
+    from gpx_to_trip.overpass import fetch_cached
+    from gpx_to_trip.types.network import CachedResponse
 
     poisoned = json.dumps({"elements": [], "remark": "runtime error: Query timed out"})
     full = (FIXTURES / "water-1.json").read_text(encoding="utf-8")

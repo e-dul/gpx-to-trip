@@ -307,7 +307,7 @@ def test_a_website_is_never_retried():
 
 
 def test_a_page_an_earlier_call_answered_is_carried_with_no_request():
-    from gpx_to_trip.prefetch import Carried, Earlier
+    from gpx_to_trip.types.network import Carried, Earlier
 
     calls = []
 
@@ -331,8 +331,8 @@ def test_a_page_an_earlier_call_answered_is_carried_with_no_request():
 
 def test_a_geosearch_an_earlier_call_made_is_judged_again_with_no_request():
     from gpx_to_trip.models.prefetch import Geosearch, GeosearchArticle
-    from gpx_to_trip.prefetch import Earlier
     from gpx_to_trip.prefetch_geosearch import geosearch_url
+    from gpx_to_trip.types.network import Earlier
 
     place = _ranked().model_copy(update={"name": "Zamek Grodno"})
     url = geosearch_url("pl", place.lat, place.lon)
