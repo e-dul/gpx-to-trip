@@ -406,6 +406,8 @@ CLOCK_KEYS = {
     "written_at",
     "elapsed_s",
     "elapsed_since_plan_s",
+    "started_s",
+    "ended_s",
     "duration_ms",
     "run_id",
     "generated_at",

@@ -347,6 +347,8 @@ tasks 12–17 change behaviour and end in a run.
     touches D-41 decides whether it goes. Some: the contract's sentence comes
     back, or the worker's record is losing the run's, each named with the
     results found.
+    Done 2026-12-08: **some**, 2 of 59 submissions (§ *Task 11 as it
+    stands*); the contract's sentence comes back as task 18.
 
 **Before task 12:** `uv run pytest` and the offline replays pass as before
 (docs/development/testing/index.md § 6), the consolidation's *Done when*.
@@ -386,6 +388,12 @@ tasks 12–17 change behaviour and end in a run.
     2026-11-13/14; no run since, no scenario, trial set or script uses it;
     only its own tests (test_cli_research.py, test_cli_research_plan.py)
     call it. It goes from both `save-research-plan` and `rank-candidates`.
+18. **The contract's sentence on a worker's own record, back** (task 11's
+    outcome; owner, 2026-12-08). One sentence in research-worker.md: a worker
+    writes its own record under a source id the brief gave only where its
+    reading differs from the run's (D-41's `conflicting`, or a reading the
+    run's record lacks). It changes what a worker reads, so it comes after the
+    second replay; a worker trial is its check, on the owner's go for cost.
 
 **Closing run**: a run on route 1, smoke or driven, the owner's choice on
 cost, whose findings are the next register.
@@ -411,7 +419,8 @@ re-run, self-review.md) before it reaches the owner.
 - Task 5 is committed step by step, so `git blame -M` follows the moves. At
   each commit the brief names, the session runs
   `uv run python scripts/repo/bump_version.py patch`, checks, and **stops**;
-  the owner commits, and only then does it go on (owner, 2026-12-08).
+  the owner commits, and only then does it go on (owner, 2026-12-08). The
+  bump changes `pyproject.toml` and `uv.lock`, both in the commit.
 - A step whose outcome differs from the brief's (a count off by more than a
   few, a test failing for a reason the brief does not name, a name or file
   not where it says) is **stopped and reported**, never decided: that is a
@@ -422,7 +431,32 @@ re-run, self-review.md) before it reaches the owner.
 **Order**: 9 (a), so that every later report carries its line; then 4, 8,
 11, 5 (stages 0–5); then the first replay. After 6, 7 and 9 (b): 10, so its
 figures hold the refactor and the skill's trim; then the second replay; then
-17, which changes behaviour.
+17 and 18, which change behaviour.
+
+#### State of batch A, 2026-12-08
+
+All uncommitted. Not started: task 5, so no replay yet. Reviewed by the
+agent, 2026-12-08: 9 (a), 4 and 8 as built, with one clause added to
+README.md's Wikipedia line; 11 decided by the owner, below.
+
+| Task | State |
+|---|---|
+| 9 (a) | built: .claude/skills/dev/self-review.md |
+| 4 | built, D-48. Beyond the brief (owner): the first paragraph's two refusals reworded as what a reader undertakes, because they contradicted the new paragraph |
+| 8 | built, README.md § Sources and attribution; the owner's reading, its check, is open |
+| 11 | done: some, 2 of 59; the sentence back as task 18 (§ *Task 11 as it stands*) |
+
+Seen while building, each placed by the agent's review (owner, 2026-12-08):
+
+- D-48 against testing § 6, *What it cannot replay*: no
+  conflict. A replay re-runs every command, and 0.23.0 changed the request
+  record's shape; D-48's example is three commands reading documents of
+  unchanged shape.
+- README.md's Wikipedia attribution: the clause added.
+- The shipped local facts' sources: docs/plan/engineering.md § *The sources
+  the repository ships*.
+- *Tool candidate* `scripts/repo/check.py`: not built; task 5's brief chains
+  the three commands in one line.
 
 #### Task 9 (a): self-review asks what could become a tool
 
@@ -548,13 +582,16 @@ figures hold the refactor and the skill's trim; then the second replay; then
 The design pass (below) settles what the stages move. Each stage is one
 session, and each of its commits is green: no commit fails the suite. Before
 each stage, `git status` is clean. A stage with no commit named inside it is
-one commit. Before each commit,
-`uv run pytest` and `uv run ruff check .` pass and
-`uv run ruff format --check .` is clean. After each stage,
-`uv run python scripts/testing/replay_versions.py --ref <the commit before
-stage 0>` reports no difference in any scenario (docs/development/testing/index.md
+one commit. Before each commit, this passes:
+`uv run pytest -q && uv run ruff check . && uv run ruff format --check .`. After each stage,
+`uv run python scripts/testing/replay_versions.py --ref ecee586` reports no
+difference in any scenario (docs/development/testing/index.md
 § 6, *Two versions*). A difference stops the stage; it is not explained away.
-Record the base commit in this brief when stage 0 starts.
+The base commit is `ecee586` (owner, 2026-12-08): no `src` change since tasks
+1–3. Replayed against itself on 2026-12-08, no scenario differs, once the
+prefetch's `started_s` and `ended_s` were normalised as clock values
+(`scripts/testing/replay_scenario.py`, `CLOCK_KEYS`); before that every
+replay of a route 1 or route 2 scenario differed by a millisecond.
 
 - **Stage 0, relative imports to absolute.** In `pyproject.toml` add
   `[tool.ruff.lint.flake8-tidy-imports]` `ban-relative-imports = "all"` and
@@ -583,11 +620,24 @@ Record the base commit in this brief when stage 0 starts.
     the layers rather than restating them.
   The test, the entry and the two documents say the same thing at the same
   commit. Each violation found today goes on the
-  allowlist, with the stage that empties it as its reason. The allowlist
-  starts at about 200 entries: generate it from the test's own failure
-  output, never type it, and check its count against the map's (86 + 73 +
-  55 + the aliases and facade imports). A count that differs by more than
-  a few is a stop. The test must fail
+  allowlist, with the stage that empties it as its reason. Generate it from
+  the test's own failure output, never type it. The test reports its count
+  per rule, and each is checked against the design pass's figure for that
+  rule (2026-12-08): public UPPER_CASE names in core modules 159; public
+  dataclasses in core modules 87: 55 move to `types`, 20 stay for good
+  (§ *The allowlist that stays*), and 12 the map places elsewhere (checked
+  2026-12-08): 8 leave whole with `geo` and `clock` to `utils` in stage 2
+  (`Point`, `Segment`, `BoundingBox`, `TrackPosition`, `ElevationProfile`,
+  `ElevationStats`, `ProfileBin`, `SunTimes`), and 4 are row shapes going to
+  `constants` in stage 3 (`places.Category`, `Narrowing`, `TagGroup`;
+  `ranking.Funnel`). A dataclass outside these four groups is a stop; aliases 6; `models` importing a core module, 3
+  edges (`places`, `clock`, `text`); imports through the `models` package 97
+  lines (tests 92, scripts 5; the test may count names, so compare lines).
+  Definitions of `geo`, `clock`, `text` and `output`, which leave whole in
+  stage 2, are reported apart if the test counts them. One rule's count off
+  by more than a few is a stop. The existing tests in the same file are
+  readied for the moves: `_row` maps `constants.*`, `utils.*` and
+  `types.*` each to one row, as it maps `models.*`. The test must fail
   on a planted violation; check that once and remove it. One import is
   allowed by name, not on the allowlist: `scripts/testing/replay_scenario.py`'s
   `from gpx_to_trip.recorded import ENVIRONMENT`, because the harness also
@@ -596,7 +646,11 @@ Record the base commit in this brief when stage 0 starts.
   `geo.py`, `clock.py` and `text.py` to `utils/`, with every import of them
   rewritten in the same commit; the moved files' own text changes only in
   their imports, so git still sees a rename. A commit of the move alone would
-  fail the suite. Then the `places` vocabulary that `models/base.py`
+  fail the suite. In the same commit, `test_geo_stands_alone` reads
+  `utils.geo`, and architecture.md's table gains the `utils` row (and the
+  `constants` row with `constants/places.py`), placed above `models`, which
+  imports them: `test_the_package_table_lists_each_module_below_what_it_imports`
+  fails on a package with no row. Then the `places` vocabulary that `models/base.py`
   reads moves to `constants/places.py` (only the names `models` imports, with
   what they are built from). The aliases go in the same stage (design pass,
   *aliases*). The imports of the `models` facade in tests (92) and scripts
@@ -621,7 +675,8 @@ Record the base commit in this brief when stage 0 starts.
   the module path over the absolute imports.
 - **Stage 3, the constants.** By § *The map under (b)*: the whole-module
   moves, `places.py`'s split, the 86 constants, the 73 renamed private,
-  and the utilities. One commit per domain file; a per-name move is one
+  and the utilities. One commit per domain file; a new package's row
+  joins architecture.md's table in its first commit; a per-name move is one
   `move_definitions.py` call per map row, never by hand. `replay_scenario.py` keeps
   `from gpx_to_trip.recorded import ENVIRONMENT`: the harness also runs the
   base commit's package, which has no `constants/`.
@@ -629,7 +684,8 @@ Record the base commit in this brief when stage 0 starts.
   `result` first, then one domain file per commit, each by
   `move_definitions.py`; the allowlist as the map gives it.
 - **Stage 5, documents.** docs/development/architecture.md § The package:
-  the table's rows for moved modules, and the `models/__init__.py`
+  the descriptions of the rows stages 2–4 added and moved (the rows
+  themselves came with each move), and the `models/__init__.py`
   docstring line (the rules were written in stage 1). Every document citing a moved
   module's path: `grep -rn "gpx_to_trip/\(places\|geo\|clock\|text\|output\|result\|check_result\|research_constants\)\.py"
   docs .claude README.md`, and every document naming a moved or renamed
@@ -645,8 +701,8 @@ Record the base commit in this brief when stage 0 starts.
   tasks 6, 7, 9 (b) and 10 and what task 10 trims; the consolidation's *Done
   when*.
 - **Do**, each time: `uv run pytest`; `uv run ruff check .`;
-  `uv run python scripts/testing/replay_versions.py --ref <the commit before
-  this slice's first change>`.
+  `uv run python scripts/testing/replay_versions.py --ref ecee586`, the base
+  commit of task 5's brief.
 - **Result**: a line under § Tasks' *Before task 12*: the commit range, the
   suite's count, and "no scenario differs". Any difference is a stop: tasks
   1–11 change no behaviour.
@@ -1310,6 +1366,45 @@ For task 16.
   does it (`worker_review._carried_sources`) was not checked against the
   replays.
 - Two of the owner's 2026-12-03 notes on the skill, rows of the table below.
+
+#### Task 11 as it stands (stopped 2026-12-08)
+
+**Why stopped.** The brief's *Stop if*: 29 files do not parse with the current
+`WorkerResult`. 28 are saved results of runs of 2026-11-05 to 11-16, of older
+shapes (`failed_research`, `runtime_s`, `visit_minutes`); one is
+`20261123T200022Z-single-day-alt`'s inbox `research-services-plan-1.json`
+(`kind: shop`), whose `-repair-1` file parses.
+
+**Provisional count**, every file read as plain JSON: **some**, 2 of 59
+submissions (14 inbox files; 45 saved results of runs with no inbox).
+
+| Run | Worker | File | Shared id | The worker's record against the run's |
+|---|---|---|---|---|
+| `20261105T093110Z-single-day` | sights | `workers/research-sights-1.json` | `osm-attraction-1` | `conflicting`, with its own claim about the mapped opening hours |
+| `20261120T075846Z-single-day-alt` | services | `workers/worker-result-research-services-001.json` | `prefetch-2-2` | tier `official` against `unknown`, hours read for the ride date |
+
+- Each worker's record says something the run's does not; the first is the
+  case D-41 names.
+- Since the contract's sentence went (`748b51a`, 2026-12-06): one run,
+  `20261207T162340Z-single-day`, no shared id in its 3 submissions.
+- The trial sets (`tests/fixtures/workers/*`) hold no results: nothing counted.
+- Not in the brief: `runs/<run>-results/` holds the submissions of 7 runs from
+  before the inbox. Their only hit is the same `prefetch-2-2`, which agrees
+  with the brief's saved-result rule for those runs.
+- Method, the script being in a session's scratchpad: the register is every
+  `places/sources*.json` of the run and the prefetch records its briefs cite,
+  from the prefetch each brief's manifest row names; an inbox file counts every
+  shared id; a saved result counts one only where its record, nulls dropped,
+  equals no register record of that id.
+
+**Decided (owner, 2026-12-08):**
+
+1. A file failing the current model counts, read as plain JSON: all 59 kept,
+   28 failing it. Older shapes are records under D-48, and the question is
+   whether a worker has ever done this. The stop was the brief's wording:
+   *Stop if* meant another storage layout, not an older shape.
+2. *Some*: the contract's sentence comes back, task 18, after the second
+   replay, since it changes what a worker reads.
 
 ### The owner's review notes on the skill and the specification (2026-12-03)
 

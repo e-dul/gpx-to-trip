@@ -217,15 +217,22 @@ Whether the rider accepted is the agent's judgement: `close-run` cannot read it.
 
 ### D-48 — No run is migrated; a reader accepts its own compatibility line
 
-A run is written in the layout D-43 to D-45 describe, and a reader accepts
-the documents of its own compatibility line, and nothing older. Before 1.0 the
-line is the minor version, which semantic versioning lets break; from 1.0 it is
-the major. The version that breaks the line drops every shim that read the
-older documents -- a validator that strips a removed field or rewrites a
+A run is written in the layout D-43 to D-45 describe, and a reader undertakes
+to read the documents of its own compatibility line, and nothing older. Before
+1.0 the line is the minor version, which semantic versioning lets break; from
+1.0 it is the major. The version that breaks the line drops every shim that
+read the older documents -- a validator that strips a removed field or rewrites a
 removed value, a default for a value only an older document lacks, a schema
 description naming an older version -- and a field removed inside a line is
 either carried by a shim for the rest of that line or is the break. An older
-run stays readable as a record and is not an input to the tools.
+run stays readable as a record; no tool undertakes to take it as input.
+
+The line is held by the shape of the documents, not by a version number. No
+reader compares `tool_version`; it identifies the code that wrote a run. A
+document of an older minor version that still has the current shape is read:
+`propose-stages`, `validate-plan` and `save-report` on 0.24.0 accepted a
+0.14.0 run. The version names where a break may happen; the shape is what a
+reader checks.
 
 Reason: the alternative is a compatibility branch in every reader, which every
 tool added later would inherit. Shims kept for some older documents while later

@@ -45,7 +45,13 @@ the pass that catches where they were missed.
 - [ ] The change assumed wrong: the task reread against the diff, each reader
       of what changed checked, an input tried that its tests take as given,
       and a claimed *all*, *only* or count backed by the search that shows it.
+- [ ] Tool candidates listed: what the task did by hand that a development or
+      test tool could do (a scratch script, a search or count repeated, a
+      sequence of commands run more than once, a check made by eye), each with
+      how often it was needed and what the tool would replace, or *none*. A
+      candidate the task does not cover is proposed, not built, and goes, like
+      any finding, to the slice that would build it.
 - [ ] Report per task: what was run and returned, the cases added and removed
       against those the design listed, what only a driven run can show, what
-      was decided while building, what was seen and not built, and what
-      remains open.
+      was decided while building, what was seen and not built, the tool
+      candidates, and what remains open.

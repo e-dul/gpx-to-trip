@@ -387,3 +387,11 @@ start time against opening hours; speed against a settle's window; a total
 against each limit; a failed category against the verdict. Stop spacing, the
 first named, is built as the `spacing` case and accepts no relation yet
 (§ *Where the day's breaks fall*).
+
+## The sources the repository ships
+
+Raised 2026-12-08 (slice 9c's task 8, untriaged). README.md § Sources and
+attribution names each source the package queries. The shipped local facts
+(`src/gpx_to_trip/data/local-facts/PL.json`) quote pages the package never
+queries: zielonalinia.gov.pl, marketdino.pl, biedronka.pl. A future-public
+repository may have to name them and their terms.

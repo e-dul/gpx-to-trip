@@ -92,12 +92,20 @@ What is not finished yet: code proposes stage boundaries, but only single-day tr
 
 ## Sources and attribution
 
-Place data comes from [OpenStreetMap](https://www.openstreetmap.org/copyright), queried through the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API). OpenStreetMap data is © OpenStreetMap contributors and available under the Open Database License; any report built on it carries that attribution. Presence in OpenStreetMap is not verification that a place exists, is open, or is reachable, and absence from it is not evidence that nothing is there.
+The package queries these sources:
+
+- **OpenStreetMap**, through an [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) server (by default `ovp.dresel.systems`): the places along the route. [© OpenStreetMap contributors, Open Database License](https://www.openstreetmap.org/copyright); the reports carry the attribution.
+- **Wikipedia page summaries**: what a place is. [Text under CC BY-SA 4.0](https://en.wikipedia.org/wiki/Wikipedia:Copyrights); the reports carry the attribution where a plan cites a summary.
+- **Wikidata entity data**: a place's identity and links. [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing), no attribution required.
+- **Wikipedia geosearch**: the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
+- **The websites OpenStreetMap lists for places**: the operator's own page, under its own terms.
+
+Presence in OpenStreetMap is not verification that a place exists, is open, or is reachable, and absence from it is not evidence that nothing is there.
 
 Planning a trip sends data to third parties:
 
 - **Place discovery** (`find-places-along-route`) sends the route's coordinates to a third-party Overpass server.
-- **Prefetch** (`prefetch-references`) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. Those servers see which places are requested.
+- **Prefetch** (`prefetch-references`) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. For a named sight with no Wikipedia or Wikidata link, it sends the candidate's coordinates to Wikipedia's geosearch. Those servers see which places are requested.
 - **Research workers** (`/plan-trip` only) search the web and open pages about candidate places. They are instructed to search with the places' OpenStreetMap names and tags, not your words; searches also carry what is being checked, such as a town, opening hours, or a date. No code enforces this.
 - **Claude Code** (`/plan-trip` only) sends what the agents read to the model provider: your messages and request, and the route and run data they open.
 
