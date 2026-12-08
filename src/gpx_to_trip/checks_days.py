@@ -10,8 +10,8 @@ from __future__ import annotations
 import itertools
 from typing import Any
 
-from gpx_to_trip.check_result import CheckResult
 from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.types.check_result import CheckResult
 from gpx_to_trip.utils.text import join_numbers
 
 # Day boundaries snap to recorded track points (D-07), so positions along the

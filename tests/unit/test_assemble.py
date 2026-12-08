@@ -157,7 +157,7 @@ def test_judgements_are_one_per_day_or_none():
 
     from gpx_to_trip.assemble import judged_days
     from gpx_to_trip.models.stages import StageVariant
-    from gpx_to_trip.result import Refusal
+    from gpx_to_trip.types.result import Refusal
 
     variant = StageVariant(
         meets_hard_limits=True,

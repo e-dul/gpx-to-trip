@@ -39,11 +39,11 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stops import StopCandidates
 from gpx_to_trip.replan import changes_from_plan
-from gpx_to_trip.result import Issue, Refusal, Result
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, inputs_outside, open_run
 from gpx_to_trip.stage_readings import spare_time
 from gpx_to_trip.stop_fit import price_stops
 from gpx_to_trip.types.places import Discovered
+from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.variants import (
     break_at,
     break_reach,

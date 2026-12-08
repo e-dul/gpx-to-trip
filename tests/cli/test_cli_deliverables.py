@@ -19,7 +19,7 @@ from helpers.cli_helpers import (
 from gpx_to_trip.constants.result import REQUIRED_NOTICE
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.request import TripRequest
-from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 
 def _three_day_plan(tmp_path, title: str = "Two days") -> str:

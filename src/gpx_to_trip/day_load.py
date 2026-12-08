@@ -25,9 +25,9 @@ from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.legs import ride_position
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import StopPlan
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.clock import add_hours, finish_window_h
 
 

@@ -58,10 +58,10 @@ from gpx_to_trip.overpass import (
 from gpx_to_trip.overpass_cache import FileCache, cache_key
 from gpx_to_trip.place_rules import CategoryResult, searched_categories
 from gpx_to_trip.recorded import from_environment
-from gpx_to_trip.result import Result
 from gpx_to_trip.route_table import route_bins
 from gpx_to_trip.runs import Document, Run, open_run
 from gpx_to_trip.survey import PlaceSurvey, place_from_element
+from gpx_to_trip.types.result import Result
 from gpx_to_trip.utils.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,

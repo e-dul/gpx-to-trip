@@ -21,8 +21,8 @@ from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import ResearchPlan, WorkerBrief
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import place_reference
-from gpx_to_trip.result import Refusal, Result
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run
+from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.worker_intake import IntakeRefusal, read_worker_result, worker_named
 from gpx_to_trip.worker_review import (
     WorkerReview,

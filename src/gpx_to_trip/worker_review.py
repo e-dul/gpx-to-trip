@@ -12,7 +12,7 @@ from gpx_to_trip.constants.research import CANDIDATE_FLOOR, REFUSAL_REASONS
 from gpx_to_trip.models.research import ResearchPlan, ResearchTopic, WorkerBrief, WorkerResult
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_merge import claim_issues, topic_for, unknown_references
-from gpx_to_trip.result import Issue
+from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "WorkerReview",

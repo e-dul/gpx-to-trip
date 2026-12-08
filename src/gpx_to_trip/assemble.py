@@ -32,7 +32,7 @@ from typing import Any
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
-from gpx_to_trip.result import Issue, Refusal
+from gpx_to_trip.types.result import Issue, Refusal
 
 
 def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:

@@ -1,7 +1,7 @@
 """Command line interface for the deterministic tools.
 
 Every subcommand prints one JSON object to stdout, in the shape defined by
-:class:`gpx_to_trip.result.Result`: a status, the command, a one-line message,
+:class:`gpx_to_trip.types.result.Result`: a status, the command, a one-line message,
 the command's data, and a list of issues. A caller reads the outcome from the
 same place whatever it called, including when the call itself was wrong.
 
@@ -55,8 +55,15 @@ from gpx_to_trip.cli.support import (
 from gpx_to_trip.constants.network import ENVIRONMENT
 from gpx_to_trip.gpx_io import GpxError
 from gpx_to_trip.recorded import RecordingMissing
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from gpx_to_trip.runs import RunClosedError, open_run
+from gpx_to_trip.types.result import (
+    EXIT_CHECKS_FAILED,
+    EXIT_INPUT_ERROR,
+    EXIT_OK,
+    Issue,
+    Refusal,
+    Result,
+)
 from gpx_to_trip.utils.output import dumps
 
 __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]

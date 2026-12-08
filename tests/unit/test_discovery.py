@@ -26,9 +26,9 @@ from gpx_to_trip.discovery import (
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.place_rules import CategoryResult
-from gpx_to_trip.result import Refusal
 from gpx_to_trip.survey import PlaceSurvey
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Refusal
 from gpx_to_trip.utils.geo import BoundingBox, Point
 
 

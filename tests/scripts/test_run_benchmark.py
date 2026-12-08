@@ -15,7 +15,7 @@ import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass, prefetch
-from gpx_to_trip.result import Result
+from gpx_to_trip.types.result import Result
 
 _spec = importlib.util.spec_from_file_location(
     "run_benchmark", REPO_ROOT / "scripts" / "measure" / "run_benchmark.py"

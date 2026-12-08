@@ -16,8 +16,8 @@ from helpers.cli_helpers import (
 
 from gpx_to_trip.prefetch_geosearch import geosearch_url
 from gpx_to_trip.recorded import recording, recording_name
-from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 
 def test_prefetch_saves_each_response_and_a_source_and_reports_its_cost(

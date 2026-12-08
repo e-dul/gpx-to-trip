@@ -12,7 +12,7 @@ from gpx_to_trip.constants.route import SUMMARY_PROFILE_BINS
 from gpx_to_trip.models import (
     MODELS,
 )
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- schema ------------------------------------------------------------------
 

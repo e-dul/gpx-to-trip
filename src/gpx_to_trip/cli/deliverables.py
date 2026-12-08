@@ -20,7 +20,6 @@ from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.report import (
-    StopCounts,
     WrittenContent,
     backup_lines,
     claim_lines,
@@ -30,8 +29,8 @@ from gpx_to_trip.report import (
     report_sections,
     report_template,
 )
-from gpx_to_trip.result import Result
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.types.result import Result, StopCounts
 from gpx_to_trip.utils.geo import path_length_m
 
 __all__ = ["add_subcommands"]

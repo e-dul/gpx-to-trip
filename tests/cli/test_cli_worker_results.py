@@ -20,7 +20,7 @@ from helpers.cli_helpers import (
 
 from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 
 def _discovery_run(capsys, tmp_path, rank: bool = True) -> str:

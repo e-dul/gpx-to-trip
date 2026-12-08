@@ -18,8 +18,8 @@ from helpers.cli_helpers import (
 
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.manifest import RunManifest
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import document_read, inputs_outside, open_run
+from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- new-run -----------------------------------------------------------------
 

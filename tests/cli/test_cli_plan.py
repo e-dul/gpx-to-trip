@@ -31,8 +31,8 @@ from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequ
 from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 
 def _three_day_plan(tmp_path) -> str:

@@ -38,7 +38,6 @@ from gpx_to_trip.legs import Leg, km_at_riding_h, ride_position, riding_h_at_km,
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_decided import DecidedStop, decided_place, place_decided
 from gpx_to_trip.stop_match import (
     StopMatch,
@@ -51,6 +50,7 @@ from gpx_to_trip.stop_match import (
 )
 from gpx_to_trip.stop_readings import break_reading, purpose_reading
 from gpx_to_trip.types.places import Discovered, Place
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 

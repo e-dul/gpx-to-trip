@@ -1,7 +1,7 @@
 """Tests for the response envelope and the parser itself.
 
 Every subcommand prints one JSON object on stdout in the shape
-:class:`gpx_to_trip.result.Result` defines, with an exit code that
+:class:`gpx_to_trip.types.result.Result` defines, with an exit code that
 distinguishes success, a bad call, and checks that ran and failed. These are
 the parts of that contract that belong to no single subcommand; the rest are
 in the ``test_cli_*`` module for the command group they exercise.
@@ -16,7 +16,7 @@ import pytest
 from helpers.cli_helpers import _events, _issue_codes, _new_run, _run, _run_exiting
 
 from gpx_to_trip.cli import main
-from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 # --- The envelope itself -----------------------------------------------------
 
@@ -297,7 +297,7 @@ def test_the_projection_does_not_change_what_the_run_records(capsys, tmp_path, s
 def test_a_refusal_a_handler_raises_becomes_the_input_error_it_carries():
     """A handler may raise ``Refusal`` rather than return the ``Result``; the dispatcher builds it."""
     from gpx_to_trip.cli.app import _dispatch
-    from gpx_to_trip.result import Refusal
+    from gpx_to_trip.types.result import Refusal
 
     def handler(args):
         raise Refusal("places_unreadable", "Could not read the pass.", {"path": "places/x.json"})

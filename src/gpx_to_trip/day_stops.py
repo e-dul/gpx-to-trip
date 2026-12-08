@@ -36,13 +36,13 @@ from gpx_to_trip.models.stops import (
     UnresolvedResolution,
 )
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.result import Issue
 from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
 from gpx_to_trip.stop_backups import day_backups, only_service_removed
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
 from gpx_to_trip.stops import place_day_stops
 from gpx_to_trip.types.places import Discovered, Place
+from gpx_to_trip.types.result import Issue
 
 
 def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:

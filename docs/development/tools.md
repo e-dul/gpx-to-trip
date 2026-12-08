@@ -1226,7 +1226,7 @@ which makes an unknown name an argparse failure and so already an
 | Exception | Code |
 |---|---|
 | `GpxError` | `invalid_gpx` |
-| `result.Refusal` | its own `code`: a core function refusing an input it was handed |
+| `types.result.Refusal` | its own `code`: a core function refusing an input it was handed |
 | pydantic `ValidationError` | `invalid_plan` |
 | `FileNotFoundError` | `not_found` |
 | `FileExistsError` | `target_exists` |

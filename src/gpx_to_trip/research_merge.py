@@ -21,8 +21,8 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.research_plan_review import label_for, place_reference
-from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.text import extend_distinct, fold
 
 __all__ = [

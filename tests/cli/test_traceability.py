@@ -20,7 +20,7 @@ from helpers.cli_helpers import _found, _run, _staged_run
 
 from gpx_to_trip.arrivals import DayClock
 from gpx_to_trip.models.manifest import RunManifest
-from gpx_to_trip.result import EXIT_OK
+from gpx_to_trip.types.result import EXIT_OK
 
 
 def _rows(run: str) -> dict[str, dict]:

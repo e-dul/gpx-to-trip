@@ -12,12 +12,12 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from gpx_to_trip.check_result import CheckResult
 from gpx_to_trip.day_load import check_finish, check_limits
 from gpx_to_trip.legs import ride_position
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.result import Issue
+from gpx_to_trip.types.check_result import CheckResult
+from gpx_to_trip.types.result import Issue
 
 # How far from the preferred distance a day may end before its boundary needs a
 # reason: one route-bins row, the width a stage boundary is chosen at (D-23).

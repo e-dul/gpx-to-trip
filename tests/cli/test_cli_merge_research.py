@@ -25,8 +25,8 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import document_read, open_run
+from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 
 def _save_result(capsys, tmp_path, run: str, result: WorkerResult, name: str = "worker.json"):

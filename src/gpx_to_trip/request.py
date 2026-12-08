@@ -47,7 +47,7 @@ from gpx_to_trip.models.request import (
     list_items,
 )
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.result import Issue, Refusal
+from gpx_to_trip.types.result import Issue, Refusal
 
 __all__ = [
     "RequestReview",

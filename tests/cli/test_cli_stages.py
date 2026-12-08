@@ -26,8 +26,8 @@ from gpx_to_trip.models.stops import (
     StopReading,
     candidate_id,
 )
-from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 
 def test_propose_stages_writes_the_first_version_and_names_what_it_read(

@@ -21,8 +21,8 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, BACKUPS_PER_STRETCH
 from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Discovered, Place
+from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "day_backups",

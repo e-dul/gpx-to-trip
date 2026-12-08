@@ -10,16 +10,8 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
     "indirect": {},
     "facade": {},
     "alias": {},
-    "constant": {
-        "the module is to move to types whole": [
-            "result.EXIT_CHECKS_FAILED",
-            "result.EXIT_INPUT_ERROR",
-            "result.EXIT_OK",
-            "result.SEVERITIES",
-        ],
-    },
+    "constant": {},
     "dataclass": {
-        "a row shape, to move to constants": [],
         "stays: a stop class, until the stop lifecycle is one type": [
             "stop_decided.DecidedStop",
             "stop_marks.StopAddition",
@@ -66,12 +58,6 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "pacing.SpeedModel",
             "pacing.TripPacing",
         ],
-        "the module is to move to types whole": [
-            "check_result.CheckResult",
-            "check_result.ValidationReport",
-            "result.Issue",
-            "result.Result",
-        ],
         "to move to types": [
             "day_load.DaySchedule",
             "day_split.Span",
@@ -92,9 +78,6 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "prefetch_pace.Refused",
             "ranking_selection.RankingQuery",
             "reach.InReach",
-            "report.DayContent",
-            "report.StopCounts",
-            "report.StopRow",
             "request.RequestReview",
             "research_merge.Merge",
             "research_merge.PrefetchAnswer",

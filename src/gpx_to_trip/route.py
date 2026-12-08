@@ -4,7 +4,7 @@ The model works from the summary produced here rather than from the raw GPX.
 Problems with the input are reported as findings instead of being smoothed over,
 so that missing information stays visible in the plan.
 
-The findings are ``Issue``s from ``result``, so they reach a caller in the
+The findings are ``Issue``s from ``types.result``, so they reach a caller in the
 shape of a constraint violation or a failed check. A new finding goes in
 ``_findings``; choose ``error`` only when the summary itself is not
 trustworthy.
@@ -22,7 +22,7 @@ from gpx_to_trip.constants.route import (
     SUMMARY_PROFILE_BINS,
 )
 from gpx_to_trip.gpx_io import Track
-from gpx_to_trip.result import Issue
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.geo import (
     DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,

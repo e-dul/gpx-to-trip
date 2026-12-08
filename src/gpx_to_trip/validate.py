@@ -5,7 +5,7 @@ constraints. They do not confirm that a plan agrees with reality: no check here
 establishes that a route is rideable or that accommodation exists.
 
 ``validate_plan`` lists every check in order and combines them into a
-``ValidationReport`` of ``pass``, ``warn`` or ``fail`` (``check_result``). The
+``ValidationReport`` of ``pass``, ``warn`` or ``fail`` (``types.check_result``). The
 checks live by what they read: ``checks_days`` the days as a chain,
 ``checks_limits`` the request's limits, ``checks_sources`` the claims and their
 sources, ``checks_stops`` the placement a stop recorded, ``checks_run`` what the
@@ -16,7 +16,6 @@ lists those rejected. The list of checks is in the state snapshot
 
 from __future__ import annotations
 
-from gpx_to_trip.check_result import CheckStatus, ValidationReport
 from gpx_to_trip.checks_days import (
     check_distances_consistent,
     check_has_days,
@@ -50,7 +49,8 @@ from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.models.stops import StopCandidate
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.result import Issue
+from gpx_to_trip.types.check_result import CheckStatus, ValidationReport
+from gpx_to_trip.types.result import Issue
 
 
 def validate_plan(

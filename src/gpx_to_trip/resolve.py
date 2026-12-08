@@ -38,9 +38,9 @@ from gpx_to_trip.models.stops import (
     candidate_id,
 )
 from gpx_to_trip.place_rules import priority_rank
-from gpx_to_trip.result import Issue, Refusal
 from gpx_to_trip.settlements import distance_m
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.utils.geo import Point, haversine_m
 from gpx_to_trip.utils.text import fold
 

@@ -43,8 +43,8 @@ from gpx_to_trip.models.research import (
     ResearchTopic,
     WorkerResult,
 )
-from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "ResearchPlanReview",

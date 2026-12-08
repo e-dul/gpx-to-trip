@@ -19,7 +19,7 @@ from gpx_to_trip.models.research import (
     TEST_RETRIEVAL_CAP,
     TEST_WORKER_QUOTAS,
 )
-from gpx_to_trip.result import EXIT_OK
+from gpx_to_trip.types.result import EXIT_OK
 
 
 def _discovery_run(capsys, tmp_path, rank: bool = True) -> str:

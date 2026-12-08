@@ -20,7 +20,6 @@ from gpx_to_trip.constants.pacing import AREA_STRETCH_H, DEFAULT_MEAL_MINUTES
 from gpx_to_trip.constants.stops import MARK_TOLERANCE_H, RULE_PURPOSES, STATED_ORIGINS
 from gpx_to_trip.legs import Leg, ascent_within, km_at_riding_h
 from gpx_to_trip.pacing import RestModel, TripPacing
-from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import (
     Mark,
     StopAddition,
@@ -29,6 +28,7 @@ from gpx_to_trip.stop_marks import (
     rule_stop,
     state_criteria,
 )
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.clock import duration_text
 from gpx_to_trip.utils.text import extend_distinct
 

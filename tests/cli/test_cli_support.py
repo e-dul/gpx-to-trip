@@ -21,8 +21,8 @@ from gpx_to_trip.cli.support import (
     read_model,
 )
 from gpx_to_trip.models.stages import StageSelection
-from gpx_to_trip.result import EXIT_INPUT_ERROR, Refusal
 from gpx_to_trip.runs import create_run
+from gpx_to_trip.types.result import EXIT_INPUT_ERROR, Refusal
 
 
 def test_project_reads_dotted_paths_with_list_indexes():

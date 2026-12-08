@@ -34,8 +34,8 @@ from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.stages import StageVariant
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.result import Issue
 from gpx_to_trip.route_table import ViewBin
+from gpx_to_trip.types.result import Issue
 
 __all__ = ["changes_from_plan"]
 

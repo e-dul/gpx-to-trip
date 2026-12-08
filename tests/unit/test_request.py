@@ -733,7 +733,7 @@ def test_a_draft_becomes_a_whole_record_a_wrapped_bare_request_or_an_amendment()
     import pytest
 
     from gpx_to_trip.request import drafted_record
-    from gpx_to_trip.result import Refusal
+    from gpx_to_trip.types.result import Refusal
 
     whole = _record()
     bare = whole.request.model_dump(mode="json")
@@ -749,7 +749,7 @@ def test_a_draft_becomes_a_whole_record_a_wrapped_bare_request_or_an_amendment()
 
 def test_a_refused_save_names_the_checks_that_refused_it_once_each():
     from gpx_to_trip.request import refusal_reason, save_issues
-    from gpx_to_trip.result import Issue
+    from gpx_to_trip.types.result import Issue
 
     def issue(code, severity="error"):
         return Issue(code=code, severity=severity, message=code)

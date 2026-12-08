@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from gpx_to_trip.result import (
+from gpx_to_trip.types.result import (
     EXIT_CHECKS_FAILED,
     EXIT_INPUT_ERROR,
     EXIT_OK,

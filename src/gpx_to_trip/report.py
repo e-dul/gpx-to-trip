@@ -42,7 +42,7 @@ from gpx_to_trip.constants.result import (
     WRITTEN_MARKERS,
 )
 from gpx_to_trip.models.plan import Plan
-from gpx_to_trip.result import Issue
+from gpx_to_trip.types.result import DayContent, Issue, StopCounts, StopRow
 from gpx_to_trip.utils.clock import duration_text
 
 # The section an area-level plan adds: its choices put to the rider rather
@@ -235,27 +235,6 @@ _RESEARCH_TEXT = {
 }
 
 
-@dataclass(frozen=True)
-class StopRow:
-    """One stop of a day as the report lists it, every value read from the plan.
-
-    The closest existing type is :class:`PlannedStop`, and it cannot hold the
-    invariant this exists for: **a row that holds no figure the plan does not**
-    -- the arrival and minutes as saved, the provenance of the minutes, and
-    whether the stop falls before or after the riding, which the plan says
-    only through the schedule's off-ride window.
-    """
-
-    arrival: str | None
-    at_km: float | None
-    name: str
-    minutes: float
-    minutes_class: str | None
-    detour_min: float | None
-    riding: Literal["before", "during", "after"]
-    research: str | None
-
-
 # A position stop is named by its settlement, which says where and not what:
 # run 20261207T162340Z's table held "Świdnica" twice, a meal and a walk.
 _POSITION_PURPOSE = {
@@ -267,36 +246,6 @@ _POSITION_PURPOSE = {
     "attraction": "Time",
     "other": "Stop",
 }
-
-
-@dataclass(frozen=True)
-class DayContent:
-    """A day's figures as the report states them, read from the plan's day and schedule.
-
-    The closest existing type is the plan's ``schedule``, and it cannot hold
-    the invariant this exists for: **the figures a rider reads, each the
-    schedule's own** -- a time is never derived here, only selected, so the
-    report and the plan cannot disagree (D-13).
-    """
-
-    day: int
-    date: str | None
-    start_time: str | None
-    riding_start_time: str | None
-    distance_km: float
-    ascent_m: float | None
-    riding_time_h: float | None
-    stop_time_h: float | None
-    before_ride_min: float
-    after_ride_min: float
-    end_arrival: str | None
-    buffer_min: float | None
-    finish_time: str | None
-    day_end_time: str | None
-    daylight: Mapping[str, Any] | None
-    boundary_reason: str | None
-    overnight: str | None
-    stops: tuple[StopRow, ...]
 
 
 def _date_text(date: Any) -> str | None:
@@ -614,43 +563,6 @@ def checklist_lines(plan: Plan) -> list[str]:
             "forecast before riding."
         )
     ]
-
-
-@dataclass(frozen=True)
-class StopCounts:
-    """What a plan's stops are, by granularity, as the report's header states it.
-
-    The closest existing type is a plan's ``days``, and it cannot hold the
-    invariant this exists for: **the plan's granularity as one statement** --
-    a place names one, an area has a ``span``, a position is a break that found
-    nothing or a rider's line §3.1 resolved to a position (``resolution``). A
-    place the rider named (it carries a ``candidate_id``) is theirs, not the
-    planner's commitment, which is what ``area_level`` reads.
-    """
-
-    places: int = 0
-    rider_places: int = 0
-    areas: int = 0
-    positions: int = 0
-
-    @property
-    def area_level(self) -> bool:
-        """Every stop the planner placed is an area or a position, and one is an area."""
-        return self.areas > 0 and self.places == self.rider_places
-
-    @classmethod
-    def of(cls, plan: Mapping[str, Any]) -> StopCounts:
-        places = rider = areas = positions = 0
-        for day in plan.get("days") or []:
-            for stop in day.get("stops") or []:
-                if stop.get("span"):
-                    areas += 1
-                elif stop.get("derived") or stop.get("resolution") == "position":
-                    positions += 1
-                else:
-                    places += 1
-                    rider += 1 if stop.get("candidate_id") else 0
-        return cls(places=places, rider_places=rider, areas=areas, positions=positions)
 
 
 @dataclass(frozen=True)

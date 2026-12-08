@@ -20,8 +20,8 @@ from typing import Any
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stages import StopFit
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.result import Refusal
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Refusal
 
 __all__ = ["PricedStop", "Pricing", "price_stops"]
 

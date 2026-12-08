@@ -141,7 +141,7 @@ def test_a_ranked_day_is_one_the_variant_has_and_a_query_names_a_topic_it_holds(
 
     from gpx_to_trip.models.stages import StageVariant
     from gpx_to_trip.ranking_selection import query_checks, ranked_day
-    from gpx_to_trip.result import Refusal
+    from gpx_to_trip.types.result import Refusal
 
     variant = StageVariant(
         variant_id="v",

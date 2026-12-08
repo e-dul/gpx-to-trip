@@ -8,8 +8,8 @@ from helpers.place_helpers import _place
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stages import StopFit
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.result import Refusal
 from gpx_to_trip.stop_fit import price_stops
+from gpx_to_trip.types.result import Refusal
 
 SPEED = 20.0
 DAY = DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0)

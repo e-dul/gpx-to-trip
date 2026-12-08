@@ -35,9 +35,9 @@ from gpx_to_trip.prefetch_records import (
     prefetch_issues,
 )
 from gpx_to_trip.recorded import from_environment
-from gpx_to_trip.result import Issue
 from gpx_to_trip.runs import Run
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "WrittenPrefetch",

@@ -24,7 +24,7 @@ from helpers.cli_helpers import _run
 from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass, prefetch
-from gpx_to_trip.result import EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 _spec = importlib.util.spec_from_file_location(
     "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"

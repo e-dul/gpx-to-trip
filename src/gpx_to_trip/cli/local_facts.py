@@ -30,8 +30,8 @@ from gpx_to_trip.local_facts_store import (
     write_store,
 )
 from gpx_to_trip.models.country_facts import CountryFacts
-from gpx_to_trip.result import Issue, Result
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.types.result import Issue, Result
 
 __all__ = ["add_subcommands"]
 

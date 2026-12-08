@@ -43,9 +43,9 @@ from gpx_to_trip.research_plan_review import (
     place_reference,
     review_research_plan,
 )
-from gpx_to_trip.result import Issue, Refusal, Result
 from gpx_to_trip.runs import Document, DocumentRead, Run, document_read, open_run
 from gpx_to_trip.types.places import Discovered
+from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.worker_review import allocated_by
 
 __all__ = ["add_subcommands"]

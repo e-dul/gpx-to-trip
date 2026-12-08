@@ -9,13 +9,13 @@ from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.report import (
-    StopCounts,
     backup_lines,
     claim_lines,
     failed_searches,
     not_searched,
     report_template,
 )
+from gpx_to_trip.types.result import StopCounts
 
 
 def _plan(*stops: dict) -> dict:
