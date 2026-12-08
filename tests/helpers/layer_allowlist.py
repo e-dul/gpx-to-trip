@@ -17,9 +17,6 @@ ALLOWED: dict[str, dict[str, list[str]]] = {
             "result.EXIT_OK",
             "result.SEVERITIES",
         ],
-        "the module is to move to utils whole": [
-            "output.JSON_INDENT",
-        ],
         "to move to constants, or to become private": [
             "brief.NEAR",
             "brief.SETTLED",

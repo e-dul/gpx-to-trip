@@ -54,10 +54,10 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.network import ENVIRONMENT
 from gpx_to_trip.gpx_io import GpxError
-from gpx_to_trip.output import dumps
 from gpx_to_trip.recorded import RecordingMissing
 from gpx_to_trip.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK, Issue, Refusal, Result
 from gpx_to_trip.runs import RunClosedError, open_run
+from gpx_to_trip.utils.output import dumps
 
 __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
 

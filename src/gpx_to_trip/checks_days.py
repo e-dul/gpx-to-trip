@@ -10,8 +10,9 @@ from __future__ import annotations
 import itertools
 from typing import Any
 
-from gpx_to_trip.check_result import CheckResult, join_numbers
+from gpx_to_trip.check_result import CheckResult
 from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.utils.text import join_numbers
 
 # Day boundaries snap to recorded track points (D-07), so positions along the
 # route never line up exactly. This is the margin treated as the same place.

@@ -255,12 +255,12 @@ class ProfileBin:
         return {
             "from_km": round(self.from_km, 3),
             "to_km": round(self.to_km, 3),
-            "ascent_m": _rounded(self.ascent_m),
-            "descent_m": _rounded(self.descent_m),
-            "net_m": _rounded(self.net_m),
-            "cumulative_ascent_m": _rounded(self.cumulative_ascent_m),
-            "min_elevation_m": _rounded(self.min_elevation_m),
-            "max_elevation_m": _rounded(self.max_elevation_m),
+            "ascent_m": rounded(self.ascent_m),
+            "descent_m": rounded(self.descent_m),
+            "net_m": rounded(self.net_m),
+            "cumulative_ascent_m": rounded(self.cumulative_ascent_m),
+            "min_elevation_m": rounded(self.min_elevation_m),
+            "max_elevation_m": rounded(self.max_elevation_m),
             "point_count": self.point_count,
             "elevation_coverage": round(self.coverage, 4),
         }
@@ -344,15 +344,15 @@ class ElevationProfile:
             "bin_count": len(self.bins),
             "length_km": round(self.length_km, 3),
             "ascent_threshold_m": self.threshold_m,
-            "ascent_m": _rounded(self.ascent_m),
-            "ascent_per_km": _rounded(self.ascent_per_km, 2),
+            "ascent_m": rounded(self.ascent_m),
+            "ascent_per_km": rounded(self.ascent_per_km, 2),
             "elevation_coverage": round(self.coverage, 4),
             "steepest_bin": steepest.to_dict() if steepest is not None else None,
             "bins": [b.to_dict() for b in self.bins],
         }
 
 
-def _rounded(value: float | None, digits: int = 1) -> float | None:
+def rounded(value: float | None, digits: int = 1) -> float | None:
     """``value`` rounded, keeping None as None so unknown stays unknown."""
     return None if value is None else round(value, digits)
 

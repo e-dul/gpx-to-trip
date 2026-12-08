@@ -7,6 +7,9 @@ against a place's, two research claims -- and ``slug`` for an identifier made
 from a name -- a candidate id, a run id, a worker's file name. A second rule
 anywhere is a match that works for one spelling and fails for another.
 
+Two list helpers sit beside them: ``join_numbers`` writes numbers into a
+sentence, and ``extend_distinct`` keeps a list of ids free of new repeats.
+
 Nothing here reads a file, a run or the network.
 """
 
@@ -14,8 +17,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
 
-__all__ = ["fold", "slug"]
+__all__ = ["extend_distinct", "fold", "join_numbers", "slug"]
 
 # The letters NFKD leaves whole, so stripping combining marks alone would drop
 # them: *Łódź* would fold to *odz* and never equal a rider's *Lodz* (D-55).
@@ -40,3 +44,18 @@ def slug(text: str, fallback: str) -> str:
     the *ł* and made ``paac-kornow``.
     """
     return re.sub(r"[^a-z0-9]+", "-", fold(text)).strip("-") or fallback
+
+
+def join_numbers(numbers: list[int]) -> str:
+    return ", ".join(str(number) for number in sorted(numbers))
+
+
+def extend_distinct(first: Sequence[str], more: Sequence[str]) -> list[str]:
+    """``first``, then each of ``more`` not already there, in order.
+
+    What ``first`` already repeats stays: an empty ``first`` gives ``more``
+    without a repeat.
+    """
+    found = list(first)
+    found.extend(entry for entry in more if entry not in found)
+    return found

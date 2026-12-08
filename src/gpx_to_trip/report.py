@@ -43,6 +43,7 @@ from gpx_to_trip.constants.result import (
 )
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.result import Issue
+from gpx_to_trip.utils.clock import duration_text
 
 # The section an area-level plan adds: its choices put to the rider rather
 # than left out of a plan that reads as specific (procedure § Completion, D-16).
@@ -391,13 +392,7 @@ def _number(value: Any) -> float | None:
 
 
 def _duration(hours: float | None) -> str:
-    if hours is None:
-        return "unknown"
-    minutes = round(hours * 60)
-    whole, rest = divmod(minutes, 60)
-    if not whole:
-        return f"{rest} min"
-    return f"{whole} h" + (f" {rest} min" if rest else "")
+    return "unknown" if hours is None else duration_text(round(hours * 60))
 
 
 def _minutes(value: float) -> str:

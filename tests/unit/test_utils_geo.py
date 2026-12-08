@@ -24,6 +24,7 @@ from gpx_to_trip.utils.geo import (
     elevation_stats,
     haversine_m,
     path_length_m,
+    rounded,
     segment_lengths_m,
 )
 
@@ -486,3 +487,9 @@ def test_decimate_indices_of_a_short_track_keep_every_point():
 def test_decimate_indices_reject_a_non_positive_spacing():
     with pytest.raises(ValueError, match="must be positive"):
         decimate_indices([Point(49.0, 20.0)] * 5, min_spacing_m=0.0)
+
+
+def test_rounding_keeps_an_unknown_value_unknown():
+    assert rounded(None) is None
+    assert rounded(2.449) == 2.4
+    assert rounded(2.449, 2) == 2.45

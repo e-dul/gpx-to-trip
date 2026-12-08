@@ -22,6 +22,7 @@ from gpx_to_trip.constants.stops import MARK_TOLERANCE_H
 from gpx_to_trip.legs import Leg, ascent_between, km_at_riding_h, riding_h_at_km
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.utils.text import extend_distinct
 
 # Which mark a stop is when two fold together: the rider's own stop, then the
 # meal, then a break, then a resupply (D-85).
@@ -92,10 +93,6 @@ class Mark:
     purposes: list[str]
     addition: int | None = None
     folded_h: list[float] = field(default_factory=list)
-
-
-def distinct(values: Sequence[str]) -> list[str]:
-    return list(dict.fromkeys(values))
 
 
 def fold_or_place(marks: list[Mark], mark: Mark) -> None:
@@ -313,7 +310,7 @@ def rule_stop(
     rest_held: float = 0.0,
 ) -> dict[str, Any]:
     """One rule-placed stop at its mark, saying which rule placed it and what it serves."""
-    purposes = distinct(mark.purposes)
+    purposes = extend_distinct([], mark.purposes)
     if mark.kind == "meal":
         meal = minutes - rest_held
         if meal_origin == "rider":

@@ -33,7 +33,7 @@ from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.pacing import SpeedModel
 from gpx_to_trip.place_rules import CategoryResult, is_sheltered
 from gpx_to_trip.types.places import Place
-from gpx_to_trip.utils.geo import ProfileBin
+from gpx_to_trip.utils.geo import ProfileBin, rounded
 
 # What makes a stretch dense enough to spend an allowance in, rather than to
 # visit one place in. Both figures are relative to something that means
@@ -362,10 +362,6 @@ class RouteBin:
         return {**self.profile.to_dict(), "counts": dict(self.counts)}
 
 
-def _round_or_none(value: float | None, places: int) -> float | None:
-    return None if value is None else round(value, places)
-
-
 @dataclass(frozen=True)
 class RouteBinTable:
     """Every bin of a route, with what the discovery pass found in each.
@@ -490,7 +486,7 @@ class ViewBin:
             "ascent_m": self.ascent_m,
             "counts": dict(self.counts),
             "riding_min": round(self.riding_min, 1),
-            "overnight_offset_m": _round_or_none(self.overnight_offset_m, 1),
+            "overnight_offset_m": rounded(self.overnight_offset_m, 1),
         }
 
 

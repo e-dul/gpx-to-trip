@@ -87,7 +87,3 @@ class ValidationReport:
     def issues(self) -> list[Issue]:
         """The checks needing attention. Passing checks stay in the report."""
         return [check.to_issue() for check in self.checks if check.status != "pass"]
-
-
-def join_numbers(numbers: list[int]) -> str:
-    return ", ".join(str(number) for number in sorted(numbers))

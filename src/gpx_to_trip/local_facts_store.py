@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from gpx_to_trip.models.country_facts import CountryFacts, DateList, TradingBan, YearFacts
-from gpx_to_trip.output import dumps
+from gpx_to_trip.utils.output import dumps
 
 __all__ = [
     "STORE",

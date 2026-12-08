@@ -23,7 +23,7 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.research_plan_review import label_for, place_reference
 from gpx_to_trip.result import Issue
 from gpx_to_trip.types.places import Place
-from gpx_to_trip.utils.text import fold
+from gpx_to_trip.utils.text import extend_distinct, fold
 
 __all__ = [
     "Merge",
@@ -367,7 +367,7 @@ def merge_worker_results(
                 findings = _newest_first([*existing.findings, finding])
                 merged[key] = existing.model_copy(
                     update={
-                        "source_ids": _union(existing.source_ids, finding.cited()),
+                        "source_ids": extend_distinct(existing.source_ids, finding.cited()),
                         "claims": merge_claims(findings),
                         "findings": findings,
                     }
@@ -386,7 +386,7 @@ def merge_worker_results(
             findings = [*existing.findings, finding]
             merged[key] = existing.model_copy(
                 update={
-                    "source_ids": _union(existing.source_ids, finding.cited()),
+                    "source_ids": extend_distinct(existing.source_ids, finding.cited()),
                     "claims": merge_claims(findings),
                     "findings": findings,
                 }
@@ -519,7 +519,7 @@ def merge_claims(findings: Sequence[CandidateFinding]) -> dict[str, ClaimFinding
     for claim, found in answered.items():
         sources: list[str] = []
         for entry in found:
-            sources = _union(sources, entry.source_ids)
+            sources = extend_distinct(sources, entry.source_ids)
         asserting = [entry for entry in found if entry.status in _ASSERTING]
         if not asserting:
             merged[claim] = ClaimFinding(status="not_found", source_ids=sources)
@@ -547,13 +547,6 @@ def _comparable(value: Any) -> Any:
     if isinstance(value, list):
         return frozenset(fold(item) for item in value)
     return value
-
-
-def _union(first: Sequence[str], second: Sequence[str]) -> list[str]:
-    """Both lists, in order, without repeating an id."""
-    seen: list[str] = list(first)
-    seen.extend(entry for entry in second if entry not in seen)
-    return seen
 
 
 def claim_counts(candidates: Sequence[MergedCandidate]) -> dict[str, dict[str, int]]:

@@ -24,13 +24,13 @@ from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import (
     Mark,
     StopAddition,
-    distinct,
     fold_or_place,
     merge_marks,
     rule_stop,
     state_criteria,
 )
 from gpx_to_trip.utils.clock import duration_text
+from gpx_to_trip.utils.text import extend_distinct
 
 
 @dataclass(frozen=True)
@@ -351,7 +351,7 @@ def derive_stop_plan(
         line = max(addition.minutes, own)
         held = owed(mark, folded) if folded else 0.0
         if not unsized and (not folded or held <= 0):
-            merged[mark.addition] = replace(addition, purposes=distinct(mark.purposes))
+            merged[mark.addition] = replace(addition, purposes=extend_distinct([], mark.purposes))
             continue
         if folded and held > 0:
             absorbed += held
@@ -393,7 +393,7 @@ def derive_stop_plan(
             addition,
             minutes=minutes,
             minutes_origin=origin,
-            purposes=distinct(mark.purposes),
+            purposes=extend_distinct([], mark.purposes),
             placed_by=placed_by,
         )
         if not folded or held <= 0:

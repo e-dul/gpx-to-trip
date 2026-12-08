@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from gpx_to_trip import output
 from gpx_to_trip.runs import create_run
+from gpx_to_trip.utils import output
 
 
 def test_the_default_is_the_one_constant_and_a_call_may_name_its_own():
