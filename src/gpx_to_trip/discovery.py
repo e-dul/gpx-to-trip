@@ -34,10 +34,11 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
+from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CARRY_PARAMETERS, CATEGORIES, DEFAULT_SEGMENT_KM, Category
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH, interval_km
+from gpx_to_trip.pacing import interval_km
 from gpx_to_trip.place_rules import CategoryResult, set_aside
 from gpx_to_trip.reach import cheapest_to_reach
 from gpx_to_trip.result import Issue, Refusal

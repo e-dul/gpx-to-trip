@@ -452,7 +452,7 @@ def test_two_agreements_on_one_day_are_two_entries_each_quoted_whole():
 
 
 def test_the_merge_window_is_a_quarter_hour_of_riding_at_the_detour_speed():
-    from gpx_to_trip.pacing import AREA_STRETCH_H
+    from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 
     assert PACING.merge_window_km == AREA_STRETCH_H * 20.0
     flat = TripPacing(speed=SpeedModel(flat_speed_kmh=16.0))

@@ -656,12 +656,3 @@ def check_limits(
             )
 
     return violations
-
-
-# The request field each hard-limit violation is about.
-LIMIT_FIELDS = {
-    "max_distance_exceeded": "max_distance_km",
-    "max_ascent_exceeded": "max_ascent_m",
-    "max_duration_exceeded": "max_day_duration_h",
-    "max_finish_exceeded": "max_finish_time",
-}

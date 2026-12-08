@@ -19,6 +19,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from gpx_to_trip.constants.pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import LABEL_CATEGORIES, SETTLEMENT_RADIUS_M
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stops import (
@@ -36,7 +37,6 @@ from gpx_to_trip.models.stops import (
     UnresolvedResolution,
     candidate_id,
 )
-from gpx_to_trip.pacing import AREA_STRETCH_H, DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.place_rules import priority_rank
 from gpx_to_trip.result import Issue, Refusal
 from gpx_to_trip.settlements import distance_m

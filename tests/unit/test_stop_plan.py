@@ -7,15 +7,11 @@ from datetime import time
 
 import pytest
 
+from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.legs import Leg
 from gpx_to_trip.models.request import StopRhythm
-from gpx_to_trip.pacing import (
-    DEFAULT_BUFFER_H,
-    RestModel,
-    SpeedModel,
-    TripPacing,
-)
+from gpx_to_trip.pacing import RestModel, SpeedModel, TripPacing
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan

@@ -33,16 +33,13 @@ from gpx_to_trip.cli.support import (
     run_sources,
     worker_result_paths,
 )
+from gpx_to_trip.constants.pacing import DEFAULT_ASCENT_PENALTY_H_PER_1000M, DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.models.plan import DayJudgement, Plan
 from gpx_to_trip.models.request import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
 from gpx_to_trip.models.stops import StopCandidates
-from gpx_to_trip.pacing import (
-    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
-    DEFAULT_FLAT_SPEED_KMH,
-    trip_pacing,
-)
+from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.report import failed_searches
 from gpx_to_trip.request import plan_input_issues, spare_time_issues
 from gpx_to_trip.research_constants import MERGED_CANDIDATES

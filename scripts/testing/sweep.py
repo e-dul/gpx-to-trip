@@ -106,9 +106,10 @@ def _longest_gap(at_km: list[float]) -> float:
 
 def outcomes() -> dict[str, Any]:
     """Every case of every shape on the package this process imports."""
+    from gpx_to_trip.constants.pacing import AREA_STRETCH_H
     from gpx_to_trip.legs import Leg
     from gpx_to_trip.models.request import TripRequest
-    from gpx_to_trip.pacing import AREA_STRETCH_H, trip_pacing
+    from gpx_to_trip.pacing import trip_pacing
     from gpx_to_trip.stop_marks import StopAddition
     from gpx_to_trip.stop_plan import derive_stop_plan
 

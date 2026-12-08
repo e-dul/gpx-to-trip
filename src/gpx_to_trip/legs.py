@@ -20,8 +20,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
-from gpx_to_trip.pacing import AREA_STRETCH_H
 
 
 @dataclass(frozen=True)

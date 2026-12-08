@@ -21,6 +21,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from gpx_to_trip import hours, survey
+from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.hours import Verdict, hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import Leg, riding_h_at_km, window_km
@@ -32,7 +33,6 @@ from gpx_to_trip.models.stops import (
     StopSearch,
     StopWeight,
 )
-from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_marks import criterion_sentence

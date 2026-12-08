@@ -13,8 +13,8 @@ import datetime as dt
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.pacing import LIMIT_FIELDS
 from gpx_to_trip.constants.places import LABEL_CATEGORIES
-from gpx_to_trip.day_load import LIMIT_FIELDS
 from gpx_to_trip.day_split import bounded
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DailyLimits, TripRequest

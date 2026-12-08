@@ -30,12 +30,12 @@ from typing import Any
 
 from gpx_to_trip import hours, survey
 from gpx_to_trip.arrivals import DayClock, order_mark
+from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.hours import hours_sentence
 from gpx_to_trip.legs import Leg, km_at_riding_h, ride_position, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
-from gpx_to_trip.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.result import Issue
 from gpx_to_trip.stop_decided import DecidedStop, decided_place, place_decided
