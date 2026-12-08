@@ -1,9 +1,15 @@
-"""A place found near the route, and the places a run found.
+"""The places records: what a discovery pass found, and what is read from it.
 
 One object may be in two categories -- a guest house with a restaurant -- so
 ``Place.key`` includes the category. ``offset_m`` is a straight line to the
 nearest recorded track point, never a riding cost; a detour is ``stops``'
 (D-86).
+
+Beside them: ``Gap``, a stretch with no place of one category near it, and
+``GapCoverage``, what another category holds inside it (D-35);
+``CandidateWeight``, a candidate's worth with the tags that produced it
+(D-87); and ``PlacesAnswer``, the places answering one query, with those
+listed.
 """
 
 from __future__ import annotations
@@ -101,3 +107,84 @@ class Discovered:
         for place in self.named:
             found.setdefault((place.osm_type, place.osm_id), place)
         return found
+
+
+@dataclass(frozen=True)
+class Gap:
+    """A stretch of route with no place of one category found near it."""
+
+    from_km: float
+    to_km: float
+
+    @property
+    def length_km(self) -> float:
+        return self.to_km - self.from_km
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "from_km": round(self.from_km, 1),
+            "to_km": round(self.to_km, 1),
+            "length_km": round(self.length_km, 1),
+        }
+
+
+@dataclass(frozen=True)
+class GapCoverage:
+    """What another category found inside a gap this one reports.
+
+    A gap is a gap in *one* category, and reporting it alone invites the
+    reading that the stretch has nothing. On route 1 the day warned
+    about 43.7 km with no water while the rider passed 26 shops within 300 m of
+    the track, several with recorded opening hours.
+    """
+
+    category: str
+    count: int
+    # The candidate nearest the track rather than nearest a point inside the
+    # gap: a gap has no reference position, and what a rider can act on is how
+    # far off the route the closest of them is.
+    nearest_km: float
+    nearest_offset_m: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "category": self.category,
+            "count": self.count,
+            "nearest_km": round(self.nearest_km, 2),
+            "nearest_offset_m": round(self.nearest_offset_m, 1),
+        }
+
+
+@dataclass(frozen=True)
+class CandidateWeight:
+    """One candidate's weight, with the tags that produced it.
+
+    The components travel with the figure because a bare multiplier is a score
+    the project cannot justify, while "roofed, named" is a statement a reader
+    can check against the place's own tags.
+    """
+
+    value: float
+    components: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"value": round(self.value, 3), "components": list(self.components)}
+
+
+@dataclass(frozen=True)
+class PlacesAnswer:
+    """The places of a pass that answer a query, and the ones it lists.
+
+    ``listed`` is the quickest to reach with each one's detour in minutes;
+    ``breakdown`` counts every match by the tags the categories query on, and
+    is empty where nothing was cut.
+    """
+
+    matched: list[Place]
+    listed: list[tuple[Place, float]]
+    breakdown: list[tuple[str, int]]
+    speed_kmh: float
+
+    @property
+    def cut(self) -> bool:
+        return len(self.listed) < len(self.matched)

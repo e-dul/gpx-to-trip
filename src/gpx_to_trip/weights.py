@@ -20,12 +20,10 @@ candidate counting where a worker's finding about it cites a source, and
 from __future__ import annotations
 
 from collections.abc import Collection
-from dataclasses import dataclass
-from typing import Any
 
 from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.place_rules import attraction_class, interest_names, minor_kind
-from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.places import CandidateWeight, Place
 
 # What a place *is* worth to each purpose (A-19). Each class is read off the
 # place's category and tags (``place_class``) and is named as a request names
@@ -168,19 +166,3 @@ def is_researched(place: Place, researched: Collection[tuple[str, int]]) -> bool
     retyped, and a weight keyed on one would credit the wrong place.
     """
     return (place.osm_type, place.osm_id) in researched
-
-
-@dataclass(frozen=True)
-class CandidateWeight:
-    """One candidate's weight, with the tags that produced it.
-
-    The components travel with the figure because a bare multiplier is a score
-    the project cannot justify, while "roofed, named" is a statement a reader
-    can check against the place's own tags.
-    """
-
-    value: float
-    components: tuple[str, ...]
-
-    def to_dict(self) -> dict[str, Any]:
-        return {"value": round(self.value, 3), "components": list(self.components)}

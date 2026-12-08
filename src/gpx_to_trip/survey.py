@@ -37,7 +37,7 @@ from gpx_to_trip.constants.places import (
     TagFilter,
 )
 from gpx_to_trip.place_rules import CategoryResult, contact_tags
-from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.places import Gap, GapCoverage, Place
 from gpx_to_trip.utils.geo import Point, TrackIndex
 from gpx_to_trip.utils.text import fold
 
@@ -56,52 +56,6 @@ def centre_tolerance_for(radius_m: float) -> float:
     if radius_m <= 0:
         raise ValueError("radius_m must be positive")
     return radius_m * CENTRE_TOLERANCE_FRACTION
-
-
-@dataclass(frozen=True)
-class Gap:
-    """A stretch of route with no place of one category found near it."""
-
-    from_km: float
-    to_km: float
-
-    @property
-    def length_km(self) -> float:
-        return self.to_km - self.from_km
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "from_km": round(self.from_km, 1),
-            "to_km": round(self.to_km, 1),
-            "length_km": round(self.length_km, 1),
-        }
-
-
-@dataclass(frozen=True)
-class GapCoverage:
-    """What another category found inside a gap this one reports.
-
-    A gap is a gap in *one* category, and reporting it alone invites the
-    reading that the stretch has nothing. On route 1 the day warned
-    about 43.7 km with no water while the rider passed 26 shops within 300 m of
-    the track, several with recorded opening hours.
-    """
-
-    category: str
-    count: int
-    # The candidate nearest the track rather than nearest a point inside the
-    # gap: a gap has no reference position, and what a rider can act on is how
-    # far off the route the closest of them is.
-    nearest_km: float
-    nearest_offset_m: float
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "category": self.category,
-            "count": self.count,
-            "nearest_km": round(self.nearest_km, 2),
-            "nearest_offset_m": round(self.nearest_offset_m, 1),
-        }
 
 
 def gap_coverage(

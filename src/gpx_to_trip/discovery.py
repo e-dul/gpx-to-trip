@@ -55,12 +55,11 @@ from gpx_to_trip.survey import (
     tag_breakdown,
     within_radius,
 )
-from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.places import Place, PlacesAnswer
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
 
 __all__ = [
-    "PlacesAnswer",
     "StretchView",
     "answer_age_s",
     "carried_results",
@@ -474,25 +473,6 @@ def query_span(
     if point:
         return at_km - within_km, at_km + within_km  # type: ignore[operator]
     return from_km, to_km
-
-
-@dataclass(frozen=True)
-class PlacesAnswer:
-    """The places of a pass that answer a query, and the ones it lists.
-
-    ``listed`` is the quickest to reach with each one's detour in minutes;
-    ``breakdown`` counts every match by the tags the categories query on, and
-    is empty where nothing was cut.
-    """
-
-    matched: list[Place]
-    listed: list[tuple[Place, float]]
-    breakdown: list[tuple[str, int]]
-    speed_kmh: float
-
-    @property
-    def cut(self) -> bool:
-        return len(self.listed) < len(self.matched)
 
 
 def places_answer(
