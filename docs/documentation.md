@@ -136,6 +136,20 @@ one row in plan/history.md, naming the commit that holds its text; then the
 slice file is deleted. Until then the slice file is where a measurement lives,
 because a run directory is not tracked.
 
+**A register is triaged by marks, and the agent checks before it moves.**
+The owner marks each item: `[DONE?]`, a version (`[V2]`, `[V3]`), `[DROP]`,
+or the slice it goes to; `[V2?]`-style marks are the agent's recommendation
+where the owner set none, and `[NOTE: …]` stays where it was written until
+reviewed. Each `[DONE?]` is checked against the code: a built item is deleted
+on the owner's word, a partly built one rewritten to what is left, an open
+one keeps a line "checked <date>: …" naming what was read. A decision stays
+in the triaged document until the owner names its destination. A move is
+checked at both ends — gone from the source, present at the destination —
+and rewrites every citation of the moved section in the same change, except
+plan/history.md, whose rows record what each commit held. An entry that has
+outgrown one decision is split at its paragraphs into lettered ids
+(`D-80a`), each listed in specification/index.md §9, rather than cut.
+
 **A rule is added only if it earns its place.** It answers an observed failure
 and cites it; it states a criterion, not an intent ("a new type names the
 invariant", not "check for duplicates first"); its result is visible in a

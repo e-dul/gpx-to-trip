@@ -1,7 +1,7 @@
 # Slice 9c — the third consolidation, and the findings placed in it
 
-**Status: not started; scope triaged by the owner on 2026-12-07** (§ *Scope,
-triaged*). It is the consolidation slice the cadence in PLAN.md § Planning the
+**Status: scoped, waiting for design** (owner, 2026-12-07). Scope triaged
+the same day (§ *Scope, triaged*); tasks 1–3 done, tasks 4–17 not started. It is the consolidation slice the cadence in PLAN.md § Planning the
 next slice calls for after slice 8c; its place in the sequence is PLAN.md
 § Slice order's. Unlike 8c it also holds findings that change behaviour, which
 the owner placed here (tasks 12–17). Tasks 1–11 change none, and a replay shows
@@ -57,8 +57,8 @@ moved item is in full at its destination.
 
 ## Tasks
 
-In this order: tasks 1–11 change no behaviour and end in a replay that shows
-it; tasks 12–17 change behaviour and end in a run.
+In this order: tasks 1–11 change no behaviour, shown by two replays (§ Batches);
+tasks 12–17 change behaviour and end in a run.
 
 1. **The triage of the registers, by 8c's method.** The owner marks each
    item of a register `[DONE?]`, `[FUTURE]` or `[DROP]`, or names the slice
@@ -106,11 +106,13 @@ it; tasks 12–17 change behaviour and end in a run.
        match.
    - PLAN.md's milestone checklists: skipped until the next triage, slice
      10b's (owner, 2026-12-07).
-2. **The triage method written down once.** 8c ran it by hand across one
-   session. Before task 1 repeats it, docs/documentation.md § How a document
-   stays current states the marks, what the agent verifies for each, and that
-   a move rewrites its citations, so a fourth consolidation cites it rather
-   than re-deriving it.
+2. **The triage method written down once.** Done 2026-12-07:
+   docs/documentation.md § How a document stays current, the paragraph *A
+   register is triaged by marks, and the agent checks before it moves*: the
+   marks, what the agent checks for each, a move checked at both ends with its
+   citations rewritten (history.md excepted), and an outgrown entry split into
+   lettered ids. Slice 10b's triage cites it.
+
 3. **Closed slice files removed.** Checked 2026-12-07: 9e, 9d and 9b are
    deleted, each with its line in docs/plan/history.md. What is left: a slice
    closed before 9c closes, emptied by docs/documentation.md's rule and
@@ -123,8 +125,8 @@ it; tasks 12–17 change behaviour and end in a run.
 5. **The layers enforced: `constants`, `utils`, `models`, `types`** (owner,
    2026-12-03; proposed, not yet built; kept here, owner 2026-12-07). A
    refactor of where definitions live and how they are imported. It changes
-   no behaviour and no wire shape, so no version bump unless a stage turns
-   out to change one. Its rules are a `D-` entry first
+   no behaviour and no wire shape; each of its commits bumps the patch version
+   (owner, 2026-12-08). Its rules are a `D-` entry first
    (docs/development/architecture.md § The package: a rule change is argued in
    a `D-` entry before `tests/repo/test_architecture.py` is edited).
    - **Why.** `models` is meant to be the contracts and nothing else, yet
@@ -145,8 +147,8 @@ it; tasks 12–17 change behaviour and end in a run.
    - **Conventions, enforced by test:**
      - **Absolute imports** inside `src`:
        `from gpx_to_trip.types.places import Place`, never
-       `from ..types.places import Place`. Today 522 `src` imports are
-       relative and none absolute. A path then names its layer and stays
+       `from ..types.places import Place`. 580 `src` lines are
+       relative imports (grep, 2026-12-08). A path then names its layer and stays
        valid when a module moves, so no move recounts dots. Ruff's
        `TID252` (`ban-relative-imports = "all"`) is the lint; the
        architecture test asserts it too. Whether `pyproject.toml`
@@ -155,7 +157,8 @@ it; tasks 12–17 change behaviour and end in a run.
      - **A name is imported from the module that defines it**, never
        through a re-exporting `__init__`. Today `src` has 116 direct
        `from .models.<topic> import` sites and 2 through the `models`
-       facade; tests have 86 through it.
+       facade; tests have 92 through it and scripts 5
+       (grep, 2026-12-08).
      - **`__init__.py` of `constants/`, `utils/` and `types/` is empty.**
        The exceptions are `cli` re-exporting `main` and `models` keeping
        `MODELS`, the schema registry.
@@ -177,8 +180,8 @@ it; tasks 12–17 change behaviour and end in a run.
    - **Decided (owner, 2026-12-03):** `geo` moves to `utils/geo.py`
      (imports only the standard library, so it is a utility, and its
      `Point`, `Segment` and `BoundingBox` then sit below `types`; the
-     "geo stands alone" test carries over), and the 86 test imports of
-     the `models` facade are rewritten to direct paths. The docstring of
+     "geo stands alone" test carries over), and the test and script
+     imports of the `models` facade are rewritten to direct paths. The docstring of
      `models/__init__.py` ("an import site names `models` and not the
      topic") is already false in `src` and is corrected.
    - **Stages**, each green on `uv run pytest` and `uv run ruff check .`
@@ -187,11 +190,11 @@ it; tasks 12–17 change behaviour and end in a run.
 
      | # | Stage | Size (grep, 2026-12-03) | Risk |
      |---|---|---|---|
-     | 0 | Relative imports to absolute, nothing else | about 522 lines in most of the 80 modules; wrapping adds some | low: type checker and suite |
+     | 0 | Relative imports to absolute, nothing else | about 580 lines in most of the 80 modules; wrapping adds some | low: type checker and suite |
      | 1 | The layer tests in `tests/repo/test_architecture.py`: a layer map (a module's layer is its first path segment), the import rules above, a test that every module has a layer, and a shared-definition test (a dataclass or constant two or more modules import is in `types` or `constants`, or on the allowlist). The `D-` entry. The known violations start on an allowlist the later stages empty | tests and one spec entry | low |
      | 2 | `models` decoupled: the `places` vocabulary to `constants/places.py`, `clock.zone` to `utils/clock.py`, `text` to `utils/text.py`, `geo` to `utils/geo.py` | about 25 source files (`text` 9 importers, `clock` 14, `geo` 11), about 4 test files | low |
-     | 3 | `places.py` split into `constants/places.py` and `types/places.py` (nothing left of `places`). The `pacing`, `survey`, `geo` and `route` constants to `constants/`. The two `REFUSAL_REASONS` (`request.py`, `research_constants.py`) become one | about 33 source files, about 25 test files | medium: a `Place` method that reads `CATEGORIES` decides where it goes |
-     | 4 | The shared data-only dataclasses to `types/`: `Issue`, `Result` and `Refusal` first (43 source files, 28 test files), then `Leg`, `ViewBin`, `DensityBin`, `Span`, `StopContext`, `CheckResult`, `CandidateWeight` and the rest the test lists | the widest edit | medium on volume, low on risk |
+     | 3 | Every core module's constants: `places.py` split, the public constants to `constants/`, the module-only ones private, the utilities (§ *Task 5's design pass*, the map under (b), owner 2026-12-08) | about 86 constants moved, 73 renamed | medium: a value built from another constant moves with it |
+     | 4 | The pure-data dataclasses to `types/`, 55 by the same map, `result` first | the widest edit | medium on volume, low on risk |
      | 5 | docs/development/architecture.md's table and rules paragraph, the `models/__init__.py` docstring, citations of a moved module (about 40 documents mention `places`; about 5 name a module by file), the allowlist emptied | documents | low |
 
    - **The stop classes stay out of stage 4.** The stop lifecycle collapse
@@ -213,15 +216,14 @@ it; tasks 12–17 change behaviour and end in a run.
      module and are fixed in stage 5. Stages 3 and 4 are done while no
      other slice is editing `places` or `result`.
    - **Done when.** Every module has a layer and the layer tests pass
-     with an empty allowlist apart from the logic-carrying dataclasses
-     and the five stop classes, each with its reason; no relative import
+     with an empty allowlist apart from the entries of § *The map under
+     (b)*, *The allowlist that stays*, each with its reason; no relative import
      is left in `src`; no re-exporting `__init__` is imported from inside
-     `src`; `uv run pytest` and `uv run ruff check .` pass; a replayed run
-     (docs/development/testing/index.md § 6) is byte-identical to its
-     record.
-   - **Not decided.** Whether the first delivery stops after stage 2
-     (the `models` rule with the smallest diff), as proposed, or runs
-     through stage 3.
+     `src`; `uv run pytest` and `uv run ruff check .` pass; no scenario's
+     document differs from the base commit's
+     (docs/development/testing/index.md § 6, *Two versions*).
+   - **Decided (owner, 2026-12-08):** stages 0–5 in order, by § *Task 5's
+     design pass*, rule (b): a core module holds logic, in small files.
 6. **The skill and the procedure index, by the owner's notes.** No rule
    changes, so a run does nothing differently; the replay before task 12
    shows it.
@@ -256,16 +258,63 @@ it; tasks 12–17 change behaviour and end in a run.
    and the geosearch for linkless sights (slice 9b) not at all. A text fix:
    each source the package queries, what it gives, and its licence or
    attribution where it has one.
-9. **A pilot: the pipeline builds a tool it uses** (owner's note, 2026-12-05:
+9. **Self-improvement made part of the setup** (owner's note, 2026-12-05:
    «Self tooling and improving pipeline - make pipeline build tools it uses
    along a way and improve - human input should be limited to setup and
    potential experiment/test ideas (self review + post planning?)»; split
    2026-12-07: a pilot here, the main part V2, docs/plan/future/v2.md § *The
-   planning workflow's structure*). In 9c: one tool this slice's own work
-   needs, built by the agent as the work reaches it, and a few lines on what
-   it saved and what the owner still had to do. Candidates, not decided: the
-   move of a register item with every citation of it rewritten (tasks 1–3),
-   or task 10's measurement in one command.
+   planning workflow's structure*. Scoped by the owner, 2026-12-08: «we
+   already do self improvement partially. Each run evaluation/analysis has
+   this point "Tool Gaps" I want to make that part of setup without me
+   always calling it out + also for development»). Two parts, both asked for
+   without the owner calling them out:
+   - **(a) Self-review asks what could become a tool.** One item in
+     .claude/skills/dev/self-review.md, and a *Tool candidates* line in the
+     report it asks for. The item covers what the task did by hand that a
+     development or test tool could do: a scratch script, a search or count
+     repeated, a sequence of commands run more than once, a check made by
+     eye. Each candidate is named with how often it was needed and what it
+     would replace. It is proposed, not built, unless the task covers it, and it goes to
+     the slice that would build it, like any finding. Example from this
+     slice's design (2026-12-08): the AST walk over the package (the readers
+     of each definition, the dataclass classification, the field check),
+     written four times in the scratchpad for task 5. Candidate:
+     `scripts/repo/definitions.py`, which stage 1's test and the next
+     consolidation could share.
+   - **(b) A run review skill**, `.claude/skills/review-run/`, kept simple
+     to start (owner, 2026-12-08). It is for development only: started by
+     the owner, or by a slice's closing-run step, and never by `/plan-trip`.
+     It writes down the template the owner has used for each run so far:
+     > summarize run id and observed issues, check coverage vs slice-*
+     > my feedback:
+     > -
+     > Also check transcripts stats, errors during execution and potential missing tools.
+
+     Its sections, in that order:
+     - *The run*: its id, route, package version, and outcome;
+     - *Observed issues*, each checked against the slice files
+       (`docs/plan/slice-*.md`) and the registers: already held (where), or
+       new;
+     - *The owner's feedback*: left empty for the owner to fill, and read
+       before the review is closed;
+     - *Transcript stats*: `transcript_stats.py` and `run_stats.py`, as
+       figures;
+     - *Errors during execution*: refused and failed calls, with their
+       retries;
+     - *Missing tools*: where the planner worked around a missing command,
+       and what the owner or the agent did by hand that a script could do.
+     Each new finding is marked for the owner's triage, with the slice
+     proposed for it. The skill reads docs/trip-planning/run-layout.md and
+     the scripts' own help, and holds no rule of the procedure. The slices'
+     closing-run step (PLAN.md § Planning the next slice) cites it. More
+     sections (cost against the last run, the plan against the request)
+     come only when a review shows they are needed.
+   - **Done when**: (a) is in self-review.md, and this slice's later batch A
+     reports carry the line. (b), run on route 1's
+     `20261207T162340Z-single-day`, holds at least what slice 9b's review of
+     that run found by hand (§ *From slice 9b*), its errors and missing
+     tools included. It names what the hand review missed, or says it missed
+     nothing.
 10. **The load re-measured, against 8c's figures.** By the same method (bytes,
     tokens as bytes ÷ 4) and with 8c's run statistics tool where 8c built it:
     the documents a development session loads, the coordinator's fixed load,
@@ -332,11 +381,593 @@ it; tasks 12–17 change behaviour and end in a run.
     with (c).
 16. **A repeated query refused** (§ *A repeated query is refused, and
     discovery loses the category*). Options (a)–(c) there; not decided.
-17. **`--budget test` dropped** (D-36; the owner's note on SKILL.md § 5:
-    «imho dead feature, never used»).
+17. **`--budget test` dropped** (D-36; the owner's note on SKILL.md § 5).
+    Checked 2026-12-07: dead in use. Three runs chose it, all of
+    2026-11-13/14; no run since, no scenario, trial set or script uses it;
+    only its own tests (test_cli_research.py, test_cli_research_plan.py)
+    call it. It goes from both `save-research-plan` and `rank-candidates`.
 
 **Closing run**: a run on route 1, smoke or driven, the owner's choice on
 cost, whose findings are the next register.
+
+## Batches (proposed, 2026-12-07)
+
+The open tasks grouped by who can do them. Two replays (owner, 2026-12-08):
+one after batch A's tasks that change no behaviour (4, 8, 11, 5), one before
+task 12, after the rest of 1–11 (6, 7, 9 (b), 10). Task 17 follows the second.
+
+### Batch A: mechanical, for a cheaper model with design hints
+
+Designed 2026-12-08 so a cheaper model can deliver each task without a
+design choice of its own. Model: Sonnet 5.5, one task per session, started
+with `/dev`. Each brief below stands alone: what to read, what to do, the
+check, and where to stop. The agent reviews each result (the diff, the check
+re-run, self-review.md) before it reaches the owner.
+
+**Rules for every brief.**
+
+- Change only the files the brief names, plus a citation the change makes
+  stale. Leave the result uncommitted; the owner commits.
+- Task 5 is committed step by step, so `git blame -M` follows the moves. At
+  each commit the brief names, the session runs
+  `uv run python scripts/repo/bump_version.py patch`, checks, and **stops**;
+  the owner commits, and only then does it go on (owner, 2026-12-08).
+- A step whose outcome differs from the brief's (a count off by more than a
+  few, a test failing for a reason the brief does not name, a name or file
+  not where it says) is **stopped and reported**, never decided: that is a
+  design question, and it goes back to the agent.
+- Report the commands run and their results, and what was left unverified.
+- Never weaken a test or an assertion to pass a check.
+
+**Order**: 9 (a), so that every later report carries its line; then 4, 8,
+11, 5 (stages 0–5); then the first replay. After 6, 7 and 9 (b): 10, so its
+figures hold the refactor and the skill's trim; then the second replay; then
+17, which changes behaviour.
+
+#### Task 9 (a): self-review asks what could become a tool
+
+- **Read**: .claude/skills/dev/self-review.md; task 9 above.
+- **Do**: add one checklist item before the last (*Report per task*), its
+  substance as task 9 (a) states it, in the file's own style: a criterion,
+  not an intent. Add *tool candidates* to the last item's list of what the
+  report holds.
+- **Check**: `uv run pytest -m repo`; the diff is two items' worth of text.
+
+#### Task 4: D-48 says shape
+
+- **Read**: docs/specification/runs.md § D-48 (line 218, 19 lines);
+  docs/documentation.md § How a document stays current.
+- **Do**: add one paragraph after D-48's first paragraph, its substance:
+  the line is held by the shape of the documents, not by a version number.
+  No reader compares `tool_version`; it identifies the code that wrote a run
+  (runs.py:782, cli/run.py:68). A document of an older minor version that
+  still has the current shape is read: a 0.14.0 run was accepted by
+  `propose-stages`, `validate-plan` and `save-report` on 0.24.0 (slice 9's
+  analysis, 2026-11-22). The version names where a break may happen; the
+  shape is what a reader checks. Amend the heading only if it now says
+  something false; it does not.
+- **Check**: the entry stays under 70 lines;
+  `uv run pytest -m repo` passes; `grep -rn "tool_version" src` still shows
+  no comparison.
+- **Stop if**: any `src` code compares `tool_version` or a package version
+  read from a document.
+
+#### Task 8: the README's data sources
+
+- **Read**: README.md § Sources and attribution (from line 93);
+  `src/gpx_to_trip/overpass.py:62`, `prefetch.py:141` and `:164`,
+  `prefetch_geosearch.py:62`.
+- **Do**: rewrite the section's first paragraph as a short list, one line per
+  source the package queries, each with what it gives and its terms:
+  - OpenStreetMap through an Overpass API server (the default endpoint is
+    `overpass.py`'s `DEFAULT_ENDPOINT`): the places along the route. © OpenStreetMap
+    contributors, Open Database License. The reports carry the attribution.
+  - Wikipedia, its page summaries (the prefetch): what a place is. Text
+    under CC BY-SA 4.0.
+  - Wikidata, an entity's data (the prefetch): identity and links. **CC0**,
+    no attribution required. The earlier hint (CC BY-SA) was wrong for
+    Wikidata.
+  - Wikipedia's geosearch (`prefetch_geosearch`, slice 9b): the articles
+    near a sight that has no link of its own. Same terms as Wikipedia.
+  - The websites OpenStreetMap lists for a place (the prefetch): the
+    operator's own page, under its own terms.
+  Keep the paragraph's closing sentence, the one saying that presence in
+  OpenStreetMap is not verification. In the privacy list, add the
+  geosearch to the **Prefetch** line: it sends a candidate's coordinates to
+  Wikipedia.
+- **Check**: each URL in the list opens to the provider's licence or
+  copyright page; `uv run pytest -m repo` passes. The owner reads it.
+- **Stop if**: the code queries a source the list does not name
+  (`grep -rn "https://" src/gpx_to_trip`).
+
+#### Task 11: the override counted
+
+- **Read**: `worker_review._carried_sources` (worker_review.py:680) and
+  where its result is saved (worker_review.py:672: the saved file is the
+  worker's sources **plus** the carried ones); `cli/worker_results.py:217`
+  (the register is the run's `places/sources-NNN.json`, and the brief's
+  prefetch sources are added to it).
+- **The trap**: a saved `workers/worker-result-*.json` already holds the
+  carried records, so counting ids shared with the register counts the tool's
+  own additions. Count from what the **worker** submitted.
+- **Do**: a script in the scratchpad (not the repository), with
+  `uv run python`, over every `runs/*/`:
+  1. The worker's submissions: `workers/inbox/*.json` (a repair counts as
+     its own submission). Where a run has no inbox file for a saved result,
+     use the saved result and count a shared id only where its record
+     differs from every register version's record of that id. A
+     byte-equal record is the tool's addition and is not counted.
+  2. The register: the union of the ids in every `places/sources*.json` of
+     the run, and of the prefetch sources the run's briefs name.
+  3. Per submission: the source ids that are also in the register.
+  The trial sets (`tests/fixtures/workers/*`) hold figures and no results;
+  say so, and name trial result directories only if the owner gives one.
+- **Result**: a table in § *Leftovers of slice 9b's review* under task 11:
+  run, worker, submission file, shared ids. Below it a line saying whether
+  the count is none or some, and the outcome task 11 names for that case.
+  Record the script's command in the line, not the script.
+- **Stop if**: a submission does not parse as a worker result, or a run
+  stores sources somewhere else.
+
+#### Task 10: the load measured
+
+- **Read**: task 10 above; § *Tokens*, § *What a planning run reads at its
+  start*, § *The budget warnings*; docs/development/testing/index.md § 4
+  (*The run benchmark*); `scripts/measure/run_benchmark.py --help`,
+  `transcript_stats.py --help`, `run_stats.py --help`.
+- **Do**, offline only:
+  1. The session transcripts: for the latest recorded run of each route
+     (route 1 `20261207T162340Z-single-day`; route 2 the latest
+     `*-single-day-alt` in `runs/`), find the transcript under
+     `~/.claude/projects/-home-emil-gpx-to-trip/` by grepping the `.jsonl`
+     files for the run id.
+  2. Per run: `run_benchmark.py <scenario> --recorded runs/<run> --session
+     <jsonl>` for the coordinator's first call, the call at `close-run`, and
+     output to `close-run`; `transcript_stats.py <jsonl> --run <run-id>` for
+     the workers' first and largest call and their fixed reads (the
+     `research-worker.md` size); `run_stats.py runs/<run>` for the run data
+     per layer.
+  3. The development session's default load: the bytes of what AGENTS.md
+     § Project context names as the default (PLAN.md § Orientation and
+     § Next action, this slice file, AGENTS.md, the dev skill and its two
+     files, MEMORY.md), with `wc -c`.
+  4. `uv run pytest tests/repo/test_doc_budget.py -rw`: the warnings now,
+     against § *The budget warnings*' 22.
+- **Result**: one table under § Evidence, `#### The load in 9c`: row per
+  figure, columns 8c's figure (§ *Tokens*: 59k first call, 167k/215k/188k at
+  `close-run`; workers 5.6k and 4.9k first call; 9e's 50.9k and 54.0k first
+  call on 2026-11-26), today's, and the difference. Tokens as bytes ÷ 4
+  where no transcript gives them, marked so. Mark a growth over 8c **grew**;
+  naming its reason is batch C's.
+- **Not in this batch**: the worker's fixed load live (testing § 7's empty
+  cases). They are trials, which cost money, and they wait for the owner's go.
+- **Stop if**: no transcript holds a run's id. Record the gap and go on.
+
+#### Task 5: the layers, stages 0–5
+
+The design pass (below) settles what the stages move. Each stage is one
+session, and each of its commits is green: no commit fails the suite. Before
+each stage, `git status` is clean. A stage with no commit named inside it is
+one commit. Before each commit,
+`uv run pytest` and `uv run ruff check .` pass and
+`uv run ruff format --check .` is clean. After each stage,
+`uv run python scripts/testing/replay_versions.py --ref <the commit before
+stage 0>` reports no difference in any scenario (docs/development/testing/index.md
+§ 6, *Two versions*). A difference stops the stage; it is not explained away.
+Record the base commit in this brief when stage 0 starts.
+
+- **Stage 0, relative imports to absolute.** In `pyproject.toml` add
+  `[tool.ruff.lint.flake8-tidy-imports]` `ban-relative-imports = "all"` and
+  add `TID252` to the lint selection (`[tool.ruff.lint] extend-select`). Run
+  `uv run ruff check src --select TID252 --fix --unsafe-fixes`, then
+  `uv run ruff check . --fix` (import sorting), then `uv run ruff format .`.
+  Measured on a scratch copy, 2026-12-08: 1452 fixes in 87 files, `from .
+  import x` becoming `from gpx_to_trip import x`, and 16 import blocks
+  re-sorted afterwards; tests have no relative import. Nothing else changes
+  in this stage. Aliases stay until stage 2.
+- **Stage 1, the layer tests, the `D-` entry and the rules in the
+  development documents.** Write the tests and the entry as the design pass
+  gives them. In the same change, state the rules where a developer reads
+  them (owner, 2026-12-08):
+  - docs/development/architecture.md § The package: a paragraph *The
+    layers* before the table, with the layer order, what each layer may
+    import, and the shared-definition rule with the allowlist's meaning (a
+    definition that does I/O or logic stays in its module, with a reason).
+    Its rules paragraph names the new tests beside the existing ones.
+  - docs/development/index.md § Conventions: one bullet with the import
+    conventions: absolute imports; a name imported from the module that
+    defines it, never through a package `__init__`; no alias but the
+    `cli/app.py` group modules; `constants/`, `utils/`, `types/` named by
+    domain, with no suffix; a core module holds logic, in small files, and
+    a constant only it reads is private. It cites the `D-` entry and architecture.md for
+    the layers rather than restating them.
+  The test, the entry and the two documents say the same thing at the same
+  commit. Each violation found today goes on the
+  allowlist, with the stage that empties it as its reason. The allowlist
+  starts at about 200 entries: generate it from the test's own failure
+  output, never type it, and check its count against the map's (86 + 73 +
+  55 + the aliases and facade imports). A count that differs by more than
+  a few is a stop. The test must fail
+  on a planted violation; check that once and remove it. One import is
+  allowed by name, not on the allowlist: `scripts/testing/replay_scenario.py`'s
+  `from gpx_to_trip.recorded import ENVIRONMENT`, because the harness also
+  runs the base commit's package, which has no `constants/` (stage 3).
+- **Stage 2, `models` decoupled and the utilities moved.** `git mv` of
+  `geo.py`, `clock.py` and `text.py` to `utils/`, with every import of them
+  rewritten in the same commit; the moved files' own text changes only in
+  their imports, so git still sees a rename. A commit of the move alone would
+  fail the suite. Then the `places` vocabulary that `models/base.py`
+  reads moves to `constants/places.py` (only the names `models` imports, with
+  what they are built from). The aliases go in the same stage (design pass,
+  *aliases*). The imports of the `models` facade in tests (92) and scripts
+  (5) are rewritten to direct paths. No shim module is left at an old path.
+- **Before stage 3: the move script** (owner, 2026-12-08), built by the
+  agent, not this batch, once stage 1 is committed:
+  `scripts/repo/move_definitions.py <source module> <destination file>
+  <name> ...`. It moves each definition's text unchanged (the comment above
+  it, decorators, body); adds to the destination the imports the moved text
+  uses, copied from the source's; **stops** where a moved definition uses a
+  name that stays in a core module; rewrites every `from gpx_to_trip.<source>
+  import …` in `src`, `tests` and `scripts`, splitting a line that holds
+  moving and staying names; re-imports a name into the source where the
+  source still uses it; then runs `uv run ruff check --fix` and
+  `uv run ruff format`. It leaves `module.NAME` uses (31 on 2026-12-08), the
+  private renames and documents to the session, which the layer test's
+  failures list. Checked on the `pacing` domain file: suite green, the replay
+  with no difference, each comment moved with its definition in the diff.
+  Counted 2026-12-08 against the map: per-name moves about 115 definitions,
+  about 315 import sites. A whole-module move (`result`, `check_result`,
+  `output`, `research_constants`) needs no script: `git mv` and one `sed` of
+  the module path over the absolute imports.
+- **Stage 3, the constants.** By § *The map under (b)*: the whole-module
+  moves, `places.py`'s split, the 86 constants, the 73 renamed private,
+  and the utilities. One commit per domain file; a per-name move is one
+  `move_definitions.py` call per map row, never by hand. `replay_scenario.py` keeps
+  `from gpx_to_trip.recorded import ENVIRONMENT`: the harness also runs the
+  base commit's package, which has no `constants/`.
+- **Stage 4, the dataclasses to `types/`**, by § *The map under (b)*:
+  `result` first, then one domain file per commit, each by
+  `move_definitions.py`; the allowlist as the map gives it.
+- **Stage 5, documents.** docs/development/architecture.md § The package:
+  the table's rows for moved modules, and the `models/__init__.py`
+  docstring line (the rules were written in stage 1). Every document citing a moved
+  module's path: `grep -rn "gpx_to_trip/\(places\|geo\|clock\|text\|output\|result\|check_result\|research_constants\)\.py"
+  docs .claude README.md`, and every document naming a moved or renamed
+  constant or class by name (`grep -rlw <name> docs .claude README.md` over
+  the map's names; a sample on 2026-12-08 found 3 files outside docs/plan/).
+  Citations in docs/plan/history.md stay as they are. The
+  allowlist ends with only the entries the design pass names.
+  `scripts/repo/move_definitions.py` is deleted (§ *For slice 10b to sync*).
+
+#### The two replays
+
+- **First**, after tasks 4, 8, 11 and 5. **Second**, before task 12, after
+  tasks 6, 7, 9 (b) and 10 and what task 10 trims; the consolidation's *Done
+  when*.
+- **Do**, each time: `uv run pytest`; `uv run ruff check .`;
+  `uv run python scripts/testing/replay_versions.py --ref <the commit before
+  this slice's first change>`.
+- **Result**: a line under § Tasks' *Before task 12*: the commit range, the
+  suite's count, and "no scenario differs". Any difference is a stop: tasks
+  1–11 change no behaviour.
+
+#### Task 17: `--budget test` dropped
+
+After the second replay: it changes behaviour.
+
+- **Read**: D-36 and D-36a (docs/specification/research.md);
+  `models/research.py:37–112`; `cli/research_plan.py:336` and
+  `cli/research.py:71`; `models/ranking.py:196`.
+- **Do**: remove the `--budget` flag from `save-research-plan` and
+  `rank-candidates`. Remove the `test` budget, `TEST_RETRIEVAL_CAP`,
+  `TEST_WORKER_QUOTAS`, the `test` reason text, and the tests that call them
+  (test_cli_research.py, test_cli_research_plan.py). Then SKILL.md § 5's
+  mention, tools.md's two command sections, and D-36's sentences about the
+  test budget, amended in place. Then a minor version:
+  `uv run python scripts/repo/bump_version.py minor`.
+- **The budget's name goes too** (owner, 2026-12-08: design pass item 3).
+  With one budget left, `RESEARCH_BUDGETS` and `DEFAULT_BUDGET_NAME` become
+  one `RESEARCH_BUDGET`, and `ResearchBudget.name` is removed. Removed with
+  it:
+  - the ranking document's `budget` field (`models/ranking.py:196`) and its
+    writer (`cli/research.py:168`);
+  - the `budget` key of `rank-candidates`' response (`cli/research.py:273`)
+    and of `save-research-plan`'s saved and refused responses
+    (`cli/research_plan.py:485`, `:601`);
+  - `budget` in the logged call parameters (`cli/research.py:186`,
+    `cli/research_plan.py:527`);
+  - the `budget` key in the details of `research_plan_review`'s issues
+    (`:178`, `:199`), and the budget's name in its messages (`:147`, `:171`,
+    `:190`) and in the save message (`cli/research_plan.py:555`). A message
+    then names the cap or the quota, not the budget.
+  The cap, `cap_reason`, the quotas, `allocated` and `unallocated` stay.
+  The schema descriptions that say "the run's budget" (`models/research.py`
+  `:544`, `:608`, `:616`) are kept, because the cap and the quotas are still
+  the budget. tools.md's response tables for both commands lose the key.
+  The example under the design pass's item 3 shows the result.
+- **Check**: `uv run pytest`; `grep -rn "budget\.name\|RESEARCH_BUDGETS\|DEFAULT_BUDGET_NAME\|--budget" src scripts tests .claude docs`
+  finds nothing outside docs/plan/; the replays are re-recorded and differ only by
+  the removed key.
+
+### Task 5's design pass (2026-12-08, for the owner's approval)
+
+Measured on the working tree with an AST walk (scripts in the scratchpad,
+not kept). Counts are of `from <module> import <name>` sites; stage 1's test
+counts `<module>.<name>` access as well, so a few more may surface. A name the
+test flags that this list lacks is reported, not moved.
+
+**Layers and the rules stage 1 asserts** (`tests/repo/test_architecture.py`,
+alongside today's tests, which stay):
+
+- A module's layer is its first path segment under `gpx_to_trip`:
+  `constants`, `utils`, `models`, `types`, `cli`; every other module is
+  `core`; the package `__init__` is its own and imports nothing internal but
+  the version.
+- Order `constants` → `utils` → `models` → `types` → `core` → `cli`. A module
+  imports its own layer or one to its left; `test_no_import_cycle` covers
+  imports within a layer.
+- External imports: `constants` and `utils` the standard library only
+  (`sys.stdlib_module_names`); `models` adds `pydantic`; `types` the
+  standard library only.
+- No relative import in `src` (`ImportFrom.level > 0`).
+- No name imported through a package `__init__`. `from gpx_to_trip.models
+  import X` fails unless `X` is a submodule. Exceptions: `gpx_to_trip.__version__`,
+  `gpx_to_trip.cli.main` and `gpx_to_trip.models.MODELS`. Applies to `tests`
+  and `scripts` as well.
+- `constants/__init__.py`, `utils/__init__.py`, `types/__init__.py` hold a
+  docstring and nothing else.
+- No alias of a package name, with one exception: a module imported under
+  its group's prefix in `cli/app.py` (`from gpx_to_trip.cli import route as
+  cli_route`, 14 sites), where the group modules share names with core
+  modules. The other five (`hours as hours_reader` in five stop modules, and
+  `ENVIRONMENT as RECORDINGS` in `cli/app.py`) are removed in stage 2: the
+  module is imported as `hours`. Where a local variable is called `hours`,
+  the local is renamed (`opening`), not the module.
+- **Definitions by kind** (rule (b), owner 2026-12-08): a `core` module
+  defines no public UPPER_CASE module-level name, and no dataclass that is
+  off the allowlist. Its public names are functions and logic classes. A
+  constant only its own module reads is private (`_X`). A private
+  dataclass (`_Job`) is not counted. A definition in `constants`, `utils`,
+  `models` or `types` passes. The test reads the syntax alone, with no
+  reader count.
+- **Core logic stays in small modules** (owner, 2026-12-08): a stage moves
+  definitions down a layer and never merges core logic into a bigger
+  module. Where a module loses its constants and types, what is left stays
+  in that module. Logic that has to leave (`places.py`'s functions) goes to
+  a new small module, split further if it passes the 900-line module budget
+  or holds rules for different readers.
+
+**The `D-` entry, the next free id (101 is the last on 2026-12-08): The package is layered; a core module holds logic, and its constants and
+records sit below it** (docs/specification/tools.md, beside D-01; a row in index.md §9).
+The rules above in a paragraph. Then the reason: `models` is the contract,
+and it imported three runtime modules. A constant or record defined
+in a core module couples every reader to that module's logic, and a module
+mixing them is harder to read than either part. A path that
+names its layer stays valid when a module moves. Then what is allowed: a
+dataclass that carries I/O or logic stays in its module, on the test's
+allowlist with a reason.
+
+**The split across every module** (owner, 2026-12-08: «places are not
+the only file to address, it should be much wider»). The first file map
+moved only what two or more modules share. Measured on 2026-12-08 over the
+57 core modules (AST walk; a reader is a `from … import` or a `module.name`
+access in `src`, `tests` or `scripts`):
+
+| Public definitions in core modules | Read by another module | Read only by their own |
+|---|---|---|
+| UPPER_CASE constants: 159 | 85 (57 from `src`, 28 only from tests or scripts) | 74 |
+| dataclasses: 87 | 58 | 29 |
+
+The rule that decides where a definition lives, one of:
+
+- **(a) Shared by two or more modules**, as above: 19 constants and about 25
+  dataclasses move. The other 66 constants and 33 dataclasses that another
+  module reads stay in a logic module, and that reader still imports the
+  logic module to get a figure or a record.
+- **(b) By kind, with "public" meaning "read elsewhere"**: a core module's
+  public names are its functions and its logic classes. Every public
+  constant is in `constants/` and every public pure-data dataclass in
+  `types/`. A constant nothing outside its module reads becomes private
+  (`_X`) and stays beside the code it tunes, so its comment stays where it
+  is used. A dataclass is public when a public function takes or returns
+  it, whether or not a reader names it. Pure data means its methods read
+  only its own fields. One that does I/O, applies a formula or calls a
+  domain function stays, on the allowlist with its reason. The test needs
+  no reader count: a core module defines no public UPPER_CASE name and no
+  dataclass off the allowlist. About 85 constants and about 75 dataclasses
+  move, and 74 constants are renamed private.
+- **(c) By kind, every public constant moved**: like (b), but the 74
+  constants only their own module reads move too. Nothing is renamed, but a
+  module's tuning figures move away from their only reader.
+
+Recommended: **(b)**. It is one rule by kind, like (c), and the test checks
+it from the syntax alone. Unlike (a) it leaves no case where a module's
+contract sits inside its logic. Unlike (c) it moves no figure away from
+the only code that reads it. Effort today, apart: (b) and (c) are about
+three times (a)'s moves, in the same stages 3–4.
+
+**The map under (b)** (written 2026-12-08, from the AST walk of that day; a
+name the stage's test flags that the map lacks is reported, not placed).
+Destination files are by domain, so `constants/` and `types/` do not mirror
+the core module by module. Each core module keeps its functions and logic
+classes, in the file it is in now: no logic is merged into another module.
+
+*Moves whole:*
+
+| From | To |
+|---|---|
+| `geo.py`, `clock.py`, `text.py`, `output.py` | `utils/` under the same name, their constants and dataclasses with them |
+| `result.py` (with `Severity`, `SEVERITIES`, the exit codes, `worst_severity`, `status_for`, `count_phrase`) | `types/result.py` |
+| `check_result.py` | `types/check_result.py` |
+| `research_constants.py` | `constants/research.py` |
+| `places.py` | split three ways: `constants/places.py` (every constant, and `Narrowing`, `TagGroup`, `Category` as row shapes), `types/places.py` (`Place`, `Discovered`), and `place_rules.py`, a new core module (every function, and `CategoryResult`). `places.py` is deleted |
+
+*Constants*, 86 to `constants/<domain>.py` (85 below, and `MIN_INTERVAL_S`). These are the ones another module, a
+test or a script reads:
+
+| File | From |
+|---|---|
+| `places` | `places.*` (above); `discovery.CARRY_PARAMETERS`, `DEFAULT_SEGMENT_KM`; `settlements.SETTLEMENT_RADIUS_M`; `survey.DEFAULT_GAP_WARNING_KM`, `CENTRE_TOLERANCE_FRACTION`; `weights.CANDIDATE_WEIGHTS` |
+| `route` | `day_split.STRATEGIES`, `MAX_DAY_COUNTS`; `legs.OFF_RIDE_TOLERANCE_KM`; `route.DEFAULT_GAP_THRESHOLD_M`, `MAX_REPORTED_ITEMS`, `SUMMARY_PROFILE_BINS`; `route_table.STRETCH_BREAK_KM` |
+| `pacing` | `pacing.DEFAULT_FLAT_SPEED_KMH`, `DEFAULT_ASCENT_PENALTY_H_PER_1000M`, `DEFAULT_BUFFER_H`, `DEFAULT_MEAL_MINUTES`, `AREA_STRETCH_H`, `PACING_PARAMETERS`; `day_load.LIMIT_FIELDS` |
+| `stops` | `name_rule.DEFAULT_PICKS`; `stop_backups.BACKUPS_PER_STRETCH`, `BACKUP_CATEGORIES`; `stop_marks.MARK_TOLERANCE_H`, `RULE_PURPOSES`, `STATED_ORIGINS`; `stop_match.AREA_OPTIONS`; `stops.DEFAULT_STOP_TARGETS` |
+| `research` | `research_constants.*` (whole); `ranking.FUNNELS` with its row shape `Funnel`; `ranking_order.CLUSTER_FACTOR` |
+| `network` | `overpass.DEFAULT_ENDPOINT`, `DEFAULT_QUERY_TIMEOUT_S`, `DEFAULT_QUERY_BUDGET`, `DEFAULT_RETRY_AFTER_S`, `RETRY_DELAYS_S`, `BODY_HEAD_CHARS`; `overpass_cache.CACHE_FORMAT_VERSION`, `TTL_WITH_ELEMENTS`, `TTL_EMPTY`; `prefetch_pace.WIKIMEDIA_IN_FLIGHT`, `WIKIMEDIA_PER_MINUTE`, `RETRY_CEILING_S`, `REFUSED_STATUSES`; `prefetch_page.MAX_BODY_BYTES`, `MAX_TEXT_CHARS`; `recorded.ENVIRONMENT` |
+| `runs` | `runs.DEFAULT_RUNS_DIR`, `REQUIRED_FOR_COMPLETE`; `assemble.SCHEDULE_ONLY_STOP_FIELDS`; `examples.EXAMPLE_STOP_LINES`, `PLAN_TOOL_FIELDS`; `local_facts_store.DEFAULT_PROPOSALS_DIR` |
+| `result` | `report.REQUIRED_NOTICE`, `MARKER`, `REGISTER_HEADING`, `BACKUPS_HEADING`, `CLAIMS_HEADING`, `SECTIONS`, `WRITTEN_MARKERS` |
+
+A constant a test patches by name counts as read elsewhere, which the
+first walk missed: `prefetch.MIN_INTERVAL_S` (10 patches) moves to
+`constants/network.py`, not private, so 86 move and 73 are renamed. A test
+patches a constant in the module that **reads** it
+(`monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)` keeps working,
+because `prefetch` binds the name on import), never in `constants/`, where a
+patch changes nothing the code reads. The same holds for
+`overpass_cache.CACHE_FORMAT_VERSION`.
+
+A constant keeps its comment. A value built from another constant takes
+that constant with it; the walk found one case, `report.REGISTER_HEADING`,
+already in the list.
+
+*Constants renamed private*, 73. They stay in their module as `_NAME`
+and are read only there: brief 4, checks_days 1, checks_limits 1,
+day_split 2, day_stops 1, discovery 1, local_facts 1, local_facts_store 1,
+overpass 2, pacing 6, prefetch 2, prefetch_geosearch 3, prefetch_pace 1,
+prefetch_page 1, ranking_order 9, reach 1, recorded 2, report 3, request 6
+(its `REFUSAL_REASONS` among them), resolve 3, route 1, route_table 3,
+runs 5, settlements 1, stage_readings 1, stop_decided 1, survey 2,
+weights 1. The stage lists them by name from the test's failures.
+
+*The two `REFUSAL_REASONS`*: under (b) the earlier proposal of one table in
+`constants/refusals.py` is dropped. `request`'s table is read only by
+`request` and becomes `_REFUSAL_REASONS`. The research one moves with
+`constants/research.py`. Two tables, two readers, no clash of names.
+
+*Dataclasses*, 55 to `types/<domain>.py`. Each is pure data: its methods read
+only its own fields, or call a utility or a constant, **and its fields hold
+no core class** (corrected 2026-12-08, the gap review: the first list
+checked method calls only, and four of its dataclasses hold a core record,
+which would have made `types` import `core`). A dataclass that a moving one
+holds moves with it:
+
+| File | Dataclasses |
+|---|---|
+| `places` | `Place`, `Discovered` (from places); `PlacesAnswer`; `Gap`, `GapCoverage`; `CandidateWeight` |
+| `route` | `Span`; `Track`; `Leg`; `RouteSummary`; `DensityBin`, `DensityWindow`, `DensityScan`, `DensityBinScore`, `RouteBin`, `RouteBinTable`, `ViewBin`, `ServiceStretch` |
+| `pacing` | `DaySchedule` |
+| `stops` | `StopContext`; `Verdict`; `InReach`; `Resolution`; `Pricing`, `PricedStop`; `Mark` |
+| `research` | `RankingQuery`; `Researched`, `Merge`, `PrefetchAnswer`; `ResearchPlanReview`; `ResearchQuery`; `Intake`; `WorkerReview` |
+| `network` | `CachedResponse`, `FetchResult`, `Chunk`, `GroupQuery`; `Fetched`, `Carried`, `Earlier`, `Prefetched`; `Refused` |
+| `runs` | `Document`, `DocumentRead`; `Label`; `RequestReview`; `BreakReach` |
+| `result` | `Issue`, `Result` (with `result.py`); `CheckResult`, `ValidationReport` (with `check_result.py`); `DayContent`, `StopRow`, `StopCounts` |
+
+*Dataclasses renamed private*: none. The three first listed (`StopRow`,
+`DensityBinScore`, `PricedStop`) are held by a moving dataclass and move
+with it.
+
+*The allowlist that stays*, each with its reason:
+
+| Definition | Reason |
+|---|---|
+| `runs.Run` | file I/O: it is the run directory |
+| `local_facts.LocalFacts`, `local_facts.DayFacts` | read the store; apply the ban and early-closing rule (D-101) |
+| `pacing.TripPacing`, `SpeedModel`, `RestModel` | the pacing formulas and their assumptions |
+| `place_rules.CategoryResult` | applies the set-aside rule |
+| `survey.PlaceSurvey` | computes gaps and summaries |
+| `discovery.StretchView` | emits a finding (`stretch_longer_than_resupply_every`) |
+| `report.WrittenContent` | builds the report's lines |
+| `recorded.Replay` | reads recordings from disk |
+| `brief.BriefInputs` | holds `LocalFacts` |
+| `day_load.DayLoad` | holds `TripPacing` and `StopAddition` |
+| `stops.Placed` | holds `DecidedStop` and `StopMatch` |
+| `variants.Proposed` | holds `TripPacing` |
+| `stop_match.StopPosition`, `StopMatch`, `stop_decided.DecidedStop`, `stop_plan.StopPlan`, `stop_marks.StopAddition` | the five stop classes: slice 10b's stop lifecycle collapse changes them |
+
+**Utilities.** A function that uses no package name and only the standard
+library, and that two modules read or that repeats another, goes to
+`utils/`. Found on 2026-12-08:
+
+- `output.py` whole (`dumps`, `JSON_INDENT`, 5 readers) to `utils/output.py`.
+- Repeated: `geo._rounded` and `route_table._round_or_none` (the same body)
+  become one function; `stop_marks.distinct` and
+  `research_merge._union` (order-keeping dedupe) become one;
+  `report._duration` repeats `clock.duration_text` from hours, and calls
+  it if the report's text stays byte-identical. If the text changes, stop
+  and report it.
+- `check_result.join_numbers` (2 readers) goes to `utils/text.py`.
+- Not moved: a helper with one reader (`local_facts_store.read_json`,
+  `overpass_cache._write_atomically`, `runs._first_line`), and a function
+  that is stdlib-only but applies a domain table (`weights.purpose_of`,
+  `places.contact_tags`). Those are domain logic.
+
+**For the owner, with this pass:**
+
+1. **Approved (owner, 2026-12-08): `place_rules.py`.** The new core module's name, for the functions left of `places.py`:
+   `place_rules.py`. The other option is to keep them in `places.py`, which
+   then holds no definitions. That reads as the same module under a changed
+   meaning, and slice 10b's sync names `places` as moved. Recommended:
+   `place_rules.py`.
+2. **Approved (owner, 2026-12-08): the exception.** Module aliases in `cli/app.py`: allowed as the one exception (above),
+   or removed by importing the groups as `from gpx_to_trip import cli` and
+   calling `cli.route.register`. The exception adds one case to the rule;
+   removing it adds a qualified name at 14 call sites. Recommended: the
+   exception, since the aliases exist because the names clash.
+3. **Approved (owner, 2026-12-08): remove.** Task 17's `budget` field: keep it (always `"default"`), or remove it
+   from the ranking document and the responses in the same minor version.
+   With one budget, the field names nothing. Removing it is a stored-shape
+   change, which D-48 allows at a minor version. Recommended: remove;
+   task 17's brief carries it out.
+
+   Example, route 1's `20261207T162340Z-single-day`. Removed: `"budget":
+   "default"` in `places/ranking-v2.json` (`models/ranking.py:196`); the
+   `budget` key in `rank-candidates`' response (`cli/research.py:273`) and in
+   `save-research-plan`'s saved and refused responses
+   (`cli/research_plan.py:485`, `:601`); `"budget"` in the call's logged
+   `args` (`events.jsonl`, `{"budget": "default", "day": 1}` becomes
+   `{"day": 1}`). Unchanged: the research plan's `retrieval_cap: 40` and
+   `cap_reason` ("A-17: one run's research is capped at 40 retrievals…"),
+   and the response's `cap`, `cap_reason`, `allocated`, `unallocated`. Those
+   are the figures, and the name was only a label for them. The save
+   message's "on the default budget" goes. A reader of a 0.50 ranking
+   on the new version: the field is gone from the model, and `StrictModel`
+   refuses an unknown key, so the old ranking is not an input (D-48), as for
+   any break.
+
+4. **Approved (owner, 2026-12-08): (b).** The rule for the split across
+   every module, (a), (b) or (c) of § *The split across every module*.
+   Stage 1's rule and the `D-` entry are written for (b). With it: core
+   logic is kept in smaller files, never merged into bigger ones.
+
+All four settled (owner, 2026-12-08): task 5's *Not decided* (whether the
+first delivery stops after stage 2) is dropped, and stages 0–5 run in order.
+
+### Batch B: complex, with impact that needs more validation
+
+| Task | Why | Validation |
+|---|---|---|
+| 12, what a response carries | Response shapes, one minor version: what a response leads with and stops repeating, the missing-key options (a) and (b), a stop's minutes renamed on the wire | replays re-recorded; a live run shows whether the planner reads less |
+| 13, the buffer and the day's end | A typed limit for the end of the riding, the planner's buffer not stacking on the rider's margin, the day's end said once | new `D-` entries, the request model and its checks, a run on route 1 |
+| 14, what is at a rider's stop | A reading of the rest facilities within a short reach: a new reading kind in `resolve-stops` | a fixture from the Przełęcz Wilcza case |
+| 15, minutes before places | Options (b) and (c), a rider-visible change of D-68 | the procedure and `fit-stops`' pricing; only a live run shows it |
+| 7, command discovery | What `--help` carries and what leaves tools.md, once batch C's question is answered | repo tests; the second replay |
+| 16, a repeated query refused | A change to what discovery does on a refusal, once batch C picks the option | by the option |
+| 9 (b), the run review skill | A new development skill whose sections decide what every later review looks at | run on route 1's last run, against slice 9b's hand review of it |
+| 6, the skill's text fixes | The specification restated in SKILL.md cut: no rule changes, but what the planner reads does | a replay cannot show the model's behaviour; the closing run does |
+
+### Batch C: waiting on the owner
+
+Taken one by one before batch B, which needs them.
+
+- Task 6: the three rows *to be clarified* (§ 5 after research, § 7, § 10),
+  and D-60 to review.
+- Task 7: whether tools.md's command list is generated from the parser or
+  points to `--help`.
+- Task 10: after the measurement, what is trimmed and which budget changes.
+- Task 12: whether to find first why batch F's planner stopped piping.
+- Task 13: the owner's `[NOTE: review and update]` on § *A buffer per day,
+  flat whatever the day's length*.
+- Task 16: options (a)–(c).
+- The closing run: smoke or driven.
 
 ## Evidence
 
@@ -727,12 +1358,16 @@ Recorded here, the owner moving each when asked.
 - **10b's items 2–5 against task 5.** 10b item 2's static architecture check
   and task 5's layer tests in `tests/repo/test_architecture.py` check the
   same rule: one of them, decided when 10b starts, with task 5's tests built.
-  Item 3's direct imports are task 5's convention, and the 35 test and script
+  Item 3's direct imports are task 5's convention, and the 97 test and script
   imports of `gpx_to_trip.models` its decision (rewritten). Item 4 moves value
   types (`pacing`, `result`, `places`) into `models/`, where task 5 moves
   `places`' types to `types/` and its constants to `constants/`: 10b's item 4
   reads task 5's result. Item 5's utilities out of `models/` meet task 5's
   stage 2.
+- **The move script.** `scripts/repo/move_definitions.py`, built for task 5's
+  stages 3–4 and deleted in stage 5 (owner, 2026-12-08). 10b's item 4 moves
+  value types again; it may restore the script from git (the commit deleting
+  it is in task 5's record).
 
 ## What it deliberately leaves out
 
@@ -751,7 +1386,11 @@ Recorded here, the owner moving each when asked.
 
 ## Not decided
 
+- **The allowlist** (owner, 2026-12-08: «I don't like this idea but lets
+  start update in structure and then resolve those later»). Task 5 goes ahead
+  with it as designed. What replaces it, both for the permanent exceptions
+  and for the migration's tracking, is decided after the structure update.
 - **Its position**, decided (owner, 2026-11-27): after 9e, 9d and 9b, before
   10 (PLAN.md § Slice order).
-- The pilot's tool (task 9); the first delivery of task 5; option (a) or (b)
-  of the `*` error and the piping question (task 12); task 16's option.
+- The pilot's tool (task 9); option (a) or (b) of the `*` error and the
+  piping question (task 12); task 16's option.

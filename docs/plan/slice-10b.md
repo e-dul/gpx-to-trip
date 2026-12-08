@@ -129,10 +129,9 @@ sync* lists where the layers meet this slice's items 2–5.
 3. **The triage of the registers, as slice 9c's task 1** (owner,
    2026-12-07: the same scope as 9c's, not a subset; 9c left engineering.md
    and PLAN.md's checklists to it: «ok until next consolidation triage in
-   10b», «skip until next triage»). By the method slice 9c's task 2 writes
-   down (docs/documentation.md § How a document stays current): the owner
-   marks, the agent checks each `[DONE?]` against the code, moves each item
-   where its mark says and rewrites every citation of a moved section.
+   10b», «skip until next triage»). By the method in docs/documentation.md
+   § How a document stays current, its paragraph *A register is triaged by
+   marks, and the agent checks before it moves*.
    Registers, in this order:
    - docs/plan/engineering.md — its six `[V1?]` and two `[V2?]` tags (2026-12-07),
      what 8c kept with "checked 2026-11-20", and what slices 9c, 10a and 10 add.
