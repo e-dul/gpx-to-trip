@@ -18,7 +18,9 @@ rule stated in the wrong place.
 Vision outranks all of them; the specification records what was settled;
 the procedure binds any agent executing a plan whatever the harness; the skill
 binds this harness and this slice. Where the skill and the procedure disagree,
-the procedure wins and the skill is wrong — the skill says so itself.
+the procedure wins and the skill is wrong — the skill says so itself. Where
+the specification or docs/development/ disagree with the procedure, the
+procedure is the newer statement and they are the ones to change.
 
 A layer split by topic is a directory: an `index.md` holding what every topic
 reads and a table from each id or topic to its file, then one file per topic,

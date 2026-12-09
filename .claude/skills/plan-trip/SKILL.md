@@ -29,10 +29,13 @@ Not in this slice. Do not improvise them:
 
 If the request needs any of these, say so plainly and plan what is left.
 
-## Commands
+## Every call
 
 Every call takes `--run <run dir>`, so the run records it. A call without it
 goes unrecorded and did not happen as far as the run is concerned.
+
+**Read only this run.** Another run's `plans/`, `report-v<N>.md`, `notes.md`
+and `workers/` are never inputs, however close its track (D-06d).
 
 **One command per call, and a non-zero exit stops the step.** A command chained
 after a refusal runs on whatever the refused one left on disk; repair the
@@ -57,6 +60,15 @@ gives the first variant's stop names and arrivals, a list per day, in one call.
 Prefix each with `uv run`. If `uv` is missing,
 `export PATH="$HOME/.local/bin:$PATH"`.
 
+**Note as you go**: what a step left open, what was looked for and what came
+back, why one option was taken over another. Each step below names its phase.
+
+```bash
+uv run gpx-to-trip append-note --run <run> --phase <phase> --text "..."
+```
+
+## The steps
+
 ### 0. Open the run
 
 ```bash
@@ -74,9 +86,6 @@ this first: a call made before the run exists cannot be recorded into it.
 `inspect-route` (seconds), and step 3's `find-places-along-route` in the
 background, where a cold cache takes about two minutes. Read both responses
 before step 3.1, and a discovery failure at once, even mid-question.
-
-Another run's `plans/`, `report-v<N>.md`, `notes.md` and `workers/` are not
-inputs (D-06d).
 
 ### 1. Establish the request — §1
 
@@ -125,10 +134,10 @@ other way is refused (`request_lock_dropped`, D-72). A stop they lock is a
 `locked_decisions` line identical to its stop line, read once as the stop; an
 edit of that line needs the release (`request_locked_stop_edited`).
 
-- **Quote, do not paraphrase.** `stated` and `quotes` carry their own words
-  for each field. §1 records a constraint as given; a paraphrase is your reading of it.
-  A pick among options you offered is quoted as their reply, the labels they
-  chose included. Judgement; nothing checks it.
+- **Their words, per field** (procedure § Reading user input): `stated`
+  takes a dotted key per value, `"preferences.resupply_every": "a shop every
+  25 km"`; a pick among options you offered is quoted as their reply, the
+  labels included. Judgement; nothing checks it.
 - **A list item has its own quotes** (D-99): `mandatory_stops`,
   `locked_decisions`, `start_time_overrides` (keyed by the day) and the
   `preferences.stop_preferences` and `preferences.interests` lists go in
@@ -136,24 +145,19 @@ edit of that line needs the release (`request_locked_stop_edited`).
   `stated`. An amendment's `quotes` are the new words only, appended; an
   edited line names what it was, `replaces: [{field, line, replaces}]`, so
   its earlier words and its settled place carry over.
-- **A stop line from an answer** takes procedure § Reading user input's form:
-  `<line>; <rider's words>`, or `<proposal> (accepted: «<reply>»)`, with the
-  question and the reply in that line's `quotes`.
+- **A stop line from an answer** takes procedure § Reading user input's form,
+  the question and the reply in that line's `quotes`.
 - **A finish is a clock time** (D-74). "Finish 15:00 at latest" is
   `limits.max_finish_time` under `stated`; a soft one is
   `limits.preferred_finish_time`; a buffer they state, `limits.buffer_minutes`.
   Never turn a finish into `max_day_duration_h`, the riding day's hours.
-- **A value you worked out is derived, not quoted.** "Train at 17:00, 30 min
-  from the end" gives a 16:30 finish: that is `derived`, keyed
-  `limits.max_finish_time`, with the quote in `from_words` and the step in
-  `reasoning`, never under `stated` (D-69).
-- **An assumption says why.** `assumed` is field to reason, and it has to reach
-  the plan's `assumptions` as well — a record is not the plan.
-- **A decision is never assumed.** `preferences` (every field of it),
-  `rider`, `mandatory_stops`, `locked_decisions` and `notes`: ask, or leave the
-  field empty and record the question (`save-request` refuses one assumed).
-- **Each preference keeps its own quote**: `stated` takes a dotted key,
-  `"preferences.resupply_every": "a shop every 25 km"`, as `derived` does.
+- **A value you worked out is `derived`** (D-69): "train at 17:00, 30 min
+  from the end" is `limits.max_finish_time` 16:30, the quote in `from_words`
+  and the step in `reasoning`.
+- **`assumed` is field to reason**, and reaches the plan's `assumptions` too.
+  `save-request` refuses an assumed `preferences` field, `rider`,
+  `mandatory_stops`, `locked_decisions` or `notes`: ask, or leave it empty and
+  record the question.
 - **A value the rider states that a tool computes with goes in its typed
   field, mapped by you; their words stay in `stated`.** The `request` part of
   `request-record`'s schema lists the fields and the values each accepts. *"Lakes and old
@@ -188,12 +192,10 @@ edit of that line needs the release (`request_locked_stop_edited`).
   (D-54). Never assumed; an empty field means the
   project's default. *"water every 20 km"* or *"I'll need toilet stops"* is
   `preferences.extra_categories: ["water"]` or `["toilets"]` (D-84); water is
-  otherwise answered from shops and food (D-35). *"murals"* or *"roadside
-  shrines"* is `["artwork"]` or `["wayside_shrine"]` (with `wayside_cross`,
-  `memorial`: memorials, monuments, tombs; `marker`: penance crosses, boundary
-  stones; `exhibit`: guns, aircraft, rolling stock): the pass sets those kinds
-  aside unless named, and a kept kind is ranked like any attraction. A rider who
-  wants one first names it in `interest_categories` too (D-53).
+  otherwise answered from shops and food (D-35). A kind the pass set aside
+  (*"murals"*, *"roadside shrines"*) goes in `extra_categories` by its
+  `left_out` entry's `name`; kept, it is ranked like any attraction, and a
+  rider who wants one first names it in `interest_categories` too (D-53).
 - **`preferences.stop_preferences` is what the rider wants out of the stops**,
   in their own words; no tool reads it, `save-research-plan` echoes it. A
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
@@ -209,11 +211,7 @@ edit of that line needs the release (`request_locked_stop_edited`).
 - A rider who did hand you a file still gets the read-back in point 2,
   because `save-request` accounts a bare request to nobody and says so.
 
-Note what the request left open:
-
-```bash
-uv run gpx-to-trip append-note --run <run> --phase request --text "..."
-```
+Note (`request`) what the request left open.
 
 ### 2. Inspect the route — §2
 
@@ -264,24 +262,15 @@ from the local cache, its age in the source record and `cached` in
   or tag, never with a script over `places-<NNN>.json`: the shops near a
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
   the candidates for a brief with their tags and source id.
-- An empty answer deserves one check before it is believed. The tool asks it
-  again and fails the category where that gets no answer (D-20), and two
-  empty answers can still be false: the public
-  endpoint, when it is at capacity, returns HTTP 200 with no elements and no
-  remark, which arrives as `found: 0`. If a category comes back empty, read
-  `data.endpoint` with `/interpreter` replaced by `/status`: a busy server, a
-  timeout or a 502 there means the count is unknown, not zero, and the run
-  says so.
-- A category given up on after HTTP 502, 503 or 504 is a **loaded server, not a
-  bad query**: wait and ask again. Do not narrow the category, lower the
-  budget, or drop it on one fault; one that still will not answer is
-  `found: null`, and the day says which categories it could not see.
+- **An empty category is checked once more**: a server at capacity answers
+  `found: 0` even after the tool's second ask (D-20). Read `data.endpoint`
+  with `/interpreter` replaced by `/status`; busy, a timeout or a 502 there
+  makes the count unknown, and the run says so.
+- **A category given up on after HTTP 502, 503 or 504 is a loaded server**:
+  ask again later, never narrowed, with a lower budget, or dropped. One that
+  still fails is `found: null`, and the day names it.
 
-Note what was looked for, at what radius, and what came back:
-
-```bash
-uv run gpx-to-trip append-note --run <run> --phase discovery --text "..."
-```
+Note (`discovery`) what was looked for, at what radius, and what came back.
 
 ### 3.1 Resolve what the rider named — §3.1
 
@@ -308,7 +297,6 @@ A town the line names is its own field, `settlement`, never part of `name`:
 matched among Świdnica's places only; *"lunch in Bielawa"* is `settlement:
 "Bielawa"` with `category: "food"` and no name, which resolves to Bielawa
 itself, its food places listed for the choice (D-83).
-Never estimate a position: a guessed kilometre becomes a stage boundary.
 
 ```json
 {"readings": [
@@ -334,9 +322,10 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
   `unresolved` with the candidates it considered. It never breaks a tie and
   never matches a substring. A run with no stop lines still calls it: *nothing
   to resolve* is a recorded answer.
-- **An unresolved line is yours or the rider's to settle.** Offer the
-  considered candidates as options, or ask where the place is, and record the
-  answer — the rider's choice or yours — with `settle-stop <candidate_id>
+- **An unresolved line**: yours to settle where the request read against the
+  route makes one candidate clearly the one meant; the rider's where several
+  stay plausible (offer them as options) or none matched (ask where it is)
+  (procedure §3.1, D-98). Record either with `settle-stop <candidate_id>
   --place TYPE/ID` (or `--position KM`). A better reading or a
   newer request is a new `resolve-stops` call instead; it keeps what you
   decided for a line read the same way, or edited only in its words or minutes
@@ -387,9 +376,11 @@ uv run gpx-to-trip propose-stages --run <run>
 - **No variant meets the hard limits** — exit `3`, the closest miss named.
   Take it to the rider; a changed limit or day count is a new request version
   (`save-request`) and this call again. Never build on a violating variant.
-- **Choose**, and record why: write `<run>/stages/selection-draft.json`
-  (`schema --model stage-selection --example`) with the `variant_id`, your `reason`, and
-  per other variant what it gives up, then
+- **Choose** by what procedure §4 has you weigh, and record why: the choice is
+  a run document every later step reads (D-59). Write
+  `<run>/stages/selection-draft.json` (`schema --model stage-selection
+  --example`) with the `variant_id`, your `reason`, and per other variant what
+  it gives up, then
 
   ```bash
   uv run gpx-to-trip select-variant <run>/stages/selection-draft.json --run <run>
@@ -397,9 +388,10 @@ uv run gpx-to-trip propose-stages --run <run>
 
 ### 4.1 Ask the rider before research — §4.1
 
-**One exchange**, after `select-variant` and before
-`save-research-plan`. Each needs the days, and none may wait until research
-has spent anything. **A choice that does not fit the question tool's options
+**The questions below go in one message**, after `select-variant` and before
+`save-research-plan`: each needs the days, and none may wait until research
+has spent anything. A follow-up its answers raise is settled before research
+too. **A choice that does not fit the question tool's options
 is never cut to fit**: split it over two questions, or name what you left out
 in the question itself (a recorded run: Żmigród dropped from a five-way choice
 without a word). Judgement; nothing checks it.
@@ -411,30 +403,24 @@ recorded rider, told of "two 5 min breaks" of a day never shown, asked how
 the figure was known before any stop was set.
 
 - **What research spends on** (D-67), from step 5a's ranking and prefetch
-  (run them first). Show the counts per category the ranking left, then the
-  names you would take from its top, each with its prefetched `first_line`
-  (`query-ranking` carries it once the prefetch is done) labelled *Wikipedia*, the claims it would settle and each claim's lead or
-  *no lead*: a place the rider will only look at from the road needs
-  `identity` alone, and the rider narrowing the claims ("no tours") is what
-  keeps the quota for the stops the day rests on. Beside each sight, its `alternative` with its first line, the
-  swap if the rider leaves it out; beside a cluster's representative, its
-  `summary_tier` with first lines and the count of the rest (`name_only`),
-  any of which the rider may add. For the services, name the ranking's `rider`, `meal` and
-  `sole_backup` entries — the places research would check — and put each `readings` entry
-  with `reading: supplies_gap` as its question ("km 5–50 has no shop; carry
-  enough, or name a stop?"). With neither, there is no services question: the
-  plan lists the day's backups (D-88). Read the request's `preferences` first;
-  they are easy to lose in a long run. Then ask what to leave out and what to
-  add.
+  (run them first): the counts per category the ranking left, then the names
+  you would take from its top, each with its prefetched `first_line`
+  (`query-ranking` carries it once the prefetch is done) labelled
+  *Wikipedia*, the claims it would settle and each claim's lead or *no lead*.
+  Beside each sight its `alternative` with its first line; beside a cluster's
+  representative its `summary_tier` with first lines and the count of
+  `name_only`. For the services, the ranking's `rider`, `meal` and
+  `sole_backup` entries, and each `readings` entry with `reading:
+  supplies_gap` as its question; with neither, no services question (D-88).
+  Read the request's `preferences` first: they are easy to lose in a long run.
+  Then ask what to leave out and what to add.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
-- **Each `readings` entry with `reading: meal_in_food_gap`** (D-88): the meal's
-  window holds no food. Ask its time or place from the reading's
-  `food_before`, `food_after` and `shops_in_window` — "a shop meal at Rabat,
-  lunch early at Gospoda km 24.5, or late at km 81.1?" A named answer is a
-  request line, then `resolve-stops` and `propose-stages` again.
-- **Each `only_service_removed` in `propose-stages`' issues** (D-89): a rider's
-  stop absorbed the break beside a stretch's only shop. Say which, and ask
-  whether to stop there; a yes is a request line.
+- **Each `readings` entry with `reading: meal_in_food_gap`** (D-88): ask the
+  meal's time or place from its `food_before`, `food_after` and
+  `shops_in_window`. A named answer is a request line, then `resolve-stops`
+  and `propose-stages` again.
+- **Each `only_service_removed` in `propose-stages`' issues** (D-89): say
+  which shop, and ask whether to stop there; a yes is a request line.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
   many minutes, never where —
@@ -474,17 +460,13 @@ Where the answers go:
 
 - A declined place: its OSM ref to `preferences.declined_places` in a new
   request version (`save-request --amend`), the rider's words quoted in
-  `stated`; `save-research-plan` refuses a plan carrying it. A declined kind:
-  the words to `preferences.interests`. Never to `locked_decisions`:
-  `resolve-stops` reads those lines as stops.
+  `stated`, never `locked_decisions` (D-67); `save-research-plan` refuses a
+  plan carrying it. A declined kind: the words to `preferences.interests`.
 - An added place: name it in the same new request version's
   `preferences.interests`, and carry it in the research plan as
-  `selected_by: rider` — in the first plan, not a second pass.
-- Every answer, including "keep it as it is" and a reason the rider gave:
-
-  ```bash
-  uv run gpx-to-trip append-note --run <run> --phase research --text "..."
-  ```
+  `selected_by: rider`.
+- Every answer, including "keep it as it is" and a reason the rider gave, is
+  a note (`research`).
 
 - A day the rider wants filled: `spare_time_taken` in a new request version —
   `{day, minutes, stated}` with their words, no `stated` key of its own (D-68);
@@ -495,10 +477,8 @@ Where the answers go:
 
 ### 5. Research — §5
 
-**Two topics, two workers, both briefs issued in one step**: `research-sights`
-is the deep topic and `research-services` the shallow one, a quota each (§5).
-Their shared contract is docs/trip-planning/research-worker.md and each
-definition holds its own topic; do not restate either in a brief.
+Two workers, `research-sights` and `research-services`, one per topic;
+`save-research-plan` writes their briefs.
 
 #### 5a. Distribute the budget before any of it is spent
 
@@ -539,9 +519,8 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   `query-ranking --name <words> --run <run>` for a place the order does not
   show, which comes back with its `standing` and, if a cluster absorbed it,
   the member it is `represented_by`.
-- **An unnamed place is not a research candidate** (D-78,
-  `research_candidate_unsearchable`). An unnamed viewpoint the rider wants is
-  a stop line for §3.1.
+- **An unnamed place the rider wants** is a stop line for §3.1, never a
+  candidate (`research_candidate_unsearchable`, D-78).
 
 - **Leave `retrieval_cap` and every `retrieval_quota` out**: the budget is the
   tool's (D-36), and a stated one is kept as a visible override.
@@ -577,8 +556,8 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 
 #### 5b. Issue both briefs in one step
 
-Delegate to `research-sights` and `research-services` **in the same message**
-— each topic that has candidates. A topic in `save-research-plan`'s
+Delegate to `research-sights` and `research-services` **in the same message**,
+so they run at once — each topic that has candidates. A topic in `save-research-plan`'s
 `not_delegated` already has its result in the run and gets no brief.
 
 `save-research-plan` wrote each brief (`data.briefs`, D-79), with the rider's
@@ -627,11 +606,8 @@ What the outcome obliges (procedure §5): a topic that returned nothing makes
 the days resting on it `provisional`, the reason in `uncertainties` (D-15).
 Candidates reach a day by settling a break to them (step 6), and their `Source`
 records reach the plan through `save-plan`, not the draft. Note what the
-artifacts cannot say: why these candidates, and what the two spends mean.
-
-```bash
-uv run gpx-to-trip append-note --run <run> --phase research --text "..."
-```
+artifacts cannot say (`research`): why these candidates, and what the two
+spends mean.
 
 **Then one message to the rider, before step 6** (procedure §5): what research
 found, a contradiction of their interests first, and for a day they agreed to
@@ -661,22 +637,21 @@ ask, never fill it from the break budget.
 
 The variant arrives with its stops placed (procedure §6). Read each stop's
 `placement`, `search` and `detour_min` rather than recomputing them (D-86); its
-`minutes_origin` says whose its `duration_min` is (D-90), and `effort` is
+`minutes_origin` says where its `duration_min` came from — `rider`, `source`,
+`effort` (the model's share) or `none` (ridden past at zero) (D-90); `effort` is
 quoted as a share of the budget, never as advice. Quote a stop with its
 detour — "Zamek 15 min (5 min detour)".
 `detour_exceeds_stop_time` is a decided stop whose ride out and back is longer
 than the stop: put it to the rider; their yes keeps it with the time counted.
 
-- **Merge research first** (`merge-research`, step 5): the adjustment reads
-  the run's newest merged candidates.
 - **Mapped hours are a lead.** `stop_place_mapped_shut_on_arrival` says the
   run's own data has the place shut when the rider arrives; settle another
   place, verify in §5, or keep it and say why. `validate-plan` reports the same
   as `stop_hours_allow_the_arrival`.
-- **Read each break's `alternatives`** (D-65): a `span` near the mark holding
-  more of what the break needs; the response's `readings` lists the ones to act
-  on.
-- **Three adjustments, the whole set each time** — write
+- **Act on each entry of the response's `readings`** (D-65): a break with a
+  `span` among its `alternatives`, near its mark and holding more of what the
+  break needs — a `move` there, or keep it and note why.
+- **Three kinds of adjustment, every one in one draft each time** — write
   `<run>/stages/adjustment-draft.json` (`schema --model stage-adjustment --example`):
   `decline` a place, and the break is placed again without it; `settle` a
   break — a place, an area, a researched visit — to a discovered place by its
@@ -716,11 +691,7 @@ than the stop: put it to the rider; their yes keeps it with the time counted.
 - **An area stop** carries its `span` and its options as `alternatives` (D-26);
   `area_stops_name_their_density` fails one without the measured count.
 
-```bash
-uv run gpx-to-trip append-note --run <run> --phase schedule --text "..."
-```
-
-The note says which breaks became places, which stayed positions and what was
+The note (`schedule`) says which breaks became places, which stayed positions and what was
 searched for there, and what was asked of the rider.
 
 ### 7. Save the plan — §9
@@ -792,11 +763,7 @@ check to get to `0` (R-02).
 - **`claims_verified_or_leads`**: carry a lead *as* a lead, with its
   verification task; never delete the stop or promote the lead (D-29).
 
-Record the outcome:
-
-```bash
-uv run gpx-to-trip append-note --run <run> --phase validation --text "..."
-```
+Note the outcome (`validation`).
 
 ### 9. Export and report — §9
 
@@ -805,9 +772,8 @@ uv run gpx-to-trip export-days <track.gpx> --run <run>
 uv run gpx-to-trip save-report --run <run>
 ```
 
-**Do not pass `--boundaries-km`**: `export-days` reads them from the run's
-current plan version (D-93). Exported distances differ slightly from those
-requested (D-07).
+`export-days` takes the days' boundaries from the run's current plan version
+(D-93). Exported distances differ slightly from those requested (D-07).
 
 `save-report` assigns `report-v<N>.md` and writes it from the saved plan:
 the experimental-use notice, a header naming the plan version, each day's
@@ -870,41 +836,21 @@ What each path in a run holds and which tool writes it is
 docs/trip-planning/run-layout.md. This list is what a closed run has to *show*, not
 an inventory of it.
 
-- `<run>/manifest.json` has `status: "complete"`.
-- `<run>/events.jsonl` holds the `save-request`, `inspect-route`,
-  `find-places-along-route`,
-  `resolve-stops`, `propose-stages`, `select-variant`, `rank-candidates`,
-  `prefetch-references`, `save-research-plan`,
-  `save-worker-result` (one per delegated worker), `merge-research`, `adjust-variant`
-  where a day was adjusted, `save-plan`, `validate-plan`, and `export-days`
-  calls, each
-  with its
-  `duration_ms` — plus one `overpass_query` event per category per chunk,
-  carrying its statement count, its duration, and whether it was served from
-  cache and at what age.
-- `<run>/places/` holds a query, a raw response and a source record for every
-  category chunk this run queried — nothing missing, and nothing from a
-  category it did not query.
-- `<run>/stages/` holds the proposal, the selection and any adjustment: every
-  variant with its placed stops, and the route's density windows once.
+- `<run>/manifest.json` has `status: "complete"`: `close-run` refuses it
+  while a required call is missing.
 - `<run>/notes.md` says why the plan looks the way it does, and what is
   unresolved.
-- **`<run>/input/` holds the request the plan rests on, and where its values
-  came from** — one `request-record-v<N>.json` per version the rider corrected.
 - **No figure in the plan was typed by hand.** Every day came from the
   selected variant through `save-plan`. No helper script appears in the run.
 - `<run>/plans/plan-v<N>.json` validates at exit `0`.
 - `<run>/workers/` holds the research plan, **one validated result per
   topic** — a worker's, or `save-research-plan`'s not-delegated outcome for a
-  topic with no candidates — and the merged candidate list, each result with
-  its reported spend.
-- `<run>/exports/` holds one GPX per riding day.
-- `<run>/report-v<N>.md` carries the notice, the register, and the checklist,
-  with every TO WRITE marker replaced.
+  topic with no candidates — and the merged candidate list.
+- `<run>/report-v<N>.md` has every TO WRITE marker replaced.
 - Anything a run taught about plan quality is a `lesson` note. It stays in the
   run until a person promotes it into docs/trip-planning/lessons.md.
 
-And one thing to check in the plan rather than in the directory:
+And two things to check in the plan rather than in the directory:
 
 - **No stop in the plan is named by a string a worker typed**: every
   researched stop takes its name from the merged candidate list.

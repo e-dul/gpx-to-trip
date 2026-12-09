@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: task 6 built (2026-12-09). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -244,6 +244,26 @@ tasks 12–17 change behaviour and end in a run.
      (920 lines against 867, 51.5 KB on 2026-12-07; at 9e's measure
      SKILL.md was 11.3k tokens of the first call, about 45 KB). Cutting the
      restated specification is its trim.
+   - **Built 2026-12-09, uncommitted.** SKILL.md 918 → 864 lines, 51.4 →
+     48.5 KB, off the budget warnings. `## Commands` became `## Every call`
+     (the run-only rule from § 0 as a rule, `append-note` once with its
+     phases) and `## The steps`; each step's note block a line naming its
+     phase. Cut where a `D-` entry or the procedure holds it: § 1's quote
+     rules to the field mapping, the set-aside kinds to the pass's
+     `left_out`, § 3's empty-answer narrative, § 3.1's "never estimate",
+     § 4.1's research bullet and the reasons beside `locked_decisions` and
+     `selected_by: rider`, § 5's opening. Rewritten: § 3.1's unresolved line
+     as who settles when; § 4's choice citing D-59 for why the draft is a run
+     document; § 4.1's "one exchange" as one message, follow-ups before
+     research; § 5b's same message as running at once; § 6's
+     `minutes_origin` values, "merge first" removed (`research_not_merged`
+     refuses it), the readings as what to act on (a `move`), "three kinds of
+     adjustment"; § 9's `--boundaries-km` warning as what `export-days`
+     reads. Done when: the tool-written inventory (events, places, stages,
+     input, exports) out, `close-run`'s refusal named. The precedence
+     sentence in docs/documentation.md § layers. Left to task 13: § 4's
+     buffer line and § 6's D-60 line. Checks: `uv run pytest` 2148 passed,
+     ruff clean; the replay before task 12 is the behaviour check.
 7. **Command discovery: `--help` against docs/development/tools.md** (owner's
    note, 2026-12-05: «improve/simplify commands discovery and common/basic
    information access, consider `uv run gpx-to-trip --help` covering part of
@@ -1786,18 +1806,8 @@ docs/plan/future/v2.md § *The planning workflow's structure*).
 
 | Anchor | Owner's words | Kind |
 | --- | --- | --- |
-| SKILL.md § Commands; § 0 | "why commands are top header for procedure?"; "common commands like append notes could be here"; "skill implements procedure but doesn't have to 100% mirror structure imho" | text fix |
-| SKILL.md § 0, "Another run's `plans/`… are not inputs" | "more like rule not a note" | text fix |
-| SKILL.md § 1, quote rules; § 3.1 "Never estimate a position"; § 4.1 "resolve-stops reads those lines"; § 5a "selected_by: rider"; "An unnamed place is not a research candidate"; § 4.1 "how much here is just rewritten spec?" | "are those more general rules or only dedicated to request? do they have to be so specific?"; "sounds like spec to me"; "another spec?"; "how much here is just rewritten spec?" | text fix: what belongs in the spec, not the skill |
-| SKILL.md § 1 (`extra_categories`) | "should all potential categories be mentioned here?" (the pass now names what it set aside in its response) | text fix |
-| SKILL.md § 3, "An empty answer deserves one check" | "are technical details relevant here? is service message not clear enough?" | text fix |
-| SKILL.md § 3.1 | "rewrite to cleaner decision criteria: when planner vs when rider" (unresolved line) | text fix |
-| SKILL.md § 4 (buffer; choose) | "why is it here?"; "what is criteria for choice? why intermediate manual draft is required?" | text fix; the draft stays and the fix says why (§ Batch C) |
-| SKILL.md § 4.1 | "it doesn't always close as one exchange, so this can be misleading" | text fix |
-| SKILL.md § 5 (opening); `--budget test` | "no need to set expectations about research depth here or quote research worker"; "imho dead feature, never used" | text fix; the feature dropped (task 17, D-36) |
-| SKILL.md § 5b | "why in same message is important/relevant?" | text fix; the second note, a planner finding, moved to docs/plan/future/v2.md |
-| SKILL.md § 6 | "not sure if I understand this logic" (`minutes_origin`); "does it suggest another merge?"; "what 'read' means in this case?"; "always 3 adjustments?"; "not really true, maybe it's source of planning struggles, something to review" (*where a day's time is spent is yours; how much is the rider's*, D-60) | text fix; D-60 to review |
-| SKILL.md § 8 | "so why mentioning `--boundaries-km`?" | text fix |
+| SKILL.md § 4 (buffer) | "why is it here?" | text fix, with task 13's buffer line |
+| SKILL.md § 6 | "not really true, maybe it's source of planning struggles, something to review" (*where a day's time is spent is yours; how much is the rider's*, D-60) | D-60, reviewed in task 13 |
 
 ### The budget warnings
 

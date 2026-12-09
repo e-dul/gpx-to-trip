@@ -1,9 +1,6 @@
 # Trip-planning operating procedure
 
-Version: 1.9v. Its history is in git. Where the specification
-(docs/specification/index.md and the decisions it lists) or
-docs/development/index.md disagree with this document, this document is the
-newer statement and they are the ones to change.
+Version: 1.9v. Its history is in git.
 
 This document describes the intended behavior of the agent executing trip
 planning. It is separate from AGENTS.md, which governs development.
