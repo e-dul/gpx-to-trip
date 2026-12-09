@@ -12,7 +12,16 @@ import datetime as dt
 import pytest
 from pydantic import ValidationError
 
+from gpx_to_trip.constants.pacing import (
+    DEFAULT_BUFFER_H,
+    DEFAULT_FLAT_SPEED_KMH,
+    DEFAULT_FOOD_MINUTES_PER_HOUR,
+    DEFAULT_REST_MINUTES_PER_ASCENT_STEP,
+    DEFAULT_REST_MINUTES_PER_HOUR,
+)
 from gpx_to_trip.models.request import (
+    DailyLimits,
+    RiderFacts,
     RiderPreferences,
     RouteInterval,
     StopRhythm,
@@ -715,3 +724,22 @@ def test_the_stretch_at_a_kilometre_is_the_last_one_started_by_then():
         "CZ",
         "PL",
     ]
+
+
+@pytest.mark.parametrize(
+    ("model", "field", "figure"),
+    [
+        (DailyLimits, "buffer_minutes", f"{DEFAULT_BUFFER_H * 60:g} min"),
+        (RiderFacts, "avg_speed_kmh", f"{DEFAULT_FLAT_SPEED_KMH:g} km/h"),
+        (RiderFacts, "rest_minutes_per_hour", f"A-12's {DEFAULT_REST_MINUTES_PER_HOUR:g}."),
+        (
+            RiderFacts,
+            "rest_minutes_per_climb_step",
+            f"A-12's {DEFAULT_REST_MINUTES_PER_ASCENT_STEP:g}.",
+        ),
+        (RiderFacts, "food_minutes_per_hour", f"A-12's {DEFAULT_FOOD_MINUTES_PER_HOUR:g}."),
+    ],
+)
+def test_a_field_left_to_a_code_default_names_the_figure_from_its_constant(model, field, figure):
+    """The schema is where a planner can read a default: never a hand-written number (D-60)."""
+    assert figure in (model.model_fields[field].description or "")

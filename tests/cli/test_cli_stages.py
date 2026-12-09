@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from helpers.cli_helpers import (
     _bins,
     _found,
@@ -16,6 +17,8 @@ from helpers.cli_helpers import (
     _staged_run,
 )
 
+from gpx_to_trip.cli import main
+from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
@@ -1283,3 +1286,11 @@ def test_the_plans_pass_is_its_proposals_not_its_candidates(capsys, tmp_path, si
 
     assert _check_outcome(checked, "searched_categories_answered") == "pass"
     assert report["data"]["failed_searches"] == []
+
+
+def test_the_buffer_flag_names_the_default_it_leaves_in_place(capsys):
+    """Omitting --buffer-minutes is the default: its help states the figure from the constant."""
+    with pytest.raises(SystemExit):
+        main(["propose-stages", "--help"])
+    text = " ".join(capsys.readouterr().out.split())
+    assert f"the project's default applies, {DEFAULT_BUFFER_H * 60:g} min" in text

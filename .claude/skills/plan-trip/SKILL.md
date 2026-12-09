@@ -353,8 +353,13 @@ uv run gpx-to-trip propose-stages --run <run>
   and the stop candidates `resolve-stops` wrote. Limits and pace come from the
   request; there are no flags for them (D-54, D-57).
 - **The buffer**: the rider's where stated, `limits.buffer_minutes`, the flag
-  then refused (D-74); else yours, `--buffer-minutes`, one figure for the trip,
-  judged from the profile, missing elevation and how provisional the plan is.
+  then refused (D-74). Else propose without `--buffer-minutes`: the response's
+  `pacing` names the buffer applied and its source, each day's `buffer` says it
+  in minutes. Your first proposal states that figure as the rider's to change;
+  their answer is `limits.buffer_minutes`, a new request version (D-60). Where
+  the day ends in a stop the rider can shorten before a fixed point (time in
+  town before a train), the figure you state is 0 and that stop is what gives
+  way: say so. Pass the flag only for a reason of your own, said with it.
 - Every variant comes back, one breaking a limit included, compliant ones
   first. Each day is complete: its load, its clock times, its stops already
   placed (D-58), and in `day_characteristics` the figures it is compared by
@@ -369,8 +374,8 @@ uv run gpx-to-trip propose-stages --run <run>
   include the buffer. Quote the one that matches the times beside it, and never
   add the buffer to either. Say a day with a deadline in procedure §9's one
   sentence, «must end by 16:40 (your 17:00 train less your 20 min); the plan
-  ends 16:36, its 45 min buffer included», and call the buffer by that name
-  alone; `spare_time`'s room is said as room.
+  ends 16:36, its buffer included», the buffer's figure the day's `buffer`, and
+  call the buffer by that name alone; `spare_time`'s room is said as room.
 - One variant is `area_based`: the first's split, each break a stretch with
   its best options.
 - **A rider's stop whose place does not serve its purpose** is a `readings`
@@ -814,7 +819,9 @@ own with minutes among them, and the question ends the turn; a
 asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance of the last saved plan, or as `abandoned`
 saying where it stopped (procedure § Working notes). An «ok» or «close» given
 before that `save-plan` does not cover it: present the saved plan and wait
-(D-98).
+(D-98). Present each day's end as step 4 says it, in one sentence at
+`day_end_time`: the buffer named once, a visit after the ride named as such
+(D-39).
 
 First keep the session's dialogue in the run, then close, in two calls:
 

@@ -258,8 +258,15 @@ re-placed never lands on another:
 - **move** a break to a kilometre within A-18's reach of its mark, placed again
   from there at its own minutes (D-65).
 
-**Where a day's time is spent is the agent's; how much a day holds is the
-rider's.** A settled place whose stated minutes exceed its break keeps the
+**The rider's facts set how much a day holds; the agent fills only what the
+rider left unstated, says so, and offers it as the rider's to change. Where
+the day's time is spent within that is the agent's** (reworded, owner,
+2026-12-08). The buffer is the case: where the rider states none, the agent's
+figure is stated in the first proposal as theirs to change, and is 0 where the
+day ends in a stop the rider can shorten before a fixed point, that stop
+giving way first. A run held 45 min, copied from an example sentence, on top of
+the rider's own 40 between the end of the route and their limit, then offered
+to cut a stop; the rider set 25 (2026-12-07). A settled place whose stated minutes exceed its break keeps the
 break's minutes and is reported, `visit_exceeds_break`, with the extra
 minutes as the question to put. Once approved it is a request line with its
 minutes, which §3.1 resolves and `propose-stages` counts in the day's load —

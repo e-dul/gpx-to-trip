@@ -12,10 +12,25 @@ DEFAULT_ASCENT_PENALTY_H_PER_1000M = 1.0
 # Unallocated time held back for navigation errors, mechanicals, and delays.
 DEFAULT_BUFFER_H = 0.75
 
+# The initial rest rule (A-12), in the same class as the speed model: a
+# starting figure to be calibrated against real rides, not a measured constant.
+# Ten minutes off the bike for every hour ridden, and five more for every 200 m
+# climbed, because a climb costs more than the time it adds.
+DEFAULT_REST_MINUTES_PER_HOUR = 10.0
+DEFAULT_REST_MINUTES_PER_ASCENT_STEP = 5.0
+DEFAULT_REST_ASCENT_STEP_M = 200.0
+
 # A meal stop's minutes (A-12). Food is a rate, as rest is: these minutes per
 # meal interval of riding counted, owed over the day and shared between its
 # meals.
 DEFAULT_MEAL_MINUTES = 30.0
+
+# A meal at every second hour of riding, beside the breaks' budget rather than
+# out of it (A-12). Food is a rate, as rest is: 30 minutes per two hours of
+# riding counted is 15 per hour, owed over the day and shared between its meals.
+# A rider's meal rhythm spaces the meals and leaves the rate alone (A-12).
+DEFAULT_MEAL_INTERVAL_H = 2.0
+DEFAULT_FOOD_MINUTES_PER_HOUR = DEFAULT_MEAL_MINUTES / DEFAULT_MEAL_INTERVAL_H
 
 # How far apart in riding time two marks may fall and still be one stop: a
 # lower mark inside it folds into the higher one (D-85), and an

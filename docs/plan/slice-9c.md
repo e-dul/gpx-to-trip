@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -596,6 +596,31 @@ tasks 12–17 change behaviour and end in a run.
       last stop, no document quotes a buffer figure for the planner to
       copy, and the planner omits `--buffer-minutes` unless it states its
       own reason.
+   - **Built 2026-12-09, 0.54.0, uncommitted.** *The skill*: SKILL.md § 4's
+     buffer line routes to the response (propose without the flag, read
+     `pacing`'s buffer and source and the day's `buffer`, state it as the
+     rider's to change, 0 before a shortenable last stop, the flag only with
+     a reason said); the example sentence there and in validation.md lost
+     its 45; step 10 presents each day's end in that one sentence at
+     `day_end_time`. *The procedure*: stops.md § 6's agent line says the
+     default is read from the proposal and stated as the rider's (D-60).
+     *D-60*: the rule reworded, the buffer its case, with route 1's run.
+     *Backup*: `--buffer-minutes`' help and the request schema's
+     `buffer_minutes`, `avg_speed_kmh`, `rest_minutes_per_hour`,
+     `rest_minutes_per_climb_step` and `food_minutes_per_hour` name their
+     figure from the constant; A-12's rest and food figures moved from
+     `pacing.py`'s private names to `constants/pacing.py` for it. Tests: one
+     per description, one for the help. **Decided while building**: the
+     help's figure is an f-string from `DEFAULT_BUFFER_H`, not argparse's
+     `%(default)s`, since the flag's default is `None` (omitted is the
+     default's source); the help's «the planner's margin» became «the
+     buffer» (validation.md's one name). Minor bump: what the planner is
+     told changed, and a run's `tool_version` is what tells the closing run
+     from route 1's. **Check**: `uv run pytest` 2196 passed (5 deselected, 8
+     xfailed); `ruff check` and `ruff format --check` clean;
+     `replay_versions.py --ref 0907156`: no scenario's document differs.
+     Left for the closing run: the four *Done when* outcomes, each a
+     planner behaviour no replay shows. Tool candidates: none.
 14. **What is at a rider's stop** (§ *What is at a rider's stop*).
     Decided (owner, 2026-12-08): (a), a reading of the rest facilities within
     a short reach (100 m) on a rider's rest stop resolved to a natural place,

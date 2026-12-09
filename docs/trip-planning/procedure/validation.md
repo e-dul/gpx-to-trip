@@ -151,7 +151,8 @@ wrong figure or a misread plan, and are why the template says what it says:
   left before the deadline is *room*. A day with a deadline is said in one
   sentence: what it must end by and why, when the plan ends, and the buffer
   inside that, as in «must end by 16:40 (your 17:00 train less your 20 min);
-  the plan ends 16:36, its 45 min buffer included». A rider who heard the
+  the plan ends 16:36, its buffer included», the buffer's figure read from the
+  day, never from an example. A rider who heard the
   buffer called margin, safety margin and buffer across turns took the
   planner's 45 min for their own 20 min to the station, and a question
   round went to what the figures meant.

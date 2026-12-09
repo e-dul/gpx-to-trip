@@ -18,6 +18,15 @@ from pydantic import (
     model_validator,
 )
 
+from gpx_to_trip.constants.pacing import (
+    DEFAULT_ASCENT_PENALTY_H_PER_1000M,
+    DEFAULT_BUFFER_H,
+    DEFAULT_FLAT_SPEED_KMH,
+    DEFAULT_FOOD_MINUTES_PER_HOUR,
+    DEFAULT_REST_ASCENT_STEP_M,
+    DEFAULT_REST_MINUTES_PER_ASCENT_STEP,
+    DEFAULT_REST_MINUTES_PER_HOUR,
+)
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     PLACE_REF_PATTERN,
@@ -73,7 +82,7 @@ class DailyLimits(StrictModel):
             "The contingency each riding day carries, in minutes, where the rider states it "
             "or spends part of it ('use 30 min of the buffer for stops'); 0 is a known zero. "
             "Set, propose-stages reads it and refuses --buffer-minutes; None leaves the figure to "
-            "the agent's flag or the project's default (D-74)."
+            f"the agent's flag or the project's default, {DEFAULT_BUFFER_H * 60:g} min (D-74)."
         ),
     )
 
@@ -91,7 +100,8 @@ class RiderFacts(StrictModel):
         description=(
             "The rider's own average speed over their own terrain, where they state one. "
             "It replaces the speed model's parameters rather than tuning them (A-05a); "
-            "None means the project's model applies."
+            f"None means the project's model applies: {DEFAULT_FLAT_SPEED_KMH:g} km/h on the "
+            f"flat and {DEFAULT_ASCENT_PENALTY_H_PER_1000M:g} h more for every 1000 m climbed."
         ),
     )
     rest_minutes_per_hour: NonNegativeFloat | None = Field(
@@ -100,15 +110,16 @@ class RiderFacts(StrictModel):
             "Minutes the rider says they stop for each hour ridden, where they state a "
             "pattern ('about ten minutes every hour'). It replaces A-12's hourly figure and "
             "is the breaks' alone: food is its own rate beside it. None means "
-            "A-12's ten."
+            f"A-12's {DEFAULT_REST_MINUTES_PER_HOUR:g}."
         ),
     )
     rest_minutes_per_climb_step: NonNegativeFloat | None = Field(
         default=None,
         description=(
-            "Minutes of rest the rider says each 200 m of climbing adds, where they state "
-            "it; zero says climbing adds none. It replaces A-12's climbing figure, and the "
-            "200 m step stays the project's. None means A-12's five."
+            f"Minutes of rest the rider says each {DEFAULT_REST_ASCENT_STEP_M:g} m of climbing "
+            "adds, where they state it; zero says climbing adds none. It replaces A-12's "
+            "climbing figure, and the step stays the project's. None means A-12's "
+            f"{DEFAULT_REST_MINUTES_PER_ASCENT_STEP:g}."
         ),
     )
 
@@ -131,9 +142,9 @@ class RiderFacts(StrictModel):
         default=None,
         description=(
             "Minutes of food stops the rider says each hour ridden takes, where they state "
-            "it ('half an hour of eating every two hours' is 15). It replaces A-12's fifteen "
+            "it ('half an hour of eating every two hours' is 15). It replaces A-12's rate "
             "and is food's alone, as rest_minutes_per_hour is the breaks': the day's meals "
-            "share it. None means A-12's fifteen."
+            f"share it. None means A-12's {DEFAULT_FOOD_MINUTES_PER_HOUR:g}."
         ),
     )
 

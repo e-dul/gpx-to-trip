@@ -93,9 +93,12 @@ record rather than stopping in the conversation.
   break planned there — a visit asking for more is put to the rider (D-60);
   which of the variant's stops to keep, decline, or settle to another place
   within the break's reach of its mark, with the reason recorded — a place
-  further off is the rider's line with its minutes, after their yes (D-60); the buffer this trip warrants where the rider
+  further off is the rider's line with its minutes, after their yes (D-60); the buffer where the rider
   states none, one figure for the whole trip, set when the variants are
-  proposed (§4) and recorded once in the trip's pacing (D-94, D-74); how to word an assumption so a reader can judge it.
+  proposed (§4) and recorded once in the trip's pacing (D-94, D-74): the
+  project's default, read from the proposal, unless the agent has a reason of
+  its own, said with it; and stated in the first proposal as the rider's to
+  change (D-60); how to word an assumption so a reader can judge it.
 - **Not settled here:** nothing unknown becomes a number in this step, and no
   unresolved constraint is resolved by the schedule needing it. A day's
   boundaries and how much time it holds are not changed here: those are §4's

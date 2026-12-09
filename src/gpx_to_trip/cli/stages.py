@@ -23,6 +23,7 @@ from gpx_to_trip.cli.support import (
     rider_picks,
     track_locator,
 )
+from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.local_facts import LocalFacts
@@ -110,11 +111,12 @@ def _add_propose_stages(subparsers: Any) -> None:
         type=float,
         default=None,
         help=(
-            "The contingency every day carries, in minutes: the planner's margin for this "
-            "trip where the rider states none, one figure for all of it (procedure §6). "
-            "Recorded in the proposal's pacing as the call's own setting; omitted, the "
-            "project's default applies. Refused where the request states the rider's "
-            "(limits.buffer_minutes), which the proposal reads instead (D-74)."
+            "The buffer every day carries, in minutes, where the rider states none: one "
+            "figure for the trip, passed only for a reason of the planner's own, said with "
+            "it (procedure §6). Recorded in the proposal's pacing as the call's own setting; "
+            f"omitted, the project's default applies, {DEFAULT_BUFFER_H * 60:g} min. Refused "
+            "where the request states the rider's (limits.buffer_minutes), which the "
+            "proposal reads instead (D-74)."
         ),
     )
     add_run_option(parser, required=True)
