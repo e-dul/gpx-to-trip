@@ -103,7 +103,9 @@ premise some run has already demonstrated over the one that sounds necessary.
 **Small, and ending in a run** (owner, 2026-11-13). 7e was the exception — a
 restructure of §3.1 to §6 — and a major refactor may be another. Otherwise a
 slice is small enough to end in a test run the owner or the agent drives,
-whose findings are the next slice's first register.
+whose findings are the next slice's first register: the run is reviewed with
+the `review-run` skill (.claude/skills/review-run/), its findings marked for
+triage.
 
 **A consolidation slice after every two or three feature slices** (owner,
 2026-11-14, from slice 7g): it changes no product behaviour, reads

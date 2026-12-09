@@ -40,6 +40,17 @@ and built under one replay.
     design: what `/status` says when busy, read from a real response, and
     whether a cached empty answer is ever written while the server is busy.
 
+- **One turn of a transcript, by number** (run review of
+  `20261207T162340Z-single-day`, § 7; moved here by the owner, 2026-12-09).
+  - **The problem.** `transcript_stats.py` names a failed call's turn (*Failed
+    calls*), but not what the planner said or did
+    around it. Finding why the planner searched docs/specification/ for D-14
+    at turn 31 took a scratch script over the transcript, printing the text
+    and calls before it.
+  - **Proposal.** `transcript_stats.py --turn <n>`: that turn's text, its
+    calls and their results' first lines, and the turn before. Needed once so
+    far; build it when a second review needs it.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

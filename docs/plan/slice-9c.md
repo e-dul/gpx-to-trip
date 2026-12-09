@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6 and 7 built (2026-12-09). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7 and 9 (b) built (2026-12-09). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -360,6 +360,26 @@ tasks 12–17 change behaviour and end in a run.
      that run found by hand (§ *From slice 9b*), its errors and missing
      tools included. It names what the hand review missed, or says it missed
      nothing.
+   - **(b) built 2026-12-09, uncommitted.** .claude/skills/review-run/SKILL.md,
+     the template's sections in order; PLAN.md § Planning the next slice cites it.
+     *Decided while building*: the review is a file,
+     `docs/plan/review-<run-id>.md`, deleted once its findings have homes
+     (docs/documentation.md § A finding lives in one place); the skill reads
+     the last report too, since the doubled «Świdnica» is only there.
+     `transcript_stats.py` gained a *Failed calls* table (the error codes of
+     a command's envelope, or the harness's error, and whether its class was
+     called again), tested: no script listed the failed calls, and the hand
+     review's two `--field` misses and its denied write are only in the
+     transcript. Run on `20261207T162340Z-single-day`, the review deleted
+     uncommitted once its findings had homes (owner, 2026-12-09: the two new
+     ones in tasks 12 and 15, a tool candidate in slice 11a). It held every issue
+     and error the hand review found, and two it missed (the rider's answer
+     arriving three times before a 145 s first reply; the planner reading
+     D-14 from the specification). *Coverage of the slice* added as § 3
+     (owner, 2026-12-09): the hand review's table of what each of the
+     slice's tasks did in the run, the template's «check coverage vs
+     slice-*», which the six sections lacked. Checks: `uv run pytest`
+     passed, ruff clean.
 10. **The load re-measured, against 8c's figures.** By the same method (bytes,
     tokens as bytes ÷ 4) and with 8c's run statistics tool where 8c built it:
     the documents a development session loads, the coordinator's fixed load,
@@ -446,6 +466,18 @@ tasks 12–17 change behaviour and end in a run.
 
     Decided (owner, 2026-12-08): no investigation of why batch F's planner
     stopped piping first (§ Batch C).
+    - **The first reply after the request's answers** (run review of
+      `20261207T162340Z-single-day`, issue 5; moved here by the owner,
+      2026-12-09). The rider's answer is in the dialogue three times
+      (16:26:21, 16:26:31, 16:28:10, the same text); the planner's first
+      words after it came 145 s later. Between them: two `schema` calls (one
+      `--field 'schema.$defs'`, 15.4 KB, one `field_unknown`), three
+      `query-places`, a write the harness denied (fixed in 0.50.0),
+      `save-request`. Either the rider re-sent while waiting or the harness
+      queued it again; the dialogue cannot tell. For this task: the reads in
+      that reply are what the short responses and the `*` error cut; the
+      closing run measures the reply again (`transcript_stats.py`' *Replies*
+      table), and its review says whether a repeat recurs.
 13. **The buffer: the planner's figure stated, never stacked, never copied;
     the day's end said once** (§ *The buffer stacks on the rider's own
     margin*, § *The final plan states two end times again*, § *A buffer per
@@ -541,6 +573,14 @@ tasks 12–17 change behaviour and end in a run.
     - **(c)**: a comparison with the model's break or food minutes is said
       only past a threshold, never «for your information»: the rider's
       figure short of the model's by more than 5 min (owner, 2026-12-08).
+      **With it, the floor's words in the response** (run review of
+      `20261207T162340Z-single-day`, issue 6; moved here by the owner,
+      2026-12-09): to put `stop_time_below_effort_floor` to the rider, the
+      planner searched docs/specification/ for D-14 twice (8.6 KB), since
+      SKILL.md says «as D-14 says» and the issue's `detail` carries the
+      figures, not the sentence. The sentence (c) settles is the issue's own
+      `message`, said by the response, and the skill points at it rather
+      than at D-14.
     - **Ranking before the question**: `rank-candidates` and
       `prefetch-references` run before §4.1 on a day whose room is asked
       about, as the fill path does today (owner, 2026-12-08; route 1's run

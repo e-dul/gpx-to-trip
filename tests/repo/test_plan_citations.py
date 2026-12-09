@@ -29,6 +29,8 @@ EXEMPT = {
     # Development instructions, as CLAUDE.md and AGENTS.md: the runtime agent
     # never loads them, and they name PLAN.md as the reading list does.
     ".claude/skills/dev/SKILL.md",
+    # The run review writes its findings for the plan's triage.
+    ".claude/skills/review-run/SKILL.md",
 }
 
 PATTERNS = {

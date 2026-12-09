@@ -573,3 +573,38 @@ def test_the_report_window_runs_from_the_first_call_naming_the_report_to_the_las
 def test_a_session_that_never_names_the_report_has_no_window(tmp_path):
     coordinator, _ = stats_module.session_stats(_session(tmp_path))
     assert stats_module.report_window(coordinator) is None
+
+
+def test_a_failed_call_names_its_error_and_whether_it_was_retried(tmp_path):
+    """A command's error codes, the harness's own error, and the retry after each."""
+    transcript = tmp_path / "session.jsonl"
+    refused = json.dumps(
+        {
+            "status": "error",
+            "issues": [{"code": "field_unknown", "severity": "error", "message": "..."}],
+        }
+    )
+    denied = {
+        "type": "tool_result",
+        "tool_use_id": "u1",
+        "is_error": True,
+        "content": "<tool_use_error>File is covered by a deny rule.</tool_use_error>",
+    }
+    _write(
+        transcript,
+        [
+            _assistant("m0", [("u0", "Bash", {"command": "gpx-to-trip schema --field x"})], 10, 1),
+            _results(("u0", refused)),
+            _assistant("m1", [("u1", "Write", {"file_path": "/tmp/a.json"})], 10, 1),
+            {"type": "user", "message": {"role": "user", "content": [denied]}},
+            _assistant("m2", [("u2", "Bash", {"command": "gpx-to-trip schema --field y"})], 10, 1),
+            _results(("u2", json.dumps({"status": "ok", "issues": []}))),
+        ],
+    )
+    stats = stats_module.agent_stats(transcript, "coordinator")
+
+    failed = [(call.klass, call.error, retried) for call, retried in stats_module.errors(stats)]
+    assert failed == [
+        ("tool schema", "field_unknown", True),
+        ("write", "<tool_use_error>File is covered by a deny rule.</tool_use_error>", False),
+    ]

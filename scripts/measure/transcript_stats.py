@@ -117,6 +117,9 @@ class Call:
     use_id: str = ""
     # Refused by a PreToolUse hook (a worker's path hook): the call never ran.
     refused: bool = False
+    # Why the call failed, or None: the harness's error, or a command's
+    # error-severity issue codes (field_unknown and the refusals included).
+    error: str | None = None
 
 
 @dataclass
@@ -257,6 +260,32 @@ def _refused(block: dict) -> bool:
     if isinstance(content, list):
         content = " ".join(str(b.get("text", "")) for b in content if isinstance(b, dict))
     return bool(HOOK_REFUSAL.match(str(content or "")))
+
+
+# An issue of error severity in a command's envelope, its code first.
+ERROR_ISSUE = re.compile(r'"code":\s*"([a-z_]+)",\s*"severity":\s*"error"')
+
+
+def _text(content: object) -> str:
+    if isinstance(content, list):
+        return " ".join(str(b.get("text", "")) for b in content if isinstance(b, dict))
+    return str(content or "")
+
+
+def _error(block: dict) -> str | None:
+    """Why a call failed: a command's error codes, else the harness's first line.
+
+    A command that refused prints its envelope, with ``status`` error and the
+    codes of its error issues; a call the harness failed (a denied write, a
+    non-zero exit with no envelope) is ``is_error`` with its own text.
+    """
+    text = _text(block.get("content"))
+    codes = list(dict.fromkeys(ERROR_ISSUE.findall(text)))
+    if codes:
+        return ", ".join(codes)
+    if block.get("is_error"):
+        return " ".join(text.split())[:160] or "error"
+    return None
 
 
 def _relative(path: str) -> str:
@@ -485,6 +514,7 @@ def agent_stats(
                     turn=turn,
                     use_id=use_id,
                     refused=_refused(block),
+                    error=_error(block),
                 )
             )
     contexts = [
@@ -934,12 +964,36 @@ def render_markdown(all_stats: list[AgentStats], top: int) -> str:
         for call in sorted(stats.calls, key=lambda c: -c.result_bytes)[:top]:
             text = call.summary.replace("|", "\\|")
             out.append(f"| {_kb(call.result_bytes)} | {call.klass} | `{text}` |")
+        failed = errors(stats)
+        if failed:
+            out.append(
+                "\n**Failed calls**, each with whether the next call of its class came after it"
+                "\n\n| Turn | Class | Error | Retried | Call |\n|---|---|---|---|---|"
+            )
+            for call, retried in failed:
+                text = call.summary.replace("|", "\\|")
+                error = (call.error or "").replace("|", "\\|")
+                out.append(
+                    f"| {call.turn or '—'} | {call.klass} | {error} | "
+                    f"{'yes' if retried else 'no'} | `{text}` |"
+                )
         rows = files_read(stats)[:top]
         if rows:
             out.append("\n**Files read**\n\n| Path | Reads | KB |\n|---|---|---|")
             out.extend(f"| {p} | {n} | {_kb(b)} |" for p, n, b in rows)
         out.append("")
     return "\n".join(out)
+
+
+def errors(stats: AgentStats) -> list[tuple[Call, bool]]:
+    """Each failed call, and whether a call of the same class followed it."""
+    out = []
+    for index, call in enumerate(stats.calls):
+        if call.error is None:
+            continue
+        retried = any(later.klass == call.klass for later in stats.calls[index + 1 :])
+        out.append((call, retried))
+    return out
 
 
 def _seconds(value: float | None) -> str:
