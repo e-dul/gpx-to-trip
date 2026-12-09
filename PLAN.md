@@ -133,7 +133,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9c  the third consolidation                          scoped, waiting for design
+9c  the third consolidation                          batch B to build
 10  multi-day, the overnight area                    placeholder
 ├── 10a multi-day test coverage, test fixes          placeholder
 ├── 10b the package's structure                      placeholder
@@ -531,8 +531,8 @@ where the fortress's hours were settled on the first round; its four fixes
 built in 0.50.0, its findings to 9c and docs/plan/future/
 (docs/plan/history.md). **Next: slice 9c** (docs/plan/slice-9c.md), the
 third consolidation, holding three of 9b's findings the owner placed there:
-scoped 2026-12-07 (tasks 1–3 done), waiting for design; then 10 by § Slice
-order.
+batch A built (0.51.0) and batches B and C designed (2026-12-08), batch B
+next; then 10 by § Slice order.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

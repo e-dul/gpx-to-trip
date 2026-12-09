@@ -87,6 +87,14 @@ sync* lists where the layers meet this slice's items 2–5.
   says no command's response or document changes here. Which gives way is
   this slice's to decide. The rename of a stop's minutes (`duration_min`
   against `minutes`) that used to join it went to slice 9c's task 12.
+- **The layer allowlist** (`tests/helpers/layer_allowlist.py`), reviewed
+  here and unchanged until then (owner, 2026-12-08). The owner, at slice 9c's
+  task 5 design: «I don't like this idea but lets start update in structure
+  and then resolve those later». Task 5 built it as designed: the entries
+  its stages left, each with a reason (the five stop classes kept out of
+  stage 4 among them). What replaces it, for the permanent exceptions and
+  for a migration's tracking, is this slice's to decide, with item 2's
+  static architecture check.
 
 1. **The second round of structure work: the stop and place outlook**
    (docs/plan/engineering.md § *Stop and place models — the outlook*;

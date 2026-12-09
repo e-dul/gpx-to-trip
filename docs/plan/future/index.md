@@ -63,13 +63,13 @@ it is never kept here.
 | Systematic candidate selection | spread, clusters as areas, a cluster's most notable member | |
 | A settlement: what slice 8b left out | radius per rank, administrative boundaries, labels, minor kinds | |
 | Services research for small shops | whether a chain's standard hours settle a shop's hours | |
-| What a day's stop time may contain | meals, break rhythm, a stop serving several needs, the final hour | |
+| What a day's stop time may contain | meals, break rhythm, the model's minutes rounded, a stop serving several needs, the final hour | |
 | Stops and days | the two-minute stop, a meal's place preference | NOTE, V2? |
 | The interface | options declared more than once | NOTE |
 | Runtime and integration | the CLI's cost, a worker bound to its run, a chat viewer | NOTE |
 | A whole-run judge | one model grader of a whole run | |
 | Cheaper models and further delegation | the coordinator's model, the report delegated | |
-| The planning workflow's structure | the step files split by reader, the skill's structure, a pipeline building its tools | |
+| The planning workflow's structure | the step files split by reader, the skill's structure, asking the rider while the workers run, a pipeline building its tools | |
 | Research as a list of small tasks | research issued by code as small tasks; one worker or two | |
 | Research: evidence and the prefetch | what a research cache may hold; the prefetch's timeout | NOTE, V2? |
 | A harness-neutral planner | preparing for another harness; the deferred reading | NOTE, V2? |
