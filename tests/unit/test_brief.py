@@ -8,14 +8,8 @@ from helpers.place_helpers import _place
 
 from gpx_to_trip.brief import BriefInputs, derive_brief, spending_order
 from gpx_to_trip.models.prefetch import Prefetch, PrefetchedReference
-from gpx_to_trip.models.research import (
-    ClaimFinding,
-    MergedCandidate,
-    MergedCandidates,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
-)
+from gpx_to_trip.models.research import ClaimFinding, MergedCandidate, MergedCandidates
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import place_reference
 

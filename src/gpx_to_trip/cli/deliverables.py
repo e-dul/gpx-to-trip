@@ -9,13 +9,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
-from gpx_to_trip.cli.support import (
-    add_command,
-    add_run_option,
-    call_parameters,
-    plan_pass,
-    plan_versions,
-)
+from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.support import call_parameters, plan_pass, plan_versions
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
 from gpx_to_trip.models.plan import Plan

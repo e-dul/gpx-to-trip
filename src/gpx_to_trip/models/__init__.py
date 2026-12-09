@@ -43,11 +43,14 @@ Schema keyword states, line breaks and control characters (D-18).
 
 The contracts are one submodule a topic, and an import site names the topic
 that defines a name; through this package only ``MODELS`` is imported (D-102).
-The imports among the topics run one way: ``base`` imports no sibling; ``sources``, ``request``, ``stops``
-and ``manifest`` import only ``base``; ``research`` and ``ranking`` add
-``sources``, ``ranking`` ``stops`` too; ``plan`` imports ``request``,
-``sources`` and ``stops``; ``stages`` imports ``plan`` and ``stops``. No
-submodule imports this package, which would be a cycle through it.
+The imports among the topics run one way: ``base`` imports no sibling;
+``sources``, ``request``, ``research_plan``, ``manifest`` and
+``country_facts`` import only ``base``; ``stops`` adds ``country_facts``;
+``request_record`` adds ``request``; ``stop_candidates`` and ``ranking`` add
+``stops``; ``prefetch`` adds ``sources``, and ``research`` ``sources`` and
+``stops``; ``plan`` imports ``request``, ``sources`` and ``stops``; ``stages``
+imports ``plan`` and ``stops``. No submodule imports this package, which
+would be a cycle through it.
 """
 
 from __future__ import annotations
@@ -95,14 +98,7 @@ from gpx_to_trip.models.ranking import (
     TopicRanking,
 )
 from gpx_to_trip.models.request import (
-    LIST_QUOTE_FIELDS,
-    NESTED_REQUEST_FIELDS,
     DailyLimits,
-    Derivation,
-    LineReplacement,
-    LockRelease,
-    RequestAmendment,
-    RequestRecord,
     RiderFacts,
     RiderPreferences,
     RouteInterval,
@@ -110,6 +106,15 @@ from gpx_to_trip.models.request import (
     StopRhythm,
     Stretch,
     TripRequest,
+)
+from gpx_to_trip.models.request_record import (
+    LIST_QUOTE_FIELDS,
+    NESTED_REQUEST_FIELDS,
+    Derivation,
+    LineReplacement,
+    LockRelease,
+    RequestAmendment,
+    RequestRecord,
     list_items,
 )
 from gpx_to_trip.models.research import (
@@ -131,13 +136,11 @@ from gpx_to_trip.models.research import (
     MergedCandidates,
     NotResearched,
     ResearchBudget,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
     ResultRepair,
     WorkerBrief,
     WorkerResult,
 )
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import (
     BreakAdjustment,
@@ -150,34 +153,36 @@ from gpx_to_trip.models.stages import (
     StageVariant,
     StopFit,
 )
-from gpx_to_trip.models.stops import (
-    CANDIDATE_SLUG_CHARS,
-    NEAR_DESCRIPTION,
-    SETTLEMENTS_DESCRIPTION,
+from gpx_to_trip.models.stop_candidates import (
     STOP_LINE_FIELDS,
     ConsideredPlace,
     LineReading,
     NameTag,
-    NearbyPlaces,
-    NearestCandidate,
     PlaceResolution,
-    PlannedStop,
     PositionResolution,
-    SettlementGroup,
-    StopAlternative,
     StopCandidate,
     StopCandidates,
-    StopHours,
     StopLineField,
-    StopPlacement,
     StopReading,
     StopReadings,
     StopResolution,
+    UnresolvedResolution,
+)
+from gpx_to_trip.models.stops import (
+    CANDIDATE_SLUG_CHARS,
+    NEAR_DESCRIPTION,
+    SETTLEMENTS_DESCRIPTION,
+    NearbyPlaces,
+    NearestCandidate,
+    PlannedStop,
+    SettlementGroup,
+    StopAlternative,
+    StopHours,
+    StopPlacement,
     StopSearch,
     StopSpan,
     StopWeight,
     StretchBackups,
-    UnresolvedResolution,
     candidate_id,
 )
 

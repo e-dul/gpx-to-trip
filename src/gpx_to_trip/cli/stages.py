@@ -9,9 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip import research_merge
+from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
-    add_command,
-    add_run_option,
     apply_adjustments,
     call_parameters,
     current_variant,
@@ -28,7 +27,8 @@ from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import Plan
-from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stages import (
     StageAdjustment,
@@ -37,9 +37,10 @@ from gpx_to_trip.models.stages import (
     StageVariant,
     StopFit,
 )
-from gpx_to_trip.models.stops import StopCandidates
+from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.replan import changes_from_plan
-from gpx_to_trip.runs import Run, document_read, inputs_outside, open_run
+from gpx_to_trip.run_inputs import document_read, inputs_outside
+from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage_readings import spare_time
 from gpx_to_trip.stop_fit import price_stops
 from gpx_to_trip.types.places import Discovered

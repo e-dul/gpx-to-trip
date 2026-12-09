@@ -27,7 +27,8 @@ from gpx_to_trip.constants.research import PREFETCH, WORKER_RESULT
 from gpx_to_trip.constants.result import REQUIRED_NOTICE
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.prefetch import Prefetch
-from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequest
+from gpx_to_trip.models.request import RiderPreferences, TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import candidate_id

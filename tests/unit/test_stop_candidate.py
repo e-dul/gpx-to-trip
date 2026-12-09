@@ -10,14 +10,14 @@ from pydantic import ValidationError
 
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.request import TripRequest
-from gpx_to_trip.models.stops import (
+from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
     StopCandidate,
     StopReading,
     StopReadings,
     UnresolvedResolution,
-    candidate_id,
 )
+from gpx_to_trip.models.stops import candidate_id
 
 
 def _reading(**overrides) -> dict:

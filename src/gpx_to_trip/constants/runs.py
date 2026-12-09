@@ -63,3 +63,8 @@ PLAN_TOOL_FIELDS = {"version", "created_at", "request", "days", "sources"}
 # directory a command starts from, never in the package: a proposal is no data
 # any run reads (D-101).
 DEFAULT_PROPOSALS_DIR = "local-facts-proposals"
+
+
+# Fields whose every entry quotes the rider itself, so the field is accounted
+# for by its own entries rather than by a key in 'stated' (D-68).
+SELF_QUOTING_FIELDS: tuple[str, ...] = ("spare_time_taken",)

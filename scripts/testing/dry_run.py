@@ -69,8 +69,9 @@ from gpx_to_trip.constants.route import MAX_DAY_COUNTS
 from gpx_to_trip.day_split import day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.models.request import LIST_QUOTE_FIELDS, RequestRecord, TripRequest, list_items
-from gpx_to_trip.models.stops import StopCandidates
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request_record import LIST_QUOTE_FIELDS, RequestRecord, list_items
+from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.overpass import group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import searched_categories

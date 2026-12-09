@@ -10,13 +10,13 @@ from helpers.place_helpers import _place
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment
-from gpx_to_trip.models.stops import (
+from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
     StopCandidate,
     StopReading,
     UnresolvedResolution,
-    candidate_id,
 )
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.stage_adjust import adjust_variant
 from gpx_to_trip.stage_proposal import propose_variants

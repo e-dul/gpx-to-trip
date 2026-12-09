@@ -13,10 +13,9 @@ from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
-    ResearchPlan,
-    ResearchTopic,
     WorkerResult,
 )
+from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.research_plan_review import label_for, place_reference
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import Merge, PrefetchAnswer, Researched

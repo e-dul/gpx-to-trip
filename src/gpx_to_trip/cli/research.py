@@ -15,10 +15,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
     Selected,
-    add_command,
-    add_run_option,
     call_parameters,
     read_discovered,
     read_model,
@@ -34,7 +33,8 @@ from gpx_to_trip.models.research import RESEARCH_BUDGET
 from gpx_to_trip.ranking import rank_candidates
 from gpx_to_trip.ranking_order import name_only
 from gpx_to_trip.ranking_selection import query_checks, query_ranking, ranked_day, ranking_issues
-from gpx_to_trip.runs import Run, document_read, open_run
+from gpx_to_trip.run_inputs import document_read
+from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead

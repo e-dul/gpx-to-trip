@@ -20,7 +20,8 @@ from gpx_to_trip.day_stops import assess_day, name_breaks, place_stops, unresolv
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, DayCharacteristics, StageArea, StageVariant
-from gpx_to_trip.models.stops import PlannedStop, StopCandidate, StopSpan, StretchBackups
+from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.models.stops import PlannedStop, StopSpan, StretchBackups
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.settlements import group_windows

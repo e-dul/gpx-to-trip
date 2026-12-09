@@ -32,7 +32,8 @@ from gpx_to_trip import overpass
 from gpx_to_trip.constants.network import DEFAULT_ENDPOINT
 from gpx_to_trip.constants.places import FIRST_PASS
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.overpass import OverpassError

@@ -11,14 +11,14 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.route import STRATEGIES
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, Stretch, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment
-from gpx_to_trip.models.stops import (
+from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
     PositionResolution,
     StopCandidate,
     StopReading,
     UnresolvedResolution,
-    candidate_id,
 )
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import with_daylight

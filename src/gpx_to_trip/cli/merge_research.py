@@ -8,9 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
-    add_command,
-    add_run_option,
     call_parameters,
     inside_the_run,
     outside_run_issues,
@@ -23,7 +22,8 @@ from gpx_to_trip.cli.support import (
 from gpx_to_trip.constants.research import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.prefetch import Prefetch
-from gpx_to_trip.models.research import MergedCandidates, ResearchPlan, WorkerResult
+from gpx_to_trip.models.research import MergedCandidates, WorkerResult
+from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.research_merge import (
     claim_counts,
     merge_counts,
@@ -32,7 +32,8 @@ from gpx_to_trip.research_merge import (
     unanswered_topics,
 )
 from gpx_to_trip.research_query import query_research
-from gpx_to_trip.runs import Run, document_read, inputs_outside, open_run
+from gpx_to_trip.run_inputs import document_read, inputs_outside
+from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import Merge, PrefetchAnswer
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead

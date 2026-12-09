@@ -11,9 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
-    add_command,
-    add_run_option,
     call_parameters,
     discovery_register,
     newest_request,

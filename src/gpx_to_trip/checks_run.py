@@ -13,7 +13,8 @@ from typing import Any
 
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import WorkerResult
-from gpx_to_trip.models.stops import PlannedStop, StopCandidate
+from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.types.check_result import CheckResult
 from gpx_to_trip.types.result import Issue
 

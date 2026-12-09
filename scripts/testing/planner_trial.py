@@ -315,7 +315,7 @@ def request_path_problem(path: str) -> str | None:
     kept reading it until a closing run was prepared. Checked at load, so a
     stale path fails the offline tests rather than a live run.
     """
-    from gpx_to_trip.models.request import RequestRecord
+    from gpx_to_trip.models.request_record import RequestRecord
 
     schema = RequestRecord.model_json_schema()
     defs = schema.get("$defs", {})

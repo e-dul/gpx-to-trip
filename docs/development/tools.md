@@ -13,7 +13,7 @@ uv run gpx-to-trip <command> --help --verbose     # and what it reads, writes an
 to the run's newest, and the flag that names another is given), **Writes**
 (inside the run) and **Decisions**, the ids whose entries say what the
 command does and why (docs/specification/index.md §9 lists them). They live
-with the parser (`cli.support.add_command`), so a command cannot be added
+with the parser (`cli.parsing.add_command`), so a command cannot be added
 without them. The top-level help names the commands that use the network.
 
 ## The response
@@ -146,17 +146,18 @@ Every command that reads a run document reports one that came from elsewhere:
 
 Argparse subcommands, one handler each. A handler returns a `Result`; `main`
 records the call, narrows the response if the caller passed `--field`, and
-serialises it with `cli.support.emit`, returning the `exit_code`. Handlers
+serialises it with `cli.parsing.emit`, returning the `exit_code`. Handlers
 never choose an exit code themselves.
 
 `cli.app` holds only what belongs to no one command: `main`, the exception
 mapping below, the event-log record every call goes through, and a
 `_build_parser` that asks each `cli.<group>` module to register its own
 subcommands. A group module owns its parsers, its handlers, and the prose of
-its responses; `cli.support` holds what every group needs -- `emit`,
-`JsonArgumentParser`, `add_command`/`add_run_option`, and the `--field`
-projection (`add_field_option`, `project`) -- and is separate so a group can use
-them without importing the module that imports it.
+its responses; `cli.parsing` holds the parser every group builds on --
+`emit`, `JsonArgumentParser`, `add_command`/`add_run_option`, and the
+`--field` projection (`add_field_option`, `project`) -- and `cli.support` what
+a handler reads a run through. Both are separate so a group can use them
+without importing the module that imports it.
 
 What is *not* in a group module is any rule. A handler parses its arguments,
 resolves its inputs through `runs`, calls the one core function that owns the
@@ -198,7 +199,7 @@ returned, never the one it computed.
 **A draft carries the agent's judgement, never the documents it was made
 from.** A run document a command reads — the request record, a discovery
 pass, the version a revision supersedes — is named by a flag whose default is
-the run's newest of that kind, resolved through `runs.document_read`, refused
+the run's newest of that kind, resolved through `run_inputs.document_read`, refused
 when it comes from outside the run where `runs._TOOL_WRITTEN_ROLES` says so,
 and recorded in the row's `derived_from` and in the response. A path written
 inside the draft would be a second statement of which version was read, and
@@ -302,7 +303,7 @@ steps 1 and 2); the command around it:
    planning step in `COMMAND_GROUPS`; the CLI refuses to start otherwise.
 2. Expose parameters that change results as flags, and echo them in the
    output. Do not declare a flag that already exists on other commands for the
-   same thing: a common option belongs in `cli.support` with one call site per
+   same thing: a common option belongs in `cli.parsing` with one call site per
    command, as `--run` has, or is registered for every subcommand in
    `_build_parser`, as `--field` is. `--field` needs nothing from a new
    command -- a reader can project any `data` it returns.

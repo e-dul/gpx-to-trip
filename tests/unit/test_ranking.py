@@ -5,7 +5,7 @@ from __future__ import annotations
 from helpers.place_helpers import _place
 from helpers.ranking_helpers import _day, _meal, _plan, _rank, _sights
 
-from gpx_to_trip.models.research import ResearchCandidate
+from gpx_to_trip.models.research_plan import ResearchCandidate
 from gpx_to_trip.models.stops import (
     NearestCandidate,
     PlannedStop,

@@ -19,7 +19,8 @@ from gpx_to_trip.day_split import bounded
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageVariant
-from gpx_to_trip.models.stops import StopCandidate, StopSpan, UnresolvedResolution
+from gpx_to_trip.models.stop_candidates import StopCandidate, UnresolvedResolution
+from gpx_to_trip.models.stops import StopSpan
 from gpx_to_trip.route_table import density_scan
 from gpx_to_trip.settlements import label_span, near_span
 from gpx_to_trip.types.places import Discovered

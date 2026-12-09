@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from gpx_to_trip.constants.stops import DEFAULT_STOP_TARGETS
-from gpx_to_trip.models.stops import LocalFactCited, StopCandidate
+from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue
 

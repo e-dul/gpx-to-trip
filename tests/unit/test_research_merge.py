@@ -14,11 +14,9 @@ from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
     WorkerResult,
 )
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.research_merge import (
     claim_issues,
     merge_claims,

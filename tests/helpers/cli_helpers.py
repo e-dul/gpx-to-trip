@@ -15,7 +15,8 @@ import pytest
 
 from gpx_to_trip.cli import main
 from gpx_to_trip.models.plan import DayPlan, OvernightArea, Plan
-from gpx_to_trip.models.request import DailyLimits, RequestRecord, TripRequest
+from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.runs import open_run
 

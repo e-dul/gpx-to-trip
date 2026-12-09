@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.cli.parsing import add_command
 from gpx_to_trip.cli.support import (
-    add_command,
     inside_the_run,
     read_discovered,
     recorded_sources,
@@ -18,10 +18,12 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.research import BRIEF, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.models.prefetch import Prefetch
-from gpx_to_trip.models.research import ResearchPlan, WorkerBrief
+from gpx_to_trip.models.research import WorkerBrief
+from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import place_reference
-from gpx_to_trip.runs import Run, document_read, open_run
+from gpx_to_trip.run_inputs import document_read
+from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import WorkerReview
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead

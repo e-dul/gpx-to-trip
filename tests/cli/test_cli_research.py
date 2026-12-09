@@ -19,7 +19,8 @@ from helpers.cli_helpers import (
 
 from gpx_to_trip import prefetch as prefetch_module
 from gpx_to_trip.cli import research as research_cli
-from gpx_to_trip.models.request import RequestRecord, RiderPreferences, TripRequest
+from gpx_to_trip.models.request import RiderPreferences, TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import (
     RESEARCH_BUDGET,
     Candidate,

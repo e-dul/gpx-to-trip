@@ -6,7 +6,7 @@ from helpers.prefetch_helpers import _ranked
 
 from gpx_to_trip.cli.prefetching import store_homepage, top_up_places
 from gpx_to_trip.models.ranking import CandidateRanking, TopicRanking
-from gpx_to_trip.models.research import ResearchPlan
+from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.types.places import Place
 
 

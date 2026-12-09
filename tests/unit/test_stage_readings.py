@@ -9,14 +9,14 @@ from helpers.place_helpers import _place
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.request import DailyLimits, Stretch, TripRequest
-from gpx_to_trip.models.stops import (
+from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
     PositionResolution,
     StopCandidate,
     StopReading,
     UnresolvedResolution,
-    candidate_id,
 )
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight

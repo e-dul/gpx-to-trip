@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7 and 9 (b) built (2026-12-09). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b) and 19 built (0.52.0, 2026-12-09). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -280,7 +280,7 @@ tasks 12–17 change behaviour and end in a run.
    response's shape read at one deliberate miss, is task 12's.
    - **Built 2026-12-09, uncommitted.** Each command's *Reads*, *Writes*
      and *Decisions* moved from tools.md into its `add_command` call
-     (`cli.support.Manual`, required keywords, the three local-facts
+     (`cli.parsing.Manual`, required keywords, the three local-facts
      paragraphs as `detail`). `--help --verbose` appends them and `--field`'s
      full rules; `--verbose` is listed beside `-h` in every options list
      (owner, 2026-12-09: as `--help` is), and `--field`'s help is one line.
@@ -613,6 +613,21 @@ tasks 12–17 change behaviour and end in a run.
     1116, runs.py 810. Split by topic, by task 5's rule (b), a core module
     holding logic in small files; no behaviour or wire shape changes, so it
     comes before the second replay, which shows it.
+   - **Built 2026-12-09, uncommitted.** Seven moves, each importing one
+     way, the names imported from their new module (no re-export):
+     `cli/support` → `cli/parsing` (the parser, the manual, `--field`,
+     `emit`; 613 + 271); `runs` → `run_inputs` (which document a call read,
+     the inputs outside or since revised; 658 + 170); `request` → `request_versions`
+     (the amendment, locks, line edits; 722 + 382); `resolve` →
+     `resolve_match` (§3.1's match rule, `resolve_one` and `stop_window_km`;
+     671 + 471); `models/request` → `models/request_record` (570 + 366);
+     `models/research` → `models/research_plan` (724 + 248); `models/stops`
+     → `models/stop_candidates` (587 + 388, `candidate_id` stays). Each new
+     module has its docstring, `__all__` and architecture.md row, and each
+     core one its test file, the tests moved, none rewritten (count
+     unchanged). The models package's one-way import paragraph was wrong
+     before the split (`stops` imports `country_facts`, `research` `stops`)
+     and now states the graph as it is. No module is over 800 lines.
 
 **Closing run** (owner, 2026-12-08): a driven run on route 1 with
 `20261207T162340Z-single-day`'s request, and task 18's worker trial (k = 2–3)

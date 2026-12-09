@@ -15,14 +15,10 @@ from gpx_to_trip.constants.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_K
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.base import MAX_LINE_CHARS, MAX_LIST_ITEMS, MAX_TEXT_CHARS
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
-from gpx_to_trip.models.request import (
-    DailyLimits,
-    RequestRecord,
-    RiderPreferences,
-    RouteInterval,
-    TripRequest,
-)
-from gpx_to_trip.models.research import Candidate, FailedResearch, ResearchCandidate, WorkerResult
+from gpx_to_trip.models.request import DailyLimits, RiderPreferences, RouteInterval, TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
+from gpx_to_trip.models.research import Candidate, FailedResearch, WorkerResult
+from gpx_to_trip.models.research_plan import ResearchCandidate
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
 

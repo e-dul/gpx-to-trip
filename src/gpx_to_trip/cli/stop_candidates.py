@@ -9,9 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
-    add_command,
-    add_run_option,
     call_parameters,
     outside_run_issues,
     read_discovered,
@@ -20,10 +19,11 @@ from gpx_to_trip.cli.support import (
     run_sources,
 )
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
-from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates
-from gpx_to_trip.models.stops import StopCandidates, StopReadings
-from gpx_to_trip.request import line_successors
+from gpx_to_trip.models.stop_candidates import StopCandidates, StopReadings
+from gpx_to_trip.request_versions import line_successors
 from gpx_to_trip.resolve import (
     check_candidate,
     minutes_source_issues,
@@ -35,10 +35,11 @@ from gpx_to_trip.resolve import (
     revised_ids,
     settled,
     settled_outcome,
-    stop_window_km,
 )
+from gpx_to_trip.resolve_match import stop_window_km
 from gpx_to_trip.route_table import density_bins_from_rows
-from gpx_to_trip.runs import Run, document_read, inputs_outside, open_run
+from gpx_to_trip.run_inputs import document_read, inputs_outside
+from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage_readings import route_windows
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal, Result

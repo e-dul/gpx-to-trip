@@ -32,12 +32,10 @@ from gpx_to_trip.models.research import (
     FailedResearch,
     MergedCandidates,
     NotResearched,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
     WorkerBrief,
     WorkerResult,
 )
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.research_plan_review import label_for

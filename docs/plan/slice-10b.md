@@ -55,6 +55,17 @@ Owner's list, 2026-11-30; each item's current state measured that day.
    (`recorded`, five scripts and three package modules; `overpass_cache`, one
    of each) into a `gpx_to_trip.tools` subpackage, which item 2's check keeps
    the runtime from importing.
+9. **The move script, back in `scripts/repo/`** (owner, 2026-12-09: «10b
+   will use that»). `move_definitions.py <source> <destination> <names>`
+   moves module-level definitions with the imports they need, rewrites every
+   importer in `src/`, `tests/` and `scripts/` to the defining module, and
+   refuses a move that would leave the source reading a moved name or the
+   destination importing the source; `--import-back` allows that one
+   direction, `--into` joins an existing module (refused without it: slice
+   9c's task 19 once merged into `stop_match` by mistake). Written for 9c's
+   task 5, deleted with it (`84eb1ba^`), used again for task 19's seven
+   splits, 26–31 importers rewritten per models move. Items 4–6 and 8 are
+   moves of this kind; restored with its test before them.
 
 ## Models, proposed
 
@@ -129,6 +140,15 @@ sync* lists where the layers meet this slice's items 2–5.
      draws no edge (`BriefCandidate.claims`, `.cluster`), so 59 of 155
      classes have no edge, 67 of 70 inheritance edges point to
      `StrictModel`, and 113 attributes show no type.
+   - **Inside one module, a definition map** (slice 9c's task 19,
+     2026-12-09): each top-level definition with its line, its length and
+     the definitions of the same module it uses, from the AST. It is what
+     chose task 19's cut points (`resolve`'s match, lines 66–500, used
+     nothing below it, and the rest used two of its names), and what
+     pyreverse does not show: its graphs stop at the module and the class.
+     A 13-line scratch script then, used five times; the same AST parse as
+     the list above's item 1 table, so an option of that script (a module
+     path prints its map) rather than a second tool.
    - Output stays untracked in docs/generated/, named by package version.
      Decided here: `pylint` added to pyproject.toml's dev dependencies, the
      command as a line in CLAUDE.md § Commands, and the format (dot with

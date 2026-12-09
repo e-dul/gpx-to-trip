@@ -11,7 +11,8 @@ from helpers.cli_helpers import _issue_codes, _new_run, _run
 
 from gpx_to_trip import local_facts
 from gpx_to_trip.models.country_facts import CountryFacts
-from gpx_to_trip.models.request import RequestRecord, TripRequest
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 

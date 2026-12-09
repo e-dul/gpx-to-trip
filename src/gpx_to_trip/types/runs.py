@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from gpx_to_trip.models.request import RequestRecord
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.stops import InReach
 

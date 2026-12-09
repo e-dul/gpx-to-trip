@@ -6,15 +6,10 @@ from helpers.cli_helpers import _new_run
 
 from gpx_to_trip.cli.support import pick_minutes, rider_picks
 from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
-from gpx_to_trip.models.research import (
-    ClaimFinding,
-    MergedCandidate,
-    MergedCandidates,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
-)
-from gpx_to_trip.runs import document_read, open_run
+from gpx_to_trip.models.research import ClaimFinding, MergedCandidate, MergedCandidates
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
+from gpx_to_trip.run_inputs import document_read
+from gpx_to_trip.runs import open_run
 
 
 def _plan(version: int, *candidates: ResearchCandidate) -> ResearchPlan:

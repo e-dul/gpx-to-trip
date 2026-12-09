@@ -22,8 +22,8 @@ from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.local_facts import LocalFacts, chain_leads
 from gpx_to_trip.models.prefetch import Geosearch, HomepageLeft, Prefetch, PrefetchedReference
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
-from gpx_to_trip.models.request import RequestRecord
-from gpx_to_trip.models.research import ResearchPlan
+from gpx_to_trip.models.request_record import RequestRecord
+from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.prefetch import prefetch_all, ranking_lang
 from gpx_to_trip.prefetch_geosearch import linkless

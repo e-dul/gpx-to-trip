@@ -18,7 +18,7 @@ from gpx_to_trip.day_split import day_ends
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageVariant
-from gpx_to_trip.models.stops import StopCandidate
+from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.stage_proposal import build_variant

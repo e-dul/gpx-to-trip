@@ -50,7 +50,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 |---|---|
 | `constants` | Figures and vocabularies, with their row shapes, one submodule a domain: `places` (the category vocabulary a request and discovery share, the minor kinds and classes, a discovery pass's parameters, what a candidate is worth), `route` (the gap and stretch thresholds, the day counts tried and the split strategies, what a summary reports), `pacing` (the speed model's defaults, the buffer, the meal stop, the mark window, the pacing parameters, the limit fields), `stops` (the sight picks, the backups, the mark tolerance and purposes, an area's options, which categories answer a stop), `research` (the research documents' kinds, the candidate floor and cap reason, why a worker result is refused, each topic's funnel, the cluster factor), `network` (the endpoint and query budgets, retries, the cache's lifetimes, the prefetch's pace and bounds, the recordings variable, how a fetch identifies itself), `runs` (where runs and proposals are written, the calls a complete run needs, the plan and stop fields a tool fills or drops, the example stop lines), `result` (what a report must carry: the notice, the headings, each section, the markers left to write) |
 | `utils` | Functions that know nothing of a trip: `geo` (distance, cumulative distance, elevation statistics and profile, projection, the track point at a kilometre, the padded rectangles discovery queries, D-11; `rounded`, which keeps unknown as unknown), `text` (`fold`, a name with case, diacritics and spacing folded away, D-55; `join_numbers`; `extend_distinct`, a list extended in order without new repeats), `clock` (`add_hours`, `finish_window_h`, `duration_text`, `Moment`: a clock time, or a full moment where the date is known; IANA zones; the sun's times at a position on a date, D-75), `output` (how the package writes JSON: `JSON_INDENT`, one setting for every run document and response, which a call may override) |
-| `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `stops`, `plan`, `research`, `ranking`, `stages`, `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |
+| `models` | The contracts, one submodule a topic: `base` (`StrictModel`, the text bounds, the shared vocabularies), `sources`, `request`, `request_record` (where each request value came from, the amendments, the locks), `stops`, `stop_candidates` (§3.1's readings and candidates), `plan`, `research`, `research_plan` (the plan, its topics and their candidates), `ranking`, `stages`, `prefetch` (a candidate's references, fetched by code, D-80), `manifest`, `country_facts` (the store's files, D-101); `models` re-exports them and holds `MODELS` |
 | `types` | Records that are pure data, one submodule a domain: `places` (`Place`, and `Discovered`, the places a run found; `Gap` and `GapCoverage`; `CandidateWeight`; `PlacesAnswer`), `result` (the response envelope and the `Issue` wire format, `Refusal`, and the report's `StopRow`, `DayContent` and `StopCounts`), `check_result` (the outcome of a plan check, `pass`, `warn` or `fail`, and the report of all of them, mapped to issues for the envelope), `route` (`Track` and `RouteSummary`, `Leg`, the route bins at discovery and at the trip's pace with `Span`, the density rule's records, `ServiceStretch`), `pacing` (`DaySchedule`, one day's time budget and its violations), `stops` (an opening-hours `Verdict` with its `Reading`, `StopContext`, `InReach`, `Resolution`, `Pricing` and `PricedStop`, `Mark`), `research` (a research plan's, a worker result's and the merge's reviews, what research and the prefetch settled, the ranking and research query answers), `network` (an Overpass request and its answer, and what a prefetch call fetched, carried and was refused), `runs` (the document a call wrote or read, a drafted request's review, a break's reach, a proposed local fact's `Label` and `LabelStatus`) |
 | `gpx_io` | Reading, slicing, and writing GPX |
 | `route` | Route summaries and data-quality findings |
@@ -60,6 +60,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `local_facts_store` | The store of local facts as package data, the one place it is read or written: the countries it holds, one country's file, a proposal's facts labelled against it, written for review and merged (D-101) |
 | `local_facts` | What a ride date is where the route is: `LocalFacts` over the request's stretches, a date's holiday, ban and early-closing status, the places a ban covers, a chain's facts as leads, a run's days (D-101) |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment, `PH` against the date's holiday status, a place on a ride date where the route is (`read_place`), and what a stop records and says of that reading (D-101) |
+| `request_versions` | A request's versions: an amendment applied, and the quotes, locks and edited lines it must carry from the version before |
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
 | `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request`'s and the worker result's `brief`'s |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
@@ -80,6 +81,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stop_readings` | What could serve a stop better, read and never applied: where a break could move, what serves a rider's stop's purpose (D-65) |
 | `stop_decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
 | `stops` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
+| `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `day_split` | §4's day counts and where each day ends: the permitted counts, the overnight areas a day may end in, the strategies' splits (D-57) |
 | `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |
@@ -112,9 +114,11 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
 | `prefetch_records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
+| `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
 | `report` | The §9 report's template, from `constants.result`'s notice and section headings: the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
-| `cli.support` | The envelope, the parser that reports a usage error in it, `--run`, the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
+| `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, and the shared `--run` and `--field` with its projection |
+| `cli.support` | What a handler reads a run through: the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |
 
@@ -127,7 +131,7 @@ cross-checked against an independent implementation.
 neither reaches through the other (D-80). `cli.prefetching` is shared by the
 two commands that fetch a place's references, `prefetch-references`
 (`cli.prefetch`) and `save-research-plan`'s top-up (`cli.research_plan`), and
-no other group imports it; like `cli.support` it is no group. That is what keeps the rest of the
+no other group imports it; like `cli.parsing` and `cli.support` it is no group. That is what keeps the rest of the
 package runnable, and the test suite runnable, without a connection; both take
 their HTTP call as a parameter.
 
@@ -146,7 +150,7 @@ The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
 `cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.prefetch`, `cli.research_plan`,
 `cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables`,
 `cli.run` and `cli.local_facts`. They are a layer, not a level: none imports
-another, each imports `cli.support`, and `cli.app` imports all fourteen,
+another, each imports `cli.parsing` and `cli.support`, and `cli.app` imports all fourteen,
 registering them in the order the commands run, `cli.local_facts`'s
 `query-local-facts`, `save-local-facts` and `merge-local-facts`, the store of
 local facts', last. `cli.research` holds the funnel's commands before a plan,

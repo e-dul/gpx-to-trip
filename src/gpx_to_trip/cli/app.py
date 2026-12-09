@@ -54,7 +54,7 @@ from gpx_to_trip.cli import run as cli_run
 from gpx_to_trip.cli import stages as cli_stages
 from gpx_to_trip.cli import stop_candidates as cli_stop_candidates
 from gpx_to_trip.cli import worker_results as cli_worker_results
-from gpx_to_trip.cli.support import (
+from gpx_to_trip.cli.parsing import (
     FieldPathError,
     JsonArgumentParser,
     add_field_option,

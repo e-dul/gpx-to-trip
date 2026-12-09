@@ -15,7 +15,8 @@ from typing import Any
 
 from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.constants.research import REFUSAL_REASONS
-from gpx_to_trip.models.research import MergedCandidate, ResearchPlan, ResearchTopic, WorkerResult
+from gpx_to_trip.models.research import MergedCandidate, WorkerResult
+from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.types.result import Issue
 

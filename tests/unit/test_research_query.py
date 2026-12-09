@@ -7,11 +7,9 @@ from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
-    ResearchCandidate,
-    ResearchPlan,
-    ResearchTopic,
     WorkerResult,
 )
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_query import query_research
 from gpx_to_trip.worker_review import spend_report

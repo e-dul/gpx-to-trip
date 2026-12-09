@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.constants.research import CANDIDATE_FLOOR
-from gpx_to_trip.models.research import ResearchPlan, ResearchTopic, WorkerBrief, WorkerResult
+from gpx_to_trip.models.research import WorkerBrief, WorkerResult
+from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_merge import claim_issues, topic_for, unknown_references
 from gpx_to_trip.types.research import WorkerReview

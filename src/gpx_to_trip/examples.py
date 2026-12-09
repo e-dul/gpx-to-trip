@@ -19,10 +19,11 @@ from typing import Any
 from gpx_to_trip.constants.runs import EXAMPLE_STOP_LINES
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.plan import DayJudgement, OvernightArea
-from gpx_to_trip.models.request import RequestAmendment
-from gpx_to_trip.models.research import ResearchCandidate, ResearchPlan, ResearchTopic
+from gpx_to_trip.models.request_record import RequestAmendment
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageSelection, StopFit
-from gpx_to_trip.models.stops import LineReading, StopReadings, candidate_id
+from gpx_to_trip.models.stop_candidates import LineReading, StopReadings
+from gpx_to_trip.models.stops import candidate_id
 
 __all__ = [
     "example_country_facts",

@@ -9,9 +9,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.support import add_command, add_run_option, call_parameters, revision_unchanged
+from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.support import call_parameters, revision_unchanged
 from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
-from gpx_to_trip.models.request import RequestRecord
+from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.request import drafted_record, refusal_reason, save_issues, set_fields
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.runs import (

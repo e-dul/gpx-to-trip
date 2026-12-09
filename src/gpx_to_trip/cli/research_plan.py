@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.brief import BriefInputs, derive_brief, example_result
+from gpx_to_trip.cli.parsing import add_command
 from gpx_to_trip.cli.prefetching import top_up_places, write_prefetch
 from gpx_to_trip.cli.support import (
-    add_command,
     call_parameters,
     inside_the_run,
     read_discovered,
@@ -25,12 +25,9 @@ from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RANKING, RE
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
-from gpx_to_trip.models.request import RequestRecord
-from gpx_to_trip.models.research import (
-    MergedCandidates,
-    ResearchPlan,
-    WorkerResult,
-)
+from gpx_to_trip.models.request_record import RequestRecord
+from gpx_to_trip.models.research import MergedCandidates, WorkerResult
+from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.ranking_selection import apply_ranking
 from gpx_to_trip.research_plan_review import (
     assign,
@@ -39,7 +36,8 @@ from gpx_to_trip.research_plan_review import (
     place_reference,
     review_research_plan,
 )
-from gpx_to_trip.runs import Run, document_read, open_run
+from gpx_to_trip.run_inputs import document_read
+from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.research import ResearchPlanReview
 from gpx_to_trip.types.result import Issue, Refusal, Result

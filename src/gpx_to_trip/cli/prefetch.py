@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.prefetching import write_prefetch
-from gpx_to_trip.cli.support import add_command, add_run_option, call_parameters, read_model
+from gpx_to_trip.cli.support import call_parameters, read_model
 from gpx_to_trip.constants.research import RANKING
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch import chosen, ranking_lang
-from gpx_to_trip.runs import document_read, open_run
+from gpx_to_trip.run_inputs import document_read
+from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import Result
 
 __all__ = ["add_subcommands"]

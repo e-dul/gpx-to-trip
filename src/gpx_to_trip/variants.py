@@ -48,7 +48,8 @@ from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea, StageProposal, StageSelection, StageVariant
-from gpx_to_trip.models.stops import PlannedStop, StopCandidate, StopCandidates
+from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
+from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view

@@ -24,15 +24,14 @@ from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
-from gpx_to_trip.models.stops import (
+from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
-    PlannedStop,
     PositionResolution,
     StopCandidate,
     StopReading,
-    StretchBackups,
     UnresolvedResolution,
 )
+from gpx_to_trip.models.stops import PlannedStop, StretchBackups
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
 from gpx_to_trip.stop_backups import day_backups, only_service_removed
