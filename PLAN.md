@@ -534,8 +534,8 @@ where the fortress's hours were settled on the first round; its four fixes
 built in 0.50.0, its findings to 9c and docs/plan/future/
 (docs/plan/history.md). **Next: slice 9c** (docs/plan/slice-9c.md), the
 third consolidation, holding three of 9b's findings the owner placed there:
-batch A built (0.51.0) and batches B and C designed (2026-12-08), batch B
-next; then 10 by § Slice order.
+batches A, B and C built (0.51.0–0.57.0, 2026-12-09); left the closing
+run, its review and the close-out; then 10 by § Slice order.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

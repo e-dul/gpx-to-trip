@@ -61,7 +61,9 @@ much is told, never asked (`food_time_below_model`): the model's own meals
 always meet it, so only what the rider gave or placed makes it short. **Within
 5 minutes nothing is said** (owner, 2026-12-08): a run told 40 against 41 and
 30 against 33, «effectively there», «just for your information», among seven
-exchanges about figures before the first proposal. **The figures' sentence is
+exchanges about figures before the first proposal. The next run on that route
+told one shortfall, 10 min of food against 33, and nothing within the 5
+(2026-12-09). **The figures' sentence is
 the issue's message**, the approved wording below, so the agent says it as
 given rather than rebuilding it from this entry: a run searched the
 specification for this entry twice (8.6 KB) to put a shortfall to the rider.
@@ -556,7 +558,9 @@ are weighed with it (D-87):
   rest (owner, 2026-12-08). The same Przełęcz Wilcza rest, its
   readings silent, was offered a bench at a bus stop 1.7 km back; the pass
   held an unnamed picnic site 20 m and a shelter 31 m from the saddle, which
-  only the rider's correction found.
+  only the rider's correction found. With the reading, the next run on that
+  route told both at the rider's first word, and two picnic sites within
+  80 m of the rider's lake rest, with no alternative offered (2026-12-09).
 
 **The agent may move a rule-placed break**: `adjust-variant`'s third action,
 `move`, names the break and a kilometre. The break is placed again from there

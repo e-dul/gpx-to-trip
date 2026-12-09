@@ -140,7 +140,11 @@ ranking's density bins). Cut to what the planners' own filters had kept, route
 the data, one `--field` away. Rejected: dropping a read record whole (which
 document a call read is worth its path); a flag returning the whole response
 (a second way to data `--field` reaches, which a planner can pass on every
-call by habit; to be decided on a run's evidence).
+call by habit). Decided on the evidence (2026-12-09): in the closing run of
+route 1 (0.57.0), the planner's `--field` calls only narrowed the short view.
+None followed an `omitted` list to fetch a path the view left out.
+Responses were 385 KB against the 443 KB of the same route's run on 0.49.0,
+and peak context 218k against 303k.
 
 ### D-03 — Preferences and hard limits produce different severities
 

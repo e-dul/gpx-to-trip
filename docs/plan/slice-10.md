@@ -224,6 +224,89 @@ days only.
 - **Proposed home.** This slice (owner, 2026-12-01, from slice 9d's
   § Design, round 4, item 10: accepted while plans are one day).
 
+## From slice 9c's closing run (2026-12-09)
+
+Run review of `20261209T160114Z-single-day` (0.57.0, route 1, driven), § 2
+issues 1, 2 and 7; moved here by the owner, 2026-12-09.
+
+### The rider's margin counted twice
+
+- **What happens.** The rider: «finish ~16:00 in Świdnica to catch train
+  17:00, with 20min buffer», then «16:00 planned to be in Świdnica, 16:40
+  plan has to end, 20min before train at 17:00». Requests v2–v5 hold
+  `max_finish_time: 16:40` and `buffer_minutes: 20`. The report's assumption
+  states both: «the day must end by the 17:00 train less the rider's 20
+  minutes; the planner's buffer is the 20 minutes the rider stated». Plan
+  v3's last stop, the old-town walk, ends 16:15. The day «ends 16:35, its
+  buffer included», which leaves 45 min before the train against the
+  rider's 20. The planner told the rider «only 5 min before the 16:40
+  limit».
+- **Why it is here.** Slice 9c task 13 (b) took the planner's *default*
+  buffer: it is stated as the rider's to change, and it is 0 before a last
+  stop the rider can shorten before a fixed point. In this run the planner
+  passed no `--buffer-minutes` and quoted no figure, so (b) held for the
+  default. The stack came from the rider's *own* figure, used twice: once to
+  derive the deadline and once as `limits.buffer_minutes`. No task's text
+  covers that case. The fix is a planner behaviour (the skill or the
+  procedure at §1), which a replay cannot show, so it waits for a driven run
+  (owner, 2026-12-09: «9c is closing»).
+- **Related, the same run.** «16:00 planned to be in Świdnica» became
+  `preferred_finish_time: 16:00`, a day-end preference, so plans v2 and v3
+  warn `hard_limits_respected` (preferred finish exceeded). The plan message
+  and the report then explain a conflict that isn't there: «It ends well
+  past your 16:00 preferred finish … You arrive in Świdnica long before
+  16:00». This is slice 9c task 13's option (a), a typed limit for the end
+  of the riding, dropped 2026-12-08. It is the second run on this request to
+  show it (route 1's `20261207T162340Z-single-day` was the first).
+- **Cost.** The rider loses 25 min of the time they asked for and doesn't
+  see it. The «little room» message is wrong by that much.
+- **Fix, proposed.** One rule at §1: a margin the rider states before a
+  fixed point is one figure. Either it derives the deadline
+  (`max_finish_time` = the train less the margin) with `buffer_minutes: 0`,
+  or the deadline is the fixed point and the margin is the buffer, never
+  both. The procedure's buffer line and D-60's case say so. Whether (a)
+  comes back, with the arrival as its own limit, is for the design, given
+  the second run.
+- **Proposed home.** This slice, beside § *One buffer for every day*: the
+  per-day buffer touches the same field.
+- **Not yet exercised** (owner, 2026-12-09: «leave it to slice 10»). Slice
+  9c task 13's default path: where the rider states no buffer, the first
+  proposal states the planner's figure as the rider's to change, and that
+  figure is 0 before a last stop the rider can shorten before a fixed point.
+  Route 1's request always states a buffer, so the closing run couldn't show
+  it, and no planner trial case holds it. This slice's driven run shows it
+  with the fix above, on a request that states no buffer, or a planner trial
+  cut before §4.1 does.
+- **The buffer's shape**, moved from slice 9c § *A buffer per day, flat
+  whatever the day's length* (raised 2026-11-14, from runs 1 and 2 of slice
+  7e). `DEFAULT_BUFFER_H` is one flat figure a day, so a 2-hour day and an
+  8-hour day get the same contingency. Slice 9c task 13 kept it flat «until
+  a run shows a short day hurt by it» (owner, 2026-12-08). Still open:
+  - whether a flat buffer a day is the right shape. D-68 uses the buffer as
+    its threshold, so a change of shape changes when the rider is asked;
+  - whether the buffer is stated only where it changes something. D-68
+    states it once a day, because `finish_time` and `day_end_time` include
+    it. Leaving it out needs an end time without the buffer from code
+    (moved from slice 7f, 2026-11-16).
+
+### `plan_inputs_are_current` on a single day's rounds
+
+- **What happens.** Every plan of a run with more than one round warns
+  `plan_inputs_are_current`, even when the plan holds the newest of each
+  input. validation-001 listed 12 earlier versions («request v1/v2,
+  selections v1/v2, stages v1/v2, candidates v1/v3, ranking v1/v2, merged
+  v1, brief v1»). Plans v2 and v3 warned again.
+- **Cost.** The planner spent 4 calls on plan v1 checking the warning by
+  hand: Python over plan-v1.json and validation-001.json, and report-v1's
+  header. It then carried the warning through three versions and explained
+  it to the rider each time. The planner's lesson 3 in notes.md: «the
+  warning cannot be cleared inside the run».
+- **Fix, proposed.** The check compares the plan's own inputs against the
+  newest version of each, and warns only where an input is not the newest.
+  It does not list the run's history.
+- **Proposed home.** This slice, with MD-3: the multi-day form of the same
+  check (the earlier days' briefs).
+
 ## Not decided
 
 Its order against slices 8a and 8b — the settlement work in 8b is the

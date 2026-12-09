@@ -201,6 +201,34 @@ slice 9e:
 - **Closed** by slice 9e's item 5 (0.34.0): `save-report` writes the day
   tables and the register, and the report window reads neither by script.
 
+## From slice 9c's closing run (2026-12-09)
+
+Run review of `20261209T160114Z-single-day` (0.57.0, route 1), § 2 issues 5
+and 6; moved here by the owner, 2026-12-09.
+
+### A stop's name repeats the rider's line
+
+- **What happens.** report-v3.md's table rows read «Meal in 40 min meal in
+  Świdnica old town after the church» and «Time in 30 min walk around
+  Świdnica old town after the meal».
+- **Why.** A position stop's name is the request line verbatim
+  (`propose-stages`' reading `stop`: «40 min meal in Świdnica old town after
+  the church»), and the report puts its own prefix in front of it.
+- **Fix, proposed.** A stop resolved to a position gets a short name: the
+  planner's reading at §3.1, or the kind and the settlement. The line
+  verbatim stays in the request. The report adds no prefix to a name that
+  already says what the stop is. RP-6 (bare names) is the same question.
+
+### The day line gives three end times
+
+- **What happens.** «Arrival at the day's end: 14:45. With the 20-min
+  buffer: riding done by 15:05, the day done by 16:35.» That is three
+  times, with the buffer in two of them. The plan message, fixed in slice
+  9c task 13, gave one: «The plan ends 16:35, its buffer included».
+- **Fix, proposed.** The report's day line states the day's end once, at
+  `day_end_time` with its buffer named, as §4.1 and step 10 do. Riding's end
+  is a row of the timeline (RP-6's *Riding ends*), not a second end time.
+
 ## Not decided
 
 Its order against slices 9b and 10, which the owner is still to think about

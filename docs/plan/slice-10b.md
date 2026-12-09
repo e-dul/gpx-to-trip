@@ -90,9 +90,19 @@ Not decided; the design starts here.
 Moved from slice 9c's scope triage (owner, 2026-12-05: «move to slice-10b»;
 2026-12-07: lower priority than this slice's own items, deferred). Slice 9c
 kept the layers (`constants`, `utils`, `models`, `types`), its task 5, which
-leaves the five stop classes below out of its moves. Its § *For slice 10b to
-sync* lists where the layers meet this slice's items 2–5.
+leaves the five stop classes below out of its moves. Where the layers meet
+this slice's items 2–5 is the first entry below (moved from 9c's § *For slice
+10b to sync*, owner, 2026-12-09; its note on the move script is item 9).
 
+- **10b's items 2–5 against task 5.** 10b item 2's static architecture check
+  and task 5's layer tests in `tests/repo/test_architecture.py` check the
+  same rule: one of them, decided when 10b starts, with task 5's tests built.
+  Item 3's direct imports are task 5's convention, and the 97 test and script
+  imports of `gpx_to_trip.models` its decision (rewritten). Item 4 moves value
+  types (`pacing`, `result`, `places`) into `models/`, where task 5 moves
+  `places`' types to `types/` and its constants to `constants/`: 10b's item 4
+  reads task 5's result. Item 5's utilities out of `models/` meet task 5's
+  stage 2.
 - **A wire change in a structure slice.** One place reference renames fields
   on the wire, a schema change and a minor version, where § Why it is a slice
   says no command's response or document changes here. Which gives way is

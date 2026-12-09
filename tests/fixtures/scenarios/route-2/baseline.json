@@ -41,17 +41,14 @@
    16,
    "propose-stages",
    "ok",
-   [
-    "stop_time_below_effort_floor"
-   ]
+   []
   ],
   [
    17,
    "propose-stages",
    "ok",
    [
-    "revision_unchanged",
-    "stop_time_below_effort_floor"
+    "revision_unchanged"
    ]
   ],
   [
@@ -59,8 +56,7 @@
    "propose-stages",
    "ok",
    [
-    "revision_unchanged",
-    "stop_time_below_effort_floor"
+    "revision_unchanged"
    ]
   ],
   [
@@ -80,8 +76,7 @@
    "propose-stages",
    "ok",
    [
-    "revision_unchanged",
-    "stop_time_below_effort_floor"
+    "revision_unchanged"
    ]
   ],
   [
@@ -89,8 +84,7 @@
    "propose-stages",
    "ok",
    [
-    "revision_unchanged",
-    "stop_time_below_effort_floor"
+    "revision_unchanged"
    ]
   ],
   [
@@ -98,8 +92,7 @@
    "propose-stages",
    "ok",
    [
-    "revision_unchanged",
-    "stop_time_below_effort_floor"
+    "revision_unchanged"
    ]
   ],
   [
@@ -152,9 +145,7 @@
    37,
    "propose-stages",
    "ok",
-   [
-    "food_time_below_model"
-   ]
+   []
   ],
   [
    38,
@@ -173,7 +164,6 @@
    "propose-stages",
    "ok",
    [
-    "food_time_below_model",
     "revision_unchanged"
    ]
   ],
@@ -210,8 +200,7 @@
    [
     "worker_citation_resolved_from_the_run",
     "worker_claim_settled",
-    "worker_name_from_discovery",
-    "worker_not_breadth_first"
+    "worker_name_from_discovery"
    ]
   ],
   [
@@ -246,7 +235,6 @@
    "warning",
    [
     "break_absorbed_by_rider_stop",
-    "food_time_below_model",
     "only_service_removed"
    ]
   ],
@@ -291,8 +279,7 @@
    "propose-stages",
    "ok",
    [
-    "break_absorbed_by_rider_stop",
-    "food_time_below_model"
+    "break_absorbed_by_rider_stop"
    ]
   ],
   [

@@ -1,16 +1,39 @@
 # Slice 9c — the third consolidation, and the findings placed in it
 
-**Status: batch A done, batch C answered** (2026-12-08). Scope triaged
-2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0); task 14 built (0.55.0); task 15 built (0.56.0); task 18 built (0.57.0), its trial with the closing run. Open from task
-10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
-now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
-still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
-18, 19 and the second replay) follows batch C (§ Batches). It is the consolidation slice the cadence in PLAN.md § Planning the
-next slice calls for after slice 8c; its place in the sequence is PLAN.md
-§ Slice order's. Unlike 8c it also holds findings that change behaviour, which
-the owner placed here (tasks 12–18). Tasks 1–11 change none, and a replay shows
-it before task 12 starts.
+**Status: batches A, B and C done; the closing run left** (2026-12-09).
+Scope triaged 2026-12-07 (§ *Scope, triaged*). Batch A: tasks 1–5, 8, 9 (a),
+11 and 17 (0.51.0), task 10's measurement, the first replay. Batch C: every
+answer applied where it says. Batch B: tasks 6, 7, 9 (b), 10's trims and 19
+(0.52.0), the second replay with task 10's re-count, then 12 (0.53.0), 13
+(0.54.0), 14 (0.55.0), 15 (0.56.0) and 18 (0.57.0, its sanity trial passed).
+Left: the closing run at the slice's close, which shows tasks 12–15's
+outcomes, gives task 18's data and task 10's transcript figures, and decides
+task 12's `--verbose`; its review with task 9 (b)'s skill; the close-out.
+**Budget warnings**: two stay until the next consolidation (owner,
+2026-12-09): D-68 (78 of 75 lines, grown by task 15) and this file (cleared
+when it is emptied at close). It is the consolidation slice the cadence in
+PLAN.md § Planning the next slice calls for after slice 8c; its place in the
+sequence is PLAN.md § Slice order's. Unlike 8c it also holds findings that
+change behaviour, which the owner placed here (tasks 12–18).
+
+**The closing run** (`20261209T160114Z-single-day`, 0.57.0, route 1,
+driven; reviewed 2026-12-09, findings placed in slices 10, 11, 11a and
+future/v2.md):
+
+- **Met**:
+  - Task 12: the short view, the `*` error, `duration_min`, and the first
+    reply after the answers (15 s against 145 s). `--verbose` is not
+    added (D-02e).
+  - Task 14 (D-65).
+  - Task 15 (b) and (c) (D-14a; D-68 kept at its line budget).
+  - Task 18: no record under a brief's id, so the case never came up.
+- **Partial**:
+  - Task 12's rows: nested `*` lists are still parallel, and are now in
+    11a.
+  - Task 13: the planner left the flag off and quoted no figure (D-60).
+    The rider's own margin was counted twice, now in slice 10. The
+    default's statement was not shown, because the rider stated a buffer.
+- Task 10's transcript figures are in § *The load in 9c*.
 
 ## Why it is a slice
 
@@ -211,7 +234,7 @@ tasks 12–17 change behaviour and end in a run.
      check), 3 (direct imports), 4 (value types into `models/`) and 5
      (utilities out of `models/`) cover the same ground, and its item 4
      moves value types *into* `models` where stage 4 moves them into
-     `types`. § *For slice 10b to sync*.
+     `types`. Slice 10b § *From slice 9c*.
    - **Effects.** Runtime behaviour is unchanged: the risk is an import
      cycle, which `test_no_import_cycle` catches, and pydantic schemas
      are unaffected as no `models` class moves. History of a moved file
@@ -621,6 +644,8 @@ tasks 12–17 change behaviour and end in a run.
      `replay_versions.py --ref 0907156`: no scenario's document differs.
      Left for the closing run: the four *Done when* outcomes, each a
      planner behaviour no replay shows. Tool candidates: none.
+     Missed, fixed 2026-12-09: SKILL.md § 6's D-60 line, which task 6 left
+     to this task, still stated the old rule; reworded to D-60's.
 14. **What is at a rider's stop** (§ *What is at a rider's stop*).
     Decided (owner, 2026-12-08): (a), a reading of the rest facilities within
     a short reach (100 m) on a rider's rest stop resolved to a natural place,
@@ -737,10 +762,25 @@ tasks 12–17 change behaviour and end in a run.
      the run's.» Read against D-41 («a worker's own record of the same id
      wins and is never overwritten») and `worker_review._carried_sources`:
      no conflict. Minor bump: what a worker is told changed, and a result may
-     now carry such a record. **Check**: `uv run pytest -m repo` passed. Not
-     run: the worker trial (k = 2–3), on the closing run's go; what it
-     reads is whether a result carries its own record under a brief's id
-     only where the reading differs. Tool candidates: none.
+     now carry such a record. **Check**: `uv run pytest -m repo` passed.
+     Committed in `1f4a025`.
+   - **Closed by (owner, 2026-12-09)**: a minimal sanity trial now; the
+     data from the closing run's worker results (a record under an id the
+     brief gave, and whether its reading differs from the run's); more
+     trials only where the closing run leaves a doubt. The k = 2–3 trial
+     is dropped; the empty and url-only cases never apply the sentence.
+   - **Sanity trial, 2026-12-09**, `1f4a025`, one trial each
+     (`~/gpx-trial-workers-9c/results/`): `sights-constant` cited
+     `osm-attraction-1` and `prefetch-1-17` by the brief's ids and wrote
+     no record under either (its four records have ids of its own);
+     `services-constant` found nothing and cited nothing. Every measure
+     inside the baseline's range but `sights-constant`'s turns (17 against
+     7–11) and tool time (93 s against 30–46 s, the same 12 web calls);
+     labels as the baseline's spread (S-11 0 of 1 against 1 of 3). Cost
+     $0.175 + $0.075. Tool candidate: a `worker_trial.py` figure counting
+     a submission's records under an id the brief gave (counted here by a
+     scratch script, as task 11 did), moved to slice 10a § *Found meanwhile*
+     (2026-12-09).
 
 19. **The modules over budget split** (owner, 2026-12-08; from task 10's
     warnings). Over the 800-line module budget: models/request.py 917,
@@ -1150,7 +1190,7 @@ replay of a route 1 or route 2 scenario differed by a millisecond.
   `scripts/testing/sweep.py`'s docstring says that a `--ref` older than the
   moved paths does not run: each move rewrote the script's imports, and no
   fallback is added (owner, 2026-12-08).
-  `scripts/repo/move_definitions.py` is deleted (§ *For slice 10b to sync*).
+  `scripts/repo/move_definitions.py` is deleted (slice 10b § *From slice 9c*).
 
 #### The two replays
 
@@ -1662,23 +1702,23 @@ column is task 10's steps 3 and 4 at the second replay, after tasks 6, 7, 10's
 trims and 19, with the change from *Today*; the transcript figures wait for
 the closing run.
 
-| Figure | 8c | Today | Difference | Second replay (2026-12-09) |
-|---|---|---|---|---|
-| Planning load: SKILL.md + procedure/ | 102.2 KB (41.3 + 60.9) | 119.6 KB (51.5 + 68.1) | +17.4 KB, **grew** | 116.3 KB (48.5 + 67.9), −3.3 KB |
-| procedure/'s new files | — | user-input.md 4.2, corrections.md 2.3 | part of the above | — |
-| research-worker.md | 16.7 KB | 14.9 KB | −1.8 KB | 14.9 KB, level |
-| Development session's default load | 51.5 KB (PLAN.md 2.3, slice 35.4, 13.8 loaded automatically) | 127.6 KB (PLAN.md's two sections 3.9, this file 100.0 before this section, AGENTS.md and CLAUDE.md 7.8, the dev skill and its two files 11.7, MEMORY.md 4.2) | +76.1 KB, **grew**; this file is 78% of it | 155.0 KB (PLAN.md 3.9, this file 127.4, AGENTS.md and CLAUDE.md 7.8, the dev skill 11.7, MEMORY.md 4.2), +27.4 KB, **grew**: this file +27.4 |
-| Coordinator, first call | 59k (9e: 50.9k / 54.0k) | 42.6k / 40.4k (skill 12.9k / 12.2k, harness 29.5k / 27.9k) | −16.4k / −18.6k | — |
-| Coordinator after the start reads (turn 4) | 58–59k (§ *What a planning run reads at its start*) | 56.7k / 58.4k | about level | — |
-| Coordinator at `close-run` | 167k (188k) / 215k | 303.1k / 218.2k | +136k / +3k, **grew** | — |
-| Coordinator output to `close-run` | 44.5k (62.9k) / 68.8k | 85.2k / 88.2k | +40.7k / +19.4k, **grew** | — |
-| Coordinator calls to `close-run` | 68 (81) / 87 | 158 / 105 | +90 / +18, **grew** | — |
-| research-sights: calls, first → largest, output | 6, 5.6k → 76k, 41k / 7, 5.6k → 88k, 50k | 19, 5.1k → 86.6k, 41.1k / 17, 5.9k → 77.4k, 41.4k | route 1 largest +10.6k, calls +13, **grew**; route 2 first +0.3k, calls +10, **grew** | — |
-| research-services: the same | 9, 4.9k → 43k, 16k / 7, 4.9k → 41k, 16k | 9, 4.6k → 24.4k, 7.5k / 9, 5.1k → 36.7k, 13.6k | route 2 first +0.2k, calls +2, **grew**; the rest lower | — |
-| Run files | 105 (119) / 137 | 146 / 111 | +41 / −26; route 1 **grew** | — |
-| Run bytes | 8664 KB / 6237 KB | 5451 KB / 6320 KB | −3213 / +83; route 2 **grew** | — |
-| Tool responses | 207 KB (229) / 359 KB | 443 KB / 365 KB | +236 / +5, **grew** | — |
-| Budget warnings | 22 (2026-12-07) | 28 | +6: below | 0, −28 |
+| Figure | 8c | Today | Difference | Second replay (2026-12-09) | Closing run (2026-12-09, 0.57.0, route 1) |
+|---|---|---|---|---|---|
+| Planning load: SKILL.md + procedure/ | 102.2 KB (41.3 + 60.9) | 119.6 KB (51.5 + 68.1) | +17.4 KB, **grew** | 116.3 KB (48.5 + 67.9), −3.3 KB | — |
+| procedure/'s new files | — | user-input.md 4.2, corrections.md 2.3 | part of the above | — | — |
+| research-worker.md | 16.7 KB | 14.9 KB | −1.8 KB | 14.9 KB, level | 15.6 KB as the workers read it |
+| Development session's default load | 51.5 KB (PLAN.md 2.3, slice 35.4, 13.8 loaded automatically) | 127.6 KB (PLAN.md's two sections 3.9, this file 100.0 before this section, AGENTS.md and CLAUDE.md 7.8, the dev skill and its two files 11.7, MEMORY.md 4.2) | +76.1 KB, **grew**; this file is 78% of it | 155.0 KB (PLAN.md 3.9, this file 127.4, AGENTS.md and CLAUDE.md 7.8, the dev skill 11.7, MEMORY.md 4.2), +27.4 KB, **grew**: this file +27.4 | — |
+| Coordinator, first call | 59k (9e: 50.9k / 54.0k) | 42.6k / 40.4k (skill 12.9k / 12.2k, harness 29.5k / 27.9k) | −16.4k / −18.6k | — | 42.2k (skill 12.6k, harness 29.4k) |
+| Coordinator after the start reads (turn 4) | 58–59k (§ *What a planning run reads at its start*) | 56.7k / 58.4k | about level | — | 62.8k |
+| Coordinator at `close-run` | 167k (188k) / 215k | 303.1k / 218.2k | +136k / +3k, **grew** | — | 218.1k |
+| Coordinator output to `close-run` | 44.5k (62.9k) / 68.8k | 85.2k / 88.2k | +40.7k / +19.4k, **grew** | — | 78.3k |
+| Coordinator calls to `close-run` | 68 (81) / 87 | 158 / 105 | +90 / +18, **grew** | — | 112 |
+| research-sights: calls, first → largest, output | 6, 5.6k → 76k, 41k / 7, 5.6k → 88k, 50k | 19, 5.1k → 86.6k, 41.1k / 17, 5.9k → 77.4k, 41.4k | route 1 largest +10.6k, calls +13, **grew**; route 2 first +0.3k, calls +10, **grew** | — | 18, 5.1k → 76.2k, 31.7k |
+| research-services: the same | 9, 4.9k → 43k, 16k / 7, 4.9k → 41k, 16k | 9, 4.6k → 24.4k, 7.5k / 9, 5.1k → 36.7k, 13.6k | route 2 first +0.2k, calls +2, **grew**; the rest lower | — | 10, 4.6k → 26.4k, 9.2k / 11, 4.6k → 23.9k, 6.3k (two plans) |
+| Run files | 105 (119) / 137 | 146 / 111 | +41 / −26; route 1 **grew** | — | 139 |
+| Run bytes | 8664 KB / 6237 KB | 5451 KB / 6320 KB | −3213 / +83; route 2 **grew** | — | 5776 KB |
+| Tool responses | 207 KB (229) / 359 KB | 443 KB / 365 KB | +236 / +5, **grew** | — | 385 KB |
+| Budget warnings | 22 (2026-12-07) | 28 | +6: below | 0, −28 | 2 |
 
 **How the planner was started changes what the figures mean** (owner,
 2026-12-08). 8c's run 3 coordinator ran on `claude-opus-5-5` (transcript
@@ -1922,15 +1962,8 @@ day, set by the agent with `propose-stages --buffer-minutes` where the rider
 states none (D-57, D-74); run 1 used
 1.0 h. A 2-hour day and an 8-hour day get the same contingency.
 
-- [ ] Whether a flat buffer per day is the right shape. The figure itself was
-      not exercised on slice 8's second route (the agent set 0.5 h; slice 9's
-      verdict table, docs/plan/history.md); the shape is decided here. Slice 7f's rule uses the buffer as its threshold, so a change of
-      shape changes when the rider is asked.
-- [ ] Whether the buffer is stated only where it changes something. D-68 states
-      it once per day, because `finish_time` and `day_end_time` include it and
-      an unstated buffer is an hour the reader cannot see. Leaving it out on a
-      day where it changes nothing needs an end time without the buffer from
-      code (moved from slice 7f, 2026-11-16).
+Its two open questions, the flat shape and where the buffer is stated, moved
+to slice 10 § *The rider's margin counted twice* (2026-12-09).
 - [x] Where a buffer the rider states lives: `limits.buffer_minutes`, the
       flag refused where it is set (D-74, 0.39.0). Raised 2026-11-15 from slice 7f's
       closing run: the rider said "keep 20min buffer", and D-54 makes the
@@ -2032,26 +2065,6 @@ warnings:
 | Documents | docs/specification/research.md 1112 lines (budget 924); .claude/skills/plan-trip/SKILL.md 920 (867); testing § 4 304 (203); testing § 5 193 (190); testing § 7 215 (190); docs/development/tools.md 1318 (1211) |
 | `D-` entries (budget 70 lines) | D-84 83; D-29 72; D-36 90; D-77 80; D-78 128; D-79 97; D-80 175; D-14 83; D-40 98; D-55 102. Cleared 2026-12-07: each split into lettered entries at its paragraphs, unchanged (D-80a–c, D-78a–b, D-14a, D-36a, D-40a, D-55a, D-77a, D-79a, D-84a), D-29 trimmed by one sentence of history |
 | Modules (budget 900 lines) | models/request.py 917; models/research.py 979; models/stops.py 944; report.py 940; request.py 1084; resolve.py 1147 |
-
-## For slice 10b to sync
-
-Recorded here, the owner moving each when asked.
-
-- **10b's items 2–5 against task 5.** 10b item 2's static architecture check
-  and task 5's layer tests in `tests/repo/test_architecture.py` check the
-  same rule: one of them, decided when 10b starts, with task 5's tests built.
-  Item 3's direct imports are task 5's convention, and the 97 test and script
-  imports of `gpx_to_trip.models` its decision (rewritten). Item 4 moves value
-  types (`pacing`, `result`, `places`) into `models/`, where task 5 moves
-  `places`' types to `types/` and its constants to `constants/`: 10b's item 4
-  reads task 5's result. Item 5's utilities out of `models/` meet task 5's
-  stage 2.
-- **The allowlist**: moved to slice 10b § *From slice 9c* (owner,
-  2026-12-08).
-- **The move script.** `scripts/repo/move_definitions.py`, built for task 5's
-  stages 3–4 and deleted in stage 5 (owner, 2026-12-08). 10b's item 4 moves
-  value types again; it may restore the script from git (the commit deleting
-  it is `84eb1ba`).
 
 ## What it deliberately leaves out
 

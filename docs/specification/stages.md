@@ -266,7 +266,10 @@ figure is stated in the first proposal as theirs to change, and is 0 where the
 day ends in a stop the rider can shorten before a fixed point, that stop
 giving way first. A run held 45 min, copied from an example sentence, on top of
 the rider's own 40 between the end of the route and their limit, then offered
-to cut a stop; the rider set 25 (2026-12-07). A settled place whose stated minutes exceed its break keeps the
+to cut a stop; the rider set 25 (2026-12-07). On the same request after the
+reword (2026-12-09), the planner passed no buffer of its own and quoted no
+figure. The rider's stated 20 min went into both the deadline and the buffer,
+an open case, not yet a rule. A settled place whose stated minutes exceed its break keeps the
 break's minutes and is reported, `visit_exceeds_break`, with the extra
 minutes as the question to put. Once approved it is a request line with its
 minutes, which §3.1 resolves and `propose-stages` counts in the day's load —

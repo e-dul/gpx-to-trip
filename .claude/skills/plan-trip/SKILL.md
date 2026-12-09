@@ -691,8 +691,9 @@ than the stop: put it to the rider; their yes keeps it with the time counted.
   around the break's mark (`settle_beyond_stretch`): a place further off is a
   request line with its minutes, after the rider's yes (D-60).
 
-- **Where a day's time is spent is yours; how much a day holds is the
-  rider's** (D-60). A visit settled at a break takes the break's minutes. Give
+- **The rider's facts set how much a day holds; you fill only what they left
+  unstated, say so, and offer it as theirs to change. Where the time goes
+  within that is yours** (D-60). A visit settled at a break takes the break's minutes. Give
   the visit's `minutes`: one longer than its break comes back as
   `visit_exceeds_break` with the extra minutes — ask the rider. Approved, it is
   a request line with its minutes (`save-request`), then `resolve-stops`,
