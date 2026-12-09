@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0); task 14 built (0.55.0); task 15 built (0.56.0). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0); task 14 built (0.55.0); task 15 built (0.56.0); task 18 built (0.57.0), its trial with the closing run. Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -685,7 +685,7 @@ tasks 12–17 change behaviour and end in a run.
       proposals and read as odd figures; moved to docs/plan/future/v2.md
       § *The model's minutes: round figures that hold* (owner, 2026-12-08:
       the slice's scope kept small).
-   - **Built 2026-12-09, 0.56.0, uncommitted.** *(b)*: D-68's «whether, not
+   - **Built 2026-12-09, 0.56.0, `7919da0`.** *(b)*: D-68's «whether, not
      where» became «the question comes with a proposal» (the old rule moved
      to *Rejected*); procedure research.md § 4.1 and SKILL.md § 4.1 ask the
      room's question with the ranked places of the entry's windows, in a
@@ -729,6 +729,18 @@ tasks 12–17 change behaviour and end in a run.
     reading differs from the run's (D-41's `conflicting`, or a reading the
     run's record lacks). It changes what a worker reads, so it comes after the
     second replay; a worker trial is its check, on the owner's go for cost.
+   - **Built 2026-12-09, 0.57.0, uncommitted.** research-worker.md, the
+     bullet on citing a prefetched page or a discovery source: «Write your
+     own record under that id only where your reading differs from the
+     run's: `status: "conflicting"` where the mapped value lost to the
+     operator's page, or a reading the run's record lacks. It then replaces
+     the run's.» Read against D-41 («a worker's own record of the same id
+     wins and is never overwritten») and `worker_review._carried_sources`:
+     no conflict. Minor bump: what a worker is told changed, and a result may
+     now carry such a record. **Check**: `uv run pytest -m repo` passed. Not
+     run: the worker trial (k = 2–3), on the closing run's go; what it
+     reads is whether a result carries its own record under a brief's id
+     only where the reading differs. Tool candidates: none.
 
 19. **The modules over budget split** (owner, 2026-12-08; from task 10's
     warnings). Over the 800-line module budget: models/request.py 917,

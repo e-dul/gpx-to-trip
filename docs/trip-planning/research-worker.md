@@ -180,7 +180,10 @@ nowhere else.
   naming it, not three confirmations (D-12).
 - **Cite a prefetched page or a discovery source by the id the brief gave**:
   the run resolves it against its own records (D-41), so you need not carry it
-  as a source of your own. Never write a record for a page you did not read,
+  as a source of your own. Write your own record under that id only where your
+  reading differs from the run's: `status: "conflicting"` where the mapped value
+  lost to the operator's page, or a reading the run's record lacks. It then
+  replaces the run's. Never write a record for a page you did not read,
   and never amend a result refused for a citation by inventing one; an id that
   does not resolve goes in `uncertainties`, for the coordinator to fix the
   brief.
