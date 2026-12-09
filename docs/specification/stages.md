@@ -333,9 +333,16 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   §4.1). Room under one buffer is `suggest`: close to the contingency, and the
   report may say what it could go to. No room is no entry — the limit check
   speaks.
-- **The question is whether, not where.** How much a day holds is the rider's;
-  where the time goes is the agent's proposal at §6, first the dense stretch
-  the day ends in. A conflict a filled hour causes is reported when it happens,
+- **The question comes with a proposal** (owner, 2026-12-08). How much a day
+  holds is the rider's; with the question go the ranked places the day
+  already holds, from its labelled windows, the one the day ends in first,
+  priced by `fit-stops` and said to be unresearched, so the rider sees where
+  research would go — nothing special along the way, or the time in one
+  town. A place shown may prove closed or guided only; where the time goes is
+  settled by the proposal after research and at §6. A run asked how much of
+  117 min to give, and to «how much more I should allocate?» answered «60 min
+  still looks sensible», naming no place, its proposal 13 min later: «without
+  your plan propositions there is little to choose from». A conflict a filled hour causes is reported when it happens,
   by `adjust-variant`'s day verdict and `off_ride_time_passes_the_day_limit`.
 - **The fill** (owner, 2026-12-01): a deferred answer naming stops and their
   minutes ("many small stops, 5 min each") fills the room at §4.1, before
@@ -380,7 +387,8 @@ another left an hour unscheduled at its route's densest stretch (km 63.0–64.7,
 candidates). The buffer is a figure the plan already carries, so the threshold
 fits no constant to a route.
 
-Rejected: a margin threshold of its own (a constant fitted to one route); the
+Rejected: asking whether and how much, never where (until 2026-12-08: the
+rider had nothing to choose between); a margin threshold of its own (a constant fitted to one route); the
 agent filling the room by itself (*how much a day holds is the rider's*); the
 hard limits alone (owner, 2026-11-22: a recorded run ended 106 and 78 minutes
 before the rider's soft 17:00, and its `spare_time` was empty); a

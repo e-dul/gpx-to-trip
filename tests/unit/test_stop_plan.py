@@ -503,7 +503,7 @@ def test_quick_rhythm_breaks_below_the_floor_are_put_to_the_rider():
         plan.break_budget_minutes - 10.0, abs=0.1
     )
     assert "breaks_at_km" not in finding.detail
-    assert finding.message.startswith("The breaks total 10 min against the effort model's")
+    assert finding.message.startswith("The breaks total 10 min. The model suggests about")
 
 
 def test_a_rider_visit_is_rest_and_counts_toward_the_floor():
@@ -526,8 +526,9 @@ def test_a_shortfall_carries_the_facts_the_rider_is_told_and_names_no_stop():
 
     (finding,) = [f for f in plan.findings if f.code == "stop_time_below_effort_floor"]
     assert finding.message == (
-        "The breaks total 35 min against the effort model's 41 for this day: 22 for "
-        "2 h 14 min of riding counted, 19 for 742 m of climbing."
+        "The breaks total 35 min. The model suggests about 41 for this day: 10 min for each "
+        "of the 2 h 14 min of riding it counts (22), plus 5 min per 200 m over 742 m of "
+        "climbing (19). It doesn't count the last 1 h of riding."
     )
     detail = finding.detail
     assert (detail["break_minutes"], detail["riding_part_minutes"]) == (35.0, 22)
@@ -538,9 +539,9 @@ def test_a_shortfall_carries_the_facts_the_rider_is_told_and_names_no_stop():
 
 
 def test_a_stop_holding_the_meal_counts_to_food_alone():
-    """A 40-minute visit holding the meal is food time; the breaks get none of it (D-85)."""
+    """A 30-minute visit holding the meal is food time; the breaks get none of it (D-85)."""
     rhythm = StopRhythm(every={"km": 28}, minutes=5)
-    plan = _merged(_stated("Castle", 40.0, 40.0), break_every=rhythm)
+    plan = _merged(_stated("Castle", 30.0, 40.0), break_every=rhythm)
 
     assert "meal" in plan.additions[0].purposes
     rest = next(f for f in plan.findings if f.code == "stop_time_below_effort_floor")
@@ -548,7 +549,7 @@ def test_a_stop_holding_the_meal_counts_to_food_alone():
     assert rest.detail["break_minutes"] == rule_breaks
     assert "meals" not in rest.detail
     food = next(f for f in plan.findings if f.code == "food_time_below_model")
-    assert food.detail["food_minutes"] == 40.0
+    assert food.detail["food_minutes"] == 30.0
 
 
 def test_stated_stops_that_cover_the_floor_raise_no_finding():
@@ -577,8 +578,9 @@ def test_a_short_stop_that_took_the_meal_mark_is_told_as_food_below_the_model():
     ]
     assert finding.detail["shortfall_minutes"] == pytest.approx(35.0)
     assert finding.message == (
-        "The day's food stops total 10 min against the effort model's 45: 15 min for each "
-        "hour of the 3 h of riding counted."
+        "The day's food stops total 10 min. For a day like this the model plans about 45 min "
+        "of food stops: 15 min for each of the 3 h of riding it counts, leaving out the "
+        "last 1 h."
     )
 
 
@@ -709,3 +711,15 @@ def test_a_meal_folded_into_a_stated_stop_is_reported_with_what_it_was_owed():
     assert plan.total_minutes == pytest.approx(
         plan.derived_total_minutes + plan.rounding_min - plan.absorbed_minutes
     )
+
+
+def test_a_shortfall_of_five_minutes_or_less_is_not_said():
+    """40 against 41 and 30 against 33 asked nothing and were said anyway (D-14a)."""
+    counted_km = 20.0 * (2 + 14 / 60)
+    legs = [Leg(0.0, counted_km, 742.0), Leg(counted_km, counted_km + 20.0, 0.0)]
+    short = _merged(_stated("Twierdza", 35.0, 20.0), legs=legs)
+    close = _merged(_stated("Twierdza", 36.0, 20.0), legs=legs)
+
+    # 41 owed: 35 is 6 short and said, 36 is 5 short and not.
+    assert "stop_time_below_effort_floor" in _codes(short.findings)
+    assert "stop_time_below_effort_floor" not in _codes(close.findings)

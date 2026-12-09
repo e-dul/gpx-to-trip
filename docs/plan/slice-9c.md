@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0); task 14 built (0.55.0). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0); task 14 built (0.55.0); task 15 built (0.56.0). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -631,7 +631,7 @@ tasks 12–17 change behaviour and end in a run.
     stop, else the nearest before and after, replacing the meal backup and
     D-65's branch for a rider's stop) was weighed and not taken: the less
     risky change first, the merge not critical.
-   - **Built 2026-12-09, 0.55.0, uncommitted.** `stop_backups.rest_at_stop`:
+   - **Built 2026-12-09, 0.55.0, `1afb1ff`.** `stop_backups.rest_at_stop`:
      a rider's stop (a `candidate_id`) serving a rest, its place a discovered
      `natural` one, reads every `rest` place within `REST_AT_STOP_M` (100 m,
      constants/stops.py) of that place, nearest first, each as `kind` (the
@@ -685,6 +685,34 @@ tasks 12–17 change behaviour and end in a run.
       proposals and read as odd figures; moved to docs/plan/future/v2.md
       § *The model's minutes: round figures that hold* (owner, 2026-12-08:
       the slice's scope kept small).
+   - **Built 2026-12-09, 0.56.0, uncommitted.** *(b)*: D-68's «whether, not
+     where» became «the question comes with a proposal» (the old rule moved
+     to *Rejected*); procedure research.md § 4.1 and SKILL.md § 4.1 ask the
+     room's question with the ranked places of the entry's windows, in a
+     `fit-stops` draft at the rider's minutes or a length the planner states
+     as its own, each place's cost said and none researched. *Ranking
+     before the question*: no change; SKILL.md § 4.1 already runs step 5a's
+     ranking and prefetch first. *(c)*: `FLOOR_TOLD_PAST_MIN` (5 min,
+     constants/stops.py): `stop_time_below_effort_floor` and
+     `food_time_below_model` are raised only past it and past the rounding;
+     their `message` is D-14a's approved sentence, said as given, and the
+     skill points at the message, not at D-14. D-14a amended for both.
+     Tests: the two message tests rewritten to the sentences, one threshold
+     test (41 owed: 35 said, 36 not); `test_a_stop_holding_the_meal_counts_to_food_alone`'s
+     visit cut from 40 to 30 min, its food 5.0 short and so no longer said,
+     the test's point (the split) unchanged. **Decided while building**: the
+     tail is said from its figure («the last 1 h of riding»), not as D-14a's
+     «the last hour», so the sentence never states a figure the code does
+     not hold; the stated length in a draft before the rider gives one is
+     the planner's, said as such (`fit-stops` takes no stop without
+     minutes). **Check**: `uv run pytest` 2200 passed; `ruff` clean;
+     `replay_versions.py --ref ef3c06c`: in 11 scenarios the floor messages
+     change wording only; route-2 and route-2-finish-by-detours lose a
+     break shortfall of 3.3 min and a food shortfall of 2.1 min (stages and
+     plan v1), the case (c) removes; route-1-nothing-retrieved unchanged.
+     Left for the closing run: whether the room's question with places cuts
+     the exchanges before the first proposal (route 1: seven). Tool
+     candidates: none.
 16. **A repeated query refused** (§ *A repeated query is refused, and
     discovery loses the category*). Decided (owner, 2026-12-08): (b), left to
     the cache (D-20); no code change. Closed by recording it in the option's

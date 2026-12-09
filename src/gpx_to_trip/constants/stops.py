@@ -24,6 +24,11 @@ REST_AT_STOP_M = 100.0
 # Two time marks are the same mark within this tolerance, in hours.
 MARK_TOLERANCE_H = 1e-9
 
+# A day's breaks or food short of the effort model's figure by this many
+# minutes or fewer is not said (D-14a): a rider told 40 against 41 and 30
+# against 33 heard a comparison "for your information" that asked nothing.
+FLOOR_TOLD_PAST_MIN = 5.0
+
 # The purposes a rule mark serves, and the origins of a stated length (D-90).
 RULE_PURPOSES = ("rest", "meal", "resupply")
 STATED_ORIGINS = ("rider", "source")

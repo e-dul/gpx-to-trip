@@ -17,7 +17,12 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H, DEFAULT_MEAL_MINUTES
-from gpx_to_trip.constants.stops import MARK_TOLERANCE_H, RULE_PURPOSES, STATED_ORIGINS
+from gpx_to_trip.constants.stops import (
+    FLOOR_TOLD_PAST_MIN,
+    MARK_TOLERANCE_H,
+    RULE_PURPOSES,
+    STATED_ORIGINS,
+)
 from gpx_to_trip.legs import ascent_within, km_at_riding_h
 from gpx_to_trip.pacing import RestModel, TripPacing
 from gpx_to_trip.stop_marks import (
@@ -584,8 +589,10 @@ def _floors(
     meals.sort(key=lambda meal: meal["at_km"] if meal["at_km"] is not None else 0.0)
 
     found: list[Issue] = []
+    riding_text = duration_text(round(counted_h * 60))
+    tail_text = duration_text(round(rest.unbroken_tail_h * 60))
     shortfall = budget_minutes - break_minutes
-    if shortfall > 0.5 * shared_rest + MARK_TOLERANCE_H:
+    if shortfall > max(0.5 * shared_rest + MARK_TOLERANCE_H, FLOOR_TOLD_PAST_MIN):
         total = round(budget_minutes)
         riding_part = round(rest.rest_minutes_per_hour * counted_h)
         found.append(
@@ -593,10 +600,12 @@ def _floors(
                 code="stop_time_below_effort_floor",
                 severity="warning",
                 message=(
-                    f"The breaks total {break_minutes:.0f} min against the effort model's "
-                    f"{total} for this day: {riding_part} for "
-                    f"{duration_text(round(counted_h * 60))} of riding counted, "
-                    f"{total - riding_part} for {counted_ascent_m:.0f} m of climbing."
+                    f"The breaks total {break_minutes:.0f} min. The model suggests about "
+                    f"{total} for this day: {rest.rest_minutes_per_hour:g} min for each of "
+                    f"the {riding_text} of riding it counts ({riding_part}), plus "
+                    f"{rest.rest_minutes_per_ascent_step:g} min per "
+                    f"{rest.ascent_step_m:g} m over {counted_ascent_m:.0f} m of climbing "
+                    f"({total - riding_part}). It doesn't count the last {tail_text} of riding."
                 ),
                 detail={
                     "floor_minutes": round(budget_minutes, 1),
@@ -617,15 +626,16 @@ def _floors(
             )
         )
     food_short = food_floor - food_minutes
-    if food_short > 0.5 * shared_food + MARK_TOLERANCE_H:
+    if food_short > max(0.5 * shared_food + MARK_TOLERANCE_H, FLOOR_TOLD_PAST_MIN):
         found.append(
             Issue(
                 code="food_time_below_model",
                 severity="warning",
                 message=(
-                    f"The day's food stops total {food_minutes:.0f} min against the effort "
-                    f"model's {food_floor:.0f}: {rest.food_minutes_per_hour:g} min for each "
-                    f"hour of the {duration_text(round(counted_h * 60))} of riding counted."
+                    f"The day's food stops total {food_minutes:.0f} min. For a day like this "
+                    f"the model plans about {food_floor:.0f} min of food stops: "
+                    f"{rest.food_minutes_per_hour:g} min for each of the {riding_text} of "
+                    f"riding it counts, leaving out the last {tail_text}."
                 ),
                 detail={
                     "floor_minutes": round(food_floor, 1),

@@ -71,8 +71,10 @@ seen:
   stop takes any more** (D-89): say so, and whether to
   stop there.
 - **A day with room** (D-68): whether to fill it, and with how many minutes,
-  not where. How much a day holds is the rider's; where the time goes is §6's
-  proposal, first the dense stretch the day ends in. A yes without a figure
+  with a proposal: the ranked places the day holds, first in the dense
+  stretch it ends in, each with what it costs the day, priced by code and said
+  to be unresearched. How much a day holds is the rider's; where the time
+  finally goes is §5's proposal after research and §6's. A yes without a figure
   cannot reach the day — a stop's minutes come from the rider or a source (§6)
   — so the figure is asked in the same question. A yes is recorded in
   the request — the day, the minutes, the rider's words — and its lines follow

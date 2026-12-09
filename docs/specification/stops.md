@@ -54,12 +54,18 @@ budget and the food against the food owed, a stop's minutes counted once, to
 one purpose: the meals, resupply stops and a rider's stop of a food kind or
 holding the meal are food, every other stop rest. The one split is a day
 under one meal interval, whose middle stop keeps the only break's share
-beside the meal's. A break shortfall beyond the rounding is put to the rider
-before research and after a change (procedure §4.1, §10), and nothing else
-asks about a fold. Food below its floor is told, never asked
-(`food_time_below_model`): the model's own meals always meet it, so only what
-the rider gave or placed makes it short. The code reports the figures; the words are
-the agent's. They hold the minutes held, the model's figure and the
+beside the meal's. A break shortfall of more than 5 minutes, and beyond the
+rounding, is put to the rider before research and after a change (procedure
+§4.1, §10), and nothing else asks about a fold. Food below its floor by as
+much is told, never asked (`food_time_below_model`): the model's own meals
+always meet it, so only what the rider gave or placed makes it short. **Within
+5 minutes nothing is said** (owner, 2026-12-08): a run told 40 against 41 and
+30 against 33, «effectively there», «just for your information», among seven
+exchanges about figures before the first proposal. **The figures' sentence is
+the issue's message**, the approved wording below, so the agent says it as
+given rather than rebuilding it from this entry: a run searched the
+specification for this entry twice (8.6 KB) to put a shortfall to the rider.
+The rest of the words are the agent's. They hold the minutes held, the model's figure and the
 assumptions it comes from, then three choices — more time, reviewing those
 assumptions, or leaving it — with a changed day recomputed, and name no stop
 to change and promise no minutes: an added 6-minute break left a 5.9-minute

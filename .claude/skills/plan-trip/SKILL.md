@@ -438,22 +438,26 @@ the figure was known before any stop was set.
   which shop, and ask whether to stop there; a yes is a request line.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
-  many minutes, never where —
-  where is your proposal at step 5c, from the entry's labelled `windows`, the
-  one the day ends in first. `suggest` is not asked about; the report
+  many minutes, with a proposal: the ranked places in the entry's labelled
+  `windows`, the one the day ends in first, in a draft at the rider's minutes
+  where their words give them, else a length you state as yours, priced by
+  `fit-stops <draft> --run <run>` (its shape `schema --model stop-fit
+  --example`). Say each place's cost and that none is researched yet; where
+  the time finally goes is step 5c's proposal. `suggest` is not asked about; the report
   says what that room could go to. Where the rider deferred it and their
   words name stops and minutes ("many small stops, 5 min each"), do not ask:
   fill it now, before research (D-68) — the ranked places, knowing what the
-  prefetch found, in a draft at their minutes (`fit-stops <draft> --run <run>`,
-  its shape `schema --model stop-fit --example`); propose the first
+  prefetch found, in a draft at their minutes, priced as above; propose the first
   `fit_count` as request lines quoting their words, no `spare_time_taken`
   entry.
 - **Each day whose `issues` carry `finish_after_dusk`** (info): tell it as
   D-75's hint from its figures, asking nothing. What the rider says about
   daylight goes to `notes` in their words, never a `limits` field.
 - **Each day whose `issues` carry `stop_time_below_effort_floor`**: put it to
-  the rider as D-14 says, from its `detail` (the day's
-  `schedule.violations` entry; `issues` lists it without one). Say which of
+  the rider in its `message`, as given, then the three choices: more time,
+  other assumptions, or leaving it, a changed day recomputed (D-14a). Its
+  figures are in `detail` (the day's `schedule.violations` entry; `issues`
+  lists it without one). Say which of
   the shown stops its `break_minutes` are, by each stop's `kind` as D-14
   splits them: `meal`, `food`, `water` and `resupply` are food, every other
   kind a break; a meal holding the day's only break is the one stop in
@@ -462,10 +466,11 @@ the figure was known before any stop was set.
   `break_every.minutes`; other assumptions are `rider.rest_minutes_per_hour`
   or `rider.rest_minutes_per_climb_step`. Leaving it is their words in
   `stop_preferences`. `break_absorbed_by_rider_stop` alone asks nothing.
-- **Each day whose `issues` carry `food_time_below_model`**: tell it in D-14's
-  words from its `detail` — the first sentence from `meals`: the rider's
-  length where `minutes_origin` is `rider`, the stop's name where its `kind`
-  is not `meal` — and ask nothing. An answer the rider gives anyway is a
+- **Each day whose `issues` carry `food_time_below_model`**: tell it in its
+  `message`, after a first sentence from `detail.meals`: the rider's length
+  where `minutes_origin` is `rider`, the stop's name where its `kind` is not
+  `meal` — and ask nothing. A shortfall of 5 min or less is no issue: never
+  compare the figures yourself. An answer the rider gives anyway is a
   stop line's minutes, `meal_every` or `rider.food_minutes_per_hour`.
 - **A meal length the rider gave with no place** (in `stop_preferences`): a
   `meal` line at the model's meal stop at their minutes, in the same request
