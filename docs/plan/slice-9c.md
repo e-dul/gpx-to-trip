@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b) and 19 built (0.52.0, 2026-12-09). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -397,6 +397,22 @@ tasks 12–17 change behaviour and end in a run.
     (2026-11-26): the coordinator's first call 50.9k and 54.0k, SKILL.md 11.3k
     and 11.2k of it. The starting load is more than the first call:
     § *What a planning run reads at its start*.
+   - **Trims built 2026-12-09, uncommitted.** No budget warning left.
+     docs/specification/research.md 1157 → 974 (its budget), by content: the
+     "split on/from" history lines, slice citations, rules stated as their
+     history (D-36's second budget, D-76's old bar as rejected lines), D-80's
+     network module (architecture.md's), the record and field inventories
+     (D-79's brief, D-80b–c's records, D-96's repair codes, D-78b's
+     `query-ranking` fields), what §4.1 shows (procedure §4.1 lists it), the
+     issue codes beside prose that states the check, and wording. One
+     paragraph deleted as superseded: D-17's "a brief states what it does not
+     contain", written when the planner wrote briefs; D-79's derived brief
+     and D-70's undelegated topic replaced it. testing/assertions.md 304 →
+     192: the run benchmark's 104-row field table moved to
+     `run_benchmark.py`'s `FIELDS` (`--fields` prints it; the test that every
+     tracked field is defined reads it), as task 7 moved tools.md to `--help`;
+     two report-window rows were there twice. The script is 851 lines, no
+     budget covering scripts.
 11. **The worker's own record overriding the register's** (slice 9b's
     leftover, § *Leftovers of slice 9b's review*; owner, 2026-12-07: the check
     runs here). When a worker cites a source, the tool adds the run's own

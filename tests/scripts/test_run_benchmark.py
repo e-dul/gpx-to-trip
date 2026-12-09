@@ -114,8 +114,7 @@ def _paths(value, path=""):
 
 
 def test_every_field_of_the_tracked_records_is_defined():
-    text = (REPO_ROOT / "docs" / "development" / "testing" / "assertions.md").read_text("utf-8")
-    rows = re.findall(r"^\| `(/[^`]+)` \|", text, re.MULTILINE)
+    rows = list(run_benchmark.FIELDS)
     defined = [
         re.compile(
             "^"

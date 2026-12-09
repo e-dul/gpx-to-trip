@@ -3,9 +3,10 @@
     uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/ID
         [--recorded RUN_DIR] [--session SESSION.jsonl [--run-id RUN_ID]]
         [--write-baseline] [--json]
+    uv run python scripts/measure/run_benchmark.py --fields
 
 Testing § 4's measure grader as one step, its record's fields defined in
-testing § 4, *The run benchmark*. It writes a record of figures only, no
+`FIELDS` (`--fields` prints them). It writes a record of figures only, no
 rider's words, and compares it with the scenario's tracked `benchmark.json`,
 the previous record: every difference is reported, none fails.
 `--write-baseline` replaces the record, a reviewed change (testing § 8); a
@@ -64,6 +65,288 @@ TIME_BAND_SHARE = 0.5
 # Replays per measure: a command's durations are its fastest.
 REPLAYS = 3
 SECTIONS = ("replay", "graders", "session", "recorded", "workers")
+
+# Every field of the record: its path as a difference prints it, and what it
+# is. `<command>`, `<layer>`, `<code>`, `<property>`, `<agent>`, `<class>`,
+# `<source>` and `<status>` stand for one key each; `[]` for each item of a
+# list. Bytes are UTF-8 bytes; tokens are the API's own counts, except where
+# a field says bytes / 4. `--fields` prints them.
+FIELDS: dict[str, str] = {
+    "/format": "the record's format, 1",
+    "/replay/package": "the package version that replayed the scenario (`gpx_to_trip.__version__`)",
+    "/replay/files": "every file in the replayed run's folder, its own record included",
+    "/replay/bytes": "the sum of `/replay/layers/<layer>/bytes`",
+    "/replay/response_bytes": "the sum of `/replay/commands/<command>/response_bytes`",
+    "/replay/duration_ms": "the fastest replay's summed `duration_ms` over all calls",
+    "/replay/layers/<layer>/files": (
+        "the files of one data layer, by `scripts/measure/run_stats.py`'s `LAYERS` patterns on "
+        "the run-relative path; the run's own record (`events.jsonl`, `manifest.json`, "
+        "`notes.md`) is not a row"
+    ),
+    "/replay/layers/<layer>/bytes": "those files' sizes on disk",
+    "/replay/commands/<command>/calls": (
+        "the event log's `tool_call` events of that command, refused calls included"
+    ),
+    "/replay/commands/<command>/statuses/<status>": (
+        "those calls by the envelope's `status` (`ok`, `warning`, `error`)"
+    ),
+    "/replay/commands/<command>/response_bytes": (
+        "the sum of those events' `response_bytes`: the JSON envelope the call printed, as the "
+        "package logs it"
+    ),
+    "/replay/commands/<command>/largest_response": "the largest of them",
+    "/replay/commands/<command>/duration_ms": (
+        "the sum of those events' `duration_ms`, the time inside the command as the package "
+        "logs it, in the fastest of the three replays"
+    ),
+    "/replay/commands/<command>/longest_ms": "the longest single call, in the fastest replay",
+    "/replay/issue_codes/<code>": "how many issues of that code all calls returned, one per issue",
+    "/replay/overpass/queries": "the event log's `overpass_query` events",
+    "/replay/overpass/cached": "those answered from the cache (`cached` true)",
+    "/graders/<property>": (
+        "the property's outcome on the replayed run: `pass`, `warn`, `fail`, `skip`, `xfail` (§"
+        " 4, *The shared graders*)"
+    ),
+    "/recorded/run": "the recorded run's folder name, read from a scratch copy",
+    "/recorded/package": "its manifest's `tool_version`",
+    "/recorded/planner_model": (
+        "its manifest's `planner_model`: the launcher's setting, null for a run it did not start"
+    ),
+    "/recorded/planner_effort": "its manifest's `planner_effort`, the same way",
+    "/recorded/duration_ms": "the sum of `/recorded/commands/<command>/duration_ms`",
+    "/recorded/commands/<command>/calls": (
+        "its event log's `tool_call` events of that command before the first `run_closed`"
+    ),
+    "/recorded/commands/<command>/duration_ms": (
+        "the sum of their `duration_ms`: the command's time, network and retries included, as "
+        "the run had it"
+    ),
+    "/recorded/commands/<command>/longest_ms": "the longest of them",
+    "/session/run": "the run the transcript was narrowed to",
+    "/workers/<agent>": (
+        "one brief of the recorded run, in the order written (`--recorded`), named as "
+        "`/session/agents/<agent>`"
+    ),
+    "/workers/<agent>/seconds": (
+        "the brief's manifest `written_at` to the first worker result written from it "
+        "(`derived_from`), refused attempts and repairs included, and the coordinator's delay "
+        "in saving it; null where none was written before the close"
+    ),
+    "/workers/<agent>/brief_bytes": "the brief's size on disk",
+    "/workers/<agent>/brief_candidates": "the candidates it handed over",
+    "/workers/<agent>/retrieval_quota": "its `retrieval_quota`",
+    "/workers/<agent>/candidate_cap": "its `candidate_cap`",
+    "/workers/<agent>/refused_saves": (
+        "`save-worker-result` calls on its output file, or a repair of it "
+        "(`<output>-repair-<n>.json`), that were refused"
+    ),
+    "/workers/<agent>/save_codes": (
+        "the issue codes of the first save accepted: spend order (`worker_not_breadth_first`), "
+        "the cap and floor (`worker_candidate_over_cap`, `worker_candidate_below_floor`), the "
+        "quota; null where none was"
+    ),
+    "/workers/<agent>/written_bytes": (
+        "the size of the inbox file that save accepted: the result as the worker wrote it"
+    ),
+    "/workers/<agent>/candidates": "the saved result's candidates",
+    "/workers/<agent>/sources_written": "the sources in the worker's own file",
+    "/workers/<agent>/sources_carried": (
+        "the sources the save added from the run's own registers: the saved result's less the "
+        "worker's"
+    ),
+    "/workers/<agent>/retrievals_spent": (
+        "the worker's own count of its retrievals (`retrievals_spent`)"
+    ),
+    "/workers/<agent>/sources_per_retrieval": (
+        "`sources_written` / `retrievals_spent`, two decimals; null where it spent none"
+    ),
+    "/workers/<agent>/not_researched": "the saved result's `not_researched` entries",
+    "/workers/<agent>/failed_research": "its `failed_research` entries",
+    "/workers/<agent>/trace": (
+        "with `--session`, the trace of the worker started with this brief (its first message "
+        "names the brief's path); null where none was read"
+    ),
+    "/workers/<agent>/trace/turns": "as `/session/agents/<agent>/turns`",
+    "/workers/<agent>/trace/output_tokens": "as `/session/agents/<agent>/output_tokens`",
+    "/workers/<agent>/trace/peak_context_tokens": (
+        "as `/session/agents/<agent>/peak_context_tokens`"
+    ),
+    "/workers/<agent>/trace/web_calls": "its `WebSearch` and `WebFetch` calls",
+    "/workers/<agent>/trace/schema_read": (
+        "whether a call read `worker-result.schema.json` or ran `schema`: what naming the "
+        "example in the brief was meant to save"
+    ),
+    "/workers/<agent>/trace/read_before_search": (
+        "the paths its reads named before its first web call, in order, run paths relative to "
+        "the run"
+    ),
+    "/workers/<agent>/trace/writing_turn_output_tokens": (
+        "the output tokens of the turn whose call wrote its inbox file, the last such where it "
+        "wrote twice"
+    ),
+    "/workers/<agent>/trace/refused_calls": (
+        "its calls a `PreToolUse` hook refused, its path hook's (D-91), by the harness's "
+        "wording of the result (`PreToolUse:<tool> hook error:`); a call that ran and failed is"
+        " not one"
+    ),
+    "/workers/<agent>/trace/refused": (
+        "each refused call's summary, a path into the run relative to it"
+    ),
+    "/workers/<agent>/trace/off_brief": (
+        "each word of its `WebSearch` queries, capitalised and four letters or more, that no "
+        "word of the brief's values starts with the word's stem: its first letters less two, "
+        "three to five kept, lowercased and without diacritics. An inflected name is on the "
+        "brief («Sucha» for «Suchej»), a place it never names is not («Siedlec»); a common "
+        "capitalised word can show, so the words are listed, never counted against the worker"
+    ),
+    "/session/agents/<agent>": (
+        "`coordinator`, or a worker by its agent type; a type's second worker in launch order "
+        "is `<type> 2`"
+    ),
+    "/session/agents/<agent>/turns": (
+        "the API calls in the run's span: assistant records with usage, one per message id"
+    ),
+    "/session/agents/<agent>/first_context_tokens": (
+        "the first turn's context: its input, cache read and cache write tokens"
+    ),
+    "/session/agents/<agent>/peak_context_tokens": (
+        "the largest turn's context, counted the same way"
+    ),
+    "/session/agents/<agent>/input_tokens": (
+        "the sum over turns of `input_tokens`: input not read from or written to the cache"
+    ),
+    "/session/agents/<agent>/cache_read_tokens": "the sum over turns of `cache_read_input_tokens`",
+    "/session/agents/<agent>/cache_write_tokens": (
+        "the sum over turns of `cache_creation_input_tokens`"
+    ),
+    "/session/agents/<agent>/output_tokens": (
+        "the sum over turns of `output_tokens`, thinking included; each message id's last record"
+    ),
+    "/session/agents/<agent>/models": (
+        "the models its turns carried, each once, in the order first seen"
+    ),
+    "/session/agents/<agent>/efforts": "the effort levels its records carried, the same way",
+    "/session/agents/<agent>/report/first_turn": (
+        "the first turn of the report's window: from the first call naming the report "
+        "(`save-report` or a `report-v<N>.md`) to the last, the turns between counted whole; "
+        "absent for a run that wrote none"
+    ),
+    "/session/agents/<agent>/report/turns": "the window's turns",
+    "/session/agents/<agent>/report/output_tokens": "the sum of their `output_tokens`",
+    "/session/agents/<agent>/report/context_tokens": (
+        "the sum of their contexts, each counted as `first_context_tokens` is"
+    ),
+    "/session/agents/<agent>/elapsed_s": (
+        "seconds from the span's first timestamped record to its last: `model_s` + `tool_s` + "
+        "`idle_s`"
+    ),
+    "/session/agents/<agent>/model_s": (
+        "the gaps between records while neither a call nor the rider was awaited: requests in "
+        "flight"
+    ),
+    "/session/agents/<agent>/tool_s": (
+        "the gaps while a call awaited its result: running it, and in an interactive session "
+        "the wait for the rider's approval; a call sent to the background counts until it "
+        "returns"
+    ),
+    "/session/agents/<agent>/idle_s": (
+        "the gaps after a turn ended (`end_turn`) until the next user record that is no tool "
+        "result: the rider's message, a worker's hand-back, a notification"
+    ),
+    "/session/agents/<agent>/calls": "tool calls with a result, each counted once",
+    "/session/agents/<agent>/result_bytes": "the sum of those results' text",
+    "/session/agents/<agent>/by_class/<class>/calls": (
+        "those calls by what they were: `tool <command>` (` (piped)` where its output went "
+        "through a pipe), `read: run file`, `read: runtime document` (`.claude/`, "
+        "`docs/trip-planning/`), `read: code`, `read: development document`, `web`, `edit`, "
+        "`write`, `other` (a shell call naming none of these), or the tool's own name"
+    ),
+    "/session/agents/<agent>/by_class/<class>/bytes": "their results' bytes",
+    "/session/agents/<agent>/by_class/<class>/seconds": (
+        "their share of `tool_s`: calls of one turn are taken to run in order, each from the "
+        "previous result to its own"
+    ),
+    "/session/agents/<agent>/report": (
+        "the turns spent on the report, from the first call naming `save-report` or a "
+        "`report-v<N>.md` to the last, the turns between counted whole; null where no call "
+        "names it"
+    ),
+    "/session/agents/<agent>/first_call/context_tokens": "the same as `first_context_tokens`",
+    "/session/agents/<agent>/first_call/sources/<source>/bytes": (
+        "what one source put into the first turn: `development instructions`, the `CLAUDE.md` "
+        "text as the harness rendered it (0 for a worker, which omits it); `skill`, "
+        "`SKILL.md`'s body for the coordinator, the agent definition for a worker; `message`, "
+        "the rider's words (a `/plan-trip` call's arguments) or the worker's prompt line; null "
+        "for `harness`, and where a source was not found"
+    ),
+    "/session/agents/<agent>/first_call/sources/<source>/tokens": (
+        "bytes / 4, rounded; for `harness`, the first turn's context less the others' tokens: "
+        "the system prompt, tool definitions and listings"
+    ),
+    "/session/agents/<agent>/first_call/read[]/turn": (
+        "a call of turns 1 to 3 that read a runtime document: the turn that made it"
+    ),
+    "/session/agents/<agent>/first_call/read[]/paths": "every path the call named, runtime or not",
+    "/session/agents/<agent>/first_call/read[]/bytes": "the call's whole result",
+    "/session/agents/<agent>/first_call/context_after": (
+        "the context at turn 4, counted as `first_context_tokens`; null where there were fewer "
+        "turns"
+    ),
+    "/session/agents/coordinator/replies[]": (
+        "the rider's side, one per rider message in the span (`transcript_stats.py`'s "
+        "docstring, *The rider's timeline*); the coordinator's only, beside its clock"
+    ),
+    "/session/agents/coordinator/replies[]/at_s": (
+        "the message, in seconds from the span's first record"
+    ),
+    "/session/agents/coordinator/replies[]/first_text_s": (
+        "from the message to the reply's first text; null where none came in the span"
+    ),
+    "/session/agents/coordinator/replies[]/end_s": (
+        "from the message to the end of the first turn that ended after it; null where the span"
+        " ended first"
+    ),
+    "/session/agents/coordinator/replies[]/calls": (
+        "the calls made between the message and that end, by class, longest first"
+    ),
+    "/session/agents/coordinator/replies[]/calls/<class>": (
+        "the tool seconds of that class's calls in between, as "
+        "`/session/agents/<agent>/by_class/<class>/seconds`; a background launch is `<class> "
+        "(background)`"
+    ),
+    "/session/agents/coordinator/background[]": (
+        "a command sent to or moved to the background, or a worker, in launch order"
+    ),
+    "/session/agents/coordinator/background[]/name": (
+        "a worker's agent type, or a command's call class"
+    ),
+    "/session/agents/coordinator/background[]/kind": "`worker` or `command`",
+    "/session/agents/coordinator/background[]/launched_s": (
+        "its call, in seconds from the span's first record"
+    ),
+    "/session/agents/coordinator/background[]/seconds": (
+        "the window, from its call to its return; null where it is `open`"
+    ),
+    "/session/agents/coordinator/background[]/outcome": (
+        "`returned` (a notification or a hand-back), `stopped` (a `TaskStop`), `open` (the span"
+        " ended first)"
+    ),
+    "/session/agents/coordinator/background[]/moved_after_s": (
+        "where a command ran in the foreground until the Bash tool's limit moved it: that "
+        "limit, a hang; null otherwise"
+    ),
+    "/session/agents/coordinator/background[]/rider_s": (
+        "the window's ended turns that the rider's message answered: theirs"
+    ),
+    "/session/agents/coordinator/background[]/blocked_s": (
+        "those answered by this task's own return: the rider sent nothing while it was out. A "
+        "rider still reading a reply counts here too"
+    ),
+    "/session/agents/coordinator/background[]/other_s": "those answered by another task's return",
+    "/session/agents/coordinator/background[]/working_s": (
+        "the rest of the window: the coordinator's own model and tool time"
+    ),
+}
 
 
 def _script(path: str):
@@ -523,7 +806,7 @@ def render(scenario_dir: Path, found: dict[str, list[str] | None], has_previous:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("scenario", type=Path, help="The scenario's folder.")
+    parser.add_argument("scenario", type=Path, nargs="?", help="The scenario's folder.")
     parser.add_argument("--session", type=Path, default=None, help="The run's transcript.")
     parser.add_argument("--run-id", default=None, help="The run the session is narrowed to.")
     parser.add_argument(
@@ -531,7 +814,15 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("--write-baseline", action="store_true", help=f"Write {BENCHMARK}.")
     parser.add_argument("--json", action="store_true", help="Print the record and differences.")
+    parser.add_argument(
+        "--fields", action="store_true", help="Print what each field of a record is."
+    )
     args = parser.parse_args(argv)
+    if args.fields:
+        print("\n".join(f"{path}\n    {meaning}" for path, meaning in FIELDS.items()))
+        return 0
+    if args.scenario is None:
+        parser.error("the scenario's folder is required")
     if args.session is not None and not args.session.is_file():
         print(f"run_benchmark: not a transcript: {args.session}", file=sys.stderr)
         return 1
