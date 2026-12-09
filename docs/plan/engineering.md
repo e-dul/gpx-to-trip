@@ -134,7 +134,7 @@ and slice 8d's D-85–D-90 answer most of it; the notes below are what is
 left in V1's reach, and a slice taking one reads the others first, those in
 docs/plan/future/v2.md included: § *What a day's stop time may contain* (the
 final hour, meals) and § *Stops and days* (the two-minute stop); the buffer's
-shape is docs/plan/slice-9c.md's task 13, and docs/plan/future/v3.md § *A routed detour*.
+shape is slice 10's (§ *From slice 9c's closing run*), and docs/plan/future/v3.md § *A routed detour*.
 
 ### What slice 8d left out of stop placement
 

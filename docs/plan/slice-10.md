@@ -28,9 +28,8 @@ areas, never an accommodation offer — has been exercised by none.
   built* lists**, each entry read before design: a loop track giving a place
   two positions, a position the rider gives relative to a day, a locked
   boundary (*day 2 ends in Nowy Sącz*), and time near the overnight area.
-- **The buffer's shape across days**, if slice 8 has not settled it:
-  docs/plan/slice-9c.md § *A buffer per day, flat whatever the day's
-  length* (slice 9c's task 13).
+- **The buffer's shape across days**: § *From slice 9c's closing run*,
+  *The buffer's shape*, below.
 
 ## Multi-day blockers found before design (2026-11-22)
 

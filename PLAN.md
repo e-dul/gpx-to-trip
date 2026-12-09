@@ -111,8 +111,7 @@ triage.
 2026-11-14, from slice 7g): it changes no product behaviour, reads
 `tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
 files into docs/plan/history.md, and re-measures the planning load. 7g was the
-first; 8c (docs/plan/history.md) the second, docs/plan/slice-9c.md the
-third. **Its *Done when* is the one exception to the request-level outcome
+first; 8c the second, 9c the third (docs/plan/history.md). **Its *Done when* is the one exception to the request-level outcome
 above** (owner, 2026-11-20): a consolidation serves no request, so it holds
 the load re-measured against the previous consolidation's figures, each growth
 named with its reason, and no behaviour changed — the suite and the offline
@@ -135,7 +134,6 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9c  the third consolidation                          batch B to build
 10  multi-day, the overnight area                    placeholder
 ├── 10a multi-day test coverage, test fixes          placeholder
 ├── 10b the package's structure                      placeholder
@@ -524,18 +522,15 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 9b closed on 2026-12-07** (package 0.50.0), discovery and
-ranking, what reaches research: discovery by padded rectangles (D-11), the
-minor kinds set aside, a ranking by starting point with the rider's stops
-first, geosearch and a prefetch per topic, claims per candidate and a
-worker result the tool completes. Closed on the worker trials, a smoke run
-and the owner's driven run on route 1 (`20261207T162340Z-single-day`),
-where the fortress's hours were settled on the first round; its four fixes
-built in 0.50.0, its findings to 9c and docs/plan/future/
-(docs/plan/history.md). **Next: slice 9c** (docs/plan/slice-9c.md), the
-third consolidation, holding three of 9b's findings the owner placed there:
-batches A, B and C built (0.51.0–0.57.0, 2026-12-09); left the closing
-run, its review and the close-out; then 10 by § Slice order.
+**Slice 9c closed on 2026-12-09** (package 0.57.0), the third
+consolidation with 9b's findings: the registers triaged, the layers enforced
+and the large modules split, short responses by default, the buffer stated
+as the rider's to change, the room's question with priced places. It closed
+on the owner's driven run on route 1 (`20261209T160114Z-single-day`), and
+its review's findings went to slices 10, 11, 11a and docs/plan/future/
+(docs/plan/history.md). **Next: slice 10** (docs/plan/slice-10.md),
+multi-day and the overnight area, by § Slice order. Its first finding from
+9c: the rider's own margin before a fixed point counted twice.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
