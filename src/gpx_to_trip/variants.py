@@ -56,7 +56,7 @@ from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
-from gpx_to_trip.stop_backups import meal_food_gap, supplies_gaps
+from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import ViewBin
@@ -292,6 +292,10 @@ def variant_readings(
     with the nearest food either way. Whatever the request says: a meal needs
     food, and the window is A-18's quarter hour at the trip's pace.
 
+    ``rest_at_stop`` (D-65): a rider's rest at a natural place, with the rest
+    places beside it by kind and distance -- told, not asked: what the stop
+    offers, so nothing is searched for by name.
+
     ``supplies_gap`` (D-88): where the request is silent on resupply, a day's
     stretch with no shop longer than its stop rhythm -- ``break_every``'s
     interval, else an hour's riding at the trip's flat pace, the effort
@@ -326,6 +330,13 @@ def variant_readings(
             if gap is not None:
                 found.append(
                     {"reading": "meal_in_food_gap", "day": day.day, **gap, "rider_stop": False}
+                )
+    for day in variant.days:
+        for stop in day.stops:
+            rest = rest_at_stop(stop, discovered)
+            if rest is not None:
+                found.append(
+                    {"reading": "rest_at_stop", "day": day.day, **rest, "rider_stop": True}
                 )
     return [
         *found,

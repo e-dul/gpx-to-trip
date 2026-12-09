@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from gpx_to_trip.constants.stops import BACKUPS_PER_STRETCH
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
-from gpx_to_trip.stop_backups import day_backups, supplies_gaps
+from gpx_to_trip.stop_backups import day_backups, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.places import Discovered, Place
 
 
@@ -84,3 +84,91 @@ def test_a_supplies_gap_is_read_between_shops_and_unknown_where_none_was_searche
     assert supplies_gaps(discovered, 0.0, 60.0, longer_than_km=35.0) == []
     unsearched = Discovered(places=[], radius_m={"food": 1200.0}, source_ids={})
     assert supplies_gaps(unsearched, 0.0, 60.0, longer_than_km=20.0) is None
+
+
+# The Przełęcz Wilcza case, as route 1's pass of 2026-12-07 held it: the rider's
+# rest matched the saddle by name; an unnamed picnic site and shelter stand
+# beside it, and the "Wilcza" bus stop is 1.7 km back down the road.
+_SADDLE = Place(
+    "node",
+    7298057791,
+    "natural",
+    "Przełęcz Wilcza",
+    50.5437495,
+    16.6645896,
+    10.536,
+    31.3,
+    {"natural": "saddle"},
+)
+_PICNIC = Place(
+    "node",
+    1394271217,
+    "rest",
+    None,
+    50.5438616,
+    16.6648064,
+    10.536,
+    43.2,
+    {"tourism": "picnic_site"},
+)
+_SHELTER = Place(
+    "way", 447307259, "rest", None, 50.5438614, 16.6649924, 10.536, 47.1, {"amenity": "shelter"}
+)
+_BUS_STOP = Place(
+    "node",
+    6835794543,
+    "rest",
+    "Wilcza",
+    50.5299272,
+    16.6618589,
+    8.765,
+    5.4,
+    {"highway": "bus_stop", "shelter": "yes", "bench": "yes"},
+)
+
+
+def _wilcza(**overrides) -> PlannedStop:
+    fields = {
+        "name": "Przełęcz Wilcza",
+        "kind": "rest",
+        "at_km": 10.536,
+        "candidate_id": "stop-stop-at-przelecz-wilcza-4810a5",
+        "placement": StopPlacement(placed_by="decision", place_ref="node/7298057791"),
+    }
+    return PlannedStop(**{**fields, **overrides})
+
+
+def _pass(*places: Place, radius: dict[str, float] | None = None) -> Discovered:
+    return Discovered(
+        places=list(places),
+        radius_m={"rest": 600.0, "natural": 2500.0} if radius is None else radius,
+        source_ids={},
+    )
+
+
+def test_a_riders_rest_at_a_natural_place_reads_the_rest_places_beside_it():
+    found = rest_at_stop(_wilcza(), _pass(_SADDLE, _PICNIC, _SHELTER, _BUS_STOP))
+
+    assert found is not None
+    assert [(f["kind"], f["name"], f["distance_m"]) for f in found["facilities"]] == [
+        ("picnic site", None, 20),
+        ("shelter", None, 31),
+    ]
+    # The bus stop down the road is not at the stop, and nothing is offered elsewhere.
+    assert found["within_m"] == 100.0
+
+
+def test_nothing_beside_the_stop_is_an_empty_reading_and_an_unsearched_pass_is_none():
+    assert rest_at_stop(_wilcza(), _pass(_SADDLE, _BUS_STOP))["facilities"] == []
+    assert rest_at_stop(_wilcza(), _pass(_SADDLE, _PICNIC, radius={"natural": 2500.0})) is None
+
+
+def test_only_a_riders_rest_at_a_natural_place_is_read():
+    places = _pass(_SADDLE, _PICNIC)
+    # A rule-placed break, a rider's meal, and a rider's rest at a place not natural.
+    assert rest_at_stop(_wilcza(candidate_id=None), places) is None
+    assert rest_at_stop(_wilcza(kind="meal"), places) is None
+    at_picnic = StopPlacement(placed_by="decision", place_ref="node/1394271217")
+    assert rest_at_stop(_wilcza(placement=at_picnic), places) is None
+    # A meal the rider's rest folded into still serves the rest.
+    assert rest_at_stop(_wilcza(kind="meal", purposes=["meal", "rest"]), places) is not None

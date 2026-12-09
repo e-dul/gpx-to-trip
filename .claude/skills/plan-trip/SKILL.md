@@ -382,6 +382,12 @@ uv run gpx-to-trip propose-stages --run <run>
   entry with `rider_stop: true`, its `alternatives` the places that do (D-65):
   ask at step 4.1; a pick is `settle-stop` with the chosen place, then
   `propose-stages` again.
+- **A rider's rest at a natural place** (a saddle, a lake) also has a
+  `readings` entry `reading: rest_at_stop`: the rest places at it, by kind and
+  distance, in `facilities` (D-65). Tell the rider what is at their stop from
+  it, never from a search by name. Where it lists one, the stop serves its
+  rest: its `stop` entry's alternatives are not put to the rider. An empty
+  list says nothing to rest at was found within `within_m`.
 - **No variant meets the hard limits** — exit `3`, the closest miss named.
   Take it to the rider; a changed limit or day count is a new request version
   (`save-request`) and this call again. Never build on a violating variant.

@@ -542,6 +542,15 @@ are weighed with it (D-87):
   is counted in the note and never offered: nothing a rider can pick, and no
   research candidate either (D-94). A rest at Przełęcz Wilcza was offered an
   unnamed viewpoint, boundary stone and manor (owner, 2026-11-30).
+- **A rider's rest at a natural place** — a saddle, a peak, a lake — also reads
+  what is at it: every discovered rest place within 100 m of its place, named
+  or not, by kind and distance, nearest first; none found is said, and rest not
+  searched is unknown. A description of the stop, never an alternative:
+  nothing in it is a place elsewhere. Where it lists one, the stop serves its
+  rest (owner, 2026-12-08). The same Przełęcz Wilcza rest, its
+  readings silent, was offered a bench at a bus stop 1.7 km back; the pass
+  held an unnamed picnic site 20 m and a shelter 31 m from the saddle, which
+  only the rider's correction found.
 
 **The agent may move a rule-placed break**: `adjust-variant`'s third action,
 `move`, names the break and a kilometre. The break is placed again from there

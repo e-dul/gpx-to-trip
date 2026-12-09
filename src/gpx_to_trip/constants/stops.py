@@ -15,6 +15,11 @@ BACKUPS_PER_STRETCH = 3
 
 BACKUP_CATEGORIES: tuple[str, ...] = ("food", "supplies")
 
+# How far from a rider's rest stop at a natural place a rest place is still at
+# the stop (D-65): a picnic site beside a saddle, not one down the road. The
+# Przełęcz Wilcza case held its picnic site at 20 m and its shelter at 31 m.
+REST_AT_STOP_M = 100.0
+
 
 # Two time marks are the same mark within this tolerance, in hours.
 MARK_TOLERANCE_H = 1e-9

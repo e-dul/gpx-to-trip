@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0); task 13 built (0.54.0); task 14 built (0.55.0). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -596,7 +596,7 @@ tasks 12–17 change behaviour and end in a run.
       last stop, no document quotes a buffer figure for the planner to
       copy, and the planner omits `--buffer-minutes` unless it states its
       own reason.
-   - **Built 2026-12-09, 0.54.0, uncommitted.** *The skill*: SKILL.md § 4's
+   - **Built 2026-12-09, 0.54.0, `ef3c06c`.** *The skill*: SKILL.md § 4's
      buffer line routes to the response (propose without the flag, read
      `pacing`'s buffer and source and the day's `buffer`, state it as the
      rider's to change, 0 before a shortenable last stop, the flag only with
@@ -631,6 +631,31 @@ tasks 12–17 change behaviour and end in a run.
     stop, else the nearest before and after, replacing the meal backup and
     D-65's branch for a rider's stop) was weighed and not taken: the less
     risky change first, the merge not critical.
+   - **Built 2026-12-09, 0.55.0, uncommitted.** `stop_backups.rest_at_stop`:
+     a rider's stop (a `candidate_id`) serving a rest, its place a discovered
+     `natural` one, reads every `rest` place within `REST_AT_STOP_M` (100 m,
+     constants/stops.py) of that place, nearest first, each as `kind` (the
+     matched tag), `name`, `distance_m` and `tags`; an empty list where none
+     is there, None where rest was not searched. `variant_readings` lists it
+     as `reading: rest_at_stop`, `rider_stop: true`, so `propose-stages` and
+     `adjust-variant` both carry it. D-65 gained the bullet; SKILL.md § 4 says
+     to tell it, never to search by name. Tests: three in
+     test_stop_backups.py on the pass's own coordinates (picnic site 20 m,
+     shelter 31 m, the «Wilcza» bus stop 1.7 km back left out; an empty and
+     an unsearched pass; the stops it does not read). On a scratch copy of
+     `20261207T162340Z-single-day`, `propose-stages` returns the reading on
+     both variants, the picnic site and the shelter. **Decided while
+     building**: the distance is from the stop's place, not the track (both
+     sit ~45 m off it); the planner is told that where the reading lists a
+     place the stop serves its rest and the `stop` entry's alternatives are
+     not put to the rider: that entry still offers the bus stop 1.7 km back,
+     the wrong suggestion this task is about, and the merge that would drop
+     it in code was not taken. Toilets are not read: their category is on
+     demand, and «rest facilities» named shelters, picnic sites and benches.
+     **Check**: `uv run pytest` 2199 passed; `ruff` clean;
+     `replay_versions.py --ref 0907156`: no scenario's document differs
+     (readings are response-only). Tool candidates: none. Left for the
+     closing run: whether the planner tells the stop from the reading.
 15. **Minutes asked before places are proposed** (§ *Minutes asked before
     places are proposed*), a rider-visible change of D-68. Decided (owner,
     2026-12-08):

@@ -3,7 +3,8 @@
 ``day_backups`` lists the food and supplies between each pair of the day's
 stops, ``supplies_gaps`` the stretches with no supplies place longer than a
 limit, ``meal_food_gap`` the same for food at a meal, and
-``only_service_removed`` says where a declined place was the only one. Backups
+``only_service_removed`` says where a declined place was the only one, and
+``rest_at_stop`` what a rider's rest at a natural place has beside it. Backups
 take no time in the day.
 
 Nothing here touches the network.
@@ -18,16 +19,18 @@ from typing import Any
 from gpx_to_trip import survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, BACKUPS_PER_STRETCH
+from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, BACKUPS_PER_STRETCH, REST_AT_STOP_M
 from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [
     "day_backups",
     "meal_food_gap",
     "only_service_removed",
+    "rest_at_stop",
     "supplies_gaps",
 ]
 
@@ -242,4 +245,60 @@ def meal_food_gap(
         "shops_in_window": sum(
             1 for p in discovered.places if p.category == "supplies" and lo <= p.at_km <= hi
         ),
+    }
+
+
+def rest_at_stop(stop: PlannedStop, discovered: Discovered) -> dict[str, Any] | None:
+    """What a rider's rest at a natural place has beside it to rest at (D-65).
+
+    A rider's stop (a ``candidate_id``) for a rest, whose place is a discovered
+    ``natural`` one -- a saddle, a peak, a lake: every ``rest`` place within
+    ``REST_AT_STOP_M`` of it, named or not, by kind and distance, nearest first.
+    A description of the stop, never an alternative: nothing in it is offered
+    as a place elsewhere. An empty list says none was found there. None where
+    rest was not searched (unknown, not none) or the stop is not that case.
+    """
+    if stop.candidate_id is None or "rest" not in (stop.kind, *stop.purposes):
+        return None
+    place_ref = stop.placement.place_ref if stop.placement is not None else None
+    if place_ref is None or "rest" not in discovered.radius_m:
+        return None
+    own = next(
+        (
+            p
+            for p in discovered.places
+            if p.category == "natural" and f"{p.osm_type}/{p.osm_id}" == place_ref
+        ),
+        None,
+    )
+    if own is None:
+        return None
+    category = CATEGORIES["rest"]
+    at = Point(own.lat, own.lon)
+    near = sorted(
+        (
+            (haversine_m(at, Point(p.lat, p.lon)), p)
+            for p in discovered.places
+            if p.category == "rest"
+        ),
+        key=lambda pair: pair[0],
+    )
+    facilities = []
+    for distance, place in near:
+        if distance > REST_AT_STOP_M:
+            break
+        what = next(iter(survey.identifying_tags(place, category).values()), "rest")
+        facilities.append(
+            {
+                "kind": what.replace("_", " "),
+                "name": place.name,
+                "distance_m": round(distance),
+                "tags": place.tags,
+            }
+        )
+    return {
+        "stop": stop.name,
+        "at_km": stop.at_km,
+        "within_m": REST_AT_STOP_M,
+        "facilities": facilities,
     }
