@@ -46,8 +46,19 @@ Owner's list, 2026-11-30; each item's current state measured that day.
    are policy tables (`ResearchBudget`, `ClaimRule`, with `RESEARCH_BUDGETS`
    and `CLAIMS`); helpers called from outside (`list_items`,
    `candidate_id`). Proposed rule, § *Models, proposed*.
-6. **`cli/places.py` split** (1424 lines) into the command and a core module
-   without I/O; `cli/plan.py` (1951) the same.
+6. **Business logic out of the CLI** (owner, 2026-12-09, widening this
+   item's first form: «`cli/places.py` split (1424 lines) into the command and
+   a core module without I/O; `cli/plan.py` (1951) the same»). Slice 9c's
+   module split did most of that first form: on 0.57.0 the two are 787 and
+   645 lines. What is left is spread out: the largest `cli/` modules are
+   `places` 787, `stages` 772, `plan` 645, `support` 613 and `research_plan`
+   606. docs/development/architecture.md § The package holds a
+   `cli.<group>` module to "their parsers, handlers, and response prose".
+   Every `cli/` module is read for code that is none of those, nor reading or
+   writing the run, and what is found moves to the package core. Item 1's
+   table is where it shows first (a `cli` module's fan-out). Done when each
+   `cli/` module holds only parsing, the run's reads and writes, and the
+   response.
 7. **Date and time in one place.** Today in `clock`, `hours`, `schedule`,
    `stages` and `pacing`: an inventory of what each computes (sun times,
    opening hours, durations, zones, the day's clock), then merged.
@@ -180,6 +191,38 @@ this slice's items 2–5 is the first entry below (moved from 9c's § *For slice
    - docs/specification/index.md §6, and the `D-` entries amended so often
      that the entry no longer reads as one decision.
    - PLAN.md's milestone checklists (43 unticked on 2026-12-07), as 8c 1.2 did.
+
+## From the owner (2026-12-09)
+
+- **A design reference for slice work, loaded by the `dev` skill.** Asked as
+  "an architect or designer skill instead of `dev`, to save context and
+  improve the process"; recorded in the form assessed the same day (the dev
+  session's slice 9f work), not decided.
+  - *Tokens.* The `dev` skill's fixed load is about 20 KB (AGENTS.md 7.6 KB,
+    the skill 4.9, communication-style.md 3.1, the memory index 4.2). What a
+    design session does not need of it is about 5 KB: the commands,
+    AGENTS.md's code boundaries and verification, and self-review.md (read
+    only before reporting a change). A design session reads over 100 KB
+    besides: PLAN.md is 30 KB, then slice files and `D-` entries. Of 12
+    sessions under this project that the harness compacted since 2026-11-19
+    (a grep of the transcripts for its `compact_boundary` event, 2026-12-09),
+    10 were development sessions: long design sessions fill up, on plan files
+    rather than on the skill.
+  - *Process.* The rules for triage and design are spread over about ten
+    feedback memories (triage in batches, scope not design, store
+    discussions in full, other slices synced by appendix, plain words before
+    ids, proceed on recommendations within a go, no question forms, and
+    more) and PLAN.md § Planning levels, found one memory file at a time
+    through the index.
+  - *Options.* A separate skill: two "read first" lists that can drift apart,
+    and a design session that turns into a build (as the 2026-12-09 session
+    did) needs both. A reference file beside the `dev` skill, read for triage
+    and design work: one entry point, the memories on design folded into it
+    and deleted from memory.
+  - *Recommendation:* the reference file, written with this slice's triage
+    of the registers (§ *From slice 9c*, item 3), which consolidates the development layer
+    the same way. It is the development layer, so § *What it deliberately
+    leaves out*'s "the skill" (the planner's) does not cover it.
 
 ## What it deliberately leaves out
 

@@ -134,6 +134,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
+9f  multi-day preparation, skill alignment         not started
 10  multi-day, the overnight area                    placeholder
 ├── 10a multi-day test coverage, test fixes          placeholder
 ├── 10b the package's structure                      placeholder
@@ -151,6 +152,9 @@ deleted are in docs/plan/history.md.
   recording, D-100), so it comes after the fixes; 9c consolidates the three
   before multi-day. 10b after 10a (owner, 2026-11-30): the restructuring
   runs under 10a's multi-day tests, and slice 11 builds on its layout.
+- **9f before 10** (owner, 2026-12-09): the procedure and the skill handle
+  multi-day transparently before any multi-day code, and are checked against
+  each other; most of slice 10's questions are answered there first.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -528,9 +532,10 @@ and the large modules split, short responses by default, the buffer stated
 as the rider's to change, the room's question with priced places. It closed
 on the owner's driven run on route 1 (`20261209T160114Z-single-day`), and
 its review's findings went to slices 10, 11, 11a and docs/plan/future/
-(docs/plan/history.md). **Next: slice 10** (docs/plan/slice-10.md),
-multi-day and the overnight area, by § Slice order. Its first finding from
-9c: the rider's own margin before a fixed point counted twice.
+(docs/plan/history.md). **Next: slice 9f** (docs/plan/slice-9f.md), the
+multi-day flow on paper and the skill checked against the procedure, which
+prepares slice 10 (docs/plan/slice-10.md), multi-day and the overnight area,
+by § Slice order.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
