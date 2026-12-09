@@ -64,7 +64,7 @@ def sights_brief(tmp_path_factory) -> WorkerBrief:
     out = io.StringIO()
     try:
         with contextlib.chdir(REPO_ROOT), contextlib.redirect_stdout(out):
-            main(["save-research-plan", str(draft), "--run", str(replayed.run)])
+            main(["save-research-plan", str(draft), "--run", str(replayed.run)], full=True)
     finally:
         patch.undo()
     envelope = json.loads(out.getvalue())

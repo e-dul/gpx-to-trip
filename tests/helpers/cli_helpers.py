@@ -31,15 +31,19 @@ MINIMAL_GPX = (
 
 
 def _run(capsys, *argv: str) -> tuple[int, dict]:
-    """Call the CLI and return its exit code and the parsed envelope."""
-    code = main(list(argv))
+    """Call the CLI and return its exit code and the parsed envelope, its data whole.
+
+    A command's tests read what it computed; the short view printed by default
+    is tested on its own (test_cli_short.py).
+    """
+    code = main(list(argv), full=True)
     return code, json.loads(capsys.readouterr().out)
 
 
 def _run_exiting(capsys, *argv: str) -> tuple[int, dict]:
     """Call the CLI for a path that raises SystemExit, such as an argparse error."""
     with pytest.raises(SystemExit) as excinfo:
-        main(list(argv))
+        main(list(argv), full=True)
     return excinfo.value.code, json.loads(capsys.readouterr().out)
 
 

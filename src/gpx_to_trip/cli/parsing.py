@@ -51,10 +51,13 @@ ENVELOPE_KEYS = frozenset({"status", "command", "run_id", "message", "issues"})
 FIELD_HELP = (
     "Print only these paths of the response's data, repeatable: a dotted path "
     "relative to data, with list indexes, as in stops.0.at_km, or * for every item "
-    "of a list, as in days.*.stops.*.name, which gives a list per list. The "
+    "of a list, as in days.*.stops.*.name, which gives a list per list. Two or more "
+    "paths under one * list come back as rows: places.*.name and places.*.at_km give "
+    "places, a list of objects with name and at_km. The "
     "envelope is unchanged -- status, command, message and issues are all still there -- "
     "and the run records the call, not the view. A path that does not resolve is an "
-    "error, so a mistyped field cannot read as a missing figure."
+    "error naming the keys at that level, and for a * the first item that lacks it, "
+    "so a mistyped field cannot read as a missing figure."
 )
 
 FIELD_HELP_SHORT = (
@@ -90,14 +93,39 @@ def project(data: Any, paths: list[str]) -> dict[str, Any]:
     A ``*`` step maps the rest of the path over every item of a list, so
     ``days.*.stops.*.name`` is a list of each day's names: one call where a
     run wrote a filter script for each response it read a stop row from. Every
-    item has to resolve, so one stop missing a field is an error, not a gap.
+    item has to resolve, so one stop missing a field is an error, not a gap;
+    the error names the first item that lacks it and how many hold it.
+
+    Two or more paths under one ``*`` list come back as rows: ``places.*.name``
+    and ``places.*.at_km`` give ``{"places": [{"name": ..., "at_km": ...}]}``,
+    one object an item, keyed by the rest of each path, where parallel lists
+    left the caller pairing them by index. The list's key is the path before
+    its ``*``; a path that names that key itself keeps the lists apart.
 
     A path that does not resolve raises :class:`FieldPathError` rather than
     resolving to ``None``. An unknown figure and a figure that is unknown are
     different answers, and a projection that conflated them would be the
     failure mode this option exists to remove.
     """
-    return {path: _resolve(data, path, path.split("."), []) for path in paths}
+    resolved = {path: _resolve(data, path, path.split("."), []) for path in paths}
+    lists: dict[str, list[str]] = {}
+    for path in paths:
+        prefix, star, rest = path.partition(".*.")
+        if star and "*" not in prefix and rest:
+            lists.setdefault(prefix, []).append(path)
+    projected: dict[str, Any] = {}
+    for path in paths:
+        prefix = path.partition(".*.")[0]
+        group = lists.get(prefix, [])
+        if path not in group or len(group) < 2 or prefix in paths:
+            projected[path] = resolved[path]
+        elif prefix not in projected:
+            keys = [member.partition(".*.")[2] for member in group]
+            columns = [resolved[member] for member in group]
+            projected[prefix] = [
+                dict(zip(keys, row, strict=True)) for row in zip(*columns, strict=True)
+            ]
+    return projected
 
 
 def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> Any:
@@ -122,7 +150,7 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
         return _resolve(current[step], path, rest, walked)
     if isinstance(current, list):
         if step == "*":
-            return [_resolve(item, path, rest, walked) for item in current]
+            return _each(current, path, rest, walked)
         if not step.lstrip("-").isdigit():
             raise FieldPathError(
                 f"{path!r} does not resolve: {here!r} indexes a list of "
@@ -136,6 +164,26 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
         return _resolve(current[index], path, rest, walked)
     raise FieldPathError(
         f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, not a field or a list."
+    )
+
+
+def _each(items: list[Any], path: str, rest: list[str], walked: list[str]) -> list[Any]:
+    """``rest`` resolved on every item; one that lacks it is named, with how many hold it."""
+    values: list[Any] = []
+    missing: list[tuple[int, FieldPathError]] = []
+    for index, item in enumerate(items):
+        try:
+            values.append(_resolve(item, path, rest, [*walked[:-1], str(index)]))
+        except FieldPathError as error:
+            missing.append((index, error))
+    if not missing:
+        return values
+    index, first = missing[0]
+    held = len(items) - len(missing)
+    raise FieldPathError(
+        f"{first} {len(missing)} of the {len(items)} items of {'.'.join(walked)!r} "
+        f"{'lacks' if len(missing) == 1 else 'lack'} it, the first item {index}; "
+        f"{held} {'holds' if held == 1 else 'hold'} it."
     )
 
 

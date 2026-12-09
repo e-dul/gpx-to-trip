@@ -113,12 +113,35 @@ def test_project_maps_a_wildcard_over_every_item_of_a_list():
 
 
 def test_project_refuses_a_wildcard_with_an_item_that_does_not_resolve():
-    # One stop without the field is an error, never a gap in the list.
-    with pytest.raises(FieldPathError, match="'stops.\\*.name' is not a field"):
-        project({"stops": [{"name": "A"}, {"at_km": 1}]}, ["stops.*.name"])
+    # One stop without the field is an error, never a gap in the list, and the
+    # error names the item and how many hold the field: the items of a list
+    # may differ in their keys, as a resolution's outcome does.
+    stops = {"stops": [{"name": "A"}, {"at_km": 1}, {"at_km": 2}, {"name": "D"}]}
+    with pytest.raises(FieldPathError) as refused:
+        project(stops, ["stops.*.name"])
+    assert "'stops.1.name' is not a field" in str(refused.value)
+    assert "2 of the 4 items of 'stops.*' lack it, the first item 1; 2 hold it." in str(
+        refused.value
+    )
     # * maps over a list only: on an object it is a field name like any other.
     with pytest.raises(FieldPathError, match="'day.\\*' is not a field"):
         project({"day": {"n": 2}}, ["day.*"])
+
+
+def test_several_paths_under_one_wildcard_come_back_as_rows():
+    data = {
+        "places": [{"name": "A", "at_km": 1.0, "tags": {"x": "1"}}, {"name": "B", "at_km": 2.0}],
+        "count": 2,
+    }
+    assert project(data, ["places.*.name", "places.*.at_km", "count"]) == {
+        "places": [{"name": "A", "at_km": 1.0}, {"name": "B", "at_km": 2.0}],
+        "count": 2,
+    }
+    # One path under a list stays a list; a path naming the list itself keeps
+    # the paths apart rather than overwrite it.
+    assert project(data, ["places.*.name"]) == {"places.*.name": ["A", "B"]}
+    both = project(data, ["places", "places.*.name", "places.*.at_km"])
+    assert both["places"] == data["places"] and both["places.*.name"] == ["A", "B"]
 
 
 def test_project_keeps_a_value_that_is_none():

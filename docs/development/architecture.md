@@ -118,6 +118,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `report` | The §9 report's template, from `constants.result`'s notice and section headings: the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, and the shared `--run` and `--field` with its projection |
+| `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |
 | `cli.support` | What a handler reads a run through: the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |

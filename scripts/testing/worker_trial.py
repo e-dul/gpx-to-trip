@@ -563,7 +563,7 @@ def save_result(run: Path, inbox: Path) -> dict[str, Any] | None:
     out = io.StringIO()
     with redirect_stdout(out), redirect_stderr(io.StringIO()):
         try:
-            cli_main(["save-worker-result", str(inbox), "--run", str(run)])
+            cli_main(["save-worker-result", str(inbox), "--run", str(run)], full=True)
         except SystemExit:
             pass
     envelope = json.loads(out.getvalue())

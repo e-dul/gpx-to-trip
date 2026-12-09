@@ -263,7 +263,7 @@ class Chain:
         try:
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 try:
-                    cli_main([*argv, *(["--run", self.run] if self.run else [])])
+                    cli_main([*argv, *(["--run", self.run] if self.run else [])], full=True)
                 except SystemExit:
                     pass
         finally:

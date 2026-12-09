@@ -78,8 +78,8 @@ Tools summarise rather than echo their input, cap long collections and say
 when they did, and write anything unbounded into the run directory, returning
 a path and a summary. A capped list holds at most twenty items
 (`constants.route.MAX_REPORTED_ITEMS`) beside the total it was cut from, and a list cut
-short is marked `<key>_truncated`. No pagination or response-detail modes until a tool
-actually returns too much.
+short is marked `<key>_truncated`. No pagination; the one detail mode is
+D-02e's short view, printed by default.
 
 Reason: the consumer is a model with a context budget.
 
@@ -108,23 +108,39 @@ stage boundary is too long to read in context, and truncating it would delete
 the end of the route rather than shorten a list. Keeping both — the shape in the
 response, the resolution in a file — costs one path field.
 
-### D-02e — A projection reads one figure out of a response; the envelope is unchanged
+### D-02e — A command prints a short view, and a projection reads any figure of the whole; the envelope is unchanged
 
 Every subcommand takes `--field <path>`, repeatable, which narrows the
 response's `data` to the paths named and leaves `status`, `command`, `message`
 and `issues` as they were. A path is relative to `data`, dotted, with list
-indexes as steps; one that does not resolve is a usage error (`field_unknown`),
-never a null. The projection is read-only: it is applied after the call is
-recorded, so a run's event log holds the call and not one reader's view of it.
+indexes as steps, `*` for every item of a list; one that does not resolve is a
+usage error (`field_unknown`), never a null, and under a `*` it names the first
+item that lacks it and how many hold it, since a list's items may differ in
+their keys. Two or more paths under one `*` come back as rows, one object an
+item, rather than parallel lists a reader pairs by index.
+
+With no `--field`, `data` is the command's **short view**: what the next step
+reads, a record of a document read cut to that document's path, paths inside
+the run relative to it, and `omitted`, the paths it left out, by name. The
+projection reads the whole data, so the short view hides nothing a caller can
+name. Both are read-only and applied after the call is recorded, so a run's
+event log holds the call and not one reader's view of it.
 
 Reason: a reader needing three figures out of a 6.4 kB response had to
 reprocess it with a throwaway script at nearly every step of a run, and the one
 figure estimated by hand instead of read was the one published wrong. D-02's
 envelope is right and is not changed by this: the projection is a view over the
 same response, not a second shape, which is why it cannot drop `issues` and why
-it is not a response-detail mode of the kind D-02b refuses. A narrower default
-was considered and rejected by measurement — in that 6.4 kB response nothing is
-padding, and carrying less by default would delete the derivation D-02c keeps.
+it cannot drop `issues`. The short view came later: once the planner stopped
+filtering responses it read every one whole, peak context 195k → 275k, and
+most of each response was what the next step does not read (the discovery
+call's parameters in every response reading the pass, absolute paths, a
+ranking's density bins). Cut to what the planners' own filters had kept, route
+1's responses fell from 319 KB to 194 KB. The derivation D-02c keeps stays in
+the data, one `--field` away. Rejected: dropping a read record whole (which
+document a call read is worth its path); a flag returning the whole response
+(a second way to data `--field` reaches, which a planner can pass on every
+call by habit; to be decided on a run's evidence).
 
 ### D-03 — Preferences and hard limits produce different severities
 

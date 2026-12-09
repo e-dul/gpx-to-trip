@@ -242,7 +242,7 @@ by its bare id; the table below says which file holds it, and
 | D-02b | Responses stay bounded; large artifacts go to the run directory | [tools.md](tools.md) |
 | D-02c | Tools do the work that is cheap in code, and return what the next decision needs | [tools.md](tools.md) |
 | D-02d | Detail goes to a file; the response carries the decision and the path | [tools.md](tools.md) |
-| D-02e | A projection reads one figure out of a response; the envelope is unchanged | [tools.md](tools.md) |
+| D-02e | A command prints a short view, and a projection reads any figure of the whole; the envelope is unchanged | [tools.md](tools.md) |
 | D-03 | Preferences and hard limits produce different severities | [tools.md](tools.md) |
 | D-04 | Unknown values are never defaulted to zero | [tools.md](tools.md) |
 | D-04a | An unknown is classified by who can settle it | [tools.md](tools.md) |

@@ -498,7 +498,7 @@ def _stop_row(stop: PlannedStop) -> dict[str, Any]:
         "kind": stop.kind,
         "at_km": stop.at_km,
         "arrival": stop.arrival,
-        "minutes": stop.duration_min,
+        "duration_min": stop.duration_min,
         # Where the minutes came from (D-90): rider, source, effort or none.
         "minutes_origin": stop.minutes_origin,
         # rider, or the rule that placed it (rhythm, effort) or the decision

@@ -1427,7 +1427,17 @@ def test_each_routes_discovery_replays_from_its_recordings_through_a_subprocess(
     cli = Path(sys.executable).parent / "gpx-to-trip"
 
     done = subprocess.run(
-        [str(cli), "find-places-along-route", f"example/{route}.gpx", "--run", run],
+        [
+            str(cli),
+            "find-places-along-route",
+            f"example/{route}.gpx",
+            "--run",
+            run,
+            "--field",
+            "categories",
+            "--field",
+            "detail.sources",
+        ],
         capture_output=True,
         text=True,
         env=env,
@@ -1457,7 +1467,7 @@ def test_each_routes_discovery_replays_from_its_recordings_through_a_subprocess(
         for path in recordings.glob("*.json")
         for attempt in json.loads(path.read_text())["attempts"]
     }
-    sources = json.loads(Path(envelope["data"]["detail"]["sources"]).read_text())
+    sources = json.loads(Path(envelope["data"]["detail.sources"]).read_text())
     assert {datetime.fromisoformat(source["retrieved_at"]) for source in sources} == fetched
 
 

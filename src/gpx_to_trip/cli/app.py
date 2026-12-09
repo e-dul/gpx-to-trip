@@ -61,6 +61,7 @@ from gpx_to_trip.cli.parsing import (
     emit,
     project,
 )
+from gpx_to_trip.cli.short import short
 from gpx_to_trip.constants.network import ENVIRONMENT
 from gpx_to_trip.gpx_io import GpxError
 from gpx_to_trip.recorded import RecordingMissing
@@ -78,8 +79,14 @@ from gpx_to_trip.utils.output import dumps
 __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Entry point for the ``gpx-to-trip`` console script."""
+def main(argv: Sequence[str] | None = None, *, full: bool = False) -> int:
+    """Entry point for the ``gpx-to-trip`` console script.
+
+    ``full`` prints the whole data where the short view would be printed: for a
+    caller in the same process that reads a response as data, a test or a
+    replay, never a flag of the command line (the short view's ``omitted`` and
+    ``--field`` are the caller's way to the rest).
+    """
     arguments = list(sys.argv[1:] if argv is None else argv)
     verbose = VERBOSE in arguments and bool(HELP & set(arguments))
     if verbose:
@@ -112,7 +119,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # recording, because a log failure rebuilds the result.
     result = result.in_run(_named_run_id(args, result))
 
-    response, exit_code = _projected(args, result)
+    response, exit_code = _projected(args, result, full=full)
     emit(response)
     return exit_code
 
@@ -176,8 +183,19 @@ def _dispatch(args: argparse.Namespace) -> Result:
     return result
 
 
-def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any], int]:
-    """The response to print, narrowed to ``--field`` when the caller asked.
+def _run_dir(args: argparse.Namespace) -> Path | None:
+    """The run the call named, resolved, for the short view's relative paths."""
+    run = getattr(args, "run", None)
+    return Path(run).resolve() if run else None
+
+
+def _projected(
+    args: argparse.Namespace, result: Result, *, full: bool = False
+) -> tuple[dict[str, Any], int]:
+    """The response to print: its short view, or narrowed to ``--field`` when the caller asked.
+
+    With no ``--field``, ``data`` is the command's short view (:mod:`.short`):
+    what the next step reads, and the paths it left out in ``omitted``.
 
     The projection is applied after the call has been recorded, and never
     before: the run holds what the tool did, not what one reader chose to look
@@ -197,8 +215,14 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
     other paths instead of stopping.
     """
     paths = getattr(args, "field", None)
-    if not paths or result.data is None:
+    if result.data is None:
         return result.to_dict(), result.exit_code
+    if not paths and full:
+        return result.to_dict(), result.exit_code
+    if not paths:
+        response = result.to_dict()
+        response["data"] = short(result.command, response["data"], _run_dir(args))
+        return response, result.exit_code
 
     try:
         data = project(result.data, list(paths))

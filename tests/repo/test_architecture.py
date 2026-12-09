@@ -96,7 +96,7 @@ def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
 
 GRAPH, EXTERNAL = _graph()
 CLI = {module for module in GRAPH if module == "cli" or module.startswith("cli.")}
-GROUPS = CLI - {"cli", "cli.app", "cli.parsing", "cli.support", "cli.prefetching"}
+GROUPS = CLI - {"cli", "cli.app", "cli.parsing", "cli.short", "cli.support", "cli.prefetching"}
 CORE = set(GRAPH) - CLI
 
 
@@ -136,6 +136,9 @@ def test_the_cli_is_a_layer_and_not_a_level():
     """A group imports `cli.parsing`, `cli.support` and the core, never another group, `cli` or `cli.app`; only `cli` re-exports `main`."""
     assert GRAPH["cli.parsing"] <= CORE
     assert GRAPH["cli.support"] <= CORE
+    # The short view is applied where --field is, by cli.app alone.
+    assert not GRAPH["cli.short"] & CLI
+    assert {module for module, deps in GRAPH.items() if "cli.short" in deps} == {"cli.app"}
     # The prefetch as the run records it: shared by the two commands that go
     # online for it, and imported by no other group (D-80).
     assert GRAPH["cli.prefetching"] <= CORE | {"cli.parsing", "cli.support"}

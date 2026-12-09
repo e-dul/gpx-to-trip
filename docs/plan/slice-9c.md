@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6, 7, 9 (b), 10's trims and 19 built (0.52.0, 2026-12-09); the second replay passed; task 12 built (0.53.0). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -437,6 +437,9 @@ tasks 12–17 change behaviour and end in a run.
 - First replay, 2026-12-08, `ecee586`..`84eb1ba`: `uv run pytest` 2149 passed
   (5 deselected, 8 xfailed), `uv run ruff check .` clean, no scenario differs
   (12 of 12).
+- Second replay, 2026-12-09, `e64364b`..`2daee16` and the working tree
+  (task 10's trims, uncommitted): `uv run pytest` 2180 passed (5 deselected,
+  8 xfailed), `uv run ruff check .` clean, no scenario differs (12 of 12).
 
 12. **What a response carries.** One minor version for the response shapes it
     changes. Joined from § *What a response repeats*, § *`--field` over list
@@ -494,6 +497,32 @@ tasks 12–17 change behaviour and end in a run.
       that reply are what the short responses and the `*` error cut; the
       closing run measures the reply again (`transcript_stats.py`' *Replies*
       table), and its review says whether a repeat recurs.
+   - **Built 2026-12-09, 0.53.0, uncommitted.** *The short view*
+     (`cli/short.py`): with no `--field`, `data` is the command's view and
+     `omitted` lists by path what it left out; `--field` reads the whole data.
+     Every view cuts a read record (`places_read` …) to its path (owner,
+     2026-12-09, after the example: the path kept, not the record dropped)
+     and writes run paths relative to the run. A command's own cut is a
+     `Shape` in `SHAPES`, per the table agreed 2026-12-09, with what the skill
+     reads kept against it: `save-request`'s `track`, `find-places`'
+     `endpoint`, `inspect-route`'s profile but its bins, and at §4.1
+     `summary_tier`, `name_only`, `alternative`, `standing`,
+     `represented_by`. Route 1's responses 319 → 194 KB (39% less):
+     `resolve-stops` 62.6 → 23.0, `save-request` 24.4 → 10.2, `rank-candidates`
+     40.3 → 29.4, `propose-stages` 72.0 → 60.8 (its variants whole).
+     Tests and the harnesses read the whole data through `main(argv,
+     full=True)`, no command-line flag; `replay_scenario.py` passes it only
+     to a package that takes it, so `replay_versions.py` still replays an
+     older one. *`--field`*: several paths under one `*` come back as rows; a
+     `*` error names the first item lacking the path and how many hold it.
+     *One name*: `propose-stages`' stop rows and `query-break` say
+     `duration_min`. The skill: the short view, rows, one deliberate miss,
+     no repeat after `field_unknown`. D-02b and D-02e amended (the narrower
+     default D-02e had rejected is now its rule, with the measurement),
+     tools.md § *The short view*. Suite 2190 passed; no scenario's document
+     differs from `2daee16`. Left for the closing run: the share of
+     responses read whole and their bytes, and whether the planner fetched
+     omitted paths one by one (`--verbose`'s decision).
 13. **The buffer: the planner's figure stated, never stacked, never copied;
     the day's end said once** (§ *The buffer stacks on the rider's own
     margin*, § *The final plan states two end times again*, § *A buffer per
@@ -1538,25 +1567,28 @@ over the four runs (8c's 1 and 2 beside these), `wc -c`. Documents in KB as
 bytes ÷ 1000, run data in the script's KB (÷ 1024); tokens are the
 transcripts', none estimated. The 8c column is § *Tokens*' and slice 8c's
 closing figures (history.md, `86cbcc8`); a pair is route 1 / route 2, and
-route 1's 8c figure is run 1's, run 3's beside it where it differs.
+route 1's 8c figure is run 1's, run 3's beside it where it differs. The last
+column is task 10's steps 3 and 4 at the second replay, after tasks 6, 7, 10's
+trims and 19, with the change from *Today*; the transcript figures wait for
+the closing run.
 
-| Figure | 8c | Today | Difference |
-|---|---|---|---|
-| Planning load: SKILL.md + procedure/ | 102.2 KB (41.3 + 60.9) | 119.6 KB (51.5 + 68.1) | +17.4 KB, **grew** |
-| procedure/'s new files | — | user-input.md 4.2, corrections.md 2.3 | part of the above |
-| research-worker.md | 16.7 KB | 14.9 KB | −1.8 KB |
-| Development session's default load | 51.5 KB (PLAN.md 2.3, slice 35.4, 13.8 loaded automatically) | 127.6 KB (PLAN.md's two sections 3.9, this file 100.0 before this section, AGENTS.md and CLAUDE.md 7.8, the dev skill and its two files 11.7, MEMORY.md 4.2) | +76.1 KB, **grew**; this file is 78% of it |
-| Coordinator, first call | 59k (9e: 50.9k / 54.0k) | 42.6k / 40.4k (skill 12.9k / 12.2k, harness 29.5k / 27.9k) | −16.4k / −18.6k |
-| Coordinator after the start reads (turn 4) | 58–59k (§ *What a planning run reads at its start*) | 56.7k / 58.4k | about level |
-| Coordinator at `close-run` | 167k (188k) / 215k | 303.1k / 218.2k | +136k / +3k, **grew** |
-| Coordinator output to `close-run` | 44.5k (62.9k) / 68.8k | 85.2k / 88.2k | +40.7k / +19.4k, **grew** |
-| Coordinator calls to `close-run` | 68 (81) / 87 | 158 / 105 | +90 / +18, **grew** |
-| research-sights: calls, first → largest, output | 6, 5.6k → 76k, 41k / 7, 5.6k → 88k, 50k | 19, 5.1k → 86.6k, 41.1k / 17, 5.9k → 77.4k, 41.4k | route 1 largest +10.6k, calls +13, **grew**; route 2 first +0.3k, calls +10, **grew** |
-| research-services: the same | 9, 4.9k → 43k, 16k / 7, 4.9k → 41k, 16k | 9, 4.6k → 24.4k, 7.5k / 9, 5.1k → 36.7k, 13.6k | route 2 first +0.2k, calls +2, **grew**; the rest lower |
-| Run files | 105 (119) / 137 | 146 / 111 | +41 / −26; route 1 **grew** |
-| Run bytes | 8664 KB / 6237 KB | 5451 KB / 6320 KB | −3213 / +83; route 2 **grew** |
-| Tool responses | 207 KB (229) / 359 KB | 443 KB / 365 KB | +236 / +5, **grew** |
-| Budget warnings | 22 (2026-12-07) | 28 | +6: below |
+| Figure | 8c | Today | Difference | Second replay (2026-12-09) |
+|---|---|---|---|---|
+| Planning load: SKILL.md + procedure/ | 102.2 KB (41.3 + 60.9) | 119.6 KB (51.5 + 68.1) | +17.4 KB, **grew** | 116.3 KB (48.5 + 67.9), −3.3 KB |
+| procedure/'s new files | — | user-input.md 4.2, corrections.md 2.3 | part of the above | — |
+| research-worker.md | 16.7 KB | 14.9 KB | −1.8 KB | 14.9 KB, level |
+| Development session's default load | 51.5 KB (PLAN.md 2.3, slice 35.4, 13.8 loaded automatically) | 127.6 KB (PLAN.md's two sections 3.9, this file 100.0 before this section, AGENTS.md and CLAUDE.md 7.8, the dev skill and its two files 11.7, MEMORY.md 4.2) | +76.1 KB, **grew**; this file is 78% of it | 155.0 KB (PLAN.md 3.9, this file 127.4, AGENTS.md and CLAUDE.md 7.8, the dev skill 11.7, MEMORY.md 4.2), +27.4 KB, **grew**: this file +27.4 |
+| Coordinator, first call | 59k (9e: 50.9k / 54.0k) | 42.6k / 40.4k (skill 12.9k / 12.2k, harness 29.5k / 27.9k) | −16.4k / −18.6k | — |
+| Coordinator after the start reads (turn 4) | 58–59k (§ *What a planning run reads at its start*) | 56.7k / 58.4k | about level | — |
+| Coordinator at `close-run` | 167k (188k) / 215k | 303.1k / 218.2k | +136k / +3k, **grew** | — |
+| Coordinator output to `close-run` | 44.5k (62.9k) / 68.8k | 85.2k / 88.2k | +40.7k / +19.4k, **grew** | — |
+| Coordinator calls to `close-run` | 68 (81) / 87 | 158 / 105 | +90 / +18, **grew** | — |
+| research-sights: calls, first → largest, output | 6, 5.6k → 76k, 41k / 7, 5.6k → 88k, 50k | 19, 5.1k → 86.6k, 41.1k / 17, 5.9k → 77.4k, 41.4k | route 1 largest +10.6k, calls +13, **grew**; route 2 first +0.3k, calls +10, **grew** | — |
+| research-services: the same | 9, 4.9k → 43k, 16k / 7, 4.9k → 41k, 16k | 9, 4.6k → 24.4k, 7.5k / 9, 5.1k → 36.7k, 13.6k | route 2 first +0.2k, calls +2, **grew**; the rest lower | — |
+| Run files | 105 (119) / 137 | 146 / 111 | +41 / −26; route 1 **grew** | — |
+| Run bytes | 8664 KB / 6237 KB | 5451 KB / 6320 KB | −3213 / +83; route 2 **grew** | — |
+| Tool responses | 207 KB (229) / 359 KB | 443 KB / 365 KB | +236 / +5, **grew** | — |
+| Budget warnings | 22 (2026-12-07) | 28 | +6: below | 0, −28 |
 
 **How the planner was started changes what the figures mean** (owner,
 2026-12-08). 8c's run 3 coordinator ran on `claude-opus-5-5` (transcript

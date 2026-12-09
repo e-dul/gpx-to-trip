@@ -46,7 +46,7 @@ RADIUS = {"overnight": 4000.0, "attraction": 500.0, "supplies": 300.0, "food": 3
 def _call(*argv: str) -> dict:
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = main(list(argv))
+        code = main(list(argv), full=True)
     envelope = json.loads(out.getvalue())
     assert code == 0, envelope
     return envelope

@@ -70,6 +70,16 @@ Bad arguments come back in this same envelope, not as argparse's usual plain
 text. The exceptions are `--help` and `--version`, which are argparse's own
 output.
 
+### The short view
+
+With no `--field`, `data` is the command's short view: what the next step
+reads, with `omitted` listing by path what it left out (D-02e). A record of a
+document the call read (`places_read`, `ranking_read`, `merged_read`,
+`request_record`, `stop_candidates`) is that document's path, and a path
+inside the run is relative to it. `--field` reads the whole data, the omitted
+paths included. A command's own cut is its `Shape` in `cli.short.SHAPES`;
+a command with none prints its data whole but for those two.
+
 ### Reading one figure: `--field`
 
 Every subcommand takes `--field <path>`, repeatable. It narrows `data` to the
@@ -96,6 +106,10 @@ uv run gpx-to-trip inspect-route example/single-day.gpx \
 - A path is **relative to `data`** and dotted, with list indexes as steps:
   `segment_point_counts.0`, `start.lat`. The key in the
   response is the path as you wrote it.
+- `*` takes **every item of a list**: `places.*.name` is a list of names. Two
+  or more paths under one `*` come back as **rows**: `places.*.name` and
+  `places.*.at_km` give `"places": [{"name": …, "at_km": …}, …]`. Every item
+  has to resolve; the error names the first that does not and how many do.
 - A path that does not resolve is an **error** — `field_unknown`, exit `1`,
   `data: null` — and the message lists the fields available at the step that
   failed. A mistyped path never comes back as a figure the response does not
@@ -306,7 +320,9 @@ steps 1 and 2); the command around it:
    same thing: a common option belongs in `cli.parsing` with one call site per
    command, as `--run` has, or is registered for every subcommand in
    `_build_parser`, as `--field` is. `--field` needs nothing from a new
-   command -- a reader can project any `data` it returns.
+   command -- a reader can project any `data` it returns. Where most of its
+   `data` is not what the next step reads, give it a `Shape` in
+   `cli.short.SHAPES`.
 3. If the natural output is long, write the full data as a run artifact and
    return a bounded summary with its path, as `inspect-route` does with the
    elevation profile (D-02d). The response is sized for a model's context; the

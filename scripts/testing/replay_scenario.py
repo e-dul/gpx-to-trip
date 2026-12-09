@@ -28,6 +28,7 @@ import argparse
 import contextlib
 import fnmatch
 import importlib.util
+import inspect
 import io
 import json
 import os
@@ -41,6 +42,11 @@ from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.recorded import ENVIRONMENT
+
+# The whole data where the package prints a short view (0.53.0 on), so a
+# step's checks read what the command computed; replay_versions replays an
+# older package through this script too.
+WHOLE = {"full": True} if "full" in inspect.signature(cli_main).parameters else {}
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -299,7 +305,7 @@ def _steps(steps: list[tuple[Path, dict]], places: dict[str, str]) -> Replayed:
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             try:
-                cli_main(argv)
+                cli_main(argv, **WHOLE)
             except SystemExit:
                 pass
         envelope = json.loads(out.getvalue())
