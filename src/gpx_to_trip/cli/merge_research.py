@@ -82,6 +82,9 @@ def _add_merge_research(subparsers: Any) -> None:
         subparsers,
         "merge-research",
         "Join every worker result in a run into one candidate list, keyed by OSM reference.",
+        reads="every worker result the run saved, the research plans",
+        writes="workers/merged-candidates-v<N>.json",
+        decisions="D-29, D-37, D-64, D-76",
     )
     parser.add_argument(
         "--research-plan",
@@ -311,6 +314,12 @@ def _add_query_research(subparsers: Any) -> None:
         QUERY_RESEARCH,
         "List what the run's merged research returned per candidate: each claim, the "
         "retrievals spent, and the failures naming it.",
+        reads=(
+            "a merged research list (--merged), the worker results it names, the research "
+            "plans, the run's source registers and prefetches"
+        ),
+        writes="nothing",
+        decisions="D-02c, D-76, D-94",
     )
     parser.add_argument(
         "--merged",

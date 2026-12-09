@@ -126,6 +126,9 @@ def _add_query_places(subparsers: Any) -> None:
         subparsers,
         "query-places",
         "List the places a discovery pass found, by category, stretch, name or tag.",
+        reads="a pass (--places), the route bins with --stretches, the request",
+        writes="nothing",
+        decisions="D-02c, D-55, D-86, D-88",
     )
     parser.add_argument(
         "--places",

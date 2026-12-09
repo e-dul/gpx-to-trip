@@ -51,6 +51,9 @@ def _add_rank_candidates(subparsers: Any) -> None:
         subparsers,
         "rank-candidates",
         "Cut and order a day's discovered candidates per research topic (the cut and the order, D-78).",
+        reads="the selection, the newest pass, the request",
+        writes="places/ranking-v<N>.json",
+        decisions="D-78, D-88",
     )
     parser.add_argument(
         "--day",
@@ -311,6 +314,9 @@ def _add_query_ranking(subparsers: Any) -> None:
         QUERY_RANKING,
         "List a stored ranking's entries per topic: its order past the response's top, or "
         "where a named place stands.",
+        reads="a ranking (--ranking)",
+        writes="nothing",
+        decisions="D-02c, D-78, D-94",
     )
     parser.add_argument(
         "--ranking", default=None, help="A ranking in the run (default: the run's newest)."

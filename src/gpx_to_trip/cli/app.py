@@ -17,12 +17,21 @@ Argparse failures are routed through the same envelope, so a usage error is
 reported as JSON with exit 1 rather than as plain text with argparse's own
 exit 2. ``--help`` and ``--version`` are the exception: those remain argparse's
 own plain-text output, since they describe the tool rather than answer a call.
+
+The help is the caller's reference. The top level lists the commands by
+planning step and states once what every command shares: the envelope,
+``--run``, ``--field`` and which commands use the network. A command's own help
+is its arguments; ``--help --verbose`` adds what it reads, writes and
+implements, and ``--field`` in full. ``--verbose`` means nothing without
+``--help``, so it is refused there like any unknown argument.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import sys
+import textwrap
 import time as time_module
 from collections.abc import Sequence
 from pathlib import Path
@@ -71,11 +80,15 @@ __all__ = ["EXIT_CHECKS_FAILED", "EXIT_INPUT_ERROR", "EXIT_OK", "main"]
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``gpx-to-trip`` console script."""
-    parser = _build_parser()
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    verbose = VERBOSE in arguments and bool(HELP & set(arguments))
+    if verbose:
+        arguments = [argument for argument in arguments if argument != VERBOSE]
+    parser = _build_parser(verbose=verbose)
     # Argparse's top-level parser rejects the arguments a subcommand left over,
     # after the subcommand is known, and would report the program as the
     # command; they are refused here under the subcommand's name (D-02).
-    args, unrecognized = parser.parse_known_args(argv)
+    args, unrecognized = parser.parse_known_args(arguments)
     command = args.command
     if unrecognized:
         result = Result.input_error(
@@ -209,21 +222,86 @@ def _projected(args: argparse.Namespace, result: Result) -> tuple[dict[str, Any]
     return response, result.exit_code
 
 
-def _build_parser() -> argparse.ArgumentParser:
+VERBOSE = "--verbose"
+HELP = frozenset({"-h", "--help"})
+
+# The commands by planning step, as the top-level help lists them. Every
+# registered command is in exactly one group; _build_parser refuses otherwise,
+# so a new command is placed here or the CLI does not start.
+COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Open the run, take the request (§0, §1)", ("new-run", "save-request")),
+    ("Inspect the route (§2)", ("inspect-route",)),
+    ("Discover places (§3)", ("find-places-along-route", "query-places")),
+    (
+        "Resolve what the rider named (§3.1)",
+        ("resolve-stops", "save-stop-candidates", "settle-stop"),
+    ),
+    ("Propose stages and choose one (§4)", ("propose-stages", "select-variant")),
+    (
+        "Ask the rider, research (§4.1, §5)",
+        (
+            "rank-candidates",
+            "query-ranking",
+            "prefetch-references",
+            "fit-stops",
+            "save-research-plan",
+            "save-worker-result",
+            "merge-research",
+            "query-research",
+        ),
+    ),
+    ("Adjust the selected variant (§6)", ("adjust-variant", "query-break")),
+    (
+        "Save, validate, export, report (§8, §9)",
+        ("save-plan", "validate-plan", "export-days", "save-report"),
+    ),
+    ("Close the run (§10)", ("close-run",)),
+    ("At any step", ("schema", "append-note")),
+    ("Development only", ("query-local-facts", "save-local-facts", "merge-local-facts")),
+)
+
+_SHARED = """\
+Every command prints one JSON object: status (ok, warning or error, from the
+gravest issue), command, run_id, message, data (null when the call could not
+be carried out) and issues. Exit 0: ok or warning; 1: the call could not be
+carried out; 3: the checks ran and did not pass.
+
+  --run RUN     Record the call in the run's events.jsonl. Required where the
+                run is the subject; elsewhere a call without it goes
+                unrecorded.
+  --field PATH  On every command: narrow data to the paths named, the rest of
+                the envelope unchanged (<command> --help --verbose for the
+                rules).
+
+Network: find-places-along-route sends the route's coordinates to a public
+Overpass server (data (c) OpenStreetMap contributors, ODbL);
+prefetch-references and save-research-plan fetch the candidates' own
+Wikipedia and website pages. Every other command is offline.
+
+<command> --help for a command's arguments; <command> --help --verbose for
+what it reads, writes and implements. docs/development/tools.md holds the
+response contract and how a command is built."""
+
+
+def _build_parser(verbose: bool = False) -> argparse.ArgumentParser:
     """The top-level parser, with every subcommand its module registers.
 
     Each command module registers its own subcommands, so adding one touches
     the module that owns the concern rather than a list here. The modules are
     asked in reading order: what a route is, what is along it, how a day is
     budgeted and assembled, what is saved and checked, and the run that holds
-    all of it.
+    all of it. ``verbose`` is ``--help --verbose``: each command's help then
+    ends with its manual, and ``--field``'s help is given in full.
     """
     parser = JsonArgumentParser(
         prog="gpx-to-trip",
         description="Deterministic route, schedule, validation, and export tools.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"gpx-to-trip {__version__}")
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers = parser.add_subparsers(
+        dest="command", required=True, metavar="<command>", help="one of the commands below"
+    )
 
     cli_route.add_subcommands(subparsers)
     cli_places.add_subcommands(subparsers)
@@ -245,9 +323,37 @@ def _build_parser() -> argparse.ArgumentParser:
     # envelope and not of any command's own arguments (D-02e), so a new
     # subcommand gets it by existing and a reader finds it in every --help.
     for subparser in subparsers.choices.values():
-        add_field_option(subparser)
+        add_field_option(subparser, verbose=verbose)
+        subparser.verbose = verbose
 
+    parser.epilog = _command_list(subparsers.choices) + "\n\n" + _SHARED
     return parser
+
+
+def _command_list(commands: dict[str, Any]) -> str:
+    """The top-level help's commands, by planning step, each with its line."""
+    grouped = [name for _, names in COMMAND_GROUPS for name in names]
+    if sorted(grouped) != sorted(commands):
+        raise RuntimeError(
+            "COMMAND_GROUPS and the registered commands differ: "
+            f"{sorted(set(grouped) ^ set(commands))}"
+        )
+    blocks = []
+    for title, names in COMMAND_GROUPS:
+        lines = [f"{title}:"]
+        for name in names:
+            summary = commands[name].summary or ""
+            lines.append(
+                textwrap.fill(
+                    summary,
+                    width=79,
+                    initial_indent=f"  {name:<24}",
+                    subsequent_indent=" " * 26,
+                    break_on_hyphens=False,
+                )
+            )
+        blocks.append("\n".join(lines))
+    return "commands, by planning step:\n\n" + "\n\n".join(blocks)
 
 
 def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -> Result:

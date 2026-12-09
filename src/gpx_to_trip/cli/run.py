@@ -32,6 +32,9 @@ def _add_new_run(subparsers: Any) -> None:
         subparsers,
         "new-run",
         "Create a timestamped run directory and copy the inputs into it.",
+        reads="the request and the track",
+        writes="runs/<timestamp>-<slug>/: input/, exports/, workers/, manifest.json",
+        decisions="D-06, D-46",
     )
     parser.add_argument(
         "--slug",
@@ -152,6 +155,9 @@ def _add_append_note(subparsers: Any) -> None:
         subparsers,
         "append-note",
         "Append a working note to the run's notes.md and its event log.",
+        reads="nothing",
+        writes="notes.md, and an event",
+        decisions="D-06c",
     )
     parser.add_argument(
         "--phase", required=True, choices=NOTE_PHASES, help="Which step this note belongs to."
@@ -203,6 +209,9 @@ def _add_close_run(subparsers: Any) -> None:
         subparsers,
         "close-run",
         "Record that a run is finished, and whether it completed or was abandoned.",
+        reads="the event log",
+        writes="the manifest's status",
+        decisions="D-06b, D-47",
     )
     parser.add_argument(
         "--status",
@@ -249,6 +258,9 @@ def _add_save_request(subparsers: Any) -> None:
         subparsers,
         "save-request",
         "Check a request drafted from the rider's own words and save it in a run.",
+        reads="a request-record, or a request-amendment with --amend; the run's newest version",
+        writes="input/request-record-v<N>.json",
+        decisions="D-42, D-53, D-54, D-69, D-72, D-81, D-99",
     )
     parser.add_argument(
         "record",

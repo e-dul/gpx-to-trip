@@ -21,6 +21,12 @@ def _add_prefetch(subparsers: Any) -> None:
         subparsers,
         "prefetch-references",
         "Fetch the ranked candidates' own Wikipedia and website references (the prefetch, D-80).",
+        reads=(
+            "the newest ranking, the run's earlier prefetches, the request record (the route's"
+            " country, for a chain's homepage)"
+        ),
+        writes="workers/prefetch/*, workers/prefetch-<NNN>.json",
+        decisions="D-80, D-101",
     )
     parser.add_argument(
         "--ranking", default=None, help="A ranking in the run (default: the run's newest)."

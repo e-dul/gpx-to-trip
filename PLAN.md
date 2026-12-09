@@ -138,8 +138,9 @@ deleted are in docs/plan/history.md.
 ├── 10a multi-day test coverage, test fixes          placeholder
 ├── 10b the package's structure                      placeholder
 └── 11  the report: content core, MD, map            placeholder
-    └── 12  HTML views                               placeholder
-        └── 13  the recording                        placeholder
+    └── 11a stabilization and improvements           placeholder
+        └── 12  HTML views                           placeholder
+            └── 13  the recording                    placeholder
 ```
 
 - **One after another to 10** (owner, 2026-11-27): the cost first (9e,

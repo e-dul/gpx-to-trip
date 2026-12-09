@@ -244,8 +244,8 @@ are compact JSON from 0.18.0; at 0.14.0 stdout was about twice the logged
 
 ## The command line
 
-How a command is built, and what each reads, writes and implements, is
-[tools.md](tools.md).
+How a command is built is [tools.md](tools.md); what each reads, writes and
+implements, `gpx-to-trip <command> --help --verbose`.
 
 ## Runtime evolution
 

@@ -2,7 +2,7 @@
 
 **Status: batch A done, batch C answered** (2026-12-08). Scope triaged
 2026-12-07 (§ *Scope, triaged*). Done: tasks 1–5, 8, 9 (a), 11 and 17
-(0.51.0), and task 10's measurement; the first replay passed. Batch B: task 6 built (2026-12-09). Open from task
+(0.51.0), and task 10's measurement; the first replay passed. Batch B: tasks 6 and 7 built (2026-12-09). Open from task
 10: the re-count of the documents at the second replay. Its growth in tokens is not a growth in cost: the planner
 now runs on a cheaper model (§ *The load in 9c*), and trimming the context is
 still the aim (owner, 2026-12-08). Batch B (6, 7, 9 (b), 10's trims, 12–15,
@@ -244,7 +244,7 @@ tasks 12–17 change behaviour and end in a run.
      (920 lines against 867, 51.5 KB on 2026-12-07; at 9e's measure
      SKILL.md was 11.3k tokens of the first call, about 45 KB). Cutting the
      restated specification is its trim.
-   - **Built 2026-12-09, uncommitted.** SKILL.md 918 → 864 lines, 51.4 →
+   - **Built 2026-12-09, `1ac4994`.** SKILL.md 918 → 864 lines, 51.4 →
      48.5 KB, off the budget warnings. `## Commands` became `## Every call`
      (the run-only rule from § 0 as a rule, `append-note` once with its
      phases) and `## The steps`; each step's note block a line naming its
@@ -264,6 +264,8 @@ tasks 12–17 change behaviour and end in a run.
      sentence in docs/documentation.md § layers. Left to task 13: § 4's
      buffer line and § 6's D-60 line. Checks: `uv run pytest` 2148 passed,
      ruff clean; the replay before task 12 is the behaviour check.
+     Tool candidate: the empty-category `/status` check done by
+     `find-places-along-route`, moved to slice 11a (owner, 2026-12-09).
 7. **Command discovery: `--help` against docs/development/tools.md** (owner's
    note, 2026-12-05: «improve/simplify commands discovery and common/basic
    information access, consider `uv run gpx-to-trip --help` covering part of
@@ -276,6 +278,24 @@ tasks 12–17 change behaviour and end in a run.
    and each command's design. Decided (owner, 2026-12-08): the CLI is the
    reference, with `--help --verbose` for the detail (§ Batch C). The planner's side, a
    response's shape read at one deliberate miss, is task 12's.
+   - **Built 2026-12-09, uncommitted.** Each command's *Reads*, *Writes*
+     and *Decisions* moved from tools.md into its `add_command` call
+     (`cli.support.Manual`, required keywords, the three local-facts
+     paragraphs as `detail`). `--help --verbose` appends them and `--field`'s
+     full rules; `--verbose` is listed beside `-h` in every options list
+     (owner, 2026-12-09: as `--help` is), and `--field`'s help is one line.
+     `--verbose` without `--help` is refused (`invalid_arguments`). The top
+     level lists the commands under eleven planning steps
+     (`cli.app.COMMAND_GROUPS`; the CLI refuses to start with a command
+     outside it), then the envelope, `--run`, `--field` and the network
+     commands once. tools.md 1308 → 316 lines: how to read the help, § The
+     response, § How a command is built; `scripts/repo/tools_manual.py` and
+     `tests/repo/test_tools_manual.py` deleted, `tests/cli/test_cli_help.py`
+     in their place. Pointers updated: AGENTS.md, QuickStart.md,
+     docs/documentation.md test 6, development/index.md, architecture.md.
+     No version bump: no command or artifact changed. Checks: `uv run
+     pytest` 2179 passed, ruff clean. Left: tools.md's budget baseline
+     (1061) is the owner's to lower.
 8. **The README's data sources** (owner's note, 2026-12-05: «OSM is mentioned
    in readme as data source, add wiki and geosearch»). README.md:95 names
    OpenStreetMap through the Overpass API as the place data; Wikipedia and

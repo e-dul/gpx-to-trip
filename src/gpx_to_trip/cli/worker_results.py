@@ -75,6 +75,13 @@ def _add_save_worker_result(subparsers: Any) -> None:
         subparsers,
         "save-worker-result",
         "Check a research worker's output against the WorkerResult model and save it in a run.",
+        reads=(
+            "a worker's raw result, from the run's inbox (workers/inbox/), read leniently and "
+            "repaired from the brief and the pass before it is checked (the raw file kept), "
+            "the research plan and its brief, the pass's sources"
+        ),
+        writes="workers/worker-result-<worker>-<NNN>.json, listing its repairs",
+        decisions="D-17, D-41, D-71, D-76, D-77, D-79, D-96",
     )
     parser.add_argument("result", help="Path to the worker result JSON to save.")
     parser.add_argument(

@@ -77,6 +77,9 @@ def _add_save_report(subparsers: Any) -> None:
         "save-report",
         "Write the next version of the run's report: the notice, the headings, and the "
         "plan it is about.",
+        reads="the newest plan, its verdict and its discovery pass",
+        writes="report-v<N>.md",
+        decisions="D-16, D-35, D-66, D-84",
     )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_save_report)
@@ -217,6 +220,9 @@ def _add_export_days(subparsers: Any) -> None:
         subparsers,
         "export-days",
         "Split a GPX track into one file per riding day at the given boundaries.",
+        reads="the track, the run's current plan",
+        writes="exports/day-<n>-<NNN>.gpx, exports/exports-<NNN>.json",
+        decisions="D-07, D-93",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
     parser.add_argument(

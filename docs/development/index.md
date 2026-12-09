@@ -7,7 +7,7 @@ needs, not the directory:
 |---|---|
 | [architecture.md](architecture.md) | the modules and their dependency direction, and the flow of a run with its sizes |
 | [../trip-planning/run-layout.md](../trip-planning/run-layout.md) | what each file of a run directory holds and what writes it |
-| [tools.md](tools.md) | the response envelope, each command's reads, writes and decisions with its help, and how a command is built |
+| [tools.md](tools.md) | how to read a command's help, the response envelope, and how a command is built |
 | [adding-a-tool.md](adding-a-tool.md) | the steps for a new tool |
 | [testing/](testing/index.md) | the testing approach by section, and the suite's layout (§ 10) |
 | this file | the repository layout, the documentation layers, the conventions, the commands |
@@ -57,7 +57,7 @@ together with the placement tests and the citation direction. This directory is
 the maintainer's half of the sixth test there: module boundaries, import
 direction, and why the code is shaped as it is ([architecture.md](architecture.md)
 and the docstrings). What a caller needs in order to invoke a subcommand is
-[tools.md](tools.md).
+its `--help`, and the envelope [tools.md](tools.md).
 
 A `D-` entry in the specification holds the decision, its reason and the
 alternatives rejected; `tests/repo/test_doc_budget.py` warns past `DECISION_LINES` (70).

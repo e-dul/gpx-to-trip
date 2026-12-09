@@ -72,8 +72,8 @@ uv run python scripts/repo/state_summary.py
 Run them through `uv run`, which uses the project environment without you
 activating it. `uv run gpx-to-trip --help` lists them, and
 `uv run gpx-to-trip <command> --help` describes one. Every command prints one
-JSON object, the same envelope whatever you called; what each reads, writes and
-implements, and the envelope itself, are in
+JSON object, the same envelope whatever you called; `--help --verbose` adds
+what a command reads, writes and implements, and the envelope itself is in
 [docs/development/tools.md](docs/development/tools.md).
 
 `find-places-along-route` sends the route's coordinates to a third-party

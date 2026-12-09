@@ -79,6 +79,9 @@ def _add_schema(subparsers: Any) -> None:
         subparsers,
         "schema",
         "Print the JSON Schema of one of the models a caller writes or reads.",
+        reads="nothing",
+        writes="nothing; it takes no --run",
+        decisions="D-02, D-92",
     )
     parser.add_argument(
         "--model",
@@ -149,6 +152,9 @@ def _add_inspect_route(subparsers: Any) -> None:
         subparsers,
         "inspect-route",
         "Summarise a GPX track and report input data-quality findings.",
+        reads="the GPX track",
+        writes="route/profile-<slug>.json with --run or --profile-out",
+        decisions="D-02d, D-04, D-09",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
     parser.add_argument(

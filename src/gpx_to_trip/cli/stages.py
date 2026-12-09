@@ -79,6 +79,12 @@ def _add_propose_stages(subparsers: Any) -> None:
         subparsers,
         COMMAND,
         "Propose stage variants for the whole route from the request, the pass and the route table.",
+        reads=(
+            "the request, the route bins (--bins), their pass (--places), the stop candidates "
+            "(--candidates)"
+        ),
+        writes="stages/stages-v<N>.json",
+        decisions="D-39, D-57, D-58, D-65, D-68, D-74, D-75, D-84–D-86, D-88–D-90",
     )
     parser.add_argument(
         "--request", default=None, help="A request record in the run (default: the newest)."
@@ -359,6 +365,9 @@ def _add_select_variant(subparsers: Any) -> None:
         subparsers,
         SELECT,
         "Record the stage variant planning continues with, from the agent's draft.",
+        reads="the agent's stage-selection, the newest proposal",
+        writes="stages/selection-v<N>.json",
+        decisions="D-57, D-59",
     )
     parser.add_argument(
         "selection",
@@ -432,6 +441,9 @@ def _add_adjust_variant(subparsers: Any) -> None:
         subparsers,
         ADJUST,
         "Apply §6's adjustments to the selected variant: a place declined, a break settled.",
+        reads="the agent's stage-adjustment, the selection, the newest merged research",
+        writes="stages/adjustment-v<N>.json",
+        decisions="D-39, D-60, D-68, D-75, D-89",
     )
     parser.add_argument(
         "adjustment",
@@ -532,6 +544,9 @@ def _add_query_break(subparsers: Any) -> None:
         subparsers,
         QUERY_BREAK,
         "List the places one break of the selected variant could take, with cost, weight and hours.",
+        reads="the newest adjustment of the selection, or the selection; its pass",
+        writes="nothing",
+        decisions="D-40, D-60, D-86, D-87",
     )
     parser.add_argument(
         "--break",
@@ -649,6 +664,12 @@ def _add_fit_stops(subparsers: Any) -> None:
         FIT_STOPS,
         "Price the stops the agent means to propose for a day: each stop's minutes and "
         "detour, the total, and how they fit the day's room and the rider's figure.",
+        reads=(
+            "the agent's draft (schema --model stop-fit --example); the newest adjustment of "
+            "the selection, or the selection; its pass"
+        ),
+        writes="nothing",
+        decisions="D-68, D-86",
     )
     parser.add_argument(
         "draft",

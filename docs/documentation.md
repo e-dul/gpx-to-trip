@@ -68,9 +68,10 @@ Six tests, applied per sentence rather than per section.
    it drifts.
 6. **Reader.** Two documents describe the same deterministic layer and are
    separated by who is reading, not by topic.
-   [development/tools.md](development/tools.md) is for the caller, its help
-   generated from the CLI: how to invoke a subcommand, what comes back, what an exit
-   code means, and the semantics a caller cannot act without.
+   The caller's half is the CLI's own help, with
+   [development/tools.md](development/tools.md) for the envelope: how to
+   invoke a subcommand, what comes back, what an exit code means, and the
+   semantics a caller cannot act without.
    [development/](development/index.md) is for the maintainer: which module owns a
    calculation, which way the imports run, why an `except` clause is ordered as
    it is. A sentence true of the behaviour whoever reads it — what makes a

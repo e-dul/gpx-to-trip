@@ -303,6 +303,15 @@ def _add_save_research_plan(subparsers: Any) -> None:
         subparsers,
         "save-research-plan",
         "Distribute a run's retrieval cap across research topics and save the plan in a run.",
+        reads=(
+            "the agent's research-plan, the ranking, the pass, the run's prefetches and merged"
+            " candidates"
+        ),
+        writes=(
+            "workers/research-plan-<NNN>.json, its top-up workers/prefetch-<NNN>.json with "
+            "workers/prefetch/*, workers/brief-<worker>-v<N>.json"
+        ),
+        decisions="D-36, D-64, D-67, D-70, D-76–D-80",
     )
     parser.add_argument(
         "plan", help="Path to the research plan JSON. See `schema --model research-plan`."

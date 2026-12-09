@@ -99,7 +99,8 @@ def test_call_parameters_records_an_absent_option_as_none():
 def test_a_usage_error_is_reported_in_the_envelope(capsys):
     parser = JsonArgumentParser(prog="gpx-to-trip")
     subparsers = parser.add_subparsers(parser_class=JsonArgumentParser)
-    add_run_option(add_command(subparsers, "save-report", "help"), required=True)
+    command = add_command(subparsers, "save-report", "help", reads="-", writes="-", decisions="-")
+    add_run_option(command, required=True)
 
     with pytest.raises(SystemExit) as raised:
         parser.parse_args(["save-report"])

@@ -317,6 +317,13 @@ def _add_resolve_stops(subparsers: Any) -> None:
         subparsers,
         "resolve-stops",
         "Resolve the stops the rider named against a discovery pass, from the agent's readings.",
+        reads=(
+            "the agent's stop-readings, the request (--request), a pass (--places), the newest"
+            " stop candidates, the newest merged candidates (a place's name from its article, "
+            "D-41)"
+        ),
+        writes="stops/stop-candidates-v<N>.json",
+        decisions="D-41, D-55, D-72, D-90, D-99",
     )
     parser.add_argument(
         "readings",
@@ -345,6 +352,11 @@ def _add_save_stop_candidates(subparsers: Any) -> None:
         subparsers,
         "save-stop-candidates",
         "Record the agent's or the rider's choice for stop candidates resolve-stops wrote.",
+        reads=(
+            "the edited draft, the version it revises (--candidates), the newest merged candidates"
+        ),
+        writes="stops/stop-candidates-v<N>.json",
+        decisions="D-41, D-55",
     )
     parser.add_argument(
         "candidates_draft",
@@ -369,6 +381,9 @@ def _add_settle_stop(subparsers: Any) -> None:
         subparsers,
         "settle-stop",
         "Settle one stop line to a discovered place or a position, revising the stop candidates.",
+        reads="the stop candidates (--candidates) and their pass, the newest merged candidates",
+        writes="stops/stop-candidates-v<N>.json",
+        decisions="D-41, D-55",
     )
     parser.add_argument("candidate_id", help="The candidate resolve-stops assigned to the line.")
     where = parser.add_mutually_exclusive_group(required=True)

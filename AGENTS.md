@@ -23,7 +23,7 @@ row adds to the default, measured 2026-11-20; a decision is read by id
 
 | Task | Read | ≈ KB |
 |---|---|---|
-| Change a command or its response | docs/development/tools.md § The response and the command's section; docs/development/architecture.md; the module's docstring; the decisions the command's row names | 25–30 |
+| Change a command or its response | docs/development/tools.md § The response; `uv run gpx-to-trip <command> --help --verbose`; docs/development/architecture.md; the module's docstring; the decisions its help names | 25–30 |
 | Add a command | the row above, and docs/development/adding-a-tool.md with tools.md § How a command is built | 35–40 |
 | Change product behaviour | docs/vision.md; docs/specification/index.md §1–8; the topic file or its entries by id; docs/trip-planning/procedure/index.md and the step's topic file it names | 35–90 |
 | Add or amend a decision | docs/specification/index.md with its §9 table; the topic file; docs/documentation.md | 45–90 |

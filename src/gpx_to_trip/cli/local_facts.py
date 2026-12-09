@@ -45,6 +45,19 @@ def add_subcommands(subparsers: object) -> None:
         subparsers,
         QUERY_LOCAL_FACTS,
         "Read the store of local facts: a country's file, one date's reading, or a run's days.",
+        reads=(
+            "the package's store of local facts; with --run and no country, the run's newest "
+            "request"
+        ),
+        writes="nothing",
+        decisions="D-101, D-04, D-06d",
+        detail=(
+            "A country's file, narrowed by --field through the store's own tree (rules, "
+            "chains.<brand>, years.<YYYY>); --date that date's reading, its status one of "
+            "ban, early_closing, holiday, ordinary or unknown with unknown_why, and the facts"
+            " it rests on; --run alone, each day and stretch of the run's request, an info "
+            "per day whose status is unknown."
+        ),
     )
     parser.add_argument(
         "country",
@@ -72,6 +85,18 @@ def add_subcommands(subparsers: object) -> None:
         SAVE_LOCAL_FACTS,
         "Write the extraction's draft of local facts as a proposal for review, each fact "
         "labelled against the store; the store is not touched.",
+        reads="a draft (country-facts, schema --model country-facts --example), the store",
+        writes="local-facts-proposals/<CC>-<NNN>.json, git-ignored; never the store",
+        decisions="D-101",
+        detail=(
+            "A development command, denied to a planning session. Each proposed fact is "
+            "labelled against the store: new, held, or conflict (a held date under another "
+            "name, a date a held whole-year list leaves out, a whole-year list missing a held"
+            " date, another trading rule, another brand_wikidata), each conflict a "
+            "local_fact_conflict warning. Refused without writing where the draft is not a "
+            "country-facts document (local_facts_draft_invalid) or a fact's source lacks the "
+            "page's words in quote (local_fact_unquoted)."
+        ),
     )
     save.add_argument(
         "draft",
@@ -92,6 +117,15 @@ def add_subcommands(subparsers: object) -> None:
         MERGE_LOCAL_FACTS,
         "Add a reviewed proposal's new facts to the store of local facts, refusing while any "
         "conflicts with it.",
+        reads="a proposal save-local-facts wrote, the store",
+        writes="src/gpx_to_trip/data/local-facts/<CC>.json, in a checkout only",
+        decisions="D-101",
+        detail=(
+            "A development command, denied to a planning session. Labels the proposal again "
+            "against the store as it stands and adds its new facts; refused, writing nothing,"
+            " while any conflicts (local_facts_conflict), and where the package is installed "
+            "rather than checked out (local_facts_store_not_writable)."
+        ),
     )
     merged.add_argument("proposal", help="A proposal save-local-facts wrote.")
     merged.set_defaults(handler=_handle_merge)

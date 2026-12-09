@@ -57,6 +57,13 @@ def _add_save_plan(subparsers: Any) -> None:
         subparsers,
         "save-plan",
         "Check a plan against the Plan model and save it as the next version in a run.",
+        reads=(
+            "the draft, the selection or its adjustment, the newest merged research, the day "
+            "judgements, the request (--request), the stop candidates (--candidates), the "
+            "source registers"
+        ),
+        writes="plans/plan-v<N>.json",
+        decisions="R-06, D-13, D-56, D-59, D-60, D-64, D-68, D-89",
     )
     parser.add_argument("plan", help="Path to the plan JSON to save.")
     parser.add_argument(
@@ -465,6 +472,12 @@ def _add_validate_plan(subparsers: Any) -> None:
         subparsers,
         "validate-plan",
         "Check a saved plan against its own recorded data and constraints.",
+        reads=(
+            "the plan; with --run, its request, stop candidates, discovery pass, the worker "
+            "results it saved and its research plans"
+        ),
+        writes="validation/validation-<NNN>.json with --run",
+        decisions="D-14, D-15, D-28, D-29, D-56, D-66, D-71, D-74, D-84",
     )
     parser.add_argument("plan", help="Path to a plan JSON file.")
     parser.add_argument(

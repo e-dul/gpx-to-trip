@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import textwrap
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -183,27 +184,34 @@ class FieldPathError(ValueError):
 ENVELOPE_KEYS = frozenset({"status", "command", "run_id", "message", "issues"})
 
 
-def add_field_option(parser: argparse.ArgumentParser) -> None:
+FIELD_HELP = (
+    "Print only these paths of the response's data, repeatable: a dotted path "
+    "relative to data, with list indexes, as in stops.0.at_km, or * for every item "
+    "of a list, as in days.*.stops.*.name, which gives a list per list. The "
+    "envelope is unchanged -- status, command, message and issues are all still there -- "
+    "and the run records the call, not the view. A path that does not resolve is an "
+    "error, so a mistyped field cannot read as a missing figure."
+)
+FIELD_HELP_SHORT = (
+    "Print only these paths of data, repeatable: stops.0.at_km, days.*.stops.*.name "
+    "(--help --verbose for the rules)."
+)
+
+
+def add_field_option(parser: argparse.ArgumentParser, verbose: bool = False) -> None:
     """Add ``--field``, the read-only projection over a response's ``data``.
 
     Registered once for every subcommand from :mod:`gpx_to_trip.cli` rather
     than declared per command: it is a property of the envelope (D-02e), so a
-    command that returns data gets it by existing and cannot forget it.
+    command that returns data gets it by existing and cannot forget it. Its
+    help is one line, and the rules with ``--help --verbose``.
     """
     parser.add_argument(
         "--field",
         action="append",
         default=None,
         metavar="PATH",
-        help=(
-            "Print only these paths of the response's data, repeatable: a dotted path "
-            "relative to data, with list indexes, as in stops.0.at_km, or * for every item "
-            "of a list, as in days.*.stops.*.name, which gives a list per list. The "
-            "envelope is "
-            "unchanged -- status, command, message and issues are all still there -- and "
-            "the run records the call, not the view. A path that does not resolve is an "
-            "error, so a mistyped field cannot read as a missing figure."
-        ),
+        help=FIELD_HELP if verbose else FIELD_HELP_SHORT,
     )
 
 
@@ -266,15 +274,65 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
     )
 
 
+@dataclass(frozen=True)
+class Manual:
+    """What a command reads, writes and implements, for ``--help --verbose``.
+
+    The caller's reference for a command lives with its parser, so a command
+    cannot be added without it and the help cannot drift from a copy kept
+    elsewhere. ``detail`` is a paragraph for a command whose use the three
+    lines do not cover.
+    """
+
+    reads: str
+    writes: str
+    decisions: str
+    detail: str | None = None
+
+    def lines(self) -> list[tuple[str, str]]:
+        """The labelled lines the verbose help appends, in order."""
+        lines = [("Reads", self.reads), ("Writes", self.writes), ("Decisions", self.decisions)]
+        return lines + ([("Detail", self.detail)] if self.detail else [])
+
+
+class _VerboseWithoutHelp(argparse.Action):
+    """``--verbose`` named without ``--help``: refused, since only the help has it."""
+
+    def __call__(self, parser: Any, namespace: Any, values: Any, option: Any = None) -> None:
+        parser.error("--verbose goes with --help; a response has no verbose form")
+
+
 class JsonArgumentParser(argparse.ArgumentParser):
     """An argument parser that reports usage errors in the response envelope.
 
     Argparse writes plain text to stderr and exits 2, which would break the
     promise that every invocation prints one JSON object to stdout.
+
+    A subcommand's parser also carries its one-line ``summary`` and its
+    :class:`Manual`; with ``verbose`` set, its help ends with the manual.
     """
 
-    def __init__(self, *args: Any, command: str | None = None, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self,
+        *args: Any,
+        command: str | None = None,
+        summary: str | None = None,
+        manual: Manual | None = None,
+        add_help: bool = True,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, add_help=False, **kwargs)
+        if add_help:
+            # -h and --verbose side by side, first in every options list.
+            # main() strips --verbose where --help is present, so this action
+            # runs only on a call that names it without --help.
+            self.add_argument("-h", "--help", action="help", help="show this help message and exit")
+            self.add_argument(
+                "--verbose",
+                action=_VerboseWithoutHelp,
+                nargs=0,
+                help="with --help: also what the command reads, writes and implements",
+            )
         # The subcommand this parser belongs to, so a usage error names the
         # command the same way a successful call does. Argparse's own ``prog``
         # would say "gpx-to-trip inspect-route" where a result says
@@ -282,16 +340,52 @@ class JsonArgumentParser(argparse.ArgumentParser):
         # back to the program name, since a call naming no valid subcommand
         # has none to report.
         self.command_name = command
+        self.summary = summary
+        self.manual = manual
+        self.verbose = False
 
     def error(self, message: str) -> NoReturn:
         result = Result.input_error(self.command_name or self.prog, "invalid_arguments", message)
         emit(result.to_dict())
         raise SystemExit(EXIT_INPUT_ERROR)
 
+    def format_help(self) -> str:
+        text = super().format_help()
+        if not (self.verbose and self.manual):
+            return text
+        width = self._get_formatter()._width
+        blocks = [
+            textwrap.fill(
+                f"{label}: {value}", width=width, subsequent_indent="  ", break_on_hyphens=False
+            )
+            for label, value in self.manual.lines()
+        ]
+        return text + "\n" + "\n".join(blocks) + "\n"
 
-def add_command(subparsers: Any, name: str, help_text: str) -> argparse.ArgumentParser:
-    """Add a subcommand whose usage errors report ``name`` as the command."""
-    return subparsers.add_parser(name, command=name, help=help_text)
+
+def add_command(
+    subparsers: Any,
+    name: str,
+    help_text: str,
+    *,
+    reads: str,
+    writes: str,
+    decisions: str,
+    detail: str | None = None,
+) -> argparse.ArgumentParser:
+    """Add a subcommand whose usage errors report ``name`` as the command.
+
+    ``help_text`` is the command's line in the top-level help and the opening
+    of its own; ``reads``, ``writes`` and ``decisions`` are its manual, shown
+    by ``--help --verbose``. Each is required, so a new command states them.
+    """
+    return subparsers.add_parser(
+        name,
+        command=name,
+        description=help_text,
+        summary=help_text,
+        manual=Manual(reads=reads, writes=writes, decisions=decisions, detail=detail),
+    )
 
 
 def add_run_option(parser: argparse.ArgumentParser, required: bool = False) -> None:

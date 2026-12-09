@@ -85,6 +85,11 @@ def _add_find_places(subparsers: Any) -> None:
         subparsers,
         "find-places-along-route",
         "Find overnight, resupply, and sightseeing candidates near the track (OpenStreetMap).",
+        reads="the track, the run's newest request and pass, .cache/overpass/",
+        writes=(
+            "places/query-*, raw-*, places-<NNN>.json, route-bins-<NNN>.json, sources-<NNN>.json"
+        ),
+        decisions="D-10, D-11, D-20–D-23, D-27, D-35, D-50, D-51, D-73, D-83, D-84",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
     parser.add_argument(
