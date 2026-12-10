@@ -10,6 +10,7 @@ needs, not the directory:
 | [tools.md](tools.md) | how to read a command's help, the response envelope, and how a command is built |
 | [adding-a-tool.md](adding-a-tool.md) | the steps for a new tool |
 | [testing/](testing/index.md) | the testing approach by section, and the suite's layout (§ 10) |
+| [workflow/](workflow/index.md) | the planning workflow as diagrams: the procedure and the skill side by side, step by step, and where the rider is asked |
 | this file | the repository layout, the documentation layers, the conventions, the commands |
 
 A module's design is in its docstring. For installation, see

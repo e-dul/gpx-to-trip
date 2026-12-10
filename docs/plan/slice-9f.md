@@ -135,9 +135,9 @@ where each names its place.
      installed (2.43.0) and renders SVG and PNG, its clusters standing for
      lanes: the fallback where an image is needed. PlantUML needs a
      renderer and is not used.
-   - *Home* (owner, 2026-12-10): docs/development/workflow.md, the
-     procedure's and the skill's diagrams, each in its single-day and
-     multi-day form. docs/development/ is never read by a planning run.
+   - *Home* (owner, 2026-12-10): docs/development/workflow/, an index and
+     two documents read side by side, procedure.md and skill.md, each in its
+     single-day and multi-day form. docs/development/ is never read by a planning run.
      The flow's rules go into the procedure (B3); their reasoning stays in
      this file until the slice closes.
 4. **The two diagrams compared, step by step.** For each procedure step: its
