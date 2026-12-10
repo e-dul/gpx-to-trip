@@ -51,6 +51,29 @@ and built under one replay.
     calls and their results' first lines, and the turn before. Needed once so
     far; build it when a second review needs it.
 
+- **The commands reviewed: one responsibility each, responses tuned**
+  (owner, 2026-12-10: "review tools to check for single responsibility, keep
+  working to fine tune responses"; placed here, not in slice 10b, whose
+  § *What it deliberately leaves out* excludes a change a replay shows).
+  - **The problem.** A command that does more than one thing computes and
+    returns what a call did not ask for. `propose-stages` assesses every
+    variant in full, each day count by each split strategy: route 1's
+    single-day run (`20261209T160114Z-single-day`) wrote stages-v1 to v5 at
+    55 to 100 KB, two variants each. Its multi-day case and `merge-research`
+    go to slice 9f (C2) and slice 10; this item takes the rest.
+  - **Proposal.** An inventory per command, from slice 10's closing run
+    (`scripts/measure/transcript_stats.py`, `run_stats.py`): response size,
+    calls, and how often `--field` or a `query-*` command reads past the
+    short response. Commands chosen from those figures, not ahead of them.
+    Candidates seen on 2026-12-10, to confirm or drop on them:
+    `find-places-along-route` (every category along the whole route; a
+    selection by category or stretch), `save-plan` and `validate-plan` (the
+    whole plan per response; per day by `--field` today).
+  - A command slice 10's closing run shows as a bottleneck over three days
+    goes to slice 10 instead.
+  - The modules' own split stays slice 10b's item 1: this item reviews what
+    a command does and returns, not where its code lives.
+
 ### From slice 9c's closing run (2026-12-09)
 
 Run review of `20261209T160114Z-single-day` (0.57.0, route 1, driven); moved

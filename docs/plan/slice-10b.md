@@ -26,6 +26,9 @@ Owner's list, 2026-11-30; each item's current state measured that day.
    and `ranking` 10; `research` 2299 lines, `stops` 2214, `cli/plan.py`
    1951; fan-in `result` 23, `places` 16, `pacing` and `geo` 11. High fan-out
    with many lines is where more than one responsibility is likeliest.
+   A command's own responsibility and its response are slice 11a's
+   (§ *The commands reviewed*): they change behaviour, which this slice
+   leaves out.
 2. **A static architecture check.** `import-linter`, mollify and
    archunitpython compared on one contract (`models` imports nothing outside
    `models` and `result`), one adopted, its contracts run as a test.

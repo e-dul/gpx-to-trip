@@ -1,6 +1,6 @@
 # Slice 9f — multi-day preparation: the flow, and the skill against the procedure
 
-**Status: not started.** Created 2026-12-09 (owner: "major gap here is
+**Status: designed, not started** (2026-12-10). Created 2026-12-09 (owner: "major gap here is
 procedure and skill not updated to handle multiple days in transparent way, it
 should be precondition. most questions have to be answered before coding to see
 full picture. Also at same time alignment between skill and procedure has to
@@ -30,7 +30,7 @@ It changes no code. Like a consolidation, it ends in no run (PLAN.md
 ## What the procedure and the skill say about more than one day (2026-12-09)
 
 Read on procedure 1.9v and the skill at 0.57.0, from the steps' text only.
-A starting point for task 1, not its result.
+A starting point for A2–A4 and B1, not their result.
 
 | Step | Procedure | Skill | Multi-day gap |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ A starting point for task 1, not its result.
 
 ## Skill and procedure: mismatches seen so far (2026-12-09)
 
-From the pass above only; task 2 is the full check.
+From the pass above only; A4 is the full check.
 
 - **§7 is excluded by the skill** (its § *What this skill does not do*), so
   the skill does less than the procedure says a run does, on the step that
@@ -63,79 +63,195 @@ From the pass above only; task 2 is the full check.
 
 ## Tasks
 
-In the order that makes each next one safe.
+Four goals, the procedure and the skill kept apart in each: the procedure
+says who decides what and in which order, whatever the harness; the skill
+says what runs here today (docs/documentation.md § The documentation layers).
+In the order that makes each next one safe: A, then B, then C; D's items
+where each names its place.
 
-1. **The skill's run as a diagram, single day first** (owner, 2026-12-09).
-   How the skill carries out the procedure: which tool is called when, where
-   the rider is asked and answered, where a worker runs, where a step loops
-   or goes back. An activity diagram with swimlanes (the rider, the
-   coordinator, the commands, the workers), each action tagged with the
-   procedure step it serves, and the rider's messages in and out marked. An
-   interaction overview over it where a step's detail needs its own diagram
-   (task 2's list). Drawn from the skill's text as it stands, not from a run.
-   Two uses:
-   - **The alignment check (task 3) reads it**: a procedure step with no
-     action, or actions in another order than the procedure's, shows on the
-     diagram.
-   - **It tracks the sync afterwards**: a change to the skill or a procedure
-     step changes the diagram in the same commit, and a diff of the diagram
-     shows what moved.
+### A. Single day: the procedure and the skill aligned
 
-   *Recommendation:* Mermaid, which GitHub renders and needs no new tool: a
-   `flowchart` with one `subgraph` per lane (Mermaid has no UML activity
-   diagram, and lanes as subgraphs are the usual stand-in), `sequenceDiagram`
-   for a step's detail. PlantUML draws true swimlanes but needs a renderer.
-   The file is a development document (docs/development/), never one a
-   planning run reads.
-2. **Other diagrams, where each would earn its place.** The owner's list
-   (2026-12-09), with a proposed home for each. Not every type is drawn here:
+1. **How far the skill may interpret the procedure, initial rule** (owner,
+   2026-12-10: "there can be certain room for interpreting procedure by skill
+   to optimize user experience"). Today the layers allow none: the skill
+   projects a step's *Done when* onto its artifacts and "must add no
+   obligation of its own" (procedure § How to read a step), and where the two
+   disagree the procedure wins. The initial rule is the owner's, read against
+   docs/vision.md § Non-negotiables and § A valid plan is not a good trip.
+   It sorts A4's differences and stays in this file until A5.
+   - *Initial rule* (owner, 2026-12-10). The skill may choose how the rider
+     meets a step: how its messages are grouped and when they are sent, the
+     order of the agent's own actions inside the step, what is shown and in
+     what form. It may not change who decides, the order of decisions across
+     steps, or a step's *Done when*. Within that, it is free to:
+     - **save time by running independent work in parallel**: work that
+       does not depend on another's result runs beside it;
+     - **keep the flow smooth for the rider**: the time a run takes, and the
+       cadence of its status messages and questions;
+     - **ask from options and evidence**: a question put to the rider offers
+       the options and what each rests on, not a requirement the algorithm
+       derived and the rider is asked to fill;
+     - **ask in smaller groups, with work going on**: the owner's
+       observation, 2026-12-10: "sometimes planner stops to ask me about 3-4
+       things at same time but it feels like some of questions can be asked
+       in smaller groups with other work in background". A question goes to
+       the rider when what depends on it is next, and work that does not
+       depend on it carries on while the rider answers.
+     - **ask early rather than carry a vague assumption** (owner,
+       2026-12-10: "better clarify/ask earlier in planning than going
+       forward with vague assumptions"): an unclear point that later work
+       would build on is asked as soon as it shows, not assumed and carried
+       forward. With the item above: asked early, in a small group, with
+       work that does not depend on it going on. What stays an assumption
+       is a value the rider left unstated that the agent may fill, said and
+       offered as theirs to change (D-60), not a point that is unclear.
+   - What the last two need from the procedure is A2's: which later work
+     depends on each answer. Whether a harness can run work in the
+     background while the rider answers is the skill's.
+2. **The procedure as a diagram, single day.** Its steps, each decision with
+   its owner (code, agent, rider), each point where the rider is asked or
+   told, and where a step loops or goes back. For each question to the rider,
+   the later work that depends on its answer and the work that does not
+   (A1's smaller groups, B2's parallel steps). Drawn from the procedure's
+   text alone: it names no command, flag or file.
+3. **The skill as a diagram, single day.** What the skill runs: the commands
+   in their order, where a worker runs, the rider's messages in and out, the
+   loops and retries. Each action tagged with the procedure step it serves.
+   Drawn from SKILL.md as it stands, not from a run.
+   - *Form, for A2 and A3:* an activity diagram with swimlanes (the rider,
+     the coordinator, the commands, the workers; A2 has no command lane): one
+     top-level diagram with a node per procedure step, the overview, and a
+     detail diagram for a step with branches or loops. A sequence diagram
+     where the calls matter: §5 (rank, prefetch, plan, workers, save, merge)
+     and §10 (what a correction re-runs). A state diagram (running, awaiting
+     the rider, failed, completed) only if B shows the run waiting on the
+     rider at more places than one message can carry; else slice 10b.
+   - *Format* (owner, 2026-12-10: "we can start with mermaid, but anything
+     that is compact and can be rendered to images is ok", with no new
+     tool). Mermaid first: `flowchart` with a `subgraph` per lane (Mermaid
+     has no UML activity diagram), `sequenceDiagram` for a step's calls.
+     GitHub and VS Code's preview render it; an image needs mermaid-cli,
+     not installed (checked 2026-12-10), so a new tool. Graphviz `dot` is
+     installed (2.43.0) and renders SVG and PNG, its clusters standing for
+     lanes: the fallback where an image is needed. PlantUML needs a
+     renderer and is not used.
+   - *Home* (owner, 2026-12-10): docs/development/workflow.md, the
+     procedure's and the skill's diagrams, each in its single-day and
+     multi-day form. docs/development/ is never read by a planning run.
+     The flow's rules go into the procedure (B3); their reasoning stays in
+     this file until the slice closes.
+4. **The two diagrams compared, step by step.** For each procedure step: its
+   Takes, Gives, owner lines and *Done when* against what the skill runs for
+   it. Each difference takes one of four outcomes:
 
-   | What it shows | Type | Proposed home |
-   | --- | --- | --- |
-   | How the procedure runs, with decisions, retries and clarification | activity diagram with swimlanes | here, task 1 |
-   | Which tool is called when, with what input, and how its result is handled | sequence diagram | here, for the steps whose calls the activity diagram cannot show: §5 (rank, prefetch, plan, workers, save, merge) and §10 (what a correction re-runs) |
-   | How a run pauses and resumes over its life (running, awaiting the rider, failed, completed) | state machine diagram | here if task 4's flow needs it (a multi-day run waits on the rider more often); else slice 10b, beside its structure diagrams |
-   | A large workflow whose steps have detailed diagrams | interaction overview diagram | here, task 1, linking the sequence diagrams |
+   | Outcome | What changes |
+   | --- | --- |
+   | the skill is wrong | SKILL.md |
+   | the procedure is incomplete or stale | the procedure |
+   | an interpretation A1 allows | recorded once, in the skill |
+   | the skill's way is better, whatever the harness | promoted: the procedure states it, and the skill only runs it |
 
-   Slice 10b's structure diagrams (pyreverse, the definition map) are
-   about the package, not the workflow, and stay there.
-3. **The skill against the procedure, step by step**, read off task 1's
-   diagram. For each procedure step: its Takes, Gives, owner lines and *Done
-   when* against the skill step that runs it. Each mismatch is fixed in the
-   text, or recorded with its reason. Covers the three above.
-   *Recommendation:* a one-off check now, the diagram kept current after it;
+   A promotion passes two tests: it holds without this harness (no command,
+   flag or run path in the procedure, docs/documentation.md test 1), and a
+   rejected alternative gets its `D-` entry (test 3). Precedent: the question
+   on how to fill spare time and the days below the effort floor, both put to
+   the rider before research, are in procedure §4.1 today (procedure
+   research.md). Owner, 2026-12-10: "some changes in skill will have to be
+   reflected in procedure as more effective approach that should be taken
+   independent on harness".
+
+   Known going in (§ *Skill and procedure: mismatches seen so far*): §7
+   excluded by the skill; save before validate, forced by `validate-plan`
+   reading a saved plan, while the procedure's §9 holds both save and report;
+   the variant choice. And one seen while writing this task: procedure §4.1
+   names `limits.buffer_minutes` and `spare_time_taken`, a model field in
+   the procedure (test 1, unless the shared data contract is its subject).
+   *Recommendation:* a one-off check now, the diagrams kept current after it;
    a test that repeats part of it is a candidate for slice 10a (its § *Found
    meanwhile*), proposed there, not built here.
-4. **The multi-day flow**: task 1's diagram extended over several days, over
-   docs/vision.md § Success's exchange (3 days, the day-2 correction). Per
-   step: what it does over N days, what the rider sees and in which message,
-   which decision is the rider's, the agent's or code's. It answers before
-   any code:
-   - who chooses the variant, and how the choice is put if it is the rider's;
+5. **The interpretation rule, final.** A1 revised by what A4 found, then
+   stated in the procedure's § How to read a step, beside "a harness may
+   project these".
+
+The procedure's version (1.9v) is raised once, when the slice closes, for
+everything A and B changed in it (owner, 2026-12-10).
+
+### B. Multi-day: the procedure
+
+1. **Each step over N days**, over docs/vision.md § Success's exchange
+   (3 days, the day-2 correction): what the step does over several days,
+   what the rider sees and in which message, which decision is the rider's,
+   the agent's or code's. Harness-neutral: no command. Where the flow needs a
+   figure, the figure is the code's (slice 10), never the flow's.
+2. **The open questions, each a rule in a sentence** (PLAN.md § Planning
+   levels, *Design*), with the slice 10 note it settles or reshapes:
+   - who chooses the variant, and how the choice is put if it is the
+     rider's (V1's bar: "selecting multi day variant", owner, 2026-11-22);
    - §4.1: one message for every day, or a day at a time;
-   - §5: the order of ranking, research plans and delegation across days;
+   - the order of ranking, research plans and delegation across days;
    - a locked day end: kept as a boundary, or stated as a conflict (MD-6,
      open in PLAN.md § V1 scope's *Correction* row);
-   - §10's day-2 correction: what is kept, what is re-researched, what is told;
-   - which steps depend only on their own day, so they could run for every
-     day at once (owner, 2026-12-09: days planned in parallel, a V2
-     optimisation, docs/plan/future/v2.md § *Multi-day: not in the basic
-     version*). Marked, not designed: it costs V1 nothing and is the input
-     that note needs.
+   - §7 for V1: excluded, with the plan and the report saying what that
+     leaves unchecked across days, or the coordinator's own judgement over
+     figures from code (the load per day, where the stops fall), with no
+     delegated audit. *Recommendation:* the coordinator's judgement. A
+     multi-day plan nobody judged as a trip falls short of acceptance's
+     complete multi-day plan, and the delegated audit is no V1 need;
+   - §10's day-2 correction: what is kept, what is re-researched, what the
+     rider is told;
+   - which steps depend only on their own day, so could run for every day at
+     once (owner, 2026-12-09: a V2 optimisation, docs/plan/future/v2.md
+     § *Multi-day: not in the basic version*). Marked, not designed.
+3. **The procedure written.** The rules B2 settled, in the steps they
+   belong to; a `D-` entry for each rule that rejected an alternative
+   (docs/documentation.md test 3); the procedure's diagram in its multi-day
+   form.
 
-   Each answer is a rule in a sentence (PLAN.md § Planning levels, *Design*),
-   with the slice 10 note it settles or reshapes. Where the flow needs a
-   figure, the figure is the code's (slice 10), never the flow's.
-5. **§7 for V1.** Either it stays excluded, and the plan and the report say
-   what that leaves unchecked across days, or it runs as the coordinator's own
-   judgement over figures from code (the load per day, where the stops fall),
-   with no delegated audit. *Recommendation:* the coordinator's judgement. A
-   multi-day plan nobody judged as a trip falls short of acceptance's
-   complete multi-day plan, and the delegated audit is no V1 need.
-6. **No recorded route's data leaks into the runtime documents** (owner,
+### C. Multi-day: the skill
+
+1. **The skill's target diagram over N days**, drawn after B3: what it would
+   run, where a step loops per day, where the workers run, how the messages
+   fall, and which of these A5 allows the skill to shape (three days of stops
+   in one message, or not).
+2. **The gaps in the commands.** Each place C1 needs a behaviour the code
+   lacks becomes a slice 10 note, or reshapes one. SKILL.md's multi-day text
+   is written in slice 10 with the code it calls, so the skill never names a
+   behaviour the code lacks; here SKILL.md changes only by A4.
+
+   Known going in (owner, 2026-12-10: "multi-day stages not calculated and
+   returned for multiple version at same time, request specific versions
+   instead"):
+   - **`propose-stages` assesses every variant in full.** Up to four day
+     counts (`MAX_DAY_COUNTS`, `day_split.day_counts`), each by every split
+     strategy, each with its stops, the readings put to the rider and its
+     sun times. Route 1's single-day run (`20261209T160114Z-single-day`)
+     wrote stages-v1 to v5 at 55 to 100 KB, two variants each; no recorded
+     run has a multi-day proposal. *Proposed:* an overview of every day
+     count and split (per day: distance, climbing, ride time, the area it
+     ends in), which is what a choice is made from, and the full assessment
+     only for the variants asked for, by day count or variant, or the one
+     selected. Still one tool and one proposal. Its shape follows B2's
+     answer on who chooses: the rider reads the overview, or the agent reads
+     it and asks for one or two in full. *Evidence first:* a proposal's size
+     and time on `example/multi-day-short.gpx`, from a scratch run
+     (offline, no planner).
+   - **`merge-research` joins every result in the run.** With research per
+     day (MD-3, MD-4), a merge per day, its shape following B2's answer on
+     the order across days.
+
+   The other commands that could be more selective go to slice 11a
+   (§ *The commands reviewed*), on slice 10's closing run's figures.
+
+A promotion in A4 or a rule in B3 changes the procedure's and the skill's
+diagrams in the same commit.
+
+### D. The rest
+
+1. **No recorded route's data in the runtime documents** (owner,
    2026-12-09: the new example tracks are to check "if skill and procedure is
-   not leaking data"). The skill, the procedure and the worker definitions
-   illustrate rules with route 1's and route 2's facts. On 2026-12-09:
+   not leaking data"). Done in the same text pass as A4. The skill, the
+   procedure and the worker definitions illustrate rules with route 1's and
+   route 2's facts. On 2026-12-09:
    - the skill: Świdnica (2), Bielawa (3), Bardo, Żmigród, and «must end by
      16:40 (your 17:00 train less your 20 min)», route 1's request itself;
    - the procedure: Bielawa in user-input.md, the same 16:40 / 17:00 / 20 min
@@ -145,22 +261,29 @@ In the order that makes each next one safe.
    An example drawn from route 1 is the answer route 1's planner may copy:
    the margin counted twice in slice 9c's closing run (slice 10, batch B) was
    on the very request the example quotes. Read each mention as an
-   illustration of a rule, or a figure or name that can steer; the second kind
-   becomes a neutral example. Then the check on runs: the new example tracks,
-   which no runtime document names, are `example/multi-day-alt.gpx`
-   (Częstochowa–Kraków, 189.5 km, 1921 m), `example/multi-day-short.gpx`
-   (Dolina Baryczy, 137.6 km, 432 m) and `example/single-day-alt-loop.gpx`
-   (a 63.2 km loop, which also bears on future/v2.md's loop-track note). A
-   planner run on them is a live cost and runs on the owner's go
-   (*Recommendation:* the text pass here, the runs when the owner calls them).
-7. **The procedure's multi-day rules written.** What task 4 settled that holds
-   whatever the code does: who decides, in which message, in what order. The
-   skill's commands are not changed here: they change in slice 10 with the
-   code they call, so the skill never names a behaviour the code lacks. The
-   diagram's multi-day form is updated with it.
-8. **Slice 10 restated against the flow.** Its batches A–E reread against
-   tasks 3–7: a note the flow settles is marked so; a note the flow reshapes is
-   rewritten; a gap the flow shows becomes a note. Then, there:
+   illustration of a rule, or a figure or name that can steer; the second
+   kind becomes a neutral example.
+2. **Runs on the new example tracks**, which no runtime document names:
+   `example/multi-day-alt.gpx` (Częstochowa–Kraków, 189.5 km, 1921 m),
+   `example/multi-day-short.gpx` (Dolina Baryczy, 137.6 km, 432 m) and
+   `example/single-day-alt-loop.gpx` (a 63.2 km loop, which also bears on
+   future/v2.md's loop-track note). A planner run is a live cost and runs on
+   the owner's go (*Recommendation:* D1 here, the runs when the owner calls
+   them).
+3. **What each step needs in context.** B1 marks, per step, what the step
+   needs in the coordinator's context and what it leaves behind (§ *Not
+   tasks yet*, *What can leave the planner's context mid-run*). Recorded,
+   not designed.
+4. **The diagram methods judged** by their use in A4, B and C (owner,
+   2026-12-09). Where one proved useful, the development docs describe it:
+   which diagram, when it is updated (a change to the skill or a procedure
+   step updates it in the same commit), where it lives and its format, in
+   docs/development/ beside the conventions (docs/development/index.md
+   § Conventions) and on AGENTS.md's reading list for *Change the planning
+   workflow*. Where one did not, this file says why, and nothing is added.
+5. **Slice 10 restated**, last, reading A–C. Its batches A–E reread: a note
+   the flow settles is marked so; a note the flow reshapes is rewritten; a
+   gap the flow or C2 shows becomes a note. Then, there:
    - its *Done when*, with the request-level outcome PLAN.md § Planning the
      next slice asks for (at least: the rider's locked boundary is in the plan
      or named as not served);
@@ -225,7 +348,7 @@ In the order that makes each next one safe.
     run document already holds or a later response superseded
     (`scripts/measure/transcript_stats.py` reads what the coordinator read). That share bounds what clearing could save; the
     rest shrinks only by less entering.
-  - *Proposed home.* Task 4's flow marks, per step, what the step needs in
+  - *Proposed home.* B1's flow marks, per step, what the step needs in
     context and what it leaves behind; slice 10's closing run measures the
     session load and compactions on three days. A design waits for those
     figures (optimised on evidence, not ahead of it), unless the multi-day run is
@@ -236,39 +359,32 @@ In the order that makes each next one safe.
 - Code, and the skill's commands and flags: slice 10.
 - Tests, and a repeatable alignment check: slice 10a.
 - A run: it ends in documents (a consolidation's exception, PLAN.md
-  § Planning the next slice). Task 6's runs on the new tracks are the
+  § Planning the next slice). D2's runs on the new tracks are the
   owner's call.
 - Diagrams of the package's structure: slice 10b.
 - The report's multi-day layout: slice 11, reading the flow.
 
 ## Done when
 
-- The skill's run is a diagram, each action tagged with its procedure step,
-  and its multi-day form drawn from task 4's answers.
-- The flow is written: every procedure step has its multi-day behaviour, and
-  each question in task 4 has an answer as a rule in a sentence, or is named
-  as open with where it is decided.
-- Every row of the skill-against-procedure table is fixed or justified, §7's
-  included.
+- The procedure and the skill are each a diagram, single day and multi-day,
+  every skill action tagged with its procedure step.
+- Every difference between them on one day has one of A4's four outcomes,
+  §7's included, and the interpretation rule is stated in the procedure.
+- Every procedure step has its multi-day behaviour, and each question in B2
+  has an answer as a rule in a sentence, or is named as open with where it is
+  decided; a rule that rejected an alternative has its `D-` entry.
+- The skill's multi-day diagram is drawn, and each command gap it shows is a
+  slice 10 note.
 - Every mention of a recorded route's facts in the skill, the procedure and
   the worker definitions is an illustration or has been replaced.
-- The diagram methods are judged by their use in tasks 3 and 4 (owner,
-  2026-12-09). Where one proved useful, the development docs describe it:
-  which diagram, when it is updated (a change to the skill or a procedure
-  step updates it in the same commit), where it lives and its format, in
-  docs/development/ beside the conventions (docs/development/index.md
-  § Conventions) and on AGENTS.md's reading list for *Change the planning
-  workflow*. Where one did not, this file says why, and nothing is added.
-- The procedure states the multi-day rules task 7 names, and the repository
-  checks pass (`uv run pytest -m repo`).
+- The diagram methods are judged (D4): described in docs/development/ where
+  one proved useful, the reason here where one did not.
 - Slice 10's file holds its batches restated, its *Done when*, and the
   scope of its *V1: to confirm* items as the owner decided it.
+- The procedure's version is raised, and the repository checks pass
+  (`uv run pytest -m repo`).
 
 ## Not decided
 
-- Whether the flow stays in this file at close or becomes its own document
-  (docs/documentation.md decides where it is read), and where the diagrams
-  live, so a planning run never loads them.
-- The diagrams' format: Mermaid recommended (task 1).
-- Whether task 2's table finds enough to make the skill's step numbering
+- Whether A4 finds enough to make the skill's step numbering
   follow the procedure's.
