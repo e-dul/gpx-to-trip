@@ -53,6 +53,15 @@ contract; the prose around them explains why it is drawn that way.
   produces, *Done when* says what must be true of it, including the negative
   conditions that no output can show on its own. A harness may project these
   onto its own artifacts and must add no obligation of its own.
+- **What a harness may shape.** A harness carries out each step in its own
+  way: how the step's questions are grouped into messages and when each is
+  sent, the order of its own actions inside the step, what runs beside what,
+  and what the rider is shown and in what form, so the rider's time goes as
+  far as it can. It may not change who decides, a decision's place in the
+  order of steps, or what a step's *Done when* requires. A way of doing a
+  step that would serve any harness — a question asked at another point,
+  work run beside a question — is not kept as one harness's: it is written
+  into the step, so a reader of the procedure meets it.
 - The user owns the constraints. No step relaxes a hard limit or a locked
   decision; a step that cannot proceed without changing one exposes the
   conflict and asks.
@@ -82,7 +91,8 @@ the file of the step at hand.
 | §10 Handle corrections | [corrections.md](corrections.md) |
 
 How the rider's words are read, whichever step asks — what an answer does to
-the request, the form of a stop line made from one, and the rider's turn — is
+the request, the form of a stop line made from one, the rider's turn, and when
+to ask — is
 [user-input.md](user-input.md), applied by every step that asks.
 
 ## Working notes

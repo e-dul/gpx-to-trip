@@ -55,8 +55,9 @@ one purpose: the meals, resupply stops and a rider's stop of a food kind or
 holding the meal are food, every other stop rest. The one split is a day
 under one meal interval, whose middle stop keeps the only break's share
 beside the meal's. A break shortfall of more than 5 minutes, and beyond the
-rounding, is put to the rider before research and after a change (procedure
-§4.1, §10), and nothing else asks about a fold. Food below its floor by as
+rounding, is put to the rider after research, in the message after the
+merge, on the day as the rounds before research left it, and after a change
+(procedure §5, §10), and nothing else asks about a fold. Food below its floor by as
 much is told, never asked (`food_time_below_model`): the model's own meals
 always meet it, so only what the rider gave or placed makes it short. **Within
 5 minutes nothing is said** (owner, 2026-12-08): a run told 40 against 41 and

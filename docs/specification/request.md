@@ -434,9 +434,10 @@ afterwards:
   nothing is saved, chosen or built on it until they reply.
 - **An open choice is offered, not taken.** A pick the rider left open, or one
   the rider will see, is put to them with the options before it is saved.
-- **What does not depend on research is asked while the workers run:** a
-  fallback length for a visit no source may state, how the stops are spread
-  over the day, the choices the rider left open.
+- **What does not depend on research is asked while sights research runs**,
+  with §4.1's second round: a fallback length for a visit no source may
+  state, how the stops are spread over the day, the choices the rider left
+  open.
 - **An answer that changes a stop is a request version before the close**, and
   an unclear one is asked about rather than read one way.
 

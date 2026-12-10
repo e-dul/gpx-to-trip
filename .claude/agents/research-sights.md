@@ -56,8 +56,8 @@ that needs no hours often settles more than the hours would.
 ## What makes a sight unschedulable, and why that is a finding
 
 A place a rider cannot simply arrive at is a finding, not a failure. One run's
-most useful single result was that Krzyżowa is a 90–120 minute tour arranged
-by email: nothing in the discovery pass could have said so, and a plan that
+most useful single result was that a manor house could be seen only on a
+tour arranged by email, far longer than a stop: nothing in the discovery pass could have said so, and a plan that
 scheduled a 40-minute stop there would have been wrong in a way no check could
 catch.
 

@@ -48,6 +48,13 @@ kinds of place it did not search and those it set aside, as it reports them
 — in one line. A rider who wants water taps or roadside shrines can then ask
 for them, and the request records the kind with their words (D-84).
 
+The opening is as long as the request needs. Where the request leaves
+something open, read it back — every value, and whose it is: the rider's,
+assumed, or still open — and ask the gaps that matter. Where it leaves
+nothing open, one line is the opening: what planning starts from, what the
+planner can use, what discovery left out, and an invitation to correct any
+of it.
+
 Every time is the route's local time. A route crossing a time-zone boundary is
 out of scope in this version (*V1 boundaries*): assume the track does not cross
 one, and do not plan around the possibility. Record the route's country with its

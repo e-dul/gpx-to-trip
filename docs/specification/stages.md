@@ -396,7 +396,7 @@ agent filling the room by itself (*how much a day holds is the rider's*); the
 hard limits alone (owner, 2026-11-22: a recorded run ended 106 and 78 minutes
 before the rider's soft 17:00, and its `spare_time` was empty); a
 `validate-plan` check (a lesson is not a check by default); a separate
-question per day (one exchange, §4.1).
+question per day (a round covers every day, §4.1).
 
 ### D-75 — A day carries the sun's times, computed, not remembered
 

@@ -10,8 +10,9 @@ needs and the table of steps.
   them — cut, ordered, and each with what its own references say it is
   (D-78's funnel); where along the route a
   rider can resupply and where not; the rider's preferences.
-- **Gives:** one exchange with the rider, and its answer in the request record
-  or in a note.
+- **Gives:** two rounds with the rider, each before the research it bears on:
+  the sights, then the meal and the services; their answers in the request
+  record or in a note.
 - **Code owns:** what is cut before anything is spent and the order of the
   rest, per topic (D-78); which services are candidates — the selected day's
   meal, then each stretch between its stops whose backups hold one option
@@ -19,57 +20,64 @@ needs and the table of steps.
   longer than its stop rhythm (D-88); each day's room and whether it is put to
   the rider (D-68); what a draft of stops costs the day and how many fit its
   room (D-68); the readings of a rider's stop whose place does not serve
-  its purpose (D-65); a meal whose window holds no food (D-88) and a merge that
-  left a stretch's only shop to no stop (D-89); each day whose breaks or food
-  fall below the effort floor, with the figures and assumptions behind it,
-  and which of a day's stops count as its breaks (D-14), which places
-  nothing.
-- **Agent owns:** proposing the selection from the ranking, said in the
-  rider's terms; putting each day whose breaks fall below the effort floor to
-  the rider in the words D-14 gives, and telling each day whose food does,
-  never as a question; telling a day that ends after dusk as D-75's hint,
-  never a question; turning a meal length the rider gave with no place into
-  a meal line at the model's meal, at their minutes, so the plan holds their
-  figure rather than the model's share (D-90); the fill's places, from the
-  ranking; reading the answer into the request. The rider narrows it and
-  adds to it.
-- **Not settled here:** no research is spent, and no time is filled but the
-  fill below — where agreed spare time goes is §5's proposal.
-- **Done when:** the rider has heard, in one exchange, each selected day's
-  stops, before anything asked about them, then the selection research
-  would spend on, both topics, every reading the proposal lists, every day
-  whose room is put to the rider, and every day below a floor, its breaks
-  asked and its food told as D-14 says, which of the shown stops its breaks
-  are, and naming no stop to change; a meal
-  length the rider gave is a meal line; and each answer is in a request
-  version or a note, not only in the conversation (D-67). A place the rider added is
-  researched in the first pass as the rider's, not in a second one.
+  its purpose, and what is at a rider's rest stop (D-65); a meal whose window
+  holds no food (D-88) and a merge that left a stretch's only shop to no stop
+  (D-89); each day whose breaks or food fall below the effort floor, with the
+  figures and assumptions behind it, and which of a day's stops count as its
+  breaks (D-14), which places nothing.
+- **Agent owns:** proposing each round's selection from the ranking, said in
+  the rider's terms; telling what is at a rider's rest stop, and offering no
+  other place where something is; telling a day that ends after dusk as
+  D-75's hint, never a question; turning a meal length the rider gave with no
+  place into a meal line at the model's meal, at their minutes, so the plan
+  holds their figure rather than the model's share (D-90); the fill's places,
+  from the ranking; reading each answer into the request, and where it
+  changes a stop line, having §4 propose again and the choice recorded again
+  before the research it bears on. The rider narrows each round and adds to
+  it.
+- **Not settled here:** no research is spent on a topic before its round is
+  answered; no time is filled but the fill below — where agreed spare time
+  goes is §5's proposal; a day below the effort floor is §5's, put after the
+  merge, since a floor counts every stop and the rounds still move them.
+- **Done when:** before sights research spends anything, the rider has heard
+  each selected day's stops, before anything asked about them, then the
+  sights research would spend on, every reading about a stop of theirs (one
+  whose place does not serve its purpose, what is at a rest stop), every day
+  whose room is put to them, and each day ending after dusk, told; before
+  services research spends anything, the meal and the services on the day as
+  the first round's answers left it — the meal's place and length, every
+  supplies gap and only shop, and the services research would spend on; an
+  answer that changed a stop line was proposed again before the research it
+  bears on; a meal length the rider gave is a meal line; and each answer is
+  in a request version or a note, not only in the conversation (D-67). A
+  place the rider added is researched in the first pass as the rider's, not
+  in a second one.
 
-The questions, asked together because each is answerable only once the days
-exist and before research spends anything. They follow each selected day's
-stops, shown first, since several are about stops the rider has not yet
-seen:
+Each question is asked when what depends on it is next, and once the days
+exist. The sights come first: their research takes longest, and what it
+spends on is mostly the places a fill or a rider's stop adds. The meal and the
+services come second, on the day those answers leave: the stretches between
+stops, and so their backups, move with every stop, and a meal pinned as the
+rider's line stays when the day is proposed again (D-85). The second round is
+asked while sights research runs (§5). Each round opens with what it is
+about, so a question never names a stop the rider has not yet seen.
 
-- **What research spends on** — the funnel's research question (D-67). Show what
-  the first steps left: how many places of each kind, then the places research
-  would take, each with what its own reference says it is — labelled as the
-  crowd-sourced line it is — the claims research would settle about it and
-  what the run already holds on each. For the services, the meal and the
-  stretches whose one backup research would check, and each supplies-gap
-  reading as the question it is — *km 5–50 has no shop; carry enough, or name
-  a stop?* A day whose backups hold two or more per stretch and no gap reading
-  raises no services question: the plan lists the backups. Ask what to leave
-  out and what to add. An addition
-  and a decline are each a new request version with the rider's words (D-42):
-  an added place is researched as the rider's, and a declined one cannot reach
-  a research plan (D-67). A rider who keeps the selection is a note.
+**The first round: the sights.** After each selected day's stops, shown
+first:
+
+- **What sights research spends on** — the funnel's research question (D-67).
+  Show what the first steps left: how many places of each kind, then the
+  places research would take, each with what its own reference says it is —
+  labelled as the crowd-sourced line it is — the claims research would settle
+  about it and what the run already holds on each. Ask what to leave out and
+  what to add. An addition and a decline are each a new request version with
+  the rider's words (D-42): an added place is researched as the rider's, and a
+  declined one cannot reach a research plan (D-67). A rider who keeps the
+  selection is a note.
 - **A rider's stop whose place does not serve its purpose** (D-65): offer the
-  places that do, never a place elsewhere on the route.
-- **A meal in a food gap** (D-88): ask the meal's time or
-  place — a shop meal, the food before the gap, or a named meal after it —
-  from the reading's nearest food either way. **A stretch whose only shop no
-  stop takes any more** (D-89): say so, and whether to
-  stop there.
+  places that do, never a place elsewhere on the route. **A rider's rest at a
+  natural place** — a pass, a lake: tell what is at it; where something is,
+  the stop serves its rest and no other place is offered (D-65).
 - **A day with room** (D-68): whether to fill it, and with how many minutes,
   with a proposal: the ranked places the day holds, first in the dense
   stretch it ends in, each with what it costs the day, priced by code and said
@@ -81,7 +89,7 @@ seen:
   from §5's proposal (D-68). A day whose room is under one buffer is not asked
   about: the report says what its room could go to. A buffer the rider
   spends ("use 30 min of the buffer for stops") is one request version: the
-  buffer lowered in `limits.buffer_minutes` and a `spare_time_taken` entry
+  buffer lowered, and the minutes recorded as spare time the rider took
   (D-74).
 - **The fill** (D-68): where the rider deferred the room and their words
   already name stops and their minutes ("many small stops, 5 min each"), fill
@@ -89,9 +97,26 @@ seen:
   minutes as fit the room, in ranking order, chosen knowing what the prefetch
   found about each, and more only where the rider asks. Code says how many
   fit, each costing its minutes and its detour. The stops are request
-  lines quoting the rider's words, with no `spare_time_taken` entry, and enter
-  the research plan as any candidate. A deferral without such words is asked
-  again with the plan.
+  lines quoting the rider's words, with no spare time recorded as taken, and
+  enter the research plan as any candidate. A deferral without such words is
+  asked again with the plan.
+- **A day ending after dusk** (D-75): told, never asked.
+
+**The second round: the meal and the services**, on the day as the first
+round's answers left it, in the message that delegates sights research:
+
+- **The meal.** A meal in a food gap (D-88): ask the meal's time or place — a
+  shop meal, the food before the gap, or a named meal after it — from the
+  reading's nearest food either way. A meal length the rider gave with no
+  place becomes a meal line at their minutes (D-90).
+- **What services research spends on**: the meal and the stretches whose one
+  backup research would check, and each supplies-gap reading as the question
+  it is — *a stretch of 45 km has no shop; carry enough, or name a stop?* A
+  day whose backups hold two or more per stretch and no gap reading raises no
+  services question: the plan lists the backups.
+- **A stretch whose only shop no stop takes any more** (D-89): say so, and
+  whether to stop there.
+- What does not depend on research (§5, D-98).
 
 ## 5. Research selected stops and services
 
@@ -102,13 +127,15 @@ seen:
   its sources; conflicts between sources; searches that failed or found
   nothing; and what could not be verified.
 - **Code owns:** the budget, each candidate's floor and cap (D-77), each
-  worker's brief, derived from the research plan (D-79), running the delegated
-  research, placing a
+  worker's brief, derived from the research plan (D-79), placing a
   researched location against the track, and persisting results and source
   records into the run.
 - **Agent owns:** the order inside the budget where it departs from the
-  ranking, each departure noted (D-78); when the evidence is strong enough to
-  plan on; how to describe a conflict it cannot settle.
+  ranking, each departure noted (D-78); delegating each brief to its worker,
+  as written (D-79); when the evidence is strong enough to plan on; how to
+  describe a conflict it cannot settle; putting each day whose breaks fall
+  below the effort floor to the rider in the words D-14 gives, and telling
+  each day whose food does, never as a question, after the merge.
 - **Not settled here:** re-staging the trip, however poor a chosen area turns
   out to be, and inventing a source or a verification that did not happen.
 - **Done when:** each purpose's spend is reported as a figure and checked
@@ -148,14 +175,15 @@ researches is its brief. This step states the coordinator's side.
 Each worker's spend is checked against its topic's quota (D-36): a spend not
 reported is unknown, not zero, and an overrun is recorded, not hidden.
 
-**While the workers run, ask the rider what does not depend on research**
-(D-98): a fallback length for a visit no source may state, how the stops are
+**Each topic is researched once, after its round of §4.1.** The sights' brief
+is issued once the first round is answered, and the second round is asked
+while that worker runs; the services' brief once the second round is
+answered, on the day it left. So each brief is derived from the day the rider
+has settled, and the longest research starts first. **While sights research
+runs, ask the rider what does not depend on research** (D-98), with the second
+round: a fallback length for a visit no source may state, how the stops are
 spread over the day, the choices they left open. A round spent on these after
-research is one the rider waits through twice.
-
-**Both briefs are issued in one step**, and the workers therefore run at once.
-Nothing schedules them: the briefs share no input and neither reads the other's
-output. **A topic the research plan gives no candidates gets no brief**: saving the
+research is one the rider waits through twice. **A topic the research plan gives no candidates gets no brief**: saving the
 plan records that topic's outcome itself — nothing looked for, nothing
 spent, the planner's reason and the discovery figures it rests on — so no worker
 is spent returning a verdict the planner already reached (D-70).
@@ -196,6 +224,13 @@ A place the rider added at §4.1 that no stop of its day takes is put in the sam
 message, with its detour and, where research confirmed one, its visit's minutes,
 priced by code. A yes is a request line (D-67); no yes leaves it researched and
 unplanned.
+
+**The effort floor is put in the same message**, on the day as it then stands
+(D-14): a floor counts every stop, so it is read once the rounds and research
+have placed them. Each day whose breaks fall below it is put to the rider in
+the words D-14 gives, with which of the shown stops its breaks are; each day
+whose food does is told, never asked. A floor the meal or the fill settled is
+not raised.
 
 Research that undermines a chosen stage boundary does not send planning back
 to §4. Put it to the rider at the same moment, keep the boundary, record what research found as an uncertainty on that

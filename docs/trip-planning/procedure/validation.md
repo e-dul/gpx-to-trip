@@ -104,10 +104,13 @@ first one did. Say which round the validated plan comes from.
   be omitted or paraphrased away, and whether the plan version the report names
   has a verdict that passed (D-66). Where a statement came from is derived from
   where its value sits in the plan, not asserted after the fact.
-- **Agent owns:** what the report foregrounds and how the trip is described. The
-  report is written for the rider — the only output that is — in their terms: a
-  check code, a requirement id, or an internal path belongs in the run, not in
-  the report.
+- **Agent owns:** what no saved document holds — the reasoning behind the
+  plan and what it left out — written into the report code produced, never
+  over what code wrote. Code writes as much of the report as the plan and the
+  run's documents hold, so a figure or a fact reaches it from where it was
+  saved and not from a second telling. The agent's part is written for the
+  rider — the only output that is — in their terms: a check code, a
+  requirement id, or an internal path belongs in the run, not in the report.
 - **Not settled here:** the notice, the register, and the checklist are not the
   agent's to rewrite, shorten, or leave out.
 - **Done when:** the plan version is persisted outside conversation history,
@@ -150,8 +153,8 @@ wrong figure or a misread plan, and are why the template says what it says:
   their minutes to the station (D-69), is theirs and said as theirs. The time
   left before the deadline is *room*. A day with a deadline is said in one
   sentence: what it must end by and why, when the plan ends, and the buffer
-  inside that, as in «must end by 16:40 (your 17:00 train less your 20 min);
-  the plan ends 16:36, its buffer included», the buffer's figure read from the
+  inside that, as in «must end by 11:50 (your 12:20 ferry less your 30 min);
+  the plan ends 11:41, its buffer included», the buffer's figure read from the
   day, never from an example. A rider who heard the
   buffer called margin, safety margin and buffer across turns took the
   planner's 45 min for their own 20 min to the station, and a question

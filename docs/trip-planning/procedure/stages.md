@@ -10,7 +10,8 @@ needs and the table of steps.
   unresolved constraints (§3.1); the limits and preferences; and the day count
   where the request fixed one.
 - **Gives:** several complete variants — a candidate set per variant, which is
-  what §7 and §8 call them — ordered best first with the reason for that order.
+  what §7 and §8 call them — ordered by code, those meeting every hard limit
+  first.
   Each variant covers the whole route and carries, per day: the stage boundary,
   the day's distance, ascent and riding time, an overnight area at its end, and
   the day's stops, each one a place where a place is established and an area
@@ -26,9 +27,12 @@ needs and the table of steps.
   the candidate is worth; and checking every variant against the recorded
   limits — every variant returned with its violations and their figures, those
   meeting every hard limit first, and the conflict stated when none does.
-- **Agent owns:** the order and the recommendation, with the reason for both,
-  and the choice of the variant planning continues with, recorded with its
-  reason and with what each other variant gives up (D-59);
+- **Agent owns:** the choice of the variant planning continues with, recorded
+  with its reason and with what each other variant gives up (D-59); the
+  buffer where the rider states none, one figure for the whole trip, recorded
+  once in the trip's pacing (D-94, D-74): the project's default, read from the
+  proposal, unless the agent has a reason of its own, said with it; and
+  stated in the first proposal as the rider's to change (D-60);
   the trade of distance against climbing on a particular boundary and the reason
   recorded with it; which candidate becomes the proposed overnight area; what
   the profile's shape means for these variants — where the climbing sits, which
@@ -44,7 +48,7 @@ needs and the table of steps.
   place or pricing it.
 - **Done when:** more than one complete variant covers the whole route, each
   with its days' distance, ascent and riding time and each day's stops or areas,
-  ordered with the reason for the order, and one of them area-based throughout.
+  ordered by code, and one of them area-based throughout.
   Every variant that breaks a hard limit carries the limit and the figure that
   breaks it. Where no variant meets every hard limit, the conflict went to the
   user with those variants as its figures, and no plan was built on a violating

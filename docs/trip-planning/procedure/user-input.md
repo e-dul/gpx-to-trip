@@ -5,7 +5,7 @@ applies; [index.md](index.md) holds what every step needs and the table of
 steps.
 
 User words arrive at three points: in the request (§1), as answers to questions
-asked while planning (§1, §3.1, §4.1, §8), and as corrections after a plan exists
+asked while planning (§1, §2, §3.1, §4, §4.1, §5, §6, §8), and as corrections after a plan exists
 (§10). None of them is parsed in isolation. The agent reads each one against
 what is already known about this trip — the route, what has been placed, what
 has been decided, which day is in question — because the same phrase means
@@ -55,9 +55,9 @@ route is still open — see docs/specification/index.md §6.
 
 A stop line made from an answer has one form, so that the line shows which
 words are the rider's. An answer that completes a line is appended to it after
-a semicolon, in the rider's words: "lunch in Bielawa; at the market square".
+a semicolon, in the rider's words: "lunch in Millbrook; at the market square".
 A proposal the rider accepts is the proposal followed by their reply:
-"Przełęcz Wilcza 5 min (accepted: «ok for all smaller stops»)". The line stays
+"Ridge viewpoint 5 min (accepted: «ok for all smaller stops»)". The line stays
 text, and the words kept as given hold both the question asked and the reply.
 They are that line's own, beside its earlier ones: a line answered again is an
 edit of the line it was, its earlier words kept (D-99).
@@ -70,6 +70,21 @@ to its stop line; changing that stop afterwards needs their release (D-72).
 The rider's turn comes before what it decides (D-98). A question the rider
 asks about a proposal is answered and ends the turn: nothing is saved, chosen
 or built on it until they reply. A choice they left open, or a pick they will
-see, is offered with its options, not taken. An answer that changes a stop
+see, is offered with its options, not taken. A set of options put to the
+rider is whole, or says what it leaves out: an option dropped to fit a
+question's form is a choice taken from them without a word. An answer that changes a stop
 reaches the request as a new version before the run closes, and an answer that
 could be read two ways is asked about rather than read one way.
+
+## When to ask
+
+A question goes to the rider when the work that depends on its answer is
+next, and the work that does not depend on it goes on while they answer.
+Questions go in small groups, each about what the rider has already been
+shown, rather than every question of a step at once. An unclear point that
+later work would build on is asked as soon as it shows, not carried forward
+as an assumption; what the agent may fill is a value the rider left unstated,
+said and offered as theirs to change (D-60). A question offers the options
+and what each rests on — the figures from code, what a source said — so the
+rider chooses between things they can see rather than supplying a figure the
+planning needs.

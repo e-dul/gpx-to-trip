@@ -343,9 +343,10 @@ pass established.
 
 ### D-67 — Before research, the rider hears what it would spend on, and narrows and adds to it
 
-After §4 and before `save-research-plan`, the agent shows the rider the
-selection it would research, from the tools' output rather than its own
-composition, as procedure §4.1 lists it, and asks what to leave out and what
+After §4 and before each topic's `save-research-plan`, the agent shows the
+rider the selection it would research for that topic, in §4.1's round for
+it, from the tools' output rather than its own composition, as procedure
+§4.1 lists it, and asks what to leave out and what
 to add. **An addition** is a new request version naming the place, carried
 as `selected_by: rider` in the first research plan, not a second pass. **A
 declined place** is `preferences.declined_places` in a new request version
@@ -397,8 +398,9 @@ left out of the worker's contract — and in `budget_note` the planner's reason
 from the plan's `notes` beside each category's longest gap and what covers it,
 read from the discovery pass. `save-worker-result` refuses a result claiming
 `delegated: false` (`worker_result_claims_not_delegated`): only the tool
-writes one. Procedure §5's "both briefs in one step" holds for the topics with
-candidates.
+writes one. A topic the plan leaves out is not one with no candidates: it has
+its own plan after its round (procedure §4.1, §5), and nothing is written for
+it here.
 
 Reason: a recorded run's second pass delegated a services brief with no
 candidates; the worker spent about 20k tokens and no retrieval to return the
@@ -781,8 +783,8 @@ address: Wikimedia refused six of one call's summaries to a client with none
 (2026-12-05), and none with it. Not counted against A-17, which bounds the
 agents' retrievals; monitored instead, in the run's events and the response.
 Switched off, the briefs carry the same references as `starting_points` only,
-and record which way it went. The call may run while the rider is asked
-§4.1's question; the plan is saved after it.
+and record which way it went. It runs before §4.1's first round, whose
+message shows the first lines it fetched; the plan is saved after it.
 
 What it fetches is what OpenStreetMap holds, or a geosearch sent only a
 coordinate, so D-19 is not in play.

@@ -7,7 +7,7 @@ description: Plan a cycling trip from a GPX track and a request file, producing 
 
 This is the **spine**: one request, one track, one validated plan, one report,
 all inside a run directory that shows what happened. It walks procedure steps
-§1, §2, §3, §3.1, §4, §5, §6, §8 and §9 in that order, applies the rider's
+§1, §2, §3, §3.1, §4, §4.1, §5, §6, §8 and §9 in that order, applies the rider's
 corrections inside the run (§10), and closes on their acceptance.
 
 Read docs/trip-planning/procedure/index.md before starting, and at each step
@@ -17,6 +17,9 @@ file says which part of it runs today and with which commands. Where the two
 disagree, the procedure wins and this file is wrong.
 
 Read docs/vision.md § Non-negotiables. They are not negotiable here either.
+Before the first question to the rider, read procedure § Reading user input,
+which the index names: how an answer is read, the rider's turn, and when to
+ask.
 
 ## What this skill does not do
 
@@ -108,8 +111,13 @@ them to write JSON, and do not refuse to start without a file.
 2. **Show them every field that carries a value**, and say for each one
    whether it is theirs, assumed, or still open. A table or a short list — the
    point is that they can correct it, which they cannot do if the request only
-   exists inside your reasoning.
-3. **Ask about the gaps that matter**, two or three questions, not a form.
+   exists inside your reasoning. **Where nothing is open**, one line instead:
+   "planning from: …, tell me if anything is wrong", with what the planner can
+   use and what discovery left out (procedure §1).
+   Either way, say once what the planner can use — daily distance, start
+   time, a date, interests, mandatory stops — and what each changes.
+3. **Ask about each gap later work would build on**, as few as the request
+   needs, never a form; a small gap is a labelled assumption (procedure §1).
    There is no default start time (R-03): a ride with no stated time is a
    question or a labelled assumption, never a silent 09:00.
 4. **Save it**, and plan from what comes back:
@@ -155,8 +163,8 @@ edit of that line needs the release (`request_locked_stop_edited`).
   `limits.max_finish_time` under `stated`; a soft one is
   `limits.preferred_finish_time`; a buffer they state, `limits.buffer_minutes`.
   Never turn a finish into `max_day_duration_h`, the riding day's hours.
-- **A value you worked out is `derived`** (D-69): "train at 17:00, 30 min
-  from the end" is `limits.max_finish_time` 16:30, the quote in `from_words`
+- **A value you worked out is `derived`** (D-69): "ferry at 12:20, 30 min
+  from the end" is `limits.max_finish_time` 11:50, the quote in `from_words`
   and the step in `reasoning`.
 - **`assumed` is field to reason**, and reaches the plan's `assumptions` too.
   `save-request` refuses an assumed `preferences` field, `rider`,
@@ -230,6 +238,10 @@ plan's `route_summary_path`. Read the response's `issues`: recording gaps and
 absent timestamps change what the plan can claim, and missing elevation is
 considered flat, an assumption to tell the rider and put in the plan (D-09). A
 route longer than a *daily* limit is simply a multi-day route (procedure §2).
+**Give the track a verdict** (procedure §2): its `distance_km` and
+`start_end_distance_m` against the request — a one-way track for a requested
+loop, or a length unlike the trip described, is a question for the rider,
+never planned around.
 
 ### 3. Discover places along the route — §3
 
@@ -252,7 +264,7 @@ from the local cache, its age in the source record and `cached` in
   saved, with the same arguments: `overnight` for a request that is not a
   single day, and `preferences.extra_categories`. It carries what the newest
   pass answered and fetches only what is missing, into a new pass.
-- **Say what it left out, in one line, in your first summary**: the
+- **Say what it left out, in one line, in step 1's opening**: the
   response's `left_out`, each category not searched and kind set aside with
   its `description`, never a list of your own.
 - `status: not_searched` or a failure is **unknown, not empty**. `found: 0` is
@@ -285,7 +297,7 @@ stop-readings --example`): one reading per line, the line **named by its
 `candidate_id`** from `save-request`'s `stop_lines` — never its words, which the
 tool copies from the record — beside what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
 one**, or where the line names the route's start or end ("starting in
-Bardo", "when the route finishes"): then `0` or the length `inspect-route`
+Millbrook", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
 not say whose — a `category` from discovery's names where the words name a kind of
 place, the `kind` of stop, one of `attraction`, `food`, `water`, `resupply`,
@@ -297,20 +309,20 @@ the line
 states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
 A town the line names is its own field, `settlement`, never part of `name`:
-*"snack in Żabka in Świdnica"* is `name: "Żabka", settlement: "Świdnica"`,
-matched among Świdnica's places only; *"lunch in Bielawa"* is `settlement:
-"Bielawa"` with `category: "food"` and no name, which resolves to Bielawa
-itself, its food places listed for the choice (D-83).
+*"coffee at Blue Door in Millbrook"* is `name: "Blue Door", settlement:
+"Millbrook"`, matched among Millbrook's places only; *"lunch in Millbrook"*
+is `settlement: "Millbrook"` with `category: "food"` and no name, which
+resolves to Millbrook itself, its food places listed for the choice (D-83).
 
 ```json
 {"readings": [
-  {"candidate_id": "stop-lunch-at-zamek-grodno-an-9adec1",
-   "name": "Zamek Grodno", "category": "attraction", "kind": "meal",
+  {"candidate_id": "stop-lunch-at-hill-castle-an-9adec1",
+   "name": "Hill Castle", "category": "attraction", "kind": "meal",
    "minutes": 60},
   {"candidate_id": "stop-after-30-km-a-15-minute-1de4df",
    "at_km": 30, "kind": "rest", "minutes": 15},
-  {"candidate_id": "stop-lunch-in-bielawa-b468bf",
-   "settlement": "Bielawa", "category": "food", "kind": "meal"}
+  {"candidate_id": "stop-lunch-in-millbrook-b468bf",
+   "settlement": "Millbrook", "category": "food", "kind": "meal"}
 ]}
 ```
 
@@ -373,8 +385,8 @@ uv run gpx-to-trip propose-stages --run <run>
   buffer-free, as each stop's `arrival` is; `finish_time` and `day_end_time`
   include the buffer. Quote the one that matches the times beside it, and never
   add the buffer to either. Say a day with a deadline in procedure §9's one
-  sentence, «must end by 16:40 (your 17:00 train less your 20 min); the plan
-  ends 16:36, its buffer included», the buffer's figure the day's `buffer`, and
+  sentence, «must end by 11:50 (your 12:20 ferry less your 30 min); the plan
+  ends 11:41, its buffer included», the buffer's figure the day's `buffer`, and
   call the buffer by that name alone; `spare_time`'s room is said as room.
 - One variant is `area_based`: the first's split, each break a stretch with
   its best options.
@@ -403,39 +415,40 @@ uv run gpx-to-trip propose-stages --run <run>
 
 ### 4.1 Ask the rider before research — §4.1
 
-**The questions below go in one message**, after `select-variant` and before
-`save-research-plan`: each needs the days, and none may wait until research
-has spent anything. A follow-up its answers raise is settled before research
-too. **A choice that does not fit the question tool's options
-is never cut to fit**: split it over two questions, or name what you left out
-in the question itself (a recorded run: Żmigród dropped from a five-way choice
-without a word). Judgement; nothing checks it.
+**Two rounds, each before the research it bears on** (procedure §4.1): the
+sights first, then the meal and the services, in the message that delegates
+sights research (step 5b). Each needs the days, and neither may wait until
+its research has spent anything. A follow-up a round's answers raise is
+settled in that round. **A choice that does not fit the question tool's
+options is never cut to fit**: split it over two questions, or name what you
+left out in the question itself (procedure § Reading user input, *The
+rider's turn*; a recorded run dropped a place from a five-way choice without
+a word). Judgement; nothing checks it.
 
-**Open with each selected day's stops**, before any question: arrival, km,
-name and minutes of every stop, read from the proposal's response as step 4
-reads it, then the day's end against its deadline. The questions below are about these stops; a
-recorded rider, told of "two 5 min breaks" of a day never shown, asked how
-the figure was known before any stop was set.
+**The first round shows the prefetched first lines**, so it goes once step
+5a's `prefetch-references` has finished; read the readings and price a fill
+with `fit-stops` while it runs.
 
-- **What research spends on** (D-67), from step 5a's ranking and prefetch
+**Open each round with each selected day's stops**, before any question:
+arrival, km, name and minutes of every stop, read from the proposal's response
+as step 4 reads it, then the day's end against its deadline. The questions
+below are about these stops; a recorded rider, told of "two 5 min breaks" of a
+day never shown, asked how the figure was known before any stop was set.
+
+#### The first round: the sights
+
+- **What sights research spends on** (D-67), from step 5a's ranking and prefetch
   (run them first): the counts per category the ranking left, then the names
   you would take from its top, each with its prefetched `first_line`
   (`query-ranking` carries it once the prefetch is done) labelled
   *Wikipedia*, the claims it would settle and each claim's lead or *no lead*.
   Beside each sight its `alternative` with its first line; beside a cluster's
   representative its `summary_tier` with first lines and the count of
-  `name_only`. For the services, the ranking's `rider`, `meal` and
-  `sole_backup` entries, and each `readings` entry with `reading:
-  supplies_gap` as its question; with neither, no services question (D-88).
-  Read the request's `preferences` first: they are easy to lose in a long run.
+  `name_only`. Read the request's `preferences` first: they are easy to lose in a long run.
   Then ask what to leave out and what to add.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
-- **Each `readings` entry with `reading: meal_in_food_gap`** (D-88): ask the
-  meal's time or place from its `food_before`, `food_after` and
-  `shops_in_window`. A named answer is a request line, then `resolve-stops`
-  and `propose-stages` again.
-- **Each `only_service_removed` in `propose-stages`' issues** (D-89): say
-  which shop, and ask whether to stop there; a yes is a request line.
+- **Each `readings` entry with `reading: rest_at_stop`** (D-65): tell what is
+  at their stop, as in step 4.
 - **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
   buffer of room before its deadline. Ask *whether* to fill it and with how
   many minutes, with a proposal: the ranked places in the entry's labelled
@@ -453,28 +466,32 @@ the figure was known before any stop was set.
 - **Each day whose `issues` carry `finish_after_dusk`** (info): tell it as
   D-75's hint from its figures, asking nothing. What the rider says about
   daylight goes to `notes` in their words, never a `limits` field.
-- **Each day whose `issues` carry `stop_time_below_effort_floor`**: put it to
-  the rider in its `message`, as given, then the three choices: more time,
-  other assumptions, or leaving it, a changed day recomputed (D-14a). Its
-  figures are in `detail` (the day's `schedule.violations` entry; `issues`
-  lists it without one). Say which of
-  the shown stops its `break_minutes` are, by each stop's `kind` as D-14
-  splits them: `meal`, `food`, `water` and `resupply` are food, every other
-  kind a break; a meal holding the day's only break is the one stop in
-  both. Name them as what is counted, never as stops to lengthen.
-  More time is a stop line or
-  `break_every.minutes`; other assumptions are `rider.rest_minutes_per_hour`
-  or `rider.rest_minutes_per_climb_step`. Leaving it is their words in
-  `stop_preferences`. `break_absorbed_by_rider_stop` alone asks nothing.
-- **Each day whose `issues` carry `food_time_below_model`**: tell it in its
-  `message`, after a first sentence from `detail.meals`: the rider's length
-  where `minutes_origin` is `rider`, the stop's name where its `kind` is not
-  `meal` — and ask nothing. A shortfall of 5 min or less is no issue: never
-  compare the figures yourself. An answer the rider gives anyway is a
-  stop line's minutes, `meal_every` or `rider.food_minutes_per_hour`.
+
+#### The second round: the meal and the services
+
+Once the first round's answers are saved, and where they changed a stop line
+`resolve-stops` (or `settle-stop`), `propose-stages` and `select-variant` have
+run again, rank again (`rank-candidates`): the meal and the stretches between
+stops have moved with the stops. Then, in the message that delegates sights
+research:
+
+- **Each `readings` entry with `reading: meal_in_food_gap`** (D-88): ask the
+  meal's time or place from its `food_before`, `food_after` and
+  `shops_in_window`. A named answer is a request line, then `resolve-stops`
+  and `propose-stages` again.
 - **A meal length the rider gave with no place** (in `stop_preferences`): a
   `meal` line at the model's meal stop at their minutes, in the same request
   version as the answers, so the plan holds their figure (D-90).
+- **What services research spends on** (D-67, D-88): the ranking's `rider`, `meal` and
+  `sole_backup` entries, and each `readings` entry with `reading:
+  supplies_gap` as its question; with neither, no services question (D-88).
+- **Each `only_service_removed` in `propose-stages`' issues** (D-89): say
+  which shop, and ask whether to stop there; a yes is a request line.
+- **What does not depend on research** (step 5b, D-98).
+
+The floors are not asked in either round: `stop_time_below_effort_floor` and
+`food_time_below_model` go in the message after the merge (step 5c), on the
+day as both rounds left it.
 
 Where the answers go:
 
@@ -487,7 +504,10 @@ Where the answers go:
   `selected_by: rider`.
 - Every answer, including "keep it as it is" and a reason the rider gave, is
   a note (`research`).
-
+- An answer that changes a stop line — a stop's place picked, a meal named,
+  the fill's lines — is a request version, then `resolve-stops` (or
+  `settle-stop`), `propose-stages` and `select-variant` again, before that
+  round's research plan.
 - A day the rider wants filled: `spare_time_taken` in a new request version —
   `{day, minutes, stated}` with their words, no `stated` key of its own (D-68);
   a later agreement on the same day is a second entry, never merged into the first
@@ -498,13 +518,15 @@ Where the answers go:
 ### 5. Research — §5
 
 Two workers, `research-sights` and `research-services`, one per topic;
-`save-research-plan` writes their briefs.
+`save-research-plan` writes their briefs, **one topic per plan**: the sights'
+after §4.1's first round, the services' after its second (procedure §5). A
+plan names only the topic it researches, and writes nothing for the other.
 
 #### 5a. Distribute the budget before any of it is spent
 
 Rank the day's candidates, then prefetch their references, before §4.1's
-question — both are code, and the first lines help the rider decide. A
-changed request (§4.1's answers) is a new rank:
+first round — both are code, and the first lines help the rider decide. A
+changed request (a round's answers) is a new rank:
 
 ```bash
 uv run gpx-to-trip rank-candidates --run <run> --day <n>
@@ -517,12 +539,14 @@ refused before it (D-88). It cuts and orders each topic (D-78); its response giv
 cut counts, the clusters, the top of each order and the pass-by list.
 `prefetch-references` fetches the pages of what each topic's research reads —
 the sights' first ranks and the services' triggers — outside the quota
-(D-80). **Run it in the background** — it takes up to a minute — and ask
-§4.1's question meanwhile, then save the plan once it has finished. After a
-re-rank, run it again: it fetches only what the run does not hold yet.
+(D-80). **Run it in the background** — it takes up to a minute — and prepare
+§4.1's first round meanwhile (the readings, `fit-stops`); send the round once
+it has finished. After a re-rank, run it again: it fetches only what the run
+does not hold yet.
 `save-research-plan` fetches whatever its candidates still lack (a rider's
 addition at §4.1) before writing the briefs, so no brief names a page nobody
-fetched. Select from the ranking and write the distribution
+fetched. Select from the ranking and write the distribution, the sights'
+topic after the first round and the services' after the second
 (`schema --model research-plan --example`):
 
 ```bash
@@ -543,7 +567,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   candidate (`research_candidate_unsearchable`, D-78).
 
 - **Leave `retrieval_cap` and every `retrieval_quota` out**: the budget is the
-  tool's (D-36), and a stated one is kept as a visible override.
+  tool's (D-36), and a stated one is kept as a visible override. The cap is
+  the run's across its plans (D-64): the services' plan takes its quota from
+  what the sights' plan left.
 - **A candidate is an OSM reference, its claims and a note** —
   `{"osm_type": "node", "osm_id": 11, "claims": ["identity"], "note": "..."}`.
   `claims` narrows the topic's list to what the day needs of that place, in
@@ -574,10 +600,11 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   at most the topic's `candidate_cap`, which the tool fills (D-77); a longer
   list is refused (`research_candidates_over_quota`).
 
-#### 5b. Issue both briefs in one step
+#### 5b. Issue each brief once its round is answered
 
-Delegate to `research-sights` and `research-services` **in the same message**,
-so they run at once — each topic that has candidates. A topic in `save-research-plan`'s
+Delegate to `research-sights` once the sights' plan is saved, **in the
+message that asks §4.1's second round**, and to `research-services` once the
+services' plan is saved after it. A topic in `save-research-plan`'s
 `not_delegated` already has its result in the run and gets no brief.
 
 `save-research-plan` wrote each brief (`data.briefs`, D-79), with the rider's
@@ -588,11 +615,12 @@ in the plan and saved again. The worker writes its result to the brief's
 `output_path`, the run's inbox (`workers/inbox/`), which nothing reads as a
 result until it is saved (D-17).
 
-**While the workers run, ask the rider what does not depend on research**
-(D-98): a fallback length for a visit no source may state, how the stops are
-spread over the day, the choices they left open. Ask in the message that
-delegates and end the turn there; the results arrive while the rider answers,
-and an answer that changes the request is a `save-request` before the plan.
+**While the sights worker runs, ask the second round and what does not
+depend on research** (D-98): a fallback length for a visit no source may
+state, how the stops are spread over the day, the choices they left open. Ask
+in the message that delegates and end the turn there; the sights result
+arrives while the rider answers, and an answer that changes the request is a
+`save-request` before the services' plan.
 
 #### 5c. Take each result through the boundary, then merge
 
@@ -601,7 +629,8 @@ uv run gpx-to-trip save-worker-result <result.json> --run <run>
 uv run gpx-to-trip merge-research --run <run>
 ```
 
-- **One call per result**, from the inbox. The tool repairs what the run
+- **One call per result**, from the inbox, as each arrives; `merge-research`
+  once both topics' results are saved. The tool repairs what the run
   determines — a name, a kilometre, a kind, a status its sources do not
   support — and says each repair (D-96). What it refuses is yours: on a
   citation refusal fix the id or the brief — never have a worker write a
@@ -630,14 +659,17 @@ artifacts cannot say (`research`): why these candidates, and what the two
 spends mean.
 
 **Then one message to the rider, before step 6** (procedure §5): what research
-found, a contradiction of their interests first, and for a day they agreed to
+found, a contradiction of their interests first — a visit the day cannot
+afford in full asked with both forms, the reduced one and the full one, each
+with its minutes from a source or from the rider and what the reduced form
+does not establish (procedure §6) — and for a day they agreed to
 fill, each stop by name and kilometre with its minutes, then the riding off
 the route and the total as `fit-stops` prices them (D-68), never your sum.
 A place the rider added at 4.1 that no stop takes comes back as a `readings`
 entry with `reading: research_pick` in `fit-stops`' response (and
 `adjust-variant`'s): put it in the same message with its `detour_min` and its
-`minutes` (null is unknown: say it is not known, never a figure) — "Pałac w
-Rudnicy, 12 min out and back, 30 min there; stop?" A yes is a request line, as
+`minutes` (null is unknown: say it is not known, never a figure) — "Hill
+Manor, 12 min out and back, 30 min there; stop?" A yes is a request line, as
 the fill's stops are (D-67).
 Phrase it so "ok" is an answer. Their reply is a new request version
 with each line in `mandatory_stops`, the reply in its `quotes`, and the lines named
@@ -652,6 +684,30 @@ line with those minutes, and its reading cites the `visit_minutes` finding's
 `source_ids` as `minutes_source_ids`, so the stop's `minutes_origin` is
 `source`, not `rider` (D-90). A visit with no figure is ridden past at zero:
 ask, never fill it from the break budget.
+
+**The floors go in the same message**, read from the newest proposal's days,
+after both rounds and research placed the stops
+(procedure §5, D-14):
+
+- **Each day whose `issues` carry `stop_time_below_effort_floor`**: put it to
+  the rider in its `message`, as given, then the three choices: more time,
+  other assumptions, or leaving it, a changed day recomputed (D-14a). Its
+  figures are in `detail` (the day's `schedule.violations` entry; `issues`
+  lists it without one). Say which of
+  the shown stops its `break_minutes` are, by each stop's `kind` as D-14
+  splits them: `meal`, `food`, `water` and `resupply` are food, every other
+  kind a break; a meal holding the day's only break is the one stop in
+  both. Name them as what is counted, never as stops to lengthen.
+  More time is a stop line or
+  `break_every.minutes`; other assumptions are `rider.rest_minutes_per_hour`
+  or `rider.rest_minutes_per_climb_step`. Leaving it is their words in
+  `stop_preferences`. `break_absorbed_by_rider_stop` alone asks nothing.
+- **Each day whose `issues` carry `food_time_below_model`**: tell it in its
+  `message`, after a first sentence from `detail.meals`: the rider's length
+  where `minutes_origin` is `rider`, the stop's name where its `kind` is not
+  `meal` — and ask nothing. A shortfall of 5 min or less is no issue: never
+  compare the figures yourself. An answer the rider gives anyway is a
+  stop line's minutes, `meal_every` or `rider.food_minutes_per_hour`.
 
 ### 6. Adjust the selected variant — §6
 
@@ -768,7 +824,10 @@ uv run gpx-to-trip validate-plan <run>/plans/plan-v<N>.json --run <run>
 ```
 
 Exit `3` means the checks ran and did not pass: fix the plan and validate
-again. Exit `1` means the call itself failed. With `--run` the verdict is
+again. A check that cannot pass without changing one of the rider's
+constraints is not fixed: put the conflict to the rider (procedure §8). A
+plan that still fails is a partial result naming its gaps, reported as one
+(step 10). Exit `1` means the call itself failed. With `--run` the verdict is
 recorded against that plan version (D-66). Never relax a hard limit or edit a
 check to get to `0` (R-02).
 
@@ -821,7 +880,8 @@ tasks carry "check the forecast for <date>".
 for is §10 inside this run: a request change is a new `save-request`, then
 whatever it reaches — `resolve-stops`, `propose-stages`, `select-variant`,
 `adjust-variant` — and a new plan version, validated and reported again; the
-previous version stays. A new `stop_time_below_effort_floor` is put to the
+previous version stays. Tell the rider what changed, what was kept as it was,
+and what the change exposed (D-95). A new `stop_time_below_effort_floor` is put to the
 rider and a new `food_time_below_model` told, as at step 4.1. Before `select-variant`, read each variant's days for
 the last saved plan's stops (D-89): `planned_place_reapplicable`,
 `planned_place_out_of_reach` and `planned_stop_minutes_changed` are asked —
@@ -829,7 +889,11 @@ which planned stops they keep, with the break's options and a stop of their
 own with minutes among them, and the question ends the turn; a
 `planned_day_changed` is told. A change the rider has just stated is not
 asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance of the last saved plan, or as `abandoned`
-saying where it stopped (procedure § Working notes). An «ok» or «close» given
+saying where it stopped (procedure § Working notes). A plan saved and
+reported with its gaps stated — a check it could not pass, a conflict left to
+the rider — is a partial result (procedure § Completion): present it as one,
+and close it `complete` on their acceptance; a run stopped before any plan is
+`abandoned`. An «ok» or «close» given
 before that `save-plan` does not cover it: present the saved plan and wait
 (D-98). Present each day's end as step 4 says it, in one sentence at
 `day_end_time`: the buffer named once, a visit after the ride named as such

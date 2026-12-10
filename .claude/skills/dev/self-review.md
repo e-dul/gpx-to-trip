@@ -27,6 +27,13 @@ the pass that catches where they were missed.
       response key or run path; those are the skill's. A model field only
       where the data contract is the subject (docs/documentation.md § What
       belongs where, test 1).
+- [ ] A change to the planning skill or to a procedure step: the other read
+      for the same step, and each difference judged for why it differs, with
+      no default winner (procedure § How to read a step, *What a harness may
+      shape*). A way that would serve any harness is in the procedure; the
+      skill holds what only this harness runs; a procedure promise nothing
+      runs is built, given to a slice, or dropped. The workflow diagrams
+      (docs/development/workflow/) change in the same commit.
 - [ ] A new *must* in the procedure, the skill or AGENTS.md names the check or
       test that fails when it is skipped, or the `D-` entry that makes it
       judgement.

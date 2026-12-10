@@ -76,9 +76,12 @@ record rather than stopping in the conversation.
   worth making, and everything still unresolved from §1, §3.1 and §5.
 - **Gives:** for each riding day — start time, distance and ascent, estimated
   riding time, the stops and their durations, buffer, and an estimated finish
-  time or range; the trip's totals; the labelled assumptions behind them; and
+  time; the trip's totals; the labelled assumptions behind them; and
   every unresolved item attached to the day it affects, with a verification
-  task against it and the day marked provisional.
+  task against it and the day marked provisional; and per day the agent's
+  judgement, written before the save: the overnight area named for the rider,
+  why the day ends where it does, its assumptions and uncertainties, and
+  whether it is provisional (D-30).
 - **Code owns:** all of the arithmetic — durations, totals, finish times — and
   the assumptions each estimate rests on, recomputed over the chosen variant
   whenever a stop is adjusted (D-60). Also the baseline rest and meal budget,
@@ -93,15 +96,11 @@ record rather than stopping in the conversation.
   break planned there — a visit asking for more is put to the rider (D-60);
   which of the variant's stops to keep, decline, or settle to another place
   within the break's reach of its mark, with the reason recorded — a place
-  further off is the rider's line with its minutes, after their yes (D-60); the buffer where the rider
-  states none, one figure for the whole trip, set when the variants are
-  proposed (§4) and recorded once in the trip's pacing (D-94, D-74): the
-  project's default, read from the proposal, unless the agent has a reason of
-  its own, said with it; and stated in the first proposal as the rider's to
-  change (D-60); how to word an assumption so a reader can judge it.
+  further off is the rider's line with its minutes, after their yes (D-60); how
+  to word an assumption so a reader can judge it.
 - **Not settled here:** nothing unknown becomes a number in this step, and no
   unresolved constraint is resolved by the schedule needing it. A day's
-  boundaries and how much time it holds are not changed here: those are §4's
+  boundaries, how much time it holds and its buffer are not changed here: those are §4's
   and the rider's (D-60).
 - **Done when:** every break is either a place in reach of its position or a
   position carrying what was searched for there and not found — and none
@@ -127,7 +126,9 @@ length is (D-90): quote a share of the effort budget as a share, never as
 advice. A move or a settle that leaves a stretch's only shop or food place to
 no stop goes to the rider before the plan is saved; so does a settle of an
 earlier selection the plan no longer carries, re-applied against the current
-selection or said to have been dropped (D-89). A visit asking for more than its
+selection or said to have been dropped (D-89). So does a decided stop whose
+ride out and back is longer than the stop itself: their yes keeps it, with
+the time counted (D-86). A visit asking for more than its
 break is a question for the rider: approved, it is a request line with its
 minutes, and §4 proposes again. A different pace or a stated stop pattern is
 the rider's too, the same way.
@@ -158,9 +159,10 @@ dropped. Consider the reduced form first — seeing a place from the outside,
 passing it rather than entering, a shorter route around a site than the one its
 operator sells — and where that is what the day can carry, plan it and say that
 is what it is. A day that silently omits the best thing on the route is worse
-than one that stops briefly, and the choice between them is the rider's: both
-the reduced visit and the full one are reported, each with what it costs, so a
-correction (§10) can swap them.
+than one that stops briefly, and the choice between them is the rider's: it
+is put to them as a question naming both forms, the reduced visit and the
+full one, each with what it costs, and their answer is a line of the
+request.
 
 Two obligations come with the reduced form, and they are what keep it honest.
 Its duration is the figure a source gave for a visit of that form, or the
@@ -201,7 +203,7 @@ marked provisional and names the item that makes it so (D-15); a caveat that
 does not block the day is not a blocker.
 
 An unknown is told apart by who can settle it (D-04a): a preference or a
-decision the rider holds — a hot meal or not, whether 17:00 is firm — is
+decision the rider holds — a hot meal or not, whether a train time is firm — is
 **asked**, for nothing; a fact about the world — whether the fortress sells a
 non-guided ticket on the ride date — is **retrieved** (§5) or carried as a
 verification task. A decision is never recorded as an uncertainty, and where

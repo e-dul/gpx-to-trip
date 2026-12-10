@@ -17,6 +17,9 @@ Notation, in every diagram:
   into an earlier step;
 - lanes are who acts: the rider, the planner (the procedure's agent, the
   coordinator that delegates to workers), code, the research workers.
+  The planner stands between the rider and code: it reads each answer and
+  runs the code, and code reaches the rider only through it. In an overview,
+  a step node is the planner running that step.
 
 | Document | Holds |
 | --- | --- |
