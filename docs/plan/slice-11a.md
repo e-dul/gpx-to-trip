@@ -60,7 +60,7 @@ and built under one replay.
     variant in full, each day count by each split strategy: route 1's
     single-day run (`20261209T160114Z-single-day`) wrote stages-v1 to v5 at
     55 to 100 KB, two variants each. Its multi-day case and `merge-research`
-    go to slice 9f (C2) and slice 10; this item takes the rest.
+    go to slice 10 (batches A and D); this item takes the rest.
   - **Proposal.** An inventory per command, from slice 10's closing run
     (`scripts/measure/transcript_stats.py`, `run_stats.py`): response size,
     calls, and how often `--field` or a `query-*` command reads past the
@@ -73,6 +73,10 @@ and built under one replay.
     goes to slice 10 instead.
   - The modules' own split stays slice 10b's item 1: this item reviews what
     a command does and returns, not where its code lives.
+  - **A write command echoes what it was sent** (measured 2026-12-11 on the
+    2026-12-09 planner session, `transcript_stats.py`): `append-note`
+    returned 9.1 KB for one call, its note echoed back. A write command
+    returns what it wrote by path and size, not the text it was sent.
 
 ### From slice 9c's closing run (2026-12-09)
 

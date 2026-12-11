@@ -1,6 +1,6 @@
 # Trip-planning operating procedure
 
-Version: 1.9v. Its history is in git.
+Version: 1.10v. Its history is in git.
 
 This document describes the intended behavior of the agent executing trip
 planning. It is separate from AGENTS.md, which governs development.

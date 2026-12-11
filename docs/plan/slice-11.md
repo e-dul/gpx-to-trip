@@ -169,6 +169,10 @@ slice 9e:
 - **The `TO WRITE` markers** the coordinator edits in place are replaced by
   this slice's edits file (`omit`, `add`), and the skill's report step with
   it.
+- **What only the planner writes bounds a report written by code** (owner's
+  note in procedure §9, 2026-12-11): the report generated wholly by code,
+  the planner reviewing it, and procedure §9's line on what the agent owns
+  reread with this slice's redesign of the planner's passages.
 - **RP-2 and RP-6** are taken at their starting points; the provenance
   legend's form is item 5's first version. **RP-1 is not:** item 5 writes
   fixed attribution for OpenStreetMap and Wikipedia and lists the plan's
@@ -259,4 +263,4 @@ first.
 
 - The overnight area's row in the timeline, with its name and source (R-04).
 - The map over several days: each day told apart, its end marked.
-- After a correction, §9's round, restaged days and inherited research.
+- After a correction, the days the revision changed, and the stops whose research was done for another date or an earlier plan version, or none (procedure §9, D-109; slice 10's batch E).

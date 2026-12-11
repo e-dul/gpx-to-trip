@@ -557,6 +557,12 @@ load — "another decision funnel discussed with user considering preferences -
 even load vs bigger settlement overnight". A rider picks a place to sleep,
 not a kilometre; and "as with stop placement there is starting point which
 rider refines with planner".
+Measured on `example/multi-day-short.gpx` (137.6 km, 0.57.0, 2026-12-11):
+every variant assessed in full is 27 to 36 KB of the proposal (208 KB for
+3 days stated, 325 KB with no count), while the overnight areas the outline
+needs are a few hundred bytes; of its 15 areas one is a cluster and most
+nights have one other area or none — so a night with none is said so, and
+up to two others are offered.
 
 Rejected: several generic splits, one per strategy and day count, each
 assessed in full ("propose stages needs capability to calculate more specific

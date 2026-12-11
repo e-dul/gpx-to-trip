@@ -11,7 +11,7 @@ Drawn from procedure 1.9v (docs/trip-planning/procedure/), 2026-12-10, and
 updated with its changes the same day (§1's opening, §4.1's two rounds, §5's
 research per topic, §6's questions) and on 2026-12-11 (§7 beside §8 on the
 saved plan, a change it finds proposed to the rider, the restaging bound
-gone; D-103, D-108).
+gone; D-103, D-108). It matches procedure 1.10v.
 
 ## Overview
 

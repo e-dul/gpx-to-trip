@@ -134,8 +134,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-9f  multi-day preparation, skill alignment         not started
-10  multi-day, the overnight area                    placeholder
+10  multi-day, the overnight area                    rules decided, not designed
 ├── 10a multi-day test coverage, test fixes          placeholder
 ├── 10b the package's structure                      placeholder
 └── 11  the report: content core, MD, map            placeholder
@@ -532,10 +531,17 @@ and the large modules split, short responses by default, the buffer stated
 as the rider's to change, the room's question with priced places. It closed
 on the owner's driven run on route 1 (`20261209T160114Z-single-day`), and
 its review's findings went to slices 10, 11, 11a and docs/plan/future/
-(docs/plan/history.md). **Next: slice 9f** (docs/plan/slice-9f.md), the
-multi-day flow on paper and the skill checked against the procedure, which
-prepares slice 10 (docs/plan/slice-10.md), multi-day and the overnight area,
-by § Slice order.
+(docs/plan/history.md).
+
+**Slice 9f closed on 2026-12-11** (procedure 1.10v, no code): the procedure
+and the skill drawn and aligned on one day (docs/development/workflow/), the
+multi-day flow walked through the procedure and written as its rules (D-103
+to D-109: the rider pins the split by its overnight areas, the outline, a
+day's own limits, the days in order, the evening at an area, §7 on code's
+figures, research as one store for the trip), and the skill's multi-day
+target drawn with the code's gaps. **Next: slice 10** (docs/plan/slice-10.md),
+multi-day and the overnight area, restated to stand alone, its *Done when*
+and V1 scope agreed.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
