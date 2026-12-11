@@ -6,7 +6,7 @@ uses; [procedure.md](procedure.md) is the other half, meant to be read beside it
 # One day
 
 Drawn from .claude/skills/plan-trip/SKILL.md at package 0.57.0, 2026-12-10,
-and updated with slice 9f's A4 changes the same day.
+after that day's changes to the skill.
 Each action names the procedure step it serves; a command is in `code`. The
 notes the planner appends at each step (`append-note`) are left out.
 
@@ -310,22 +310,14 @@ What the skill runs in the background, against procedure.md's
 | waits for §4.1's first round | `prefetch-references`, the readings and `fit-stops` prepared meanwhile | the prefetch before the round |
 | answers §4.1's second round and what research does not decide | the sights worker | the same (§5, D-98) |
 
-## Still open after A4
-
-What drawing showed and A4 settled is in the skill now: the prefetch before
-§4.1's first round, an answer that changes a stop line proposing again, what
-the planner can use in step 1's opening, §8 ending in a conflict for the
-rider or a partial result. Open: §7, not run; the procedure settled it (D-108), built with the code in slice 10. The skill
-numbers save (7) before validate (8), the procedure's own order.
-
 # Over several days: the target
 
-What the skill would run over several days once slice 10 builds the code;
+What the skill would run over several days once the code it needs is built;
 none of it runs today, and SKILL.md does not describe it. Drawn from the
 procedure's multi-day form ([procedure.md](procedure.md) § *Over several
-days*, D-103 to D-109) and slice 9f's B3 table, 2026-12-11. A command in
+days*, D-103 to D-109), 2026-12-11. A command in
 `code` exists today; a behaviour it lacks is tagged **[Gn]**, listed under
-§ *What the code lacks*, which C2 turns into slice 10 notes.
+§ *What the code lacks*, each a planned change to the code.
 
 ## Overview
 
@@ -337,7 +329,7 @@ validated once.
 flowchart TB
   subgraph RIDER["Rider"]
     direction TB
-    Y1[/"1 the opening: the count and how firm, a day's own limit, the gaps"/]
+    Y1[/"1 the opening: the count and how firm, a day's own limit, the daily time frame where none is stated, the gaps"/]
     Y4[/"2 the outline: a starting split, per night one or two other areas with their facts, one recommended · no count stated: the counts first, in a line each"/]
     Y4p[/"the rider pins each night, or names another area"/]
     YD[/"each day: its rounds and what its research found, joined across days (§ Messages)"/]
@@ -386,11 +378,13 @@ flowchart TB
 
 ## Messages: three days, joined
 
-The skill's starting form (A5: the grouping of messages is the harness's;
-B2 item 8, to measure). A day's services worker runs while the rider answers
-the next day's first round; what the day's research found joins the next
-day's second round. Walk 1's twelve answers before the plan become nine; the rider
-waits on a worker only after the last day's second round.
+The skill's starting form, to be measured on the first multi-day runs: the
+grouping of messages is the harness's (procedure § How to read a step,
+*What a harness may shape*; D-106). A day's services worker runs while the
+rider answers the next day's first round; what the day's research found
+joins the next day's second round. Twelve answers before the plan, a day
+per message, become nine; the rider waits on a worker only after the last
+day's second round.
 
 ```mermaid
 sequenceDiagram
@@ -452,7 +446,7 @@ Procedure § How to read a step, *What a harness may shape*.
 
 ## What the code lacks
 
-Each gap, for C2 to turn into a slice 10 note or to fold into one.
+Each gap is a planned change to the code; none is built.
 
 | Gap | The step | Today | Needed |
 | --- | --- | --- | --- |

@@ -75,6 +75,11 @@ Each step is in the file of its topic, the same topics as
 docs/specification/, and corrections, which can reach every other step. Read
 the file of the step at hand.
 
+A step's number names it; the order steps run in is each step's *Takes*.
+In two places it is not the numbers' order: §5's first stages — the cut, the
+order, the prefetch — run before §4.1, which shows their result, and §9
+saves a plan version before §8 validates it.
+
 | Step | File |
 |---|---|
 | §1 Establish the request | [request.md](request.md) |

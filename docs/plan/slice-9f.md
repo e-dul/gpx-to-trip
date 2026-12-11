@@ -190,14 +190,10 @@ where each names its place.
    moved into the procedure).
 
 The procedure's version (1.9v) is raised once, when the slice closes, for
-everything A and B changed in it (owner, 2026-12-10). In the same pass, one
-mechanical change: the steps renumbered by tens (§1 to §10, §2 to §20, so a
-step added or moved takes a free number) and the procedure's topic files
-given their number as a prefix (owner, 2026-12-10 note in the procedure's
-index, approved 2026-12-11). About 1,100 numbered `§` citations in 147 files
-carry a number, not all of them procedure steps, and
-`tests/repo/test_procedure_index.py` resolves the step citations: hence one
-pass at the close, not mid-B.
+everything A and B changed in it (owner, 2026-12-10). The renumbering by
+tens approved on 2026-12-11 was dropped the same day (§ *Open after the
+drawings*, item 1): the procedure's index says a number names a step and
+*Takes* gives the order.
 
 ### B. Multi-day: the procedure
 
@@ -313,18 +309,24 @@ diagrams in the same commit.
    on the very request the example quotes. Read each mention as an
    illustration of a rule, or a figure or name that can steer; the second
    kind becomes a neutral example.
-2. **Runs on the new example tracks**, which no runtime document names:
+2. *Moved, 2026-12-11* (owner: "not sure if D2 is really worth it now, multi
+   day tracks are not going to work anyway"): a multi-day run would repeat
+   slice 10's known notes (MD-1 to MD-6) at a live cost; its offline part was
+   taken in C2 (note 1). The runs go to § *To sync with other slices*. The
+   failing `test_the_example_result_names_no_real_place`, from the new
+   tracks' waypoint names, was fixed the same day (the test reads "Park" as
+   generic and matches whole words). **Runs on the new example tracks**, which no runtime document names:
    `example/multi-day-alt.gpx` (Częstochowa–Kraków, 189.5 km, 1921 m),
    `example/multi-day-short.gpx` (Dolina Baryczy, 137.6 km, 432 m) and
    `example/single-day-alt-loop.gpx` (a 63.2 km loop, which also bears on
    future/v2.md's loop-track note). A planner run is a live cost and runs on
    the owner's go (*Recommendation:* D1 here, the runs when the owner calls
    them).
-3. **What each step needs in context.** B1 marks, per step, what the step
+3. *Done, 2026-12-11: § B1, What each step needs in context (D3), measured.* **What each step needs in context.** B1 marks, per step, what the step
    needs in the coordinator's context and what it leaves behind (§ *Not
    tasks yet*, *What can leave the planner's context mid-run*). Recorded,
    not designed.
-4. **The diagram methods judged** by their use in A4, B and C (owner,
+4. *Done, 2026-12-11: § D4.* **The diagram methods judged** by their use in A4, B and C (owner,
    2026-12-09). Where one proved useful, the development docs describe it:
    which diagram, when it is updated (a change to the skill or a procedure
    step updates it in the same commit), where it lives and its format, in
@@ -337,7 +339,10 @@ diagrams in the same commit.
    each difference with no default winner, and changes the workflow
    diagrams in the same commit. The diagrams' lanes were corrected the same
    day: the planner stands between the rider and code in every one.
-5. **Slice 10 restated**, last, reading A–C. Its batches A–E reread: a note
+5. *Done, 2026-12-11, the owner's answers recorded in slice 10:* slice 10 rewritten to
+   stand alone (its rules, gaps G1–G12 as notes in batches A–E, the skill
+   rule by rule, a proposed *Done when* and example request); the
+   *V1: to confirm* items and those two put to the owner. **Slice 10 restated**, last, reading A–C. Its batches A–E reread: a note
    the flow settles is marked so; a note the flow reshapes is rewritten; a
    gap the flow or C2 shows becomes a note. Then, there:
    - its *Done when*, with the request-level outcome PLAN.md § Planning the
@@ -780,7 +785,7 @@ in the owner's words:
 | 9 | validation.md §7: what the skill does with it; a draft plan with comments for the rider, maybe after validation or overlapping it; part of it can be code; §7 and §8 in parallel | The skill excludes §7; in the runs the close, where the rider accepts or adjusts, stood in for it. Proposed: code computes the figures across days, the planner judges on them beside §8's checks on the same saved plan, one message gives the draft, the verdicts and the judgement | B2 (§7 for V1) |
 | 10 | validation.md §8: the path where a hard limit fails was never exercised | True of every recorded run | Approved: a slice 10 note (§ *To sync with other slices*) |
 | 11 | validation.md §9: what only the agent writes limits a report generated wholly by code | — | Approved: slice 11 (§ *To sync with other slices*) |
-| 12 | index.md: steps numbered by tens, a number prefix in the file names | — | Approved: one pass at the slice's close (§ B, the procedure's version) |
+| 12 | index.md: steps numbered by tens, a number prefix in the file names | — | Approved, then dropped (owner, 2026-12-11: "yes drop it"): the index says a number names a step and *Takes* gives the order (§ *Open after the drawings*, item 1) |
 
 ## B1: each step over several days (2026-12-11)
 
@@ -1069,6 +1074,45 @@ Recorded, not designed (§ *Not tasks yet*).
 
 So the coordinator's load grows with the day in hand, not with the trip,
 where a harness clears between days.
+
+**Measured, 2026-12-11 (D3).** The 2026-12-09 planner session (run
+`20261209T160114Z-single-day`, one day, Sonnet 5.5), by
+`scripts/measure/transcript_stats.py`:
+
+| What | Size |
+| --- | --- |
+| Context at the first call | 42k tokens: the harness 29k, the skill 12.6k |
+| Context at its largest | 218k tokens, 100 turns |
+| Every tool result, summed | 214 KB, about 55k tokens over 112 calls |
+| The model's own output, summed | 78k tokens |
+| Procedure documents read | 43 KB, about 11k tokens, 5 reads |
+
+- *Tool results are at most a quarter of the peak*, and every large one can
+  be read again from the run or the repository: `schema` (18 KB, one call
+  piped to `grep`), procedure files (research.md 13 KB, validation.md
+  10 KB), `report-v1.md` (12 KB), `rank-candidates` (9.5 KB, its ranking
+  document), `merge-research` (7.5 KB), `propose-stages` (7 KB). Clearing
+  old tool results would lose no state and save at most about 55k tokens of
+  218k; the larger share is the model's own output, which no tool-result
+  clearing touches.
+- *One waste found:* `append-note` returned 9.1 KB for one call, its note
+  echoed back. To slice 11a (§ *The commands reviewed*): a write command
+  returns what it wrote by path and size, not the text it was sent.
+- *Over three days, an estimate, not a measure:* per day, the ranking,
+  queries, merge, prefetch, research plans, worker saves and adjustment came
+  to about 45 KB (12k tokens) of tool results on route 1, and the outline's
+  `propose-stages` response is 34 KB with 3 days stated (§ C2, note 1)
+  against route 1's 7 KB. So a 3-day run adds roughly 2 × (12k + the day's
+  own output) to the peak: some 300k tokens, measured at slice 10's closing
+  run.
+- *Correction to § Not tasks yet, What can leave the planner's context:*
+  the 2026-12-09 planner session shows no `compact_boundary`. The sessions
+  compacted that week are development sessions (`/dev`, 2026-12-03 and
+  2026-12-09). Which planner sessions were ever compacted is rechecked
+  before a design rests on it.
+- *What it leaves to slice 10's closing run:* the same table on three days;
+  whether the boundary between days is where the load falls; whether the
+  harness compacts. A design waits for those figures, as the note says.
 
 ## B2: the decisions
 
@@ -1406,7 +1450,7 @@ answered. Proposed as slice 10's notes in D5.
 | D-105 a day's limits | a per-day value for every limit, read as the start time is (batch B's buffer per day) | §1: a limit tied to a day recorded as that day's |
 | D-106 the order | research plans per day standing together (MD-3), a cap per day (MD-4), the trip's one research store (D-109, batch 4); ranking and the prefetch for every day after the pin | §4.1–§5 as a loop over days; a trip's answer applied to later days and told; the grouping of messages, to be measured |
 | D-107 the evening | placement puts a stop inside the area a day ends in at that day's end (D-39), MD-8's evening half | §6: asking only where hours or dusk make it matter; the area's services researched on the rider's ask |
-| D-108 §7 | figures per day across the trip: load against its start, interests and stops held, where it ends; on one day too | §7 run beside §8, one message with the plan; the exclusion of §7 dropped |
+| D-108 §7 | figures per day across the trip: load against its start, interests and stops held, where it ends; on one day too | §7 run beside §8, one message with the plan; the exclusion of §7 dropped, with its reason "needs a delegated audit pass" |
 | amended entries | D-57, D-59, D-64 rewritten with the code, their "not built yet" lines removed | — |
 
 **To measure on the first multi-day runs** (D-106): § B2, batch 2's list.
@@ -1572,6 +1616,100 @@ show the calls cost.
 16. **The multi-day scenario** stays batch E's (Y-8), now with the pin in
     its request and the D-109 store in its fixtures.
 
+## D4: the diagram methods judged (2026-12-11)
+
+What each kind of drawing in docs/development/workflow/ did in A4, B and C.
+
+| Kind | Used for | Verdict |
+| --- | --- | --- |
+| The overview, a flowchart in lanes (rider, planner, code) | A4: the procedure and the skill side by side showed the skill without §7 and the restaging loop nobody took; B: the multi-day loop and the pin drawn before the rules were written; C1: the target over days | Useful: kept, for one day and over several |
+| The sequence diagram (rider, planner, commands, workers) | §5's research and §10's correction on one day; C1's three-day messages, which counted twelve answers down to nine and showed the rider never waiting on a worker but the last | Useful wherever work runs beside the rider: kept |
+| The tables: *What waits on each answer*, *Where a pinned day end would move*, *What the skill may shape*, *What the code lacks* | B1, B2 and C2 were argued from them; C2's notes are G1–G12 | The most used, the cheapest to keep: kept |
+| The per-step flowcharts (§0–§3.1, §4–§4.1, §6–§9) | A4's row-by-row comparison; not drawn for several days, where B1's table per step did the work | Kept for one day, where A4 rests on them; not drawn for several days. A change to a step updates them, which is their cost |
+
+**Written** (the task's "where one proved useful, the development docs
+describe it"):
+
+- docs/development/workflow/index.md: what each kind is for, when one is
+  drawn, and that a change to a procedure step or the skill updates its
+  diagrams in the same commit; its slice citation removed.
+- docs/development/index.md § Conventions: one line naming the rule.
+- AGENTS.md's reading list, *Change the planning workflow*: the workflow's
+  diagrams for the step.
+- The self-review step (2026-12-10) already holds the same-commit rule.
+
+## Open after the drawings (2026-12-11)
+
+Moved from the *Still open after A4* sections of
+docs/development/workflow/procedure.md and skill.md, which are gone (owner:
+"I don't like to have that sections between diagrams, move to 9f to
+resolve them"), with what B to D left open. Grouped by what changes; an item
+already a note elsewhere is named, not repeated.
+
+### The procedure
+
+1. *Decided, 2026-12-11 (owner: "yes drop it"): dropped; the procedure's
+   index has the sentence.* **The step numbers do not follow the order.** Two places: §9's *Takes*
+   saves a version before §8 validates it; §5's first stages (the cut, the
+   order, the prefetch) run before §4.1. Approved earlier (note row 12, § B):
+   renumbered by tens at the close, about 1,100 `§` citations in 147 files.
+   Reconsidered (owner: "is this required … maybe really obsolete?").
+   - *Proposed:* dropped. The numbers are the steps' ids, and the order is
+     each step's *Takes* and the drawings; one sentence in the procedure's
+     index says so. B added no step: several days reuse the steps per day,
+     so the free numbers the renumbering buys are not needed, and the two
+     inversions read plainly from *Takes*. Rejected: renumbering by tens (a
+     pass over every `D-` entry and docstring citing a step, for two
+     inversions); renaming the two steps (§5's first stages to §4.2) — a
+     smaller churn with the same gain.
+   - If accepted: note row 12 and § B's paragraph say so, and the close
+     raises the procedure's version only.
+2. *Decided, 2026-12-11 (owner: "ok", as discussed in § The outline built
+   from overnight areas).* **How many areas a night offers in the outline** (B2 item 3, left open;
+   C2 note 1: on `multi-day-short.gpx` often one or none). *Proposed:* every
+   area within reach of the night's target, up to two besides the starting
+   split's, and a night with none said so: the rider then pins the split's
+   or moves the night by distance. Settled with the outline's code in
+   slice 10; the skill's message follows it (item 6).
+3. **Days planned in parallel** (Q13): V2, marked only (future/v2.md).
+
+*Settled since A4*, the record kept here: §4.1's one exchange became two
+rounds; a line agreed after research recomputes the selected variant
+(slice 10); §7 (D-108) with no restaging loop of the agent's own (D-103);
+who sees a new selection, over several days the rider (D-103), on one day
+the planner (D-59).
+
+### The skill
+
+4. **§7 not run, with a stale reason.** SKILL.md's exclusion still says
+   "needs a delegated audit pass", which D-108 contradicts on purpose until
+   slice 10 builds the figures: B3's table, row D-108, which now also names
+   the reason line to drop.
+5. **What a stop's research was done for** (D-109): the report names no
+   date or plan version; on one day too, once a correction moves the ride
+   date. C2 note 12.
+6. **The outline's message**, with one area or none for a night: follows
+   item 2.
+7. **`select-variant` once every night is pinned** (G3): C2 note 3.
+8. **The grouping of messages over days**: the nine-message starting form
+   and whether the outline and a derived count's question share a message,
+   both the skill's to shape, measured on the first multi-day runs (B2 item
+   8's *To measure*).
+
+### Both drawings
+
+9. *Done, 2026-12-11 (owner: "now").* **Slice and task citations in the drawings** (11 lines: "slice 9f's A4
+   changes", "its second pass", "slice 9f's B3 table", "C2 turns into slice
+   10 notes", "slice 10"). Slice files are deleted at their close, and these
+   then point nowhere; no test reads docs/development/workflow/.
+   *Proposed:* rewritten now with dates and ids ("updated 2026-12-10 with the
+   procedure's changes to §1, §4.1, §5 and §6", "D-103 to D-109", "not built
+   yet"), as workflow/index.md already was. *Or* at the close, beside the
+   procedure's version.
+
+All three put to the owner were decided on 2026-12-11; the rest are notes
+already.
+
 ## Not tasks yet
 
 - **What can leave the planner's context mid-run** (owner, 2026-12-09:
@@ -1665,21 +1803,26 @@ show the calls cost.
 
 ## Not decided
 
-- Whether A4 finds enough to make the skill's step numbering
-  follow the procedure's. The procedure's renumbering by tens at the close
-  (§ B) is the moment to decide it.
+- Whether the skill's step numbering (0–10) follows the procedure's: with
+  the renumbering dropped, it stays its own, each skill step naming the
+  procedure step it serves, as now.
 
 ## To sync with other slices
 
-Not moved yet; each row names where it would go.
+Each row names where it goes.
+
+Rows marked *moved* were carried into slice 10 by D5 (2026-12-11).
 
 | Item | Goes to |
 | --- | --- |
-| The failure path where a hard limit cannot be met (§8: a conflict to the rider, one restaging, a partial result) has run in no recorded run: an offline replay scenario, or a case in the closing run (owner's note, 2026-12-11) | slice 10, a note; D5 restates slice 10 with it |
+| The failure path where a hard limit cannot be met (§8: a conflict to the rider, one restaging, a partial result) has run in no recorded run: an offline replay scenario, or a case in the closing run (owner's note, 2026-12-11) | *moved* (slice 10, a note; D5 restates slice 10 with it) |
 | What only the planner writes in the report (§9's agent line) bounds a report generated wholly by code, with the planner reviewing it (owner's note, 2026-12-11) | slice 11, beside its redesign of the planner's passages |
 | A wider audit of the trip than V1's §7 (B2 item 13): a delegated pass judging the trip, beyond code's table and the planner's judgement (owner, 2026-12-11: "V2 tasks to track wider audit") | future/v2.md |
 | A trigger for the arriving day's evening food where the overnight area holds one food place or none, with R-04's nearby services (B2 item 12) | future/v2.md, beside MD-7 |
-| A stop in the overnight area is the arriving day's evening (B2 item 11): MD-8's evening half moves into V1 | slice 10, batch A or E, with MD-8 |
-| The skill and the code for D-103 to D-108, rule by rule, and the rewrite of D-57, D-59 and D-64 (§ B3's table) | slice 10, restated in D5 |
-| C2's notes 1–16 (§ C2), each to its batch; note 6 replaces «the research merge per day through the commands is not verified», note 2 answers MD-6's *left to design* | slice 10, restated in D5 |
-| The trip's one research store (D-109, § *B2, batch 4*): the code and the skill, and the rewrite of D-71 and D-76. Slice 10's «the research merge per day through the commands is not verified» becomes the trip-wide merge with a day's plan still being answered, verified through the commands | slice 10, with MD-3; restated in D5 |
+| A stop in the overnight area is the arriving day's evening (B2 item 11): MD-8's evening half moves into V1 | *moved* (slice 10, batch A or E, with MD-8) |
+| The skill and the code for D-103 to D-108, rule by rule, and the rewrite of D-57, D-59 and D-64 (§ B3's table) | *moved* (slice 10, restated in D5) |
+| C2's notes 1–16 (§ C2), each to its batch; note 6 replaces «the research merge per day through the commands is not verified», note 2 answers MD-6's *left to design* | *moved* (slice 10, restated in D5) |
+| The multi-day runs on `example/multi-day-short.gpx` and `example/multi-day-alt.gpx` (D2, moved): the first runs once batch A (the split, the pin) is built, beside the closing run on `multi-day.gpx` | *moved* (slice 10, batch E) |
+| A single-day run on `example/single-day-alt-loop.gpx` (D2, moved): whether the planner copies the example names into a real plan, and a loop track's behaviour (future/v2.md's loop-track note) | the next slice with a single-day closing run, as an optional second track |
+| `append-note` echoes the note it saved: 9.1 KB for one call in the 2026-12-09 planner session (§ B1, D3's measure). A write command returns what it wrote by path and size | slice 11a, § *The commands reviewed* |
+| The trip's one research store (D-109, § *B2, batch 4*): the code and the skill, and the rewrite of D-71 and D-76. Slice 10's «the research merge per day through the commands is not verified» becomes the trip-wide merge with a day's plan still being answered, verified through the commands | *moved* (slice 10, with MD-3; restated in D5) |

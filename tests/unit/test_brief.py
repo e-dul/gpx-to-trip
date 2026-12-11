@@ -269,13 +269,18 @@ def test_the_example_result_names_no_real_place():
     refs += [n["candidate_ref"] for n in example["not_researched"]]
     assert all(int(ref.split("/")[1]) < 100 for ref in refs)
     assert all(urlparse(s["url"]).hostname == "example.org" for s in example["sources"])
-    # No word of a tracked example route's name or request reaches the example.
+    # No word of a tracked example route's names -- the track's and its
+    # waypoints' -- reaches the example. A word naming a kind of place in
+    # English as well ("Park w Postolinie") is no place a worker could search
+    # for, so it is generic; matched as whole words, so "Parkowy" is no "Park".
+    generic = {"Park"}
     root = Path(__file__).resolve().parents[2] / "example"
     tracked = " ".join(p.read_text("utf-8") for p in root.glob("*.gpx"))
     route_words = set(re.findall(r"<name>([^<]*)</name>", tracked))
     words = {w for name in route_words for w in re.split(r"[-\s]+", name) if len(w) > 3}
     text = json.dumps(example, ensure_ascii=False)
-    assert not [w for w in words if w in text]
+    found = {w for w in words - generic if re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text)}
+    assert not found
 
 
 def test_a_shop_the_ride_dates_rule_may_close_carries_why_and_its_chains_leads(monkeypatch):

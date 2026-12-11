@@ -1,13 +1,25 @@
 # The planning workflow as diagrams
 
 How a planning run goes, drawn twice: the procedure (who decides what, in
-which order, whatever the harness) and the skill (what runs here today). The
+which order, whatever the harness) and the skill (what runs here today, and
+over several days what it is to run). The
 diagrams are read for development, never by a planning run. They are drawn from
 the documents' text, not from a run, and a change to a procedure step or to the
 skill changes its diagram in the same commit.
 
-Drawn in slice 9f (docs/plan/slice-9f.md): A2 the procedure on one day, A3 the
-skill on one day; the multi-day forms follow from its B and C.
+Each document holds one day and several days, each in four kinds of drawing:
+
+| Kind | Shows | Drawn |
+| --- | --- | --- |
+| The overview, a flowchart in lanes | every step, who acts, where the rider is asked, where a step returns to an earlier one | for one day and for several |
+| A sequence diagram | work that runs beside the rider: the workers, the messages and what each waits on | where a step runs work beside the rider |
+| A table | what waits on each answer; over several days, where a pinned day end would move, what the skill may shape, what the code lacks | where a question is about order or ownership rather than flow |
+| A flowchart per group of steps | each step's decisions and returns | for one day only; over several days the overview and the tables carry the change |
+
+When the procedure or the skill changes a step, read the other for the same
+step, then change the drawings that show it in the same commit (the
+development self-review's step). A new drawing is added where a question
+about the flow was settled with one, not ahead of it.
 
 Notation, in every diagram:
 

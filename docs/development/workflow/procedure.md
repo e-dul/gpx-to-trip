@@ -8,10 +8,10 @@ Part of [the planning workflow as diagrams](index.md), whose notation it
 uses; [skill.md](skill.md) is the other half, meant to be read beside it.
 
 Drawn from procedure 1.9v (docs/trip-planning/procedure/), 2026-12-10, and
-updated with slice 9f's A4 changes the same day (§1's opening, §4.1's two
-rounds, §5's research per topic, §6's questions), and with B3, 2026-12-11
-(§7 beside §8 on the saved plan, a change it finds proposed to the rider, the
-restaging bound gone; D-103, D-108).
+updated with its changes the same day (§1's opening, §4.1's two rounds, §5's
+research per topic, §6's questions) and on 2026-12-11 (§7 beside §8 on the
+saved plan, a change it finds proposed to the rider, the restaging bound
+gone; D-103, D-108).
 
 ## Overview
 
@@ -301,7 +301,7 @@ sequenceDiagram
 
 ## What waits on each answer
 
-A1's smaller groups and work going on beside a question rest on this: for each
+Smaller groups of questions and work going on beside a question rest on this: for each
 question, the work that cannot start before the answer, and the work that does
 not depend on it. Read from the steps' *Takes*.
 
@@ -318,28 +318,10 @@ not depend on it. Read from the steps' *Takes*.
 | §6 an only shop, a longer visit, a detour longer than its stop | the save of that day | the other days' adjustment |
 | §10 which stops to keep | the selection | nothing: the question ends the turn |
 
-## Still open after A4
-
-What drawing showed and A4 left open (slice 9f, its second pass). Settled
-and gone from this list: §4.1's one exchange (two rounds now) and a line
-agreed after research (the selected variant recomputed, built in slice 10).
-
-- **The step numbers do not follow the order.** §9's *Takes* saves a version
-  before §8 validates it, and §5's first stages (the cut, the order, the
-  prefetch) run before §4.1, which shows their result. The order is the
-  same in both texts; only the numbering differs (slice 9f, *Not decided*).
-- **§7 in the skill.** Settled in the procedure (D-108: code's figures and the
-  planner's judgement, beside §8, a change proposed to the rider; D-103: no
-  restaging loop and no rounds). The skill still excludes §7 until the code
-  gathers the figures (slice 10).
-- **Who sees a new selection.** Settled for several days: the split is the
-  rider's (D-103). On one day the choice of variant stays the planner's
-  (D-59).
-
 # Over several days
 
-Drawn from slice 9f's B1 and B2 as written into the procedure, 2026-12-11
-(D-103 to D-109). Not built yet: the code and the skill follow in slice 10.
+Drawn from the procedure's rules for several days, 2026-12-11 (D-103 to
+D-109). Not built yet: the code and the skill follow.
 What a step does on one day is the drawing above; this one shows what
 changes over several days.
 
@@ -352,7 +334,7 @@ trip judged and validated once.
 flowchart TB
   subgraph RIDER["Rider"]
     direction TB
-    Y1[/"§1 the opening: a day count, how firm; a limit tied to one day; asked where a day is named and unclear"/]
+    Y1[/"§1 the opening: a day count, how firm; a limit tied to one day; asked where a day is named and unclear; the daily time frame asked where none is stated"/]
     Y4[/"§4 the outline: a starting split, per day end one or two other areas with their facts, one recommended · with no fixed count, a line per count first"/]
     Y4p[/"the rider pins each night, or moves one: recomputed and shown again"/]
     Y41[/"day N: §4.1's two rounds; a trip's answer covers later days, told not asked"/]

@@ -29,7 +29,7 @@ row adds to the default, measured 2026-11-20; a decision is read by id
 | Add or amend a decision | docs/specification/index.md with its §9 table; the topic file; docs/documentation.md | 45–90 |
 | Write or change tests | docs/development/testing/index.md and the section the test needs (§ 4 assertions, § 10 layout); the module's test file | 5–12 |
 | Change a document | docs/documentation.md; that document | 8 + it |
-| Change the planning workflow | the procedure step, by docs/trip-planning/procedure/index.md's step table, its step in .claude/skills/plan-trip/SKILL.md, docs/trip-planning/run-layout.md; for a worker, docs/trip-planning/research-worker.md | 15–45 |
+| Change the planning workflow | the procedure step, by docs/trip-planning/procedure/index.md's step table, its step in .claude/skills/plan-trip/SKILL.md, its drawings in docs/development/workflow/, docs/trip-planning/run-layout.md; for a worker, docs/trip-planning/research-worker.md | 15–50 |
 | Read a run's files | docs/trip-planning/run-layout.md; `scripts/measure/run_stats.py` for its sizes | 10 |
 | Learn from past runs | docs/trip-planning/lessons.md | 3 |
 | Set up the environment | QuickStart.md; README.md for the status | 12 |

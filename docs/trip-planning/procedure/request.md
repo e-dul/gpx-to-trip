@@ -76,6 +76,13 @@ It is checked as any limit is, on that day (D-105). Ask for one where the
 rider names a day and leaves it unclear; a request that names no day keeps
 the trip's values on every day.
 
+A day's time frame is a limit like any other: a duration in the saddle or in
+all, or the start and a latest finish, often set by a deadline — a train, a
+host's check-in time. Over more than one day the outline's starting split is
+built on it (D-104), so where the request states none for the trip or a day,
+it is a gap the opening asks about, the figure the rider gives recorded as
+the trip's or that day's (D-105).
+
 A day count the rider states is theirs, as a locked decision is, and how firm
 it is follows their words: "over three days" is fixed, "two or three days"
 narrows what §4 offers to those counts, "about three days" is a preference

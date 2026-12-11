@@ -1,14 +1,12 @@
 # Slice 10 — multi-day: stages across days, and the overnight area between them
 
-**Status: not started, and not designed yet.** A placeholder (owner,
-2026-11-16) so the commitment survives the session that made it. Its place in
-the sequence is PLAN.md § Slice order's; PLAN.md § Planning the next slice
-names the registers to read and the shape this file takes once it is designed.
-Slice 9f prepares its design: the multi-day flow through the procedure, and
-its batches restated against it (docs/plan/slice-9f.md, task 8).
-Its notes were checked against 0.57.0 and grouped into batches on 2026-12-09
-(§ *The notes' state on 0.57.0*); the batches are a grouping for design, not
-a design.
+**Status: not started. Its rules are decided, its code is not designed.**
+The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
+§ Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
+flow through the procedure, wrote its rules (D-103 to D-109)
+and drew the skill's target; what this slice needs of that work is copied
+here, so nothing below rests on 9f's file. The notes were checked against
+0.57.0 on 2026-12-09 and restated against the rules on 2026-12-11.
 
 ## Why it is a slice
 
@@ -19,15 +17,58 @@ overnight area (`stages.overnight_areas`), untried in a run. Milestone 4's
 *Done when* is a complete multi-day plan, and R-04 — overnight suggestions are
 areas, never an accommodation offer — has been exercised by none.
 
-**V1's bar, provisional** (owner, 2026-11-22: "for now I would say V1 should
-have at least basic version that will handle selecting multi day variant and
-planning stops over those days"). "Basic" is a "signal to not overcomplicate
-things and get usable but limited version" (owner, 2026-11-22). What V1 holds
-beyond that is PLAN.md § V1 scope (rows *Multi-day stages*, *Multi-day
-research*, *Overnight area*, *Correction*, *Multi-day tests*). Its example
-request is docs/vision.md § Success's exchange, with the daily limit that
-exchange's correction refers to and its request does not state (from slice
-9a, docs/plan/history.md).
+**V1's bar** (owner, 2026-11-22: "for now I would say V1 should have at least
+basic version that will handle selecting multi day variant and planning stops
+over those days"). "Basic" is a "signal to not overcomplicate things and get
+usable but limited version". What V1 holds beyond that is PLAN.md § V1 scope
+(rows *Multi-day stages*, *Multi-day research*, *Overnight area*,
+*Correction*, *Multi-day tests*); the rules below move two of its lines, so
+the table is to be synced (§ *To sync with other slices*).
+
+## What is decided before design
+
+The procedure (docs/trip-planning/procedure/) holds the rules; each is a
+specification entry marked *Not built yet (2026-12-11)*, whose marker comes
+off when this slice builds it. The skill does not describe them yet, on
+purpose: SKILL.md's multi-day text is written here, with the code it calls.
+
+| Rule | In short |
+| --- | --- |
+| D-103 | The rider pins the split by its overnight areas, each night a locked line in their words; no step moves a pinned end, and one that would puts it to the rider; a change §7 or §8 finds is proposed, never applied; a change after the pin keeps the pins and reaches what its kind reaches; a stated day count is a lock, its firmness the rider's words |
+| D-104 | The outline is built from the overnight areas: a starting split from the limits, per night one or two other areas within reach with their facts, one recommended; with no count stated, a line per permitted count first |
+| D-105 | A limit stated for a day overrides the trip's on that day, as the start time does; a request with none reads as today |
+| D-106 | The days are worked through in order (each day's two rounds, then its research); every day's cut, order and prefetch run once the split is pinned; an answer worded for the trip covers every day it fits; the grouping of messages is the harness's |
+| D-107 | A stop in the area a day ends in is that day's evening, the next morning only where the rider says so |
+| D-108 | §7 is code's figures across the days and the planner's judgement, run beside §8, shown with the plan; on one day too |
+| D-109 | Research is one store for the trip, keyed by place and read by each day through its span; a place near a night researched once; a date-bound claim says its date or its schedule; findings for different dates not compared; a re-check replaces only where asked for |
+
+Entries amended by them, each with a line "amended by D-x, not built yet" to
+remove when the code is built and the entry rewritten: D-57 and D-59 (the
+variants, the choice: D-103, D-104), D-64 (one budget: D-106's cap per day),
+D-71 (the merge's refusal: D-109), D-76 (contradictions across dates and a
+re-check: D-109).
+
+**The drawings.** docs/development/workflow/procedure.md § *Over several days*
+(the overview, where a pinned day end would move, what waits on each answer)
+and skill.md § *Over several days: the target* (what the skill would run,
+three days' messages, what it may shape, and gaps G1–G12, which the notes
+below carry).
+
+**Decided in the walk, not rules:**
+
+- *The messages, a starting form to measure.* Over three days a day's
+  services research runs while the rider answers the next day's first round,
+  and what a day's research found joins the next day's second round: twelve
+  answers before the plan become nine, and the rider waits on a worker only
+  after the last day's second round. Whether this confuses the rider is
+  measured on the first runs (batch E).
+- *The day-2 correction* (docs/vision.md § Success): read back once
+  ("keeping your nights at …; day 2 starts at 10:00; adding the castle to
+  day 2"); day 2 alone recomputed under the pins; a stop it loses asked
+  before the selection (D-89); the attraction researched as the rider's
+  (D-67); a limit it breaks offered the ways out inside the day, moving the
+  night the rider kept offered last and said so; the new plan says day 2
+  changed and days 1 and 3 did not. Two to four messages.
 
 ## The notes' state on 0.57.0 (2026-12-09)
 
@@ -41,375 +82,449 @@ names is unchanged in the respect the note names:
 | MD-2 | `variants.py:172`, `stage_proposal.py:217` | the minimum day count and the finish window read `start_time_for(1)` |
 | MD-5 | `checks_sources.check_overnight_is_area` | warns whenever some days lack an area, so a last day without one always warns |
 | 9d, an area's source | `assemble.fill_sources` | copies the sources an area cites into the register; it doesn't fill the area's `source_ids` |
-| One buffer for every day | `models/request.py` `DailyLimits.buffer_minutes` | trip-wide; no per-day override beside `start_time_overrides` |
+| A day's own limits | `models/request.py` `DailyLimits` | trip-wide; no per-day override beside `start_time_overrides` |
 | The rider's margin counted twice | procedure/validation.md § figures, D-60 | names the rider's minutes as theirs, but no rule forbids the same figure as deadline and buffer |
 | Camping places | `constants/places.py` `overnight` | still holds `camp_site`, `caravan_site`, `alpine_hut`, `wilderness_hut` |
 | The research cap with nothing spent | D-64 | unamended: every saved plan's allocation counts |
 | `plan_inputs_are_current` | `run_inputs.superseded_inputs` | walks `derived_from` transitively and lists every superseded document it reaches |
 
-**Obsolete, taken out of this file** (each kept in git at the commit before
-this rewrite):
-
-- *Its order against slices 8a and 8b.* Both closed on 2026-11-18
-  (docs/plan/history.md). 8b built the settlement as a label (D-83, D-84), and
-  slice 10 is next by § Slice order. The question that survives is the
-  overnight area's relation to the settlement (batch C).
-- *It comes after slice 9.* Slice 9 closed on 2026-11-27, and 9b, 9c, 9d and
-  9e have closed too.
-- *engineering.md § Multi-day, each entry read before design.* That section
-  now holds only the locked boundary (MD-6, batch A). The loop track, a
-  position relative to a day and time near the overnight area are in
-  docs/plan/future/v2.md § *Multi-day: not in the basic version*, which agrees
-  with PLAN.md § V1 scope.
-- *"To sync with slice 9"* as a heading. Slice 9 is closed. Its rows are
-  facts about this slice now, under MD-3 and batch E.
-
 **Out of V1 by PLAN.md § V1 scope** ("*Not in V1* means V2"): the rest of
-MD-7 and MD-8, moved to docs/plan/future/v2.md § *Multi-day: not in the basic
-version* (owner, 2026-12-09, to be analysed later).
+MD-7 and MD-8, in docs/plan/future/v2.md § *Multi-day: not in the basic
+version*, except MD-8's evening half, which D-107 brings into V1 (batch B).
 
-**Placed here after V1's scope was set, and not in its table** (2026-11-22).
-The owner gave each of these a home here later: the camping category
-(2026-11-30), the cap counted at delegation (2026-11-30), one buffer for every
-day (2026-12-01), and the margin counted twice and `plan_inputs_are_current`
-(2026-12-09). By § V1 scope's rule ("an issue found before V1 closes enters
-only when the owner calls it critical, and is then added here"), each needs
-the owner's word that it is in V1. Each is marked *V1: to confirm* below.
+**Placed here after V1's scope was set, and not in its table** (2026-11-22):
+each needed the owner's word that it is in V1 (§ V1 scope: "an issue found
+before V1 closes enters only when the owner calls it critical"). Answered
+2026-12-11: the rider's margin counted twice, the cap counted at delegation
+and `plan_inputs_are_current` are in V1; the camping category is V2; the
+buffer stays flat in V1, its shape reviewed in V2. A day's own limits, first among
+them as "one buffer for every day", was decided by D-105.
 
 ## Batches
 
-Ordered so each batch builds on the ones before it: the split first, because
-every multi-day figure after it is read from its days; then the day's own
-time; the overnight area on those days; research per day; and the correction
-and the run last, because they exercise all four. Every MD case has a
-reproduction (moved from slice 9's appendix, owner, 2026-11-25, from slice 9
-task 3c's dry run, `scripts/testing/dry_run.py
-tests/fixtures/dry-runs/multi-day.json`): that file's cases, re-measured on
-0.32.1, each a strict expected failure in `tests/scenarios/test_dry_runs.py`
-(slice 9 task 3c's table maps each to its test). Each fix's *Done when* can
-name its test: the fix makes it pass, and the marker comes off with it.
+Ordered so each batch builds on the ones before it: the split and the pin
+first, because every multi-day figure after it is read from its days; then
+each day's own time; the overnight area on those days; research per day; and
+the trip's review, the correction and the runs last, because they exercise
+all four. The skill's text for each rule is written in the batch that builds
+its code (§ *The skill, rule by rule*).
 
-The MD findings (2026-11-22, before design) were made by driving the command
-chain on 0.24.0, offline,
-over `example/multi-day.gpx` (180.9 km): 3 days, 18 km/h, 09:00, preferred
-70 km and at most 90 km, over 191 synthetic places (a guest house on two km of
-every seven). There was no live discovery, no worker and no rider, so the
-counts show the faults and are not figures about this route. "Feasible" means
-every pair of permitted day ends was put through the proposal's own per-day
-assessment (`stages._variant`). The chain itself completes: select, adjust a
-break on each day, save, validate, export three files, save the report. A fix
-named below is a direction, not a design.
+Every MD case has a reproduction (from slice 9 task 3c's dry run,
+`scripts/testing/dry_run.py tests/fixtures/dry-runs/multi-day.json`), each a
+strict expected failure in `tests/scenarios/test_dry_runs.py`; a fix's
+*Done when* names its test, and the marker comes off with it. The MD findings
+(2026-11-22) were made by driving the command chain on 0.24.0, offline, over
+`example/multi-day.gpx` (180.9 km): 3 days, 18 km/h, 09:00, preferred 70 km
+and at most 90 km, over 191 synthetic places (a guest house on two km of every
+seven). "Feasible" means every pair of permitted day ends was put through the
+proposal's own per-day assessment (`stages._variant`). A fix named below is a
+direction, not a design.
 
-### A. The split: days that fit the rider's stops, windows and boundaries
+### A. The split, the outline and the pin
 
-V1 (§ V1 scope, *Multi-day stages*): MD-1, MD-2. *Still open there:* how far
-the split fix goes. MD-6 is open in the *Correction* row.
+V1 (§ V1 scope, *Multi-day stages*, *Correction*): MD-1, MD-2, MD-6 and the
+outline. *Left to design:* how far the split fix goes.
 
+- **The outline** (D-104; gap G1). `propose-stages` assesses every day count
+  up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
+  readings, its sun times. Needed: per night the areas within reach with their
+  facts (distance, climbing, riding time against the day's own start, the
+  services and sights counted), a starting split from the limits; a split the
+  rider names computed alone, or two or three side by side; the full
+  assessment only for the pinned split; with no stated count, a line per
+  permitted count first. Still one tool and one proposal.
+  - *Measured* (2026-12-11, a scratch run on `example/multi-day-short.gpx`,
+    137.6 km, no planner, «about 60 km a day, never more than 80, 18 km/h,
+    start 09:00», 0.57.0; discovery live: 143 s, 756 places, 34 overnight):
+
+    | Request | Variants | Response | Document | Time |
+    | --- | --- | --- | --- | --- |
+    | 3 days stated | 5, all within the hard limits | 34 KB | 208 KB | 0.4 s |
+    | no count | 9 over 2, 3, 4 days | 58 KB | 325 KB | 0.4 s |
+
+    The cost is size, not time: a variant is 27 to 36 KB of the document;
+    the `areas` list the outline needs is a few hundred bytes. Route 1's
+    single-day run wrote stages-v1 to v5 at 55 to 100 KB.
+  - *What the areas give there.* 15 areas, each with its km span, a
+    candidate count, isolated or not, the nearest offset: one cluster (km
+    37–43, 12 candidates), the rest one to four, none between km 77 and 111
+    or after 112. A night often has one other area or none, and a night at
+    km 112 is 4.8 km off the route. *Decided* (owner, 2026-12-11): every area
+    within reach, up to two besides the starting split's, and a night with
+    none said so; the rider pins the split's or moves the night by distance.
+    The area's name, services and sights and each day's climbing are not in
+    the list: batch C.
+- **A one-kilometre day is offered** (found 2026-12-11, the same run).
+  `3d-short-first` ends day 1 at km 1.0, in the area at the start (2 km off
+  the route): 17 min of riding, day 3 79.6 km, and the variant "meets every
+  hard limit" with one preference breach. A day ending where it starts is no
+  day, and the outline would show it as a choice. Test, proposed:
+  `test_no_day_ends_where_it_starts`.
+- **Two variants, one split** (the same run). With 3 days stated,
+  `3d-preferred` and `3d-area-based` are both strategy `preferred` with ends
+  at km 58 and 112; with no count stated they are merged. Read twice by the
+  planner, and shown twice in an outline.
 - **MD-1. The split does not see the rider's stops.** `stages._split` picks
   day ends from riding and the stop budget, and the stops are added afterwards
   (`_variant`). With two 90-min stops at km 20 and 40 and 6.5 h days, none of
-  the variants complies and `select-variant` refuses, while 12 splits are
-  feasible (km 43 / 106 among them). procedure §4 derives the day counts from
-  the placed constraints too. On 0.32.1 it is refused one step earlier:
-  `propose-stages` returns `no_variant_meets_hard_limits` where 0.24.0's
-  `select-variant` refused. Test:
-  `test_a_variant_meets_the_limits_where_a_split_does`.
+  the variants complies, while 12 splits are feasible (km 43 / 106 among
+  them). On 0.32.1 `propose-stages` returns `no_variant_meets_hard_limits`.
+  Test: `test_a_variant_meets_the_limits_where_a_split_does`.
 - **MD-2. Day 1's finish window is every day's.** `propose_variants` and
   `variants.propose` (the minimum day count) read `start_time_for(1)`. With
   day 1 at 11:00 and a latest finish of 15:00 or 15:30, no 3-day variant
   complies and 4 days are offered, while 12 and 40 splits are feasible. The
   long-first split, given each day's own window, finds one in both cases.
   Test: `test_each_day_is_split_by_its_own_finish_window`.
-- **MD-6. A locked day end is ignored in silence.** "Day 2 ends at km 100"
-  leaves every boundary as it was (km 71 / 141), with no issue. Read through
-  `resolve-stops`, it becomes a stop. procedure §4 says a locked stage end is
-  a boundary each variant keeps. A correction keeps its overnight area only
-  where recomputing happens to give the same split. Test:
-  `test_a_locked_day_end_is_a_boundary_or_is_reported`.
-  - *Replayed on 0.27.0* (2026-11-22), the line read at each km 2–179 of a
-    synthetic 181 km route, 3 days at 18 km/h, first variant: no boundary
-    moved and the response gained no issue. At 133 of the 178 positions the
-    stop is 0 min. At 45 it takes a break's or the meal's place and minutes
-    (15–36, `effort`): a town at km 107.2 becomes day 2's meal.
-  - On route 1 (run `20261121T192906Z-single-day`, copied), "Day 1 ends in
-    Bielawa." read as the town is an 18-min stop in place of the rest break,
-    status `ok`. Only a reading left unresolved warns
-    (`stage_constraint_unplaced`).
-  - From docs/plan/engineering.md § *Multi-day: what to settle before it is
-    built*: §3.1 reads a locked line only as a stop, and a boundary is not
-    one; and since D-83 gave discovery a settlement, a town resolves as a
-    position. The owner's idea (2026-11-12): read it as a stop candidate of
-    category `overnight` that stands for an *area*, and let `propose-stages`
-    treat a resolved one as a fixed day end. That note's tag: *expose the
-    conflict in V1; honouring the day end is V2*.
-  - *Meets MD-8* (V2, docs/plan/future/v2.md § *Multi-day: not in the basic
-    version*, *A stop on a day's end is the next morning's*): once a locked
-    town is a boundary, a rider's line about that town falls on it and moves
-    to the next day.
-- **Left to design** (owner, 2026-11-22):
-  - *How far the split fix goes* (MD-1, MD-2): which of each day's own time
-    window and the rider's fixed stops the split respects, and whether it
-    searches beyond today's four strategies. Proposed, not decided: both, and
-    no optimiser.
-  - *Whether a locked day end, and a correction that keeps it, is inside the
-    basic version* (MD-6). Not known yet. The *Done when* below and
-    acceptance row 7 depend on it, and so does slice 13's RC-3 ("Slice 10
-    decides. If it does not, the recording shows the conflict").
+- **MD-6. The pin: a locked day end read and kept** (D-103; gaps G2, G11).
+  *Decided* (owner, 2026-12-11): inside V1, a precondition of multi-day, not
+  an option. Today "Day 2 ends at km 100" leaves every boundary as it was
+  (km 71 / 141), with no issue; read through `resolve-stops` it becomes a 0–36
+  min stop (replayed on 0.27.0 at each km 2–179 of a synthetic 181 km route;
+  on route 1, "Day 1 ends in Bielawa." an 18-min stop in place of the rest
+  break). Needed, a direction:
 
-### B. Each day's own time: the buffer, the rider's margin, the overnight detour
+  | Piece | Today | With the pin |
+  | --- | --- | --- |
+  | The record | `locked_decisions` holds the rider's lines; a dropped one is released in the rider's words (D-72, `request_versions.py`) | The planner writes the rider's pick as a locked line quoting them, a new request version. No new field |
+  | The reading (§3.1) | A locked line read only as a stop | A day-end reading: a day number and the overnight area it names, resolved to one of discovery's areas (`StageArea`); unresolved, reported as today (`stage_constraint_unplaced`) |
+  | The split (§4) | `day_split.split_days` picks each end by strategy from `day_ends` | A resolved day end is fixed; the split runs only between fixed ends, and with every end pinned code computes the days. A pinned day over a hard limit is returned flagged, never moved |
+  | The check (§8) | None | `validate-plan`: each pinned day end is the plan's boundary or reported as not served |
 
-V1: the overnight detour sits under *Multi-day stages*. The buffer items are
-*V1: to confirm*.
+  Test: `test_a_locked_day_end_is_a_boundary_or_is_reported`. With the pin, a
+  rider's line about the pinned town falls in its area, which D-107 makes the
+  arriving day's evening (batch B), not the next morning's.
+- **`select-variant` once every night is pinned** (gap G3). With every end
+  pinned there is one split, and the choice it records is the rider's.
+  *Proposed:* it stays the step that fixes the selection, recording the pin
+  as its reason: the ranking, the briefs and `fit-stops` read a selection
+  today. To settle with MD-6.
+- **A stated day count is a lock** (D-103). "Over three days" is a lock; "two
+  or three days" narrows the outline to those counts; "about three days" a
+  preference, the outline showing two or four beside it. Another count is
+  offered only where the hard limits cannot be met with it. Nothing new in
+  code; §1's reading in the skill.
+- **Left to design** (owner, 2026-11-22): *how far the split fix goes*
+  (MD-1, MD-2) — which of each day's own window and the rider's fixed stops
+  the split respects, and whether it searches beyond today's four
+  strategies. Proposed, not decided: both, and no optimiser. With the pin,
+  the split runs only where the rider has not pinned.
 
-- **The limit recheck reads a day without its overnight detour** (D-49),
-  which the proposal times and limits. Moved from slice 8e's records (owner,
-  2026-11-23): built and checked on single days only. 8e made the recheck
-  count the stops' detours (the gap was 0.0 min on runs 1–3's six plans). The
-  overnight detour is the same gap on a multi-day plan.
-- **One buffer for every day** (from slice 9d, 2026-12-01; *V1: to confirm*).
-  - *What happens.* Slice 9d's batch E makes a buffer the rider states a
-    request field, `limits.buffer_minutes`, and lets the rider spend part of
-    it on stops ("use 30 min of the buffer for stops": the buffer lowered, a
-    `spare_time_taken` entry). `TripRequest.limits` is trip-wide
-    (`src/gpx_to_trip/models/request.py`, `DailyLimits`), so a buffer lowered
-    to spend on day 1 is lowered on every day.
-  - *Case.* Slice 9d's entry 17 (slice 8e's second closing run,
-    `20261123T204155Z-single-day`): «use 30min of buffers to allocate to stops
-    along way», then «2 + 3», the buffer down to about 10 min. One day, so
-    nothing else moved.
-  - *Cost.* On a multi-day trip a decision about one day's spare time changes
-    every day's contingency without the rider saying so.
-  - *Fix, proposed.* A buffer per day where the rider sets one for a day, as
-    `start_time_overrides` does for the start. A stated 0 is a known zero, not
-    an unknown (D-74).
-  - *Proposed home.* This slice (owner, 2026-12-01, from slice 9d's § Design,
-    round 4, item 10: accepted while plans are one day).
+### B. Each day's own time: its limits, the detour, the evening
+
+V1: the overnight detour and the evening under *Multi-day stages*; a day's
+own limits by D-105; the rider's margin (owner, 2026-12-11). The buffer's
+shape stays flat in V1, reviewed in V2.
+
+- **A day's own limits** (D-105; gap G4). Every limit with the trip's value
+  and, where the rider states one for a day, that day's, read as
+  `start_time_for(day)` is; a day's limit checked like any other; a request
+  without one reads as today (owner: "backward compat"). It takes in the
+  former note *One buffer for every day* (slice 9d's entry 17,
+  `20261123T204155Z-single-day`: «use 30min of buffers to allocate to stops
+  along way», the buffer down to about 10 min; trip-wide, so on several days
+  a decision about one day's spare time would change every day's
+  contingency). A stated 0 is a known zero, not an unknown (D-74).
+- **The overnight detour, half on each day** (D-103, the owner's 50/50; gap
+  G8). The limit recheck reads a day without its overnight detour (D-49),
+  which the proposal times and limits; 8e made the recheck count the stops'
+  detours only (moved from slice 8e's records, 2026-11-23). Needed: the ride
+  out ends day N, the ride back starts day N+1, each in its day's limits.
+- **The evening at an overnight area** (D-107; gap G8; MD-8's evening half).
+  Placement puts a stop inside the area a day ends in at that day's end, after
+  the ride, counted outside its riding limit and inside the rider's day
+  (D-39); the next morning only on the rider's line. Asked only where hours
+  or dusk make it matter. Today a stop at a day's end is the next morning's
+  (MD-8), so an evening visit lands on the wrong day.
 - **The rider's margin counted twice** (from slice 9c's closing run,
-  2026-12-09; *V1: to confirm*). Run review of `20261209T160114Z-single-day`
-  (0.57.0, route 1, driven), § 2 issues 1, 2 and 7; moved here by the owner,
-  2026-12-09.
+  2026-12-09; *V1*, owner 2026-12-11). Run review of `20261209T160114Z-single-day`
+  (0.57.0, route 1, driven), § 2 issues 1, 2 and 7.
   - *What happens.* The rider: «finish ~16:00 in Świdnica to catch train
     17:00, with 20min buffer», then «16:00 planned to be in Świdnica, 16:40
     plan has to end, 20min before train at 17:00». Requests v2–v5 hold
-    `max_finish_time: 16:40` and `buffer_minutes: 20`. The report's assumption
-    states both: «the day must end by the 17:00 train less the rider's 20
-    minutes; the planner's buffer is the 20 minutes the rider stated». Plan
-    v3's last stop, the old-town walk, ends 16:15. The day «ends 16:35, its
-    buffer included», which leaves 45 min before the train against the
-    rider's 20. The planner told the rider «only 5 min before the 16:40
+    `max_finish_time: 16:40` and `buffer_minutes: 20`. Plan v3's day «ends
+    16:35, its buffer included», which leaves 45 min before the train against
+    the rider's 20; the planner told the rider «only 5 min before the 16:40
     limit».
-  - *Why it is here.* Slice 9c task 13 (b) took the planner's *default*
-    buffer: it is stated as the rider's to change, and it is 0 before a last
-    stop the rider can shorten before a fixed point. In this run the planner
-    passed no `--buffer-minutes` and quoted no figure, so (b) held for the
-    default. The stack came from the rider's *own* figure, used twice: once
-    to derive the deadline and once as `limits.buffer_minutes`. No task's text
-    covers that case. The fix is a planner behaviour (the skill or the
-    procedure at §1), which a replay cannot show, so it waits for a driven run
-    (owner, 2026-12-09: «9c is closing»).
+  - *Why here.* The stack came from the rider's own figure used twice: to
+    derive the deadline and as `limits.buffer_minutes`. A planner behaviour
+    (the skill or the procedure at §1), which a replay cannot show.
   - *Related, the same run.* «16:00 planned to be in Świdnica» became
-    `preferred_finish_time: 16:00`, a day-end preference, so plans v2 and v3
-    warn `hard_limits_respected` (preferred finish exceeded). The plan message
-    and the report then explain a conflict that isn't there: «It ends well
-    past your 16:00 preferred finish … You arrive in Świdnica long before
-    16:00». This is slice 9c task 13's option (a), a typed limit for the end
-    of the riding, dropped 2026-12-08. It is the second run on this request
-    to show it (route 1's `20261207T162340Z-single-day` was the first).
+    `preferred_finish_time: 16:00`, so plans v2 and v3 warn
+    `hard_limits_respected` and the plan message explains a conflict that
+    isn't there. Slice 9c task 13's option (a), a typed limit for the end of
+    the riding, dropped 2026-12-08; the second run on this request to show it.
   - *Cost.* The rider loses 25 min of the time they asked for and doesn't see
-    it. The «little room» message is wrong by that much.
+    it.
   - *Fix, proposed.* One rule at §1: a margin the rider states before a fixed
-    point is one figure. Either it derives the deadline (`max_finish_time` =
-    the train less the margin) with `buffer_minutes: 0`, or the deadline is
-    the fixed point and the margin is the buffer, never both. The procedure's
-    buffer line and D-60's case say so. Whether (a) comes back, with the
-    arrival as its own limit, is for the design, given the second run.
-  - *Proposed home.* This slice, beside *One buffer for every day*: the
-    per-day buffer touches the same field.
-  - *Not yet exercised* (owner, 2026-12-09: «leave it to slice 10»). Slice 9c
-    task 13's default path: where the rider states no buffer, the first
-    proposal states the planner's figure as the rider's to change, and that
-    figure is 0 before a last stop the rider can shorten before a fixed
-    point. Route 1's request always states a buffer, so the closing run
-    couldn't show it, and no planner trial case holds it. This slice's driven
-    run (batch E) shows it with the fix above, on a request that states no
-    buffer, or a planner trial cut before §4.1 does.
-- **The buffer's shape** (*V1: to confirm*), moved from slice 9c § *A buffer
-  per day, flat whatever the day's length* (raised 2026-11-14, from runs 1
-  and 2 of slice 7e). `DEFAULT_BUFFER_H` is one flat figure a day, so a
-  2-hour day and an 8-hour day get the same contingency. Slice 9c task 13
-  kept it flat «until a run shows a short day hurt by it» (owner,
-  2026-12-08). Still open:
-  - whether a flat buffer a day is the right shape. D-68 uses the buffer as
-    its threshold, so a change of shape changes when the rider is asked;
-  - whether the buffer is stated only where it changes something. D-68
-    states it once a day, because `finish_time` and `day_end_time` include
-    it. Leaving it out needs an end time without the buffer from code (moved
-    from slice 7f, 2026-11-16).
+    point is one figure — it derives the deadline with `buffer_minutes: 0`,
+    or the deadline is the fixed point and the margin is the buffer, never
+    both. Whether (a) comes back is for the design.
+  - *Not yet exercised.* Slice 9c task 13's default path (the planner's
+    buffer stated as the rider's to change, 0 before a last stop the rider
+    can shorten before a fixed point): the closing run shows it on a request
+    that states no buffer (batch E).
+- **The buffer's shape** (*V2*, owner 2026-12-11: "flat in V1, review it again
+  in V2; it can be handled and edited to smaller value on rider request, so
+  not an blocking issue"; from slice 9c, raised 2026-11-14).
+  `DEFAULT_BUFFER_H` is one flat figure a day, so a 2-hour day and an 8-hour
+  day get the same contingency; kept flat «until a run shows a short day hurt
+  by it» (owner, 2026-12-08). Open: whether a flat buffer is the right shape
+  (D-68 uses it as its threshold), and whether the buffer is stated only where
+  it changes something (needs an end time without the buffer from code).
 
-### C. The overnight area: stated as an area, with its name and source
+### C. The overnight area: stated as an area, with its name, source and facts
 
-V1 (§ V1 scope, *Overnight area*): the area's name and source, and MD-5 under
-*Multi-day stages*. The camping category is *V1: to confirm*.
+V1 (§ V1 scope, *Overnight area*): the area's name and source, the facts the
+outline shows, MD-5. The camping category is V2 (owner, 2026-12-11).
 
-- **The area itself** (R-04): proposed by code from the discovery pass,
-  stated as an area with what it offers, never as a property or a booking.
-  *Its relation to the settlement:* an overnight area may be the settlement
-  that slice 8b states a decision over. 8b built the settlement as a label
-  (D-83, D-84), and docs/plan/engineering.md § *A settlement is a category*
-  keeps the bound on its wording that this slice answers to. Whether the
-  overnight area is a new command or a variant property of `propose-stages`
-  is not decided.
-- **MD-5. Warnings on a sound multi-day plan.** `overnight_is_area` warns
-  that the last day has no overnight area, which by construction it never
-  has. `claims_have_sources` warns for each proposed area, whose `source_ids`
-  are empty unless the judgement fills them, though the discovery pass holds
-  the source. Test: `test_a_sound_multi_day_plan_draws_no_overnight_warning`.
-- **An overnight area's source looked up by script** (from slice 9d,
-  2026-11-30; MD-5's second half, seen on a single day).
-  - *What happens.* `claims_have_sources` warned that a plan's overnight area
-    carried no source, and the coordinator opened the discovery register by
-    script to find one, against D-94.
-  - *Case.* Smoke run `20261130T115157Z` (route 1, 0.35.0, Opus at medium),
-    turn 77. Plan v1 was saved and validated; `claims_have_sources` warned of
-    `{"day": 1, "kind": "overnight", "name": "Świdnica"}`. The coordinator
-    ran `python3 -c` over `places/sources-001.json`, put `osm-settlement-1` on
-    the day judgement's overnight and saved plan v2. `save-plan` fills the
-    plan's discovery and worker sources itself (`sources_filled`), but not an
-    area's. Checked in the run's transcript, 2026-11-30.
-  - *Cost.* One call re-reading about 150k of context, and a plan saved
-    twice, for an id discovery already holds.
-  - *Fix, proposed.* With MD-5: `save-plan` fills an overnight area's source
-    from the discovery pass, as it fills the stops', so the judgement does
-    not look it up.
-  - *Proposed home.* This slice (owner, 2026-11-30, from slice 9d #36), with
-    MD-5.
+- **The area itself** (R-04; with the outline, batch A). Proposed by code from
+  the discovery pass, stated as an area with what it offers, never as a
+  property or a booking. *Decided:* a property of `propose-stages`' output
+  (its `areas` list, already in the document), not a command of its own. Its
+  facts for the outline: the name (below), the services and sights counted,
+  the detour. *Its relation to the settlement:* an overnight area may be the
+  settlement 8b states a decision over (D-83, D-84); docs/plan/engineering.md
+  § *A settlement is a category* keeps the bound on its wording.
 - **MD-7, its V1 part: the area's name.** The area reaches the plan as
-  `km 70-72` and a candidate count. The proposal also holds its offset and
-  the previous area. (R-04's nearby services, alternatives and trade-offs are
-  V2: docs/plan/future/v2.md § *Multi-day: not in the basic version*.)
+  `km 70-72` and a candidate count. The proposal also holds its offset and the
+  previous area. R-04's nearby services, alternatives and trade-offs are V2.
+- **MD-5. Warnings on a sound multi-day plan.** `overnight_is_area` warns that
+  the last day has no overnight area, which by construction it never has.
+  `claims_have_sources` warns for each proposed area, whose `source_ids` are
+  empty unless the judgement fills them, though the discovery pass holds the
+  source. Test: `test_a_sound_multi_day_plan_draws_no_overnight_warning`.
+- **An overnight area's source looked up by script** (from slice 9d,
+  2026-11-30; MD-5's second half on a single day). Smoke run
+  `20261130T115157Z` (route 1, 0.35.0), turn 77: `claims_have_sources` warned
+  of the day's overnight area, and the coordinator ran `python3 -c` over
+  `places/sources-001.json` to find `osm-settlement-1`, against D-94, and saved
+  the plan twice. *Fix, proposed:* with MD-5, `save-plan` fills an overnight
+  area's source from the discovery pass, as it fills the stops'.
 - **Overnight places that need the rider's own equipment, on request**
-  (owner, 2026-11-30; *V1: to confirm*). `overnight` holds `camp_site`,
-  `caravan_site`, `alpine_hut` and `wilderness_hut` beside hotels and
-  hostels, searched whenever the request needs an overnight area, unnamed
+  (owner, 2026-11-30; *V2*, owner 2026-12-11: to future/v2.md, § *To sync*). `overnight` holds `camp_site`,
+  `caravan_site`, `alpine_hut` and `wilderness_hut` beside hotels and hostels
   (`constants/places.py`). Proposed: a category of their own, on demand like
-  `water` or `toilets`, so a rider asks for it in their own words and the
-  agent names it in `preferences.extra_categories` (D-84), the field that
-  already carries a request's on-demand categories. No new request field;
-  the category's name joins the field's enum, and `overnight` loses those
-  four tags. Its name and whether a camping trip makes it the overnight
-  category rather than an addition are this slice's design.
-- **Synced with slice 11** (its § *To sync with slice 10*, proposed there):
-  the overnight area's row in the timeline, with its name and source (R-04);
-  the map over several days, each day told apart and its end marked.
+  `water` or `toilets`, named in `preferences.extra_categories` (D-84); its
+  name, and whether a camping trip makes it the overnight category rather
+  than an addition, are V2's design.
+- **The area's services: the rider's ask** (D-88, B2's decision): the
+  evening's food and other services at the area are researched where the
+  rider asks, otherwise told as the area's mapped counts. No trigger of its
+  own in V1 (V2: future/v2.md, beside MD-7).
+- **Synced with slice 11** (its § *To sync with slice 10*): the overnight
+  area's row in the timeline, with its name and source (R-04); the map over
+  several days, each day told apart and its end marked.
 
-### D. Research per day
+### D. Research per day, in one store for the trip
 
-V1 (§ V1 scope, *Multi-day research*): MD-3, MD-4. *Still open there:* the
-cap's figures. The cap counted at delegation and `plan_inputs_are_current` on
-a single day are *V1: to confirm*.
+V1 (§ V1 scope, *Multi-day research*): MD-3, MD-4, the store (D-109). *Left
+to design:* the cap's figures. The cap counted at delegation and
+`plan_inputs_are_current` are V1 (owner, 2026-12-11).
 
-- **MD-3. Research holds one current plan, and multi-day has one per day.**
-  `save-worker-result` checks a result against the newest plan and brief, and
-  `merge-research` requires only the newest plan answered (D-71). Three
-  forms, one test each:
-  - With three days planned and then delegated, day 1's result is refused
-    (`worker_brief_mismatch`). Test:
-    `test_a_day_planned_before_the_next_keeps_its_brief`.
-  - With only day 3 answered, the merge passes without a warning: days 1
-    and 2 were never researched and nothing says so. The check for it is the
-    one slice 8e task 15 built (`research_answered`,
-    `checks_run.check_research_answered`), cited here and not built again
-    (Y-8, slice 9's appendix, 2026-11-22). Test:
-    `test_days_never_researched_are_reported`.
-  - Planned and answered strictly day by day it works, which the skill does
-    not say, and `plan_inputs_are_current` then warns that the earlier days'
-    briefs were revised. Test:
-    `test_research_day_by_day_leaves_the_plans_inputs_current`.
-  - *Workers across days at once* (owner, 2026-12-09, V2's days planned in
-    parallel, its first form): where MD-3's fix lets every day's research
-    plan stand together, every day's briefs go out in one message, 3 days
-    by 2 topics. No new agent, and the run's writes stay serial (workers
-    write to the inbox; the coordinator saves each result). Whether the fix
-    takes it is decided when MD-3 is designed; docs/plan/future/v2.md
-    § *Multi-day: not in the basic version*, *Days planned in parallel*.
-- **MD-4. The research cap runs out on day 3** when each day delegates both
-  topics: 17, 17, then 6 and 0, refused with `research_cap_exhausted` (A-17,
-  D-64). Sights alone fit (12 a day), with 4 left for any replan. The cap is
-  to be per day (owner, 2026-11-22), defined later; A-17 and D-64 stand until
-  then. Test: `test_every_day_gets_its_research`. *Left to design* (owner,
-  2026-11-22): the cap's figures, and whether a day may take what another
-  left.
+- **MD-3. Research plans per day, standing together** (D-106; gap G6).
+  `save-worker-result` checks a result against the newest plan and brief.
+  Three forms, one test each:
+  - with three days planned and then delegated, day 1's result is refused
+    (`worker_brief_mismatch`): `test_a_day_planned_before_the_next_keeps_its_brief`;
+  - with only day 3 answered, nothing says days 1 and 2 were never
+    researched; the check is `research_answered`
+    (`checks_run.check_research_answered`), cited, not built again:
+    `test_days_never_researched_are_reported`;
+  - planned and answered strictly day by day it works, and
+    `plan_inputs_are_current` then warns that the earlier days' briefs were
+    revised: `test_research_day_by_day_leaves_the_plans_inputs_current`.
+  - *One day's workers beside another's* (D-106): the fix lets a day's plan
+    stand while the next day's is saved. Every day's briefs in one message is
+    V2's (future/v2.md, *Days planned in parallel*).
+- **MD-4. A cap per day** (D-106, amending D-64). The cap runs out on day 3
+  when each day delegates both topics: 17, 17, then 6 and 0, refused with
+  `research_cap_exhausted` (A-17, D-64). Sights alone fit (12 a day). Test:
+  `test_every_day_gets_its_research`. *Left to design:* the cap's figures, and
+  whether a day may take what another left.
 - **The research cap falls with nothing spent** (from slice 9d, 2026-11-30;
-  *V1: to confirm*).
-  - *What happens.* The research cap fell from 40 to 23 between research
-    plan v1 and v2, with nothing spent: "17 of 23 retrievals allocated".
-  - *Case.* Slice 8c's closing runs (1; 0.23.7, X-05). Checked 2026-11-22: as
-    D-64 specifies, every saved plan's allocation counts, delegated or not,
-    so the fix amends D-64.
-  - *Fix, proposed.* D-64 amended: an allocation counts once it is delegated,
-    not when a plan is saved. A rule, designed before it is built.
-  - *Proposed home.* This slice (owner, 2026-11-30, from slice 9d #32),
-    designed with the research cap per day (MD-4): both amend D-64's one
-    budget, so the rule is designed once.
+  *V1*, owner 2026-12-11). The cap fell from 40 to 23 between research plan v1 and
+  v2, nothing spent (slice 8c's closing runs, X-05): every saved plan's
+  allocation counts. *Fix, proposed:* an allocation counts once it is
+  delegated; designed with MD-4, both amending D-64.
+- **`merge-research`: the trip's one store** (D-109, amending D-71; gap G7).
+  The merge already joins every result keyed by place (D-37); what ties it to
+  days is D-71's refusal while any day's newest plan has a topic unanswered,
+  which holds day 1's merge for day 2's workers. Needed: each merge joins
+  every plan answered in full and names one still being answered; findings
+  for different dates kept apart; a re-check the brief asks for replaces the
+  finding it names, kept in the record (amending D-76). It replaces the
+  former note *the research merge per day through the commands is not
+  verified* (D-71, unit tested only). Test, proposed:
+  `test_a_day_merges_while_another_day_is_researched`.
+- **The ranking and the briefs over the store** (D-107, D-109; gap G12).
+  - *Found* (2026-12-11, ranking.py): a day's candidates are kept by
+    `from_km <= at_km <= to_km`, so by kilometre a place falls on one day
+    (both only exactly at the boundary). The duplication comes from the
+    overnight area: an area at km 70 with sights at km 69 and 71 is split
+    across days 1 and 2 by kilometre, while D-107 makes all of it day 1's
+    evening; and after a re-pin a place moves to a day that has not
+    researched it.
+  - *Needed:* the ranking assigns a pinned area's places to the arriving
+    day; marks a place the store holds, briefed again only for its new date;
+    a place near a night briefed once, its hours asked for both dates.
+  - *The claim and the worker:* where a source gives a schedule ("Mon–Fri
+    09:00–17:00", "Apr–Oct"), the brief asks for it and the claim keeps it in
+    a form `hours` reads, so a place moved to another date is read again,
+    not researched again; a one-date claim is unknown on another date until
+    re-checked; a schedule code cannot read is unknown (D-04). A change to
+    the claim's value shape (D-76) and to research-worker.md's contract; the
+    worker trials (testing § 7) run on it.
+- **`query-research` by span** (gap found 2026-12-11). It filters by
+  `--name`, `--ref`, `--status` only; with one store a day reads its research
+  by its span, as `query-places` does (`--from-km`, `--to-km`). Test,
+  proposed: `test_query_research_reads_a_days_span`.
 - **`plan_inputs_are_current` on a single day's rounds** (from slice 9c's
-  closing run, 2026-12-09, issue 7 of its review; *V1: to confirm*).
-  - *What happens.* Every plan of a run with more than one round warns
-    `plan_inputs_are_current`, even when the plan holds the newest of each
-    input. validation-001 listed 12 earlier versions («request v1/v2,
-    selections v1/v2, stages v1/v2, candidates v1/v3, ranking v1/v2, merged
-    v1, brief v1»). Plans v2 and v3 warned again.
-  - *Cost.* The planner spent 4 calls on plan v1 checking the warning by
-    hand: Python over plan-v1.json and validation-001.json, and report-v1's
-    header. It then carried the warning through three versions and explained
-    it to the rider each time. The planner's lesson 3 in notes.md: «the
-    warning cannot be cleared inside the run».
-  - *Fix, proposed.* The check compares the plan's own inputs against the
-    newest version of each, and warns only where an input is not the newest.
-    It does not list the run's history.
-  - *Proposed home.* This slice, with MD-3: the multi-day form of the same
-    check (the earlier days' briefs).
-- **The research merge per day through the commands is not verified**
-  (D-71, the unanswered topic's `day`): its rule is unit tested only. Moved
-  from slice 8e's records (owner, 2026-11-23).
+  closing run, 2026-12-09, issue 7; *V1*, owner 2026-12-11). Every plan of a run
+  with more than one round warns, even holding the newest of each input
+  (validation-001 listed 12 earlier versions); the planner spent 4 calls
+  checking it by hand and explained it to the rider three times. *Fix,
+  proposed:* compare the plan's own inputs against the newest of each; warn
+  only where one is not the newest. With MD-3, its multi-day form.
+- **Called once per day, nothing new** (read 2026-12-11): `rank-candidates
+  --day N`, `prefetch-references --ranking`, `fit-stops` (the draft names its
+  day), `query-break`, `adjust-variant`, `export-days`, `save-plan
+  --judgement`, `save-request --amend`, `find-places-along-route` (the
+  overnight kind on a multi-day request), `query-places`. A call for every
+  day at once only if the runs show the calls cost.
 
-### E. The correction, the scenario and the closing run
+### E. The trip judged, the correction, the scenario and the runs
 
-V1 (§ V1 scope, *Correction* and *Multi-day tests*): the day-2 correction,
-limited, its known issues stated, with an example request; one scenario; one
-driven 3-day run. Batches A to D come before it.
+V1 (§ V1 scope, *Correction* and *Multi-day tests*): §7, the day-2
+correction with its example request, one scenario, one driven 3-day run.
+Batches A to D come before it.
 
-- **A multi-day run** over `example/multi-day.gpx` with
-  `example/request.full.json` (three dated days, start-time overrides),
-  driven through `/plan-trip` to a closed run. It also shows slice 9c task
-  13's default buffer path (batch B), on a request that states no buffer.
-  Its session load and the harness's compactions are measured
-  (`transcript_stats.py`), for slice 9f's note on what can leave the
-  planner's context mid-run.
-- **The multi-day scenario** (Y-8, slice 9's appendix, 2026-11-22): multi-day
-  is outside slice 9's scope, so this slice adds the scenario, in the format
-  of slice 9 task 1. Slice 10a takes it from this slice's closing run to
-  every test level (its § *What it would hold*).
-- **The day-2 correction.** Its shape depends on MD-6's decision (batch A):
-  the locked day end held, or the conflict exposed. A known issue to state
-  with it: a stop on a day's end is the next morning's (MD-8, V2), so a line
-  asking for an evening visit in the locked town lands on day 3.
-- **Not verified on multi-day**, moved from slice 8e's records (owner,
-  2026-11-23: built and checked on single days only):
-  - the stated-minutes rule (D-85, D-90 as amended): no multi-day replay;
-  - a re-plan compared with the last saved plan (D-89): no multi-day
-    comparison.
-- **Synced with slice 11** (its § *To sync with slice 10*, proposed there):
-  after a correction, §9's round, restaged days and inherited research.
+- **§7's figures** (D-108; gap G9). Per day: the load (distance, climbing,
+  riding time against its own start), the interests and stops kept, where it
+  ends; on one day too. *Proposed:* in `validate-plan`'s response, as data
+  beside the checks with no verdict, since §7 and §8 read the same saved
+  plan and run together. Rejected: a command of its own (one more call for
+  figures the check already computes); `save-plan` (§7 judges what was
+  saved). The skill drops its exclusion of §7 and its stale reason ("needs a
+  delegated audit pass").
+- **A correction for the days it reaches** (D-103; gap G10). `propose-stages`
+  recomputes only the days the change reaches, under the pins; the others are
+  kept. What each kind reaches: one day's change (a start, a stop, a day's
+  limit) that day; the trip's pace (speed, buffer) every day under the pins,
+  told how it was applied; the trip's frame (the count, the track) the
+  outline again, the old pins released in the rider's words.
+- **`save-report`: what a stop's research was done for** (D-109; procedure
+  §9's *Done when*). The report marks each researched stop by D-29's verdict
+  (`researched_stops`), not the date or plan version its research was done
+  for. Needed: per stop, research done for another date or an earlier
+  version, or none; and which days a revision changed. On one day too, once a
+  correction moves the ride date.
+- **The failure path where a hard limit cannot be met** (owner's note,
+  2026-12-11): §8's conflict to the rider and a partial result have run in no
+  recorded run. An offline replay scenario, or a case in the closing run.
+- **Not verified on multi-day**, from slice 8e's records (2026-11-23): the
+  stated-minutes rule (D-85, D-90 as amended); a re-plan compared with the
+  last saved plan (D-89), now per day.
+- **The runs.**
+  - *First, once batch A is built:* `example/multi-day-short.gpx` (137.6 km,
+    432 m) and `example/multi-day-alt.gpx` (189.5 km, 1921 m), driven, on the
+    owner's go (moved from slice 9f's D2, 2026-12-11).
+  - *The closing run:* `example/multi-day.gpx` with the example request
+    (below), driven through `/plan-trip` to a closed run, the day-2
+    correction included. It shows slice 9c task 13's default buffer path on
+    a request that states no buffer.
+  - *Measured on each* (D-106's starting rules): the rider's answers before
+    the first plan, how many were questions and how many only told; the time
+    the rider waited for each message, and on what; where one message held
+    two days, and whether the answer mixed them; the workers that ran beside
+    one another. `dialogue.jsonl` holds each message's time and role: read
+    by hand on the first run, and a `scripts/measure/dialogue_stats.py`
+    proposed only where that repeats. `run_stats.py` and
+    `transcript_stats.py` read no day: a day dimension only where the first
+    review needs it.
+  - *The session's load* (`transcript_stats.py`). One day measured
+    2026-12-09: 42k tokens at the first call, 218k at the largest, tool
+    results about 55k of it, the model's own output 78k; no compaction. Three
+    days estimated at some 300k; whether the boundary between days is where
+    the load falls, and whether the harness compacts, decide whether
+    clearing old tool results between days is worth designing.
+- **The multi-day scenario** (Y-8): this slice adds it, in the format of
+  slice 9 task 1, with the pin in its request and the D-109 store in its
+  fixtures. Slice 10a takes it to every test level, and its grader gains
+  "each locked day end is the plan's boundary" (`grade_run.py`'s
+  `lock_is_kept` checks only that a locked line reaches the plan).
+- **Synced with slice 11** (its § *To sync with slice 10*): after a
+  correction, §9's report naming the days changed and the stops' research
+  done for another date or version.
+
+## The skill, rule by rule
+
+SKILL.md's multi-day text is written with the code it calls, so it never
+names a behaviour the code lacks. What each rule needs of the skill:
+
+| Rule | The skill |
+| --- | --- |
+| D-103 the pin | §4: the outline's message, the rider's pick written as locked lines quoting them (a request version), the pin before §4.1; a conflict message listing the ways out, another split last where a night was kept |
+| D-103 restaging | §7 and §8: a change proposed, never applied; a yes run as §10 |
+| D-103 a change after the pin | §10: the table of what each kind of change reaches; saying how a pace change was applied |
+| D-103 the day count | §1: reading "over three days", "two or three", "about three" |
+| D-104 the outline | §4: the recommendation and its reason; a derived count asked first, simply; a night with no other area said so |
+| D-105 a day's limits | §1: a limit tied to a day recorded as that day's; over several days, the daily time frame (a duration, or a start and a latest finish or deadline) asked in the opening where none is stated, since the outline is built on it |
+| D-106 the order | §4.1–§5 as a loop over days; a trip's answer applied to later days and told; the messages joined as the starting form above |
+| D-107 the evening | §6: asking only where hours or dusk make it matter; the area's services researched on the rider's ask |
+| D-108 §7 | §7 run beside §8, one message with the plan; the exclusion and its reason dropped |
+| D-109 the store | §5: a place another day's research holds not briefed again but for its new date; `query-research` by span; §9: what a stop's research was done for |
+
+The skill's target over three days, with what it may shape: docs/development/
+workflow/skill.md § *Over several days: the target*.
+
+## Done when
+
+Agreed (owner, 2026-12-11). PLAN.md § Planning the next slice asks for a
+request-level outcome. On the example request over `example/multi-day.gpx`,
+a driven run closes with:
+
+1. every night the rider pinned is the plan's day boundary, or named as not
+   served with the reason;
+2. every day within its hard limits, its own limits included, or the conflict
+   put to the rider and the plan a partial result naming it;
+3. the day-2 correction recomputing day 2 alone, under the pins, days 1 and 3
+   kept with their research and the new plan saying so;
+4. the plan presented with §7's judgement on code's figures;
+5. the eight multi-day expected failures in `tests/scenarios/test_dry_runs.py`
+   passing, their markers off, and the multi-day scenario added;
+6. no `Not built yet` marker left on D-103 to D-109, and no "amended by …,
+   not built yet" line on D-57, D-59, D-64, D-71, D-76.
+
+## Its example request
+
+docs/vision.md § Success's exchange as it stands: its correction says «stay
+within the daily time limit», which its request does not state (first noted
+in slice 9a's triage, topic 4, at `2e8bf13`). *Decided* (owner,
+2026-12-11): the request file states none, and the closing run checks that
+the planner's opening asks for the daily time frame, since the outline's
+starting split is built on it (procedure §1, D-104, D-105); the owner
+answers with a figure in the run. The owner's context: a time limit often
+comes from a day's start and its end or a deadline, each tracked directly,
+a day's value overriding the trip's as other limits do; over several days
+that information is needed for a reasonable first guess. Over
+`example/multi-day.gpx` (180.9 km), three days at «around 70 km» give about
+60 km a day.
 
 ## Not decided
 
-- **Its *Done when***, which needs a request-level outcome (PLAN.md
-  § Planning the next slice): at least, the rider's locked boundary is in the
-  plan or named as not served.
-- **The scope of the items marked *V1: to confirm***: § *The notes' state on
-  0.57.0*.
-- **The design questions left to this slice** (owner, 2026-11-22), each under
-  its batch: how far the split fix goes and whether a locked day end holds
-  (A); the buffer's shape (B); a new command or a variant property for the
-  overnight area, and the camping category's name and role (C); the cap's
+- Nothing left to the owner: the *Done when*, the example request and the
+  V1 scope were answered on 2026-12-11.
+- **Left to design**, each under its batch: how far the split fix goes (A);
+  the cap's
   figures and whether a day may take what another left (D).
+
+## To sync with other slices
+
+| Item | Goes to |
+| --- | --- |
+| PLAN.md § V1 scope: *Correction*'s "whether a locked day end holds (MD-6)" decided (in V1, D-103); *Multi-day stages*' "time near the overnight area" partly in V1 (the evening, D-107); *Multi-day research* gains the one store (D-109) | PLAN.md, by the owner |
+| docs/plan/engineering.md § *Multi-day: what to settle before it is built*: its tag «expose the conflict in V1; honouring the day end is V2» is superseded by D-103 | engineering.md, when this slice starts |
+| Slice 13's RC-3 («Slice 10 decides»): decided, the day end held | slice 13 |
+| Overnight places that need the rider's own equipment, a category on request (batch C's note): V2 (owner, 2026-12-11) | future/v2.md § *Multi-day: not in the basic version* |
+| The buffer's shape: a flat 45 min a day, which takes half the slack of a short arrival day; proportional with a floor is the option to weigh (batch B's note): V2 (owner, 2026-12-11) | future/v2.md |

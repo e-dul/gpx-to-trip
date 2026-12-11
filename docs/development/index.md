@@ -116,6 +116,8 @@ separate config file.
   with no suffix. A core module holds logic, in small files, and a constant
   only it reads is private (D-102; the layers are
   [architecture.md](architecture.md) § The package).
+- A change to a procedure step or to the planning skill changes its drawings
+  in [workflow/](workflow/index.md) in the same commit.
 
 ## Where to look next
 
