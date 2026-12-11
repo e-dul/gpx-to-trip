@@ -64,6 +64,7 @@ __all__ = [
     "run_sources",
     "track_locator",
     "worker_result_paths",
+    "worker_results",
 ]
 
 
@@ -348,6 +349,17 @@ def worker_result_paths(run: Run) -> list[Path]:
     an agent left in ``workers/`` is never taken for a result (D-22).
     """
     return [run.path / str(row["path"]) for row in run.documents(WORKER_RESULT)]
+
+
+def worker_results(run: Run) -> list[WorkerResult]:
+    """Every readable worker result saved in the run, in the order they were saved."""
+    results = []
+    for path in worker_result_paths(run):
+        try:
+            results.append(WorkerResult.model_validate_json(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return results
 
 
 def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:

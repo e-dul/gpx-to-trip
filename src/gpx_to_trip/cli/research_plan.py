@@ -18,6 +18,7 @@ from gpx_to_trip.cli.support import (
     read_discovered,
     read_model,
     research_plans,
+    worker_results,
     worker_slug,
     write_worker_result,
 )
@@ -414,7 +415,10 @@ def _check_plan(
     discovered: list,
     earlier: list[ResearchPlan],
 ) -> _CheckedPlan:
-    review = review_research_plan(submitted, discovered, allocated_before=allocated_by(earlier))
+    allocated = allocated_by(
+        earlier, worker_results(run), frozenset(topic.worker for topic in submitted.topics)
+    )
+    review = review_research_plan(submitted, discovered, allocated_before=allocated)
     # The cut and the order are the deep pass's precondition: the plan names
     # the ranking it selected from and states each departure (D-78).
     ranking_read = document_read(run, RANKING)

@@ -333,6 +333,13 @@ a start and a finish.
   One buffer for every day while plans are one day. A run spent the rider's
   buffer through `--buffer-h 0.1667`, its 10 min turned into hours by hand; a
   proposal without the flag went back to 45 min and said nothing.
+- **A margin the rider keeps before a fixed point is counted once** (owner,
+  2026-12-11): "train at 17:00, with 20 min buffer" is `max_finish_time`
+  16:40, `derived`, and `buffer_minutes` 0 with it, the margin being the
+  rider's buffer; never the deadline less the margin and the margin again as
+  the buffer. A run held both, 16:40 and 20 min, and planned the day to end
+  16:35 with its buffer: 45 min before the train against the rider's 20,
+  told as «only 5 min before the 16:40 limit».
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred
   finish, the maximum finish and the duration limit.
 - **The split and the fewest days** read day 1's start against

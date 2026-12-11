@@ -80,7 +80,7 @@
   {
    "seq": 1006,
    "command": "validate-plan",
-   "status": "warning",
+   "status": "ok",
    "argv": [
     "validate-plan",
     "{run}/plans/plan-v2.json",

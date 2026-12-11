@@ -65,6 +65,9 @@ holds it, X-20's decision in the planner's own context. The opening carries
 the fortress lock (D-72), a meal of about 40 min with no place (D-90: a meal line at 40) and
 «snack breaks at shops every ~25 km, 5 min» (A-19: a break rhythm's `prefer`,
 which needs the rhythm), each a label or a property, at no extra turn.
+`route-1-baseline`'s brief adds the rider's 20 min at the station before the
+train, said when the planner raises the buffer: a margin counted once
+(D-74), the latest finish 16:20 and no buffer on top, two labels.
 
 ### The rider model
 

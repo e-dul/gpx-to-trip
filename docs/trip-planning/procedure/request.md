@@ -81,7 +81,9 @@ all, or the start and a latest finish, often set by a deadline — a train, a
 host's check-in time. Over more than one day the outline's starting split is
 built on it (D-104), so where the request states none for the trip or a day,
 it is a gap the opening asks about, the figure the rider gives recorded as
-the trip's or that day's (D-105).
+the trip's or that day's (D-105). A margin the rider keeps before a deadline
+is counted once: it sets the latest finish, and no buffer is added on top
+of it (D-74).
 
 A day count the rider states is theirs, as a locked decision is, and how firm
 it is follows their words: "over three days" is fixed, "two or three days"

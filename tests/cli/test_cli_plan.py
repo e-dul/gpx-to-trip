@@ -1214,10 +1214,25 @@ def test_save_plan_refuses_candidates_resolved_against_another_request(
     assert _issue_codes(envelope) == {"plan_inputs_disagree"}
 
 
+def _sights_answered(capsys, tmp_path, run: str) -> None:
+    """The sights topic of the run's newest plan answered by its worker."""
+    result = _worker_result(
+        candidates=[_researched(claims=_SIGHTS_ANSWERED)],
+        sources=[
+            Source(
+                id="s1", title="Operator's own site", tier="official", candidate_refs=["node/11"]
+            )
+        ],
+    )
+    code, envelope = _save_result(capsys, tmp_path, run, result)
+    assert code == EXIT_OK, envelope["issues"]
+
+
 def test_a_second_research_plan_gets_what_the_first_left_of_the_cap(capsys, tmp_path):
     """A recorded run: plan 2 got a fresh test cap, and the run spent 11 of 10."""
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())  # 17 of 40
+    _sights_answered(capsys, tmp_path, run)
 
     code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
 
@@ -1226,11 +1241,36 @@ def test_a_second_research_plan_gets_what_the_first_left_of_the_cap(capsys, tmp_
     assert "earlier research plans allocated" in envelope["data"]["cap_reason"]
 
 
+def test_a_topic_briefed_again_before_any_result_leaves_its_quota_to_the_cap(capsys, tmp_path):
+    """Recorded runs: plan 1 was saved again as plan 2 before any worker ran, and
+    plan 2's cap fell from 40 to 23 with nothing spent. Only services, briefed
+    once and unanswered, may still be in flight, so only its 5 count."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())  # 17 of 40, none answered
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cap"] == 40 - 5
+
+
+def test_a_topic_not_delegated_leaves_its_quota_to_the_cap(capsys, tmp_path):
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
+    _sights_answered(capsys, tmp_path, run)
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cap"] == 40 - 12
+
+
 def test_a_second_plan_is_refused_when_the_first_used_the_whole_cap(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
     first = _research_plan()
     first["topics"][0]["retrieval_quota"] = 35
     _save_research_plan(capsys, tmp_path, run, first)  # 40 of 40
+    _sights_answered(capsys, tmp_path, run)
 
     code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
 
@@ -1244,6 +1284,7 @@ def test_a_budget_quota_is_cut_to_what_the_run_has_left(capsys, tmp_path):
     first = _research_plan()
     first["topics"][0]["retrieval_quota"] = 30
     _save_research_plan(capsys, tmp_path, run, first)  # 35 of 40
+    _sights_answered(capsys, tmp_path, run)
 
     code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
 

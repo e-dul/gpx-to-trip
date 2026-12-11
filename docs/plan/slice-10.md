@@ -194,6 +194,34 @@ batches B and D (2026-12-11).
     replay of `20261209T160114Z`'s plans warns only where a plan's own input
     is not the newest.
 
+**Built 2026-12-11** (uncommitted):
+
+- *The margin:* D-74's bullet *A margin the rider keeps before a fixed point
+  is counted once*, procedure §1's time-frame paragraph and the skill's
+  `derived` example. Shown only by the next driven run.
+- *The cap:* `worker_review.allocated_by` reads the run's worker results and
+  the workers the plan being saved briefs; D-64's bullet *An earlier topic's
+  quota counts once it may be spent*. Code sees no delegation, so "counted
+  at delegation" is built as its two traces: a result answering the topic,
+  and a later brief for its worker (decided while building). Known limit, in
+  D-64: a worker still running when its brief is replaced spends what
+  nothing counts; in no recorded run. Tests: the CLI cap tests in
+  `tests/cli/test_cli_plan.py`, two added (a topic briefed again before any
+  result; a topic not delegated), three given the answered result their
+  premise needs. Replayed read-only on the recorded second plans: caps
+  40 / 40 / 23 against the recorded 23 / 23 / 23 (`20261121T181202Z`,
+  `20261120T075846Z`, `20261209T160114Z`).
+- *The check:* `run_inputs.superseded_inputs` reads the plan's own inputs
+  only; D-56 rewritten. Stale candidates under a current request are already
+  `save-plan`'s refusal (`plan_inputs_disagree`), so the narrowing loses
+  none. Replayed on `20261209T160114Z`: plan v3 current (it had listed 17
+  earlier versions). MD-3's third form (`test_research_day_by_day_leaves_the_plans_inputs_current`)
+  passes: its marker is off, seven multi-day expected failures left.
+- *Expectations updated* (a reviewed change, testing fixtures.md): every
+  route-1 scenario's recorded `validate-plan` steps went from `warning` to
+  `ok`, 22 of 22 checks passing, in five `script.json` files (the variants
+  share their steps); no other step changed.
+
 ### A. The split, the outline and the pin
 
 V1 (§ V1 scope, *Multi-day stages*, *Correction*): MD-1, MD-2, MD-6, the

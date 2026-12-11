@@ -312,6 +312,15 @@ asks for something §5 did not cover — and research is still one thing:
   `research_cap_exhausted` and the plan is refused: a quota of zero is a topic
   that may spend nothing. A figure the plan states is still kept, as an
   override.
+- **An earlier topic's quota counts once it may be spent**: not where a
+  result records the topic as not delegated, nor where no result answered it
+  and a later plan briefs its worker again, since a result for the replaced
+  brief is refused (`worker_brief_mismatch`). Code sees no delegation, only
+  those two traces. Two recorded runs saved a plan again before any worker
+  ran and lost 17 of the cap's 40 with nothing spent (2026-11-20, -21). A
+  worker still running when its brief is replaced spends what nothing
+  counts: a known limit, met in no recorded run, where every second plan was
+  saved before its workers ran or after their results.
 - **`merge-research` reads every plan.** A result is joined to the topic it
   answered by its worker and, where that worker owns topics in several plans,
   by the topic whose candidates hold every place it returned; ambiguous is no

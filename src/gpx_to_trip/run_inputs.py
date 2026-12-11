@@ -55,21 +55,20 @@ _TOOL_WRITTEN_ROLES: frozenset[str] = frozenset(
 
 
 def superseded_inputs(run: Run, relative: str) -> list[dict[str, str]]:
-    """Every document ``relative`` was built from that the run has since revised.
+    """Every document ``relative`` was built from directly that the run has since revised.
 
-    Walks ``derived_from`` transitively from the document's own row and reports
-    each document a later revision supersedes, with the newest of that series:
-    a plan built on ``request-record-v1`` when the run holds ``-v2`` answers a
-    request the rider has since changed. The relation is the rows'
-    ``supersedes``, so this needs no clock and no freshness policy (D-45) --
-    only what the manifest already says. Whether the newer version matters is
-    the agent's to judge (D-56); this says which ones exist.
+    Reads the document's own row's ``derived_from`` and reports each input a
+    later revision supersedes, with the newest of that series: a plan built
+    on ``request-record-v1`` when the run holds ``-v2`` answers a request the
+    rider has since changed. The relation is the rows' ``supersedes``, so this
+    needs no clock and no freshness policy (D-45). Whether the newer version
+    matters is the agent's to judge (D-56); this says which ones exist.
 
-    A document reached only through the revision that replaced it is not
-    stale: a revision lists the version it revises in its own
-    ``derived_from``, so a plan on ``stop-candidates-v4`` reaches ``-v3``
-    through v4 alone. Its own inputs are still walked, so a
-    stale request behind it is still found.
+    Only the document's own inputs: an input's inputs were current when it was
+    built, and a revision since reaches the document only through an input of
+    its own being revised, which this reports. A walk through the chain listed
+    every earlier version a multi-round run had passed through, though the plan
+    held the newest of each (D-56).
     """
     rows = {row.get("path"): row for row in run.documents() if row.get("path")}
     successor = {
@@ -81,22 +80,8 @@ def superseded_inputs(run: Run, relative: str) -> list[dict[str, str]]:
             path = successor[path]
         return path
 
-    def inputs(path: str) -> list[str]:
-        return list((rows.get(path) or {}).get("derived_from") or [])
-
-    stale: list[str] = []
-    walked: set[str] = set()
-    pending = [(relative, path) for path in inputs(relative)]
-    while pending:
-        parent, path = pending.pop(0)
-        replaced_by_parent = (rows.get(parent) or {}).get("supersedes") == path
-        if path in successor and not replaced_by_parent and path not in stale:
-            stale.append(path)
-        if path in walked:
-            continue
-        walked.add(path)
-        pending.extend((path, child) for child in inputs(path))
-    return [{"document": path, "superseded_by": newest(path)} for path in stale]
+    own = list(dict.fromkeys((rows.get(relative) or {}).get("derived_from") or []))
+    return [{"document": path, "superseded_by": newest(path)} for path in own if path in successor]
 
 
 def inputs_outside(

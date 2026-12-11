@@ -230,14 +230,16 @@ different request version than the plan answers.
   an id the candidates do not hold; a candidate in both warns. A plan that names
   no candidates version answered none. Whether a stop sits where its candidate
   resolved is §6's, not this check's.
-- **`plan_inputs_are_current`** walks the plan's `derived_from` transitively
-  and warns on every document a later revision supersedes, naming the newest:
-  a plan answering `request-record-v1` when the run holds `-v2` answers a
-  request the rider has since changed. It reads the rows' `supersedes`, so it
-  needs no clock and is not a freshness policy (D-45). A document reached only
-  through the revision that replaced it is not stale — a revision derives from
-  the version it revises — and its own inputs are still walked. Re-running the steps
-  from the earliest superseded document is the agent's call (§10).
+- **`plan_inputs_are_current`** reads the plan's own `derived_from` and warns
+  on each input a later revision supersedes, naming the newest: a plan
+  answering `request-record-v1` when the run holds `-v2` answers a request the
+  rider has since changed. It reads the rows' `supersedes`, so it needs no
+  clock and is not a freshness policy (D-45). An input's own inputs are not
+  read: they were current when it was built, and a revision since reaches the
+  plan only through one of its own inputs being revised; candidates resolved
+  against another request than the plan's are `save-plan`'s refusal
+  (`plan_inputs_disagree`). Re-running the steps from the earliest superseded
+  document is the agent's call (§10).
 - **Both checks read the plan's own row**, not the run's newest documents, and
   report themselves unverifiable when there is no run or the plan is not one
   of its documents.
@@ -246,10 +248,15 @@ Reason: nothing checked that a plan answered its request — three of an early
 run's named places reached the plan because the coordinator recognised them —
 and a request the rider corrected left every plan built on the earlier version
 looking current. The derivation chain (D-43 to D-45) already holds
-both facts; this reads them.
+both facts; this reads them. Read through the whole chain, the check warned
+on every plan of a run with more than one round, each holding the newest of
+every input (12 to 17 earlier versions listed, through a research plan built
+on an earlier request), and the planner checked it by hand and explained it
+to the rider three times (2026-12-09).
 
-Rejected: matching plan stops to request lines by name; reading the
-newest candidates at validation, which checks a plan against a document it never
+Rejected: matching plan stops to request lines by name; the derivation
+walked transitively, which reports what the plan's inputs already answer;
+reading the newest candidates at validation, which checks a plan against a document it never
 claimed to answer; and a supersession that fails, since only §10 can say
 whether a revision changes the plan.
 

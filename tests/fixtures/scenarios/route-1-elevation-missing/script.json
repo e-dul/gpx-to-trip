@@ -91,7 +91,7 @@
   {
    "seq": 4007,
    "command": "validate-plan",
-   "status": "warning",
+   "status": "ok",
    "argv": [
     "validate-plan",
     "{run}/plans/plan-v2.json",
@@ -204,7 +204,7 @@
   {
    "seq": 4015,
    "command": "validate-plan",
-   "status": "warning",
+   "status": "ok",
    "argv": [
     "validate-plan",
     "{run}/plans/plan-v3.json",

@@ -6,12 +6,11 @@ from gpx_to_trip.run_inputs import superseded_inputs
 from gpx_to_trip.runs import create_run
 
 
-def test_superseded_inputs_walk_the_derivation_and_name_the_newest(tmp_path):
-    """D-56: a plan built on request v1, through a day, when the run holds v3."""
+def test_superseded_inputs_name_the_newest_of_an_own_input(tmp_path):
+    """D-56: a plan built on request v1 when the run holds v3."""
     run = create_run("chain", runs_dir=tmp_path)
     v1 = run.write_revision("request-record", {"v": 1}, directory="input")
-    day = run.write_document("day", {"d": 1}, directory="plans", derived_from=[v1.relative])
-    plan = run.write_revision("plan", {"p": 1}, directory="plans", derived_from=[day.relative])
+    plan = run.write_revision("plan", {"p": 1}, directory="plans", derived_from=[v1.relative])
     assert superseded_inputs(run, plan.relative) == []
 
     run.write_revision("request-record", {"v": 2}, directory="input")
@@ -23,36 +22,39 @@ def test_superseded_inputs_walk_the_derivation_and_name_the_newest(tmp_path):
             "superseded_by": "input/request-record-v3.json",
         }
     ]
-    # A document the run never recorded has no derivation to walk.
+    # A document the run never recorded has no inputs to read.
     assert superseded_inputs(run, "plans/elsewhere.json") == []
 
 
-def test_a_revision_the_plan_already_replaced_is_not_stale(tmp_path):
-    """A recorded run: plan <- stop-candidates-v4 <- -v3 warned that v3 was superseded.
-
-    v3 is reached only through the revision that replaced it. A stale request
-    behind it is still found, and a plan citing v3 itself is still warned.
+def test_a_plan_holding_the_newest_of_each_input_is_current(tmp_path):
+    """A recorded run warned on every plan of three, listing 12 to 17 earlier
+    versions, though each plan held the newest of every input: the stale ones
+    came in through the research chain (a research plan built on request v2).
+    Only the plan's own inputs are read; one of them older is still warned.
     """
     run = create_run("chain", runs_dir=tmp_path)
-    request = run.write_revision("request-record", {"v": 1}, directory="input")
-    v1 = run.write_revision(
-        "stop-candidates", {"c": 1}, directory="stops", derived_from=[request.relative]
+    v1 = run.write_revision("request-record", {"v": 1}, directory="input")
+    research = run.write_document(
+        "research-plan", {"r": 1}, directory="workers", derived_from=[v1.relative]
     )
-    v2 = run.write_revision(
-        "stop-candidates",
-        {"c": 2},
-        directory="stops",
-        derived_from=[request.relative, v1.relative],
+    merged = run.write_revision(
+        "merged-candidates", {"m": 1}, directory="workers", derived_from=[research.relative]
     )
-    plan = run.write_revision("plan", {"p": 1}, directory="plans", derived_from=[v2.relative])
-    on_v1 = run.write_revision("plan", {"p": 2}, directory="plans", derived_from=[v1.relative])
+    v2 = run.write_revision("request-record", {"v": 2}, directory="input")
+    candidates = run.write_revision(
+        "stop-candidates", {"c": 1}, directory="stops", derived_from=[v2.relative]
+    )
+    plan = run.write_revision(
+        "plan",
+        {"p": 1},
+        directory="plans",
+        derived_from=[v2.relative, candidates.relative, merged.relative],
+    )
+    on_v1 = run.write_revision(
+        "plan", {"p": 2}, directory="plans", derived_from=[v1.relative, merged.relative]
+    )
 
     assert superseded_inputs(run, plan.relative) == []
     assert superseded_inputs(run, on_v1.relative) == [
         {"document": v1.relative, "superseded_by": v2.relative}
-    ]
-
-    run.write_revision("request-record", {"v": 2}, directory="input")
-    assert superseded_inputs(run, plan.relative) == [
-        {"document": request.relative, "superseded_by": "input/request-record-v2.json"}
     ]

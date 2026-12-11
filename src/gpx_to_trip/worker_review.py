@@ -547,9 +547,42 @@ def _candidate_reference_issues(
     return issues
 
 
-def allocated_by(plans: Sequence[ResearchPlan]) -> int:
-    """What a run's budgeted research plans allocated, which a later plan's cap is left of (D-64)."""
-    return sum(plan.allocated() for plan in plans if plan.budgeted())
+def allocated_by(
+    plans: Sequence[ResearchPlan],
+    results: Sequence[WorkerResult] = (),
+    briefed_next: frozenset[str] = frozenset(),
+) -> int:
+    """What a run's earlier research plans allocated, which a later plan's cap is left of (D-64).
+
+    A topic's quota counts once it may be spent. Code sees no delegation, only
+    its two traces: a result answering the topic, and a later brief for its
+    worker. So a topic counts unless a result recorded it as not delegated, or
+    no result answered it and a later plan -- or ``briefed_next``, the workers
+    the plan being saved briefs -- briefed its worker again: a result for the
+    replaced brief is refused (``worker_brief_mismatch``), so its quota can be
+    spent by nothing.
+    """
+    answered: dict[tuple[str, int], bool] = {}
+    for result in results:
+        if result.research_plan_version is not None:
+            key = (result.worker, result.research_plan_version)
+            answered[key] = answered.get(key, False) or result.delegated
+    total = 0
+    for plan in plans:
+        if not plan.budgeted():
+            continue
+        later = set(briefed_next).union(
+            topic.worker
+            for other in plans
+            if other.version > plan.version
+            for topic in other.topics
+        )
+        for topic in plan.topics:
+            delegated = answered.get((topic.worker, plan.version))
+            if delegated is False or (delegated is None and topic.worker in later):
+                continue
+            total += topic.retrieval_quota or 0
+    return total
 
 
 def answered_brief(brief: WorkerBrief | None, plan: ResearchPlan | None) -> WorkerBrief | None:
