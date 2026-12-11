@@ -83,7 +83,7 @@ built on it (D-104), so where the request states none for the trip or a day,
 it is a gap the opening asks about, the figure the rider gives recorded as
 the trip's or that day's (D-105). A margin the rider keeps before a deadline
 is their buffer: the deadline stays the fixed point, never lowered by the
-margin (D-74).
+margin, nor that reading put to the rider as a question (D-74).
 
 A day count the rider states is theirs, as a locked decision is, and how firm
 it is follows their words: "over three days" is fixed, "two or three days"

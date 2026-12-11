@@ -340,11 +340,15 @@ a start and a finish.
   the margin is `buffer_minutes`. "Train at 17:00, with 20 min buffer" is
   `max_finish_time` 17:00 and `buffer_minutes` 20; the day's end with its
   buffer is then by 16:40. The deadline is never lowered by the margin, nor
-  offered lowered. A run derived 16:40 from the margin and kept it again as
+  offered lowered, a question on whether to lower it included: the reading
+  is settled, and an offer the rider accepts counts the margin twice. A run derived 16:40 from the margin and kept it again as
   a 20 min buffer, the day ending 16:35 with its buffer, 45 min before the
   train against the rider's 20 (2026-12-09); a smoke run lowered 16:40 to
   16:20 at the planner's own offer, «the plan doesn't change either way»,
-  the 20 min buffer kept (2026-12-11). Rejected: the deadline lowered by the
+  the 20 min buffer kept (2026-12-11). In a planner trial on that rule,
+  one reply of three recorded 16:40 and 20, then asked «If you instead mean
+  "leave Świdnica by 16:20 …", the deadline would move earlier»
+  (2026-12-11). Rejected: the deadline lowered by the
   margin with a buffer of 0, the rider's buffer not where they said it (a
   rider model answered «Buffer 0 is wrong»).
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred

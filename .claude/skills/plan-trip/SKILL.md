@@ -167,8 +167,10 @@ edit of that line needs the release (`request_locked_stop_edited`).
   from the end" is `limits.max_finish_time` 11:50, the quote in `from_words`
   and the step in `reasoning`. A margin they keep before it is their buffer
   (D-74): "train at 17:00, with 20 min buffer" is `max_finish_time` 17:00
-  and `limits.buffer_minutes` 20. Never lower the deadline by the margin,
-  nor offer to: 16:40 with a 20 min buffer counts it twice.
+  and `limits.buffer_minutes` 20. Never lower the deadline by the margin:
+  16:40 with a 20 min buffer counts it twice. Nor put that reading to the
+  rider as a question or an "if you instead mean": the margin is settled
+  as the buffer, and the rider changes it by saying so.
 - **`assumed` is field to reason**, and reaches the plan's `assumptions` too.
   `save-request` refuses an assumed `preferences` field, `rider`,
   `mandatory_stops`, `locked_decisions` or `notes`: ask, or leave it empty and
