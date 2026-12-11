@@ -1,7 +1,9 @@
-# The skill, one day
+# The skill
 
 Part of [the planning workflow as diagrams](index.md), whose notation it
 uses; [procedure.md](procedure.md) is the other half, meant to be read beside it.
+
+# One day
 
 Drawn from .claude/skills/plan-trip/SKILL.md at package 0.57.0, 2026-12-10,
 and updated with slice 9f's A4 changes the same day.
@@ -313,5 +315,156 @@ What the skill runs in the background, against procedure.md's
 What drawing showed and A4 settled is in the skill now: the prefetch before
 §4.1's first round, an answer that changes a stop line proposing again, what
 the planner can use in step 1's opening, §8 ending in a conflict for the
-rider or a partial result. Open: §7, not run (slice 9f, B2). The skill
+rider or a partial result. Open: §7, not run; the procedure settled it (D-108), built with the code in slice 10. The skill
 numbers save (7) before validate (8), the procedure's own order.
+
+# Over several days: the target
+
+What the skill would run over several days once slice 10 builds the code;
+none of it runs today, and SKILL.md does not describe it. Drawn from the
+procedure's multi-day form ([procedure.md](procedure.md) § *Over several
+days*, D-103 to D-109) and slice 9f's B3 table, 2026-12-11. A command in
+`code` exists today; a behaviour it lacks is tagged **[Gn]**, listed under
+§ *What the code lacks*, which C2 turns into slice 10 notes.
+
+## Overview
+
+The outline and the pin once, then each day in order, its workers running
+while the rider answers about the next day, then the trip saved, judged and
+validated once.
+
+```mermaid
+flowchart TB
+  subgraph RIDER["Rider"]
+    direction TB
+    Y1[/"1 the opening: the count and how firm, a day's own limit, the gaps"/]
+    Y4[/"2 the outline: a starting split, per night one or two other areas with their facts, one recommended · no count stated: the counts first, in a line each"/]
+    Y4p[/"the rider pins each night, or names another area"/]
+    YD[/"each day: its rounds and what its research found, joined across days (§ Messages)"/]
+    YW[/"a pinned night would move: ASK the ways out, another split last"/]
+    Y9[/"the plan, the checks, the judgement across the days, a change proposed · ASK accept?"/]
+  end
+
+  subgraph RUN["Planner, running each step's commands"]
+    direction TB
+    K0["0 · new-run"]
+    K1["1 §1 · save-request: a day's own limits [G4]"]
+    K23["2, 3 §2, §3 · inspect-route · find-places-along-route, the overnight kind"]
+    K31["3.1 §3.1 · resolve-stops: a locked day end read as a day and an area [G2] · settle-stop"]
+    K4o["4 §4 · propose-stages: the outline [G1]"]
+    K4p["4 §4 · save-request --amend: the pins as locked lines, quoting the rider · propose-stages: the split between the pins [G1, G2] · select-variant [G3]"]
+    K5a["5a §5 · rank-candidates --day N and prefetch-references, every day"]
+    subgraph DAY["day N, in order"]
+      direction TB
+      D41["4.1 §4.1 · fit-stops · save-request --amend: a trip's answer applied to later days"]
+      D5["5 §5 · save-research-plan for day N [G6] · research-sights, then research-services, briefed for what the trip's research lacks [G12] · merge-research: the trip's research, a plan still being answered named [G7]"]
+      D6["6 §6 · adjust-variant for day N: the evening at its area, half the overnight detour [G8]"]
+    end
+    K7["7 §9 · save-plan, a judgement per day"]
+    K78["8 §7 code's figures across the days [G9] and the judgement · §8 validate-plan: each pin a boundary [G11]"]
+    K9["9 §9 · export-days · save-report"]
+    K10["10 §10 · the days the change reaches, under the pins [G10] · close-run"]
+  end
+
+  Y1 -.-> K1
+  K0 --> K1 & K23
+  K1 & K23 --> K31 --> K4o -.-> Y4 -.-> Y4p
+  Y4p -.->|"a night moved"| K4o
+  Y4p -.->|"pinned"| K4p --> K5a --> D41 --> D5 --> D6
+  D41 & D5 -.-> YD -.-> D41
+  D6 -->|"the next day"| D41
+  D41 & D6 -.->|"a day cannot hold it"| YW
+  YW -.->|"a way inside the day"| D41
+  YW -.->|"another split"| K4o
+  D6 -->|"the last day"| K7 --> K78 --> K9 -.-> Y9
+  K78 -.->|"a pinned night would move"| YW
+  Y9 -.->|"a correction, or a proposed change accepted"| K10
+  K10 -->|"one day"| D41
+  K10 -->|"the pace"| K4p
+  K10 -->|"the count, the track"| K4o
+```
+
+## Messages: three days, joined
+
+The skill's starting form (A5: the grouping of messages is the harness's;
+B2 item 8, to measure). A day's services worker runs while the rider answers
+the next day's first round; what the day's research found joins the next
+day's second round. Walk 1's twelve answers before the plan become nine; the rider
+waits on a worker only after the last day's second round.
+
+```mermaid
+sequenceDiagram
+  actor Rider
+  participant Planner
+  participant Commands
+  participant Sights as research-sights
+  participant Services as research-services
+
+  Planner->>Rider: 1 the opening, the gaps ASKED
+  Rider-->>Planner: answers
+  Planner->>Commands: save-request, resolve-stops, propose-stages: the outline [G1]
+  Planner->>Rider: 2 the outline, one split recommended
+  Rider-->>Planner: the pins
+  Planner->>Commands: save-request --amend, propose-stages between the pins, select-variant
+  Planner->>Commands: rank-candidates and prefetch-references for days 1, 2, 3
+  Planner->>Rider: 3 day 1, first round
+  Rider-->>Planner: answers
+  par
+    Planner->>Sights: day 1's brief
+  and
+    Planner->>Rider: 4 day 1, second round
+    Rider-->>Planner: answers
+  end
+  par
+    Planner->>Services: day 1's brief
+  and
+    Planner->>Rider: 5 day 2, first round: what the trip's answers gave it told, the rest asked
+    Rider-->>Planner: answers
+  end
+  Planner->>Commands: merge-research: day 1's results into the trip's research [G7]
+  par
+    Planner->>Sights: day 2's brief
+  and
+    Planner->>Rider: 6 what day 1's research found · day 2, second round
+    Rider-->>Planner: answers
+  end
+  Planner->>Commands: adjust-variant for day 1 [G8]
+  Note over Planner,Rider: 7 and 8: day 3's rounds, joined the same way with day 2's findings and day 1's §6 questions
+  Planner->>Services: day 3's brief
+  Planner->>Commands: merge-research, adjust-variant for day 3
+  Planner->>Rider: 9 what day 3's research found, where it holds a question
+  Planner->>Commands: save-plan, the figures across the days [G9], validate-plan, save-report
+  Planner->>Rider: 10 the plan, the checks, the judgement · ASK accept?
+```
+
+## What the skill may shape, and what it may not
+
+Procedure § How to read a step, *What a harness may shape*.
+
+| The skill's to shape | Fixed by the procedure |
+| --- | --- |
+| Joining what day N's research found with day N+1's second round, and day N's §6 questions with the next message | The rider pins the split (D-103); the planner recommends, never picks |
+| A round with nothing left to ask told inside the next message | The days in order, each day's two rounds before its research (D-106) |
+| Every day's ranking and prefetch run at once after the pin; one day's workers beside another's | A topic asked across every day in one message (rejected, D-106) |
+| Whether the outline and a derived count's question go in one message or two | A pinned night moved only by the rider; a change §7 or §8 finds proposed, never applied (D-103) |
+| How each day's figures are shown: a table, a sentence per day | §7 beside §8, shown with the plan (D-108) |
+| Three days of stops in one message: not taken, since a day's round asks about its own stops when its research is next | A correction recomputing only the days it reaches (D-103) |
+
+## What the code lacks
+
+Each gap, for C2 to turn into a slice 10 note or to fold into one.
+
+| Gap | The step | Today | Needed |
+| --- | --- | --- | --- |
+| G1 | §4 the outline | `propose-stages` assesses every day count by every strategy in full, two variants each | the overview: per night the areas within reach with their facts, a starting split; a split the rider names computed alone, or two or three side by side; the full assessment only for the pinned one (D-104) |
+| G2 | §3.1, §4 the pin | a locked "Day 2 ends in X" is read as a stop; no boundary moves (MD-6) | read as a day and an area; the split computed between the pinned ends; a pinned day over a hard limit returned flagged, never moved (D-103) |
+| G3 | §4 `select-variant` | the planner's choice among variants | with every night pinned there is one split: what `select-variant` still records, to settle |
+| G4 | §1 `save-request` | the start time alone has a value per day | every limit with a day's value overriding the trip's (D-105) |
+| G5 | §5a | `rank-candidates --day N`, `prefetch-references` per ranking | none: called once per day after the pin. A call for every day at once only if the runs show the calls cost |
+| G6 | §5 `save-research-plan` | a plan per day, one current per run (MD-3), one cap for the run | plans per day standing together; a cap per day (MD-4) |
+| G7 | §5 `merge-research` | joins every result in the run, keyed by place; refuses while any day's newest plan has a topic unanswered (D-71) | the trip's one store: each merge joins every plan answered in full and names one still being answered; findings for different dates kept apart; a re-check asked for replaces what it names (D-109) |
+| G8 | §6 `fit-stops`, `adjust-variant` | a stop at a day's end placed the next morning (MD-8); the overnight detour left out of the day's limits | a stop in the area a day ends in placed as its evening (D-107); the detour half on each day; each day placed under its pins |
+| G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108) |
+| G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from |
+| G11 | §8 `validate-plan` | no check of a locked day end | each pinned night the plan's boundary, or reported (MD-6's test) |
+| G12 | §5 `rank-candidates`, `save-research-plan`, the briefs | each day ranked and briefed alone; a claim's date only in its source's `applies_to` (D-29) | a place another day's research holds marked so, briefed only for its new date; a place near a night briefed once, its hours for both dates; a schedule asked for and kept in a form code reads again for another date (D-109) |

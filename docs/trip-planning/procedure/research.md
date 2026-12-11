@@ -63,7 +63,7 @@ asked while sights research runs (§5). Each round opens with what it is
 about, so a question never names a stop the rider has not yet seen.
 
 **Over more than one day, the days are taken in order** (D-106): each day's
-two rounds, then its research and its merge (§5), then the next day's. An
+two rounds, then its research (§5), then the next day's. An
 answer worded for the trip — «leave time for historic sites», a kind of stop
 declined — covers every day it fits: a later day is told what it gave and
 asked only what it left, and a round with nothing left to ask is told in the
@@ -153,8 +153,13 @@ round's answers left it, in the message that delegates sights research:
   out to be, and inventing a source or a verification that did not happen.
 - **Done when:** each purpose's spend is reported as a figure and checked
   against the allocation it was given, so no purpose borrowed from another.
-  Over more than one day, each day's research is merged on its own, and a
-  day never researched is named as such.
+  Over more than one day, research is one store for the trip, read by each
+  day through its span (D-109): a place within reach of two days is
+  researched once, its hours asked for both dates, and a day never
+  researched is named as such. A claim that depends on the date says the
+  date it holds for, or the schedule it was read from, so a place moved to
+  another date is read again rather than researched again, and a claim for
+  one date only is unknown on another until a re-check answers it.
   Each topic's outcome is named separately, and nothing found is
   distinguishable from nothing looked for. Results join on the identity the
   discovery pass holds rather than on a name, so no stop is named by a
@@ -200,8 +205,10 @@ round: a fallback length for a visit no source may state, how the stops are
 spread over the day, the choices they left open. A round spent on these after
 research is one the rider waits through twice. **Over more than one day**,
 once the split is pinned, every day's cut, order and prefetch run, since they
-read only the pinned spans; a day's research plan, briefs and merge follow
-its rounds, and one day's workers may run beside another day's. A ranking
+read only the pinned spans; a day's research plan and briefs follow its
+rounds, its results joined into the trip's research as they come, and one
+day's workers may run beside another day's. A place another day's research
+already holds is briefed again only for what its new date asks. A ranking
 made early is made again only where a later answer changes what it reads — a
 kind declined for the trip, a day end moved (D-106). **A topic the research plan gives no candidates gets no brief**: saving the
 plan records that topic's outcome itself — nothing looked for, nothing

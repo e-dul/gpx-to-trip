@@ -39,7 +39,9 @@ amended request, and carry forward what the change does not touch (R-06).
 
 Over more than one day, re-enter for the days the change reaches, under the
 day ends the rider pinned, and keep the other days as they were, their
-research inherited (D-103). The pins hold until the rider releases them, and
+research inherited (D-103). A recomputed day reads the trip's research for
+its new span, and a stop now on another date is read again for it (D-109).
+The pins hold until the rider releases them, and
 what a change reaches follows its kind:
 
 | Change | Reaches | The rider is asked |

@@ -492,7 +492,8 @@ override of the plan's boundaries by a stated list.
   is the agent's proposal; the rider's yes enters as a correction (§10): the
   old pin released in their words, the new one locked, the days it moves
   recomputed, the others kept with their research. What a revision leaves to
-  record is, per day, the plan version its research was inherited from.
+  record is, per stop, the date and plan version its research was done for
+  (D-109).
 - **A change after the pin keeps the pins** and reaches what its kind reaches:
   one day's change, that day; a change of the trip's pace (speed, buffer),
   every day under the pins, told, with another split offered where a day

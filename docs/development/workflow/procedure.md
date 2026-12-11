@@ -339,7 +339,7 @@ agreed after research (the selected variant recomputed, built in slice 10).
 # Over several days
 
 Drawn from slice 9f's B1 and B2 as written into the procedure, 2026-12-11
-(D-103 to D-108). Not built yet: the code and the skill follow in slice 10.
+(D-103 to D-109). Not built yet: the code and the skill follow in slice 10.
 What a step does on one day is the drawing above; this one shows what
 changes over several days.
 
@@ -356,7 +356,7 @@ flowchart TB
     Y4[/"§4 the outline: a starting split, per day end one or two other areas with their facts, one recommended · with no fixed count, a line per count first"/]
     Y4p[/"the rider pins each night, or moves one: recomputed and shown again"/]
     Y41[/"day N: §4.1's two rounds; a trip's answer covers later days, told not asked"/]
-    Y5[/"day N: after its merge"/]
+    Y5[/"day N: what its research found"/]
     YW[/"a pinned day end would move: ASK the ways out inside the day, another split among them, a night just kept last"/]
     Y78[/"the plan, the checks' outcome, the judgement across the days: accept, correct; a change proposed"/]
     Y10[/"a correction: read back once, which days it reaches"/]
@@ -373,7 +373,7 @@ flowchart TB
     subgraph DAY["each day, in order (D-106)"]
       direction TB
       D41["§4.1 the rounds"]
-      D5["§5 the day's research, a cap per day, its own merge"]
+      D5["§5 the day's research, a cap per day, joined into the trip's research (D-109)"]
       D6["§6 the day's schedule: a stop in the area it ends in is its evening (D-107)"]
     end
     TV["§9 save"]
@@ -421,8 +421,8 @@ to the rider (D-103), never applied.
 | --- | --- | --- |
 | §1 a day count, a day's limit | §4's outline | §2, §3's passes |
 | §4 the pin | every day's rounds, research and schedule | nothing that a day end decides; §3's passes for kinds asked late |
-| day N's first round | day N's sights research | every day's cut, order and prefetch; day N−1's services research and merge |
+| day N's first round | day N's sights research | every day's cut, order and prefetch; day N−1's services research, joined into the trip's |
 | day N's second round | day N's services research | day N's sights research |
-| day N's merge | day N's schedule | day N+1's prefetch and ranking |
+| what day N's research found | day N's schedule | day N+1's prefetch and ranking |
 | a pinned end would move | the day it would move, and those after it where another split is taken | the days before it |
 | §7's proposed change | the correction it would be | nothing: the plan stands until the rider answers |

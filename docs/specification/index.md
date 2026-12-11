@@ -228,7 +228,7 @@ by its bare id; the table below says which file holds it, and
 | [runs.md](runs.md) | Runs and their documents | 12 |
 | [route.md](route.md) | The route and its terrain | 4 |
 | [places.md](places.md) | Place discovery | 12 |
-| [research.md](research.md) | Research | 18 |
+| [research.md](research.md) | Research | 19 |
 | [request.md](request.md) | The request | 11 |
 | [stages.md](stages.md) | Stages and the day's schedule | 13 |
 | [stops.md](stops.md) | Stops | 16 |
@@ -361,6 +361,7 @@ by its bare id; the table below says which file holds it, and
 | D-106 | The days are worked through in order, and an answer for the trip covers them | [research.md](research.md) |
 | D-107 | A stop in the area a day ends in is that day's evening | [stops.md](stops.md) |
 | D-108 | §7 is code's figures across the days and the planner's judgement, shown with the plan | [validation.md](validation.md) |
+| D-109 | Research belongs to the place, for the whole trip | [research.md](research.md) |
 
 ## 10. Retired ids
 

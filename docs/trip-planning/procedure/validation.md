@@ -24,8 +24,9 @@ needs and the table of steps.
 - **Done when:** the assessment is recorded, including where it found
   nothing to change, and its judgements are stated as judgements. A change it
   found was put to the rider, and their yes entered as a correction (§10).
-  A day whose research was inherited from an earlier plan version names that
-  version, and the research keeps its original sources and retrieval times.
+  A stop whose research was done for another date or an earlier plan
+  version names them, and the research keeps its original sources and
+  retrieval times (D-109).
 
 A plan of sound days is not automatically a sound trip. Assess the itinerary as
 a sequence. On one day the review is short: whether the plan gives what the
@@ -44,8 +45,8 @@ correction (§10), which recomputes the days it reaches and keeps the others
 with their research. A plan that still does not hold is a partial result with
 the conflict stated (§8).
 
-Revision biases the evidence, which is why a day names the plan version its
-research came from (*Done when*): without it a revised plan is judged with
+Revision biases the evidence, which is why a stop names the date and plan
+version its research was done for (*Done when*): without it a revised plan is judged with
 dense evidence around the boundaries of the set it replaced and thin evidence
 around its own, and the review drifts back toward the first set for a reason
 that has nothing to do with the trip. A new boundary whose surroundings were
@@ -122,8 +123,8 @@ the first one did. Say which days the validated version changed.
   value arose. The notice, the source register and the checklist are present
   as they stand, every section the template asks for is written, and the
   supported exports are emitted, one per riding day. Where the plan was
-  revised, the report says which days the revision changed, and which rest
-  on research inherited from an earlier version or on none. Nothing internal
+  revised, the report says which days the revision changed, and which stops
+  rest on research done for another date or an earlier version, or on none. Nothing internal
   to the project — a check code, a requirement id, a path — appears in the
   report.
 

@@ -419,6 +419,11 @@ considered).
 
 ### D-71 — Each day's newest research plan is answered in full before research is used
 
+*Amended by D-109 (2026-12-11), not built yet: the merge joins every plan
+answered in full and names one still being answered, rather than refusing;
+a plan left unanswered still fails `research_answered`. This line goes when
+the code is built, and the entry is rewritten with it.*
+
 `save-worker-result` stamps each result with the version of the research plan
 it was saved against (`research_plan_version`, left out of the worker's
 contract; `save-research-plan` stamps its not-delegated results, D-70).
@@ -455,6 +460,10 @@ candidates would pass for its answer); every candidate researched or named in
 `failed_research` (a worker may stop at its quota).
 
 ### D-76 — A claim is from a fixed vocabulary and carries one of six statuses
+
+*Amended by D-109 (2026-12-11), not built yet: findings for different dates
+are not compared, and a re-check asked for replaces the finding it re-checks.
+This line goes when the code is built, and the entry is rewritten with it.*
 
 A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
 `hours`, `visit_minutes` and `water_available`, replacing free text.
@@ -984,15 +993,16 @@ returned. With both files kept, what the coordinator changed is a diff.
 *Not built yet (2026-12-11).* Over more than one day, once the split is pinned (D-103):
 
 - **The order is the procedure's.** Day by day: the day's two rounds (§4.1),
-  its research and its merge (§5). Every day's cut, order and prefetch run as
-  soon as the split is pinned, since they read only the pinned spans; a
-  ranking made early is made again only where a later answer changes what it
-  reads. A day's research plan, briefs and merge follow its rounds, one
-  day's workers may run beside another day's, and research is capped per day.
+  then its research (§5), joined into the trip's research (D-109). Every
+  day's cut, order and prefetch run as soon as the split is pinned, since
+  they read only the pinned spans; a ranking made early is made again only
+  where a later answer changes what it reads. A day's research plan and
+  briefs follow its rounds, one day's workers may run beside another day's,
+  and research is capped per day.
   The cap's figures, and whether a day may take what another left, are
   settled with the code; until then D-64's one budget stands.
-- **The grouping is the harness's.** Whether a day's merge and the next day's
-  first round share a message is how questions are grouped (procedure § How
+- **The grouping is the harness's.** Whether what a day's research found and
+  the next day's second round share a message is how questions are grouped (procedure § How
   to read a step).
 - **An answer worded for the trip covers every day it fits.** The planner
   reads whether an answer is about one day or the trip and says which; a
@@ -1014,3 +1024,56 @@ all days into one question is not best idea"); everything for a day before
 the next day's ranking starts — the rider waits on code each day; every
 day's research after every day's rounds — the first day's research waits for
 the last day's answers; every day asking its own questions.
+
+### D-109 — Research belongs to the place, for the whole trip
+
+*Not built yet (2026-12-11).* A run's research is one store for the trip,
+keyed by place as the merge already is (D-37), and a day reads it through its
+span. Nothing in it is filed by day:
+
+- **The merge takes what is answered.** Each merge joins every research plan
+  answered in full into the next version of the store and names a plan still
+  being answered; one day's research is never held for another day's (D-71's
+  refusal, amended). A plan left unanswered still fails the plan's check.
+- **A place is researched once.** A place within reach of two days — near a
+  pinned night — goes into one brief, its hours asked for both dates (the
+  evening of the day that arrives, the morning of the next); its day is
+  D-107's. A later day's ranking marks a place already researched, and it is
+  briefed again only for what the new date asks.
+- **A claim that depends on the date says which.** It holds for one date
+  ("open tomorrow", an event on the 12th), or for a period read from a
+  schedule ("Mon–Fri 09:00–17:00", "Apr–Oct"), building on a source's
+  `applies_to` (D-29). Where a source gives a schedule, the brief asks for it
+  and the claim keeps it in a form code reads (`hours`' reading); a schedule
+  code cannot read is unknown (D-04).
+- **A place moved to another date is read again, not researched again**,
+  where its claim has a schedule covering the new date; a claim for one date
+  only, or a date outside the period, is unknown on the new date until a
+  re-check answers it.
+- **Findings for different dates are not compared.** "Open on Saturday" and
+  "closed on Sunday" are both true; D-76's contradiction is between findings
+  for the same date.
+- **A re-check replaces only where asked for.** A brief that asks to check a
+  claim again (a moved date, the rider's doubt) supersedes the finding it
+  names, which stays in the record with its sources. Two passes that disagree
+  without one asking are still a contradiction, put to the rider (D-76).
+- **A stop names what its research was done for**: the date and the plan
+  version, so a revised plan says which stops rest on research done for
+  another date or an earlier version, and which on none.
+
+Reason: a re-pin or a correction changes a day's span, and research filed by
+day no longer matches its days; what research describes is a place (owner,
+2026-12-11: "after plan is shifted and day span changes then research
+organized by day is no longer valid … research should be merged into one per
+trip source then shared/queried"). A place near a night sits in two days'
+spans and would be researched twice (owner: "sights close to end will be
+duplicated close to start"). Most date-bound claims are a schedule, which
+code can read again for any date (owner: "assess when facts in wider time
+window 'open tomorrow' vs 'open mon-fri'"). The owner: "next research
+iteration can also update existing entry".
+
+Rejected: a merge per day — invalid once a span changes, and a place near a
+night split across two; a newer finding always replacing an older — a pass
+that disagrees by accident would settle a contradiction in silence (D-76);
+a moved place researched again in full — what its schedule already answers
+is spent twice.
