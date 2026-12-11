@@ -190,18 +190,25 @@ where each names its place.
    moved into the procedure).
 
 The procedure's version (1.9v) is raised once, when the slice closes, for
-everything A and B changed in it (owner, 2026-12-10).
+everything A and B changed in it (owner, 2026-12-10). In the same pass, one
+mechanical change: the steps renumbered by tens (§1 to §10, §2 to §20, so a
+step added or moved takes a free number) and the procedure's topic files
+given their number as a prefix (owner, 2026-12-10 note in the procedure's
+index, approved 2026-12-11). About 1,100 numbered `§` citations in 147 files
+carry a number, not all of them procedure steps, and
+`tests/repo/test_procedure_index.py` resolves the step citations: hence one
+pass at the close, not mid-B.
 
 ### B. Multi-day: the procedure
 
-1. **Each step over N days**, over docs/vision.md § Success's exchange
+1. *Done, 2026-12-11: § B1.* **Each step over N days**, over docs/vision.md § Success's exchange
    (3 days, the day-2 correction): what the step does over several days,
    what the rider sees and in which message, which decision is the rider's,
    the agent's or code's. Harness-neutral: no command. Where the flow needs a
    figure, the figure is the code's (slice 10), never the flow's.
-2. **The open questions, each a rule in a sentence** (PLAN.md § Planning
+2. *Done, 2026-12-11: § B2: the decisions.* **The open questions, each a rule in a sentence** (PLAN.md § Planning
    levels, *Design*), with the slice 10 note it settles or reshapes:
-   - who chooses the variant, and how the choice is put if it is the
+   - *Decided, 2026-12-11 (§ B2: the decisions, batch 1).* who chooses the variant, and how the choice is put if it is the
      rider's (V1's bar: "selecting multi day variant", owner, 2026-11-22);
      *Owner's position, 2026-12-10, to design from:* "for multiple days
      rider will have to get options for overnight area first to pin staging
@@ -214,7 +221,7 @@ everything A and B changed in it (owner, 2026-12-10).
      variant, or another way out (a shorter stop, a stop on another day).
      B1 looks for the other cases of the kind, a step that would move a
      pinned boundary;
-   - §4.1: one message for every day, or a day at a time;
+   - *Decided, 2026-12-11 (batch 2, items 8 and 9).* §4.1: one message for every day, or a day at a time;
    - the order of ranking, research plans and delegation across days;
    - a locked day end: kept as a boundary, or stated as a conflict (MD-6,
      open in PLAN.md § V1 scope's *Correction* row);
@@ -226,10 +233,17 @@ everything A and B changed in it (owner, 2026-12-10).
      complete multi-day plan, and the delegated audit is no V1 need;
    - §10's day-2 correction: what is kept, what is re-researched, what the
      rider is told;
+   - a detour to an overnight area: split half and half between the day
+     that ends there and the day that starts there, each counting the ride
+     between the area and the route (owner, 2026-12-11);
+   - which researched stops belong to which day (procedure §6's *Agent
+     owns*): on one day the variant has placed them; across days, a stop near
+     an overnight area can end day N or start day N+1 (owner, 2026-12-11:
+     the line kept, updated with the multi-day rules);
    - which steps depend only on their own day, so could run for every day at
      once (owner, 2026-12-09: a V2 optimisation, docs/plan/future/v2.md
      § *Multi-day: not in the basic version*). Marked, not designed.
-3. **The procedure written.** The rules B2 settled, in the steps they
+3. *Done, 2026-12-11: § B3.* **The procedure written.** The rules B2 settled, in the steps they
    belong to; a `D-` entry for each rule that rejected an alternative
    (docs/documentation.md test 3); the procedure's diagram in its multi-day
    form.
@@ -715,6 +729,641 @@ released in the rider's words.
 | The close | the saved plan presented, acceptance awaited | step 10: the same, each day's end in one sentence | none |
 | A correction | §10: which stops to keep, before the selection; a new floor | step 10: the same | 10.1 |
 
+## The owner's notes in the procedure (2026-12-11)
+
+Notes the owner left in the procedure's text, read against the specification
+and sorted. The rows settled for one day were applied the same day; the
+notes for B2 were moved here from the procedure, which a planning run reads,
+in the owner's words:
+
+- stages.md §4, at "take the conflict to the user with the variants that come
+  closest": "should user get alternatives at this point or wait until more
+  data is provided?" (row 8)
+- stages.md §4, after the locks: "imho before going to next steps initial
+  number of days and start/end should be known" (row 6)
+- stages.md §4, at the end: "there is a potential multi step decision
+  (probably placing stops has similar logic, planning brings in more user
+  decisions that "fix" plan and refine final one), when user expects to get
+  route split in set number of days it is simpler, than when this number has
+  to be derived from limit and overnight areas. Where is this going to
+  happen?" (row 6)
+- research.md, before §4.1: "besides research quota, this should scale
+  reasonably well with multiple days. On the other hand it can overwhelm user
+  with mixed information about multiple days, similar story as user placing
+  stops for day. How to organize work and communication: resolve days fully
+  (depth first) or allow parallel research (breadth first)? Both have pros and
+  cons. btw. I think clamping all days into one question is not best idea,
+  I'm sure you can run some tests on that." (row 7)
+- validation.md §7, at its heading: "not sure, how skill addressed it now?
+  but in practice this should show user draft plan and comments. It's
+  possible that it makes more sense after validation or overlaps validation
+  to some degree. Either it didn't happen at all or in test runs it was a
+  stage when rider is asked to accept or adjust plan." (row 9)
+- validation.md §7's *Agent owns*, after "whether the plan answers the
+  request that was made": "part of that can be in code" (row 9)
+- validation.md §8, at its heading: "it suggests 7 could be parallel? not
+  sure about impact" (row 9)
+
+| # | Note | Finding | Outcome |
+| --- | --- | --- | --- |
+| 1 | stages.md §4: "a straight-line offset is never reported as a detour cost", against detours priced as time | Stale wording: a detour is twice the straight-line offset (D-49), in minutes, summed into the day and labelled a lower bound (D-86). The invariant's intent, never the offset itself as the cost, holds | Applied: the cost of an off-route place is time, out and back, a lower bound said to be one (D-49, D-86); unknown where not derived. Multi-day: an overnight area's detour split half and half between its two days (owner), B2 |
+| 2 | stages.md §4's *Done when*: "more than the route table's bin", what it means | 1 km: the route table has a row per kilometre, and `off_preferred_days_give_a_reason` warns past one row (specification stages.md, D-59). Proposed: "more than a kilometre" | Owner: neither; the figure is the specification's. Applied: "by more than the specification allows (D-59)" |
+| 3 | stops.md §6's *Agent owns*: "which researched stops belong to which day", when the variant already placed them | On one day the variant decides it; the agent's choices are keep, decline, settle | Owner: kept, updated with the multi-day rules: B2 (a stop near an overnight area) |
+| 4 | stops.md: time in a dense area a better stop, "is that a spec?" | The checkable part is: D-25 (an area stop names its measured density, and a check fails without it) and A-18 (an area break's window). The judgement that an area beats one visit stays the procedure's | Applied: D-25 cited at "measured and reported, not asserted" |
+| 5 | validation.md §7's *Takes*: "why are lessons relevant?" | lessons.md holds one lesson, L-08, about research sources; §6 and the research worker cite it already. Nothing in it judges a trip | Applied: lessons dropped from §7's *Takes*; lessons.md's "the review reads the lessons here" became: a step or entry resting on a lesson cites it where it applies |
+| 6 | stages.md: the day count and each day's start and end known before the next steps; a fixed day count against one derived from the limits and the overnight areas | The owner's position of 2026-12-10, a two-step decision at §4: the split pinned by the rider, then the days filled | B2 (who chooses the variant) |
+| 7 | research.md: depth first or breadth first across days; all days in one question not the best idea, to test | No multi-day run is recorded, so a planner trial has nothing to restart from; a D2 run on `multi-day-short.gpx` would give one, on the owner's go. Proposed: the skeleton breadth first (count, split, areas), the days depth first, the next day's ranking and prefetch running while the rider answers; the retrieval cap per run today (D-36) to settle per day or per trip | B2 (§4.1 per day; the order across days) |
+| 8 | stages.md: alternatives when no variant meets the limits, now or once more is known | A distance or climbing miss is final at §4; a time miss moves with the stops. Proposed: both at §4, a time miss said to rest on assumed stops | B2 |
+| 9 | validation.md §7: what the skill does with it; a draft plan with comments for the rider, maybe after validation or overlapping it; part of it can be code; §7 and §8 in parallel | The skill excludes §7; in the runs the close, where the rider accepts or adjusts, stood in for it. Proposed: code computes the figures across days, the planner judges on them beside §8's checks on the same saved plan, one message gives the draft, the verdicts and the judgement | B2 (§7 for V1) |
+| 10 | validation.md §8: the path where a hard limit fails was never exercised | True of every recorded run | Approved: a slice 10 note (§ *To sync with other slices*) |
+| 11 | validation.md §9: what only the agent writes limits a report generated wholly by code | — | Approved: slice 11 (§ *To sync with other slices*) |
+| 12 | index.md: steps numbered by tens, a number prefix in the file names | — | Approved: one pass at the slice's close (§ B, the procedure's version) |
+
+## B1: each step over several days (2026-12-11)
+
+Procedure 1.9v walked over two trips, harness-neutral: no command, flag or
+file. It describes a flow and changes no procedure text; what it cannot settle
+goes to B2 (§ *What the walk leaves to B2*). A figure the flow needs is
+code's (slice 10), never the flow's.
+
+### The working rules the walk starts from
+
+To be confirmed or replaced in B2; each is where the walk would break without
+one.
+
+- **W1. The rider pins the split before any day is filled** (owner,
+  2026-12-10: "rider will have to get options for overnight area first to pin
+  staging variant with specific day split, then update days scope").
+- **W2. The outline breadth first, the days depth first.** The day count, the
+  split and the overnight areas are one decision about the whole trip. Each
+  day's rounds, research and schedule then follow one day at a time, the next
+  day's work that needs no answer (its ranking, its prefetch) running while
+  the rider answers about the current one (procedure § How to read a step,
+  *What a harness may shape*; user-input.md § *When to ask*).
+- **W3. A pinned boundary is not moved by a step.** A later step whose result
+  would move one puts the conflict to the rider: another split, or a way out
+  inside the day (owner, 2026-12-10: "pushing over day limits either makes
+  rider to approve staging variants change or suggest alternative solution").
+
+### Walk 1: the day count stated
+
+docs/vision.md § Success's exchange. The request: «Plan this track over three
+days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer
+around 70 km per day, never exceed 90 km, and leave time for historic
+sites.» The correction, against the plan: «Keep the overnight area, start
+Day 2 at 10:00, add this attraction, and stay within the daily time limit.»
+
+**What the rider sees, in order.** One line is one message from the planner
+and the rider's answer to it.
+
+1. **The opening (§1, beside §2 and §3).** What planning starts from: three
+   days, starts 11:00 / 09:00 / 09:00, 70 km preferred and 90 km max, historic
+   sites, the start date assumed tomorrow; what the planner can use; what
+   discovery left out. No time limit and no latest finish are stated, and the
+   correction will name "the daily time limit": a gap §4's split builds on,
+   asked here (*When to ask*: an unclear point asked early).
+2. **The outline (§4).** The 3-day splits, each day with its distance,
+   climbing, riding time and finish against its own start, the area it ends
+   in and what the area offers, a boundary's reason where it misses 70 km,
+   the limits each breaks, and how many historic sites the ranking holds per
+   day. One recommended, with why and what the others give up (D-59). The
+   rider pins one, or names another area.
+3. **Day 1, the sights** (§4.1, first round): day 1's stops, the sights
+   selection, the readings about the rider's stops, the room and the fill
+   («leave time for historic sites» is the rider's word for it), dusk told.
+4. **Day 1, the meal and the services** (§4.1, second round), while day 1's
+   sights research runs.
+5. **Day 1, after its merge** (§5): contradictions, the fill's proposal,
+   an added place, the effort floor, a pinned boundary research undermined.
+6. to 11. **Days 2 and 3**, the same three messages each.
+12. **The plan** (§6 judgements, §7, §8, §9): the saved plan, its checks'
+    outcome, the judgement of the trip, each day's end in a sentence. The
+    rider accepts or corrects.
+13. **The day-2 correction** (§10), and the messages it needs (below).
+
+Twelve answers before the plan, against route 1's four or five on one day.
+The count is B2's (Q6).
+
+**Each step.**
+
+| Step | Over N days | The rider sees | Decides | A pinned boundary |
+| --- | --- | --- | --- | --- |
+| §0 the run | One run for the trip | — | — | — |
+| §1 the request | Once for the trip. Day dates from the start date; a start time per day; the limits trip-wide, the buffer and a margin before a fixed point too today (slice 10, batch B) | Message 1 | Code: dates and start times. Agent: hard or preference, the gaps. Rider: the gaps asked. A stated day count is the rider's; whether hard or a preference is open (Q2) | Not yet pinned. A locked day end ("Day 2 ends in X") is recorded in the rider's words |
+| §2 the route | Once. Its verdict reads the length against the trip described; whether three days can cover it is §4's (D-57) | Only a mismatch | Agent | — |
+| §3 discovery | Once, the whole route: gaps and density measured once and only assigned to days later (as the procedure has it). More than one day asks for the overnight kind | Nothing but message 1's left-out line | Code | — |
+| §3.1 what the rider named | Once, every line. A line can name a day ("on day 2", "Day 2 ends in X") | Where-is questions, trip-wide, before the outline | Code matches; agent reads; rider chooses among several | A locked day end is a boundary constraint for §4, not a stop (MD-6) |
+| §4 stages | Twice. **The outline**: every split of the stated count, per day what a choice is made from (C2's overview). **The days**: the pinned split computed in full, its stops placed | Message 2 | Code: the splits, each day's load against its own start (MD-2), the limits broken, the overnight detour (owner: half to each of the two days). Agent: recommendation and reason; the buffer, stated as the rider's. **Rider: the pin** (W1; today the agent's, procedure §4) | Pinned here |
+| §4.1 before research | Per day, two rounds each (decision 1 (d)). A trip-wide answer («historic sites» filling the room) covers every day it fits, and a later day's round tells what it gave rather than asks again (Q5) | Messages 3–4, 6–7, 9–10 | As on one day | A fill or an added stop that breaks the day's limit: W3 |
+| §5 research | Per day and topic: a research plan, briefs and a merge per day (MD-3), within a cap per day (MD-4). Day N+1's ranking and prefetch run while the rider answers about day N | Messages 5, 8, 11 | As on one day | Research that undermines the area: told, boundary kept, restaging the rider's (procedure §5 already) |
+| §6 the schedule | Per day, after its merge. A day's judgement names its area and why it ends there: the reason the rider saw at the pin (A4 row 4.2) | A question only (an only shop, a longer visit, a detour longer than its stop) | As on one day | A visit asking for more than its break recomputes that day under the pin; breaking the limit: W3. A stop near a boundary: whose day (Q10) |
+| §7 the trip | Once, after every day. Code: load per day, stops and interests per day, the last day's length. Agent: the judgement on them | Message 12 | Agent judges; **restaging becomes the rider's** (Q7) | Restaging moves the pin: proposed to the rider |
+| §8 validation | Once, every day's checks and the trip's | Message 12 | Code | A hard limit failing on a day: W3, then a partial result |
+| §9 save and report | One plan, one report, an export per day | Message 12 | Code, agent's part | — |
+| §10 correction | Re-entry at the earliest step the change reaches, for the days it reaches | Below | Below | Below |
+
+**The day-2 correction.**
+
+- *Reading it.* "Keep the overnight area": day 2 has two, its start (day 1's
+  end) and its end. Read against the plan; asked if it could be either
+  (user-input.md). Under W1 both are already pinned, so it confirms what
+  holds and asks nothing. "Start Day 2 at 10:00": a start override, an hour
+  less on day 2. "Add this attraction": a request line, its day the one whose
+  span holds it, asked where it lies near a boundary (Q10). "Stay within the
+  daily time limit": the request states none; message 1 should have found it
+  (D5's flag on the example).
+- *What re-runs.* §1, a request version; §3.1 for the attraction; §4 for
+  day 2 alone, under the pin (decision 2 (c)); the comparison with the last
+  plan (D-89): day 2's stops lost or changed put to the rider before the
+  selection; §4.1's sights round for day 2, the attraction only; §5 for day 2,
+  the attraction researched as the rider's; §6 for day 2; §7 and §8 for the
+  trip; §9, a new version saying what differs (D-95).
+- *What is kept.* Days 1 and 3 as they were, their research inherited with
+  its sources and retrieval times (procedure §7's *Done when*).
+- *If day 2 now breaks its time limit.* W3, with the re-pin excluded by the
+  rider's own words: a shorter visit (its reduced form, §6), a stop dropped,
+  the buffer spent, or the attraction on another day where its position
+  allows. The procedure has no rule that a rider's "keep" removes an option
+  from a conflict (Q9).
+- *The rider sees.* The comparison's question where a stop is lost, the
+  attraction's research question, the merge if research found a
+  contradiction, the new plan saying day 2 changed and days 1 and 3 did not.
+  Three to four messages.
+
+### Walk 2: the day count derived
+
+`example/multi-day-short.gpx` (137.6 km, 432 m), a request stating no count:
+«about 60 km a day, never more than 80, start 09:00». One day is over 80 km;
+two days are 68.8 km each, about 9 km over the preference; three are 45.9 km,
+about 14 short. Both are within the max; which counts are permitted, four days among them or not, is code's (§4).
+
+What changes against walk 1 is only §4's outline, the owner's "multi step
+decision" (note row 6):
+
+- The outline shows a count and a split at once: per count, the splits and
+  their areas, the areas of two days and of three sharing none. The rider
+  pins both in one answer, or answers the count first and sees that count's
+  splits in a second message (Q3).
+- A preference missed either way is a boundary reason on every day of both
+  counts; what decides is what the areas offer and what the rider wants of
+  the trip, which the outline has to show (Q3).
+- Once the count and the split are pinned, the walk is walk 1's.
+
+A count stated in §1 and one the rider picks at §4 end in the same pinned
+split. Nothing after §4 needs to know which it was.
+
+### Where a pinned boundary would move
+
+Every point in the walk whose result would move a pinned day end, each a
+conflict under W3. The owner asked for the edge cases of the kind (B2's first
+question):
+
+| Where | What moves it | Ways out, besides another split |
+| --- | --- | --- |
+| §4.1 | A fill or an added stop the day cannot hold | Fewer minutes; the stop on another day; declined |
+| §5 | Research finds the area without what a night needs | Told, kept (procedure §5); a re-pin as a correction |
+| §6 | A visit asking for more than its break | Its reduced form (§6); another stop shortened |
+| §7 | The judgement finds the trip badly spread | Proposed to the rider, never applied |
+| §8 | A hard limit fails on a day | A constraint changed by the rider; a partial result |
+| §10 | A later start, an added stop, a limit stated late | As §4.1 and §6; the re-pin only where the rider did not keep the area |
+| §1 after the pin | A limit or a day count changed | The outline again: every pin is reopened, or only the days the change reaches (Q8) |
+
+### What the walk leaves to B2
+
+Each with the place it came up. They join B2's list; B2 puts them in batches
+with a recommendation each. Q1–Q3, Q7, Q8 and Q12 decided: § B2: the
+decisions, batch 1; Q4–Q6 and the order across days, batch 2; Q9–Q11, batch 3. Q13 marked only.
+
+1. **The pin's record.** Recorded as the rider's locked day ends, in their
+   words, every later proposal keeps them, and "keep the overnight area" is
+   already true. That is MD-6's mechanism: a locked day end kept as a
+   boundary becomes a precondition of W1, not a V1 option (§4, §10).
+2. **A stated day count, hard or preference** (§1). Hard, a route three days
+   cannot cover is a conflict at the outline; a preference, the outline may
+   offer another count.
+3. **The outline** (§4): what it shows per day (the table's §4 row: load
+   against its own start, area and what it offers, the boundary's reason,
+   the limits broken, the interests the day holds), and with a derived count,
+   one message or two (walk 2). It is the shape of C2's overview.
+4. **Limits per day beyond the start time** (§1): a latest finish or a buffer
+   for one day, as slice 10's batch B proposes for the buffer; asked at §1
+   where the rider names a day.
+5. **A trip-wide answer covering several days** (§4.1): one answer about the
+   fill, the meal pattern or a kind of stop applied to every day it fits, a
+   later day told what it gave.
+6. **The number of exchanges** (§4.1, §5): twelve before the plan in walk 1.
+   Alternatives: day N's merge and day N+1's first round in one message,
+   under two headings, ten; or a topic across days, which the owner's note
+   advises against ("I think clamping all days into one question is not best
+   idea"). Evidence: a D2 run on `multi-day-short.gpx`, on the owner's go.
+7. **Restaging is the rider's** (§7, §8). With the split pinned by the
+   rider, "take another candidate set from §4" is a proposal to them, entered
+   as a correction. Then §7–§9's rounds (A4 rows 7, 8.2, 9.1) may reduce to
+   request versions and the research a day inherited.
+8. **A change to the request after the pin** (§1, §10): every pin reopened,
+   or only the days the change reaches.
+9. **A rider's "keep" in a conflict** (§10): a boundary the rider just said
+   to keep is not offered back as a way out.
+10. **A stop near a boundary** (§4.1, §6, §10): the end of day N or the start
+    of day N+1, with procedure §6's "which researched stops belong to which
+    day" (owner, 2026-12-11).
+11. **The overnight area's services** (§5): the area's evening is day N's,
+    its morning day N+1's; which day's services research covers it, with the
+    overnight detour split half and half (owner, 2026-12-11).
+12. **Interests spread across days** (§4, §7): shown at the outline, so the
+    pin weighs it, rather than found by §7 after every day is filled.
+13. **Days independent after the pin** (§4.1–§6): once the split is pinned, a
+    day's rounds, research and schedule read only its own span, the start
+    time and the trip-wide answers. Marked, not designed: future/v2.md's
+    days planned in parallel.
+
+And for the code, to C2: the outline as `propose-stages`' overview; each day
+against its own start (MD-2) and the rider's stops (MD-1) in the split; the
+locked day end (MD-6); research per day (MD-3, MD-4); a day recomputed alone
+under the pin; the overnight detour per day.
+
+### The outline built from overnight areas (owner, 2026-12-11)
+
+The direction for Q3 (the outline) and Q12 (interests across days). The
+owner: "Area and density information could help to give initial guess, for
+example 2 days trip overnight options at x km, y km, z km, where x km is
+closest to limit based split or 50% of route, but small number of options,
+y km has more options + gives options for activities after ride but requires
+2 km detour and makes 2nd day much shorter, z km average options + single
+store to resupply but load per day (km + elevation gain) suggest reasonable
+split. This can be another decision funnel discussed with user considering
+preferences - even load vs bigger settlement overnight etc."
+
+So the split is built from the candidate overnight areas, not from distance
+with an area looked up at each day's end, and the rider pins it by its areas
+(W1). Settled with the owner:
+
+1. **Code states each overnight area's facts and weighs no preference.** Per
+   area: its km and how far it lies from the even or limit-based split; both
+   days' loads with it (distance, climbing, riding time against each day's
+   own start) and the limits they break; the mapped overnight places in it;
+   food and a shop for the evening and the next morning; the density of
+   things to see near it; its detour as time, half on each day. A weighting of
+   even load against a bigger settlement would choose for the rider.
+2. **The agent states each area in the rider's terms and recommends one**,
+   against the preferences the request states, saying which (D-59).
+3. **A starting split, refined with the rider, as stops are** (owner: "as
+   with stop placement there is starting point which rider refines with
+   planner. imho propose stages needs capability to calculate more specific
+   variants instead of multiple generic propositions"). Code proposes one
+   split and, per day end, the other overnight areas within reach with their
+   facts. The rider moves a day end to one of them; code computes that split
+   alone, the following days' loads and their areas with it. Where the rider
+   weighs alternatives, code may give two or three splits recomputed side by
+   side, to track them; it does not set out to enumerate splits, nor splits
+   for other day counts (owner, 2026-12-11: "it can provide 2-3 recalculated
+   splits if required to track alternatives, but shouldn't focus on
+   calculating splits for different day count").
+4. **An area is what is proposed** (docs/vision.md § Non-negotiables,
+   *Overnight means an area*; R-04). A count of mapped overnight places says
+   that places are mapped there, never that a bed is available, and the
+   outline says so.
+5. **Things to see near an area are a density, nothing checked** (owner): a
+   cluster with a significant count, unresearched. The day's plan takes it
+   as a stop after the ride, or ranking takes candidates near the area; their
+   research in depth is V2's (future/v2.md, extended research).
+
+Open:
+
+- **How many overnight areas a day end offers.** The owner's first take, not
+  settled ("I'm not 100% sure yet"): the starting split from the limits and
+  the effort model, then one or two other areas per day end, and the rider
+  adjusts. A starting figure, as A-20's three backups are, checked on a run.
+- **The day count, where the request states none** (walk 2). The owner: the
+  decision "should be simple considering limits and basic question to answer
+  to narrow down planning scenario". Proposed as a starting point (owner:
+  "a is fair starting point"): one message, a line per permitted count with
+  its starting split, the other areas for the recommended count only, so the
+  count is a simple question answered with the nights in view. Two things to
+  check: a stated assumption may already rule a count out (three days of
+  46 km against a 60 km preference), so the message holds fewer counts; and
+  on a long trip (five days) the message may be too much, and the count
+  asked alone first.
+
+For C2, the code side: the overnight area a candidate of its own with the
+facts above; `propose-stages` proposing one split and computing a split the
+rider asked for (decision 2 (c) and C2's overview, both narrowed to this);
+slice 10 batch C's open "a new command or a variant property" for the area.
+
+### What each step needs in context (D3)
+
+Recorded, not designed (§ *Not tasks yet*).
+
+- **§1–§3.1**: the request, the route's summary, discovery's figures. Kept
+  for the run.
+- **§4**: the outline, small; the full variants only for the pinned split.
+- **Day N, §4.1–§6**: its ranking, rounds, research and merge. Once its
+  judgement is saved, its documents hold it, and nothing of it is read again
+  until §7 and §8 read the day's summary. The boundary between days is where
+  a harness's clearing would lose least.
+- **§7, §8**: each day's summary and code's figures across days.
+- **§10**: the days the change reaches; the others by their summary.
+
+So the coordinator's load grows with the day in hand, not with the trip,
+where a harness clears between days.
+
+## B2: the decisions
+
+Each a rule in a sentence, with the case and what it settles. Written into
+the procedure in B3, with a `D-` entry where a rule rejected an alternative.
+
+### Batch 1: the pin (2026-12-11, all approved by the owner)
+
+1. **The pin is the rider's locked day end** (B1, Q1; B2's "who chooses the
+   variant"). *Rule:* the rider pins the split by its overnight areas, and
+   each night they pick is a locked line in the request, in their words ("Day
+   1 ends in Ashford"), which every later proposal keeps as a boundary.
+   - *What it settles.* The variant's choice moves from the agent to the
+     rider for the split (A4 row 4.4); a correction's "keep the overnight
+     area" is already true; a pin leaves only in the rider's words (D-72).
+     MD-6, a locked day end kept as a boundary, becomes a precondition of
+     multi-day rather than a V1 option.
+   - *How it would be built* (for slice 10, a direction, not a design):
+
+     | Piece | Today | With the pin |
+     | --- | --- | --- |
+     | The record | `locked_decisions` holds the rider's lines; a request version carries them, a dropped one is released in the rider's words (D-72, `request_versions.py`) | The agent writes the rider's pick as a locked line quoting them, a new request version. No new field |
+     | The reading (§3.1) | A locked line is read only as a stop: "Day 2 ends in X" a 0–36 min stop, no boundary moved (MD-6's replay) | A day-end reading: a day number and the overnight area it names, resolved to one of discovery's areas (`StageArea`); unresolved, it is reported as today (`stage_constraint_unplaced`) |
+     | The split (§4) | `day_split.split_days` picks each end by strategy from `day_ends` | A resolved day end is fixed; the split runs only between fixed ends, and with every end pinned code computes the days. A pinned day breaking a hard limit is returned flagged, never moved: the conflict (W3) |
+     | The outline's alternatives | `_nearest_end` keeps one area per target, ties to the larger count | Per day end, the areas within reach with their facts (§ *The outline built from overnight areas*): a new view over `day_ends` |
+     | The overnight detour | Left out of the day's limit recheck (slice 10, batch B) | Half on each day: the ride out ends day N, the ride back starts day N+1 |
+     | The check | None | Each pinned day end is the plan's boundary or reported as not served: MD-6's `test_a_locked_day_end_is_a_boundary_or_is_reported` |
+
+2. **A stated day count is a lock** (Q2). *Rule:* a day count is the
+   rider's, like a locked decision, not a limit: only the rider changes it,
+   and the planner offers another count only where the hard limits cannot be
+   met with it, as a conflict with the closest splits (procedure §4). How
+   firm it is follows the rider's words: "over three days" is a lock; "two or
+   three days" narrows the outline to those counts; "about three days" is a
+   preference, and the outline may show two or four beside three. A count
+   picked at the outline (walk 2) is recorded the same way.
+   - *Why not a limit.* A limit describes a day, and a preferred one may be
+     missed with a reason; the count describes the trip, and a planner
+     changing it remakes the trip. The owner's case: "preference/limit like
+     60 km per day example, it can be changed when rider wants, on the other
+     hand it's also like locked decision to same degree".
+3. **The outline** (Q3, Q12): § *The outline built from overnight areas*.
+   Open there: how many areas a day end offers; the day count's question
+   with a derived count.
+4. **Restaging is proposed to the rider and applied as a correction** (Q7;
+   A4 rows 7, 8.2, 9.1; B2's §7 question in part).
+   - *The case.* Three days, nights pinned at km 70 and km 120 of 145. Every
+     day filled and saved; §7 finds day 3 25 km with nothing on it, and the
+     four historic sites the rider kept all on day 1: the last day is what
+     remained. Today the agent takes another variant from §4 (km 55 and 105),
+     runs §6 again, keeps the research the new days reach, and records a
+     round: the day ends change without the rider. With the pin, the agent
+     proposes: "moving night 2 to the town at km 105 makes days 2 and 3 about
+     40 km each and puts the castle on day 3; the area at km 105 has not been
+     researched." The rider's yes is a correction: the old lock released in
+     their words, the new one locked, a request version; days 2 and 3
+     recomputed, their moved stops asked before the selection (D-89), only
+     what is new researched.
+   - *Rule:* a restaging from §7 or §8 is the agent's proposal, never
+     applied; the rider's yes enters as a correction (§10).
+   - *What it leaves of the rounds.* The request and plan versions say what
+     changed and when; the one fact left is per day: the plan version its
+     research was inherited from, with its sources and retrieval times. Kept;
+     the round counter and the bound (one restaging from §7, one from §8)
+     dropped, the rider's decision standing in for the bound. A4 rows 8.2 and
+     9.1 follow: X for the rounds, the inherited research kept.
+5. **A change after the pin keeps the pins** (Q8). *Rule:* every pin holds
+   until the rider releases it; the change reaches what its kind reaches, and
+   a re-pin is offered, never applied:
+
+   | Change | Reaches | The rider asked |
+   | --- | --- | --- |
+   | One day: a start time, a stop, a limit for that day | That day, under its pins | Only on a conflict: a way out inside the day, or a re-pin |
+   | The trip's pacing: the average speed, the buffer | Every day, under the pins | The planner says how it applied it ("keeping your nights; day 2 becomes 7 h 10 against your 7 h"); asked where a day breaks a limit, or where the pins now give clearly uneven days, a re-pin offered |
+   | The trip's frame: the day count, the track | The outline again | The old pins released in the rider's words, then pinned again |
+
+   The owner's case: "change in avg speed can influence deadline per day and
+   kms but user may want to keep pinned variant": the middle row.
+
+### Batch 2: how the days are worked through (2026-12-11, approved by the owner)
+
+6. **A limit stated for a day overrides the trip's on that day** (Q4).
+   *Rule:* every limit has the trip's value and, where the rider states one
+   for a day, that day's, as the start time has today; a day's limit is
+   checked like any other. Asked at §1 where the rider names a day, and at
+   §10.
+   - *The case.* Slice 10 batch B: a buffer the rider spends on day 1's
+     stops is lowered on every day. "Start Day 2 at 10:00" (docs/vision.md)
+     works only because the start time is the one limit with a value per day.
+   - *Rejected:* a per-day statement kept as a note the planner reasons with
+     (a "by 16:00 on day 3" nothing checks is the deadline a rider most needs
+     checked); overrides for the time limits only (two rules, and "day 1 at
+     most 40 km" shapes the outline before the pin).
+   - *Backward compatible* (owner): the trip's values stay where they are; a
+     request with no day's value reads as today.
+   - *Effort:* a request field and the per-day lookup the start time has;
+     slice 10, batch B.
+7. **An answer worded for the trip covers every day it fits** (Q5). *Rule:*
+   the planner reads whether an answer is about one day or the trip and says
+   which; a trip's answer applies to every day it fits, and a later day is
+   told what it gave and asked only what it left. A fill answered for the trip
+   carries a figure that applies per day ("all of the room", "half", "about
+   an hour") against each day's room as code computes it, since a yes without
+   minutes cannot reach a day (D-68).
+   - *The case.* Walk 1's «leave time for historic sites»: without the rule,
+     days 2 and 3 are each asked the same fill question.
+   - *Rejected:* every day asking its own (the same question three times);
+     trip-wide questions at the outline (asked before the stops they are about,
+     and before what depends on them is next).
+   - Owner: "good enough for start".
+8. **The order across days is the procedure's; the grouping of messages is
+   the harness's** (Q6). *Rule:* day by day, each day's two rounds then its
+   merge, each question asked when what depends on it is next; a round with
+   nothing to ask is told in the next message, not given a turn of its own.
+   Whether day N's merge and day N+1's first round share a message is the
+   skill's to shape (procedure § How to read a step, *What a harness may
+   shape*).
+   - *The case.* Walk 1: twelve answers before the plan, strictly a day per
+     message; ten with the join; fewer with item 7, where days 2 and 3 have
+     little left to ask. Route 1's timings: the rider answered in 4–6 min,
+     the sights worker about 2 min 50 s, services about 1 min.
+   - *Rejected:* a topic across every day in one message (owner's note: "I
+     think clamping all days into one question is not best idea").
+   - *To measure* (owner: "it needs experiments and data collection to take
+     better decision"): below.
+9. **Ranking and the prefetch for every day once the split is pinned;
+   research per day as each day is answered** (the order across days). *Rule:*
+   once the split is pinned, every day's ranking and prefetch run, since they
+   read only the pinned spans; a day's research plan and workers follow its
+   rounds, one day's workers may run beside another's, and each day has its
+   merge. A ranking computed early is computed again only where a later answer
+   changes what it reads (a trip's decline of a kind, a re-pin).
+   - *Rejected:* strictly sequential (the rider waits on ranking and the
+     prefetch every day); every day's research after every day's rounds (day
+     1's research waits for day 3's answers).
+   - *Needs:* MD-3 (a research plan per day, standing together) and the cap
+     per day (MD-4), both slice 10's.
+   - Owner: "prefetch and ranking for sure, next activities may be too much
+     mixed info at once but lets start this way, again need some
+     experiments".
+
+**To measure, for items 8 and 9.** The first multi-day runs (D2's on
+`multi-day-short.gpx`, on the owner's go; slice 10's closing run) record, per
+run: the rider's answers before the first plan, and how many were questions
+and how many only told; the time the rider waited for each message, and on
+what (a worker, the merge, ranking); where one message held two days, and
+whether the rider's answer mixed them up or asked what a figure belonged to;
+the workers that ran beside one another. What a run review needs to read
+these from a run (its dialogue and events) is checked with the first run, and
+a tool proposed only where reading them by hand repeats.
+
+### Batch 3: the edges of a day (2026-12-11)
+
+10. **A rider's "keep" in a conflict** (Q9; approved). *Rule:* where the
+    ways out inside a day fall short, moving a night the rider asked to keep
+    is offered last, said as going against their words ("you asked to keep
+    Millbrook; the only way within 7 h is to move it"), never left out.
+    - *The case.* Walk 1's correction: day 2 an hour later and the
+      attraction added; a shorter visit and a dropped stop still leave it
+      over its time limit.
+    - *Rejected:* never offering it after a keep: the rider would not learn
+      the one option that fits, and a set of options put to the rider is
+      whole or names what it left out (user-input.md, A4 row 5.3).
+    - Owner: "overall overnight options sort of expands buffer and give more
+      flexibility in planning": the other areas near a pinned night are a
+      reserve the day can draw on, put to the rider as such.
+11. **A stop in the area a day ends in is the evening of the day that
+    arrives** (Q10; approved). *Rule:* a stop inside the pinned overnight
+    area is the arriving day's, after the ride, counted as time off the bike
+    at the day's end, outside its riding limit and inside the rider's day
+    (D-39); the next morning only where the rider states it ("before we ride
+    on"), as their line. Asked only where it matters: hours that suit the
+    morning, an evening past dusk.
+    - *The case.* Night 1 pinned at Ashford, km 74, its old centre a cluster
+      of sights. Today a stop at a day's end is the next morning's (MD-8,
+      a known V2 issue), so an evening visit lands on the wrong day.
+    - *Rejected:* the next morning as a V1 known issue; asking the rider
+      every time.
+    - *Effort:* placement, slice 10; it brings MD-8's evening half into V1.
+    - Procedure §6's "which researched stops belong to which day" takes this
+      rule (owner, 2026-12-11, note row 3).
+
+12. **The overnight area's services: the rider's ask in V1** (Q11;
+    approved). *Rule:* a sight in the area is a stop of the day it falls on
+    (item 11) and researched with it; the next morning's shop is day N+1's
+    first stretch, under D-88's backups; the evening's food and any other
+    service at the area are researched where the rider asks for them (D-88's
+    "or where the rider asked for one"), and otherwise told as the area's
+    mapped counts. No trigger of its own in V1.
+    - *The case.* The owner: "it was already triggered manually in previous
+      runs when requested both end of day and morning supplies, maybe that
+      is why more specific version is marked V2".
+    - *The gap left.* No evening meal is modelled; a trigger for the
+      arriving day's evening food, where the area holds one food place or
+      none, is V2's, with R-04's nearby services (slice 10 batch C, MD-7).
+      The morning shop's opening hour against day N+1's start is a claim its
+      brief already carries where the shop is researched.
+13. **§7 in V1: code's table across days and the planner's judgement, shown
+    with the plan** (B2's §7 question; approved, the owner: "agree with
+    smaller V1 scope, and V2 tasks to track wider audit"). *Rule:* code
+    gives per day the load (distance, climbing, riding time against its
+    start), the rider's interests and stops kept, and where it ends; the
+    planner records a judgement on it (the effort across days, interests
+    spread or crowded, the last day an arrival, the request answered) and
+    either changes nothing, saying so, or proposes a change the rider decides
+    (item 4). §7 and §8 both read the saved plan and may run together; the
+    rider gets one message: the plan, the checks' outcome, the judgement,
+    each day's end in a sentence. On one day: whether the plan gives what the
+    request asked, and whether the ride ends in an arrival.
+    - *The case* (figures invented): days of 72, 68 and 25 km, 900, 400 and
+      100 m, 4, 1 and 0 sights kept, day 1 starting latest; "the hardest day
+      is the first, which also starts latest; day 3 is a short ride to your
+      train with nothing on it; moving night 2 to Hill Manor would give day 3
+      the castle and an hour less on day 1. Shall I?"
+    - *Rejected:* §7 left out with the report naming it (a trip nobody
+      judged falls short of acceptance's complete multi-day plan); a
+      delegated audit (V2: § *To sync with other slices*).
+    - *Effort:* the figures across days, slice 10; the skill drops its
+      exclusion of §7.
+14. **The day-2 correction changes what it reaches** (B2's §10 question;
+    approved, the owner: "b focus on what was really changed (most likely
+    day scope not full planning)"). *Rule:* a correction re-enters at the
+    earliest step it reaches for the days it reaches, under the pins (items 1
+    and 5); the days it does not reach are kept with their research
+    inherited (item 4).
+    - *The case,* the vision's «Keep the overnight area, start Day 2 at
+      10:00, add this attraction, and stay within the daily time limit»: the
+      reading said back once ("keeping your nights at Ashford and Millbrook;
+      day 2 starts at 10:00; adding the castle to day 2"); day 2 alone
+      recomputed; a stop day 2 loses asked before the selection (D-89); the
+      attraction researched as the rider's, with no question (D-67); a limit
+      broken goes as item 10; the new plan says day 2 changed and days 1
+      and 3 did not. Two to four messages.
+    - *Rejected:* planning the trip again from the amended request (docs/
+      vision.md § Success: "a structure that can be revised … not a document
+      that gets regenerated").
+    - The example's missing time limit stays D5's.
+
+B2 is decided but Q13 (days planned in parallel), marked only: once the
+split is pinned, a day's rounds, research and schedule read only its own
+span, the start time and the trip's answers (future/v2.md, *Days planned in
+parallel*).
+
+## B3: the procedure written (2026-12-11)
+
+B2's rules in the procedure's steps, six `D-` entries, and the procedure's
+diagram in its multi-day form. Decided before writing (owner, 2026-12-11):
+
+1. **Entries describing today's code** (D-57's variants, D-59's choice,
+   D-64's one budget): each carries one line, "amended by D-x, not built
+   yet", which goes when the code is built, the entry rewritten with it
+   (owner: "mark for removal when code is updated"). Rejected: rewriting them
+   now, ahead of the code; leaving the specification to contradict itself.
+2. **§7 on one day waits for slice 10** with the rest (owner: "same case as
+   3 below; code should still handle as much as possible, even just
+   gathering information at this point"): the code gathers §7's figures, on
+   one day too, and the skill runs §7 on them. Until then D-108 says the
+   judgement reads the plan and says so.
+3. **The procedure now, the rest in slice 10** (owner: "keep enough info so
+   skill update is smooth and has less open questions then"): the table
+   below.
+
+**Written.**
+
+| Where | What |
+| --- | --- |
+| procedure request.md §1 | a limit tied to a day; the day count's firmness |
+| procedure stages.md §4 | the outline, the pin, its facts from code, a pinned end never moved by a step, the variants not chosen as proposals |
+| procedure research.md §4.1, §5 | days in order, a trip's answer covering later days, a round with nothing to ask told; every day's cut, order and prefetch once pinned; a cap per day, a merge per day |
+| procedure stops.md §6 | a stop in the area a day ends in is its evening; the area's services the rider's ask |
+| procedure validation.md §7–§9 | §7 on code's figures, beside §8, a change proposed; rounds and the restaging bound gone, a day naming the version its research came from |
+| procedure corrections.md §10 | the days a change reaches, under the pins, by its kind; a proposed change entering here |
+| procedure user-input.md | a night just kept offered last; a day's answer or the trip's, said back |
+| specification | D-103 the split is the rider's (stages.md); D-104 the outline from the overnight areas (stages.md); D-105 a day's own limits (request.md); D-106 the days in order (research.md); D-107 the evening at an overnight area (stops.md); D-108 §7 (validation.md); D-57, D-59, D-64 marked amended |
+| docs/development/workflow/procedure.md | one day: §7 beside §8, no restaging loop; *Over several days*: the overview, where a pinned end would move, what waits on each answer |
+
+The skill's diagram is unchanged: the skill is (C1 draws its multi-day
+target). specification/research.md is 1016 lines against 974, a warning.
+
+**For slice 10: the skill and the code, rule by rule.** What SKILL.md needs
+with the code that runs it, so its multi-day text starts with the questions
+answered. Proposed as slice 10's notes in D5.
+
+| Rule | The code | The skill |
+| --- | --- | --- |
+| D-103 the pin | §3.1 reads a locked day end as a day number and an area (MD-6); the split between pinned ends; a pinned day over a hard limit flagged, never moved; a check that each pinned end is the plan's boundary or reported | §4: the outline message, the rider's pick written as locked lines quoting them (a request version), the pin before §4.1; a conflict message listing the ways out with another split last where a night was kept |
+| D-103 restaging | none new: a correction's request version | §7 and §8: a change proposed, never applied; a yes run as §10 |
+| D-103 a change after the pin | recompute one day, or every day under the pins | §10: the table of what each kind of change reaches; telling how a pace change was applied |
+| D-103 the day count | none new | §1: reading "over three days", "two or three", "about three" |
+| D-104 the outline | the overnight area as an item of its own with its facts; a starting split; a split the rider asks for computed alone, or two or three side by side (C2's `propose-stages` note) | §4: the outline's message, the recommendation and its reason; a derived count asked first, simply |
+| D-105 a day's limits | a per-day value for every limit, read as the start time is (batch B's buffer per day) | §1: a limit tied to a day recorded as that day's |
+| D-106 the order | research plans per day standing together (MD-3), a cap per day (MD-4), a merge per day; ranking and the prefetch for every day after the pin | §4.1–§5 as a loop over days; a trip's answer applied to later days and told; the grouping of messages, to be measured |
+| D-107 the evening | placement puts a stop inside the area a day ends in at that day's end (D-39), MD-8's evening half | §6: asking only where hours or dusk make it matter; the area's services researched on the rider's ask |
+| D-108 §7 | figures per day across the trip: load against its start, interests and stops held, where it ends; on one day too | §7 run beside §8, one message with the plan; the exclusion of §7 dropped |
+| amended entries | D-57, D-59, D-64 rewritten with the code, their "not built yet" lines removed | — |
+
+**To measure on the first multi-day runs** (D-106): § B2, batch 2's list.
+
 ## Not tasks yet
 
 - **What can leave the planner's context mid-run** (owner, 2026-12-09:
@@ -809,4 +1458,18 @@ released in the rider's words.
 ## Not decided
 
 - Whether A4 finds enough to make the skill's step numbering
-  follow the procedure's.
+  follow the procedure's. The procedure's renumbering by tens at the close
+  (§ B) is the moment to decide it.
+
+## To sync with other slices
+
+Not moved yet; each row names where it would go.
+
+| Item | Goes to |
+| --- | --- |
+| The failure path where a hard limit cannot be met (§8: a conflict to the rider, one restaging, a partial result) has run in no recorded run: an offline replay scenario, or a case in the closing run (owner's note, 2026-12-11) | slice 10, a note; D5 restates slice 10 with it |
+| What only the planner writes in the report (§9's agent line) bounds a report generated wholly by code, with the planner reviewing it (owner's note, 2026-12-11) | slice 11, beside its redesign of the planner's passages |
+| A wider audit of the trip than V1's §7 (B2 item 13): a delegated pass judging the trip, beyond code's table and the planner's judgement (owner, 2026-12-11: "V2 tasks to track wider audit") | future/v2.md |
+| A trigger for the arriving day's evening food where the overnight area holds one food place or none, with R-04's nearby services (B2 item 12) | future/v2.md, beside MD-7 |
+| A stop in the overnight area is the arriving day's evening (B2 item 11): MD-8's evening half moves into V1 | slice 10, batch A or E, with MD-8 |
+| The skill and the code for D-103 to D-108, rule by rule, and the rewrite of D-57, D-59 and D-64 (§ B3's table) | slice 10, restated in D5 |

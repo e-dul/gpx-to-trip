@@ -5,48 +5,51 @@ needs and the table of steps.
 
 ## 7. Review the trip as a whole
 
-- **Takes:** the assembled plan, the request it answers, and the lessons in
-  docs/trip-planning/lessons.md, which holds only those no other layer
-  states yet.
-- **Gives:** a recorded assessment — what was examined, what it found, what it
-  changed, and what it deliberately left — and one of three outcomes: accept
-  the plan, take another candidate set from §4, or stop and state the conflict.
+- **Takes:** the saved plan and the request it answers.
+- **Gives:** a recorded assessment — what was examined, what it found, and what
+  it deliberately left — and one of three outcomes: nothing to change, said
+  so; a change proposed to the rider; or the conflict stated.
 - **Code owns:** continuity along the supplied track, and the figures the
-  judgement reads — how the load is distributed across days, where the stops
-  fall.
+  judgement reads, per day — the load against the day's start, the rider's
+  interests and stops it holds, where it ends (D-108).
 - **Agent owns:** the judgement itself, and saying that it is one: whether
   effort is sensibly distributed across the trip and not only within each day;
   whether interests and mandatory stops are spread rather than crowded into one
   day; whether the trip has somewhere to arrive, or the last day is merely what
-  remained; whether the plan answers the request that was made.
-- **Not settled here:** the recorded constraints are not revisited, and a
-  judgement is never presented as a calculation.
+  remained; whether the plan answers the request that was made. A change it
+  finds — another split, a stop on another day — is proposed to the rider,
+  with what it gains and what it costs, never applied (D-103).
+- **Not settled here:** the recorded constraints are not revisited, a pinned
+  day end is not moved, and a judgement is never presented as a calculation.
 - **Done when:** the assessment is recorded, including where it found
-  nothing to change, and its judgements are stated as judgements. Each day
-  records which round staged it and which round researched it, and how far
-  that research went; research inherited from an earlier round keeps its
-  original sources and retrieval times. The step ends in one of its three
-  outcomes, and a restaging round is counted against the bound.
+  nothing to change, and its judgements are stated as judgements. A change it
+  found was put to the rider, and their yes entered as a correction (§10).
+  A day whose research was inherited from an earlier plan version names that
+  version, and the research keeps its original sources and retrieval times.
 
 A plan of sound days is not automatically a sound trip. Assess the itinerary as
-a sequence before validating.
+a sequence. On one day the review is short: whether the plan gives what the
+request asked, and whether the ride ends in an arrival rather than where the
+riding ran out.
 
-This step and §8 can send planning back to §4, which is the one revision loop
-the procedure has: new stage boundaries change the days, so the schedule (§6)
-and the review itself have to be redone, and already-researched stops may no
-longer be reachable. Plan for it rather than discovering it: prefer another
-candidate set from §4 over generating boundaries afresh, keep the research from
-§5 that the new boundaries still reach, and record which day each re-staging
-changed and why. Bound the loop — at most one restaging round from this step
-and one from §8 — and if the plan still does not hold, report it as a partial
-result with the conflict stated (§8) rather than continuing to iterate.
+This step and §8 both read the saved plan and may run together: the rider
+hears the plan, the checks' outcome and the judgement in one message, each
+day's end in a sentence (D-108).
 
-Revision biases the evidence, which is why each day carries its rounds (*Done
-when*): without them a revised plan is judged with dense evidence around the
-boundaries of the set it replaced and thin evidence around its own, and the
-review drifts back toward the first set for a reason that has nothing to do
-with the trip. A new boundary whose surroundings were never researched is
-unknown, not unproblematic, and the review says so.
+A change to the days this step or §8 finds is the rider's to make (D-103).
+Propose it with what it moves — the days it changes, the stops that go to
+another day, the research the new days lack — preferring a split §4 already
+holds over boundaries made afresh. On the rider's yes it enters as a
+correction (§10), which recomputes the days it reaches and keeps the others
+with their research. A plan that still does not hold is a partial result with
+the conflict stated (§8).
+
+Revision biases the evidence, which is why a day names the plan version its
+research came from (*Done when*): without it a revised plan is judged with
+dense evidence around the boundaries of the set it replaced and thin evidence
+around its own, and the review drifts back toward the first set for a reason
+that has nothing to do with the trip. A new boundary whose surroundings were
+never researched is unknown, not unproblematic, and the review says so.
 
 ## 8. Validate
 
@@ -57,13 +60,14 @@ unknown, not unproblematic, and the review says so.
   agent's assessment to make or to summarise differently.
 - **Agent owns:** how to revise within the existing constraints; when a
   conflict cannot be resolved without changing a constraint, which is the
-  user's call; when to stop and report a partial result.
+  user's call; when to stop and report a partial result. A revision that
+  would move a pinned day end is proposed to the rider (§7).
 - **Not settled here:** a check is never weakened, reinterpreted, or reported
   as something other than what it returned.
 - **Done when:** every check has an outcome, reported as the check returned
   it, and the verdict is the one code gave. A warning that survived a
-  revision is reported as carried, with the round it first appeared in. The
-  plan says which round it comes from. The step ends in a plan that passes
+  revision is reported as carried, with the plan version it first appeared
+  in. The step ends in a plan that passes
   or in a stated conflict, and a partial result names its gaps rather than
   reading as complete.
 
@@ -76,7 +80,7 @@ checks the deterministic layer provides and read their issues; restating the
 requirements here would let the two copies drift. A partial result with
 explicit gaps is acceptable; a complete-looking plan that is not is fabricated.
 
-A carried warning is reported with its round because checks do not weaken
+A carried warning is reported with the version it first appeared in because checks do not weaken
 across rounds but a reader who has seen the same warning three times does, and
 a persistent warning is a finding in itself: it has survived an attempt to fix
 it.
@@ -84,8 +88,8 @@ it.
 These checks confirm that a plan agrees with its own recorded data. They do not
 confirm that it agrees with the world, and each revision replaces more
 request-derived input with input the plan itself produced — so a pass after
-several rounds attests to more self-consistency and no more reality than the
-first one did. Say which round the validated plan comes from.
+several revisions attests to more self-consistency and no more reality than
+the first one did. Say which days the validated version changed.
 
 ## 9. Save and report
 
@@ -118,8 +122,8 @@ first one did. Say which round the validated plan comes from.
   value arose. The notice, the source register and the checklist are present
   as they stand, every section the template asks for is written, and the
   supported exports are emitted, one per riding day. Where the plan was
-  revised, the report says which round it comes from, which days that round
-  restaged, and which rest on inherited research or on none. Nothing internal
+  revised, the report says which days the revision changed, and which rest
+  on research inherited from an earlier version or on none. Nothing internal
   to the project — a check code, a requirement id, a path — appears in the
   report.
 

@@ -912,3 +912,28 @@ Rejected: the source's figure taken from the merged research by
 `propose-stages` (minutes the rider never approved, against D-60); the
 effort share as a visit's fallback (an invented length for a stop nobody
 timed).
+
+### D-107 — A stop in the area a day ends in is that day's evening
+
+*Not built yet (2026-12-11).* Over more than one day:
+
+- **A stop inside the overnight area a day ends in is the arriving day's**,
+  after the ride: time off the bike at the day's end, outside its riding limit
+  and inside the rider's day (D-39). It is the next morning's only where the
+  rider says so, as their line. The rider is asked only where the choice
+  matters: hours that suit the morning, an evening past dusk.
+- **The area's own services are the rider's ask.** The evening's food or
+  anything for the night is researched where the rider asks for it (D-88's
+  rider's trigger), and otherwise told as the area's mapped counts. The next
+  morning's shop is the next day's first stretch, under D-88's backups.
+
+Reason: a stop on a day's end fell to the next morning, so an evening in the
+town a day arrives in landed on the wrong day; D-39 already counts a stop
+with no riding on one side. Riders asked for evening and morning supplies by
+name in earlier runs, and services research took them as the rider's
+(owner, 2026-12-11).
+
+Rejected: the next morning by default, as a known issue; asking the rider
+every time; a trigger of its own for the arriving day's evening food, where
+the area holds one food place or none — with R-04's nearby services, a later
+version's.

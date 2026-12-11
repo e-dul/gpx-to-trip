@@ -488,3 +488,21 @@ first lock's. A line matched by its text alone loses every edit.
 Rejected: a line keyed by its index (an insertion moves every key); stop lines
 as objects carrying their quotes (every reader of the lines changes); a
 replacement inferred from similar text (a paraphrase passing for the line).
+
+### D-105 — A limit stated for a day overrides the trip's on that day
+
+*Not built yet (2026-12-11).* Every limit has the trip's value and, where the rider
+states one for a day, that day's: a distance, a climb, a duration, a finish
+time, the buffer, as the start time already has. A day's value is checked as
+any limit is, on that day. A request with no day's value reads as before, the
+trip's values on every day.
+
+Reason: the start time was the one limit with a value per day, which is why
+"start Day 2 at 10:00" works; a buffer the rider spent on one day's stops
+lowered every day's, without their saying so. One rule for every limit rather
+than a rule per kind.
+
+Rejected: a day's statement kept as a note the planner reasons with — "by
+16:00 on day 3" checked by nothing is the deadline a rider most needs checked;
+overrides for the time limits only — two rules, and "day 1 at most 40 km"
+shapes the outline the rider pins from (D-104).

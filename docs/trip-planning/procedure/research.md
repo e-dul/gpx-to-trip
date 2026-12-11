@@ -62,6 +62,18 @@ rider's line stays when the day is proposed again (D-85). The second round is
 asked while sights research runs (§5). Each round opens with what it is
 about, so a question never names a stop the rider has not yet seen.
 
+**Over more than one day, the days are taken in order** (D-106): each day's
+two rounds, then its research and its merge (§5), then the next day's. An
+answer worded for the trip — «leave time for historic sites», a kind of stop
+declined — covers every day it fits: a later day is told what it gave and
+asked only what it left, and a round with nothing left to ask is told in the
+next message rather than given a turn of its own. Which day an answer is
+about is read and said back (*Reading user input*). A fill answered for the
+trip carries a figure that applies per day — all of the room, half of it,
+about an hour — against each day's room as code computes it, since a yes
+without minutes cannot reach a day. How the rounds of neighbouring days are
+grouped into messages is the harness's (*What a harness may shape*).
+
 **The first round: the sights.** After each selected day's stops, shown
 first:
 
@@ -126,7 +138,8 @@ round's answers left it, in the message that delegates sights research:
 - **Gives:** researched options the chosen days can actually reach, each with
   its sources; conflicts between sources; searches that failed or found
   nothing; and what could not be verified.
-- **Code owns:** the budget, each candidate's floor and cap (D-77), each
+- **Code owns:** the budget, a cap per day on a trip of more than one day
+  (D-106), each candidate's floor and cap (D-77), each
   worker's brief, derived from the research plan (D-79), placing a
   researched location against the track, and persisting results and source
   records into the run.
@@ -140,6 +153,8 @@ round's answers left it, in the message that delegates sights research:
   out to be, and inventing a source or a verification that did not happen.
 - **Done when:** each purpose's spend is reported as a figure and checked
   against the allocation it was given, so no purpose borrowed from another.
+  Over more than one day, each day's research is merged on its own, and a
+  day never researched is named as such.
   Each topic's outcome is named separately, and nothing found is
   distinguishable from nothing looked for. Results join on the identity the
   discovery pass holds rather than on a name, so no stop is named by a
@@ -183,7 +198,12 @@ has settled, and the longest research starts first. **While sights research
 runs, ask the rider what does not depend on research** (D-98), with the second
 round: a fallback length for a visit no source may state, how the stops are
 spread over the day, the choices they left open. A round spent on these after
-research is one the rider waits through twice. **A topic the research plan gives no candidates gets no brief**: saving the
+research is one the rider waits through twice. **Over more than one day**,
+once the split is pinned, every day's cut, order and prefetch run, since they
+read only the pinned spans; a day's research plan, briefs and merge follow
+its rounds, and one day's workers may run beside another day's. A ranking
+made early is made again only where a later answer changes what it reads — a
+kind declined for the trip, a day end moved (D-106). **A topic the research plan gives no candidates gets no brief**: saving the
 plan records that topic's outcome itself — nothing looked for, nothing
 spent, the planner's reason and the discovery figures it rests on — so no worker
 is spent returning a verdict the planner already reached (D-70).

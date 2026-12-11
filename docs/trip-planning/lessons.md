@@ -20,7 +20,8 @@ Each lesson says where it has to end up to take effect:
 the entry or step it landed in, and its id is retired in
 docs/specification/index.md § 10, naming that entry. What stays here is what
 no other layer states: a lesson still open, or a finding several decisions
-rest on. The review (procedure §7) reads the lessons here.
+rest on. A step or an entry that rests on a lesson cites it where it
+applies, as procedure §6 and the research worker cite L-08.
 
 Runtime preference memory — inferring preferences from feedback and carrying
 them between trips — is a separate, deferred capability (V2). Until it

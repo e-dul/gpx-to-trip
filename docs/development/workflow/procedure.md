@@ -1,11 +1,17 @@
-# The procedure, one day
+# The procedure
+
+One day first, then over several days (§ *Over several days*).
+
+# One day
 
 Part of [the planning workflow as diagrams](index.md), whose notation it
 uses; [skill.md](skill.md) is the other half, meant to be read beside it.
 
 Drawn from procedure 1.9v (docs/trip-planning/procedure/), 2026-12-10, and
 updated with slice 9f's A4 changes the same day (§1's opening, §4.1's two
-rounds, §5's research per topic, §6's questions).
+rounds, §5's research per topic, §6's questions), and with B3, 2026-12-11
+(§7 beside §8 on the saved plan, a change it finds proposed to the rider, the
+restaging bound gone; D-103, D-108).
 
 ## Overview
 
@@ -24,8 +30,8 @@ flowchart TB
     X41b[/"§4.1 second round, while sights research runs: the meal, the supplies gaps and an only shop, services research's selection, what research does not decide"/]
     X5b[/"§5 after the merge: contradictions, a reduced visit with both forms, the fill's proposal, added places, the floors, a boundary research undermined"/]
     X6[/"§6 ASK an only shop left to no stop, a visit longer than its break, a detour longer than its stop"/]
-    X78[/"§7 or §8 TELL a conflict or a partial result"/]
-    X9[/"the saved plan presented: accept, correct, or abandon"/]
+    X78[/"§7 or §8 ASK a change proposed, its yes a correction · TELL a conflict or a partial result"/]
+    X9[/"the saved plan presented with the checks' outcome and §7's judgement: accept, correct, or abandon"/]
     X10[/"§10 ASK which stops to keep, before the selection"/]
   end
 
@@ -59,7 +65,8 @@ flowchart TB
   S1 & S2 & S3a & S3b --> S31
   S31 --> S4 --> F --> S41a --> S5s --> S5m
   S41a --> S41b --> S5v --> S5m
-  S5m --> S6 --> S7 --> SV --> S8 --> S9
+  S5m --> S6 --> SV --> S7 & S8
+  S7 & S8 --> S9
 
   S1 -.-> X1 -.-> S1
   S2 -.-> X2 -.-> S1
@@ -72,10 +79,9 @@ flowchart TB
   X5b -.->|"no change"| S6
   S6 -.-> X6
   X6 -.->|"a longer visit: a request line"| S4
-  S7 -.->|"another candidate set, once"| S4
   S8 -.->|"revised within the constraints"| S6
-  S8 -.->|"restaged, once"| S4
   S7 & S8 -.-> X78
+  X78 -.->|"a yes: a correction"| S10
   S9 -.-> X9
   X9 -->|"accept or abandon"| C
   X9 -->|"a correction"| S10
@@ -225,21 +231,24 @@ sequenceDiagram
 
 ## §6–§9: the schedule, the review, validation and the report
 
-The one revision loop: §7 and §8 may each send planning back to §4 once (§7's
-bound); past that, a partial result with the conflict stated.
+§7 and §8 both read the saved plan and may run together; the rider hears the
+plan, the checks' outcome and the judgement in one message (D-108). A change
+either finds beyond a revision within the constraints is proposed to the
+rider, and their yes is a correction (§10, D-103); there is no restaging
+loop of the agent's own and no bound to count.
 
 ```mermaid
 flowchart TB
   subgraph R["Rider"]
     R6[/"ASK an only shop left to no stop, a visit longer than its break, a detour longer than its stop"/]
-    R78[/"TELL a conflict, or a partial result naming its gaps"/]
-    R9[/"the saved plan, the report"/]
+    R78[/"ASK a change proposed, its yes a correction · TELL a conflict, or a partial result naming its gaps"/]
+    R9[/"the saved plan, the checks' outcome, §7's judgement, the report"/]
   end
   subgraph A["Planner"]
     A6["keep, decline, settle or move each break, with the reason; the day's judgement"]
     A6q{"a question for the rider?"}
     A6r["read the answer"]
-    A7{"§7: a sound trip?"}
+    A7{"§7: a sound trip? (on code's figures, D-108)"}
     A8{"§8: a check failed"}
     A9["write what no saved document holds"]
     A9p["present the plan"]
@@ -256,16 +265,15 @@ flowchart TB
   R6 -.-> A6r
   A6r -->|"a longer visit: a request line"| P4(["§4"])
   A6r -->|"kept or undone"| A6
-  A6q -->|"no"| A7
-  A7 -->|"accept"| CV
-  A7 -->|"another candidate set, once"| P4
-  A7 -->|"stop"| R78
-  CV --> C8
+  A6q -->|"no"| CV
+  CV --> A7 & C8
+  A7 -->|"nothing to change, said so"| A9
+  A7 -->|"a change: proposed"| R78
   C8 -->|"pass"| C9 --> A9 --> A9p --> R9
   C8 -->|"fail"| A8
   A8 -->|"revise within the constraints"| A6
-  A8 -->|"restage, once"| P4
-  A8 -->|"a constraint must change"| R78
+  A8 -->|"a constraint or a pinned day end must change"| R78
+  R78 -.->|"a yes"| P10(["§10"])
 ```
 
 ## §10: a correction
@@ -320,11 +328,101 @@ agreed after research (the selected variant recomputed, built in slice 10).
   before §8 validates it, and §5's first stages (the cut, the order, the
   prefetch) run before §4.1, which shows their result. The order is the
   same in both texts; only the numbering differs (slice 9f, *Not decided*).
-- **§7 and its loop.** §7 sits between §6 and the save, and the skill runs
-  none of it; with it, restaging back to §4 is bounded once from §7 and once
-  from §8, and each day records its rounds. All multi-day in substance:
-  slice 9f, B2.
-- **Who sees a new selection.** When an answer makes §4 propose again, the
-  procedure does not say whether the new choice of variant is the rider's to
-  see or the planner's to keep; on one day the split is the same. Slice 9f,
-  B2, with the owner's position that the rider pins the split.
+- **§7 in the skill.** Settled in the procedure (D-108: code's figures and the
+  planner's judgement, beside §8, a change proposed to the rider; D-103: no
+  restaging loop and no rounds). The skill still excludes §7 until the code
+  gathers the figures (slice 10).
+- **Who sees a new selection.** Settled for several days: the split is the
+  rider's (D-103). On one day the choice of variant stays the planner's
+  (D-59).
+
+# Over several days
+
+Drawn from slice 9f's B1 and B2 as written into the procedure, 2026-12-11
+(D-103 to D-108). Not built yet: the code and the skill follow in slice 10.
+What a step does on one day is the drawing above; this one shows what
+changes over several days.
+
+## Overview
+
+The outline and the pin once for the trip, then each day in order, then the
+trip judged and validated once.
+
+```mermaid
+flowchart TB
+  subgraph RIDER["Rider"]
+    direction TB
+    Y1[/"§1 the opening: a day count, how firm; a limit tied to one day; asked where a day is named and unclear"/]
+    Y4[/"§4 the outline: a starting split, per day end one or two other areas with their facts, one recommended · with no fixed count, a line per count first"/]
+    Y4p[/"the rider pins each night, or moves one: recomputed and shown again"/]
+    Y41[/"day N: §4.1's two rounds; a trip's answer covers later days, told not asked"/]
+    Y5[/"day N: after its merge"/]
+    YW[/"a pinned day end would move: ASK the ways out inside the day, another split among them, a night just kept last"/]
+    Y78[/"the plan, the checks' outcome, the judgement across the days: accept, correct; a change proposed"/]
+    Y10[/"a correction: read back once, which days it reaches"/]
+  end
+
+  subgraph RUN["Planner and code"]
+    direction TB
+    T1["§1 establish the request: a day's own limits (D-105), the count's firmness (D-103)"]
+    T23["§2, §3, §3.1 once for the whole route; the overnight kind fetched"]
+    T4o["§4 the outline from the overnight areas (D-104)"]
+    T4p["the pins recorded: the rider's locked day ends, a request version"]
+    T4d["§4 the days between the pinned ends"]
+    TF["every day's cut, order and prefetch (D-106)"]
+    subgraph DAY["each day, in order (D-106)"]
+      direction TB
+      D41["§4.1 the rounds"]
+      D5["§5 the day's research, a cap per day, its own merge"]
+      D6["§6 the day's schedule: a stop in the area it ends in is its evening (D-107)"]
+    end
+    TV["§9 save"]
+    T78["§7 code's figures and the judgement (D-108) · §8 the checks"]
+    T9["§9 the report"]
+    T10["§10 the days the change reaches, under the pins"]
+  end
+
+  T1 --> T23 --> T4o
+  T1 -.-> Y1 -.-> T1
+  T4o -.-> Y4 -.-> Y4p
+  Y4p -.->|"a day end moved"| T4o
+  Y4p -.->|"pinned"| T4p --> T4d --> TF --> D41 --> D5 --> D6
+  D41 -.-> Y41 -.-> D41
+  D5 -.-> Y5 -.-> D6
+  D41 & D6 -.->|"a day cannot hold it"| YW
+  YW -.->|"a way inside the day"| D41
+  YW -.->|"another split: pins released and set in the rider's words"| T4o
+  D6 -->|"the next day"| D41
+  D6 -->|"the last day"| TV --> T78 --> T9 -.-> Y78
+  T78 -.->|"a pinned end would move"| YW
+  Y78 -.->|"a correction, or a proposed change accepted"| Y10 -.-> T10
+  T10 -->|"one day's change: that day"| D41
+  T10 -->|"the pace: every day under the pins"| T4d
+  T10 -->|"the frame: the count, the track"| T4o
+```
+
+## Where a pinned day end would move
+
+Every point whose result would move a day end the rider pinned. Each is put
+to the rider (D-103), never applied.
+
+| Step | What would move it | Ways out besides another split |
+| --- | --- | --- |
+| §4.1 | a fill or an added stop the day cannot hold | fewer minutes; the stop on another day; declined |
+| §5 | research finds the area without what a night needs | told and kept; another split as a correction |
+| §6 | a visit asking for more than its break | its reduced form; another stop shortened |
+| §7 | the trip badly spread | proposed, never applied |
+| §8 | a hard limit failing on a day | a constraint the rider changes; a partial result |
+| §10 | a later start, an added stop, a limit stated late | as §4.1 and §6; another split last where the rider kept the night |
+
+## What waits on each answer, over several days
+
+| Question | Waits on the answer | Goes on meanwhile |
+| --- | --- | --- |
+| §1 a day count, a day's limit | §4's outline | §2, §3's passes |
+| §4 the pin | every day's rounds, research and schedule | nothing that a day end decides; §3's passes for kinds asked late |
+| day N's first round | day N's sights research | every day's cut, order and prefetch; day N−1's services research and merge |
+| day N's second round | day N's services research | day N's sights research |
+| day N's merge | day N's schedule | day N+1's prefetch and ranking |
+| a pinned end would move | the day it would move, and those after it where another split is taken | the days before it |
+| §7's proposed change | the correction it would be | nothing: the plan stands until the rider answers |

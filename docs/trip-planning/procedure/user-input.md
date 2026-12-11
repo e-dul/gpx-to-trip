@@ -72,7 +72,9 @@ asks about a proposal is answered and ends the turn: nothing is saved, chosen
 or built on it until they reply. A choice they left open, or a pick they will
 see, is offered with its options, not taken. A set of options put to the
 rider is whole, or says what it leaves out: an option dropped to fit a
-question's form is a choice taken from them without a word. An answer that changes a stop
+question's form is a choice taken from them without a word. In a conflict,
+an option against what the rider has just asked to keep — a night they kept —
+is offered last and said to be against their words, never left out. An answer that changes a stop
 reaches the request as a new version before the run closes, and an answer that
 could be read two ways is asked about rather than read one way.
 
@@ -88,3 +90,8 @@ said and offered as theirs to change (D-60). A question offers the options
 and what each rests on — the figures from code, what a source said — so the
 rider chooses between things they can see rather than supplying a figure the
 planning needs.
+
+On a trip of more than one day, whether an answer is about one day or the
+trip is read and said back, as "earlier" is read for one day or all. An
+answer for the trip covers every day it fits, and a later day is told what it
+gave rather than asked again (D-106).

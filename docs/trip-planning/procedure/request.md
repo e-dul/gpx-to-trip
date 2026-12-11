@@ -11,23 +11,26 @@ needs and the table of steps.
 - **Gives:** a request fit to plan from: every limit marked preference or hard,
   a start time for every riding day, a date for every day, constraints recorded
   verbatim, labelled assumptions, and the questions that must be answered
-  before planning can start.
+  before planning can start. A limit the rider tied to one day is that day's,
+  beside the trip's.
 - **Code owns:** reading and validating the request, resolving each day's start
-  time from the default and its overrides, deriving day dates from the start
+  time and limits from the trip's values and the day's own (D-105), deriving day dates from the start
   date, holding the vocabulary of place kinds discovery can query, and refusing
   what it cannot read.
 - **Agent owns:** which statements are preferences and which are hard limits;
   which kinds of place the request implies, mapped onto that vocabulary and
   recorded with the words that implied them; what is missing, and whether a gap
   is critical enough to ask about or small enough to carry a labelled
-  assumption; whether the request is coherent enough to proceed at all.
+  assumption; how firm a stated day count is, read from the rider's words
+  (D-103); whether the request is coherent enough to proceed at all.
 - **Not settled here:** the sun's times, which are computed with the days
   (§4): daylight is not raised here or asked about, and what the rider says of
   it is kept in their words, never made a finish time (D-75); where a named
   stop or a locked decision sits on the route (§3.1), and the day count — whether it is derived here or whether a count
   the request fixed can be satisfied at all (§4).
 - **Done when:** every limit is marked preference or hard, every riding day
-  has a start time and a date, every mandatory stop and locked decision is
+  has a start time and a date, every limit the rider tied to a day is that
+  day's, every mandatory stop and locked decision is
   recorded in the user's own words, each kind of place the request implies is
   recorded against the vocabulary discovery can query, and every gap the
   request left is either answered by the user or carried as a labelled
@@ -66,6 +69,18 @@ Record what the rider wants out of the stops themselves — long visits, or
 mostly riding along — in their words too. It is a preference, not a
 constraint: it may bear on whether a stop is worth making and on which of
 several sourced durations to take, and it never scales one (D-90).
+
+A limit the rider ties to one day is that day's, beside the trip's: "on day 3
+I must be at the station by 16:00", "day 1 at most 40 km, I arrive at noon".
+It is checked as any limit is, on that day (D-105). Ask for one where the
+rider names a day and leaves it unclear; a request that names no day keeps
+the trip's values on every day.
+
+A day count the rider states is theirs, as a locked decision is, and how firm
+it is follows their words: "over three days" is fixed, "two or three days"
+narrows what §4 offers to those counts, "about three days" is a preference
+that §4 may answer with another count beside it (D-103). Only the rider
+changes a fixed count.
 
 Day dates follow from the start date. Where the request gives none, assume the
 trip starts tomorrow, label that as an assumption, and state that a different

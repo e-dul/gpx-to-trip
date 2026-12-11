@@ -92,8 +92,10 @@ record rather than stopping in the conversation.
   riding on one side of it is counted as time off the bike at one end of the
   day, outside the limit on the day the rider rides and inside the time the
   rider spends (D-39).
-- **Agent owns:** which *researched* stops belong to which day, within the
-  break planned there — a visit asking for more is put to the rider (D-60);
+- **Agent owns:** which day a *researched* stop near a day's end belongs to —
+  inside the overnight area the day ends in, it is that day's evening, after
+  the ride, unless the rider puts it in the next morning (D-107) — and the
+  researched stops of a day within the break planned there — a visit asking for more is put to the rider (D-60);
   which of the variant's stops to keep, decline, or settle to another place
   within the break's reach of its mark, with the reason recorded — a place
   further off is the rider's line with its minutes, after their yes (D-60); how
@@ -140,6 +142,16 @@ what is near it and reported rather than applied (D-65): a rider's stop whose
 place does not serve its purpose — a lake for a lunch — is a question for the
 rider at §4.1, before research is spent.
 
+A stop inside the overnight area a day ends in is that day's evening: after
+the ride, counted as time off the bike at the day's end, outside its riding
+limit and inside the rider's day (D-39, D-107). It is the next morning's only
+where the rider says so — "before we ride on" — as their line. Ask only where
+the choice matters: hours that suit the morning, an evening that runs past
+dusk. The area's own services — the evening's food, anything for the night —
+are researched where the rider asks for them, and otherwise told as the
+area's mapped counts; the next morning's shop is the first stretch of the
+next day, and its backups are that day's (D-88).
+
 A derived break is a position along the track, not a place. Say so where it
 appears, and never conflate the two. A break that found nothing in reach stays
 a position carrying what was searched for there (D-25), and a correct answer:
@@ -185,7 +197,7 @@ area does not depend on any one place being open, and density is the claim
 crowd-sourced data supports best (L-08).
 
 Three things keep it from becoming a way of saying nothing. The density is
-measured and reported, not asserted: how many candidates, within what stretch,
+measured and reported, not asserted (D-25): how many candidates, within what stretch,
 from which pass. The duration is the rider's (D-83), and the sources establish
 that much is there, not what wandering it costs. And the allowance never
 displaces research the day could have used: where a single place in the area

@@ -93,6 +93,11 @@ docs/plan/future/v3.md § *A routed detour*.
 
 ### D-57 — Stage variants are proposed whole, and every one is returned
 
+*Amended by D-103 and D-104 (2026-12-11), not built yet: over more than one
+day, a starting split with the other areas per day end, and the days between
+the ends the rider pinned. This line goes when the code is built, and the
+entry is rewritten with it.*
+
 `propose-stages` splits the route into days for §4 and writes
 `stages/stages-v<N>.json`, a revision (D-44): a new proposal replaces the
 current one, so D-56's supersession check sees a plan built on an earlier one.
@@ -193,6 +198,10 @@ setting to pick rather than a figure to read; and a window's time budget,
 which comes from the rider only (D-83).
 
 ### D-59 — The agent's choice of variant is a run document, and the plan is built from it
+
+*Amended by D-103 (2026-12-11), not built yet: over more than one day the
+split is the rider's, recorded as their locked day ends. This line goes when
+the code is built, and the entry is rewritten with it.*
 
 At the end of §4 the agent records the variant planning continues with:
 `select-variant` takes its draft — the `variant_id`, the reason, and what each
@@ -461,3 +470,95 @@ Rejected: an `--out-dir` (the run could not name what it delivered);
 boundaries required on every call (the retyping this removes); a silent
 override of the plan's boundaries by a stated list.
 
+### D-103 — The split is the rider's, pinned by its overnight areas
+
+*Not built yet (2026-12-11).* Over more than one day:
+
+- **The rider pins the split before any day is filled**, by its overnight
+  areas, from the outline D-104 describes. Each night they pick is recorded
+  as a locked day end in the request, in their words ("Day 1 ends in
+  Ashford"), so every later proposal keeps it as a boundary and a correction
+  that keeps an overnight area has nothing to do. A pin is released only in
+  the rider's words (D-72).
+- **Code computes the days between the pinned ends** and moves none: a day
+  that breaks a hard limit between them is returned flagged, the conflict for
+  the rider.
+- **A step whose result would move a pinned end puts it to the rider**: a
+  fill or a stop a day cannot hold, a visit asking for more than its break, a
+  review that finds the trip badly spread (§7), a check failing on a day
+  (§8). The ways out inside the day come first, and another split among them;
+  a night the rider has just asked to keep is offered last, said as such.
+- **Restaging is proposed, never applied.** A change of split §7 or §8 finds
+  is the agent's proposal; the rider's yes enters as a correction (§10): the
+  old pin released in their words, the new one locked, the days it moves
+  recomputed, the others kept with their research. What a revision leaves to
+  record is, per day, the plan version its research was inherited from.
+- **A change after the pin keeps the pins** and reaches what its kind reaches:
+  one day's change, that day; a change of the trip's pace (speed, buffer),
+  every day under the pins, told, with another split offered where a day
+  breaks a limit or the days become clearly uneven; a change of the trip's
+  frame (the day count, the track), the outline again.
+- **A stated day count is the rider's**, as a lock is, firm as their words
+  are: "over three days" fixed, "two or three days" narrowing the counts
+  offered, "about three days" a preference. The planner offers another count
+  only where no split of a fixed one meets the hard limits, as a conflict. A
+  count picked at the outline is recorded as fixed.
+
+On one day there is no split, and D-59's choice of variant stands.
+
+Reason: owner, 2026-12-10: "rider will have to get options for overnight area
+first to pin staging variant with specific day split, then update days scope.
+Pushing over day limits either makes rider to approve staging variants change
+or suggest alternative solution." Recording the pin as a locked line uses the
+mechanism a locked day end needs anyway, rather than a second record of the
+same decision. A day count describes the trip, not a day: a planner changing
+it remakes the trip, where a preferred distance may be missed with a reason.
+
+Rejected: the agent choosing the split (D-59's form, procedure §4 before this
+entry) — the day ends are what a rider of several days decides on; the agent
+restaging within a bound of one round from §7 and one from §8, with a round
+recorded per day — the day ends changed without the rider, and no record
+held a round; a re-split on a change of pace — the rider "may want to keep
+pinned variant" (owner, 2026-12-11); a day count as a limit.
+
+### D-104 — The outline is built from the overnight areas
+
+*Not built yet (2026-12-11).* Over more than one day, §4 first shows an outline built
+from the overnight areas the discovery pass found, not a distance split with
+an area looked up at each day's end:
+
+- **A starting split**, from the limits and the effort model, and per day end
+  one or two other areas within reach. How many is a starting figure, checked
+  on a run.
+- **Each area's facts, from code**: where it lies against the even or
+  limit-based split; both days' loads with it (distance, climbing, riding time
+  against each day's own start) and the limits they break; the places to stay
+  mapped in it; food and a shop for the evening and the next morning; the
+  density of things to see near it; its detour as time, half on each of its
+  two days.
+- **Code weighs no preference.** The agent says each area in the rider's terms
+  and recommends one against the preferences the request states; whether an
+  even load is worth more than a larger place to stay is the rider's.
+- **Refined as stops are**: the rider moves a day end to another area, and
+  code computes that split, the following days' loads and areas with it; two
+  or three splits recomputed side by side where the rider weighs them. Splits
+  for other day counts are not enumerated.
+- **A day count the request does not fix** is the outline's first question: a
+  line per permitted count with its starting split, the other areas for the
+  recommended count only, a count a stated assumption rules out not shown.
+- **Counts, not findings.** Places to stay mapped in an area never establish a
+  bed (R-04); things to see near it are a density, unresearched.
+
+Reason: owner, 2026-12-11: overnight options "at x km, y km, z km", one
+closest to the split with few places, one with more and an evening but a
+detour and a short second day, one average with a single shop but the best
+load — "another decision funnel discussed with user considering preferences -
+even load vs bigger settlement overnight". A rider picks a place to sleep,
+not a kilometre; and "as with stop placement there is starting point which
+rider refines with planner".
+
+Rejected: several generic splits, one per strategy and day count, each
+assessed in full ("propose stages needs capability to calculate more specific
+variants instead of multiple generic propositions"); a per-boundary menu over
+three or more days, whose combinations grow with every day; a score weighing
+load against the area's size.

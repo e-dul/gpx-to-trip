@@ -228,11 +228,11 @@ by its bare id; the table below says which file holds it, and
 | [runs.md](runs.md) | Runs and their documents | 12 |
 | [route.md](route.md) | The route and its terrain | 4 |
 | [places.md](places.md) | Place discovery | 12 |
-| [research.md](research.md) | Research | 17 |
-| [request.md](request.md) | The request | 10 |
-| [stages.md](stages.md) | Stages and the day's schedule | 11 |
-| [stops.md](stops.md) | Stops | 15 |
-| [validation.md](validation.md) | Validation and the report | 6 |
+| [research.md](research.md) | Research | 18 |
+| [request.md](request.md) | The request | 11 |
+| [stages.md](stages.md) | Stages and the day's schedule | 13 |
+| [stops.md](stops.md) | Stops | 16 |
+| [validation.md](validation.md) | Validation and the report | 7 |
 
 | Id | Decision | File |
 |---|---|---|
@@ -355,6 +355,12 @@ by its bare id; the table below says which file holds it, and
 | D-100 | A test answers the network from recordings, below the cache | [places.md](places.md) |
 | D-101 | What a ride date is, read from a store of local facts | [places.md](places.md) |
 | D-102 | The package is layered; a core module holds logic, and its constants and records sit below it | [tools.md](tools.md) |
+| D-103 | The split is the rider's, pinned by its overnight areas | [stages.md](stages.md) |
+| D-104 | The outline is built from the overnight areas | [stages.md](stages.md) |
+| D-105 | A limit stated for a day overrides the trip's on that day | [request.md](request.md) |
+| D-106 | The days are worked through in order, and an answer for the trip covers them | [research.md](research.md) |
+| D-107 | A stop in the area a day ends in is that day's evening | [stops.md](stops.md) |
+| D-108 | §7 is code's figures across the days and the planner's judgement, shown with the plan | [validation.md](validation.md) |
 
 ## 10. Retired ids
 

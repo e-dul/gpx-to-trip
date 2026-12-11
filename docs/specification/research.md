@@ -298,6 +298,10 @@ that chooses to carry it is still right to, which is why its own record wins.
 
 ### D-64 — A run's research is one budget and one register, across its research plans
 
+*Amended by D-106 (2026-12-11), not built yet: over more than one day,
+research is capped per day. This line goes when the code is built, and the
+entry is rewritten with it.*
+
 A run may write more than one research plan — a second pass after the rider
 asks for something §5 did not cover — and research is still one thing:
 
@@ -974,3 +978,39 @@ fallback); an unresolved citation removed with its claim made `not_found`.
 Reason: in a recorded run the coordinator ran `sed -i` on the services
 result before saving it, and nothing in the run said what the worker had
 returned. With both files kept, what the coordinator changed is a diff.
+
+### D-106 — The days are worked through in order, and an answer for the trip covers them
+
+*Not built yet (2026-12-11).* Over more than one day, once the split is pinned (D-103):
+
+- **The order is the procedure's.** Day by day: the day's two rounds (§4.1),
+  its research and its merge (§5). Every day's cut, order and prefetch run as
+  soon as the split is pinned, since they read only the pinned spans; a
+  ranking made early is made again only where a later answer changes what it
+  reads. A day's research plan, briefs and merge follow its rounds, one
+  day's workers may run beside another day's, and research is capped per day.
+  The cap's figures, and whether a day may take what another left, are
+  settled with the code; until then D-64's one budget stands.
+- **The grouping is the harness's.** Whether a day's merge and the next day's
+  first round share a message is how questions are grouped (procedure § How
+  to read a step).
+- **An answer worded for the trip covers every day it fits.** The planner
+  reads whether an answer is about one day or the trip and says which; a
+  later day is told what it gave and asked only what it left; a round with
+  nothing left to ask is told in the next message, not given a turn. A fill
+  answered for the trip carries a figure per day — all of the room, half, an
+  hour — against each day's room as code computes it (D-68).
+
+Reason: walk of the vision's three-day exchange (2026-12-11): twelve answers
+before the plan, a day per message, against four or five on one day; and the
+same fill question asked once a day. Ranking and the prefetch are code and
+wait on no answer, so the rider never waits on them after the first day.
+These are starting rules, to be measured on the first multi-day runs: the
+answers before the plan, the waits, whether a message holding two days
+confused the rider (owner: "it needs experiments and data collection").
+
+Rejected: a topic across every day in one message (owner: "I think clamping
+all days into one question is not best idea"); everything for a day before
+the next day's ranking starts — the rider waits on code each day; every
+day's research after every day's rounds — the first day's research waits for
+the last day's answers; every day asking its own questions.

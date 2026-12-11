@@ -20,6 +20,10 @@ needs and the table of steps.
   reason is recorded with any boundary that misses a preferred distance, short
   for terrain or long for want of a nearer overnight area, and a day that is provisional because a constraint could not be
   placed names that constraint.
+  Over more than one day, an outline comes first: a starting split and, per
+  day end, the other overnight areas within reach, each with its facts
+  (D-104); once the rider has pinned the split, the days between the pinned
+  ends.
 - **Code owns:** the permitted day counts, derived from the route's length and
   climbing against the limits and the placed constraints; enumerating the variants those day counts and the distinct
   overnight options allow; each candidate day's load; placing the day's stops
@@ -27,8 +31,17 @@ needs and the table of steps.
   the candidate is worth; and checking every variant against the recorded
   limits — every variant returned with its violations and their figures, those
   meeting every hard limit first, and the conflict stated when none does.
+  Over more than one day, each overnight area's facts — where it lies
+  against the even split, both days' loads with it and the limits they break,
+  the places to stay mapped in it, food and a shop for the evening and the
+  next morning, the density of things to see, its detour as time, half on
+  each of its two days (D-104) — and the days between the ends the rider
+  pinned, which no proposal moves (D-103).
 - **Agent owns:** the choice of the variant planning continues with, recorded
-  with its reason and with what each other variant gives up (D-59); the
+  with its reason and with what each other variant gives up (D-59) — over
+  more than one day, the starting split recommended against the preferences
+  the request states, each overnight area said in the rider's terms, and the
+  rider's pick written as their locked day ends, in their words (D-103); the
   buffer where the rider states none, one figure for the whole trip, recorded
   once in the trip's pacing (D-94, D-74): the project's default, read from the
   proposal, unless the agent has a reason of its own, said with it; and
@@ -41,11 +54,14 @@ needs and the table of steps.
   around.
 - **Not settled here:** a hard limit is never relaxed to make a variant work —
   a variant that breaks one is returned flagged, not adjusted;
-  the choice between variants is not put to the user at this point; no variant
-  establishes that accommodation exists; and a straight-line offset is never
-  reported as a detour cost — where the cost of reaching an off-route place is
-  not derived, it is unknown, and the variant says so rather than dropping the
-  place or pricing it.
+  the stops a variant places are not put to the rider at this point (§4.1
+  shows them), but the split of a trip of more than one day is, and it is
+  the rider's (D-103); no variant
+  establishes that accommodation exists; and the cost of reaching an
+  off-route place is time, the ride out and back, a lower bound and said to be
+  one (D-49, D-86), never the offset itself — where it is not derived, it is
+  unknown, and the variant says so rather than dropping the place or pricing
+  it.
 - **Done when:** more than one complete variant covers the whole route, each
   with its days' distance, ascent and riding time and each day's stops or areas,
   ordered by code, and one of them area-based throughout.
@@ -54,11 +70,14 @@ needs and the table of steps.
   user with those variants as its figures, and no plan was built on a violating
   variant without the user's decision recorded as a new request version. The
   permitted day counts are derived from the route and the limits. Every boundary
-  that misses a preferred distance by more than the route table's bin, short or
-  long, carries its reason recorded with it. No variant assumes a position for a constraint §3.1 left unresolved, and
+  that misses a preferred distance, short or long, by more than the
+  specification allows carries its reason recorded with it (D-59). No variant assumes a position for a constraint §3.1 left unresolved, and
   the days that are provisional for that reason name the constraint. The
   variants not chosen survive the step, and the chosen one is recorded with
-  its reason before §5 or §6 reads it.
+  its reason before §5 or §6 reads it. On a trip of more than one day, every
+  day end was pinned by the rider before §4.1, recorded as a locked line in
+  their words; a fixed day count was kept, or the rider was shown that no
+  split of it meets the hard limits.
 
 A variant carries its days' stops because the stops are part of what makes one
 variant better than another: a boundary reaching a village with food is not the
@@ -92,9 +111,9 @@ so that it can be checked against the set it describes instead of standing as
 an impression formed before any day existed. Distance alone does not set the
 day's load (R-07).
 
-The variants not chosen are not a question put to the user: they are the
-alternatives §7 and §8 reach for when the chosen one does not hold, and those
-to reconsider when the user supplies new input. A rejected set is part of the
+The variants not chosen are kept: they are what §7, §8 or a correction
+proposes to the rider when the chosen one does not hold (D-103), and what to
+reconsider when the user supplies new input. A rejected set is part of the
 proposal, not a working note — R-04 requires the alternatives and their
 trade-offs to reach the overnight suggestion.
 
@@ -102,6 +121,37 @@ A locked decision with a position binds every variant: a locked stage end is a
 boundary each keeps, and a mandatory stop falls inside the day whose span
 contains it, with its visit time in that day's budget (§6). A plan that quietly
 ignores a lock is worse than one that reports it unplaced.
+
+**Over more than one day, the rider pins the split** (D-103, D-104). Show an
+outline before any day is filled: a starting split from the limits and the
+effort model and, per day end, one or two other overnight areas within reach,
+each with what a choice is made from — the day loads either side, what the
+area offers for the night and the next morning, its detour — and the reason
+for each boundary that misses a preferred distance. Recommend one, against
+the preferences the request states, and say which. Code states the facts and
+weighs no preference: whether an even load is worth more than a larger place
+to stay is the rider's. The rider refines it as they refine a day's stops:
+moving a day end to another area recomputes that split, the following days'
+loads and areas with it; where they weigh alternatives, two or three splits
+recomputed side by side keep them in view. Splits for other day counts are
+not enumerated.
+
+Where the request fixes no day count, the outline answers that first, simply:
+a line per permitted count with its starting split, and the other areas for
+the recommended count only. A count a stated assumption already rules out is
+not shown. A count the rider picks is recorded as a fixed one.
+
+What the rider picks is recorded as their locked day ends, in their words, so
+every later proposal keeps them and a correction that keeps the overnight
+area has nothing to do. A pinned day end is not moved by any later step: a
+result that would move one — a fill the day cannot hold, a visit asking for
+more than its break, a review that finds the trip badly spread, a check that
+fails on a day — is put to the rider, with the ways out inside the day first
+and another split among them (D-103).
+
+The facts of an area are counts, not findings: places to stay mapped there,
+never a bed available (R-04); things to see near it a density, unresearched,
+which the day's plan may take as a stop after the ride (§6).
 
 An overnight-area suggestion does not establish accommodation availability.
 R-04 says what such a suggestion contains.
