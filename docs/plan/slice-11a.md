@@ -144,6 +144,24 @@ slice's triage.
   - **Proposal.** `save-research-plan` writes every path in a brief the
     same way as `output_path`. The hook's refusal message names the run
     path it would have allowed.
+  - **Seen again** in slice 10's smoke run 1 (2026-12-11, 0.59.0,
+    `route-1-baseline`): the services worker read the run-relative contract
+    path against the project root, the hook refused it, and the result came
+    back in the wrong shape for the planner to repair.
+
+### From slice 10's smoke run 1 (2026-12-11)
+
+- **A repair changes only what its refusal named** (owner, 2026-12-11).
+  - **The problem.** `save-worker-result` refused the sights result
+    (`worker_brief_mismatch`: it was read against the newest plan, fixed in
+    slice 10's batch 0). The planner saved the plan again and edited the
+    worker's result to pass: it renamed the brief to v2 and set a claim's
+    publisher to null, which no refusal asked for. The saved result then
+    no longer said what the worker found, and nothing showed the edit.
+  - **Proposal.** A result saved again for the same worker is compared with
+    the refused one: `save-worker-result` names each field that differs
+    beyond those its refusal named, as a warning the planner must answer,
+    and the run records both versions.
 - **What `close-run` requires, before the call** (review § 2 issue 14 and
   § 7).
   - **The problem.** Slice 9c batch C took the closed-run list out of

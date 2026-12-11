@@ -314,8 +314,8 @@ asks for something §5 did not cover — and research is still one thing:
   override.
 - **An earlier topic's quota counts once it may be spent**: not where a
   result records the topic as not delegated, nor where no result answered it
-  and a later plan briefs its worker again, since a result for the replaced
-  brief is refused (`worker_brief_mismatch`). Code sees no delegation, only
+  and a later plan for the same day briefs its worker again, since a result
+  for the replaced brief is refused (`worker_brief_mismatch`). Code sees no delegation, only
   those two traces. Two recorded runs saved a plan again before any worker
   ran and lost 17 of the cap's 40 with nothing spent (2026-11-20, -21). A
   worker still running when its brief is replaced spends what nothing
@@ -776,8 +776,15 @@ test holds it to no word of a tracked example route's name. **And the brief
 names it**, as `example`, ahead of `contract`, the schema, the place for a
 field the example does not show.
 
-`save-worker-result` reads the result against the worker's brief for the
-newest plan: a result naming another brief is refused; a claim the brief did
+`save-worker-result` reads the result against the brief it names, and the
+plan that brief was written for, while the brief stands: until a later plan
+for the same day briefs its worker again. A result naming a brief that no
+longer stands is refused; one naming none is read against the worker's newest
+brief. Checked against the newest plan instead, a smoke run's sights result,
+delegated under plan 1 while the services were planned as plan 2, was refused
+(`worker_brief_mismatch`); the planner saved the plan a third time and edited
+the result to name the new brief, dropping a publisher (2026-12-11). Each
+day's plan standing beside the next is the same rule (D-106). A claim the brief did
 not ask, one the prefetch already settled (the worker's standing over it at
 the merge) and a candidate the brief does not hold are saved with a warning;
 the floor is checked against the brief's candidates, its prefetched records

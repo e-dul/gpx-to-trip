@@ -416,7 +416,10 @@ def _check_plan(
     earlier: list[ResearchPlan],
 ) -> _CheckedPlan:
     allocated = allocated_by(
-        earlier, worker_results(run), frozenset(topic.worker for topic in submitted.topics)
+        earlier,
+        worker_results(run),
+        frozenset(topic.worker for topic in submitted.topics),
+        submitted.day,
     )
     review = review_research_plan(submitted, discovered, allocated_before=allocated)
     # The cut and the order are the deep pass's precondition: the plan names

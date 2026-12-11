@@ -49,6 +49,11 @@ RETRY_DELAYS_S: tuple[float, ...] = (DEFAULT_RETRY_AFTER_S, 10.0, 20.0)
 # head is what says what it was.
 BODY_HEAD_CHARS = 200
 
+# How much of the server's own error text an error page's attempt keeps, in
+# place of the head. Smoke run 1 (2026-12-11) met nine such pages, and the
+# head held the page's preamble, never the error (D-11).
+SERVER_ERROR_CHARS = 500
+
 
 # Part of the key, so a change to the entry format cannot read an old entry as
 # if it were a new one. It does not cover query changes: those alter the query

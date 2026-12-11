@@ -117,6 +117,10 @@ def test_each_logged_attempt_becomes_a_recorded_one(tmp_path):
                 [{"outcome": "failed", "error": "not JSON", "body_head": "<html>busy"}],
                 None,
             ),
+            "error page": (
+                [{"outcome": "failed", "error": "not JSON", "server_error": "rate_limited <&>"}],
+                None,
+            ),
         },
     )
 
@@ -135,6 +139,9 @@ def test_each_logged_attempt_becomes_a_recorded_one(tmp_path):
     # A body that was not JSON replays as its logged head, failing as it did (D-11).
     (html,) = _attempts(made, "html")
     assert html["status"] == 200 and html["body"] == "<html>busy"
+    # An error page replays as a page holding its kept error, failing with it.
+    (page,) = _attempts(made, "error page")
+    assert overpass._server_error(page["body"]) == "rate_limited <&>"
     assert scrubbed == 6  # three answers holding the cafe, two contact tags each
 
 

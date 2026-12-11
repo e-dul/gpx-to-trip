@@ -38,6 +38,7 @@ Exit codes: 0 written; 1 nothing written, the reason on stderr.
 from __future__ import annotations
 
 import argparse
+import html
 import importlib.util
 import json
 import re
@@ -81,7 +82,15 @@ def _attempts(logged: list[dict[str, str]], body: str | None, fetched_at: str | 
     for index, attempt in enumerate(logged):
         outcome = attempt.get("outcome")
         last = index == len(logged) - 1
-        if outcome == "failed" and "body_head" in attempt:
+        if outcome == "failed" and "server_error" in attempt:
+            # Overpass's error page: rebuilt around the error it kept, so a
+            # replay fails with the same message (D-11).
+            page = (
+                '<html><body><p><strong style="color:#FF0000">Error</strong>: '
+                f"{html.escape(attempt['server_error'])}</p></body></html>"
+            )
+            out.append({"status": 200, "body": page, "fetched_at": fetched_at})
+        elif outcome == "failed" and "body_head" in attempt:
             # A body that was not JSON: its head is not JSON either, so it
             # fails the same way in a replay.
             out.append({"status": 200, "body": attempt["body_head"], "fetched_at": fetched_at})

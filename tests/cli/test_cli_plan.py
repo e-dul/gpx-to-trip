@@ -1254,6 +1254,21 @@ def test_a_topic_briefed_again_before_any_result_leaves_its_quota_to_the_cap(cap
     assert envelope["data"]["cap"] == 40 - 5
 
 
+def test_a_result_answers_its_own_plan_after_another_topic_was_planned(capsys, tmp_path):
+    """A smoke run: sights delegated under plan 1, services planned as plan 2
+    while the sights worker ran, and the sights result was checked against plan
+    2 and refused; the planner saved plan 3 and edited the result (D-79a)."""
+    run = _discovery_run(capsys, tmp_path)
+    sights, services = _research_plan()["topics"]
+    _save_research_plan(capsys, tmp_path, run, _research_plan(topics=[sights]))
+    _save_research_plan(capsys, tmp_path, run, _research_plan(topics=[services]))
+
+    _sights_answered(capsys, tmp_path, run)
+
+    (row,) = open_run(run).documents("worker-result", discriminator="research-sights")
+    assert "workers/research-plan-001.json" in row["derived_from"]
+
+
 def test_a_topic_not_delegated_leaves_its_quota_to_the_cap(capsys, tmp_path):
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())

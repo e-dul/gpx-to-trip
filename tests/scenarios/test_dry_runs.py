@@ -115,7 +115,6 @@ def test_each_day_is_split_by_its_own_finish_window(multi_day):
     assert feasible["value"]["compliant_variants"] > 0
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: research holds one current plan")
 def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     case = multi_day["cases"]["research-staged"]
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")

@@ -603,6 +603,27 @@ def test_a_body_that_is_not_json_is_logged_by_its_head_and_not_retried():
     assert attempts[0]["body_head"] == page[:BODY_HEAD_CHARS]
 
 
+def test_an_error_page_keeps_the_servers_error_in_place_of_the_head():
+    """Smoke run 1 (2026-12-11): nine pages whose head held the licence preamble."""
+    page = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0'
+        ' Strict//EN">\n<html><head><title>OSM3S Response</title></head>\n<body>\n'
+        "<p>The data included in this document is from www.openstreetmap.org. "
+        + "x"
+        * 200
+        + '</p>\n<p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 0'
+        " Success /osm3s_osm_base Dispatcher_Client::request_read_and_idx::rate_limited."
+        " Please check /api/status for the quota of your IP address. </p>\n</body></html>"
+    )
+    attempts = []
+
+    with pytest.raises(OverpassError, match="error page, not JSON: runtime error.*rate_limited"):
+        fetch("https://example.invalid/api", "query", transport=lambda *_: page, attempts=attempts)
+    assert attempts[0]["server_error"].endswith("quota of your IP address.")
+    assert attempts[0]["server_error"].startswith("runtime error: open64")
+    assert "body_head" not in attempts[0]
+
+
 def test_a_remark_is_logged_without_a_body_head():
     """A remark is JSON the event already carries (D-50); a head would repeat it."""
     body = json.dumps({"elements": [], "remark": "runtime error: Query timed out"})

@@ -545,6 +545,15 @@ def less_evidence_never_improves_the_verdict(run: Run, record: str) -> Outcome:
     if validated is None:
         return Outcome(name, "skip", "The plan was not validated.", (plan_path,))
     passes = [p for p in run.ancestors(plan_path) if run.rows.get(p, {}).get("kind") == "places"]
+    # A pass a later pass derives from was retried: what it lacked, the later
+    # one asked again, so only the newest pass of the chain is the evidence.
+    retried = {
+        earlier
+        for path in passes
+        for earlier in run.rows.get(path, {}).get("derived_from") or []
+        if earlier in passes
+    }
+    passes = [p for p in passes if p not in retried]
     reads = (plan_path, validated[0], *passes)
     floor, why = "pass", []
     for path in passes:

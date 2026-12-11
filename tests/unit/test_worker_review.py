@@ -335,3 +335,32 @@ def test_a_merge_is_counted_and_a_missing_result_named():
     ]
     assert results_missing_issue({"a.json"}, 1) == []
     assert allocated_by([]) == 0
+
+
+def _standing(named, *briefs, days):
+    from unittest.mock import Mock
+
+    from gpx_to_trip.worker_review import standing_brief
+
+    listed = [
+        (f"workers/brief-research-sights-v{n}.json", Mock(research_plan_version=plan))
+        for n, plan in briefs
+    ]
+    found = standing_brief(named, listed, days)
+    return Path(found[0]).name if found else None
+
+
+def test_a_brief_stands_while_no_later_plan_for_its_day_briefs_the_worker():
+    """A smoke run: sights briefed by plan 1, services by plan 2 while the sights
+    worker ran; the sights result was checked against plan 2 and refused (D-79a)."""
+    days = {1: 1, 2: 1, 3: 2}
+    v1 = "runs/r/workers/brief-research-sights-v1.json"
+
+    assert _standing(v1, (1, 1), days=days) == "brief-research-sights-v1.json"
+    # Plan 3 is day 2's: another day's brief replaces nothing.
+    assert _standing(v1, (1, 1), (2, 3), days=days) == "brief-research-sights-v1.json"
+    # Plan 2 is day 1's again: its brief replaced v1, which the result then fails to name.
+    assert _standing(v1, (1, 1), (2, 2), days=days) == "brief-research-sights-v2.json"
+    # Naming none of the worker's briefs, the newest.
+    assert _standing(None, (1, 1), (2, 3), days=days) == "brief-research-sights-v2.json"
+    assert _standing(v1, days=days) is None

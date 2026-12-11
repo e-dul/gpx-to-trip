@@ -27,8 +27,13 @@ from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import WorkerReview
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
-from gpx_to_trip.worker_intake import IntakeRefusal, read_worker_result, worker_named
-from gpx_to_trip.worker_review import answered_brief, candidate_spend, review_worker_result
+from gpx_to_trip.worker_intake import (
+    IntakeRefusal,
+    brief_named,
+    read_worker_result,
+    worker_named,
+)
+from gpx_to_trip.worker_review import candidate_spend, review_worker_result, standing_brief
 
 __all__ = ["add_subcommands"]
 
@@ -56,20 +61,41 @@ def _brief_prefetch_sources(
     return {source.id: source for source in document.sources if source.id in cited}
 
 
-def _read_research_plan(run: Run) -> ResearchPlan | None:
-    """The run's latest research plan, or None when it holds none or it is unreadable.
+def _read_plans(run: Run) -> dict[int, tuple[Mapping[str, Any], ResearchPlan]]:
+    """The run's research plans by version, each with its row; an unreadable one left out.
 
     Unreadable is treated as absent on purpose: the quota check is one more
     thing a result's response says, and a plan nobody can parse must not stop
     a worker's output entering the run.
     """
-    path = document_read(run, RESEARCH_PLAN).path
-    if path is None:
-        return None
-    try:
-        return ResearchPlan.model_validate_json(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    plans: dict[int, tuple[Mapping[str, Any], ResearchPlan]] = {}
+    for row in run.documents(RESEARCH_PLAN):
+        try:
+            plan = ResearchPlan.model_validate_json(
+                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        plans[plan.version] = (row, plan)
+    return plans
+
+
+def _worker_briefs(run: Run, worker: str) -> list[tuple[str, WorkerBrief]]:
+    """The worker's briefs in the run, oldest first, with their paths; unreadable ones left out."""
+    briefs = []
+    for row in run.documents(BRIEF, discriminator=worker_slug(worker)):
+        try:
+            briefs.append(
+                (
+                    str(row["path"]),
+                    WorkerBrief.model_validate_json(
+                        (run.path / str(row["path"])).read_text(encoding="utf-8")
+                    ),
+                )
+            )
+        except (OSError, ValueError):
+            continue
+    return briefs
 
 
 def _add_save_worker_result(subparsers: Any) -> None:
@@ -128,7 +154,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     run = open_run(args.run)
     text = Path(args.result).read_text(encoding="utf-8")
     try:
-        inputs = _read_review_inputs(run, worker_named(text) or "", args.places)
+        inputs = _read_review_inputs(run, worker_named(text) or "", brief_named(text), args.places)
         intake = read_worker_result(
             text, brief=inputs.brief, references=inputs.references, recorded=inputs.recorded
         )
@@ -179,8 +205,15 @@ class _ReviewInputs:
     recorded: dict[str, Source]
 
 
-def _read_review_inputs(run: Run, worker: str, places_argument: str | None) -> _ReviewInputs:
-    """The discovery pass, the plan, the brief and the source register a result is checked with."""
+def _read_review_inputs(
+    run: Run, worker: str, named: str | None, places_argument: str | None
+) -> _ReviewInputs:
+    """The discovery pass, the plan, the brief and the source register a result is checked with.
+
+    The brief is the one the result names while it stands, and the plan is
+    that brief's (``standing_brief``): a later plan for another topic or day
+    leaves it standing (MD-3). With no brief, the run's newest plan.
+    """
     places_document = document_read(run, "places", places_argument)
     places_path = places_document.path
     references: dict[tuple[str, int], list[Any]] = {}
@@ -196,21 +229,20 @@ def _read_review_inputs(run: Run, worker: str, places_argument: str | None) -> _
     else:
         places_read = True
 
-    plan_row = run.latest_document(RESEARCH_PLAN)
-    plan = _read_research_plan(run)
-    brief_row = run.latest_document(BRIEF, discriminator=worker_slug(worker))
-    try:
-        brief = answered_brief(
-            WorkerBrief.model_validate_json(
-                (run.path / str(brief_row["path"])).read_text(encoding="utf-8")
-            )
-            if brief_row is not None
-            else None,
-            plan,
-        )
-    except (OSError, ValueError):
-        brief = None
-    brief_relative = str(brief_row["path"]) if brief is not None and brief_row else None
+    plans = _read_plans(run)
+    standing = standing_brief(
+        named,
+        _worker_briefs(run, worker),
+        {version: plan.day for version, (_, plan) in plans.items()},
+    )
+    brief_relative, brief = standing if standing else (None, None)
+    version = brief.research_plan_version if brief else max(plans, default=None)
+    plan_row, plan = plans.get(version, (None, None)) if version is not None else (None, None)
+    if brief is not None and plan is None:
+        brief_relative, brief = None, None  # its plan is unreadable: nothing to check it against
+    brief_row = next(
+        (row for row in run.documents(BRIEF) if str(row["path"]) == brief_relative), None
+    )
 
     # The register the same pass wrote, resolved by the run rather than
     # guessed at from a sibling filename (D-43), with the prefetched records

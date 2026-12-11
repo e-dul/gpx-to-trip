@@ -17,7 +17,6 @@ from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "allocated_by",
-    "answered_brief",
     "candidate_ref_issues",
     "candidate_spend",
     "floor_issues",
@@ -25,6 +24,7 @@ __all__ = [
     "review_worker_result",
     "spend_issues",
     "spend_report",
+    "standing_brief",
     "worker_result_issues",
 ]
 
@@ -551,16 +551,18 @@ def allocated_by(
     plans: Sequence[ResearchPlan],
     results: Sequence[WorkerResult] = (),
     briefed_next: frozenset[str] = frozenset(),
+    next_day: int | None = None,
 ) -> int:
     """What a run's earlier research plans allocated, which a later plan's cap is left of (D-64).
 
     A topic's quota counts once it may be spent. Code sees no delegation, only
     its two traces: a result answering the topic, and a later brief for its
     worker. So a topic counts unless a result recorded it as not delegated, or
-    no result answered it and a later plan -- or ``briefed_next``, the workers
-    the plan being saved briefs -- briefed its worker again: a result for the
-    replaced brief is refused (``worker_brief_mismatch``), so its quota can be
-    spent by nothing.
+    no result answered it and a later plan for the same day -- or
+    ``briefed_next``, the workers the plan being saved for ``next_day``
+    briefs -- briefed its worker again: a result for the replaced brief is
+    refused (``worker_brief_mismatch``, ``standing_brief``), so its quota can
+    be spent by nothing.
     """
     answered: dict[tuple[str, int], bool] = {}
     for result in results:
@@ -571,10 +573,10 @@ def allocated_by(
     for plan in plans:
         if not plan.budgeted():
             continue
-        later = set(briefed_next).union(
+        later = set(briefed_next if next_day == plan.day else ()).union(
             topic.worker
             for other in plans
-            if other.version > plan.version
+            if other.version > plan.version and other.day == plan.day
             for topic in other.topics
         )
         for topic in plan.topics:
@@ -585,12 +587,31 @@ def allocated_by(
     return total
 
 
-def answered_brief(brief: WorkerBrief | None, plan: ResearchPlan | None) -> WorkerBrief | None:
-    """The brief a result answers: the worker's newest, where the plan it is saved against
-    emitted it (D-79); None otherwise."""
-    if brief is None or plan is None:
+def standing_brief(
+    named: str | None,
+    briefs: Sequence[tuple[str, WorkerBrief]],
+    plan_days: Mapping[int, int | None],
+) -> tuple[str, WorkerBrief] | None:
+    """The brief a worker's result is checked against: the one it names, while it stands.
+
+    ``briefs`` are the worker's, oldest first, with their run paths;
+    ``plan_days`` maps a research plan's version to its day. A brief stands
+    until a later brief for the same worker comes from a plan for the same
+    day: a plan for another topic, or for another day, replaces nothing, so a
+    result answering it is checked against its own plan, not the run's newest
+    (MD-3). A replaced brief gives way to the one that replaced it, which the
+    result then fails to name (``worker_brief_mismatch``). A result naming no
+    brief of the worker's is checked against the newest.
+    """
+    if not briefs:
         return None
-    return brief if brief.research_plan_version == plan.version else None
+    by_name = {Path(path).name: index for index, (path, _) in enumerate(briefs)}
+    index = by_name.get(Path(named).name, len(briefs) - 1) if named else len(briefs) - 1
+    day = plan_days.get(briefs[index][1].research_plan_version)
+    for later in range(len(briefs) - 1, index, -1):
+        if plan_days.get(briefs[later][1].research_plan_version) == day:
+            return briefs[later]
+    return briefs[index]
 
 
 def review_worker_result(
@@ -609,7 +630,7 @@ def review_worker_result(
 ) -> WorkerReview:
     """Every check ``save-worker-result`` runs, over values the command line read.
 
-    ``brief`` is the one ``answered_brief`` accepted and ``recorded`` the run's
+    ``brief`` is the one ``standing_brief`` chose and ``recorded`` the run's
     register with the prefetch records that brief names. The one duration a
     result carries is the gap since its brief was written, else since the
     plan: the tool's figure, replacing any the worker wrote, unknown with

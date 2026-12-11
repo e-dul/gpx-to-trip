@@ -430,6 +430,45 @@ def test_a_verdict_that_passes_a_plan_whose_pass_lost_a_category_fails(run):
     assert "supplies failed" in outcome.message and "at least warn" in outcome.message
 
 
+def test_a_category_a_later_pass_retried_is_not_lost(run):
+    """A smoke run: Overpass failed categories in three passes, and the fourth,
+    derived from them, held every one; the plan's evidence was whole."""
+    _edit(
+        run,
+        "places/places-001.json",
+        lambda pass_: pass_["categories"]["supplies"].update(status="failed", found=None),
+    )
+    shutil.copy(run / "places" / "places-001.json", run / "places" / "places-002.json")
+    _edit(
+        run,
+        "places/places-002.json",
+        lambda pass_: pass_["categories"]["supplies"].update(status="ok", found=1),
+    )
+
+    def retried(manifest):
+        for row in manifest["documents"]:
+            inputs = row.get("derived_from") or []
+            row["derived_from"] = [
+                "places/places-002.json" if p == "places/places-001.json" else p for p in inputs
+            ]
+        manifest["documents"].append(
+            {
+                "path": "places/places-002.json",
+                "kind": "places",
+                "number": 2,
+                "discriminator": None,
+                "derived_from": ["places/places-001.json"],
+            }
+        )
+
+    _edit(run, "manifest.json", retried)
+    _edit(run, _validation(run), lambda validation: validation.update(status="pass"))
+
+    outcome = _outcome(run, "less_evidence_never_improves_the_verdict")
+
+    assert outcome.outcome == "pass", outcome.message
+
+
 def test_an_unanswered_research_topic_caps_the_verdict_at_fail(run):
     research = {"version": 1, "day": 1, "topics": [{"name": "Sights", "worker": "research-sights"}]}
     (run / "workers").mkdir(exist_ok=True)

@@ -155,18 +155,22 @@ batches B and D (2026-12-11).
     isn't there.
   - *Cost.* The rider loses 25 min of the time they asked for and doesn't see
     it.
-  - *Fix* (recommendation approved, 2026-12-11). One rule at §1: a margin the
-    rider states before a fixed point is one figure; the deadline is the
-    fixed point less the margin, with `buffer_minutes: 0`. Slice 9c task
-    13's option (a), a typed limit for the end of the riding, does not come
-    back.
+  - *Fix* (owner, 2026-12-11, after the smoke run below): a margin the
+    rider states before a fixed point is their buffer; the deadline is the
+    fixed point, less only real time after the ride, never lowered by the
+    margin. Built first as the deadline less the margin with a buffer of 0,
+    which the owner rejected: «when I set buffer 20min it should set buffer
+    to 20min, hard deadline 17:00 with 20min buffer gives 16:40». Slice 9c
+    task 13's option (a), a typed limit for the end of the riding, does not
+    come back.
   - *Not yet exercised.* Slice 9c task 13's default path (the planner's
     buffer stated as the rider's to change, 0 before a last stop the rider
     can shorten before a fixed point): the closing run shows it on a request
     that states no buffer (batch E).
   - *Done when:* the skill and procedure §1 state the rule; a rider's margin
-    before a fixed point is recorded once, as the deadline with a buffer of
-    0, in the next driven run (a planner behaviour: no replay shows it).
+    before a fixed point is recorded once, as the buffer beside the fixed
+    point, in a smoke or driven run (a planner behaviour: no replay shows
+    it).
 - **The research cap falls with nothing spent** (from slice 9d, 2026-11-30).
   The cap fell from 40 to 23 between research plan v1 and v2, nothing spent
   (slice 8c's closing runs, X-05; again in `20261120T075846Z` and
@@ -193,12 +197,31 @@ batches B and D (2026-12-11).
     test), one with an older request version still warns naming it, and a
     replay of `20261209T160114Z`'s plans warns only where a plan's own input
     is not the newest.
+- **A result checked against the plan it answers** (MD-3's first form,
+  moved from batch D by the owner, 2026-12-11, after smoke run 1).
+  `save-worker-result` read every result against the newest plan. In smoke
+  run 1 the sights worker was delegated under plan 1, the services planned as
+  plan 2 while it ran, and its result was refused (`worker_brief_mismatch`);
+  the planner saved plan 3 and edited the result to name brief v2, nulling a
+  publisher. *Fix:* the result is read against the brief it names while that
+  brief stands (until a later plan for the same day briefs its worker again),
+  and that brief's plan. Amends D-79a, and D-64's *quota counts* bullet to the
+  same day. *Done when:* the smoke sequence saves (a test), and
+  `test_a_day_planned_before_the_next_keeps_its_brief` passes, its marker off.
 
 **Built 2026-12-11** (uncommitted):
 
 - *The margin:* D-74's bullet *A margin the rider keeps before a fixed point
-  is counted once*, procedure §1's time-frame paragraph and the skill's
-  `derived` example. Shown only by the next driven run.
+  is their buffer*, procedure §1's time-frame paragraph and the skill's
+  `derived` example; `route-1-baseline`'s brief and two labels.
+  - *Smoke run 1* (2026-12-11, 0.59.0, the first form, the deadline less the
+    margin): the planner recorded 16:40 (17:00 less 20 min to the station)
+    with a buffer of 0; the rider model answered «Buffer 0 is wrong, so
+    please set it to 20 min» (v2: 16:40 and 20, counted once); then the
+    planner offered «If you meant to be at the station at 16:40, so the
+    limit should be 16:20 … The plan doesn't change either way», the rider
+    agreed (v3: 16:20 and 20, counted twice), and the day ended 16:19 with
+    the Świdnica walk cut to 44 min. The rule rewritten to the buffer form.
 - *The cap:* `worker_review.allocated_by` reads the run's worker results and
   the workers the plan being saved briefs; D-64's bullet *An earlier topic's
   quota counts once it may be spent*. Code sees no delegation, so "counted
@@ -216,11 +239,25 @@ batches B and D (2026-12-11).
   `save-plan`'s refusal (`plan_inputs_disagree`), so the narrowing loses
   none. Replayed on `20261209T160114Z`: plan v3 current (it had listed 17
   earlier versions). MD-3's third form (`test_research_day_by_day_leaves_the_plans_inputs_current`)
-  passes: its marker is off, seven multi-day expected failures left.
+  passes: its marker is off.
 - *Expectations updated* (a reviewed change, testing fixtures.md): every
   route-1 scenario's recorded `validate-plan` steps went from `warning` to
   `ok`, 22 of 22 checks passing, in five `script.json` files (the variants
   share their steps); no other step changed.
+- *The result's plan:* `worker_review.standing_brief` picks the brief a
+  result is read against, `save-worker-result` reads that brief's plan;
+  `answered_brief` removed; `allocated_by` counts a brief again only for the
+  same day. D-79a and D-64 amended. Tests: `standing_brief`'s cases
+  (`tests/unit/test_worker_review.py`), the smoke sequence
+  (`test_a_result_answers_its_own_plan_after_another_topic_was_planned`).
+  MD-3's first form passes: its marker is off, six multi-day expected
+  failures left.
+- *Beside batch 0, from smoke run 1* (owner, 2026-12-11): an Overpass error
+  page's attempt keeps the server's error (`server_error`, D-11), which the
+  recorder rebuilds for a replay; retrying such a page like a 429 is
+  future/v2.md's, once a run shows what it says. The repair check (a repair
+  changes only what its refusal named) and the contract path's second
+  occurrence are slice 11a's.
 
 ### A. The split, the outline and the pin
 
@@ -464,14 +501,15 @@ camping category is V2 (owner, 2026-12-11).
 ### D. Research per day, in one store for the trip
 
 V1 (§ V1 scope, *Multi-day research*): MD-3, MD-4, the store (D-109). The
-cap counted at delegation and `plan_inputs_are_current` moved to batch 0
-(2026-12-11).
+cap counted at delegation, `plan_inputs_are_current` and MD-3's first form
+moved to batch 0 (2026-12-11).
 
 - **MD-3. Research plans per day, standing together** (D-106; gap G6).
   `save-worker-result` checks a result against the newest plan and brief.
   Three forms, one test each:
   - with three days planned and then delegated, day 1's result is refused
-    (`worker_brief_mismatch`): `test_a_day_planned_before_the_next_keeps_its_brief`;
+    (`worker_brief_mismatch`): `test_a_day_planned_before_the_next_keeps_its_brief`
+    (built in batch 0);
   - with only day 3 answered, nothing says days 1 and 2 were never
     researched; the check is `research_answered`
     (`checks_run.check_research_answered`), cited, not built again:
@@ -703,7 +741,7 @@ a driven run closes with:
 3. the day-2 correction recomputing day 2 alone, under the pins, days 1 and 3
    kept with their research and the new plan saying so;
 4. the plan presented with §7's judgement on code's figures;
-5. the eight multi-day expected failures in `tests/scenarios/test_dry_runs.py`
+5. the eight multi-day expected failures (two passing since batch 0) in `tests/scenarios/test_dry_runs.py`
    passing, their markers off, with the three tests added as expected
    failures at the slice's start (§ Batches), and the multi-day scenario
    added;

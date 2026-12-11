@@ -472,7 +472,7 @@ def research_plans(run: Run, strict: bool = False) -> list[ResearchPlan]:
     """Every research plan in the run, oldest first, off the manifest rows.
 
     ``strict`` raises on an unreadable plan; otherwise it is skipped, as
-    :func:`_read_research_plan` treats one.
+    ``save-worker-result`` treats one.
     """
     plans = []
     for row in run.documents(RESEARCH_PLAN):

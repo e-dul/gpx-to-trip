@@ -38,8 +38,10 @@ caller backs off on one and tries elsewhere on the other.
 
 from __future__ import annotations
 
+import html
 import json
 import math
+import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
@@ -52,6 +54,7 @@ from gpx_to_trip.constants.network import (
     DEFAULT_QUERY_TIMEOUT_S,
     DEFAULT_RETRY_AFTER_S,
     RETRY_DELAYS_S,
+    SERVER_ERROR_CHARS,
     USER_AGENT,
 )
 from gpx_to_trip.constants.places import Category, TagGroup
@@ -315,7 +318,8 @@ def fetch(
 
     ``attempts``, where a caller passes a list, gains one ``outcome`` per
     request sent -- ``ok``, ``empty``, or ``failed`` with its ``error``, and
-    a body that is not JSON with its first ``BODY_HEAD_CHARS`` as
+    a body that is not JSON with the server's error text as ``server_error``
+    where it is Overpass's error page, else its first ``BODY_HEAD_CHARS`` as
     ``body_head`` -- whether this returns or raises (D-21).
 
     An answer carrying a ``remark`` is ``OverpassIncomplete`` and is not
@@ -412,7 +416,11 @@ def _attempt(
     except OverpassError as exc:
         failed = {"outcome": "failed", "error": str(exc)}
         if not isinstance(exc, OverpassIncomplete):
-            failed["body_head"] = body[:BODY_HEAD_CHARS]
+            said = _server_error(body)
+            if said:
+                failed["server_error"] = said
+            else:
+                failed["body_head"] = body[:BODY_HEAD_CHARS]
         attempts.append(failed)
         raise
     attempts.append({"outcome": "ok" if parsed["elements"] else "empty"})
@@ -494,6 +502,9 @@ def _parse(body: str) -> dict[str, Any]:
     try:
         parsed = json.loads(body)
     except ValueError as exc:
+        said = _server_error(body)
+        if said:
+            raise OverpassError(f"Overpass returned an error page, not JSON: {said}") from exc
         raise OverpassError(f"Overpass returned a response that is not JSON: {exc}") from exc
 
     remark = parsed.get("remark")
@@ -507,6 +518,27 @@ def _parse(body: str) -> dict[str, Any]:
         raise OverpassIncomplete(str(remark), len(parsed["elements"]))
 
     return parsed
+
+
+# Overpass's error page: ``<p><strong ...>Error</strong>: the message </p>``.
+_ERROR_PARAGRAPH = re.compile(
+    r"<strong[^>]*>\s*Error\s*</strong>\s*:?(.*?)</p>", re.IGNORECASE | re.DOTALL
+)
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _server_error(body: str) -> str | None:
+    """The error text of Overpass's error page, or None for any other body.
+
+    The page opens with a preamble on the data's licence, so its first
+    characters never held the error (D-11).
+    """
+    found = [
+        " ".join(html.unescape(_TAG.sub("", text)).split())
+        for text in _ERROR_PARAGRAPH.findall(body)
+    ]
+    said = " | ".join(text for text in found if text)
+    return said[:SERVER_ERROR_CHARS] or None
 
 
 def _confirm_empty(

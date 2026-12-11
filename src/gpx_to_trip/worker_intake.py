@@ -63,6 +63,16 @@ def worker_named(text: str) -> str | None:
     return worker if isinstance(worker, str) else None
 
 
+def brief_named(text: str) -> str | None:
+    """The ``brief`` a file names, read leniently, so the plan it answers can be found first."""
+    try:
+        payload = json.loads(text, strict=False)
+    except json.JSONDecodeError:
+        return None
+    brief = payload.get("brief") if isinstance(payload, dict) else None
+    return brief if isinstance(brief, str) else None
+
+
 def read_worker_result(
     text: str,
     *,

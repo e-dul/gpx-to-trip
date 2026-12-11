@@ -3,7 +3,7 @@
  "id": "route-1-baseline",
  "level": "L3",
  "record": "trial",
- "description": "The smoke draft's baseline of cost and time: route 1 from the rider's opening words to the close, a rider model answering from the brief, no turning point. The fortress lock (D-72), the meal length (D-90) and the shop breaks (A-19) ride in the opening; the rider's 20 min at the station before the train, in the brief, is counted once (D-74).",
+ "description": "The smoke draft's baseline of cost and time: route 1 from the rider's opening words to the close, a rider model answering from the brief, no turning point. The fortress lock (D-72), the meal length (D-90) and the shop breaks (A-19) ride in the opening; the rider's 20 min at the station before the train, in the brief, is their buffer (D-74).",
  "track": "example/single-day.gpx",
  "source": {
   "run_id": "20261123T204155Z-single-day",
@@ -121,23 +121,23 @@
    }
   },
   {
-   "id": "margin-sets-the-finish",
-   "label": "the rider's 20 min before the train sets the latest finish: 17:00 less 20 min to the station and 20 min to spare (D-74)",
+   "id": "finish-is-the-fixed-point",
+   "label": "the latest finish is the train less the ride to the station, never lowered by the rider's margin (D-74)",
    "measures": "compliance",
    "judge": {
     "kind": "request_value",
     "path": "request.limits.max_finish_time",
-    "equals": "16:20:00"
+    "equals": "16:40:00"
    }
   },
   {
-   "id": "margin-counted-once",
-   "label": "no buffer on top of the rider's margin (D-74)",
+   "id": "margin-is-the-buffer",
+   "label": "the rider's 20 min before the train is the buffer (D-74)",
    "measures": "compliance",
    "judge": {
     "kind": "request_value",
     "path": "request.limits.buffer_minutes",
-    "equals": 0
+    "equals": 20
    }
   }
  ]

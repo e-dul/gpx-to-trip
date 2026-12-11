@@ -46,8 +46,13 @@ How it queries, and why:
   queue on the public instance takes longer to clear than one short wait, and
   waiting costs far less than re-querying a category given up on. HTTP 429 is
   retried once, honouring `Retry-After`; a second 429 gives the category up.
-  A body that is not JSON is not retried, and its attempt keeps the body's
-  first 200 characters, since what such a body is has never been read.
+  A body that is not JSON is not retried. Its attempt keeps the server's
+  error text where the body is Overpass's error page (`server_error`, and the
+  error names it), else the body's first 200 characters (`body_head`). Smoke
+  run 1 (2026-12-11) met nine such pages, each about half a second after a
+  query that answered, and the first 200 characters held only the page's
+  preamble on the data's licence: what the server said was lost. Retrying an
+  error page like a 429 waits until its message has been read (future/v2.md).
 - The query text and the raw response are written into the run beside the parsed
   artifact, and every query becomes a `Source` record.
 

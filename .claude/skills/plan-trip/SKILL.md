@@ -165,9 +165,10 @@ edit of that line needs the release (`request_locked_stop_edited`).
   Never turn a finish into `max_day_duration_h`, the riding day's hours.
 - **A value you worked out is `derived`** (D-69): "ferry at 12:20, 30 min
   from the end" is `limits.max_finish_time` 11:50, the quote in `from_words`
-  and the step in `reasoning`. A margin they keep before it is counted once
-  (D-74): "train at 17:00, with 20 min buffer" is `max_finish_time` 16:40
-  and `limits.buffer_minutes` 0, both `derived`, never 16:40 and 20.
+  and the step in `reasoning`. A margin they keep before it is their buffer
+  (D-74): "train at 17:00, with 20 min buffer" is `max_finish_time` 17:00
+  and `limits.buffer_minutes` 20. Never lower the deadline by the margin,
+  nor offer to: 16:40 with a 20 min buffer counts it twice.
 - **`assumed` is field to reason**, and reaches the plan's `assumptions` too.
   `save-request` refuses an assumed `preferences` field, `rider`,
   `mandatory_stops`, `locked_decisions` or `notes`: ask, or leave it empty and
