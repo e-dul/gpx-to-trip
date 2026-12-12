@@ -1,0 +1,231 @@
+"""§4's outline: each day count's starting split weighed, and each night's other areas (D-104).
+
+Over more than one day the rider pins the split by its overnight areas before
+any day is filled (D-103). ``outline`` gives them what to pin from: per day
+count offered, the starting split ``day_split.starting_split`` picks, each day
+weighed from its own start as a variant's day is (``assess_day``, its
+overnight legs included), and per night the nearest area before and after,
+each between the neighbouring nights, with the two days it changes. Nothing
+here places a stop or weighs a preference: which area suits the rider is the
+planner's to say and the rider's to choose.
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Sequence
+from typing import Any
+
+from gpx_to_trip.day_split import starting_split
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stages import OtherArea, OutlineDay, OutlineNight, OutlineSplit, StageArea
+from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.stage_proposal import DaySchedules, day_fit, day_schedules, nights
+from gpx_to_trip.types.route import ViewBin
+from gpx_to_trip.types.stops import StopContext
+from gpx_to_trip.utils.clock import quoted_duration
+
+# A day's schedule as an outline keeps it: the rule's breaks are placed only
+# once a split is pinned, and the assumptions are the variant's to state.
+_LEFT_OUT = ("stops", "stop_additions", "assumptions")
+
+
+def outline(
+    view: Sequence[ViewBin],
+    request: TripRequest,
+    pacing: TripPacing,
+    counts: Sequence[int],
+    candidates: Sequence[StopCandidate] = (),
+    context: StopContext | None = None,
+) -> list[OutlineSplit]:
+    """One line per day count over one, each its starting split with its nights' other areas.
+
+    A count with too few nights has no line, as it has no variant.
+    """
+    ends = nights(view, context)
+    schedules = day_schedules(view, ends, request, pacing, candidates, context)
+    assess = day_fit(view, ends, request, pacing, candidates, context, schedules)
+    total = view[-1].to_km - view[0].from_km
+    preferred = request.limits.preferred_distance_km
+    last_index = len(view) - 1
+    lines = []
+    for count in counts:
+        if count < 2:
+            continue
+        target = preferred or total / count
+        split = starting_split(ends, last_index, count, assess, target)
+        if split is None:
+            continue
+        bounds = [-1, *split.ends, last_index]
+        days = _days(view, bounds, 1, schedules, ends)
+        deltas = [abs(d.to_km - d.from_km - target) for d in days]
+        area_at = dict(ends)
+        lines.append(
+            OutlineSplit(
+                day_count=count,
+                nights=[area_at[index].area_id for index in split.ends],
+                meets_hard_limits=split.meets_hard_limits,
+                largest_delta_km=round(max(deltas), 3),
+                delta_sum_km=round(sum(deltas), 3),
+                days=days,
+                other_areas=[
+                    _night(view, bounds, night, ends, schedules)
+                    for night in range(1, len(bounds) - 1)
+                ],
+            )
+        )
+    return lines
+
+
+def _days(
+    view: Sequence[ViewBin],
+    bounds: Sequence[int],
+    first_day: int,
+    schedules: DaySchedules,
+    ends: Sequence[tuple[int, StageArea]],
+) -> list[OutlineDay]:
+    """The days between consecutive ``bounds``, numbered from ``first_day``."""
+    area_at = dict(ends)
+    last_index = len(view) - 1
+    days = []
+    for offset, (before, end) in enumerate(itertools.pairwise(bounds)):
+        number = first_day + offset
+        last = end == last_index
+        schedule, _ = schedules(before, end, number, last)
+        days.append(
+            OutlineDay(
+                day=number,
+                from_km=view[before + 1].from_km,
+                to_km=view[end].to_km,
+                night=None if last else area_at[end].area_id,
+                schedule=_kept(schedule),
+            )
+        )
+    return days
+
+
+def _night(
+    view: Sequence[ViewBin],
+    bounds: Sequence[int],
+    night: int,
+    ends: Sequence[tuple[int, StageArea]],
+    schedules: DaySchedules,
+) -> OutlineNight:
+    """Night ``night``'s area and the nearest other area either side of it (D-104).
+
+    Each lies between the neighbouring nights, so moving to it changes the
+    two days it borders and no other; a side with none is None.
+    """
+    previous, here, following = bounds[night - 1], bounds[night], bounds[night + 1]
+    between = sorted(index for index, _ in ends if previous < index < following)
+    area_at = dict(ends)
+
+    def other(index: int | None) -> OtherArea | None:
+        if index is None:
+            return None
+        days = _days(view, [previous, index, following], night, schedules, ends)
+        return OtherArea(
+            area_id=area_at[index].area_id,
+            meets_hard_limits=not any(
+                v.get("severity") == "error" for d in days for v in d.schedule["violations"]
+            ),
+            days=days,
+        )
+
+    return OutlineNight(
+        night=night,
+        area_id=area_at[here].area_id,
+        before=other(max((i for i in between if i < here), default=None)),
+        after=other(min((i for i in between if i > here), default=None)),
+    )
+
+
+def _kept(schedule: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in schedule.items() if key not in _LEFT_OUT}
+
+
+def outline_summary(lines: Sequence[OutlineSplit], areas: Sequence[StageArea]) -> dict[str, Any]:
+    """The outline as ``propose-stages`` returns it, and the facts of each area it names (D-104).
+
+    Each day and each other area's two days as a row of the figures the rider
+    weighs a night by; the area's facts once, by its id. Every figure is
+    copied from the proposal, none computed here.
+    """
+    named = {
+        area_id
+        for line in lines
+        for night in line.other_areas
+        for area_id in (
+            night.area_id,
+            *(other.area_id for other in (night.before, night.after) if other is not None),
+        )
+    }
+    return {
+        "outline": [
+            {
+                "day_count": line.day_count,
+                "meets_hard_limits": line.meets_hard_limits,
+                "largest_delta_km": line.largest_delta_km,
+                "delta_sum_km": line.delta_sum_km,
+                "days": [_outline_row(day) for day in line.days],
+                "nights": [
+                    {
+                        "night": night.night,
+                        "area_id": night.area_id,
+                        **{
+                            side: None
+                            if other is None
+                            else {
+                                "area_id": other.area_id,
+                                "meets_hard_limits": other.meets_hard_limits,
+                                "days": [_outline_row(day) for day in other.days],
+                            }
+                            for side, other in (("before", night.before), ("after", night.after))
+                        },
+                    }
+                    for night in line.other_areas
+                ],
+            }
+            for line in lines
+        ],
+        "outline_areas": {
+            area.area_id: {
+                "label": area.label,
+                "settlement_rank": area.settlement_rank,
+                "named_by": area.named_by,
+                "name_distance_km": area.name_distance_km,
+                "from_km": area.from_km,
+                "to_km": area.to_km,
+                "night_km": area.night_km,
+                "night_offset_m": area.night_offset_m,
+                "candidates": area.candidates,
+                "mapped": area.mapped,
+            }
+            for area in areas
+            if area.area_id in named
+        },
+    }
+
+
+def _outline_row(day: OutlineDay) -> dict[str, Any]:
+    schedule = day.schedule
+    violations = schedule.get("violations") or []
+    return {
+        "day": day.day,
+        "from_km": day.from_km,
+        "to_km": day.to_km,
+        "night": day.night,
+        # With the overnight legs it borders (D-103), as the limits read it.
+        "distance_km": round(schedule["distance_km"], 3),
+        "detour_m": schedule.get("detour_m"),
+        "ascent_m": schedule.get("ascent_m"),
+        "start_time": schedule.get("start_time"),
+        "finish_time": schedule.get("finish_time"),
+        "riding": quoted_duration(schedule.get("riding_time_h")),
+        "riding_day": quoted_duration(schedule.get("riding_day_h")),
+        "breaks": [v["code"] for v in violations if v.get("severity") == "error"],
+        "misses": [
+            v["code"] for v in violations if str(v.get("code", "")).startswith("preferred_")
+        ],
+    }

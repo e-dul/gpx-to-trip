@@ -1,0 +1,93 @@
+"""§4's outline: each count's starting split weighed, and each night's other areas (D-104)."""
+
+from __future__ import annotations
+
+import pytest
+from helpers.stage_helpers import PACING, _request, _view
+
+from gpx_to_trip.route_table import overnight_areas
+from gpx_to_trip.stage_outline import outline, outline_summary
+from gpx_to_trip.stage_proposal import propose_variants
+
+# Three single-bin areas, nights at km 50, 60 and 70 of 120.
+VIEW = _view(120, {49: 2, 59: 2, 69: 2})
+
+
+def test_a_line_per_count_over_one_holds_the_starting_split():
+    request = _request(preferred_distance_km=60, max_distance_km=65)
+    lines = outline(VIEW, request, PACING, [1, 2, 3])
+    variants = propose_variants(VIEW, request, PACING, [2, 3])
+
+    assert [line.day_count for line in lines] == [2, 3]
+    for line in lines:
+        variant = next(v for v in variants if v.day_count == line.day_count)
+        assert [d.to_km for d in line.days] == [d.end_km for d in variant.days]
+    two = lines[0]
+    assert two.nights == ["area-km59"]
+    assert (two.largest_delta_km, two.delta_sum_km) == (0.0, 0.0)
+    assert [(d.day, d.night) for d in two.days] == [(1, "area-km59"), (2, None)]
+    assert two.meets_hard_limits is True
+
+
+def test_a_night_shows_the_nearest_area_either_side_with_both_days_it_changes():
+    """Decision 2: both days' loads, and a hard limit they break, shown, not hidden."""
+    request = _request(preferred_distance_km=60, max_distance_km=65)
+    (line,) = outline(VIEW, request, PACING, [2])
+    (night,) = line.other_areas
+
+    assert (night.night, night.area_id) == (1, "area-km59")
+    assert night.before is not None and night.after is not None
+    assert night.before.area_id == "area-km49"
+    assert [(d.day, d.from_km, d.to_km) for d in night.before.days] == [
+        (1, 0.0, 50.0),
+        (2, 50.0, 120.0),
+    ]
+    assert night.before.meets_hard_limits is False  # day 2 is 70 km against 65
+    assert night.after.area_id == "area-km69"
+    assert [d.to_km for d in night.after.days] == [70.0, 120.0]
+
+
+def test_a_side_with_no_area_between_the_neighbouring_nights_is_none():
+    (line,) = outline(VIEW, _request(preferred_distance_km=40), PACING, [3])
+
+    assert line.nights == ["area-km49", "area-km69"]
+    first, second = line.other_areas
+    # Night 1 may move to km 60 but not past night 2; night 2 back to km 60 only.
+    assert first.before is None and first.after is not None
+    assert first.after.area_id == "area-km59"
+    assert second.before is not None and second.before.area_id == "area-km59"
+    assert second.after is None
+
+
+def test_an_outline_day_carries_the_overnight_legs_it_borders():
+    """D-49, D-103: the outline's figures are the ones the limit check reads."""
+    (line,) = outline(VIEW, _request(preferred_distance_km=60), PACING, [2])
+
+    first, last = line.days
+    assert first.schedule["detour_m"] == pytest.approx(200.0)
+    assert last.schedule["detour_m"] == pytest.approx(200.0)
+    assert first.schedule["distance_km"] == pytest.approx(60.2)
+    # The rule's breaks are placed once a split is pinned, not in the outline.
+    assert "stops" not in first.schedule and "assumptions" not in first.schedule
+
+
+def test_one_day_has_no_outline():
+    assert outline(VIEW, _request(days=1), PACING, [1]) == []
+
+
+def test_a_count_with_too_few_nights_has_no_line():
+    assert outline(VIEW, _request(), PACING, [5]) == []
+
+
+def test_the_summary_rows_each_day_and_names_only_the_areas_it_shows():
+    request = _request(preferred_distance_km=60, max_distance_km=65)
+    lines = outline(VIEW, request, PACING, [2])
+    summary = outline_summary(lines, overnight_areas(VIEW))
+
+    (line,) = summary["outline"]
+    night = line["nights"][0]
+    assert night["before"]["days"][1]["breaks"] == ["max_distance_exceeded"]
+    assert line["days"][0]["distance_km"] == pytest.approx(60.2)
+    assert line["days"][0]["riding_day"]["text"] == "4 h 46 min"
+    assert set(summary["outline_areas"]) == {"area-km49", "area-km59", "area-km69"}
+    assert summary["outline_areas"]["area-km59"]["night_offset_m"] == 200.0

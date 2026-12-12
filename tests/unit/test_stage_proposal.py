@@ -6,9 +6,10 @@ from datetime import date, time
 
 import pytest
 from helpers.place_helpers import _place
+from helpers.stage_helpers import PACING, _request, _view
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.models.request import DailyLimits, StopRhythm, Stretch, TripRequest
+from gpx_to_trip.models.request import StopRhythm, Stretch, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment
 from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
@@ -22,38 +23,7 @@ from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import with_daylight
 from gpx_to_trip.types.places import Discovered, Place
-from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
-
-PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))
-
-
-def _view(length_km: int, overnight: dict[int, int] | None = None, ascent=10.0) -> list[ViewBin]:
-    """One bin per kilometre; ``overnight`` maps a bin's start km to its candidates."""
-    overnight = overnight or {}
-    return [
-        ViewBin(
-            from_km=float(km),
-            to_km=float(km + 1),
-            ascent_m=ascent(km) if callable(ascent) else ascent,
-            counts={"overnight": overnight.get(km, 0)},
-            riding_min=3.0,
-            overnight_offset_m=200.0 if overnight.get(km) else None,
-        )
-        for km in range(length_km)
-    ]
-
-
-def _request(**limits) -> TripRequest:
-    days = limits.pop("days", None)
-    return TripRequest(
-        title="Test",
-        track="t.gpx",
-        default_start_time=time(9, 0),
-        start_date=date(2026, 6, 12),
-        days=days,
-        limits=DailyLimits(**limits),
-    )
 
 
 def _candidate(line: str, at_km: float, minutes=None, resolved: bool = True):

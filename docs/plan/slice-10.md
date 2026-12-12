@@ -525,6 +525,55 @@ and D-104, procedure §4, the skill's §4) and a minor version bump.
   ones the check reads), is step 4's: the proposal's days already read
   the same legs.
 
+**Built: step 4, the outline** (2026-12-12, 0.60.5, a patch bump on the owner's word):
+
+- `stage_outline.outline`: per offered count over one day, its starting
+  split, each day weighed by `assess_day` from its own start (its overnight
+  legs included), and per night the nearest area before and after it, each
+  between the neighbouring nights, with the two days it changes and
+  whether they meet the hard limits; a side with none is null (decisions
+  2, 10). `stage_proposal.day_schedules` is the cached day the split's
+  `day_fit` and the outline both read.
+- *Model changes.* `StageProposal.outline: list[OutlineSplit]`, new:
+  `OutlineSplit` (day count, nights as area ids, meets the hard limits,
+  largest delta and sum, days, other areas); `OutlineDay` (day, from and
+  to km, the night it ends at, `schedule`: the `DaySchedule` record
+  `assess_day` writes, its breaks, additions and assumptions left out;
+  decision 14); `OutlineNight` (night, area id, `before`, `after`);
+  `OtherArea` (area id, meets the hard limits, its two days). Days and
+  areas are referred to by `area_id`; an area's facts stay in `areas`.
+- *The response* gains `outline` (a row per day: km, distance with legs,
+  detour, ascent, start, finish, riding and riding day as quoted, the
+  limits broken and preferences missed) and `outline_areas` (the facts of
+  each area the outline names, once). `quoted_duration` moved from
+  `variants` to `utils/clock` for it; `variants` was over its 800-line
+  budget with the summary in it, so the summary is `stage_outline`'s.
+- *Not in this step:* the variants stay, one per count (decision 6's
+  outline alone waits for the pin, step 5, since `select-variant` needs a
+  variant); `night_sources` waits for the pin and the named splits, every
+  night being the starting split's until then; the area's detour as time
+  is each day's `detour_m` inside its riding time, not a figure on the
+  area.
+- *D-104*'s marker says what is built; the architecture's package and
+  command tables name `stage_outline`.
+- *Measured* on the sweep's runs (3 days stated): the response grows by
+  5 KB (short 17.2 → 22.3 KB, multi-day 28.8 → 33.8, alt 20.9 → 25.8),
+  the document by 7–8 KB (multi-day 210 KB); the command 0.45, 1.28 and
+  1.23 s, against 0.40, 0.99 and 0.97 (each module's cache is its own;
+  sharing one is a candidate). On multi-day: Szczawnica with Lesnica
+  (59.4 / 67.4 km) and Krościenko nad Dunajcem (65.0 / 61.0) either side;
+  near Wola Kurowska with near Rdziostów and near Sienna. On the short
+  track "near Grabowno" is shown breaking the limit (80.8 km against 80),
+  not hidden.
+- *Tests.* `tests/unit/test_stage_outline.py` (7: a line per count against
+  the variant's split, both sides with their days and a limit broken, a
+  side with none, the legs in a day, one day, too few nights, the
+  summary); `test_cli_stages` reads the outline; the stage tests' view,
+  request and pacing moved to `tests/helpers/stage_helpers.py`.
+  `uv run pytest`: 2229 passed, 4 expected failures. `replay_versions.py`
+  against step 3 (HEAD): every stage document gains `"outline": []`, the
+  scenarios being one day; nothing else differs.
+
 - **The outline** (D-104; gap G1). `propose-stages` assesses every day count
   up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
   readings, its sun times. Needed: per night the areas within reach with their

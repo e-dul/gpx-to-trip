@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 __all__ = [
@@ -61,6 +62,18 @@ def duration_text(minutes: int) -> str:
         part for part in (f"{whole} h" if whole else "", f"{rest} min" if rest else "") if part
     )
     return text or "0 min"
+
+
+def quoted_duration(hours: Any) -> dict[str, Any] | None:
+    """A duration in whole minutes and as the agent quotes it, or None where it is unknown.
+
+    The text is the code's so the agent never converts a figure itself: recorded
+    runs put "4 h 22 min" in front of the rider by hand (D-34).
+    """
+    if not isinstance(hours, int | float):
+        return None
+    minutes = round(hours * 60)
+    return {"minutes": minutes, "text": duration_text(minutes)}
 
 
 def finish_window_h(finish: time | None, start: time) -> float | None:

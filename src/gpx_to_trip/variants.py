@@ -47,6 +47,7 @@ from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import (
+    OutlineSplit,
     RuledOutCount,
     StageArea,
     StageProposal,
@@ -59,6 +60,7 @@ from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
+from gpx_to_trip.stage_outline import outline
 from gpx_to_trip.stage_proposal import offered, propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
@@ -67,7 +69,7 @@ from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.runs import BreakReach
 from gpx_to_trip.types.stops import StopContext
-from gpx_to_trip.utils.clock import Moment, duration_text
+from gpx_to_trip.utils.clock import Moment, quoted_duration
 
 __all__ = [
     "Proposed",
@@ -150,6 +152,7 @@ class Proposed:
     counts: list[int]
     ruled_out: list[RuledOutCount]
     areas: list[StageArea]
+    outline: list[OutlineSplit]
     view: list[ViewBin]
     windows: list[Any]
     variants: list[StageVariant]
@@ -176,6 +179,7 @@ def propose(
         )
     context = StopContext(discovered, priority=tuple(request.preferences.interest_categories))
     counts, below = offered(view, request, pacing, candidates, context)
+    lines = outline(view, request, pacing, counts, candidates, context)
     variants = propose_variants(view, request, pacing, counts, candidates, context)
     variants = [with_daylight(variant, request, locate) for variant in variants]
     return Proposed(
@@ -193,6 +197,7 @@ def propose(
             if split.miss
         ],
         areas=overnight_areas(view, discovered.places),
+        outline=lines,
         view=view,
         windows=route_windows(view, discovered),
         variants=variants,
@@ -481,10 +486,10 @@ def _day_row(day: DayPlan, characteristics: Any = None) -> dict[str, Any]:
         "end_arrival": schedule.get("end_arrival"),
         "finish_time": schedule.get("finish_time"),
         "day_end_time": schedule.get("day_end_time"),
-        "riding": _duration(schedule.get("riding_time_h")),
-        "stop_time": _duration(schedule.get("stop_time_h")),
-        "buffer": _duration(schedule.get("buffer_h")),
-        "total": _duration(schedule.get("total_time_h")),
+        "riding": quoted_duration(schedule.get("riding_time_h")),
+        "stop_time": quoted_duration(schedule.get("stop_time_h")),
+        "buffer": quoted_duration(schedule.get("buffer_h")),
+        "total": quoted_duration(schedule.get("total_time_h")),
         # The sun's times with their method, or why they are unknown (D-75).
         "daylight": schedule.get("daylight"),
         # The day's violations and its placement's findings. Their detail stays
@@ -541,18 +546,6 @@ def _stop_row(stop: PlannedStop) -> dict[str, Any]:
         "settlement_reading": empty_reading(stop.settlements, stop.near),
         "alternatives": len(stop.alternatives),
     }
-
-
-def _duration(hours: Any) -> dict[str, Any] | None:
-    """A duration in whole minutes and as the agent quotes it, or None where it is unknown.
-
-    The text is the code's so the agent never converts a figure itself: recorded
-    runs put "4 h 22 min" in front of the rider by hand (D-34).
-    """
-    if not isinstance(hours, int | float):
-        return None
-    minutes = round(hours * 60)
-    return {"minutes": minutes, "text": duration_text(minutes)}
 
 
 # --- Choosing and adjusting ---------------------------------------------------

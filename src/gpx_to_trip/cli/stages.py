@@ -42,6 +42,7 @@ from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.stage_outline import outline_summary
 from gpx_to_trip.stage_readings import spare_time
 from gpx_to_trip.stop_fit import price_stops
 from gpx_to_trip.types.places import Discovered
@@ -297,6 +298,7 @@ def _proposal(inputs: _ProposeInputs, proposed: Any, variants: list[StageVariant
         day_counts=proposed.counts,
         counts_ruled_out=proposed.ruled_out,
         areas=proposed.areas,
+        outline=proposed.outline,
         view=[bin_.to_dict() for bin_ in proposed.view],
         windows=proposed.windows,
         variants=variants,
@@ -326,6 +328,9 @@ def _proposed_data(
         "pacing": proposed.pacing.assumptions(),
         "day_counts": proposed.counts,
         "counts_ruled_out": [r.model_dump() for r in proposed.ruled_out],
+        # The split to pin before any day is filled (D-103, D-104): each
+        # count's starting split and each night's other areas.
+        **outline_summary(proposed.outline, proposed.areas),
         # A summary per variant with its days as compact rows; every other
         # figure is in the document, which is sized for the next step rather
         # than for a model's context (D-02d).

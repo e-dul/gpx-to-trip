@@ -559,7 +559,11 @@ pinned variant" (owner, 2026-12-11); a day count as a limit.
 
 ### D-104 — The outline is built from the overnight areas
 
-*Not built yet (2026-12-11).* Over more than one day, §4 first shows an outline built
+*Built in part (2026-12-12): the starting split per day count and each
+night's nearest other area either side, with the two days it changes
+(`stage_outline`, the proposal's `outline`). Not yet: a split the rider names,
+the pin, and the outline alone where no split is pinned; variants are still
+assessed per count.* Over more than one day, §4 first shows an outline built
 from the overnight areas the discovery pass found, not a distance split with
 an area looked up at each day's end:
 

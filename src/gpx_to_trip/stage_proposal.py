@@ -13,7 +13,8 @@ variant's own split (``stage_adjust``).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.day_split import day_ends, limit_miss, offered_counts, starting_split
@@ -27,6 +28,7 @@ from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.settlements import group_windows
 from gpx_to_trip.stage_readings import route_windows
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Assess, DayFit, Span, Split, ViewBin
 from gpx_to_trip.types.stops import StopContext
 
@@ -199,35 +201,34 @@ def build_variant(
     )
 
 
-def day_fit(
+DaySchedules = Callable[[int, int, int, bool], tuple[dict[str, Any], list[Issue]]]
+
+
+def day_schedules(
     view: Sequence[ViewBin],
     ends: Sequence[tuple[int, StageArea]],
     request: TripRequest,
     pacing: TripPacing,
     candidates: Sequence[StopCandidate],
     context: StopContext | None = None,
-) -> Assess:
-    """A day as the split reads it, assessed once: ``assess_day`` from its own start.
+) -> DaySchedules:
+    """A day between two nights, by their bin indices, as ``assess_day`` records it, once.
 
     A day's figures hang on its two nights only, the detours it borders
-    included (D-103), so the split's search reads each pair once.
-
-    Its stops are not placed: the detours of places a stop rides out to are
-    added when the chosen split is built (``build_variant``), as they always
-    were.
+    included (D-103), so the split's search and the outline read each pair
+    once. Its stops are not placed: the detours of places a stop rides out to
+    are added when the chosen split is built (``build_variant``).
     """
     area_at = dict(ends)
     places = context.discovered.by_reference() if context is not None else None
-    seen: dict[tuple[int, int, int, bool], DayFit] = {}
+    seen: dict[tuple[int, int, int, bool], tuple[dict[str, Any], list[Issue]]] = {}
 
-    def assess(before: int, end: int, day: int, last: bool) -> DayFit:
+    def schedule(before: int, end: int, day: int, last: bool) -> tuple[dict[str, Any], list[Issue]]:
         key = (before, end, day, last)
         if key not in seen:
-            span = Span(tuple(view[before + 1 : end + 1]))
-            area = None if last else area_at.get(end)
-            _, violations = assess_day(
-                span,
-                area,
+            seen[key] = assess_day(
+                Span(tuple(view[before + 1 : end + 1])),
+                None if last else area_at.get(end),
                 request,
                 pacing,
                 candidates,
@@ -236,6 +237,28 @@ def day_fit(
                 places=places,
                 start_area=area_at.get(before),
             )
+        return seen[key]
+
+    return schedule
+
+
+def day_fit(
+    view: Sequence[ViewBin],
+    ends: Sequence[tuple[int, StageArea]],
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    context: StopContext | None = None,
+    schedules: DaySchedules | None = None,
+) -> Assess:
+    """A day as the split reads it: its track distance and how far it misses a hard limit."""
+    schedule_of = schedules or day_schedules(view, ends, request, pacing, candidates, context)
+    seen: dict[tuple[int, int, int, bool], DayFit] = {}
+
+    def assess(before: int, end: int, day: int, last: bool) -> DayFit:
+        key = (before, end, day, last)
+        if key not in seen:
+            _, violations = schedule_of(before, end, day, last)
             misses = [
                 miss
                 for violation in violations
@@ -244,7 +267,7 @@ def day_fit(
             ]
             worst = max(misses, key=lambda m: m["excess"], default=None)
             seen[key] = DayFit(
-                distance_km=span.distance_km,
+                distance_km=view[end].to_km - view[before + 1].from_km,
                 excess=max(worst["excess"], 0.0) if worst else 0.0,
                 miss=worst,
             )
@@ -253,7 +276,8 @@ def day_fit(
     return assess
 
 
-def _nights(view: Sequence[ViewBin], context: StopContext | None) -> list[tuple[int, StageArea]]:
+def nights(view: Sequence[ViewBin], context: StopContext | None) -> list[tuple[int, StageArea]]:
+    """The nights a day may end at: each overnight area's night bin, with the area."""
     return day_ends(
         view, overnight_areas(view, context.discovered.places if context is not None else ())
     )
@@ -267,7 +291,7 @@ def offered(
     context: StopContext | None = None,
 ) -> tuple[list[int], list[Split]]:
     """The day counts to propose and, below them, each count no split meets the limits with."""
-    ends = _nights(view, context)
+    ends = nights(view, context)
     assess = day_fit(view, ends, request, pacing, candidates, context)
     return offered_counts(request, view[-1].to_km - view[0].from_km, ends, len(view) - 1, assess)
 
@@ -293,7 +317,7 @@ def propose_variants(
     ``AREA_STRETCH_H`` either side of its mark with its options (A-18). It
     follows the variant it copies, whose verdict it shares.
     """
-    ends = _nights(view, context)
+    ends = nights(view, context)
     assess = day_fit(view, ends, request, pacing, candidates, context)
     total = view[-1].to_km - view[0].from_km
     preferred = request.limits.preferred_distance_km

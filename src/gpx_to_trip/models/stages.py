@@ -196,6 +196,83 @@ class RuledOutCount(StrictModel):
     actual: float | str = Field(description="The day's figure, a clock time for a finish.")
 
 
+class OutlineDay(StrictModel):
+    """One day of an outline's split: where it runs and what it weighs (D-104).
+
+    The closest existing type is :class:`DayPlan`, and it cannot hold the
+    invariant this exists for: **a day weighed before any stop is placed** --
+    a plan day carries stops and their placement, which an outline has not
+    computed. Its ``schedule`` is the day arithmetic's own record
+    (``DaySchedule``), its breaks' list left out.
+    """
+
+    day: PositiveInt
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    night: OneLine | None = Field(
+        default=None, description="The area_id the day ends at; None on the trip's last day."
+    )
+    schedule: dict[str, Any] = Field(
+        description=(
+            "The day's DaySchedule as assess_day records it -- its distance with its "
+            "overnight legs (detour_m), riding time, finish, violations -- without "
+            "the rule's breaks, their additions and the assumptions (the variant's)."
+        )
+    )
+
+
+class OtherArea(StrictModel):
+    """Another area a night may move to, with the two days it changes (D-104).
+
+    The closest existing type is :class:`StageArea`, and it cannot hold the
+    invariant this exists for: **an area weighed as a night of one split** --
+    the same area gives other days in another split.
+    """
+
+    area_id: OneLine
+    meets_hard_limits: bool
+    days: list[OutlineDay] = Field(
+        description="The day ending at this area and the day starting from it."
+    )
+
+
+class OutlineNight(StrictModel):
+    """A night of the starting split and the areas either side of it (D-104).
+
+    The closest existing type is :class:`OvernightArea`, a plan's night, and
+    it cannot hold the invariant this exists for: **the choice a night is,
+    before the rider pins it** -- the nearest area before and after, each
+    between the neighbouring nights, or None where none lies there.
+    """
+
+    night: PositiveInt = Field(description="The night after this day.")
+    area_id: OneLine
+    before: OtherArea | None
+    after: OtherArea | None
+
+
+class OutlineSplit(StrictModel):
+    """A day count's starting split, its days weighed, and each night's other areas (D-104).
+
+    The closest existing type is :class:`StageVariant`, and it cannot hold the
+    invariant this exists for: **a split the rider weighs before any day is
+    filled** -- a variant is assessed in full, its stops placed.
+    """
+
+    day_count: PositiveInt
+    nights: list[OneLine] = Field(description="The area_id of each night, in route order.")
+    meets_hard_limits: bool
+    largest_delta_km: NonNegativeFloat = Field(
+        description=(
+            "The largest distance of a day from the preferred distance, or from an even "
+            "share where none is stated: the starting split's measure (D-57)."
+        )
+    )
+    delta_sum_km: NonNegativeFloat = Field(description="The sum of those distances.")
+    days: list[OutlineDay]
+    other_areas: list[OutlineNight]
+
+
 class StageProposal(StrictModel):
     """The variants ``propose-stages`` produced, and everything they were computed from.
 
@@ -218,6 +295,13 @@ class StageProposal(StrictModel):
         ),
     )
     areas: list[StageArea]
+    outline: list[OutlineSplit] = Field(
+        default_factory=list,
+        description=(
+            "Per day count offered over more than one day, its starting split with each "
+            "night's other areas (D-104). Empty for one day."
+        ),
+    )
     view: list[dict[str, Any]] = Field(
         default_factory=list,
         description=(
