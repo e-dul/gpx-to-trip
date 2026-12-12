@@ -10,7 +10,7 @@ decided (D-58); ``ServiceStretch`` is a run with or without a service (D-67).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -399,3 +399,41 @@ class Span:
 
     def legs(self) -> list[Leg]:
         return [Leg(b.from_km, b.to_km, b.ascent_m) for b in self.bins]
+
+
+@dataclass(frozen=True)
+class DayFit:
+    """One day as the split reads it: its distance, and how far it misses a hard limit.
+
+    The closest existing type is ``day_load.DayLoad``, and it cannot hold the
+    invariant this exists for: **one figure a split is chosen by** -- the
+    excess over the hard limits, comparable across limits, which a load's
+    violations state per limit in their own units.
+    """
+
+    distance_km: float
+    # 0.0 within every hard limit; else the largest relative excess over one.
+    excess: float
+    # The limit missed most, as ``limit_miss`` gives it; None within every one.
+    miss: dict[str, Any] | None = None
+
+
+# How a day split reads a day: (end index of the day before, end index of the
+# day, day number, last day?).
+Assess = Callable[[int, int, int, bool], DayFit]
+
+
+@dataclass(frozen=True)
+class Split:
+    """Where each day but the last ends, for one day count, and whether it meets the limits.
+
+    The closest existing type is ``StageVariant``, and it cannot hold the
+    invariant this exists for: **a choice of nights before any day is built**
+    -- a variant is the split assessed in full, with its stops placed.
+    """
+
+    count: int
+    ends: tuple[int, ...]
+    meets_hard_limits: bool
+    # The day missing a hard limit most, with that day's number; None where it meets them.
+    miss: dict[str, Any] | None = None

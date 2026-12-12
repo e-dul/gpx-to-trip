@@ -144,7 +144,6 @@ def adjust_variant(
         view,
         day_ends(view, overnight_areas(view, context.discovered.places)),
         split,
-        variant.strategies,
         request,
         pacing,
         candidates,

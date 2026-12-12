@@ -42,19 +42,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.day_split import day_counts, minimum_days
 from gpx_to_trip.legs import window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
-from gpx_to_trip.models.stages import StageArea, StageProposal, StageSelection, StageVariant
+from gpx_to_trip.models.stages import (
+    RuledOutCount,
+    StageArea,
+    StageProposal,
+    StageSelection,
+    StageVariant,
+)
 from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
-from gpx_to_trip.stage_proposal import propose_variants
+from gpx_to_trip.stage_proposal import offered, propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.places import Discovered
@@ -142,8 +147,8 @@ class Proposed:
     """
 
     pacing: TripPacing
-    minimum: dict[str, int | None]
     counts: list[int]
+    ruled_out: list[RuledOutCount]
     areas: list[StageArea]
     view: list[ViewBin]
     windows: list[Any]
@@ -169,21 +174,24 @@ def propose(
         raise Refusal(
             "route_bins_empty", f"{bins_path} holds no bins, so there is no route to stage."
         )
-    minimum = minimum_days(view, request.limits, pacing, request.start_time_for(1))
-    counts = day_counts(view[-1].to_km - view[0].from_km, request, minimum)
-    variants = propose_variants(
-        view,
-        request,
-        pacing,
-        counts,
-        candidates,
-        StopContext(discovered, priority=tuple(request.preferences.interest_categories)),
-    )
+    context = StopContext(discovered, priority=tuple(request.preferences.interest_categories))
+    counts, below = offered(view, request, pacing, candidates, context)
+    variants = propose_variants(view, request, pacing, counts, candidates, context)
     variants = [with_daylight(variant, request, locate) for variant in variants]
     return Proposed(
         pacing=pacing,
-        minimum=minimum,
         counts=counts,
+        ruled_out=[
+            RuledOutCount(
+                day_count=split.count,
+                day=split.miss["day"],
+                limit_name=split.miss["limit_name"],
+                limit=split.miss["limit"],
+                actual=split.miss["actual"],
+            )
+            for split in below
+            if split.miss
+        ],
         areas=overnight_areas(view, discovered.places),
         view=view,
         windows=route_windows(view, discovered),
@@ -428,7 +436,6 @@ def variant_summary(
     """
     return {
         "variant_id": variant.variant_id,
-        "strategies": variant.strategies,
         "area_based": variant.area_based,
         "day_count": variant.day_count,
         "meets_hard_limits": variant.meets_hard_limits,

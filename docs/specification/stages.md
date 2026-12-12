@@ -116,16 +116,25 @@ setting, not a rider fact); an adjustment reuses the proposal's pacing.
   none, as near the nearest one; with none on the route, by its
   kilometres. Its night is the end of its bin with the most candidates, a
   tie to the one nearer the track, and it counts the food, supplies and
-  attractions mapped inside it, as counts (R-04). Closeness to the day's target decides —
-  the preferred distance, or the even split where none is stated — and a
-  difference of one bin or less is a tie the larger count wins.
-- **Day counts** run from the hard minimum to `ceil(total / preferred) + 1`, at
-  most four; a fixed `days` is the base, and the smallest count meeting the
-  hard limits is added where it falls short. A request bounding nothing tries 1
-  to 3 and says so. Distance and ascent minimums are the ceiling of an even
-  split and true lower bounds; duration's is an estimate.
-- **Four strategies** — `preferred`, `balanced`, `long-first`, `short-first` —
-  and identical splits are one variant carrying every tag.
+  attractions mapped inside it, as counts (R-04). An area holding the
+  route's start or end is no night, so no day ends in the area it starts in.
+- **A day count's starting split** is chosen among every combination of
+  nights, each day assessed through the day arithmetic below from its own
+  start and with the rider's stops: the splits meeting every hard limit, and
+  among them the smallest largest distance of a day from the preferred
+  distance (an even share where none is stated), then the smallest sum of
+  those distances, then the nights holding more places to stay. Where no
+  split meets the limits, the one missing them least: the smallest largest
+  relative excess over a limit. A count with fewer nights than it needs has
+  no split.
+- **Day counts** run from the smallest count a split meets the hard limits
+  with to `ceil(total / preferred) + 1`, at most four counts; each count
+  below them is recorded with the limit its closest split breaks
+  (`counts_ruled_out`). A fixed `days` is the base, and the smallest count
+  meeting the limits is added where it falls short. Where no count meets
+  them — a stretch between two neighbouring nights no day can ride within
+  them — the counts are the preferred distance's, each split the closest
+  miss. A request bounding nothing tries 1 to 3 and says so.
 - **Each day is a `DayPlan`** loaded through the schedule's one day arithmetic:
   riding at the trip's pace, A-12's budget over the day's
   own legs, the rider's resolved stops at their minutes (zero, and saying so,
@@ -154,7 +163,14 @@ identification to area"): on `example/multi-day.gpx` an uncut run held
 Szczawnica and Krościenko in 9 km, another six villages in 13 km.
 
 Rejected: a preflight before any variant, whose even-split estimate a
-real split supersedes; withholding a variant that breaks a limit; limit flags on
+real split supersedes (an estimate of the fewest days, read from day 1's
+start for every day, offered 4 days where a 3-day split met every limit);
+four strategies (`preferred`, `balanced`, `long-first`, `short-first`), each
+splitting by distance and looking an area up after, which offered a
+one-kilometre day and the same split twice and missed a split that fitted the
+rider's stops; the sum alone as the measure, which cannot choose where every
+day is under the preferred distance (180.9 km in 3 days at 70: 29.1 for
+70/70/41 and 60/60/61 alike); withholding a variant that breaks a limit; limit flags on
 the command; and ending a day at any kilometre, which leaves the overnight area
 to be found afterwards. For the area: a length cap (at 5 km it cut the town
 of Milicz out of its own area, and it is a figure that knows no town);

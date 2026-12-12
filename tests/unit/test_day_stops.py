@@ -161,7 +161,7 @@ def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
     named, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
 
     assert area.variant_id == "1d-area-based"
-    assert area.strategies == named.strategies
+    assert named.variant_id == "1d"
     assert [d.end_km for d in area.days] == [d.end_km for d in named.days]
     meal = _stops_by_kind(area.days[0])["meal"]
     assert meal.span is not None

@@ -294,8 +294,8 @@ def _proposal(inputs: _ProposeInputs, proposed: Any, variants: list[StageVariant
         places=_relative(inputs.places_read) or str(inputs.places_read.path),
         route_bins=_relative(inputs.bins_read) or str(inputs.bins_read.path),
         pacing=proposed.pacing.assumptions(),
-        minimum_days=proposed.minimum,
         day_counts=proposed.counts,
+        counts_ruled_out=proposed.ruled_out,
         areas=proposed.areas,
         view=[bin_.to_dict() for bin_ in proposed.view],
         windows=proposed.windows,
@@ -324,8 +324,8 @@ def _proposed_data(
         "places_read": inputs.places_read.to_dict(),
         "stop_candidates": inputs.candidates_read.to_dict(),
         "pacing": proposed.pacing.assumptions(),
-        "minimum_days": proposed.minimum,
         "day_counts": proposed.counts,
+        "counts_ruled_out": [r.model_dump() for r in proposed.ruled_out],
         # A summary per variant with its days as compact rows; every other
         # figure is in the document, which is sized for the next step rather
         # than for a model's context (D-02d).

@@ -12,7 +12,6 @@ from pydantic import (
     model_validator,
 )
 
-from gpx_to_trip.constants.route import StageStrategy
 from gpx_to_trip.models.base import (
     PLACE_REF_PATTERN,
     BoundedText,
@@ -62,16 +61,12 @@ class StageArea(StrictModel):
     )
     candidates: NonNegativeInt = Field(description="Overnight candidates found in its bins.")
     isolated: bool = Field(description="True where the area is a single bin.")
-    nearest_offset_m: NonNegativeFloat | None = Field(
-        default=None,
-        description=(
-            "Straight-line offset of its nearest candidate from the track; what reaching it "
-            "costs is the stage's to derive (D-49)."
-        ),
-    )
     night_offset_m: NonNegativeFloat | None = Field(
         default=None,
-        description="Straight-line offset of the nearest candidate in the night's bin.",
+        description=(
+            "Straight-line offset of the nearest candidate in the night's bin from the track; "
+            "what reaching it costs is the stage's to derive (D-49)."
+        ),
     )
     mapped: dict[str, NonNegativeInt] = Field(
         default_factory=dict,
@@ -150,11 +145,10 @@ class StageVariant(StrictModel):
     variant's days become the plan's without conversion (D-57).
     """
 
-    variant_id: OneLine
-    day_count: PositiveInt
-    strategies: list[StageStrategy] = Field(
-        min_length=1, description="Every strategy that produced this same split."
+    variant_id: OneLine = Field(
+        description="<n>d for a day count's starting split, <n>d-area-based for its area-based copy."
     )
+    day_count: PositiveInt
     area_based: bool = Field(
         default=False,
         description=(
@@ -187,26 +181,42 @@ class StageVariant(StrictModel):
     )
 
 
+class RuledOutCount(StrictModel):
+    """A day count below those offered: no split of it meets the hard limits.
+
+    The closest existing type is a variant's violation, and it cannot hold the
+    invariant this exists for: **why a count the rider may ask about is not
+    offered, from the split that comes closest** -- no variant of it is built.
+    """
+
+    day_count: PositiveInt
+    day: PositiveInt = Field(description="The day of its closest split missing a limit most.")
+    limit_name: OneLine = Field(description="The request limit that day breaks.")
+    limit: float | str = Field(description="The limit, a clock time for a finish.")
+    actual: float | str = Field(description="The day's figure, a clock time for a finish.")
+
+
 class StageProposal(StrictModel):
     """The variants ``propose-stages`` produced, and everything they were computed from.
 
     The closest existing type is :class:`StopCandidates`, and it cannot hold
     the invariant this exists for: **the inputs and intermediate figures a set
-    of variants was computed from** -- the areas, the minimum days per limit, the
-    day counts tried -- so a reader can check a variant against what it rests on.
+    of variants was computed from** -- the areas, the day counts tried and
+    those ruled out -- so a reader can check a variant against what it rests on.
     """
 
     request_record: OneLine
     places: OneLine
     route_bins: OneLine
     pacing: dict[str, Any] = Field(description="The trip's pacing, as its assumptions state it.")
-    minimum_days: dict[str, PositiveInt | None] = Field(
-        description=(
-            "Per hard limit, the fewest days an even split meets it with; None where it "
-            "cannot be known (no day count searched meets it)."
-        )
-    )
     day_counts: list[PositiveInt]
+    counts_ruled_out: list[RuledOutCount] = Field(
+        default_factory=list,
+        description=(
+            "Each count below those offered, with the hard limit its closest split breaks. "
+            "Empty where the request fixes the count or no count meets the limits."
+        ),
+    )
     areas: list[StageArea]
     view: list[dict[str, Any]] = Field(
         default_factory=list,

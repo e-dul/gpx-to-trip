@@ -8,7 +8,6 @@ import pytest
 from helpers.place_helpers import _place
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.constants.route import STRATEGIES
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, Stretch, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment
 from gpx_to_trip.models.stop_candidates import (
@@ -142,60 +141,34 @@ def _rabat_context(*extra: Place) -> StopContext:
 
 
 def test_closeness_to_the_preferred_distance_beats_a_denser_area():
-    """Preferred 60, max 80: an area at 58-62 beats a denser one at 40."""
+    """Preferred 60: the area at km 58-62 beats a denser one at 40; a night ends at its fullest
+    bin, the first of equals (D-57)."""
     view = _view(120, {40: 20, 58: 1, 59: 1, 60: 1, 61: 1})
-    variants = propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2])
+    (variant,) = propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2])
 
-    preferred = next(v for v in variants if "preferred" in v.strategies)
-    assert preferred.days[0].end_km == pytest.approx(60.0)
-    assert preferred.days[0].overnight.at_km == pytest.approx(60.0)
-
-
-def test_areas_within_one_bin_of_each_other_tie_and_the_larger_count_wins():
-    view = _view(120, {58: 1, 61: 9})  # bins ending at 59 and 62, target 60
-    variants = propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2])
-
-    preferred = next(v for v in variants if "preferred" in v.strategies)
-    assert preferred.days[0].end_km == pytest.approx(62.0)
-
-
-def test_identical_splits_are_one_variant_carrying_every_strategy():
-    view = _view(100, {49: 3})  # a single area: every strategy ends day 1 there
-    variants = propose_variants(view, _request(preferred_distance_km=50.0), PACING, [2])
-
-    assert len(variants) == 1
-    assert variants[0].strategies == list(STRATEGIES)
-
-
-def test_long_first_and_short_first_mirror_each_other():
-    """120 km at max 80 with areas ending at 40 and 80: 80+40 one way, 40+80 the other."""
-    view = _view(120, {39: 2, 79: 2})
-    variants = propose_variants(view, _request(max_distance_km=80.0), PACING, [2])
-
-    by_tag = {tag: v for v in variants for tag in v.strategies}
-    assert [d.distance_km for d in by_tag["long-first"].days] == [80.0, 40.0]
-    assert [d.distance_km for d in by_tag["short-first"].days] == [40.0, 80.0]
+    assert variant.variant_id == "2d"
+    assert variant.days[0].end_km == pytest.approx(59.0)
+    assert variant.days[0].overnight.at_km == pytest.approx(59.0)
 
 
 def test_a_split_that_breaks_a_limit_is_still_proposed():
     """No area fits an 80 km day: the variant stands, and its days say how far over."""
     view = _view(170, {90: 4})
-    variants = propose_variants(view, _request(max_distance_km=80.0), PACING, [2])
+    (variant,) = propose_variants(view, _request(max_distance_km=80.0), PACING, [2])
 
-    assert variants
-    assert all(v.days[0].distance_km == pytest.approx(91.0) for v in variants)
+    assert variant.days[0].distance_km == pytest.approx(91.0)
+    assert variant.meets_hard_limits is False
 
 
 def test_a_day_count_with_too_few_areas_has_no_variant():
     assert propose_variants(_view(150), _request(preferred_distance_km=50.0), PACING, [3]) == []
 
 
-def test_a_single_day_route_has_one_split_no_overnight_and_every_strategy():
+def test_a_single_day_route_has_one_split_and_no_overnight():
     variants = propose_variants(_view(60, {30: 5}), _request(), PACING, [1])
 
     (variant,) = variants
-    assert variant.variant_id == "1d-preferred"
-    assert variant.strategies == list(STRATEGIES)
+    assert variant.variant_id == "1d"
     assert variant.days[0].overnight is None
     assert variant.day_characteristics[0].overnight is None
 

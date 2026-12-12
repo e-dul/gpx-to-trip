@@ -494,7 +494,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
     feasible, total, first = 0, 0, None
     for split in itertools.combinations([index for index, _ in ends], request.days - 1):
         total += 1
-        variant = build_variant(view, ends, split, ["preferred"], request, pacing, candidates)
+        variant = build_variant(view, ends, split, request, pacing, candidates)
         if variant.meets_hard_limits:
             feasible += 1
             if first is None:
@@ -587,14 +587,13 @@ def figures(chain: Chain, spec: dict) -> dict[str, dict]:
     out["day_counts"] = _figure(
         {
             "requested": _requested_days(run),
-            "minimum": proposal.get("minimum_days"),
+            "ruled_out": proposal.get("counts_ruled_out"),
             "offered": proposal.get("day_counts"),
             "max_day_counts": MAX_DAY_COUNTS,
             "areas": [[a["from_km"], a["to_km"]] for a in proposal.get("areas") or []],
             "variants": [
                 {
                     "id": v["variant_id"],
-                    "strategies": v["strategies"],
                     "ends_km": [d["end_km"] for d in v["days"][:-1]],
                     "meets_hard_limits": v["meets_hard_limits"],
                 }

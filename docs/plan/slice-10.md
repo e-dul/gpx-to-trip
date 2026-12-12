@@ -441,6 +441,57 @@ and D-104, procedure §4, the skill's §4) and a minor version bump.
   no document differs in the 12 scenarios, so the settlement query, read
   from their recordings, is unchanged.
 
+**Built: step 2, the split search** (2026-12-12, 0.60.3, a patch bump on the owner's word):
+
+- `day_split`: a day ends at an area's night bin (`day_ends`; the areas
+  holding the route's first or last bin are none). `starting_split` is an
+  exact search over those ends in three passes: the smallest largest excess
+  over a hard limit, then the smallest largest distance from the preferred
+  distance, then the smallest sum, a full tie to the nights with more places
+  to stay (decisions 3, 4, 11). `offered_counts` starts from the smallest
+  count a split meets the hard limits with, found by search (decision 8),
+  and with none, from the closest miss. A day is assessed through a callback,
+  `stage_proposal.day_fit` (the cached `assess_day`), so `day_split` stays
+  pure. Gone: `minimum_days`, `day_counts`, `split_days`, the four
+  strategies.
+- `propose_variants`: one starting split per offered count, and an
+  area-based copy of the first; ordered limits met first, then day count.
+- *Model changes.* `StageProposal.minimum_days` gives way to
+  `counts_ruled_out: list[RuledOutCount]` (day count, the day, the limit's
+  name, limit and actual: "1 day, `max_distance_km`, 80 against 120").
+  `StageVariant.strategies`, `StageStrategy`, `STRATEGIES` and
+  `StageArea.nearest_offset_m` removed; the night's detour is
+  `night_offset_m`. Variant ids are `<n>d` and `<n>d-area-based` (the eight
+  recorded selection drafts renamed from `1d-preferred`). `DayFit`, `Split`
+  and `Assess` live in `types/route.py`. The excess of a violation is
+  `day_split.limit_miss`, which `stage_readings._closest_miss` now reads.
+- *D-57*'s area, starting-split and day-count bullets rewritten, the
+  strategies removed, the reason and rejections extended; the
+  architecture's `day_split` row and the G1 row in the skill's workflow
+  record updated.
+- *Measured* on the sweep's runs (`propose-stages`, «about 60 km, never
+  more than 80»):
+
+  | Track | Split | Nights | Call | Document | Response |
+  | --- | --- | --- | --- | --- | --- |
+  | multi-day-short | 38 / 39 / 61 km | Sławoszowice, Żmigród | 0.40 s | 112 KB | 17 KB |
+  | multi-day | 61 / 62 / 58 km | Szczawnica, near Wola Kurowska | 0.99 s | 205 KB (332 KB before) | 28 KB |
+  | multi-day-alt | 63 / 65 / 61.5 km | Dobrogoszczyce, Olkusz | 0.97 s | 179 KB | 20 KB |
+
+  Every split meets the hard limits. The short track's split is uneven
+  because no area lies between km 77 and 111.
+- *Tests.* `tests/unit/test_day_split.py` rewritten (12, on a stub
+  assessor); `test_stage_proposal`'s strategy tests replaced (closeness,
+  the closest miss proposed, too few areas, a single day as `1d`);
+  `test_cli_stages` reads `counts_ruled_out`. MD-1, MD-2 and
+  `test_no_day_ends_where_it_starts` pass, their strict expected failures
+  removed. `uv run pytest`: 2219 passed, 4 expected failures.
+  `replay_versions.py` against step 1 (HEAD): the stage documents differ
+  only by `counts_ruled_out`, `minimum_days`, `strategies` and the id
+  `1d`. HEAD stops at `select-variant` on the renamed id, so its later
+  documents are missing and one stop keeps its unresearched name ("Pałac"
+  for "Pałac w Krzyżowej").
+
 - **The outline** (D-104; gap G1). `propose-stages` assesses every day count
   up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
   readings, its sun times. Needed: per night the areas within reach with their

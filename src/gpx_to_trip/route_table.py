@@ -478,7 +478,6 @@ def _area(
         piece,
         key=lambda b: (b.counts.get("overnight", 0), -(b.overnight_offset_m or 0.0)),
     )
-    offsets = [b.overnight_offset_m for b in piece if b.overnight_offset_m is not None]
     last = view[-1].to_km
 
     def inside(place: Place) -> bool:
@@ -508,7 +507,6 @@ def _area(
         night_km=night.to_km,
         candidates=sum(b.counts.get("overnight", 0) for b in piece),
         isolated=len(piece) == 1,
-        nearest_offset_m=min(offsets) if offsets else None,
         night_offset_m=night.overnight_offset_m,
         mapped=mapped,
     )

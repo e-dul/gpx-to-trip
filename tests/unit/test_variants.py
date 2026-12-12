@@ -38,7 +38,6 @@ def _variant(variant_id: str, meets: bool = True, days=None) -> StageVariant:
     return StageVariant(
         variant_id=variant_id,
         day_count=1,
-        strategies=["balanced"],
         days=days or [_day()],
         day_characteristics=[],
         meets_hard_limits=meets,
@@ -51,7 +50,6 @@ def _proposal(*variants: StageVariant, request: str = "input/request-record-v1.j
         places="places/places-001.json",
         route_bins="places/route-bins-001.json",
         pacing={},
-        minimum_days={},
         day_counts=[1],
         areas=[],
         variants=list(variants),

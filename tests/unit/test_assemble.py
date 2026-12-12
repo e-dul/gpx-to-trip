@@ -163,7 +163,6 @@ def test_judgements_are_one_per_day_or_none():
         meets_hard_limits=True,
         variant_id="v",
         day_count=2,
-        strategies=["balanced"],
         days=[_day(1, 10.0), _day(2, 20.0)],
         day_characteristics=[],
     )
@@ -206,7 +205,6 @@ def test_a_stop_cites_the_research_about_the_place_it_took_and_nothing_moves():
         meets_hard_limits=True,
         variant_id="v",
         day_count=1,
-        strategies=["balanced"],
         days=[
             _day(
                 1,

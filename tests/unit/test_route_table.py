@@ -557,7 +557,7 @@ def test_an_area_is_a_run_of_adjacent_bins_with_overnight_candidates():
         (2.0, 4.0, 5, False),
         (7.0, 8.0, 2, True),
     ]
-    assert areas[0].nearest_offset_m == 200.0
+    assert areas[0].night_offset_m == 200.0
     # The night is the bin with the most candidates; with no pass, nothing names it.
     assert areas[0].night_km == 4.0
     assert (areas[0].area_id, areas[0].name, areas[0].label) == ("area-km2", None, "km 2-4")

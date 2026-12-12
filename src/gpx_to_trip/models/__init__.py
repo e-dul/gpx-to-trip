@@ -55,7 +55,6 @@ would be a cycle through it.
 
 from __future__ import annotations
 
-from gpx_to_trip.constants.route import StageStrategy
 from gpx_to_trip.models.base import (
     MAX_LINE_CHARS,
     MAX_LIST_ITEMS,
@@ -146,6 +145,7 @@ from gpx_to_trip.models.stages import (
     BreakAdjustment,
     DayCharacteristics,
     FitStop,
+    RuledOutCount,
     StageAdjustment,
     StageArea,
     StageProposal,
@@ -267,6 +267,7 @@ __all__ = [
     "RiderFacts",
     "RiderPreferences",
     "RouteInterval",
+    "RuledOutCount",
     "RunManifest",
     "SettlementGroup",
     "Source",
@@ -277,7 +278,6 @@ __all__ = [
     "StageArea",
     "StageProposal",
     "StageSelection",
-    "StageStrategy",
     "StageVariant",
     "StopAlternative",
     "StopCandidate",

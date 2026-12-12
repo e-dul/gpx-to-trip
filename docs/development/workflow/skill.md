@@ -450,7 +450,7 @@ Each gap is a planned change to the code; none is built.
 
 | Gap | The step | Today | Needed |
 | --- | --- | --- | --- |
-| G1 | §4 the outline | `propose-stages` assesses every day count by every strategy in full, two variants each | the overview: per night the areas within reach with their facts, a starting split; a split the rider names computed alone, or two or three side by side; the full assessment only for the pinned one (D-104) |
+| G1 | §4 the outline | `propose-stages` assesses each offered day count's starting split in full, two variants for the first (the strategies gone, 2026-12-12) | the overview: per night the areas within reach with their facts, a starting split; a split the rider names computed alone, or two or three side by side; the full assessment only for the pinned one (D-104) |
 | G2 | §3.1, §4 the pin | a locked "Day 2 ends in X" is read as a stop; no boundary moves (MD-6) | read as a day and an area; the split computed between the pinned ends; a pinned day over a hard limit returned flagged, never moved (D-103) |
 | G3 | §4 `select-variant` | the planner's choice among variants | with every night pinned there is one split: what `select-variant` still records, to settle |
 | G4 | §1 `save-request` | the start time alone has a value per day | every limit with a day's value overriding the trip's (D-105) |

@@ -122,7 +122,7 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
 
 
 # The overnight's detour is ridden out and back, folded into its day as
-# distance (D-49): twice the straight-line offset of the nearest area. Kept
+# distance (D-49): twice the straight-line offset of the area's night. Kept
 # as it was built when the stops' reach budget gave way to their detour time
 # (D-86).
 _OVERNIGHT_DETOUR_FACTOR = 2.0
@@ -202,8 +202,8 @@ def assess_day(
     distance (D-49).
     """
     detour_m = (
-        _OVERNIGHT_DETOUR_FACTOR * area.nearest_offset_m
-        if area is not None and area.nearest_offset_m is not None
+        _OVERNIGHT_DETOUR_FACTOR * area.night_offset_m
+        if area is not None and area.night_offset_m is not None
         else 0.0
     )
     legs = span.legs()

@@ -80,7 +80,7 @@ def example_stop_readings() -> dict[str, Any]:
 def example_stage_selection() -> dict[str, Any]:
     """The variant chosen, why, and what each other variant gives up."""
     selection = StageSelection(
-        variant_id="1d-preferred",
+        variant_id="1d",
         reason="One 64.7 km day under the rider's 80 km, every stop the rider's own.",
         alternatives={
             "1d-area-based": "The same day; with every stop named there is no area to present."

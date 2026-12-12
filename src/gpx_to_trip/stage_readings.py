@@ -13,9 +13,8 @@ import datetime as dt
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from gpx_to_trip.constants.pacing import LIMIT_FIELDS
 from gpx_to_trip.constants.places import LABEL_CATEGORIES
-from gpx_to_trip.day_split import bounded
+from gpx_to_trip.day_split import bounded, limit_miss
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageVariant
@@ -361,28 +360,9 @@ def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:
     for variant in variants:
         for day in variant.days:
             for violation in (day.schedule or {}).get("violations", []):
-                detail = violation.get("detail") or {}
-                field = LIMIT_FIELDS.get(violation.get("code", ""))
-                # A finish is measured in hours from the day's start, as
-                # check_finish compares it; its limit and actual stay the clock
-                # times the violation quotes.
-                clock = field == "max_finish_time"
-                limit = detail.get("window_h") if clock else detail.get("limit")
-                actual = detail.get("whole_day_h") if clock else detail.get("actual")
-                if field is None or not limit or actual is None:
-                    continue
-                excess = (actual - limit) / limit
-                if best is None or excess < best["excess"]:
-                    best = {
-                        "variant": variant.variant_id,
-                        "day": day.day,
-                        "limit_name": field,
-                        "limit": detail["limit"] if clock else limit,
-                        "actual": detail["actual"] if clock else round(actual, 3),
-                        "excess": round(excess, 4),
-                    }
-                    if clock:
-                        best["over_min"] = detail.get("over_min")
+                miss = limit_miss(violation)
+                if miss is not None and (best is None or miss["excess"] < best["excess"]):
+                    best = {"variant": variant.variant_id, "day": day.day, **miss}
     return best
 
 

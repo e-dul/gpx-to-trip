@@ -83,7 +83,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stops` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
 | `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
-| `day_split` | §4's day counts and where each day ends: the permitted counts, the overnight areas a day may end in, the strategies' splits (D-57) |
+| `day_split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |
 | `stage_readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
 | `stage_proposal` | §4's stage variants: every distinct split of each day count, assessed (D-57) |

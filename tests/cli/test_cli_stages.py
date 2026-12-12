@@ -46,7 +46,11 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
     assert code == EXIT_OK
     data = envelope["data"]
     assert Path(data["path"]).relative_to(run).as_posix() == "stages/stages-v1.json"
-    assert data["minimum_days"] == {"max_distance_km": 2}
+    # One day rides 120 km against the 80 km limit: ruled out, with the figure.
+    (ruled_out,) = data["counts_ruled_out"]
+    assert (ruled_out["day_count"], ruled_out["limit_name"]) == (1, "max_distance_km")
+    assert (ruled_out["limit"], ruled_out["actual"]) == (80.0, pytest.approx(120.0))
+    assert data["day_counts"][0] == 2
     summary = data["variants"][0]
     assert summary["boundaries_km"] == [60.0] and summary["meets_hard_limits"] is True
     # Only hotels were found, so no break has a better kilometre to report (D-65).

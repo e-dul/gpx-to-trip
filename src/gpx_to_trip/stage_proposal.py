@@ -1,11 +1,13 @@
 """§4: stage variants proposed from the route view (D-57).
 
-Every distinct split the strategies produce for each day count, assessed
-(``propose_variants``). Two strategies that produce the same split are one
-variant carrying both tags; a day count no strategy can split has no variant,
-which the summary reports. ``build_variant`` is one variant from a split -- each
-day's figures, stops and characteristics -- and is what §6's adjustment builds
-again from the selected variant's own split (``stage_adjust``).
+Each day count's starting split, assessed (``propose_variants``): the nights
+``day_split.starting_split`` picks, each day read by ``day_fit`` -- the
+schedule's own day arithmetic, from the day's own start, holding the rider's
+stops. A day count with too few nights has no variant, which the summary
+reports. ``offered`` is the day counts to propose and those ruled out.
+``build_variant`` is one variant from a split -- each day's figures, stops and
+characteristics -- and is what §6's adjustment builds again from the selected
+variant's own split (``stage_adjust``).
 """
 
 from __future__ import annotations
@@ -14,8 +16,7 @@ import itertools
 from collections.abc import Mapping, Sequence
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
-from gpx_to_trip.constants.route import STRATEGIES, StageStrategy
-from gpx_to_trip.day_split import day_ends, split_days
+from gpx_to_trip.day_split import day_ends, limit_miss, offered_counts, starting_split
 from gpx_to_trip.day_stops import assess_day, name_breaks, place_stops, unresolved_note
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
 from gpx_to_trip.models.request import DailyLimits, TripRequest
@@ -26,9 +27,8 @@ from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.settlements import group_windows
 from gpx_to_trip.stage_readings import route_windows
-from gpx_to_trip.types.route import Span, ViewBin
+from gpx_to_trip.types.route import Assess, DayFit, Span, Split, ViewBin
 from gpx_to_trip.types.stops import StopContext
-from gpx_to_trip.utils.clock import finish_window_h
 
 
 def _characteristics(
@@ -64,7 +64,6 @@ def build_variant(
     view: Sequence[ViewBin],
     ends: Sequence[tuple[int, StageArea]],
     split: tuple[int, ...],
-    strategies: list[StageStrategy],
     request: TripRequest,
     pacing: TripPacing,
     candidates: Sequence[StopCandidate],
@@ -167,9 +166,8 @@ def build_variant(
         abs(c.preferred_delta_km) for c in characteristics if c.preferred_delta_km is not None
     ]
     return StageVariant(
-        variant_id=f"{len(spans)}d-{'area-based' if area_h is not None else strategies[0]}",
+        variant_id=f"{len(spans)}d" + ("-area-based" if area_h is not None else ""),
         day_count=len(spans),
-        strategies=strategies,
         area_based=area_h is not None,
         days=days,
         day_characteristics=characteristics,
@@ -182,6 +180,68 @@ def build_variant(
     )
 
 
+def day_fit(
+    view: Sequence[ViewBin],
+    ends: Sequence[tuple[int, StageArea]],
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    context: StopContext | None = None,
+) -> Assess:
+    """A day as the split reads it, assessed once: ``assess_day`` from its own start.
+
+    Its stops are not placed: the detours of places a stop rides out to are
+    added when the chosen split is built (``build_variant``), as they always
+    were.
+    """
+    area_at = dict(ends)
+    places = context.discovered.by_reference() if context is not None else None
+    seen: dict[tuple[int, int, int, bool], DayFit] = {}
+
+    def assess(before: int, end: int, day: int, last: bool) -> DayFit:
+        key = (before, end, day, last)
+        if key not in seen:
+            span = Span(tuple(view[before + 1 : end + 1]))
+            area = None if last else area_at.get(end)
+            _, violations = assess_day(
+                span, area, request, pacing, candidates, last, day, places=places
+            )
+            misses = [
+                miss
+                for violation in violations
+                if violation.severity == "error"
+                and (miss := limit_miss(violation.to_dict())) is not None
+            ]
+            worst = max(misses, key=lambda m: m["excess"], default=None)
+            seen[key] = DayFit(
+                distance_km=span.distance_km,
+                excess=max(worst["excess"], 0.0) if worst else 0.0,
+                miss=worst,
+            )
+        return seen[key]
+
+    return assess
+
+
+def _nights(view: Sequence[ViewBin], context: StopContext | None) -> list[tuple[int, StageArea]]:
+    return day_ends(
+        view, overnight_areas(view, context.discovered.places if context is not None else ())
+    )
+
+
+def offered(
+    view: Sequence[ViewBin],
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate] = (),
+    context: StopContext | None = None,
+) -> tuple[list[int], list[Split]]:
+    """The day counts to propose and, below them, each count no split meets the limits with."""
+    ends = _nights(view, context)
+    assess = day_fit(view, ends, request, pacing, candidates, context)
+    return offered_counts(request, view[-1].to_km - view[0].from_km, ends, len(view) - 1, assess)
+
+
 def propose_variants(
     view: Sequence[ViewBin],
     request: TripRequest,
@@ -190,14 +250,11 @@ def propose_variants(
     candidates: Sequence[StopCandidate] = (),
     context: StopContext | None = None,
 ) -> list[StageVariant]:
-    """Every distinct split the strategies produce for each day count, assessed.
+    """Each day count's starting split, assessed.
 
-    Two strategies that produce the same split are one variant carrying both
-    tags. A day count no strategy can split -- too few overnight areas -- has
-    no variant, which the summary reports. Variants that meet every hard limit
-    come first, then those that break one; within each, by day count and
-    strategy. The order between them past
-    that is the agent's.
+    A day count with too few nights has no variant, which the summary
+    reports. Variants that meet every hard limit come first, then those that
+    break one; within each, by day count. The order past that is the agent's.
 
     With a ``context`` each day's stops are placed (D-58): a place
     where one is in reach, a position with its search where none is, the
@@ -206,34 +263,25 @@ def propose_variants(
     ``AREA_STRETCH_H`` either side of its mark with its options (A-18). It
     follows the variant it copies, whose verdict it shares.
     """
-    areas = overnight_areas(view, context.discovered.places if context is not None else ())
-    ends = day_ends(view, areas)
+    ends = _nights(view, context)
+    assess = day_fit(view, ends, request, pacing, candidates, context)
+    total = view[-1].to_km - view[0].from_km
+    preferred = request.limits.preferred_distance_km
+    windows = route_windows(view, context.discovered) if context is not None else []
     variants: list[StageVariant] = []
     splits: dict[str, tuple[int, ...]] = {}
-    windows = route_windows(view, context.discovered) if context is not None else []
     for days in counts:
-        found: dict[tuple[int, ...], list[StageStrategy]] = {}
-        # The split reads day 1's start for every day; each day's own start is
-        # what its schedule checks the finish against.
-        window = finish_window_h(request.limits.max_finish_time, request.start_time_for(1))
-        for strategy in STRATEGIES:
-            split = split_days(view, ends, days, strategy, request.limits, pacing, window)
-            if split is not None:
-                found.setdefault(split, []).append(strategy)
-        for split, strategies in found.items():
-            variant = build_variant(
-                view, ends, split, strategies, request, pacing, candidates, context, None, windows
-            )
-            variants.append(variant)
-            splits[variant.variant_id] = split
+        split = starting_split(ends, len(view) - 1, days, assess, preferred or total / days)
+        if split is None:
+            continue
+        variant = build_variant(
+            view, ends, split.ends, request, pacing, candidates, context, None, windows
+        )
+        variants.append(variant)
+        splits[variant.variant_id] = split.ends
 
     def order(v: StageVariant) -> tuple:
-        return (
-            not v.meets_hard_limits,
-            v.day_count,
-            STRATEGIES.index(v.strategies[0]),
-            v.area_based,
-        )
+        return (not v.meets_hard_limits, v.day_count, v.area_based)
 
     variants.sort(key=order)
     if context is not None and variants:
@@ -243,7 +291,6 @@ def propose_variants(
                 view,
                 ends,
                 splits[first.variant_id],
-                first.strategies,
                 request,
                 pacing,
                 candidates,

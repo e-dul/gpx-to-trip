@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
-
-# How many day counts are tried, from the hard minimum. A first figure: enough
-# to show the trade the next day buys, few enough to compare side by side.
+# How many day counts are offered, from the smallest a split meets the hard
+# limits with (D-57). A first figure: enough to show the trade the next day
+# buys, few enough to compare side by side.
 MAX_DAY_COUNTS = 4
 
 
@@ -37,9 +36,3 @@ SUMMARY_PROFILE_BINS = 12
 # kilometre or two from the next is one stretch to a rider; five kilometres
 # with nothing is where "no shop" starts to matter. A starting figure.
 STRETCH_BREAK_KM = 5.0
-
-
-StageStrategy = Literal["preferred", "balanced", "long-first", "short-first"]
-
-
-STRATEGIES: tuple[StageStrategy, ...] = ("preferred", "balanced", "long-first", "short-first")

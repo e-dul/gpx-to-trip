@@ -1,115 +1,39 @@
 """§4: how many days, and where each day ends.
 
-Code owns the permitted day counts (``minimum_days``, ``day_counts``), the
-overnight areas a day may end in (``day_ends``) and the splits the strategies
-produce (``split_days``); the order and the recommendation are the agent's.
-Every split is kept, a violating one included: a limit a variant breaks is
-evidence for the rider, never a reason to withhold it, and a hard limit is not
-relaxed to make one fit.
+A day ends at an overnight area's night (D-57): ``day_ends`` gives one end per
+area, the areas holding the route's own start or end left out, so no day ends
+in the area it starts in. ``starting_split`` picks, for a day count, the nights
+whose days meet every hard limit -- each day read from its own start and
+holding the rider's stops -- closest to the preferred distance, measured by
+the largest distance of a day from it, then by the sum, then by the places to
+stay in the nights; where no split meets the limits, the one that misses them
+least. ``offered_counts`` is the day counts proposed: from the smallest that a
+split meets the limits with, to the preferred distance's count plus one.
 
-What the arithmetic can say is stated rather than implied. An even split gives
-true lower bounds for distance and ascent; for duration it is an estimate,
-because A-12 excludes each day's final hour and a meal sits beside the budget;
-and meeting each limit apart is necessary, not sufficient -- a concentrated
-climb can break them together, which only a real split shows.
-
-Pure: the view, the request and the pacing come in as values.
+Pure: a day is assessed through the ``Assess`` callback the caller gives, so
+this module reads no stop rule and no schedule. The order and the
+recommendation are the agent's.
 """
 
 from __future__ import annotations
 
-import datetime as dt
-from collections.abc import Sequence
-from math import ceil
+import itertools
+from collections.abc import Callable, Mapping, Sequence
+from math import ceil, inf
+from typing import Any
 
-from gpx_to_trip.constants.route import MAX_DAY_COUNTS, StageStrategy
-from gpx_to_trip.day_load import day_load
+from gpx_to_trip.constants.pacing import LIMIT_FIELDS
+from gpx_to_trip.constants.route import MAX_DAY_COUNTS
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.stop_plan import derive_stop_plan
-from gpx_to_trip.types.route import Leg, Span, ViewBin
-from gpx_to_trip.utils.clock import finish_window_h
+from gpx_to_trip.types.route import Assess, DayFit, Split, ViewBin
 
 # Day counts tried where the request bounds nothing at all.
 _UNBOUNDED_DAY_COUNTS: tuple[int, ...] = (1, 2, 3)
 
-
-# The furthest an even-split search for a duration minimum goes before it says
-# no count meets the limit.
-_MAX_MINIMUM_SEARCH = 60
-
-
-def _fits_duration(span_km: float, ascent_m: float, pacing: TripPacing, limit_h: float):
-    legs = [Leg(0.0, span_km, ascent_m)]
-    plan = derive_stop_plan(legs, pacing)
-    load = day_load(span_km, ascent_m, pacing=pacing, stop_plan=plan)
-    return load.riding_day_h <= limit_h
-
-
-def minimum_days(
-    view: Sequence[ViewBin],
-    limits: DailyLimits,
-    pacing: TripPacing,
-    start_time: dt.time | None = None,
-) -> dict[str, int | None]:
-    """Per hard limit, the fewest days an even split of the route meets it with.
-
-    Distance and ascent give true lower bounds; duration is an estimate from an
-    even split. The climbing is the profile's, flat where elevation is missing
-    (D-09).
-    """
-    whole = Span(tuple(view))
-    total_km, total_ascent = whole.distance_km, whole.ascent_m
-    minimum: dict[str, int | None] = {}
-    if limits.max_distance_km:
-        minimum["max_distance_km"] = max(1, ceil(total_km / limits.max_distance_km))
-    if limits.max_ascent_m:
-        minimum["max_ascent_m"] = max(1, ceil(total_ascent / limits.max_ascent_m))
-    if limits.max_day_duration_h:
-        found = None
-        for days in range(1, _MAX_MINIMUM_SEARCH + 1):
-            ascent = total_ascent / days
-            if _fits_duration(total_km / days, ascent, pacing, limits.max_day_duration_h):
-                found = days
-                break
-        minimum["max_day_duration_h"] = found
-    # A finish time bounds the whole day from its start (D-74); with no
-    # activity off the bike known yet, that is the riding day.
-    window = None if start_time is None else finish_window_h(limits.max_finish_time, start_time)
-    if window is not None:
-        found = None
-        for days in range(1, _MAX_MINIMUM_SEARCH + 1):
-            ascent = total_ascent / days
-            if _fits_duration(total_km / days, ascent, pacing, window):
-                found = days
-                break
-        minimum["max_finish_time"] = found
-    return minimum
-
-
-def day_counts(total_km: float, request: TripRequest, minimum: dict[str, int | None]) -> list[int]:
-    """The day counts to propose variants for, base first.
-
-    A fixed ``days`` is the base; where it is below the hard minimum, the
-    minimum is added as the evidence the rider needs. Otherwise from the hard
-    minimum to the natural count from the preferred distance plus one. A request
-    that bounds nothing tries a few counts, and the caller says nothing bounded
-    them.
-    """
-    known = [value for value in minimum.values() if value is not None]
-    floor = max(known, default=1)
-    if request.days is not None:
-        return [request.days] + ([floor] if floor > request.days else [])
-    limits = request.limits
-    if not bounded(limits):
-        return list(_UNBOUNDED_DAY_COUNTS)
-    natural = (
-        max(floor, ceil(total_km / limits.preferred_distance_km))
-        if limits.preferred_distance_km
-        else floor
-    )
-    return list(range(floor, natural + 2))[:MAX_DAY_COUNTS]
+# Two figures closer than this are equal: a split's measures are sums of
+# rounded kilometres.
+_EPS = 1e-9
 
 
 def bounded(limits: DailyLimits) -> bool:
@@ -124,122 +48,207 @@ def bounded(limits: DailyLimits) -> bool:
     )
 
 
-def day_ends(view: Sequence[ViewBin], areas: Sequence[StageArea]) -> list[tuple[int, StageArea]]:
-    """Every bin index a day may end after, with the area it lies in."""
-    ends: list[tuple[int, StageArea]] = []
-    for index, bin_ in enumerate(view[:-1]):  # the route's own end is not an overnight
-        area = next((a for a in areas if a.from_km <= bin_.from_km and bin_.to_km <= a.to_km), None)
-        if area is not None:
-            ends.append((index, area))
-    return ends
+def limit_miss(violation: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A hard-limit violation as a relative excess, or None where it is not one.
 
-
-def _nearest_end(
-    view: Sequence[ViewBin],
-    ends: Sequence[tuple[int, StageArea]],
-    after: int,
-    target_km: float,
-) -> int | None:
-    """The bin index nearest ``target_km`` past ``after``, by area.
-
-    Closeness to the target decides; a difference of one bin or less is a tie,
-    and the area with more candidates takes it -- at 1 km bins, half a
-    kilometre is noise.
+    A finish is measured in hours from the day's start, as check_finish
+    compares it; its limit and actual stay the clock times the violation
+    quotes.
     """
-    options = [(index, area) for index, area in ends if index > after]
-    if not options:
+    detail = violation.get("detail") or {}
+    field = LIMIT_FIELDS.get(violation.get("code", ""))
+    clock = field == "max_finish_time"
+    limit = detail.get("window_h") if clock else detail.get("limit")
+    actual = detail.get("whole_day_h") if clock else detail.get("actual")
+    if field is None or not limit or actual is None:
         return None
-    best_per_area: dict[tuple[float, float], tuple[float, int, StageArea]] = {}
-    for index, area in options:
-        distance = abs(view[index].to_km - target_km)
-        key = (area.from_km, area.to_km)
-        if key not in best_per_area or distance < best_per_area[key][0]:
-            best_per_area[key] = (distance, index, area)
-    nearest = min(entry[0] for entry in best_per_area.values())
-    width = view[0].to_km - view[0].from_km
-    tied = [entry for entry in best_per_area.values() if entry[0] - nearest <= width]
-    _, index, _ = max(tied, key=lambda entry: (entry[2].candidates, -entry[0]))
-    return index
+    miss = {
+        "limit_name": field,
+        "limit": detail["limit"] if clock else limit,
+        "actual": detail["actual"] if clock else round(actual, 3),
+        "excess": round((actual - limit) / limit, 4),
+    }
+    if clock:
+        miss["over_min"] = detail.get("over_min")
+    return miss
 
 
-def _fits(
-    span: Span, limits: DailyLimits, pacing: TripPacing, window_h: float | None = None
-) -> bool:
-    if limits.max_distance_km is not None and span.distance_km > limits.max_distance_km:
-        return False
-    ascent = span.ascent_m
-    if limits.max_ascent_m is not None and ascent > limits.max_ascent_m:
-        return False
-    if limits.max_day_duration_h is not None or window_h is not None:
-        plan = derive_stop_plan(span.legs(), pacing)
-        load = day_load(span.distance_km, ascent, pacing=pacing, stop_plan=plan)
-        if limits.max_day_duration_h is not None and load.riding_day_h > limits.max_day_duration_h:
-            return False
-        if window_h is not None and load.total_h > window_h:
-            return False
-    return True
+def day_ends(view: Sequence[ViewBin], areas: Sequence[StageArea]) -> list[tuple[int, StageArea]]:
+    """Each area's night as the bin index a day may end after, with the area.
 
-
-def split_days(
-    view: Sequence[ViewBin],
-    ends: Sequence[tuple[int, StageArea]],
-    days: int,
-    strategy: StageStrategy,
-    limits: DailyLimits,
-    pacing: TripPacing,
-    window_h: float | None = None,
-) -> tuple[int, ...] | None:
-    """The bin indexes each day but the last ends after, or None where no split exists."""
-    if days == 1:
-        return ()
-    if strategy == "short-first":
-        mirrored = _mirror(view)
-        mirrored_ends = [(len(view) - 2 - index, area) for index, area in ends]
-        split = split_days(mirrored, mirrored_ends, days, "long-first", limits, pacing, window_h)
-        return None if split is None else tuple(sorted(len(view) - 2 - i for i in split))
-
-    route_end = view[-1].to_km
-    chosen: list[int] = []
-    after = -1
-    for day in range(1, days):
-        start_km = view[after + 1].from_km
-        if strategy == "long-first":
-            fitting = [
-                index
-                for index, _ in ends
-                if index > after
-                and _fits(Span(tuple(view[after + 1 : index + 1])), limits, pacing, window_h)
-            ]
-            nearest = [index for index, _ in ends if index > after]
-            index = max(fitting) if fitting else (min(nearest) if nearest else None)
-        else:
-            if strategy == "preferred" and limits.preferred_distance_km:
-                target = start_km + limits.preferred_distance_km
-            else:
-                target = start_km + (route_end - start_km) / (days - day + 1)
-            index = _nearest_end(view, ends, after, target)
-        if index is None:
-            return None
-        chosen.append(index)
-        after = index
-    return tuple(chosen)
-
-
-def _mirror(view: Sequence[ViewBin]) -> list[ViewBin]:
-    """The view ridden backwards, for the short-first strategy's mirror split.
-
-    A day's climbing is the sum of its bins whichever way they are walked, which
-    is all the fit test reads.
+    An area holding the route's first or last bin is no night: a day ending
+    there would end where it starts, or leave a last day that does.
     """
-    end = view[-1].to_km
+    if not view:
+        return []
+    first, last = view[0].from_km, view[-1].to_km
+    index_of = {bin_.to_km: index for index, bin_ in enumerate(view)}
     return [
-        ViewBin(
-            from_km=end - b.to_km,
-            to_km=end - b.from_km,
-            ascent_m=b.ascent_m,
-            counts=b.counts,
-            riding_min=b.riding_min,
-            overnight_offset_m=b.overnight_offset_m,
-        )
-        for b in reversed(view)
+        (index_of[area.night_km], area)
+        for area in areas
+        if area.from_km > first and area.to_km < last and area.night_km in index_of
     ]
+
+
+def starting_split(
+    ends: Sequence[tuple[int, StageArea]],
+    last_index: int,
+    count: int,
+    assess: Assess,
+    target_km: float,
+) -> Split | None:
+    """The nights for ``count`` days, or None where there are fewer nights than it needs.
+
+    Three exact passes over the nights in route order: the smallest largest
+    excess over a hard limit (0 where a split meets them all); among splits
+    no worse, the smallest largest distance of a day from ``target_km``;
+    among those, the smallest sum of those distances, a tie to the nights
+    holding more places to stay.
+    """
+    nights = sorted(index for index, _ in ends)
+    if count - 1 > len(nights):
+        return None
+    places = {index: area.candidates for index, area in ends}
+
+    def steps(day: int) -> list[int]:
+        return nights if day < count else [last_index]
+
+    def fit(before: int, end: int, day: int) -> DayFit:
+        return assess(before, end, day, day == count)
+
+    # Pass 1: the smallest largest excess.
+    worst: dict[int, float] = {-1: 0.0}
+    for day in range(1, count + 1):
+        worst = {
+            end: min(
+                (
+                    max(value, fit(before, end, day).excess)
+                    for before, value in worst.items()
+                    if before < end
+                ),
+                default=inf,
+            )
+            for end in steps(day)
+        }
+        worst = {end: value for end, value in worst.items() if value < inf}
+    excess = worst.get(last_index, inf)
+    if excess == inf:
+        return None
+
+    def allowed(before: int, end: int, day: int) -> bool:
+        return fit(before, end, day).excess <= excess + _EPS
+
+    def deviation(before: int, end: int, day: int) -> float:
+        return abs(fit(before, end, day).distance_km - target_km)
+
+    # Pass 2: within that, the smallest largest distance from the target.
+    largest: dict[int, float] = {-1: 0.0}
+    for day in range(1, count + 1):
+        largest = {
+            end: min(
+                (
+                    max(value, deviation(before, end, day))
+                    for before, value in largest.items()
+                    if before < end and allowed(before, end, day)
+                ),
+                default=inf,
+            )
+            for end in steps(day)
+        }
+        largest = {end: value for end, value in largest.items() if value < inf}
+    bound = largest[last_index]
+
+    # Pass 3: within both, the smallest sum, then the most places to stay.
+    best: dict[int, tuple[tuple[float, int], tuple[int, ...]]] = {-1: ((0.0, 0), ())}
+    for day in range(1, count + 1):
+        reached: dict[int, tuple[tuple[float, int], tuple[int, ...]]] = {}
+        for end in steps(day):
+            for before, ((total, held), path) in best.items():
+                if before >= end or not allowed(before, end, day):
+                    continue
+                gap = deviation(before, end, day)
+                if gap > bound + _EPS:
+                    continue
+                key = (round(total + gap, 9), held - places.get(end, 0))
+                if end not in reached or key < reached[end][0]:
+                    reached[end] = (key, (*path, end) if day < count else path)
+        best = reached
+    _, chosen = best[last_index]
+    miss = None
+    if excess > _EPS:
+        bounds = [-1, *chosen, last_index]
+        days = [(day, fit(bounds[day - 1], bounds[day], day)) for day in range(1, count + 1)]
+        day, worst_fit = max(days, key=lambda item: item[1].excess)
+        miss = {"day": day, **(worst_fit.miss or {})}
+    return Split(count, chosen, excess <= _EPS, miss)
+
+
+def offered_counts(
+    request: TripRequest,
+    total_km: float,
+    ends: Sequence[tuple[int, StageArea]],
+    last_index: int,
+    assess: Assess,
+) -> tuple[list[int], list[Split]]:
+    """The day counts to propose, base first, and each count below them that no split meets.
+
+    A fixed ``days`` is the base; where no split of it meets the hard limits,
+    the smallest count one does is added as the evidence the rider needs.
+    Otherwise from that smallest count to the preferred distance's count plus
+    one, at most ``MAX_DAY_COUNTS``. A request that bounds nothing tries a few
+    counts, and the caller says nothing bounded them. Where no count meets
+    the limits, the counts are the preferred distance's, each split the
+    closest miss.
+    """
+    limits = request.limits
+    if request.days is None and not bounded(limits):
+        return list(_UNBOUNDED_DAY_COUNTS), []
+
+    def split(count: int) -> Split | None:
+        return starting_split(ends, last_index, count, assess, target(count))
+
+    def target(count: int) -> float:
+        return limits.preferred_distance_km or total_km / count
+
+    if request.days is not None:
+        fixed = split(request.days)
+        if fixed is not None and fixed.meets_hard_limits:
+            return [request.days], []
+        smallest, _ = _smallest_meeting(ends, last_index, assess, split)
+        added = [smallest] if smallest is not None and smallest != request.days else []
+        return [request.days, *added], []
+    smallest, ruled_out = _smallest_meeting(ends, last_index, assess, split)
+    natural = (
+        ceil(total_km / limits.preferred_distance_km) if limits.preferred_distance_km else None
+    )
+    floor = smallest if smallest is not None else (natural or 1)
+    top = max(floor, natural or floor)
+    return list(range(floor, top + 2))[:MAX_DAY_COUNTS], ruled_out
+
+
+def _smallest_meeting(
+    ends: Sequence[tuple[int, StageArea]],
+    last_index: int,
+    assess: Assess,
+    split: Callable[[int], Split | None],
+) -> tuple[int | None, list[Split]]:
+    """The smallest day count a split meets the hard limits with, and the counts below it.
+
+    None where none does: a stretch between two neighbouring nights that no
+    day can ride within the limits, whatever its number, is in every split.
+    """
+    positions = [-1, *sorted(index for index, _ in ends), last_index]
+    most = len(positions) - 1
+    for before, end in itertools.pairwise(positions):
+        last = end == last_index
+        if not any(assess(before, end, day, last).excess <= _EPS for day in range(1, most + 1)):
+            return None, []
+    below: list[Split] = []
+    for count in range(1, most + 1):
+        found = split(count)
+        if found is None:
+            continue
+        if found.meets_hard_limits:
+            return count, below
+        below.append(found)
+    return None, []

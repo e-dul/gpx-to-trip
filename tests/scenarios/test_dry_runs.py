@@ -103,7 +103,6 @@ def test_a_three_day_split_that_meets_every_hard_limit_exists(multi_day, case):
     assert multi_day["cases"][case]["figures"]["feasible_splits"]["value"]["feasible"] > 0
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: a day may end in the area it starts in")
 def test_no_day_ends_where_it_starts(multi_day):
     """A day ends in another overnight area than the one it starts in (D-104)."""
     value = multi_day["cases"]["base"]["figures"]["day_counts"]["value"]
@@ -120,13 +119,11 @@ def test_no_day_ends_where_it_starts(multi_day):
     assert not same, same
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: the split does not see the stops")
 def test_a_variant_meets_the_limits_where_a_split_does(multi_day):
     feasible = multi_day["cases"]["stops-before-the-split"]["figures"]["feasible_splits"]
     assert feasible["value"]["compliant_variants"] > 0
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: day 1's finish window is every day's")
 def test_each_day_is_split_by_its_own_finish_window(multi_day):
     feasible = multi_day["cases"]["day-1-finish-window"]["figures"]["feasible_splits"]
     assert feasible["value"]["compliant_variants"] > 0
