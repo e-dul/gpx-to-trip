@@ -798,6 +798,12 @@ names):
   read a selection today. *Done when:* with every night pinned, the
   selection names the pinned split and cites the request version holding
   the pins.
+  - *Seen in the first run* (`20261212T153038Z-multi-day-short`,
+    2026-12-12): 13 selections of the one pinned split, one per
+    re-proposal, each with a free-text reason. selection-v13's still reads
+    «proposed again after the rider's round-1 answers (request v4)» under
+    request v13. Partial: citing the request version is step 5's *Not
+    built*.
 - **A stated day count is a lock** (D-103). "Over three days" is a lock; "two
   or three days" narrows the outline to those counts; "about three days" a
   preference, the outline showing two or four beside it. Another count is
@@ -841,11 +847,61 @@ overnight detour moved to batch A and the rider's margin to batch 0
   limit, not the time ones only (slice 9f rejected those alone), read
   through one per-day lookup as the start time is. The request's per-day
   values are a stored shape (§ *Stored shapes*).
+  - *Seen in the first run* (`20261212T153038Z-multi-day-short`,
+    2026-12-12): the rider gave «day 1 ride should end ~17:00 … day 2 ~19:00
+    with all post ride activities». The planner answered «The tool can only
+    store one finish time for the whole trip», and the rider settled on
+    17:00 for both, which took two messages.
   - *Done when:* a day's own limit is checked in place of the trip's on
     that day and nowhere else; a request with none gives what it gives
     today.
   - *Before building:* a replay of the recorded single-day runs through
     the per-day lookup, every result identical.
+- **The opening asks while discovery runs, one thing per question** (the first
+  run, `20261212T153038Z-multi-day-short`, 2026-12-12; with D-105's
+  opening question).
+  - *What happens.* The planner's first message came 249 s after the
+    rider's. It first tried `sleep 60; cat <task output>; ls runs/<run>`,
+    which the harness refused («Blocked: sleep 60 … use Monitor with an
+    until-loop»). The owner saw the path cut to `runs/…` and read it as a
+    reach for other runs. It then sat in one `until` loop from 15:31:04 to
+    15:34:13. The questions it asked after that (start time, day count, a
+    deadline) needed nothing from discovery. Question 2 asked three things:
+    «How many days, or how far per day? … Is there a latest finish or
+    deadline, such as a train home on Sunday?». The rider answered «No
+    deadlines per day yet», which left the day's length open (next task).
+    Owner: «while waiting for discovery results nothing else really happen
+    … then I get 2 questions (which asked about 3-4 different things at
+    same time)».
+  - *Why.* The skill says «Read both responses before step 3.1»;
+    procedure/request.md puts «what discovery leaves out» in the same
+    opening. Together they hold the whole read-back until discovery
+    returns, 205 s on this track and 3.5–5.6 min on the sweep's.
+  - *Fix, a direction:* the read-back and its questions go out while
+    discovery runs, and discovery's facts (what it left out, the gaps)
+    follow in the next message. The harness reports the background command
+    done, so no polling is needed. One question asks one thing; over
+    several days the daily time frame (D-105) is a question of its own.
+  - *Done when:* in a driven run the first message reaches the rider
+    before discovery returns, with no wait loop in the transcript, and
+    each opening question asks one thing.
+- **No deadline is not no room** (the first run,
+  `20261212T153038Z-multi-day-short`, 2026-12-12; D-68, D-105).
+  - *What happens.* The rider stated no finish. The planner wrote «Neither
+    day has room to fill, so I'm not asking about spare time»; day 1 ended
+    at 15:12 and the sun set at 21:03. The rider: «1st day has a lot of
+    time to allocate, why are you claiming this???». The planner: «I read
+    an empty "spare time" result as "no room"». Owner: it «should ask about
+    more info to specify day length etc before claiming».
+  - *Why.* D-68: «Neither set, no deadline and no entry», and «No room is
+    no entry». In the response an unknown room and no room look the same.
+  - *Fix, a direction:* a day with no deadline gets a `spare_time` entry
+    saying so (a response shape, shown to the owner before it is built),
+    and the skill reads it as the daily time frame still to ask (D-105),
+    never as no room.
+  - *Done when:* a day with no deadline has an entry naming it (a test),
+    and in a driven run the planner asks for the day's time frame instead
+    of claiming no room.
 - **The evening at an overnight area** (D-107; gap G8; MD-8's evening half).
   Placement puts a stop inside the area a day ends in at that day's end, after
   the ride, counted outside its riding limit and inside the rider's day
@@ -868,10 +924,34 @@ overnight detour moved to batch A and the rider's margin to batch 0
     area.
   - *Known limit in V1:* riding inside the area to an evening stop is not
     counted; the stop is time off the bike (D-39).
+  - *Seen in the first run* (`20261212T153038Z-multi-day-short`,
+    2026-12-12): the rider asked for «post ride activities, walk around Town
+    center … ~1h» in Żmigród. The walk was first placed before the day's
+    end and counted as riding, then moved after the ride by hand. Day 1 ends
+    at 17:56 against the rider's preferred 17:00, reported as a soft overrun
+    «by design».
   - *Done when:* a stop in the area a day ends in is placed after that
     day's ride, outside its riding limit and inside its day, and on the next
     morning only on the rider's line; the ranking and placement read a
     place's scope from the one function (a test each).
+- **A rider's yes to an evening meal reaches the plan** (the first run,
+  `20261212T153038Z-multi-day-short`, 2026-12-12; with D-107).
+  - *What happens.* The planner asked «do you want me to place a day 1
+    evening meal or the day 2 Głogów meal at a chosen place?» and the rider
+    answered «2 yes». The next two messages went to research and its budget,
+    and plan v2's day 1 held no meal. The rider asked again after the plan:
+    «add meal stop in zmigrod, doesn't have to be specific place» (plan v3).
+    Owner: «meal proposition in zmigrod was skipped».
+  - *Why.* A yes without a place or minutes has nothing to save. The skill
+    records such an answer nowhere, so it was lost between rounds. The
+    meal offered with its places (slice 11a § *The meal offered as a choice,
+    apart from research*) is the same gap on one day.
+  - *Fix, a direction:* an evening meal the rider agrees to at an overnight
+    area is a request line in their words, placed on that day's evening by
+    D-107 at the model's meal length, its place chosen from the options
+    shown or left open.
+  - *Done when:* in a driven run, a rider's yes to an evening meal is a stop
+    on that day's evening in the next plan saved.
   - *Before building:* the scope function run over the overnight areas of
     the three example tracks (with batch A's sweep): how many places each
     night's shared scope holds, and the longest area.
@@ -961,6 +1041,11 @@ moved to batch 0 (2026-12-11).
     at their quota of 12 every time, services 1–5; `20261209T160114Z` spent
     22 (a second services pass), `20261130T123033Z` 29 (sights twice). None
     reached 40: the quota binds, not the cap.
+  - *Seen in a driven run* (`20261212T153038Z-multi-day-short`, two days,
+    2026-12-12): the trip's 40 went 12 + 12 + 5 + 5 to both days' sights and
+    services. The Głogów plan (day 2), saved first, took the last 6, and the
+    Żmigród walk the rider had asked for (day 1) was refused
+    (`research_cap_exhausted`). With 40 a day both would have run.
   - *Rejected:* 40 for the trip (MD-4's refusal on day 3); 40 × days shared
     across the trip (nothing keeps day 1 from taking day 3's); carry-over
     between days (a budget that moves, reported per day).
@@ -1022,6 +1107,19 @@ moved to batch 0 (2026-12-11).
   --judgement`, `save-request --amend`, `find-places-along-route` (the
   overnight kind on a multi-day request), `query-places`. A call for every
   day at once only if the runs show the calls cost.
+- **A day's research plan reads that day's ranking** (the first run,
+  `20261212T153038Z-multi-day-short`, 2026-12-12).
+  - *What happens.* With both days ranked, day 1's sights plan was refused:
+    «The run's newest ranking is of day 2, and this plan is of day 1. Rank
+    day 1 first.» (`research_ranking_other_day`). The planner ranked day 1
+    again and saved again. `rank-candidates` ran 12 times over the run for
+    two days.
+  - *Why.* `save-research-plan` reads the run's newest ranking, a single
+    one for the run. With the days' plans standing together (MD-3) the
+    newest belongs to whichever day was ranked last.
+  - *Fix, a direction:* the plan reads the newest ranking of its own day.
+    *Done when:* two days ranked in either order each save a research plan
+    without re-ranking (a test).
 
 ### E. The trip judged, the correction, the scenario and the runs
 
@@ -1124,12 +1222,56 @@ Batches A to D come before it.
     `multi-day.gpx`) and the pinned assessment's (15 to 20 KB for 3 days, an
     estimate), against a single day's 13.7 KB a call (route 1,
     `20261209T160114Z`): measured with `run_stats.py` on each run.
+  - *A tool for the proposal's figures* (proposed while building batch A,
+    owner's agreement 2026-12-12): a script that copies a run to scratch,
+    calls `propose-stages` on it, optionally with pins or `--splits`, and
+    prints the splits, the response's and the document's sizes and the time.
+    Done by hand with scratch scripts on the sweep's runs in steps 1, 4, 5
+    and 6; each later batch needs the same figures.
   - *The session's load* (`transcript_stats.py`). One day measured
     2026-12-09: 42k tokens at the first call, 218k at the largest, tool
     results about 55k of it, the model's own output 78k; no compaction. Three
     days estimated at some 300k; whether the boundary between days is where
     the load falls, and whether the harness compacts, decide whether
     clearing old tool results between days is worth designing.
+  - *First run, `multi-day-short`* (`20261212T153038Z-multi-day-short`,
+    2026-12-12, 0.61.0 with uncommitted changes, driven). The track as
+    edited: 152.6 km, 89 m. Planner Sonnet 5.5 at high, workers Haiku 5.5
+    at medium. Two days at 20 km/h from 09:00, about 80 km a day, at most
+    100. Night 1 pinned in Żmigród (km 78). Plan v4 accepted, 4 warnings, graders
+    9 pass and 1 skip.
+    - *Batch 0 and A in it:* met — the default buffer stated as the
+      rider's to change, the cap counted once it may be spent, no
+      `plan_inputs_are_current` warning over 13 request versions, both days'
+      results saved against their own plans, the outline (one line per
+      count, two other areas for night 1), no one-kilometre day, the pin
+      kept as the boundary (`lock_is_kept`), the areas named, `--splits`,
+      the day count as a lock. Partial: `select-variant` once every night is
+      pinned (under its task). Not exercised: the margin, MD-1, MD-2, the
+      detour half on each day (Żmigród is 63 m off the route).
+    - *The rider's answers:* 15 rider messages before the first plan was
+      shown, 3 after it. Every planner message from the first plan round to
+      the plan held both days; the longest ran 2.5–3.7 KB, and one held
+      the saved state, both days' town plans, the research status and three
+      questions. Owner: «planning 2 days in parallel is manageable but can
+      be confusing» and «too much information at same time, mixed
+      together». The run did not work the days in order (D-106), whose
+      skill text is batch D's.
+    - *The rider's wait:* the first reply 249 s, 205 s of it discovery (see
+      batch B § *The opening asks while discovery runs*). The longest later
+      wait 178 s, from «lets finalize the plan» to the plan.
+    - *Workers beside one another:* two sights workers at once (216 s and
+      192 s), then two services workers at once (55 s and 91 s).
+    - *The stage proposal's size:* the outline 10.9 KB with no count
+      (est. 10). With the count and `--splits` 6.5 KB (est. 4). The pinned
+      assessment 14.9 KB at first, growing to 34.6 KB with the stops
+      (est. 15–20). Documents 64–217 KB, 15 versions, 2.5 MB.
+    - *The session's load:* 192 turns. 44,658 tokens at the first call,
+      366,612 at the largest (two days, against some 300k estimated for
+      three). Tool results 306.7 KB (≈78.5k tokens), output 188,112 tokens.
+      Wall time 94 min 52 s: model 31:10, tools 7:37, idle 56:05.
+    - *`dialogue_stats.py`:* the dialogue was read and counted by hand, the
+      first time. Proposed if the next run's review needs the same counts.
 - **The multi-day scenario** (Y-8): this slice adds it, in the format of
   slice 9 task 1, with the pin in its request and the D-109 store in its
   fixtures. Slice 10a takes it to every test level, and its grader gains
@@ -1236,4 +1378,14 @@ cites (batch E).
 | A ranking of a night's options by several criteria (the area's size, the load, the evening's services), with the tie rules it needs: slice 10 keeps code to the nearest area each side and the planner's word (decisions 2, 11, 12; owner, 2026-12-12) | future/v2.md § *Multi-day: not in the basic version* |
 | Repeated string literals as constants (owner, 2026-12-12, seen in the stop candidates): no static type checker runs, so a `Literal` is checked only at runtime by pydantic; counted 2026-12-12 in `src/`: `"mandatory_stops"` 15 times in 7 files, `"locked_decisions"` 9 in 7, `"attraction"` 18 in 10, `"overnight"` 11 in 7, the severities `"error"` 113 in 37 and `"warning"` 87 in 32 | slice 10b (owner, 2026-12-12) |
 | Discovery over several days: overnight and settlement first (the outline needs only them), the other categories in the background (owner, 2026-12-12: "not V1"); the sweep's discovery took 3.5 to 5.6 min a track, attraction up to 81 s, overnight 44–56 s, settlement 11–20 s | future/v2.md |
+| `replay_versions.py`, two additions (proposed while building batch A, owner's agreement 2026-12-12): the first step that fails under each version, found by hand once from step timings and missing documents; and expected differences given to it (a key added to a document) so only the rest is reported, filtered by eye three times (steps 4 to 6) | slice 10b |
 | `plan_inputs_are_current` narrowed in V1 to the plan's own inputs (batch 0, owner 2026-12-11): § *Stops added after research*'s «Until then the check stays as it is» becomes "slice 10 narrowed it to the plan's own inputs"; the coverage rule stays V3 | future/v3.md |
+| From the first run (`20261212T153038Z-multi-day-short`, owner 2026-12-12). **A proposed place says what it is.** The fill at §4.1 listed «Knapska \| 10 \| 0.2» three times; research later found «a 129 m peak, the highest point of the Milicz ponds reserve», possibly needing a permit. The same message did say Łysa Górka and Świętne are «mapped only as natural places». Owner: «Knapska without context in plan proposition doesn't say anything about place». *Direction:* each place in a proposal says its kind from its tags (a peak, a pond, a palace), with its first line where the ranking holds one. The report's side is slice 11's RP-6 (*Bare names*) | slice 11a |
+| The first run, the same. **Stops proposed for a gap fall in the gap.** The planner asked about the shop gaps (day 1 km 3–37.6, day 2 km 119–139); the rider answered «plan around carry enough + propose some snack stops». Day 1's proposal was Gospoda 8 ryb at km 57.3, outside both. Owner: «not sure what was a reason to add this». The alternatives the rider asked to «save in plan details» reached the report as one checklist line beside *Backups between stops*. *Direction:* a stop proposed for a stated gap is chosen inside it, or the message says none is. Alternatives a rider can choose between stay slice 11's (X-12) and R-04's V2 | slice 11a |
+| The first run, the same. **`export-days` writes a file only when it differs.** Plans v2, v3 and v4 share the boundary at km 78.0; `exports/day-1-00{1,2,3}.gpx` are byte-identical, as are `day-2-00{1,2,3}.gpx` (0.64 MB for two distinct files). Owner: «multiple exactly same files in export - split looks ok». *Direction:* an export whose boundaries and track equal the last one's names its files instead of writing new ones | slice 11a |
+| The first run, the same. **Open questions without a new request record.** To mark them settled at the close the planner tried `--amend` with `open_questions` (`amend_field_unknown`), then saved a full record v11, refused twice (`request_replacement_invalid`: «the line is already in input/request-record-v10.json, so it is no edit»), cleared `replaces` and saved again: three calls and a request version that changed only the open questions. *Direction:* the amendment takes `open_questions` | slice 11a |
+| The first run, the same. **The skill names `query-local-facts`.** At 16:43 the planner ran `grep -rli "trading" src/gpx_to_trip/data` and read `src/gpx_to_trip/data/local-facts/PL.json` in python; neither SKILL.md nor the procedure names the command. The Sunday trading ban on 6 June 2027 was then found by the planner, not a tool (future/v3.md § Places and data; the store's 2027 year, future/v2.md) | slice 11a |
+| The first run, the same. **Each rider answer re-runs the whole chain.** For two days: 13 request versions, 19 stop-candidate versions, 15 stage proposals (2.5 MB), 13 selections of one pinned split, 4 plans; 17 `resolve-stops`, 17 `fit-stops`, 12 `rank-candidates`; 192 turns, a 367k-token peak. Owner: «existing infrastructure is almost enough to make things work imho, but it feels complicated». *Direction:* none yet; read with § *The commands reviewed* | slice 11a (owner, 2026-12-12) |
+| The first run, the same. **A query over the stage proposal.** About 30 python calls read a saved `propose-stages` response or a run document (`stages*.json`, `ranking-v2.json`, `plan-v1.json`) for a proposal's days, stops and room; one took 72 s. *Direction:* `query-stages`, or `--field` on `propose-stages`. slice 11's `query-plan` was closed for the report only | slice 11a (§ *The commands reviewed*) |
+| The first run, the same. **The contract path, a third occurrence.** Sights worker `ab355…` read `/home/emil/gpx-to-trip/workers/contract/…`; the worker-paths hook refused it twice; its `failed_research` then used `query`/`note` in place of `what` and was refused (`invalid_plan`, 12 errors), repaired beside it (D-96 kept) | slice 11a § *A brief's paths all absolute, or all run-relative* |
+| The first run, the same. **`transcript_stats.py` shows a failed call whole.** It cuts a failed call to 150 characters, which cut off the run path in `sleep 60; …; ls /home/emil/gpx-to-trip/runs/20261212T153038Z-multi-day-short`; the owner, seeing `runs/…` on screen, read it as a reach for other runs. *Direction:* the whole command, or a `--call <turn>` option | slice 10b |
