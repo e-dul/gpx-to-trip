@@ -121,11 +121,26 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     return reading.line
 
 
-# The overnight's detour is ridden out and back, folded into its day as
-# distance (D-49): twice the straight-line offset of the area's night. Kept
-# as it was built when the stops' reach budget gave way to their detour time
-# (D-86).
+# The overnight's detour is ridden out and back (D-49): twice the
+# straight-line offset of the area's night. Kept as it was built when the
+# stops' reach budget gave way to their detour time (D-86). Half of it is
+# each day's the night borders: the ride out ends the arriving day, the ride
+# back starts the next (D-103).
 _OVERNIGHT_DETOUR_FACTOR = 2.0
+_OVERNIGHT_LEG_SHARE = 0.5
+
+
+def overnight_legs_m(start: StageArea | None, end: StageArea | None) -> float:
+    """A day's share of the overnight detours it borders, in metres (D-49, D-103).
+
+    The ride back from the night it starts at and the ride out to the night it
+    ends at, each half of that night's detour.
+    """
+    return sum(
+        _OVERNIGHT_LEG_SHARE * _OVERNIGHT_DETOUR_FACTOR * area.night_offset_m
+        for area in (start, end)
+        if area is not None and area.night_offset_m is not None
+    )
 
 
 def _additions(
@@ -190,6 +205,7 @@ def assess_day(
     number: int = 1,
     detour_minutes: float = 0.0,
     places: Places | None = None,
+    start_area: StageArea | None = None,
 ) -> tuple[dict, list[Issue]]:
     """One day's schedule, as ``evaluate_day`` records it, and its violations.
 
@@ -198,14 +214,11 @@ def assess_day(
     time off the bike at either end (D-38, D-39) -- so a variant's day becomes
     the plan's with nothing left to compute (D-61).
 
-    The overnight's detour is folded into the day it belongs to as a costed
-    distance (D-49).
+    The overnight detours the day borders are folded into it as a costed
+    distance (D-49): the ride back from ``start_area``, the night it starts at,
+    and the ride out to ``area``, the night it ends at, half of each (D-103).
     """
-    detour_m = (
-        _OVERNIGHT_DETOUR_FACTOR * area.night_offset_m
-        if area is not None and area.night_offset_m is not None
-        else 0.0
-    )
+    detour_m = overnight_legs_m(start_area, area)
     legs = span.legs()
     plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last, pacing, places))
     additions = plan.additions

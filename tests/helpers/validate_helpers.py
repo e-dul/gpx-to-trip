@@ -37,7 +37,7 @@ def _day(day: int = 1, **overrides) -> DayPlan:
         "end_km": 60.0,
         "distance_km": 60.0,
         "ascent_m": 300.0,
-        "overnight": OvernightArea(area="Nowy Sacz area", source_ids=["s1"]),
+        "overnight": OvernightArea(area="Nowy Sacz area", offset_m=0.0, source_ids=["s1"]),
     }
     return DayPlan(**{**defaults, **overrides})
 

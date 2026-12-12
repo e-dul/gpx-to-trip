@@ -38,6 +38,14 @@ class OvernightArea(StrictModel):
     area: str
     rationale: str | None = None
     at_km: NonNegativeFloat | None = None
+    offset_m: NonNegativeFloat | None = Field(
+        default=None,
+        description=(
+            "The straight-line distance from the track to the area's night: the ride "
+            "out that ends the day and the ride back that starts the next, D-49's "
+            "detour half on each (D-103). None where it was not recorded."
+        ),
+    )
     source_ids: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
 

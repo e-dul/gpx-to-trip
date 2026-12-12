@@ -82,7 +82,13 @@ A stop's detour is the same factor in minutes (D-86).
 **It is an estimate and says so.** A straight line is a lower bound on the road
 distance, so a detour cost under this rule understates a real one; what it
 never does is understate it as zero or omit it. The overnight's figure is a
-distance folded into its day, which the speed model then times as riding.
+distance, half folded into each of the two days the night borders: the ride
+out ends the arriving day, the ride back starts the next (D-103; owner,
+2026-12-11, "50/50"); the trip's last day rides out to no night. The speed
+model times it as riding. The plan's area records its offset
+(`OvernightArea.offset_m`), so `hard_limits_respected` counts the same
+distance; an area with no offset leaves its two days' limits unverifiable
+(`overnight_detour_unverifiable`), not met.
 
 Reason: docs/vision.md specifies no route finding, and a router is the only
 thing that could do better. A cost every tool can derive from what a run

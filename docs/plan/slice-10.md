@@ -492,6 +492,39 @@ and D-104, procedure §4, the skill's §4) and a minor version bump.
   documents are missing and one stop keeps its unresearched name ("Pałac"
   for "Pałac w Krzyżowej").
 
+**Built: step 3, the detour half on each day** (2026-12-12, 0.60.4, a patch bump on the owner's word):
+
+- `day_stops.overnight_legs_m(start, end)`: a day's share of the nights it
+  borders, the ride back from the one it starts at and the ride out to the
+  one it ends at, each half of D-49's twice the offset. `assess_day` takes
+  `start_area`; `build_variant` and the split's `day_fit` pass it, so the
+  split is searched on the same figures (a day still hangs on its two
+  nights only). A variant's `detour_m` total is unchanged.
+- *Model changes.* `OvernightArea.offset_m` (new, optional): the night's
+  straight-line offset, written by `build_variant` from
+  `StageArea.night_offset_m`. It is a recorded input like a stop's
+  `detour_min`, so the recheck needs no stored schedule.
+  `hard_limits_respected` adds each day's legs to its distance, and so to
+  its riding time; the trip's last day rides out to no night. An area
+  with no offset gives a new warning, `overnight_detour_unverifiable`, on
+  both its days, counted as a hard-limit check: a detour not known is not
+  a zero one (D-49). The plan-check helper's area gained `offset_m=0.0`,
+  an area on the track, so the other checks' tests read no detour.
+- *D-49* states the halves, the record and the unverifiable case.
+- *Measured* on the sweep's runs: the same splits as step 2 on all three
+  tracks, every one within the hard limits. The detour now falls on both
+  days; "near Wola Kurowska" is 2.94 km off the route, so days 2 and 3 of
+  multi-day each ride it once, where day 2 rode it twice.
+- *Tests.* `test_the_overnight_detour_is_half_on_each_day_it_borders`
+  replaces the folded-into-one-day test; `test_checks_limits` gains the
+  recheck at 80.9 and 81 km, the unknown offset on both days, and the last
+  day's night. `uv run pytest`: 2222 passed, 4 expected failures.
+  `replay_versions.py` against step 2 (HEAD): no document differs in the
+  12 scenarios, none having a night.
+- *Done when*, its second half (the outline's figures for a day are the
+  ones the check reads), is step 4's: the proposal's days already read
+  the same legs.
+
 - **The outline** (D-104; gap G1). `propose-stages` assesses every day count
   up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
   readings, its sun times. Needed: per night the areas within reach with their

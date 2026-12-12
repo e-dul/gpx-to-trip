@@ -90,13 +90,22 @@ def build_variant(
     for number, (span, end_index) in enumerate(zip(spans, bounds[1:], strict=False), start=1):
         last = number == len(spans)
         area = None if last else area_at.get(end_index)
+        start_area = area_at.get(bounds[number - 1])
         previous = None
         if area is not None and preferred and span.distance_km > preferred:
             target = span.from_km + preferred
             before = [a for _, a in ends if span.from_km < a.to_km <= target]
             previous = max(before, key=lambda a: a.to_km) if before else None
         schedule, violations = assess_day(
-            span, area, request, pacing, candidates, last, number, places=places
+            span,
+            area,
+            request,
+            pacing,
+            candidates,
+            last,
+            number,
+            places=places,
+            start_area=start_area,
         )
         name_breaks(schedule["stops"], number)
         stops: list[PlannedStop] = []
@@ -121,7 +130,16 @@ def build_variant(
             if detours > 0:
                 rule_stops = schedule["stops"]
                 schedule, violations = assess_day(
-                    span, area, request, pacing, candidates, last, number, detours, places
+                    span,
+                    area,
+                    request,
+                    pacing,
+                    candidates,
+                    last,
+                    number,
+                    detours,
+                    places,
+                    start_area,
                 )
                 schedule["stops"] = rule_stops
             schedule["placement"] = placement
@@ -148,6 +166,7 @@ def build_variant(
                     OvernightArea(
                         area=area.label,
                         at_km=round(span.to_km, 3),
+                        offset_m=area.night_offset_m,
                         rationale=(
                             f"{area.candidates} overnight candidate(s) mapped at "
                             f"km {area.from_km:g}-{area.to_km:g}"
@@ -190,6 +209,9 @@ def day_fit(
 ) -> Assess:
     """A day as the split reads it, assessed once: ``assess_day`` from its own start.
 
+    A day's figures hang on its two nights only, the detours it borders
+    included (D-103), so the split's search reads each pair once.
+
     Its stops are not placed: the detours of places a stop rides out to are
     added when the chosen split is built (``build_variant``), as they always
     were.
@@ -204,7 +226,15 @@ def day_fit(
             span = Span(tuple(view[before + 1 : end + 1]))
             area = None if last else area_at.get(end)
             _, violations = assess_day(
-                span, area, request, pacing, candidates, last, day, places=places
+                span,
+                area,
+                request,
+                pacing,
+                candidates,
+                last,
+                day,
+                places=places,
+                start_area=area_at.get(before),
             )
             misses = [
                 miss

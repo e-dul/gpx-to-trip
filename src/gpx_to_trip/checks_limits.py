@@ -26,14 +26,49 @@ from gpx_to_trip.types.result import Issue
 _BOUNDARY_TOLERANCE_KM = 1.0
 
 
-# A time check the day's unknown buffer leaves undecided: a limit, or a preference.
-_UNVERIFIABLE_CODES = ("max_day_duration_unverifiable", "preferred_finish_unverifiable")
+# A check an unknown figure leaves undecided: a limit, or a preference.
+_UNVERIFIABLE_CODES = (
+    "max_day_duration_unverifiable",
+    "overnight_detour_unverifiable",
+    "preferred_finish_unverifiable",
+)
+_UNVERIFIABLE_LIMITS = ("max_day_duration_unverifiable", "overnight_detour_unverifiable")
+
+# D-49's overnight detour, out and back, half on each day the night borders
+# (D-103): the night's straight-line offset, once.
+_OVERNIGHT_LEG_FACTOR = 1.0
+
+
+def _overnight_legs(plan: Plan) -> dict[int, tuple[float, list[str]]]:
+    """Each day's share of the overnight detours it borders, in metres, and the nights unknown.
+
+    A day rides out to the night it ends at, unless it ends the trip, and back
+    from the night before it. An area with no recorded offset is a detour not
+    known, never a zero one (D-49).
+    """
+    days = sorted(plan.days, key=lambda d: d.day)
+    legs: dict[int, tuple[float, list[str]]] = {}
+    for index, day in enumerate(days):
+        borders = []
+        if index > 0 and days[index - 1].overnight is not None:
+            borders.append(days[index - 1].overnight)
+        if index < len(days) - 1 and day.overnight is not None:
+            borders.append(day.overnight)
+        known = [a.offset_m for a in borders if a.offset_m is not None]
+        legs[day.day] = (
+            _OVERNIGHT_LEG_FACTOR * sum(known),
+            [a.area for a in borders if a.offset_m is None],
+        )
+    return legs
 
 
 def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     """Re-check every day against the request's limits, independent of stored output.
 
-    The day's time holds its stops' detours as riding (D-86). An ascent not
+    The day's time holds its stops' detours as riding (D-86), and its distance
+    the ride back from the night before and out to its own night, half of
+    each night's detour (D-49, D-103); a night whose offset is not recorded
+    leaves the day's limits unverifiable. An ascent not
     defined is considered flat and warned of (D-09). A missing buffer is neither zero nor a pass: the day
     without it fails where it is past a time limit and is unverifiable where
     it is not; a preferred finish it does not pass is unverifiable too, never
@@ -59,8 +94,11 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     flat: list[dict[str, Any]] = []
     off_ride: list[dict[str, Any]] = []
     models: dict[int, str] = {}
+    overnight = _overnight_legs(plan)
 
     for day in plan.days:
+        legs_m, unknown_nights = overnight[day.day]
+        distance_km = day.distance_km + legs_m / 1000.0
         breaks = 0.0
         off_ride_min = 0.0
         detour_min = sum(stop.detour_min or 0.0 for stop in day.stops)
@@ -84,14 +122,14 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         buffer_h = stored_float(day.schedule, "buffer_h")
         model = pacing.speed
         models[day.day] = model.model_name
-        riding_h = model.riding_time_h(day.distance_km, day.ascent_m) + detour_min / 60.0
+        riding_h = model.riding_time_h(distance_km, day.ascent_m) + detour_min / 60.0
         # The day without its buffer, where none is recorded.
         known_h = riding_h + stop_h + (buffer_h or 0.0)
 
         start = day.start_time or plan.request.start_time_for(day.day)
         found = [
             *check_limits(
-                day.distance_km,
+                distance_km,
                 day.ascent_m,
                 known_h,
                 plan.request.limits,
@@ -111,6 +149,20 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
                     severity="warning",
                     message="This day records no buffer, so its time limit cannot be checked.",
                     detail={"limit": limits.max_day_duration_h, "actual": None},
+                )
+            )
+        if unknown_nights and not any(v.severity == "error" for v in found):
+            found.append(
+                Issue(
+                    code="overnight_detour_unverifiable",
+                    severity="warning",
+                    message=(
+                        "The ride to and from "
+                        + " and ".join(unknown_nights)
+                        + " records no offset from the track, so this day's limits are "
+                        "checked without it."
+                    ),
+                    detail={"areas": unknown_nights, "actual": None},
                 )
             )
         # A preference over an unknown buffer is as unknown as a limit: never met.
@@ -158,7 +210,7 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         )
     if unverifiable or warnings or flat:
         if unverifiable:
-            hard = sum(e["code"] == "max_day_duration_unverifiable" for e in unverifiable)
+            hard = sum(e["code"] in _UNVERIFIABLE_LIMITS for e in unverifiable)
             counted = " and ".join(
                 part
                 for part in (

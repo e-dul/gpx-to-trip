@@ -13,7 +13,7 @@ from helpers.validate_helpers import (
     _request,
 )
 
-from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.plan import DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop, StopAlternative, StopSpan
 from gpx_to_trip.pacing import SpeedModel, TripPacing
@@ -388,3 +388,56 @@ def test_a_recorded_buffer_of_none_at_all_is_known():
 
 def test_a_missing_buffer_bounds_nothing_where_no_time_limit_is_set():
     assert _checks(validate_plan(_paced(_day(schedule=None))))["hard_limits_respected"] == "pass"
+
+
+def test_the_recheck_counts_half_of_each_nights_detour_on_each_day():
+    """D-49, D-103: a 2 km offset is ridden out at the end of day 1 and back at
+    the start of day 2, so two 79 km days fail a limit of 80.9 and pass 81."""
+
+    def plan(limit: float):
+        return _plan(
+            [
+                _day(
+                    1,
+                    end_km=79.0,
+                    distance_km=79.0,
+                    overnight=OvernightArea(area="Szczawnica", offset_m=2000.0),
+                ),
+                _day(2, start_km=79.0, end_km=158.0, distance_km=79.0, overnight=None),
+            ],
+            request=_request(max_distance_km=limit),
+        )
+
+    failed = _check(validate_plan(plan(80.9)), "hard_limits_respected")
+    assert failed.status == "fail"
+    assert sorted(v["day"] for v in failed.detail["violations"]) == [1, 2]
+    assert failed.detail["violations"][0]["detail"]["actual"] == pytest.approx(81.0)
+    assert _check(validate_plan(plan(81.0)), "hard_limits_respected").status == "pass"
+
+
+def test_a_night_with_no_recorded_offset_leaves_both_its_days_unverifiable():
+    """D-49: a detour not known is not a zero one."""
+    plan = _plan(
+        [
+            _day(1, overnight=OvernightArea(area="near Wola Kurowska")),
+            _day(2, start_km=60.0, end_km=120.0, overnight=None),
+        ]
+    )
+    check = _check(validate_plan(plan), "hard_limits_respected")
+    assert check.status == "warn"
+    entries = check.detail["unverifiable_limits"]
+    assert [(e["day"], e["code"]) for e in entries] == [
+        (1, "overnight_detour_unverifiable"),
+        (2, "overnight_detour_unverifiable"),
+    ]
+    assert "near Wola Kurowska" in check.message
+    assert check.message.startswith("2 hard limit check(s)")
+
+
+def test_the_last_days_overnight_is_no_detour():
+    """The trip ends at its last kilometre: no ride out is counted after it."""
+    plan = _plan(
+        [_day(1, overnight=OvernightArea(area="Home"))],
+        request=_request(max_distance_km=60.0),
+    )
+    assert _check(validate_plan(plan), "hard_limits_respected").status == "pass"

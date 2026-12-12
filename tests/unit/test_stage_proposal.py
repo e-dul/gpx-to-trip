@@ -207,16 +207,20 @@ def test_a_day_records_its_load_at_the_trips_pace_and_no_pacing_of_its_own():
     assert variant.longest_riding_day_h == pytest.approx(schedule["riding_day_h"], abs=1e-3)
 
 
-def test_the_overnight_detour_is_folded_into_its_day():
-    """D-49: twice the straight-line offset, out and back."""
+def test_the_overnight_detour_is_half_on_each_day_it_borders():
+    """D-49's twice the straight-line offset, out and back; D-103 the ride out
+    ending day 1 and the ride back starting day 2."""
     (variant,) = propose_variants(_view(100, {49: 2}), _request(), PACING, [2])
 
     first, last = variant.days
-    assert first.schedule["detour_m"] == pytest.approx(400.0)
-    assert first.schedule["distance_km"] == pytest.approx(50.4)
+    assert first.schedule["detour_m"] == pytest.approx(200.0)
+    assert first.schedule["distance_km"] == pytest.approx(50.2)
     assert first.distance_km == pytest.approx(50.0)  # the track's own figure is untouched
-    assert last.schedule["detour_m"] == 0.0
+    assert last.schedule["detour_m"] == pytest.approx(200.0)
+    assert last.schedule["distance_km"] == pytest.approx(50.2)
     assert variant.detour_m == pytest.approx(400.0)
+    # The plan's area records the offset, so the recheck can count it again.
+    assert first.overnight is not None and first.overnight.offset_m == pytest.approx(200.0)
 
 
 def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
