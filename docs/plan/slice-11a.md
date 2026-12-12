@@ -50,6 +50,13 @@ and built under one replay.
   - **Proposal.** `transcript_stats.py --turn <n>`: that turn's text, its
     calls and their results' first lines, and the turn before. Needed once so
     far; build it when a second review needs it.
+  - **Needed a second time** (slice 10's first multi-day run, `20261212T153038Z-multi-day-short`,
+    2026-12-12). *Failed calls* cuts a call to 150 characters. The refused
+    `sleep 60; …; ls /home/emil/gpx-to-trip/runs/20261212T153038Z-multi-day-short`
+    showed as `runs/…`, on the owner's screen and in the table alike, and
+    read as a reach for other runs. Matching it took a scratch script over
+    the transcript. *Proposal, extended:* a failed call shown whole, beside
+    `--turn <n>`.
 
 - **The commands reviewed: one responsibility each, responses tuned**
   (owner, 2026-12-10: "review tools to check for single responsibility, keep
@@ -124,7 +131,22 @@ slice's triage.
     (readings, spare time, each day's end), which rows over nested lists
     would have answered.
   - **Proposal.** Rows at every `*` level, and the same shape for one path
-    as for several. D-02e and `--field`'s help amended with it.
+    as for several. D-02e and `--field`'s help amended with it.  - **Seen on two days** (slice 10's first multi-day run, `20261212T153038Z-multi-day-short`,
+    2026-12-12; owner: «existing infrastructure is almost enough to make
+    things work imho, but it feels complicated»).
+    - *Each rider answer re-runs the whole chain.* For two days: 13
+      request versions, 19 stop-candidate versions, 15 stage proposals
+      (2.5 MB), 13 selections of one pinned split, 4 plans; 17
+      `resolve-stops`, 17 `fit-stops`, 12 `rank-candidates` calls; 192
+      turns, a 367k-token peak. No direction yet: read with the inventory
+      above.
+    - *A query over the stage proposal.* About 30 python calls read a saved
+      `propose-stages` response or a run document (`stages*.json`,
+      `ranking-v2.json`, `plan-v1.json`) for a proposal's days, stops and
+      room; one took 72 s. A candidate: `query-stages`, or `--field` on
+      `propose-stages`. Slice 11's `query-plan` (§ *The report's inputs
+      have no query command*) was closed for the report only.
+
 - **One name for a ranking's list** (review § 2 issue 11).
   - **The problem.** `rank-candidates` calls it `top`, and `query-ranking`
     calls it `entries`. The planner used `topics.*.top.*` on
@@ -148,6 +170,12 @@ slice's triage.
     `route-1-baseline`): the services worker read the run-relative contract
     path against the project root, the hook refused it, and the result came
     back in the wrong shape for the planner to repair.
+  - **Seen a third time** (slice 10's first multi-day run, `20261212T153038Z-multi-day-short`,
+    2026-12-12, 0.61.0): sights worker `ab355…` read
+    `/home/emil/gpx-to-trip/workers/contract/…`; the hook refused it twice;
+    its `failed_research` then used `query`/`note` in place of `what` and
+    was refused (`invalid_plan`, 12 errors). The planner wrote the repair
+    beside it (D-96 kept).
 
 ### From slice 10's smoke run 1 (2026-12-11)
 
@@ -173,6 +201,62 @@ slice's triage.
     run has not made yet, or `close-run` gets a check that closes nothing.
     Batch C's research-call check («code, for the slice that builds it»)
     joins it.
+
+### From slice 10's first multi-day run (2026-12-12)
+
+`20261212T153038Z-multi-day-short` (0.61.0, `example/multi-day-short.gpx`, two days, driven); triaged
+here by the owner, 2026-12-12. The first two change what a rider is told,
+which § *What it deliberately leaves out* sends to the slice that owns the
+topic; they are placed here on the owner's word, as slice 9c's meal item
+was.
+
+- **A proposed place says what it is.**
+  - **The problem.** The §4.1 fill listed «Knapska | 10 | 0.2» in three
+    messages running. Research later found «a 129 m peak, the highest point
+    of the Milicz ponds reserve», possibly needing a permit. The same
+    message said Łysa Górka and Świętne were «mapped only as natural
+    places», and said nothing of Knapska. Owner: «Knapska without context in
+    plan proposition doesn't say anything about place».
+  - **Proposal.** Each place in a proposal says its kind from its tags (a
+    peak, a pond, a palace), with its first line where the ranking holds
+    one. The report's side is slice 11's RP-6 (§ *Bare names*).
+- **Stops proposed for a gap fall in the gap.**
+  - **The problem.** The planner asked about the shop gaps (day 1 km
+    3–37.6, day 2 km 119–139); the rider answered «plan around carry enough
+    + propose some snack stops». Day 1's proposal was Gospoda 8 ryb at
+    km 57.3, outside both gaps. Owner: «not sure what was a reason to add
+    this». The alternatives the rider asked to «save in plan details»
+    reached the report only as one checklist line, beside *Backups between
+    stops*.
+  - **Proposal.** A stop proposed for a stated gap is chosen inside it, or
+    the message says none is. Alternatives a rider can choose between stay
+    slice 11's (X-12, § *Backups a rider can choose between*) and R-04's,
+    V2.
+- **`export-days` writes a file only when it differs.**
+  - **The problem.** Plans v2, v3 and v4 share the boundary at km 78.0.
+    `exports/day-1-00{1,2,3}.gpx` are byte-identical, as are
+    `day-2-00{1,2,3}.gpx`: 0.64 MB for two distinct files. Owner:
+    «multiple exactly same files in export - split looks ok».
+  - **Proposal.** An export whose track and boundaries equal the last
+    one's names the existing files instead of writing new ones.
+- **Open questions amended, not re-saved.**
+  - **The problem.** To mark the open questions settled at the close, the
+    planner tried `--amend` with `open_questions` (`amend_field_unknown`).
+    It then saved a full record v11, which was refused twice
+    (`request_replacement_invalid`: «the line is already in
+    input/request-record-v10.json, so it is no edit»), cleared `replaces`
+    and saved again. That took three calls and a request version that
+    changed only the open questions.
+  - **Proposal.** The amendment takes `open_questions`.
+- **The skill names `query-local-facts`.**
+  - **The problem.** The planner ran `grep -rli "trading"
+    src/gpx_to_trip/data` and read `src/gpx_to_trip/data/local-facts/PL.json`
+    in python: 2 calls. Neither SKILL.md nor the procedure names the
+    command. The Sunday trading ban on 6 June 2027 was then found by the
+    planner, not by a tool (future/v3.md § Places and data; the store's
+    2027 year, future/v2.md).
+  - **Proposal.** The skill names `query-local-facts` where a ride date
+    meets a country's trading rules.
 
 ## What it deliberately leaves out
 
