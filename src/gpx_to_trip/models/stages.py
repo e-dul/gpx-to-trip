@@ -13,13 +13,20 @@ from pydantic import (
 )
 
 from gpx_to_trip.constants.route import StageStrategy
-from gpx_to_trip.models.base import PLACE_REF_PATTERN, BoundedText, OneLine, OsmType, StrictModel
+from gpx_to_trip.models.base import (
+    PLACE_REF_PATTERN,
+    BoundedText,
+    OneLine,
+    OsmType,
+    SettlementRank,
+    StrictModel,
+)
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stops import SettlementGroup, StopSpan
 
 
 class StageArea(StrictModel):
-    """An overnight area along the route: a run of bins holding overnight candidates.
+    """An overnight area along the route: bins holding overnight candidates, one town or village.
 
     The closest existing type is :class:`OvernightArea`, and it cannot hold the
     invariant this exists for: **where along the route the area lies and what it
@@ -27,8 +34,32 @@ class StageArea(StrictModel):
     for the rider, and carries no extent, no count and no isolation.
     """
 
+    area_id: OneLine = Field(description="The area's id, from the km it starts at.")
+    name: OneLine | None = Field(
+        default=None,
+        description=(
+            "The town or village it holds, or, holding none, the nearest one, said as "
+            "'near X' (named_by). None where the pass found no town or village at all."
+        ),
+    )
+    settlement_rank: SettlementRank | None = Field(
+        default=None, description="The named settlement's rank, as OpenStreetMap tags it."
+    )
+    named_by: Literal["inside", "nearest"] | None = Field(
+        default=None, description="inside: the settlement lies in the area; nearest: it does not."
+    )
+    name_distance_km: NonNegativeFloat | None = Field(
+        default=None,
+        description="named_by nearest: the straight line from the night's point to it.",
+    )
     from_km: NonNegativeFloat
     to_km: NonNegativeFloat
+    night_km: NonNegativeFloat = Field(
+        description=(
+            "Where a night in it ends the day: the end of its bin with the most overnight "
+            "candidates, a tie to the one nearer the track."
+        )
+    )
     candidates: NonNegativeInt = Field(description="Overnight candidates found in its bins.")
     isolated: bool = Field(description="True where the area is a single bin.")
     nearest_offset_m: NonNegativeFloat | None = Field(
@@ -38,6 +69,24 @@ class StageArea(StrictModel):
             "costs is the stage's to derive (D-49)."
         ),
     )
+    night_offset_m: NonNegativeFloat | None = Field(
+        default=None,
+        description="Straight-line offset of the nearest candidate in the night's bin.",
+    )
+    mapped: dict[str, NonNegativeInt] = Field(
+        default_factory=dict,
+        description=(
+            "Places discovery mapped inside the area, per category counted (food, supplies, "
+            "attraction): counts, never findings (R-04)."
+        ),
+    )
+
+    @property
+    def label(self) -> str:
+        """What the area is called to the rider: its town, near one, or its kilometres."""
+        if self.name is None:
+            return f"km {self.from_km:g}-{self.to_km:g}"
+        return self.name if self.named_by == "inside" else f"near {self.name}"
 
 
 class DayCharacteristics(StrictModel):

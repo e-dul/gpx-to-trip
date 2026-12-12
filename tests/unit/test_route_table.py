@@ -558,3 +558,60 @@ def test_an_area_is_a_run_of_adjacent_bins_with_overnight_candidates():
         (7.0, 8.0, 2, True),
     ]
     assert areas[0].nearest_offset_m == 200.0
+    # The night is the bin with the most candidates; with no pass, nothing names it.
+    assert areas[0].night_km == 4.0
+    assert (areas[0].area_id, areas[0].name, areas[0].label) == ("area-km2", None, "km 2-4")
+
+
+def _settlement(at_km: float, name: str, place: str, osm_id: int, offset_m: float = 100.0):
+    return _place(at_km, "settlement", osm_id, name=name, tags={"place": place}, offset_m=offset_m)
+
+
+def test_an_area_is_cut_between_two_towns_or_villages_at_the_emptiest_bin_between_them():
+    # One run, km 0-9: a town at km 1.5, a village at km 7.5; km 4-5 holds one candidate.
+    view = _view(12, {0: 3, 1: 5, 2: 2, 3: 2, 4: 1, 5: 2, 6: 3, 7: 4, 8: 2})
+    places = [
+        _settlement(1.5, "Szczawnica", "town", 1),
+        _settlement(7.5, "Krościenko", "village", 2),
+        _settlement(3.2, "Hamlet", "hamlet", 3),
+        _place(2.5, "food", 10),
+        _place(8.1, "food", 11),
+        _place(5.5, "attraction", 12),
+    ]
+
+    areas = overnight_areas(view, places)
+
+    assert [(a.from_km, a.to_km, a.name, a.named_by) for a in areas] == [
+        (0.0, 5.0, "Szczawnica", "inside"),
+        (5.0, 9.0, "Krościenko", "inside"),
+    ]
+    assert [a.settlement_rank for a in areas] == ["town", "village"]
+    assert [a.mapped for a in areas] == [
+        {"food": 1, "supplies": 0, "attraction": 0},
+        {"food": 1, "supplies": 0, "attraction": 1},
+    ]
+    assert [a.night_km for a in areas] == [2.0, 8.0]
+
+
+def test_two_settlements_in_adjacent_bins_are_cut_at_their_boundary():
+    view = _view(5, {1: 1, 2: 1})
+    places = [_settlement(1.4, "A", "village", 1), _settlement(2.6, "B", "village", 2)]
+
+    areas = overnight_areas(view, places)
+
+    assert [(a.from_km, a.to_km, a.name) for a in areas] == [(1.0, 2.0, "A"), (2.0, 3.0, "B")]
+
+
+def test_an_area_holding_no_town_or_village_is_named_near_the_nearest():
+    view = _view(10, {5: 2})
+    places = [
+        _settlement(1.0, "Far", "town", 1),
+        _settlement(7.0, "Gródek", "village", 2, offset_m=300.0),
+        _settlement(5.5, "Hamlet", "hamlet", 3),
+    ]
+
+    (area,) = overnight_areas(view, places)
+
+    assert (area.name, area.named_by, area.settlement_rank) == ("Gródek", "nearest", "village")
+    assert area.name_distance_km == pytest.approx(1.0, abs=0.05)
+    assert area.label == "near Gródek"

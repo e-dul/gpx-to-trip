@@ -67,13 +67,13 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `overpass_cache` | Local cache of Overpass responses |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
 | `pacing` | How the trip's time is paced — speed model, rest rule, buffer — and where each figure came from |
+| `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, the overnight areas along it, and the density rule over it |
 | `legs` | Where a day's riding time falls along its legs: the riding hour at a kilometre and back, the climbing between two points, a position on or off the ride, and the merge window around one (A-18, D-39, D-85) |
 | `stop_marks` | The merge of marks: the rest, meal and resupply marks the rule derives, merged with the rider's own stops (D-85), each stop's criterion (D-33) |
 | `stop_plan` | A day's stop plan: `derive_stop_plan` places and budgets the rule's stops beside the rider's own, and reads the effort floors (A-12, D-14) |
 | `day_load` | Day budgets and limit checks: `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `day_stops` builds every variant day through |
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
-| `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `reach` | What reaching a place costs: the detour in minutes, and the candidates in reach of a stop with the weight and detour each was chosen on (D-86, D-87) |
 | `arrivals` | When the rider reaches each stop of a day: `DayClock`, advanced by the placement pass in the order the stops are reached, each arrival the riding time to its position plus the minutes and detours of the stops before it and half its own detour (D-86), the stop additions counted where strictly earlier (D-38, D-39) |
 | `stop_match` | A rule-placed stop matched to a place: the candidates in its window, the one taken, the note and the findings over a day's matches (D-25, D-86) |

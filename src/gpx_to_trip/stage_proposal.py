@@ -147,10 +147,11 @@ def build_variant(
                 uncertainties=unresolved,
                 overnight=(
                     OvernightArea(
-                        area=f"km {area.from_km:g}-{area.to_km:g}",
+                        area=area.label,
                         at_km=round(span.to_km, 3),
                         rationale=(
-                            f"{area.candidates} overnight candidate(s) mapped"
+                            f"{area.candidates} overnight candidate(s) mapped at "
+                            f"km {area.from_km:g}-{area.to_km:g}"
                             + (", an isolated area" if area.isolated else "")
                         ),
                     )
@@ -205,7 +206,7 @@ def propose_variants(
     ``AREA_STRETCH_H`` either side of its mark with its options (A-18). It
     follows the variant it copies, whose verdict it shares.
     """
-    areas = overnight_areas(view)
+    areas = overnight_areas(view, context.discovered.places if context is not None else ())
     ends = day_ends(view, areas)
     variants: list[StageVariant] = []
     splits: dict[str, tuple[int, ...]] = {}

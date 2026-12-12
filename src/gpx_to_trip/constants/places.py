@@ -93,6 +93,13 @@ class Category:
         return [tag_filter for group in self.groups for tag_filter in group.tags]
 
 
+# The settlement ranks, as OpenStreetMap's `place` tag names them, most
+# important first: what the settlement category searches for, what a label
+# orders by (D-83), and what an overnight area is cut between and named by
+# down to a village (D-57).
+SETTLEMENT_RANKS: tuple[str, ...] = ("city", "town", "village", "hamlet")
+
+
 CATEGORIES: dict[str, Category] = {
     "overnight": Category(
         radius_m=4000.0,
@@ -269,7 +276,7 @@ CATEGORIES: dict[str, Category] = {
     # starting figure. ``place`` is the filter's key, so the rank is kept.
     "settlement": Category(
         radius_m=1500.0,
-        groups=(TagGroup("settlement", [("place", ["city", "town", "village", "hamlet"])]),),
+        groups=(TagGroup("settlement", [("place", list(SETTLEMENT_RANKS))]),),
         description="Cities, towns, villages and hamlets",
         service=False,
     ),
@@ -362,6 +369,14 @@ DEFAULT_SEGMENT_KM = 10.0
 
 
 SETTLEMENT_RADIUS_M = CATEGORIES["settlement"].radius_m
+
+# The settlement ranks an overnight area is cut between and named by (D-57):
+# what a rider names a night by, down to a village. A hamlet is neither.
+AREA_NAME_RANKS: tuple[str, ...] = SETTLEMENT_RANKS[: SETTLEMENT_RANKS.index("village") + 1]
+
+# The categories counted inside an overnight area, for the evening and the
+# next morning: food, a shop, things to see (D-104). Counts, never findings.
+AREA_COUNTED_CATEGORIES: tuple[str, ...] = ("food", "supplies", "attraction")
 
 
 # A stretch without a given service longer than this is worth the caller's

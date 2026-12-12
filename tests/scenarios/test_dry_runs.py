@@ -103,6 +103,23 @@ def test_a_three_day_split_that_meets_every_hard_limit_exists(multi_day, case):
     assert multi_day["cases"][case]["figures"]["feasible_splits"]["value"]["feasible"] > 0
 
 
+@pytest.mark.xfail(strict=True, reason=f"{OPEN}: a day may end in the area it starts in")
+def test_no_day_ends_where_it_starts(multi_day):
+    """A day ends in another overnight area than the one it starts in (D-104)."""
+    value = multi_day["cases"]["base"]["figures"]["day_counts"]["value"]
+
+    def area_of(km: float) -> tuple[float, float] | None:
+        return next((tuple(a) for a in value["areas"] if a[0] <= km <= a[1]), None)
+
+    same = []
+    for variant in value["variants"]:
+        starts = [0.0, *variant["ends_km"]]
+        for day, (start, end) in enumerate(zip(starts, variant["ends_km"], strict=False), 1):
+            if area_of(start) is not None and area_of(start) == area_of(end):
+                same.append((variant["id"], day, start, end))
+    assert not same, same
+
+
 @pytest.mark.xfail(strict=True, reason=f"{OPEN}: the split does not see the stops")
 def test_a_variant_meets_the_limits_where_a_split_does(multi_day):
     feasible = multi_day["cases"]["stops-before-the-split"]["figures"]["feasible_splits"]

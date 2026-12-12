@@ -20,7 +20,11 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from math import hypot
 
-from gpx_to_trip.constants.places import LABEL_CATEGORIES, SETTLEMENT_RADIUS_M
+from gpx_to_trip.constants.places import (
+    LABEL_CATEGORIES,
+    SETTLEMENT_RADIUS_M,
+    SETTLEMENT_RANKS,
+)
 from gpx_to_trip.models.stops import NearbyPlaces, SettlementGroup, StopSpan
 from gpx_to_trip.place_rules import minor_kind
 from gpx_to_trip.types.places import Place
@@ -40,7 +44,7 @@ __all__ = [
 _MAX_NAMES = 3
 
 # The rank a label orders by: a city names a stretch before the hamlet in it.
-_RANK = {"city": 0, "town": 1, "village": 2, "hamlet": 3}
+_RANK = {rank: order for order, rank in enumerate(SETTLEMENT_RANKS)}
 
 
 def distance_m(place: Place, at_km: float) -> float:

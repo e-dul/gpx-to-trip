@@ -109,7 +109,14 @@ only. Its one setting of the agent's own is the buffer, the trip's contingency
 setting, not a rider fact); an adjustment reuses the proposal's pacing.
 
 - **A day ends in an overnight area**: a run of adjacent route-table bins each
-  holding an `overnight` candidate. Closeness to the day's target decides —
+  holding an `overnight` candidate, cut between each two towns or villages
+  it holds (D-83's settlement nodes, `place` city, town or village) at the
+  emptiest bin between them, which goes with the nearer one; a hamlet does
+  not cut. An area is named by the town or village it holds, or, holding
+  none, as near the nearest one; with none on the route, by its
+  kilometres. Its night is the end of its bin with the most candidates, a
+  tie to the one nearer the track, and it counts the food, supplies and
+  attractions mapped inside it, as counts (R-04). Closeness to the day's target decides —
   the preferred distance, or the even split where none is stated — and a
   difference of one bin or less is a tie the larger count wins.
 - **Day counts** run from the hard minimum to `ceil(total / preferred) + 1`, at
@@ -141,12 +148,18 @@ Reason: nothing chose a stage boundary — the rider stated them or the agent
 did — and a refusal with no variants hides the figure a rider would change:
 82 km against an 80 km limit asks a different question from 300 m of climbing
 too many. Code owns the arithmetic and the splits; the order and the
-recommendation are the agent's.
+recommendation are the agent's. An area holds one town or village because a
+rider names a night by a place (owner, 2026-12-12: "it gives clear
+identification to area"): on `example/multi-day.gpx` an uncut run held
+Szczawnica and Krościenko in 9 km, another six villages in 13 km.
 
 Rejected: a preflight before any variant, whose even-split estimate a
 real split supersedes; withholding a variant that breaks a limit; limit flags on
 the command; and ending a day at any kilometre, which leaves the overnight area
-to be found afterwards.
+to be found afterwards. For the area: a length cap (at 5 km it cut the town
+of Milicz out of its own area, and it is a figure that knows no town);
+counting only candidates near the track (1.5 km left `multi-day-short.gpx`
+7 areas of 15).
 
 ### D-58 — A variant's days carry their stops, and one variant commits to stretches
 

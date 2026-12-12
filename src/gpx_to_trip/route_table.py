@@ -24,13 +24,16 @@ what the score says without changing its shape.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.places import AREA_COUNTED_CATEGORIES, AREA_NAME_RANKS
 from gpx_to_trip.constants.route import STRETCH_BREAK_KM
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.pacing import SpeedModel
 from gpx_to_trip.place_rules import CategoryResult, is_sheltered
+from gpx_to_trip.settlements import distance_m
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.route import (
     DensityBin,
@@ -384,24 +387,128 @@ def _served(run: Sequence[DensityBin], categories: Sequence[str]) -> bool:
     return any(b.counts.get(c, 0) > 0 for b in run for c in categories)
 
 
-def overnight_areas(view: Sequence[ViewBin]) -> list[StageArea]:
-    """Every run of adjacent bins holding at least one overnight candidate."""
+def overnight_areas(view: Sequence[ViewBin], places: Sequence[Place] = ()) -> list[StageArea]:
+    """The overnight areas along the route, each holding one town or village at most (D-57).
+
+    A run of adjacent bins each holding an overnight candidate is one area,
+    cut between each two towns or villages it holds (``AREA_NAME_RANKS``) at
+    the emptiest bin between them, so a rider names a night by one place. A
+    hamlet does not cut. ``places`` is the discovery pass: its settlements cut
+    and name the areas, its food, supplies and attractions are counted in them.
+    Without it the runs stand uncut and unnamed.
+    """
+    named = sorted(
+        (p for p in places if p.category == "settlement" and p.name and _rank(p) is not None),
+        key=lambda p: p.at_km,
+    )
+    counted = [p for p in places if p.category in AREA_COUNTED_CATEGORIES]
     areas: list[StageArea] = []
+    for run in _overnight_runs(view):
+        for piece in _cut_between(run, named):
+            areas.append(_area(piece, named, counted, view))
+    return areas
+
+
+def _rank(place: Place) -> int | None:
+    kind = place.tags.get("place")
+    return AREA_NAME_RANKS.index(kind) if kind in AREA_NAME_RANKS else None
+
+
+def _overnight_runs(view: Sequence[ViewBin]) -> list[list[ViewBin]]:
+    runs: list[list[ViewBin]] = []
     run: list[ViewBin] = []
     for bin_ in [*view, None]:
         if bin_ is not None and bin_.counts.get("overnight", 0) > 0:
             run.append(bin_)
             continue
         if run:
-            offsets = [b.overnight_offset_m for b in run if b.overnight_offset_m is not None]
-            areas.append(
-                StageArea(
-                    from_km=run[0].from_km,
-                    to_km=run[-1].to_km,
-                    candidates=sum(b.counts.get("overnight", 0) for b in run),
-                    isolated=len(run) == 1,
-                    nearest_offset_m=min(offsets) if offsets else None,
-                )
-            )
+            runs.append(run)
             run = []
-    return areas
+    return runs
+
+
+def _bin_of(run: Sequence[ViewBin], km: float) -> int:
+    for index, bin_ in enumerate(run):
+        if km < bin_.to_km:
+            return index
+    return len(run) - 1
+
+
+def _cut_between(run: list[ViewBin], named: Sequence[Place]) -> list[list[ViewBin]]:
+    """The run cut between each two towns or villages it holds.
+
+    Between two settlements in different bins, the cut falls at the emptiest
+    bin strictly between them, which goes with the nearer settlement (a tie
+    to the earlier), or at the boundary between their bins where none lies
+    between. Two in one bin are not cut apart.
+    """
+    inside = [_bin_of(run, p.at_km) for p in named if run[0].from_km <= p.at_km < run[-1].to_km]
+    marks = sorted(set(inside))
+    starts: list[int] = []
+    for first, second in itertools.pairwise(marks):
+        between = range(first + 1, second)
+        if not between:
+            starts.append(second)
+            continue
+        middle = (run[first].from_km + run[second].to_km) / 2.0
+        emptiest = min(
+            between,
+            key=lambda i: (run[i].counts.get("overnight", 0), abs(_centre(run[i]) - middle)),
+        )
+        nearer_first = _centre(run[emptiest]) - _centre(run[first]) <= (
+            _centre(run[second]) - _centre(run[emptiest])
+        )
+        starts.append(emptiest + 1 if nearer_first else emptiest)
+    bounds = [0, *starts, len(run)]
+    return [run[a:b] for a, b in itertools.pairwise(bounds) if b > a]
+
+
+def _centre(bin_: ViewBin) -> float:
+    return (bin_.from_km + bin_.to_km) / 2.0
+
+
+def _area(
+    piece: Sequence[ViewBin],
+    named: Sequence[Place],
+    counted: Sequence[Place],
+    view: Sequence[ViewBin],
+) -> StageArea:
+    from_km, to_km = piece[0].from_km, piece[-1].to_km
+    night = max(
+        piece,
+        key=lambda b: (b.counts.get("overnight", 0), -(b.overnight_offset_m or 0.0)),
+    )
+    offsets = [b.overnight_offset_m for b in piece if b.overnight_offset_m is not None]
+    last = view[-1].to_km
+
+    def inside(place: Place) -> bool:
+        return from_km <= place.at_km < to_km or (to_km == last and place.at_km == last)
+
+    mapped = {category: 0 for category in AREA_COUNTED_CATEGORIES}
+    for place in counted:
+        if inside(place):
+            mapped[place.category] += 1
+    name, rank, named_by, distance = None, None, None, None
+    held = [p for p in named if inside(p)]
+    if held:
+        chosen = min(held, key=lambda p: (_rank(p), abs(p.at_km - night.to_km)))
+        name, rank, named_by = chosen.name, chosen.tags["place"], "inside"
+    elif named:
+        chosen = min(named, key=lambda p: distance_m(p, night.to_km))
+        name, rank, named_by = chosen.name, chosen.tags["place"], "nearest"
+        distance = round(distance_m(chosen, night.to_km) / 1000.0, 1)
+    return StageArea(
+        area_id=f"area-km{from_km:g}",
+        name=name,
+        settlement_rank=rank,
+        named_by=named_by,
+        name_distance_km=distance,
+        from_km=from_km,
+        to_km=to_km,
+        night_km=night.to_km,
+        candidates=sum(b.counts.get("overnight", 0) for b in piece),
+        isolated=len(piece) == 1,
+        nearest_offset_m=min(offsets) if offsets else None,
+        night_offset_m=night.overnight_offset_m,
+        mapped=mapped,
+    )

@@ -11,7 +11,13 @@ from pydantic import (
     Field,
 )
 
-from gpx_to_trip.constants.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES, ON_DEMAND
+from gpx_to_trip.constants.places import (
+    ATTRACTION_CLASSES,
+    CATEGORIES,
+    MINOR_KIND_NAMES,
+    ON_DEMAND,
+    SETTLEMENT_RANKS,
+)
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
 OsmType = Literal["node", "way", "relation"]
@@ -113,6 +119,9 @@ def _bounded_lines(values: list[str], field: str) -> list[str]:
 # `constants.places` owns, so the schema publishes them as an enum and a caller can see
 # what is accepted rather than learning it from a refusal (D-53).
 CategoryName = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
+
+# A settlement's rank, as OpenStreetMap's `place` tag names it (D-83).
+SettlementRank = Literal[SETTLEMENT_RANKS]  # type: ignore[valid-type]
 
 # What a request may ask discovery for beyond the first pass (D-84): a category
 # fetched only on demand, or a minor kind the pass keeps instead of setting it

@@ -266,6 +266,181 @@ outline, the area's name and the overnight detour (both moved here,
 2026-12-11). How far the split fix goes: a direction decided, its sweep
 before building.
 
+**Decided in design** (owner, 2026-12-12; checked against slice 9f's
+§ *The outline built from overnight areas* and B2 batch 1, text at
+`2e499f9`):
+
+1. *A pinned night's kilometre inside its area:* the bin holding the most
+   overnight candidates, a tie to the bin nearer the route; the night's
+   detour is that bin's offset. Rejected: the named settlement's km (an
+   area "near X" has none, a second rule); the bin nearest the day's target
+   (a pin's figures would move when another night does).
+2. *A night's other areas:* the nearest area before and the nearest after
+   the starting split's, each between the neighbouring nights, shown with
+   both days' loads and any hard limit they break; a side with none says
+   so, and none on either side is a valid outline. Rejected: the two
+   nearest that meet the hard limits (hides an area 1 km over, D-57's
+   evidence).
+3. *The starting split's measure* (after the sweep): the smallest largest
+   distance of a day from the preferred distance, ties by the sum; with
+   none stated, from an even share. Rejected: the sum alone, which cannot
+   choose where every day is under the preferred distance (180.9 km in 3
+   days at a preferred 70: 29.1 for 70/70/41 and 60/60/61 alike) and was
+   never the more even on the sweep. A starting measure: riding time may
+   replace distance later (owner: "start with a and then it can be adjusted
+   later to consider riding time"); the sweep found days within 0.5 h.
+4. *No split meets the hard limits:* the starting split is the closest miss
+   (`_closest_miss`'s measure), flagged, with the error; the planner
+   discusses the ways out with the rider (D-103).
+5. *The pin's reading:* in `resolve-stops`, beside the stop readings, its
+   outcome an area carrying a `StageArea` (which gains its `name`). The
+   reading types become a hierarchy: where a line's place is (name,
+   settlement, km, category) one shared type; what the line is for a choice
+   between a stop (its kind, its minutes) and a day end (its day); the
+   draft and stored readings as today. Rejected: `day_end` as a stop kind
+   with a day number beside it, fields valid only together. The stop
+   candidates document is a stored shape (§ *Stored shapes*).
+6. *The proposal keeps `variants`*, holding only the assessed split and its
+   area-based copy, `strategies` replaced by where each end came from
+   (pinned or starting), the outline beside it; the full assessment only
+   for one day, or a fixed count with every night pinned, otherwise the
+   outline alone. Whether the area-based variant stays (never selected in
+   the five recent single-day runs' 25 selections) is a triage item, not
+   this batch's.
+
+**The sweep** (2026-12-12, 0.59.0; live discovery on the three example
+tracks, 18 km/h, 09:00, preferred 70 / at most 90 km, the short track
+60 / 80; and the dry run's synthetic MD-1, MD-2 and base cases; scratch
+scripts, nothing in the package changed). Each starting split is every
+combination of the areas' night bins (decision 1), the areas holding the
+route's ends excluded, each day assessed as a variant's day is
+(`assess_day`, the overnight detour still whole on the arriving day).
+
+| Track | Areas | Longest | Over 5 km | Towns and villages in no area |
+| --- | --- | --- | --- | --- |
+| `multi-day-short` 137.6 km | 15 | 6 km (Milicz, 1 town + 4 villages) | 1 | 61 of 79 (town Wąsosz) |
+| `multi-day` 180.9 km | 37 | 13 km (6 villages), 9 km (Szczawnica and Krościenko) | 5 | 46 of 104 (town Wojnicz) |
+| `multi-day-alt` 189.5 km | 40 | 9.5 km (route's end, Kraków edge, 447 places) | 2 | 46 of 97 (town Olsztyn, 41 m off) |
+
+- *Narrower areas.* Candidates within 1.5 km only: short 15 → 7 areas,
+  multi-day still 7 km long. Cut at 5 km at the emptiest bin: cuts Milicz
+  out of its own area. One town or village per area (cut between two at the
+  emptiest bin): 15 → 17, 37 → 55, 40 → 54 areas, longest 3, 5, 7.5 km;
+  Szczawnica and Krościenko apart.
+- *The measures* (point 3). Multi-day, 3 days: (a) 61 / 62 / 58 km,
+  (b) 61 / 55 / 65 (an equal sum, 29.1). Short, 3 days: (a) 36 / 41 / 61,
+  (b) 52 / 60 / 26. Alt, both: 63 / 65 / 62. Four days: identical on every
+  track. Riding time under (a) within 0.5 h a day on multi-day and alt
+  (alt's 828 m day: 5.51 / 5.73 / 5.35 h).
+- *The smallest count that works.* Exact search against the even-split
+  estimate: equal on the three tracks (2, 3, 3); MD-2 (day 1 at 11:00,
+  15:00 finish) estimate 4, exact 3.
+- *MD-1 and MD-2.* A 3-day split meeting the limits found in both
+  (57 / 63 / 61, 42 / 71 / 68), where today's variants meet none (MD-1) or
+  4 days are offered (MD-2).
+- *Cost.* 222 to 1518 day segments, 0.03 to 0.24 s a track. Discovery
+  3.5 to 5.7 min a track, live.
+
+**Decided after the sweep** (owner, 2026-12-12):
+
+7. *An area holds one town or village:* a run of overnight bins holding two
+   or more (`place` city, town or village) is cut between each pair at the
+   emptiest bin between them; a hamlet does not cut; a run holding none
+   stays whole and is named "near X". The area is named by its town or
+   village, and a pin resolves by that name. Rejected: a length cap (at
+   5 km it cut Milicz out of its own area, and it is a figure that knows no
+   town); only candidates within 1.5 km (the short track's areas 15 → 7). The
+   owner: «good choice also from communication point of view it gives clear
+   identification to area». Decision 2 kept: its nearest area may now be
+   the next village 2–4 km off, checked on the first run.
+   - *Proposed, to verify* (owner): other categories may follow the same
+     logic, a group of places identified by its settlement. Not this
+     batch's; where it applies and on which runs it is checked is open.
+8. *The day counts offered* come from the exact search: from the smallest
+   count some split of the areas meets every day's hard limits with, to
+   `ceil(total / preferred) + 1`, at most four; `minimum_days`' estimate
+   goes (D-57's day-count bullet rewritten). Equal to the estimate on the
+   three tracks, smaller on MD-2 (3 against 4).
+9. *A pin where no area holds the place* resolves to a position (the
+   existing position outcome): the night is a boundary, the plan says no
+   place to stay is mapped, the detour is the settlement's offset. 46 to 61
+   towns and villages a track lie in no area (Olsztyn 41 m off the route).
+10. *The other areas per night for every count's starting split*, the
+    planner showing the recommended count's.
+
+**Decided on the drafts** (owner, 2026-12-12):
+
+11. *A full tie at the starting split* (the same largest delta and sum)
+    goes to the area with more places to stay, D-57's tie rule kept: on
+    `multi-day.gpx` Lesnica (10) and Szczawnica (78), 1 km apart, tie.
+12. *A bigger settlement out of decision 2's reach* is the planner's to
+    propose from the proposal's `areas`: night 2 starts at Wola Kurowska
+    (1 place, 2.9 km off), its other areas hold 1 place each, and Nowy Sącz
+    (a city, 20 places) lies 12 km earlier. Not a rule of code's now; the
+    owner: "there will be few rules to resolve ties and unexpected
+    selections", a ranking of the night's options (§ *To sync*, V2).
+13. *Two areas, one name* ("near Gródek nad Dunajcem" at km 130–131,
+    "Gródek nad Dunajcem" at km 132–133): no merge rule; a pin resolves to
+    the area holding the place.
+14. *A day's figures in the outline* reuse the day arithmetic's own record
+    (`day_load.DayLoad`, the stored `DaySchedule`), not a new type.
+
+The model changes are put to the owner as each building step names them
+(the key changes to models and types), not as a shape document first.
+
+*Within the go, by recommendation:* a split the rider weighs but has not
+pinned reaches `propose-stages` as a draft naming some nights by area, the
+rest filled by the starting rule; the outline's facts (name, mapped
+overnight places, food, shop and attraction counts over the area's own
+bins, the detour as time per day) are all in batch A's example document,
+so the proposal's shape changes once; an area with two settlements is named
+for the larger, a tie for the one nearer its night's bin; "two or three
+days" is the planner's reading, no request field.
+
+**The build steps** (owner's go for step 1, 2026-12-12), each naming its
+model changes: 1 the areas (decisions 1, 7, 13); 2 the split search
+(3, 8, 11; MD-1, MD-2, the one-kilometre day); 3 the detour half on each
+day; 4 the outline (2, 10, 14); 5 the pin (5, 9; MD-6); 6 the splits the
+planner names before a pin; 7 the text (D-57, D-59, the markers on D-103
+and D-104, procedure §4, the skill's §4) and a minor version bump.
+
+**Built: step 1, the areas** (2026-12-12, 0.60.2, a patch bump on the owner's word):
+
+- `route_table.overnight_areas(view, places)`: each run cut between two
+  towns or villages at the emptiest bin between them, which goes with the
+  nearer one; two in one bin stay together; with no pass, uncut and
+  unnamed. Callers pass the pass: `variants.propose`,
+  `stage_proposal.propose_variants`, `stage_adjust`, the dry run's
+  `feasible_splits`.
+- *Model changes.* `StageArea` gains `area_id` (`area-km<from>`), `name`,
+  `settlement_rank` (city, town, village; `SettlementRank`, owner's name),
+  `named_by` (inside, nearest),
+  `name_distance_km` (straight line from the night's point), `night_km`,
+  `night_offset_m`, `mapped` (food, supplies, attraction counts), and a
+  `label` property ("Szczawnica", "near Gródek nad Dunajcem", or
+  "km 2-4" with no pass). `nearest_offset_m` kept until step 2 moves the
+  day end to `night_km`, so no day's figures change in this step. The
+  plan's `OvernightArea.area` takes the label, its rationale the
+  kilometres. New constants (`constants/places.py`): `SETTLEMENT_RANKS`,
+  which the settlement category's search, `settlements`' label order,
+  `AREA_NAME_RANKS` (down to a village) and the `SettlementRank` type all
+  read, where each repeated the ranks; `AREA_COUNTED_CATEGORIES`. The
+  distance to a "near X" settlement is `settlements.distance_m`
+  (`route_table` now imports `settlements`, its row moved above in
+  docs/development/architecture.md).
+- *D-57*'s area bullet, reason and rejections rewritten for the rule.
+- *Measured* on the sweep's runs: 18, 56 and 51 areas (short, multi-day,
+  alt), longest 2, 5 and 7.5 km; 14 of 18, 44 of 56, 39 of 51 named by a
+  town or village inside. Szczawnica (km 60–62, 78 places) and Lesnica
+  (km 58–60) apart; Milicz one area (km 39–41).
+- *Tests.* Three in `tests/unit/test_route_table.py` (the cut, adjacent
+  bins, "near X"), the existing area test given the night and the label.
+  `uv run pytest`: 2212 passed, 7 expected failures. `replay_versions.py`:
+  no document of any scenario differs (no single-day scenario searches
+  overnight, so none has an area). Replayed again after `SETTLEMENT_RANKS`:
+  no document differs in the 12 scenarios, so the settlement query, read
+  from their recordings, is unchanged.
+
 - **The outline** (D-104; gap G1). `propose-stages` assesses every day count
   up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
   readings, its sun times. Needed: per night the areas within reach with their
@@ -311,6 +486,10 @@ before building.
   day, and the outline would show it as a choice. Test:
   `test_no_day_ends_where_it_starts`. The starting split below excludes it
   by construction: a day ends in another area than it starts in.
+  - *Added 2026-12-12* as a strict expected failure: it reproduces offline
+    in the multi-day dry run's base case (synthetic places), where
+    `3d-short-first` ends day 1 at km 1.0 in the area at km 0–1; the dry
+    run's `day_counts` figure now lists the proposal's areas.
 - **Two variants, one split** (the same run). With 3 days stated,
   `3d-preferred` and `3d-area-based` are both strategy `preferred` with ends
   at km 58 and 112; with no count stated they are merged. Read twice by the
@@ -692,6 +871,11 @@ Batches A to D come before it.
     proposed only where that repeats. `run_stats.py` and
     `transcript_stats.py` read no day: a day dimension only where the first
     review needs it.
+  - *The stage proposal's size* (owner, 2026-12-12): the outline's response
+    (4 KB for 3 days stated, 10 KB with no count, on the sweep's
+    `multi-day.gpx`) and the pinned assessment's (15 to 20 KB for 3 days, an
+    estimate), against a single day's 13.7 KB a call (route 1,
+    `20261209T160114Z`): measured with `run_stats.py` on each run.
   - *The session's load* (`transcript_stats.py`). One day measured
     2026-12-09: 42k tokens at the first call, 218k at the largest, tool
     results about 55k of it, the model's own output 78k; no compaction. Three
@@ -771,7 +955,8 @@ built (approved as a list, 2026-12-11).
 
 | Shape | Batch | Changes |
 | --- | --- | --- |
-| The stage proposal | A | The outline and the full assessment of the pinned split; no variants |
+| The stage proposal | A | The outline and the full assessment of the pinned split; `variants` holds only that split and its area-based copy |
+| The stop candidates | A | A locked line read as a day end, its outcome an overnight area |
 | The request's limits | B | A value per day beside each trip-wide limit, as `start_time_overrides` is; a request with none reads as today |
 | The research store | D | One per trip, versioned by merge; a merge names a plan still being answered |
 | The claim | D | The date or the schedule it holds for, in a form `hours` reads |
@@ -800,4 +985,7 @@ cites (batch E).
 | Slice 13's RC-3 («Slice 10 decides»): decided, the day end held | slice 13 |
 | Overnight places that need the rider's own equipment, a category on request (batch C's note): V2 (owner, 2026-12-11) | future/v2.md § *Multi-day: not in the basic version* |
 | The buffer's shape: a flat 45 min a day, which takes half the slack of a short arrival day; proportional with a floor is the option to weigh (batch B's note): V2 (owner, 2026-12-11) | future/v2.md |
+| A ranking of a night's options by several criteria (the area's size, the load, the evening's services), with the tie rules it needs: slice 10 keeps code to the nearest area each side and the planner's word (decisions 2, 11, 12; owner, 2026-12-12) | future/v2.md § *Multi-day: not in the basic version* |
+| Repeated string literals as constants (owner, 2026-12-12, seen in the stop candidates): no static type checker runs, so a `Literal` is checked only at runtime by pydantic; counted 2026-12-12 in `src/`: `"mandatory_stops"` 15 times in 7 files, `"locked_decisions"` 9 in 7, `"attraction"` 18 in 10, `"overnight"` 11 in 7, the severities `"error"` 113 in 37 and `"warning"` 87 in 32 | slice 10b (owner, 2026-12-12) |
+| Discovery over several days: overnight and settlement first (the outline needs only them), the other categories in the background (owner, 2026-12-12: "not V1"); the sweep's discovery took 3.5 to 5.6 min a track, attraction up to 81 s, overnight 44–56 s, settlement 11–20 s | future/v2.md |
 | `plan_inputs_are_current` narrowed in V1 to the plan's own inputs (batch 0, owner 2026-12-11): § *Stops added after research*'s «Until then the check stays as it is» becomes "slice 10 narrowed it to the plan's own inputs"; the coverage rule stays V3 | future/v3.md |

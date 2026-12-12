@@ -477,10 +477,11 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
     if request.days is None or request.days < 2:
         return None
     places_row = run.newest("places")
-    overnight = []
+    overnight, discovered_places = [], []
     if places_row is not None:
         discovered = read_discovered(open_run(str(run.path)), run.path / places_row["path"])
         overnight = [p for p in discovered.places if p.category == "overnight"]
+        discovered_places = discovered.places
     candidates_row = run.newest("stop-candidates")
     candidates = (
         list(StopCandidates.model_validate(run.json(candidates_row["path"])).candidates)
@@ -489,7 +490,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
     )
     pacing = trip_pacing(request, buffer_minutes=None)
     view = route_view(run.json(bins_row["path"]).get("bins") or [], pacing.speed, overnight)
-    ends = day_ends(view, overnight_areas(view))
+    ends = day_ends(view, overnight_areas(view, discovered_places))
     feasible, total, first = 0, 0, None
     for split in itertools.combinations([index for index, _ in ends], request.days - 1):
         total += 1
@@ -589,6 +590,7 @@ def figures(chain: Chain, spec: dict) -> dict[str, dict]:
             "minimum": proposal.get("minimum_days"),
             "offered": proposal.get("day_counts"),
             "max_day_counts": MAX_DAY_COUNTS,
+            "areas": [[a["from_km"], a["to_km"]] for a in proposal.get("areas") or []],
             "variants": [
                 {
                     "id": v["variant_id"],

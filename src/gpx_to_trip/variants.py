@@ -184,7 +184,7 @@ def propose(
         pacing=pacing,
         minimum=minimum,
         counts=counts,
-        areas=overnight_areas(view),
+        areas=overnight_areas(view, discovered.places),
         view=view,
         windows=route_windows(view, discovered),
         variants=variants,

@@ -142,7 +142,7 @@ def adjust_variant(
 
     adjusted = build_variant(
         view,
-        day_ends(view, overnight_areas(view)),
+        day_ends(view, overnight_areas(view, context.discovered.places)),
         split,
         variant.strategies,
         request,
