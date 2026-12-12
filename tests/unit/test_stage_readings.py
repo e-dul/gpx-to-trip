@@ -6,6 +6,7 @@ from datetime import date, time
 
 import pytest
 from helpers.place_helpers import _place
+from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.request import DailyLimits, Stretch, TripRequest
@@ -18,6 +19,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
+from gpx_to_trip.stage_outline import outline
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.types.places import Discovered, Place
@@ -224,16 +226,29 @@ def test_a_finish_miss_is_named_as_the_closest():
     )
 
 
-def test_compliant_variants_come_first_and_the_rest_warn():
-    view = _view(150, {59: 2, 99: 2})  # at 85: 60+90 and 100+50 break; 60+40+50 fits
+def test_some_variants_breaking_a_limit_warn():
+    view = _view(150, {59: 2, 99: 2})  # at 85: 60+90 breaks; 60+40+50 fits
     request = _request(max_distance_km=85.0)
-    variants = propose_variants(view, request, PACING, [2, 3])
-    issues = summary_issues(variants, request, [2, 3])
+    two = propose_variants(view, request, PACING, [2], pins=_pins(view, {1: 60.0}))
+    three = propose_variants(view, request, PACING, [3], pins=_pins(view, {1: 60.0, 2: 100.0}))
+    issues = summary_issues([*three, *two], request, [2, 3])
 
-    verdicts = [v.meets_hard_limits for v in variants]
-    assert verdicts == sorted(verdicts, key=lambda v: {True: 0, None: 1, False: 2}[v])
-    assert verdicts[0] is True and False in verdicts
+    assert [v.meets_hard_limits for v in [*three, *two]] == [True, False]
     assert [i.code for i in issues] == ["variants_break_hard_limits"]
+
+
+def test_an_unpinned_split_is_the_riders_to_pin_and_said_when_none_meets_the_limits():
+    """D-103: no variant over more than one day until pinned; the outline is the answer."""
+    view = _view(150, {59: 2, 99: 2})
+    fits = outline(view, _request(max_distance_km=85.0), PACING, [3])
+    breaks = outline(view, _request(max_distance_km=70.0), PACING, [2])
+
+    request = _request(max_distance_km=85.0)
+    assert [i.code for i in summary_issues([], request, [3], outline=fits)] == ["split_to_pin"]
+    assert [i.code for i in summary_issues([], request, [2], outline=breaks)] == [
+        "split_to_pin",
+        "no_split_meets_hard_limits",
+    ]
 
 
 @pytest.mark.parametrize("pacing", [PACING, TripPacing()], ids=["average", "default"])
@@ -300,7 +315,9 @@ def test_the_route_lists_its_windows_once_with_their_strength():
     view[49].counts["overnight"] = 2
     view[49] = ViewBin(**{**view[49].__dict__, "overnight_offset_m": 200.0})
     context = StopContext(_discovered(_food(30.5, 1)))
-    variant = propose_variants(view, _request(), PACING, [2], context=context)[0]
+    variant = propose_variants(
+        view, _request(), PACING, [2], context=context, pins=_pins(view, {1: 50.0})
+    )[0]
     windows = route_windows(view, context.discovered)
 
     def passed(day):

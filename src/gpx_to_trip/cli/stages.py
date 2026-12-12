@@ -160,6 +160,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         inputs.table.get("bins") or [],
         inputs.discovered,
         inputs.candidates,
+        pins=inputs.pins,
         buffer_minutes=args.buffer_minutes,
         locate=locate,
         bins_path=str(inputs.bins_read.path),
@@ -209,6 +210,7 @@ class _ProposeInputs:
     places_read: DocumentRead
     candidates_read: DocumentRead
     candidates: list
+    pins: list
     notes: list[Issue]
 
 
@@ -245,7 +247,7 @@ def _read_propose_inputs(run: Run, args: argparse.Namespace) -> _ProposeInputs:
     check_overnight(request, discovered, str(places_read.path))
 
     candidates_read = document_read(run, "stop-candidates", args.candidates)
-    candidates, notes = _candidates(candidates_read, request_read, request)
+    candidates, pins, notes = _candidates(candidates_read, request_read, request)
     return _ProposeInputs(
         request,
         request_read,
@@ -255,6 +257,7 @@ def _read_propose_inputs(run: Run, args: argparse.Namespace) -> _ProposeInputs:
         places_read,
         candidates_read,
         candidates,
+        pins,
         notes,
     )
 
@@ -360,12 +363,16 @@ def _places_for(run: Run, given: str | None, bins_read: DocumentRead) -> Documen
 
 def _candidates(
     read: DocumentRead, request_read: DocumentRead, request: TripRequest
-) -> tuple[list, list[Issue]]:
-    """The candidates §3.1 resolved, and what is wrong with reading them here."""
+) -> tuple[list, list, list[Issue]]:
+    """The stops and the pins §3.1 resolved, and what is wrong with reading them here."""
     if read.path is None:
-        return [], candidate_notes(None, request, _relative(request_read))
+        return [], [], candidate_notes(None, request, _relative(request_read))
     document = read_model(read.path, StopCandidates, "stop_candidates_unreadable", str(read.path))
-    return list(document.candidates), candidate_notes(document, request, _relative(request_read))
+    return (
+        document.stops,
+        document.day_ends,
+        candidate_notes(document, request, _relative(request_read)),
+    )
 
 
 def _add_select_variant(subparsers: Any) -> None:

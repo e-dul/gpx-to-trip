@@ -13,7 +13,7 @@ from typing import Any
 
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import WorkerResult
-from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.models.stop_candidates import AreaResolution, PositionResolution, StopCandidate
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.types.check_result import CheckResult
 from gpx_to_trip.types.result import Issue
@@ -125,6 +125,85 @@ def check_worker_findings_reach_the_plan(
             "conflicting is still visible in the plan, and every stop at a researched place "
             "cites what research found there."
         ),
+    )
+
+
+# How far a pinned position's night may lie from the day's end: one route-bins
+# row, the width a day's end is chosen at (D-23).
+_PIN_TOLERANCE_KM = 1.0
+
+
+def check_pins_are_boundaries(plan: Plan, candidates: list[StopCandidate] | None) -> CheckResult:
+    """Each night the rider pinned is the plan's boundary, or the plan does not serve it (D-103).
+
+    A pin resolved to an area is kept where its day ends inside the area; one
+    resolved to a position, where its day ends within a route-bins row of it.
+    A pin left unresolved warns: the rider's night is not yet one. Pins are
+    read from the candidates the plan answers, as the stops are; with none
+    read, the check says so.
+    """
+    code = "pins_are_boundaries"
+    if candidates is None:
+        return CheckResult(
+            code,
+            "warn",
+            "No stop candidates were read for this plan, so whether it keeps the nights the "
+            "rider pinned is unverifiable. Validate a plan the run saved, with --run.",
+            {"pins": None},
+        )
+    pins = [c for c in candidates if c.day_end]
+    if not pins:
+        return CheckResult(code, "pass", "The rider pinned no night.", {"pins": []})
+    ends = {day.day: day.end_km for day in plan.days}
+    last = max(ends, default=0)
+    rows, missed, unresolved = [], [], []
+    for pin in pins:
+        day = pin.reading.day  # type: ignore[union-attr]
+        outcome = pin.outcome
+        if isinstance(outcome, AreaResolution):
+            low, high = outcome.area.from_km, outcome.area.to_km
+            where = outcome.area.label
+        elif isinstance(outcome, PositionResolution):
+            low = outcome.at_km - _PIN_TOLERANCE_KM
+            high = outcome.at_km + _PIN_TOLERANCE_KM
+            where = outcome.settlement or f"km {outcome.at_km:g}"
+        else:
+            unresolved.append({"line": pin.reading.line, "day": day})
+            continue
+        end = ends.get(day)
+        kept = end is not None and day < last and low - 1e-6 <= end <= high + 1e-6
+        row = {"line": pin.reading.line, "day": day, "night": where, "day_ends_km": end}
+        rows.append(row)
+        if not kept:
+            missed.append(row)
+    if missed:
+        return CheckResult(
+            code,
+            "fail",
+            "The plan does not keep "
+            + "; ".join(
+                f"day {row['day']}'s night in {row['night']} (the rider's {row['line']!r}; "
+                + (
+                    f"the day ends at km {row['day_ends_km']:g})"
+                    if row["day_ends_km"] is not None
+                    else "the plan has no such day)"
+                )
+                for row in missed
+            )
+            + ". A pin moves only in the rider's words: release it, or build the plan on it.",
+            {"pins": rows, "not_kept": missed, "unresolved": unresolved},
+        )
+    if unresolved:
+        return CheckResult(
+            code,
+            "warn",
+            f"{len(unresolved)} pinned night(s) are unresolved, so the plan cannot keep them: "
+            + "; ".join(repr(row["line"]) for row in unresolved)
+            + ". Settle each with the rider.",
+            {"pins": rows, "unresolved": unresolved},
+        )
+    return CheckResult(
+        code, "pass", f"Every night the rider pinned ({len(rows)}) is the plan's.", {"pins": rows}
     )
 
 

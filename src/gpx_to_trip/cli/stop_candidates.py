@@ -22,7 +22,9 @@ from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import StopCandidates, StopReadings
+from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.request_versions import line_successors
 from gpx_to_trip.resolve import (
     check_candidate,
@@ -37,7 +39,7 @@ from gpx_to_trip.resolve import (
     settled_outcome,
 )
 from gpx_to_trip.resolve_match import stop_window_km
-from gpx_to_trip.route_table import density_bins_from_rows
+from gpx_to_trip.route_table import density_bins_from_rows, overnight_areas, route_view
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage_readings import route_windows
@@ -89,12 +91,8 @@ def _read_pass(run: Run, given: str | Path | None) -> tuple[DocumentRead, Discov
         ) from exc
 
 
-def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
-    """The pass's labelled D-27 windows, from the route-bins table built from it.
-
-    What a town's extent is read from (D-83). Empty where the
-    pass has no table, and a town's places are then those near its node.
-    """
+def _pass_rows(run: Run, places_read: DocumentRead) -> list[dict[str, Any]]:
+    """The route-bins table built from the pass, as its rows; empty where it has none."""
     if places_read.path is None or places_read.row is None:
         return []
     built = [
@@ -108,7 +106,29 @@ def _pass_windows(run: Run, places_read: DocumentRead) -> list[Any]:
         rows = json.loads((run.path / str(built[-1]["path"])).read_text(encoding="utf-8"))["bins"]
     except (OSError, ValueError, KeyError):
         return []
+    return rows
+
+
+def _pass_windows(run: Run, places_read: DocumentRead, rows: list[dict[str, Any]]) -> list[Any]:
+    """The pass's labelled D-27 windows, from the route-bins table built from it.
+
+    What a town's extent is read from (D-83). Empty where the
+    pass has no table, and a town's places are then those near its node.
+    """
+    if not rows:
+        return []
     return route_windows(density_bins_from_rows(rows), read_discovered(run, places_read.path))
+
+
+def _pass_areas(
+    rows: list[dict[str, Any]], discovered: Discovered, trip: TripRequest
+) -> list[StageArea]:
+    """The pass's overnight areas, which a pin resolves to (D-103). Empty with no table."""
+    if not rows:
+        return []
+    overnight = [p for p in discovered.places if p.category == "overnight"]
+    view = route_view(rows, trip_pacing(trip).speed, overnight)
+    return overnight_areas(view, discovered.places)
 
 
 def _newer_request(run: Run, read: DocumentRead) -> str | None:
@@ -160,7 +180,9 @@ def _write_candidates(
     counts = resolution.counts()
     message = (
         f"{lead} {len(resolution.candidates)} line(s): {counts['place']} matched a place, "
-        f"{counts['position']} a position, {counts['unresolved']} unresolved"
+        f"{counts['position']} a position, "
+        + (f"{counts['area']} a night's overnight area, " if counts.get("area") else "")
+        + f"{counts['unresolved']} unresolved"
         + (
             " -- each with the options it considered, for the agent or the rider to settle"
             if counts["unresolved"]
@@ -431,6 +453,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         return Result.from_issues(command, "Nothing was resolved.", None, refused)
     places_read, discovered = _read_pass(run, args.places)
     previous_read, previous = _previous_candidates(run)
+    rows = _pass_rows(run, places_read)
 
     successors = _line_successors(run, previous, request_read)
 
@@ -441,8 +464,9 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         newer_request=_newer_request(run, request_read),
         previous=previous,
         successors=successors,
-        windows=_pass_windows(run, places_read),
+        windows=_pass_windows(run, places_read, rows),
         aside=discovered.set_aside,
+        areas=_pass_areas(rows, discovered, trip),
     )
     return _write_candidates(
         command,

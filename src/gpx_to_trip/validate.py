@@ -24,6 +24,7 @@ from gpx_to_trip.checks_days import (
 )
 from gpx_to_trip.checks_limits import check_hard_limits, check_off_preferred_days_give_a_reason
 from gpx_to_trip.checks_run import (
+    check_pins_are_boundaries,
     check_plan_inputs_are_current,
     check_request_reaches_the_plan,
     check_research_answered,
@@ -103,7 +104,10 @@ def validate_plan(
         check_stops_avoid_declined_places(plan),
         check_worker_findings_reach_the_plan(plan, worker_results),
         check_research_answered(unanswered_topics),
-        check_request_reaches_the_plan(plan, stop_candidates),
+        check_request_reaches_the_plan(
+            plan, None if stop_candidates is None else [c for c in stop_candidates if not c.day_end]
+        ),
+        check_pins_are_boundaries(plan, stop_candidates),
         check_plan_inputs_are_current(superseded),
         check_searched_categories_answered(failed_categories),
     ]

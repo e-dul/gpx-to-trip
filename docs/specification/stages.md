@@ -507,7 +507,15 @@ override of the plan's boundaries by a stated list.
 
 ### D-103 — The split is the rider's, pinned by its overnight areas
 
-*Not built yet (2026-12-11).* Over more than one day:
+*Built in part (2026-12-12): a locked line read as a day's end
+(`DayEndReading`, its `day` in place of a stop's kind), resolved by
+`resolve-stops` to an overnight area by its town's name or by kilometre, else
+to a position, else unresolved with the reason (`pins`); a pinned night held
+in every split and never moved; a split assessed in full only once each of
+its nights is pinned; `pins_are_boundaries` in `validate-plan`; each day's
+half of the overnight detour (D-49). Not yet: the selection citing the
+request version holding the pins, and the planning skill's §4.* Over more
+than one day:
 
 - **The rider pins the split before any day is filled**, by its overnight
   areas, from the outline D-104 describes. Each night they pick is recorded
@@ -561,9 +569,9 @@ pinned variant" (owner, 2026-12-11); a day count as a limit.
 
 *Built in part (2026-12-12): the starting split per day count and each
 night's nearest other area either side, with the two days it changes
-(`stage_outline`, the proposal's `outline`). Not yet: a split the rider names,
-the pin, and the outline alone where no split is pinned; variants are still
-assessed per count.* Over more than one day, §4 first shows an outline built
+(`stage_outline`, the proposal's `outline`), a pinned night held with no
+other areas, and the outline alone until every night is pinned. Not yet: a
+split the rider names before a pin.* Over more than one day, §4 first shows an outline built
 from the overnight areas the discovery pass found, not a distance split with
 an area looked up at each day's end:
 

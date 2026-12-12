@@ -157,6 +157,8 @@ def _additions(
     """
     additions = []
     for candidate in candidates:
+        if candidate.day_end:
+            continue  # a pin is a night, not a stop (D-103)
         at_km = _candidate_km(candidate)
         if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
             continue
@@ -266,6 +268,8 @@ def _decided(
     places = discovered.by_reference()
     stops = []
     for candidate in candidates:
+        if candidate.day_end:
+            continue  # a pin is a night, not a stop (D-103)
         at_km = _candidate_km(candidate)
         if at_km is None or at_km < span.from_km or (at_km >= span.to_km and not last):
             continue
@@ -457,7 +461,7 @@ def unresolved_note(candidates: Sequence[StopCandidate]) -> list[str]:
         f"{c.reading.field} line {c.reading.line!r} ({c.candidate_id}) is unresolved; "
         "this day may have to hold it."
         for c in candidates
-        if isinstance(c.outcome, UnresolvedResolution)
+        if isinstance(c.outcome, UnresolvedResolution) and not c.day_end
     ]
 
 

@@ -18,7 +18,14 @@ from gpx_to_trip.models.plan import Plan, UnresolvedStop
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.models.stop_candidates import StopCandidate, StopReading, UnresolvedResolution
+from gpx_to_trip.models.stages import StageArea
+from gpx_to_trip.models.stop_candidates import (
+    AreaResolution,
+    DayEndReading,
+    StopCandidate,
+    StopReading,
+    UnresolvedResolution,
+)
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement, candidate_id
 from gpx_to_trip.validate import validate_plan
 
@@ -229,3 +236,60 @@ def test_a_failed_category_warns_and_an_unread_pass_is_unverifiable():
     assert not validate_plan(plan, failed_categories=["rest"]).failed
     assert _checks(validate_plan(plan, failed_categories=[]))[code] == "pass"
     assert _check(validate_plan(plan), code).detail == {"failed": None}
+
+
+def _pin(day: int, outcome) -> StopCandidate:
+    line = f"Day {day} ends in Szczawnica"
+    return StopCandidate(
+        candidate_id=candidate_id("locked_decisions", line),
+        reading=DayEndReading(field="locked_decisions", line=line, day=day),
+        outcome=outcome,
+    )
+
+
+_AREA = AreaResolution(
+    matched_on="name",
+    area=StageArea(
+        area_id="area-km59",
+        name="Szczawnica",
+        named_by="inside",
+        from_km=59.0,
+        to_km=61.0,
+        night_km=61.0,
+        candidates=4,
+        isolated=False,
+    ),
+)
+
+
+def _two_days(end_km: float) -> Plan:
+    return _plan(
+        [_day(1, end_km=end_km, distance_km=end_km), _day(2, start_km=end_km, end_km=120.0)]
+    )
+
+
+def _pin_check(plan: Plan, candidates) -> tuple[str, str]:
+    check = _check(validate_plan(plan, stop_candidates=candidates), "pins_are_boundaries")
+    return check.status, check.message
+
+
+def test_a_pinned_night_the_plan_ends_its_day_in_is_kept():
+    """D-103: the area spans km 59-61; a day ending at km 60 keeps it."""
+    assert _pin_check(_two_days(60.0), [_pin(1, _AREA)])[0] == "pass"
+
+
+def test_a_plan_ending_the_day_elsewhere_does_not_keep_the_pin():
+    status, message = _pin_check(_two_days(70.0), [_pin(1, _AREA)])
+    assert status == "fail"
+    assert "Szczawnica" in message and "km 70" in message
+
+
+def test_a_pin_of_the_last_day_or_a_day_the_plan_lacks_is_not_kept():
+    assert _pin_check(_two_days(60.0), [_pin(2, _AREA)])[0] == "fail"
+
+
+def test_an_unresolved_pin_warns_and_no_pin_passes():
+    unresolved = _pin(1, UnresolvedResolution(reason="not on the route"))
+    assert _pin_check(_two_days(60.0), [unresolved])[0] == "warn"
+    assert _pin_check(_two_days(60.0), [])[0] == "pass"
+    assert _pin_check(_two_days(60.0), None)[0] == "warn"

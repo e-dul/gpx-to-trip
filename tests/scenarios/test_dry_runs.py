@@ -157,13 +157,14 @@ def test_a_sound_multi_day_plan_draws_no_overnight_warning(multi_day):
     assert not codes & {"overnight_is_area", "claims_have_sources"}, codes
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: a locked day end is ignored")
 def test_a_locked_day_end_is_a_boundary_or_is_reported(multi_day):
+    """D-103: "Day 2 ends at km 100" read as a pin holds day 2's end in every variant,
+    and validate-plan finds it kept."""
     case = multi_day["cases"]["locked-day-end"]
     variants = case["figures"]["day_counts"]["value"]["variants"]
-    kept = all(abs(v["ends_km"][1] - 100.0) <= 3.5 for v in variants if len(v["ends_km"]) == 2)
-    base = _codes(multi_day["cases"]["base"], "propose-stages")
-    assert kept or _codes(case, "propose-stages") - base
+    assert variants
+    assert all(abs(v["ends_km"][1] - 100.0) <= 3.5 for v in variants if len(v["ends_km"]) == 2)
+    assert "pins_are_boundaries" not in _codes(case, "validate-plan")
 
 
 @pytest.mark.network

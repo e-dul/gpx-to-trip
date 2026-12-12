@@ -72,6 +72,7 @@ from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import LIST_QUOTE_FIELDS, RequestRecord, list_items
 from gpx_to_trip.models.stop_candidates import StopCandidates
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.overpass import group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import searched_categories
@@ -328,6 +329,10 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     proposed = chain.call("propose-stages")
     if chain.stop(proposed):
         return chain
+    if not proposed["data"]["variants"] and proposed["data"].get("outline"):
+        proposed = pin_outline(chain, proposed, request, case.get("readings") or [])
+        if proposed is None or chain.stop(proposed):
+            return chain
     variants = proposed["data"]["variants"]
     variant = next((v for v in variants if v["meets_hard_limits"]), variants[0])
     selection = chain.write(
@@ -370,6 +375,60 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     chain.call("export-days", track)
     chain.call("save-report")
     return chain
+
+
+def pin_outline(chain: Chain, proposed: dict, request: dict, readings: list) -> dict | None:
+    """The rider pins the outline's starting split, and the days are proposed in full (D-103).
+
+    The first line meeting every hard limit, else the first: each night the
+    starting split chose -- one the rider pinned already stays -- a locked
+    line in a correction, the area's town where it holds one, else its
+    kilometre, read as a day's end; then proposed again.
+    """
+    data = proposed["data"]
+    lines = data["outline"]
+    line = next((row for row in lines if row["meets_hard_limits"]), lines[0])
+    areas = data["outline_areas"]
+    pins = []
+    for day, row in enumerate(line["days"][:-1], start=1):
+        if line["night_sources"][day - 1] == "pinned":
+            continue
+        area = areas[row["night"]]
+        if area["named_by"] == "inside":
+            pins.append((f"Day {day} ends in {area['label']}", day, {"settlement": area["label"]}))
+        else:
+            km = area["night_km"]
+            pins.append((f"Day {day} ends at km {km:g}", day, {"at_km": km}))
+    locked = [*(request.get("locked_decisions") or []), *(text for text, _, _ in pins)]
+    amendment = chain.write(
+        "input/request-amendment-pins.json",
+        {
+            "request": {"locked_decisions": locked},
+            "quotes": {
+                "locked_decisions": {
+                    text: [f"Dry run: the rider pins the outline's starting split, {text}."]
+                    for text, _, _ in pins
+                }
+            },
+        },
+    )
+    if chain.stop(chain.call("save-request", "--amend", amendment, input=amendment)):
+        return None
+    pinned = chain.write(
+        "stops/readings-pinned.json",
+        {
+            "readings": [
+                *readings,
+                *(
+                    {"candidate_id": candidate_id("locked_decisions", text), "day": day, **place}
+                    for text, day, place in pins
+                ),
+            ]
+        },
+    )
+    if chain.stop(chain.call("resolve-stops", pinned, input=pinned)):
+        return None
+    return chain.call("propose-stages")
 
 
 def _plan_day(chain: Chain, day: int) -> dict | None:
@@ -484,7 +543,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
         discovered_places = discovered.places
     candidates_row = run.newest("stop-candidates")
     candidates = (
-        list(StopCandidates.model_validate(run.json(candidates_row["path"])).candidates)
+        list(StopCandidates.model_validate(run.json(candidates_row["path"])).stops)
         if candidates_row
         else []
     )
@@ -601,8 +660,8 @@ def figures(chain: Chain, spec: dict) -> dict[str, dict]:
             ],
         },
         any(len(v["days"]) > 1 for v in variants),
-        "The day counts offered and each variant's split; the balanced strategy is exercised "
-        "where its split differs from the preferred one.",
+        "The day counts offered and each variant's split: the starting split the rider "
+        "pinned, its nights the outline's or the rider's own.",
     )
     splits = {tuple(v["ends_km"]) for v in out["day_counts"]["value"]["variants"]}
     out["day_counts"]["value"]["distinct_splits"] = len(splits)

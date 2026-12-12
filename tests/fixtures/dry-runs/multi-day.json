@@ -128,7 +128,14 @@
      "Day 2 ends at km 100"
     ]
    },
-   "observe": "a locked day end; whether any boundary moves to it, or an issue names it."
+   "observe": "a locked day end read as a pin (D-103); day 2 ends at it, or an issue names it.",
+   "readings": [
+    {
+     "candidate_id": "stop-day-2-ends-at-km-100-780d9d",
+     "at_km": 100.0,
+     "day": 2
+    }
+   ]
   }
  ]
 }

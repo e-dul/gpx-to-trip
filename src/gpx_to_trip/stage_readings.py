@@ -17,7 +17,7 @@ from gpx_to_trip.constants.places import LABEL_CATEGORIES
 from gpx_to_trip.day_split import bounded, limit_miss
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DailyLimits, TripRequest
-from gpx_to_trip.models.stages import StageVariant
+from gpx_to_trip.models.stages import OutlineSplit, StageVariant
 from gpx_to_trip.models.stop_candidates import StopCandidate, UnresolvedResolution
 from gpx_to_trip.models.stops import StopSpan
 from gpx_to_trip.route_table import density_scan
@@ -267,8 +267,13 @@ def summary_issues(
     request: TripRequest,
     counts: Sequence[int],
     candidates: Sequence[StopCandidate] = (),
+    outline: Sequence[OutlineSplit] = (),
 ) -> list[Issue]:
     """What the call as a whole answers: can this request be staged within its limits?
+
+    Over more than one day with a night unpinned there is no variant: the
+    outline is the answer, and the call says the split is the rider's to pin
+    (D-103), or that no count's starting split meets the hard limits.
 
     One verdict for the set rather than one per variant, so the status says
     whether a compliant variant exists: none where every variant meets the hard
@@ -277,7 +282,35 @@ def summary_issues(
     matters. Each variant's own violations stay in its days.
     """
     issues: list[Issue] = []
-    if not variants:
+    if not variants and outline:
+        meeting = [line.day_count for line in outline if line.meets_hard_limits]
+        issues.append(
+            Issue(
+                code="split_to_pin",
+                severity="info",
+                message=(
+                    f"The outline holds the starting split for {', '.join(str(line.day_count) for line in outline)} "
+                    "day(s), with each night's other areas. The split is the rider's: pin each "
+                    "night as a locked line read as a day's end, then propose again for the "
+                    "days in full."
+                ),
+                detail={"day_counts": [line.day_count for line in outline]},
+            )
+        )
+        if not meeting:
+            issues.append(
+                Issue(
+                    code="no_split_meets_hard_limits",
+                    severity="error",
+                    message=(
+                        "No count's starting split meets the hard limits; each is the closest "
+                        "miss, its days flagged in the outline. Ask the rider whether a limit or "
+                        "the day count is the one to change."
+                    ),
+                    detail={"day_counts": [line.day_count for line in outline]},
+                )
+            )
+    elif not variants:
         issues.append(
             Issue(
                 code="no_stage_variant",

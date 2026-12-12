@@ -224,7 +224,7 @@ def read_selected(run: Run) -> Selected:
         candidates = (
             StopCandidates.model_validate_json(
                 (run.path / candidates_path).read_text(encoding="utf-8")
-            ).candidates
+            ).stops
             if candidates_path
             else []
         )

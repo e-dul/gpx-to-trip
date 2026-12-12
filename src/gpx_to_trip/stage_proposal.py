@@ -22,7 +22,7 @@ from gpx_to_trip.day_stops import assess_day, name_breaks, place_stops, unresolv
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, DayCharacteristics, StageArea, StageVariant
-from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.models.stop_candidates import AreaResolution, PositionResolution, StopCandidate
 from gpx_to_trip.models.stops import PlannedStop, StopSpan, StretchBackups
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.route_table import overnight_areas
@@ -283,17 +283,96 @@ def nights(view: Sequence[ViewBin], context: StopContext | None) -> list[tuple[i
     )
 
 
+def pinned_nights(
+    view: Sequence[ViewBin],
+    context: StopContext | None,
+    pins: Sequence[StopCandidate] = (),
+) -> tuple[list[tuple[int, StageArea]], dict[int, int]]:
+    """The nights a day may end at, the pins' among them, and each pinned night's bin (D-103).
+
+    A pin resolved to an area is its night bin; one resolved to a position --
+    a town with nothing to stay mapped -- is the bin ending at or after it,
+    a night of its own with no candidates and the town's offset. A pin at the
+    route's last bin, or unresolved, holds nothing: its line says why.
+    """
+    ends = nights(view, context)
+    if not pins:
+        return ends, {}
+    by_index = dict(ends)
+    fixed: dict[int, int] = {}
+    for pin in pins:
+        outcome = pin.outcome
+        if not isinstance(outcome, AreaResolution | PositionResolution):
+            continue
+        at_km = outcome.area.night_km if isinstance(outcome, AreaResolution) else outcome.at_km
+        index = next((i for i, b in enumerate(view) if b.to_km >= at_km - _KM_EPS), None)
+        if index is None or index == len(view) - 1:
+            continue
+        if index not in by_index:
+            by_index[index] = (
+                outcome.area
+                if isinstance(outcome, AreaResolution)
+                else _position_area(view[index], outcome, context)
+            )
+        fixed[pin.reading.day] = index  # type: ignore[union-attr]
+    return sorted(by_index.items()), fixed
+
+
+# A pin's kilometre against a bin's end: the table's own rounding.
+_KM_EPS = 1e-6
+
+
+def _position_area(
+    bin_: ViewBin, outcome: PositionResolution, context: StopContext | None
+) -> StageArea:
+    """A pinned night at a position: its bin, its town's name and offset, nothing to stay mapped.
+
+    The offset is the town node's from the pass, so the night's detour is
+    counted as an area's is (D-49); with no town named, it is not known.
+    """
+    town = None
+    if outcome.settlement is not None and context is not None:
+        town = next(
+            (
+                p
+                for p in context.discovered.places
+                if p.category == "settlement"
+                and (p.name or "").casefold() == outcome.settlement.casefold()
+            ),
+            None,
+        )
+    return StageArea(
+        area_id=f"position-km{bin_.to_km:g}",
+        name=outcome.settlement,
+        named_by="inside" if outcome.settlement else None,
+        from_km=bin_.from_km,
+        to_km=bin_.to_km,
+        night_km=bin_.to_km,
+        candidates=0,
+        isolated=True,
+        night_offset_m=round(town.offset_m, 1) if town is not None else None,
+    )
+
+
 def offered(
     view: Sequence[ViewBin],
     request: TripRequest,
     pacing: TripPacing,
     candidates: Sequence[StopCandidate] = (),
     context: StopContext | None = None,
+    pins: Sequence[StopCandidate] = (),
 ) -> tuple[list[int], list[Split]]:
     """The day counts to propose and, below them, each count no split meets the limits with."""
-    ends = nights(view, context)
+    ends, fixed = pinned_nights(view, context, pins)
     assess = day_fit(view, ends, request, pacing, candidates, context)
-    return offered_counts(request, view[-1].to_km - view[0].from_km, ends, len(view) - 1, assess)
+    return offered_counts(
+        request, view[-1].to_km - view[0].from_km, ends, len(view) - 1, assess, fixed
+    )
+
+
+def fully_pinned(count: int, fixed: Mapping[int, int]) -> bool:
+    """Whether every night of ``count`` days is the rider's: one day has none (D-103)."""
+    return all(night in fixed for night in range(1, count))
 
 
 def propose_variants(
@@ -303,11 +382,15 @@ def propose_variants(
     counts: Sequence[int],
     candidates: Sequence[StopCandidate] = (),
     context: StopContext | None = None,
+    pins: Sequence[StopCandidate] = (),
 ) -> list[StageVariant]:
-    """Each day count's starting split, assessed.
+    """Each day count's split the rider has pinned every night of, assessed (D-103).
 
-    A day count with too few nights has no variant, which the summary
-    reports. Variants that meet every hard limit come first, then those that
+    Over more than one day a split is assessed in full only once the rider
+    has pinned each of its nights; until then the outline is what they pin
+    from (``stage_outline``), and a count with a night unpinned has no
+    variant. One day has no night. A day count with too few nights has no
+    variant either, which the summary reports. Variants that meet every hard limit come first, then those that
     break one; within each, by day count. The order past that is the agent's.
 
     With a ``context`` each day's stops are placed (D-58): a place
@@ -317,7 +400,7 @@ def propose_variants(
     ``AREA_STRETCH_H`` either side of its mark with its options (A-18). It
     follows the variant it copies, whose verdict it shares.
     """
-    ends = nights(view, context)
+    ends, fixed = pinned_nights(view, context, pins)
     assess = day_fit(view, ends, request, pacing, candidates, context)
     total = view[-1].to_km - view[0].from_km
     preferred = request.limits.preferred_distance_km
@@ -325,7 +408,9 @@ def propose_variants(
     variants: list[StageVariant] = []
     splits: dict[str, tuple[int, ...]] = {}
     for days in counts:
-        split = starting_split(ends, len(view) - 1, days, assess, preferred or total / days)
+        if not fully_pinned(days, fixed):
+            continue
+        split = starting_split(ends, len(view) - 1, days, assess, preferred or total / days, fixed)
         if split is None:
             continue
         variant = build_variant(

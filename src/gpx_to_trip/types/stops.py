@@ -115,9 +115,11 @@ class Resolution:
         return any(issue.severity == "error" for issue in self.issues)
 
     def counts(self) -> dict[str, int]:
+        # "area" answers a pin (D-103), counted only where there is one.
         counts = {"place": 0, "position": 0, "unresolved": 0}
         for candidate in self.candidates:
-            counts[candidate.outcome.resolution] += 1
+            resolution = candidate.outcome.resolution
+            counts[resolution] = counts.get(resolution, 0) + 1
         return counts
 
     def to_dict(self) -> dict[str, Any]:

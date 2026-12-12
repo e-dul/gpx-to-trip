@@ -34,9 +34,8 @@ from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 
-def test_propose_stages_writes_the_first_version_and_names_what_it_read(
-    capsys, tmp_path, single_day_gpx
-):
+def test_an_unpinned_split_is_an_outline_for_the_rider_to_pin(capsys, tmp_path, single_day_gpx):
+    """D-103, D-104: over more than one day no split is assessed in full until pinned."""
     run = _staged_run(
         capsys, tmp_path, single_day_gpx, 120, {59: 3}, limits={"max_distance_km": 80.0}
     )
@@ -45,18 +44,45 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
 
     assert code == EXIT_OK
     data = envelope["data"]
-    assert Path(data["path"]).relative_to(run).as_posix() == "stages/stages-v1.json"
+    assert data["variants"] == []
+    assert "split_to_pin" in [i["code"] for i in envelope["issues"]]
     # One day rides 120 km against the 80 km limit: ruled out, with the figure.
     (ruled_out,) = data["counts_ruled_out"]
     assert (ruled_out["day_count"], ruled_out["limit_name"]) == (1, "max_distance_km")
     assert (ruled_out["limit"], ruled_out["actual"]) == (80.0, pytest.approx(120.0))
-    assert data["day_counts"][0] == 2
-    # The split to pin, its one night with no other area either side (D-104).
+    # The split to pin, its one night with no other area either side.
     two = data["outline"][0]
     assert (two["day_count"], [d["to_km"] for d in two["days"]]) == (2, [60.0, 120.0])
+    assert two["night_sources"] == ["starting"]
     (night,) = two["nights"]
     assert (night["before"], night["after"]) == (None, None)
     assert list(data["outline_areas"]) == [night["area_id"]]
+
+
+def test_propose_stages_writes_the_first_version_and_names_what_it_read(
+    capsys, tmp_path, single_day_gpx
+):
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        pins={1: 60.0},
+        limits={"max_distance_km": 80.0},
+    )
+
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    assert Path(data["path"]).relative_to(run).as_posix() == "stages/stages-v1.json"
+    # A night pinned after day 1 leaves one day no count to rule out.
+    assert data["counts_ruled_out"] == []
+    assert data["day_counts"][0] == 2
+    # The rider's pin holds the night: the outline shows no other area for it.
+    (two,) = data["outline"]
+    assert (two["night_sources"], two["nights"]) == (["pinned"], [])
     summary = data["variants"][0]
     assert summary["boundaries_km"] == [60.0] and summary["meets_hard_limits"] is True
     # Only hotels were found, so no break has a better kilometre to report (D-65).
@@ -77,6 +103,7 @@ def test_propose_stages_writes_the_first_version_and_names_what_it_read(
         "input/request-record-v1.json",
         "places/places-001.json",
         "places/route-bins-001.json",
+        "stops/stop-candidates-v1.json",
     ]
     # Proposed again over the same inputs: the run already holds it (D-44).
     _, again = _run(capsys, "propose-stages", "--run", run)
@@ -178,7 +205,7 @@ def test_missing_candidates_for_mandatory_stops_is_said(capsys, tmp_path, single
 
 
 def _proposed(capsys, tmp_path, single_day_gpx, **request) -> tuple[str, dict]:
-    run = _staged_run(capsys, tmp_path, single_day_gpx, 120, {59: 3}, **request)
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 120, {59: 3}, pins={1: 60.0}, **request)
     _, envelope = _run(capsys, "propose-stages", "--run", run)
     return run, envelope["data"]
 
@@ -307,6 +334,7 @@ def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it
         single_day_gpx,
         120,
         {59: 3},
+        pins={1: 60.0},
         extra=cafes,
         limits={"max_distance_km": 80.0},
     )
@@ -451,8 +479,10 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
 
     rows = {row["path"]: row for row in open_run(run).documents()}
     assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    # The pin's candidates are read by the proposal and answered by the plan.
     assert rows["plans/plan-v1.json"]["derived_from"] == [
         "input/request-record-v1.json",
+        "stops/stop-candidates-v1.json",
         "stages/selection-v1.json",
     ]
     assert rows["stages/selection-v1.json"]["derived_from"] == ["stages/stages-v1.json"]
@@ -460,9 +490,11 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
         "input/request-record-v1.json",
         "places/places-001.json",
         "places/route-bins-001.json",
+        "stops/stop-candidates-v1.json",
     ]
     assert report["data"]["plan_derived_from"] == [
         "input/request-record-v1.json",
+        "stops/stop-candidates-v1.json",
         "stages/selection-v1.json",
     ]
 
@@ -478,6 +510,7 @@ def test_the_planners_buffer_reaches_every_day_and_survives_an_adjustment(
         single_day_gpx,
         120,
         {59: 3},
+        pins={1: 60.0},
         extra=cafes,
         limits={"max_distance_km": 80.0},
     )
@@ -586,6 +619,7 @@ def test_a_report_on_the_area_based_variant_says_it_is_a_proposition_to_refine(
         single_day_gpx,
         120,
         {59: 3},
+        pins={1: 60.0},
         extra=cafes,
         limits={"max_distance_km": 80.0},
     )
@@ -650,6 +684,7 @@ def test_the_stage_responses_carry_each_day_as_compact_rows(capsys, tmp_path, si
         single_day_gpx,
         120,
         {59: 3},
+        pins={1: 60.0},
         extra=cafes,
         limits={"max_distance_km": 80.0},
     )
@@ -708,6 +743,7 @@ def test_query_break_lists_what_a_break_could_take_with_its_figures(
         single_day_gpx,
         120,
         {59: 3},
+        pins={1: 60.0},
         extra=cafes,
         limits={"max_distance_km": 80.0},
     )

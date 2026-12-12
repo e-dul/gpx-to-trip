@@ -9,13 +9,16 @@ place, a position, or unresolved with the options considered. The id is
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
+    Discriminator,
     Field,
     NonNegativeFloat,
     NonNegativeInt,
     PositiveFloat,
+    PositiveInt,
+    Tag,
     ValidationInfo,
     field_validator,
     model_validator,
@@ -30,6 +33,7 @@ from gpx_to_trip.models.base import (
     StrictModel,
     _one_line,
 )
+from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stops import candidate_id
 
 StopLineField = Literal["mandatory_stops", "locked_decisions"]
@@ -41,17 +45,17 @@ NameTag = Literal["name", "alt_name", "official_name", "short_name"]
 STOP_LINE_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions")
 
 
-class LineReadingParts(StrictModel):
-    """What the agent read one request line §3.1 resolves as, the line itself aside.
+class LinePlace(StrictModel):
+    """Where a request line's place is, as the agent read it: the part every reading shares.
 
-    The part a stored reading and a draft share: a draft names its line by id
-    (:class:`LineReading`), the stored reading carries it verbatim
-    (:class:`StopReading`).
+    The closest existing type is :class:`LineReadingParts`, a stop's reading,
+    and it cannot hold the invariant this exists for: **a place read apart
+    from what the line is for** -- a stop or a day's end (D-103) is matched
+    against the pass by the same parts (``resolve_match``).
 
-    Every part of the reading is optional but the purpose. A line that names
-    neither a place nor a kilometre is still read: it comes back unresolved and
-    the agent decides what it is (D-55), and a reading that had to carry a
-    name would make one up.
+    Every part is optional. A line that names neither a place nor a kilometre
+    is still read: it comes back unresolved and the agent decides what it is
+    (D-55), and a reading that had to carry a name would make one up.
     """
 
     name: OneLine | None = Field(
@@ -84,6 +88,21 @@ class LineReadingParts(StrictModel):
             "of a name the rider did not split."
         ),
     )
+
+    @field_validator("name", "settlement")
+    @classmethod
+    def _check_line(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else _one_line(value, str(info.field_name))
+
+
+class LineReadingParts(LinePlace):
+    """What the agent read a stop line as, the line itself aside: its place and its purpose.
+
+    The part a stored reading and a draft share: a draft names its line by id
+    (:class:`LineReading`), the stored reading carries it verbatim
+    (:class:`StopReading`). Every part but the kind is optional.
+    """
+
     kind: StopKind = Field(description="What the stop is for.")
     minutes: NonNegativeFloat | None = Field(
         default=None,
@@ -116,10 +135,22 @@ class LineReadingParts(StrictModel):
             raise ValueError("minutes_source_ids names the sources of minutes, and none is given")
         return self
 
-    @field_validator("name", "settlement")
-    @classmethod
-    def _check_line(cls, value: str | None, info: ValidationInfo) -> str | None:
-        return None if value is None else _one_line(value, str(info.field_name))
+
+class DayEndParts(LinePlace):
+    """What the agent read a pin as, the line itself aside: its place and the day it ends (D-103).
+
+    The closest existing type is :class:`LineReadingParts`, a stop's, and it
+    cannot hold the invariant this exists for: **a line that is no stop** --
+    "Day 1 ends in Szczawnica" has no kind and no minutes, and a stop kind
+    standing for a night would need a day number valid only beside it.
+    """
+
+    day: PositiveInt = Field(
+        description=(
+            "The day the line ends: the night after it is in the place the line names. "
+            "Never the trip's last day, which ends at the route's end."
+        )
+    )
 
 
 class StopReading(LineReadingParts):
@@ -143,6 +174,30 @@ class StopReading(LineReadingParts):
         return _one_line(value, "line")
 
 
+class DayEndReading(DayEndParts):
+    """The agent's reading of a pin, the line verbatim, as a candidate stores it (D-103).
+
+    The closest existing type is :class:`StopReading`, and it cannot hold the
+    invariant this exists for: **a locked line read as a day's end**, never a
+    stop. Only a ``locked_decisions`` line is one: a pin is the rider's
+    decision, recorded as a lock.
+    """
+
+    field: Literal["locked_decisions"] = Field(description="The request field the line is in.")
+    line: OneLine = Field(description="The request line, verbatim, as save-request recorded it.")
+
+    @field_validator("line")
+    @classmethod
+    def _check_request_line(cls, value: str) -> str:
+        return _one_line(value, "line")
+
+
+def _purpose(value: Any) -> str:
+    """Which reading a value is: a day's end where it names a day, else a stop."""
+    day = value.get("day") if isinstance(value, dict) else getattr(value, "day", None)
+    return "day_end" if day is not None else "stop"
+
+
 class LineReading(LineReadingParts):
     """The agent's reading of one request line, the line named by its id: a draft's.
 
@@ -164,6 +219,32 @@ class LineReading(LineReadingParts):
     )
 
 
+class DayEndLineReading(DayEndParts):
+    """The agent's reading of a pin, the line named by its id: a draft's (D-103).
+
+    The closest existing type is :class:`LineReading`, and it cannot hold the
+    invariant this exists for: **a line read as a day's end**, with a day and
+    no kind; the id holds as :class:`LineReading`'s does.
+    """
+
+    candidate_id: str = Field(
+        description=(
+            "The locked line read, by its id, as save-request's stop_lines lists it. "
+            "resolve-stops writes the line itself from the request version it reads."
+        )
+    )
+
+
+AnyReading = Annotated[
+    Annotated[StopReading, Tag("stop")] | Annotated[DayEndReading, Tag("day_end")],
+    Discriminator(_purpose),
+]
+AnyLineReading = Annotated[
+    Annotated[LineReading, Tag("stop")] | Annotated[DayEndLineReading, Tag("day_end")],
+    Discriminator(_purpose),
+]
+
+
 class StopReadings(StrictModel):
     """Every reading the agent hands ``resolve-stops`` for one request version.
 
@@ -175,13 +256,18 @@ class StopReadings(StrictModel):
     (docs/development/tools.md § *How a command takes the agent's judgement*).
     """
 
-    readings: list[LineReading] = Field(
-        default_factory=list, max_length=len(STOP_LINE_FIELDS) * MAX_LIST_ITEMS
+    readings: list[AnyLineReading] = Field(
+        default_factory=list,
+        max_length=len(STOP_LINE_FIELDS) * MAX_LIST_ITEMS,
+        description=(
+            "One per line: a stop's reading, or a locked line's read as a day's end, "
+            "which names its day and no kind (D-103)."
+        ),
     )
 
     @field_validator("readings")
     @classmethod
-    def _one_reading_per_line(cls, value: list[LineReading]) -> list[LineReading]:
+    def _one_reading_per_line(cls, value: list[Any]) -> list[Any]:
         seen: set[str] = set()
         for reading in value:
             if reading.candidate_id in seen:
@@ -314,8 +400,28 @@ class UnresolvedResolution(StrictModel):
     )
 
 
+class AreaResolution(StrictModel):
+    """A day's end resolved to one of the overnight areas the pass found (D-103).
+
+    The closest existing type is :class:`PositionResolution`, and it cannot
+    hold the invariant this exists for: **a night that is an area** -- its
+    name, its night's kilometre and offset, the places to stay mapped in it
+    -- where a position is a kilometre with no place behind it.
+    """
+
+    resolution: Literal["area"] = "area"
+    matched_on: Literal["name", "km"] = Field(
+        description=(
+            "name: the town or village the line names is the area's own (an area holds "
+            "one, D-57); km: the area holds the kilometre or the place the line "
+            "resolved to."
+        )
+    )
+    area: StageArea
+
+
 StopResolution = Annotated[
-    PlaceResolution | PositionResolution | UnresolvedResolution,
+    PlaceResolution | PositionResolution | UnresolvedResolution | AreaResolution,
     Field(discriminator="resolution"),
 ]
 
@@ -335,7 +441,7 @@ class StopCandidate(StrictModel):
     candidate_id: str = Field(
         description="Assigned by resolve-stops from the request field and line; never written."
     )
-    reading: StopReading
+    reading: AnyReading
     outcome: StopResolution
     decided: bool = Field(
         default=False,
@@ -344,6 +450,17 @@ class StopCandidate(StrictModel):
             "resolve-stops for a line read the same way (D-55); never written by the agent."
         ),
     )
+
+    @property
+    def day_end(self) -> bool:
+        """Whether the line is a pin, read as a day's end (D-103), rather than a stop."""
+        return isinstance(self.reading, DayEndReading)
+
+    @model_validator(mode="after")
+    def _area_is_a_day_end(self) -> StopCandidate:
+        if isinstance(self.outcome, AreaResolution) and not self.day_end:
+            raise ValueError("an area outcome answers a day's end, and this line is a stop")
+        return self
 
     @model_validator(mode="after")
     def _id_is_the_lines(self) -> StopCandidate:
@@ -386,3 +503,13 @@ class StopCandidates(StrictModel):
         ),
     )
     candidates: list[StopCandidate] = Field(default_factory=list)
+
+    @property
+    def stops(self) -> list[StopCandidate]:
+        """The candidates that are stops: every line but a pin (D-103)."""
+        return [c for c in self.candidates if not c.day_end]
+
+    @property
+    def day_ends(self) -> list[StopCandidate]:
+        """The pins: locked lines read as a day's end (D-103)."""
+        return [c for c in self.candidates if c.day_end]

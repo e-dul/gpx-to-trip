@@ -6,7 +6,7 @@ from datetime import date, time
 
 import pytest
 from helpers.place_helpers import _place
-from helpers.stage_helpers import PACING, _request, _view
+from helpers.stage_helpers import PACING, _pins, _request, _view
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.request import StopRhythm, Stretch, TripRequest
@@ -20,6 +20,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
+from gpx_to_trip.stage_outline import outline
 from gpx_to_trip.stage_proposal import propose_variants
 from gpx_to_trip.stage_readings import with_daylight
 from gpx_to_trip.types.places import Discovered, Place
@@ -114,17 +115,30 @@ def test_closeness_to_the_preferred_distance_beats_a_denser_area():
     """Preferred 60: the area at km 58-62 beats a denser one at 40; a night ends at its fullest
     bin, the first of equals (D-57)."""
     view = _view(120, {40: 20, 58: 1, 59: 1, 60: 1, 61: 1})
-    (variant,) = propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2])
+    (line,) = outline(view, _request(preferred_distance_km=60.0), PACING, [2])
 
+    assert line.days[0].to_km == pytest.approx(59.0)
+    assert line.nights == ["area-km58"]
+
+
+def test_a_split_over_more_than_one_day_waits_for_the_riders_pins():
+    """D-103: until every night is pinned the outline is the answer, not a variant."""
+    view = _view(120, {59: 2})
+    assert propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2]) == []
+
+    (variant,) = propose_variants(
+        view, _request(preferred_distance_km=60.0), PACING, [2], pins=_pins(view, {1: 60.0})
+    )
     assert variant.variant_id == "2d"
-    assert variant.days[0].end_km == pytest.approx(59.0)
-    assert variant.days[0].overnight.at_km == pytest.approx(59.0)
+    assert variant.days[0].end_km == pytest.approx(60.0)
 
 
-def test_a_split_that_breaks_a_limit_is_still_proposed():
-    """No area fits an 80 km day: the variant stands, and its days say how far over."""
-    view = _view(170, {90: 4})
-    (variant,) = propose_variants(view, _request(max_distance_km=80.0), PACING, [2])
+def test_a_pinned_night_breaking_a_limit_is_proposed_flagged_never_moved():
+    """D-103: the rider's night holds; the day says how far over it is."""
+    view = _view(170, {60: 1, 90: 4})
+    (variant,) = propose_variants(
+        view, _request(max_distance_km=80.0), PACING, [2], pins=_pins(view, {1: 91.0})
+    )
 
     assert variant.days[0].distance_km == pytest.approx(91.0)
     assert variant.meets_hard_limits is False
@@ -146,7 +160,9 @@ def test_a_single_day_route_has_one_split_and_no_overnight():
 def test_a_day_carries_its_dates_times_and_figures():
     climbing = {k: 100.0 if 70 <= k < 75 else 0.0 for k in range(150)}
     view = _view(150, {79: 2, 55: 1}, ascent=lambda km: climbing[km])
-    variants = propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2])
+    variants = propose_variants(
+        view, _request(preferred_distance_km=60.0), PACING, [2], pins=_pins(view, {1: 80.0})
+    )
 
     long_day = next(v for v in variants if v.days[0].end_km == pytest.approx(80.0))
     first = long_day.days[0]
@@ -180,7 +196,8 @@ def test_a_day_records_its_load_at_the_trips_pace_and_no_pacing_of_its_own():
 def test_the_overnight_detour_is_half_on_each_day_it_borders():
     """D-49's twice the straight-line offset, out and back; D-103 the ride out
     ending day 1 and the ride back starting day 2."""
-    (variant,) = propose_variants(_view(100, {49: 2}), _request(), PACING, [2])
+    view = _view(100, {49: 2})
+    (variant,) = propose_variants(view, _request(), PACING, [2], pins=_pins(view, {1: 50.0}))
 
     first, last = variant.days
     assert first.schedule["detour_m"] == pytest.approx(200.0)
@@ -196,8 +213,9 @@ def test_the_overnight_detour_is_half_on_each_day_it_borders():
 def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
     unknown = _candidate("Bardo", 70.0)
+    view = _view(100, {49: 2})
     (variant,) = propose_variants(
-        _view(100, {49: 2}), _request(), PACING, [2], candidates=[visit, unknown]
+        view, _request(), PACING, [2], candidates=[visit, unknown], pins=_pins(view, {1: 50.0})
     )
 
     first, second = variant.days

@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import pytest
-from helpers.stage_helpers import PACING, _request, _view
+from helpers.stage_helpers import PACING, _pins, _request, _view
 
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.stage_outline import outline, outline_summary
-from gpx_to_trip.stage_proposal import propose_variants
 
 # Three single-bin areas, nights at km 50, 60 and 70 of 120.
 VIEW = _view(120, {49: 2, 59: 2, 69: 2})
@@ -16,12 +15,11 @@ VIEW = _view(120, {49: 2, 59: 2, 69: 2})
 def test_a_line_per_count_over_one_holds_the_starting_split():
     request = _request(preferred_distance_km=60, max_distance_km=65)
     lines = outline(VIEW, request, PACING, [1, 2, 3])
-    variants = propose_variants(VIEW, request, PACING, [2, 3])
 
     assert [line.day_count for line in lines] == [2, 3]
-    for line in lines:
-        variant = next(v for v in variants if v.day_count == line.day_count)
-        assert [d.to_km for d in line.days] == [d.end_km for d in variant.days]
+    # Three days at 60 km: 50 / 20 / 50 has the smallest largest distance from it.
+    assert [[d.to_km for d in line.days] for line in lines] == [[60.0, 120.0], [50.0, 70.0, 120.0]]
+    assert lines[1].night_sources == ["starting", "starting"]
     two = lines[0]
     assert two.nights == ["area-km59"]
     assert (two.largest_delta_km, two.delta_sum_km) == (0.0, 0.0)
@@ -69,6 +67,21 @@ def test_an_outline_day_carries_the_overnight_legs_it_borders():
     assert first.schedule["distance_km"] == pytest.approx(60.2)
     # The rule's breaks are placed once a split is pinned, not in the outline.
     assert "stops" not in first.schedule and "assumptions" not in first.schedule
+
+
+def test_a_pinned_night_holds_in_every_line_and_shows_no_other_areas():
+    """D-103: the rider's night is chosen; the other nights are still the starting rule's."""
+    pins = _pins(VIEW, {1: 50.0})
+    lines = outline(VIEW, _request(preferred_distance_km=60), PACING, [2, 3], pins=pins)
+
+    assert [line.nights[0] for line in lines] == ["area-km49", "area-km49"]
+    two, three = lines
+    assert two.night_sources == ["pinned"] and two.other_areas == []
+    assert three.night_sources == ["pinned", "starting"]
+    assert [night.night for night in three.other_areas] == [2]
+    # The second night may move back to km 60, never before the pinned first.
+    assert three.other_areas[0].before is not None
+    assert three.other_areas[0].before.area_id == "area-km59"
 
 
 def test_one_day_has_no_outline():

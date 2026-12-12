@@ -165,6 +165,7 @@ def propose(
     discovered: Discovered,
     candidates: Sequence[StopCandidate],
     *,
+    pins: Sequence[StopCandidate] = (),
     buffer_minutes: float | None,
     locate: Callable[[float], tuple[float, float]] | None,
     bins_path: str,
@@ -178,9 +179,9 @@ def propose(
             "route_bins_empty", f"{bins_path} holds no bins, so there is no route to stage."
         )
     context = StopContext(discovered, priority=tuple(request.preferences.interest_categories))
-    counts, below = offered(view, request, pacing, candidates, context)
-    lines = outline(view, request, pacing, counts, candidates, context)
-    variants = propose_variants(view, request, pacing, counts, candidates, context)
+    counts, below = offered(view, request, pacing, candidates, context, pins)
+    lines = outline(view, request, pacing, counts, candidates, context, pins)
+    variants = propose_variants(view, request, pacing, counts, candidates, context, pins)
     variants = [with_daylight(variant, request, locate) for variant in variants]
     return Proposed(
         pacing=pacing,
@@ -202,7 +203,7 @@ def propose(
         windows=route_windows(view, discovered),
         variants=variants,
         issues=[
-            *summary_issues(variants, request, counts, candidates),
+            *summary_issues(variants, request, counts, candidates, lines),
             *removed_services(variants),
         ],
     )

@@ -82,6 +82,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stop_decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
 | `stops` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
 | `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
+| `pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `day_split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |
@@ -204,7 +205,7 @@ bytes, with about 4 bytes to a token.
 | §2 | `inspect-route` (`route`, `utils.geo`) | tool | the track | `route/profile-<track>.json` | 27 KB | 4.8 KB |
 | §3 | `find-places-along-route` (`discovery`, `survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
 | §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
-| | `resolve-stops` (`resolve`) | tool | the readings, the request, the pass | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
+| | `resolve-stops` (`resolve`, `pins`) | tool | the readings, the request, the pass, its route-bins table | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
 | §4 | `propose-stages` (`stage_proposal`, `stage_outline`, `variants`, `stops`, `day_load`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
 | | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
 | | `select-variant` (`variants`) | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |

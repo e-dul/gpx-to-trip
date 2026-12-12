@@ -574,6 +574,72 @@ and D-104, procedure §4, the skill's §4) and a minor version bump.
   against step 3 (HEAD): every stage document gains `"outline": []`, the
   scenarios being one day; nothing else differs.
 
+**Built: step 5, the pin** (2026-12-12, 0.60.6, a patch bump on the owner's word):
+
+- *The reading* (decision 5). `LinePlace` is the place part every reading
+  shares (name, settlement, km, category); a stop's adds kind and minutes
+  (`LineReadingParts`, as before), a pin's its `day` (`DayEndParts`). Stored:
+  `StopReading` | `DayEndReading`; draft: `LineReading` | `DayEndLineReading`;
+  which one a reading is, is whether it names a `day`, and a reading naming
+  both a day and a kind is refused. *Decided while building:* flat, not the
+  draft's nested `purpose` object -- "the draft and stored readings as
+  today" holds byte for byte for every stop, so no recorded fixture, the
+  skill's draft and no old run document change; the types still keep a
+  stop's fields and a pin's apart. A pin is a `locked_decisions` line only
+  (`day_end_not_a_lock`).
+- *The outcome* (decisions 5, 9, 13). `AreaResolution` (`matched_on` name
+  or km, the `StageArea`), new in `StopResolution`. `pins.resolve_day_end`:
+  an area named by its own town or village (never a "near X" one); else
+  what the stop rule resolves the place parts to (`resolve_one`), as the
+  area holding its kilometre, else that position; else unresolved.
+  `pins.checked_pins`: the trip's last day, a second pin of a day, and
+  nights out of route order made unresolved with the reason.
+  `resolve-stops` reads the areas from the route-bins table built from the
+  pass. A revision may not rewrite a pin's outcome
+  (`day_end_outcome_changed`): another night is a new locked line.
+  `StopCandidates.stops` and `.day_ends` keep pins out of every stop path
+  (the proposal, the plan, the selection's inputs, the day arithmetic).
+- *The split.* `day_split.starting_split` and `offered_counts` take
+  `fixed`, a pinned night's bin: the only end its day may take, a limit
+  broken with it returned flagged; a count too small to hold the last pin is
+  not offered. `stage_proposal.pinned_nights`: a pin to an area is its night
+  bin; one to a position is a night of its own (`position-km<N>`, no
+  candidates, the town's offset). Variants only where every night of the
+  count is pinned, or one day (decision 6); otherwise the outline alone,
+  `split_to_pin` (info) said, and `no_split_meets_hard_limits` (error) where
+  no line meets them. `OutlineSplit.night_sources` (starting, pinned); a
+  pinned night shows no other areas.
+- *The check.* `pins_are_boundaries` in `validate-plan`: each resolved pin
+  kept where its day ends inside the area, or within a route-bins row of a
+  position; not kept fails, unresolved warns. The shared grader's
+  `lock_is_kept` reads a pin the same way.
+- *Not built:* the selection citing the request version holding the pins
+  (`StageSelection` has no field; the selection row derives from the
+  proposal, which derives from the candidates and their request version) --
+  put to the owner. The skill's §4 is step 7: until then a multi-day run
+  gets the outline and `split_to_pin`, whose message says what to do.
+- *The dry run* (`scripts/testing/dry_run.py`) pins the outline's first
+  line meeting the limits as a rider would: a correction adding a locked
+  line per night (its town where the area holds one, else its kilometre),
+  `resolve-stops`, `propose-stages` again. The multi-day file's
+  `locked-day-end` case reads its lock as a pin.
+- *Measured* on the sweep's runs (no pins): the response 6.5 KB on all three
+  tracks (22.3 to 33.8 KB with the variants), the document 59, 118 and
+  104 KB (118 to 210 KB); 0.45, 1.05 and 1.08 s.
+- *Tests.* `tests/unit/test_pins.py` (11: by name, "near X" to a position,
+  by km inside and outside an area, off the route, the four set checks,
+  the two reading shapes, a mandatory line refused, `resolve_stops` with a
+  pin); `test_checks_run` (the check's four outcomes); `test_stage_outline`
+  (a pinned night); `test_stage_proposal` (the split waits for pins, a
+  pinned night breaking a limit flagged); `test_stage_readings` (the two new
+  issues); `test_cli_stages` (the unpinned outline; the two-day runs pin day
+  1 through `resolve-stops`, `tests/helpers/cli_helpers._staged_run(pins=)`).
+  MD-6's `test_a_locked_day_end_is_a_boundary_or_is_reported` passes, its
+  strict expected failure removed. `uv run pytest`: 2249 passed, 3
+  expected failures. `replay_versions.py` against step 4 (HEAD): every
+  validation report gains a 23rd check, `pins_are_boundaries`; no stage or
+  stop document differs.
+
 - **The outline** (D-104; gap G1). `propose-stages` assesses every day count
   up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
   readings, its sun times. Needed: per night the areas within reach with their

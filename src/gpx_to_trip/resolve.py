@@ -18,8 +18,11 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import (
     STOP_LINE_FIELDS,
+    DayEndLineReading,
+    DayEndReading,
     LineReading,
     PlaceResolution,
     PositionResolution,
@@ -30,6 +33,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan, candidate_id
+from gpx_to_trip.pins import checked_pins, resolve_day_end
 from gpx_to_trip.resolve_match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue, Refusal
@@ -64,8 +68,8 @@ def stop_lines(request: TripRequest) -> list[dict[str, str]]:
 
 
 def read_lines(
-    drafts: Sequence[LineReading], request: TripRequest
-) -> tuple[list[StopReading], list[Issue]]:
+    drafts: Sequence[LineReading | DayEndLineReading], request: TripRequest
+) -> tuple[list[StopReading | DayEndReading], list[Issue]]:
     """Each draft reading with its line written in from ``request``, or why one has none.
 
     A reading names its line by id, and the line stored is the request's, so
@@ -85,8 +89,24 @@ def read_lines(
                 {"candidate_ids": unknown, "lines": list(lines.values())},
             )
         ]
+    misread = [
+        d.candidate_id
+        for d in drafts
+        if isinstance(d, DayEndLineReading) and lines[d.candidate_id]["field"] != "locked_decisions"
+    ]
+    if misread:
+        return [], [
+            Issue(
+                "day_end_not_a_lock",
+                "error",
+                f"{', '.join(misread)} is read as a day's end and is not a locked_decisions "
+                "line: a pin is the rider's decision, recorded as a lock (D-103). Read a "
+                "mandatory stop as a stop.",
+                {"candidate_ids": misread},
+            )
+        ]
     return [
-        StopReading(
+        (DayEndReading if isinstance(d, DayEndLineReading) else StopReading)(
             field=lines[d.candidate_id]["field"],
             line=lines[d.candidate_id]["line"],
             **d.model_dump(exclude={"candidate_id"}, exclude_defaults=True),
@@ -98,7 +118,9 @@ def read_lines(
 # --- the checks both paths run ------------------------------------------------
 
 
-def _line_issues(readings: Sequence[StopReading], request: TripRequest) -> list[Issue]:
+def _line_issues(
+    readings: Sequence[StopReading | DayEndReading], request: TripRequest
+) -> list[Issue]:
     issues: list[Issue] = []
     for reading in readings:
         lines = list(getattr(request, reading.field))
@@ -217,10 +239,11 @@ def check_candidates(
 
 
 def resolve_stops(
-    readings: Sequence[StopReading],
+    readings: Sequence[StopReading | DayEndReading],
     request: TripRequest,
     places: Sequence[Place],
     *,
+    areas: Sequence[StageArea] = (),
     newer_request: str | None = None,
     previous: StopCandidates | None = None,
     successors: Mapping[tuple[str, str], str] | None = None,
@@ -234,6 +257,8 @@ def resolve_stops(
 
     ``windows`` are the pass's labelled D-27 windows, a town's extent along
     the route; where a town has none, its places are those near its node.
+    ``areas`` are the pass's overnight areas, which a pin -- a locked line
+    read as a day's end -- resolves to (D-103, ``pins``).
 
     The readings are refused, and nothing is resolved, when one quotes a line
     the request version does not hold or a mandatory line has none: a
@@ -256,21 +281,19 @@ def resolve_stops(
         readings,
         key=lambda r: (order[r.field], list(getattr(request, r.field)).index(r.line)),
     )
+    priority = list(request.preferences.interest_categories)
+    window_km = stop_window_km(request)
     candidates = [
         StopCandidate(
             candidate_id=candidate_id(reading.field, reading.line),
             reading=reading,
-            outcome=resolve_one(
-                reading,
-                places,
-                list(request.preferences.interest_categories),
-                stop_window_km(request),
-                windows,
-                aside,
-            ),
+            outcome=resolve_day_end(reading, areas, places, priority, window_km, windows, aside)
+            if isinstance(reading, DayEndReading)
+            else resolve_one(reading, places, priority, window_km, windows, aside),
         )
         for reading in ordered
     ]
+    candidates = checked_pins(candidates, request)
     places = [*places, *aside]
     carried: list[str] = []
     kept: list[Issue] = []
@@ -323,9 +346,14 @@ def _declined_lines(candidates: Sequence[StopCandidate], request: TripRequest) -
     ]
 
 
-def _place_fields(reading: StopReading) -> tuple[Any, ...]:
-    """What a reading says the stop's place is, apart from its words and minutes."""
-    return (reading.name, reading.settlement, reading.category, reading.at_km, reading.kind)
+def _place_fields(reading: StopReading | DayEndReading) -> tuple[Any, ...]:
+    """What a reading says the stop's place is, apart from its words and minutes.
+
+    A pin's day stands where a stop's kind does: the same place read as
+    another day's end is another reading.
+    """
+    purpose = reading.day if isinstance(reading, DayEndReading) else reading.kind
+    return (reading.name, reading.settlement, reading.category, reading.at_km, purpose)
 
 
 def _carry_decisions(
@@ -509,6 +537,20 @@ def revise_candidates(
         if _same_place(outcome, before.outcome) or outcome == before.outcome:
             candidates.append(before)
             continue
+        if candidate.day_end:
+            # A pin's night is code's, from its reading and the pass's areas
+            # (D-103): another night is the rider's, a new locked line.
+            refused.append(
+                Issue(
+                    "day_end_outcome_changed",
+                    "error",
+                    f"{candidate.candidate_id} is a pin, and its night is resolved from its "
+                    "reading against the pass's areas, not written. A night the rider moves "
+                    "is a new locked line, read again by resolve-stops.",
+                    {"candidate_id": candidate.candidate_id},
+                )
+            )
+            continue
         if isinstance(outcome, PlaceResolution):
             filled = _refilled(outcome, places, candidate.candidate_id)
             if isinstance(filled, Issue):
@@ -527,7 +569,9 @@ def revise_candidates(
     )
 
 
-def minutes_source_issues(readings: Sequence[StopReading], held: Collection[str]) -> list[Issue]:
+def minutes_source_issues(
+    readings: Sequence[StopReading | DayEndReading], held: Collection[str]
+) -> list[Issue]:
     """A reading whose sourced minutes cite an id the run's register does not hold (D-90).
 
     A figure is the source's only where the source is a record the run holds --
@@ -535,9 +579,9 @@ def minutes_source_issues(readings: Sequence[StopReading], held: Collection[str]
     id nobody retrieved (D-17).
     """
     missing = [
-        {"line": reading.line, "source_ids": sorted(set(reading.minutes_source_ids) - set(held))}
+        {"line": reading.line, "source_ids": sorted(set(reading.minutes_source_ids) - set(held))}  # type: ignore[union-attr]
         for reading in readings
-        if set(reading.minutes_source_ids) - set(held)
+        if isinstance(reading, StopReading) and set(reading.minutes_source_ids) - set(held)
     ]
     if not missing:
         return []

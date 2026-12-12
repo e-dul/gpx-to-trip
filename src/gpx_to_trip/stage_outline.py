@@ -21,7 +21,7 @@ from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import OtherArea, OutlineDay, OutlineNight, OutlineSplit, StageArea
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.stage_proposal import DaySchedules, day_fit, day_schedules, nights
+from gpx_to_trip.stage_proposal import DaySchedules, day_fit, day_schedules, pinned_nights
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.clock import quoted_duration
@@ -38,12 +38,15 @@ def outline(
     counts: Sequence[int],
     candidates: Sequence[StopCandidate] = (),
     context: StopContext | None = None,
+    pins: Sequence[StopCandidate] = (),
 ) -> list[OutlineSplit]:
     """One line per day count over one, each its starting split with its nights' other areas.
 
-    A count with too few nights has no line, as it has no variant.
+    A night the rider pinned holds in every line and shows no other areas: it
+    is chosen (D-103). A count with too few nights, or too few to hold the
+    pins, has no line, as it has no variant.
     """
-    ends = nights(view, context)
+    ends, fixed = pinned_nights(view, context, pins)
     schedules = day_schedules(view, ends, request, pacing, candidates, context)
     assess = day_fit(view, ends, request, pacing, candidates, context, schedules)
     total = view[-1].to_km - view[0].from_km
@@ -54,7 +57,7 @@ def outline(
         if count < 2:
             continue
         target = preferred or total / count
-        split = starting_split(ends, last_index, count, assess, target)
+        split = starting_split(ends, last_index, count, assess, target, fixed)
         if split is None:
             continue
         bounds = [-1, *split.ends, last_index]
@@ -65,6 +68,9 @@ def outline(
             OutlineSplit(
                 day_count=count,
                 nights=[area_at[index].area_id for index in split.ends],
+                night_sources=[
+                    "pinned" if night in fixed else "starting" for night in range(1, count)
+                ],
                 meets_hard_limits=split.meets_hard_limits,
                 largest_delta_km=round(max(deltas), 3),
                 delta_sum_km=round(sum(deltas), 3),
@@ -72,6 +78,7 @@ def outline(
                 other_areas=[
                     _night(view, bounds, night, ends, schedules)
                     for night in range(1, len(bounds) - 1)
+                    if night not in fixed
                 ],
             )
         )
@@ -152,19 +159,18 @@ def outline_summary(lines: Sequence[OutlineSplit], areas: Sequence[StageArea]) -
     weighs a night by; the area's facts once, by its id. Every figure is
     copied from the proposal, none computed here.
     """
-    named = {
-        area_id
+    named = {area_id for line in lines for area_id in line.nights} | {
+        other.area_id
         for line in lines
         for night in line.other_areas
-        for area_id in (
-            night.area_id,
-            *(other.area_id for other in (night.before, night.after) if other is not None),
-        )
+        for other in (night.before, night.after)
+        if other is not None
     }
     return {
         "outline": [
             {
                 "day_count": line.day_count,
+                "night_sources": line.night_sources,
                 "meets_hard_limits": line.meets_hard_limits,
                 "largest_delta_km": line.largest_delta_km,
                 "delta_sum_km": line.delta_sum_km,

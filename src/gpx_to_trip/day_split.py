@@ -96,6 +96,7 @@ def starting_split(
     count: int,
     assess: Assess,
     target_km: float,
+    fixed: Mapping[int, int] | None = None,
 ) -> Split | None:
     """The nights for ``count`` days, or None where there are fewer nights than it needs.
 
@@ -104,14 +105,22 @@ def starting_split(
     no worse, the smallest largest distance of a day from ``target_km``;
     among those, the smallest sum of those distances, a tie to the nights
     holding more places to stay.
+
+    ``fixed`` holds the rider's pins, a night's number to its bin index: that
+    night is the only one its day may end at, and a split breaking a limit
+    with it is returned flagged, never moved (D-103). A pin of a night
+    ``count`` days do not have leaves no split.
     """
+    fixed = fixed or {}
     nights = sorted(index for index, _ in ends)
-    if count - 1 > len(nights):
+    if count - 1 > len(nights) or any(night >= count for night in fixed):
         return None
     places = {index: area.candidates for index, area in ends}
 
     def steps(day: int) -> list[int]:
-        return nights if day < count else [last_index]
+        if day == count:
+            return [last_index]
+        return [fixed[day]] if day in fixed else nights
 
     def fit(before: int, end: int, day: int) -> DayFit:
         return assess(before, end, day, day == count)
@@ -189,8 +198,12 @@ def offered_counts(
     ends: Sequence[tuple[int, StageArea]],
     last_index: int,
     assess: Assess,
+    fixed: Mapping[int, int] | None = None,
 ) -> tuple[list[int], list[Split]]:
     """The day counts to propose, base first, and each count below them that no split meets.
+
+    The rider's pins (``fixed``) hold in every split; a count too small to
+    hold the last pinned night is no count to offer.
 
     A fixed ``days`` is the base; where no split of it meets the hard limits,
     the smallest count one does is added as the evidence the rider needs.
@@ -201,18 +214,19 @@ def offered_counts(
     closest miss.
     """
     limits = request.limits
+    fewest = max(fixed or {0: 0}) + 1
     if request.days is None and not bounded(limits):
-        return list(_UNBOUNDED_DAY_COUNTS), []
+        return [count for count in _UNBOUNDED_DAY_COUNTS if count >= fewest] or [fewest], []
 
     def split(count: int) -> Split | None:
-        return starting_split(ends, last_index, count, assess, target(count))
+        return starting_split(ends, last_index, count, assess, target(count), fixed)
 
     def target(count: int) -> float:
         return limits.preferred_distance_km or total_km / count
 
     if request.days is not None:
-        fixed = split(request.days)
-        if fixed is not None and fixed.meets_hard_limits:
+        stated = split(request.days)
+        if stated is not None and stated.meets_hard_limits:
             return [request.days], []
         smallest, _ = _smallest_meeting(ends, last_index, assess, split)
         added = [smallest] if smallest is not None and smallest != request.days else []
@@ -221,7 +235,7 @@ def offered_counts(
     natural = (
         ceil(total_km / limits.preferred_distance_km) if limits.preferred_distance_km else None
     )
-    floor = smallest if smallest is not None else (natural or 1)
+    floor = max(smallest if smallest is not None else (natural or 1), fewest)
     top = max(floor, natural or floor)
     return list(range(floor, top + 2))[:MAX_DAY_COUNTS], ruled_out
 

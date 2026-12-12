@@ -18,6 +18,7 @@ from gpx_to_trip.models.plan import DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.runs import open_run
 
 MINIMAL_GPX = (
@@ -208,12 +209,21 @@ def _bins(length_km: int, overnight: dict[int, int]) -> list[dict]:
 
 
 def _staged_run(
-    capsys, tmp_path, single_day_gpx, length_km: int, overnight=None, extra=(), **request
+    capsys,
+    tmp_path,
+    single_day_gpx,
+    length_km: int,
+    overnight=None,
+    extra=(),
+    pins: dict[int, float] | None = None,
+    **request,
 ):
     """A run with a pass, the route-bins table built from it, and a request record.
 
     What propose-stages reads, built through the run's helpers rather than a
-    planning run (D-61).
+    planning run (D-61). ``pins`` maps a day to the kilometre the rider pins
+    its night at: a locked line each, read as a day's end by resolve-stops
+    (D-103), so a split over more than one day is assessed in full.
     """
     overnight = overnight or {}
     places = [
@@ -237,6 +247,10 @@ def _staged_run(
             "default_start_time": "09:00",
             "rider": {"avg_speed_kmh": 20.0},
             **request,
+            "locked_decisions": [
+                *request.get("locked_decisions", []),
+                *(_pin_line(day, km) for day, km in (pins or {}).items()),
+            ],
         }
     )
     opened.write_revision(
@@ -244,7 +258,30 @@ def _staged_run(
         RequestRecord(request=trip, source="test").model_dump(mode="json"),
         directory="input",
     )
+    if pins:
+        readings = tmp_path / "pin-readings.json"
+        readings.write_text(
+            json.dumps(
+                {
+                    "readings": [
+                        {
+                            "candidate_id": candidate_id("locked_decisions", _pin_line(day, km)),
+                            "at_km": km,
+                            "day": day,
+                        }
+                        for day, km in pins.items()
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        code, envelope = _run(capsys, "resolve-stops", str(readings), "--run", run)
+        assert code == 0, envelope
     return run
+
+
+def _pin_line(day: int, km: float) -> str:
+    return f"Day {day} ends at km {km:g}"
 
 
 def _selected(capsys, tmp_path, run: str, length_km: int = 65, **request) -> dict:

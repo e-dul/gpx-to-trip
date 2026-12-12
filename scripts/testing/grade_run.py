@@ -208,7 +208,8 @@ def lock_is_kept(run: Run, record: str) -> Outcome:
     ``released[].line``), the plan (``request.locked_decisions``, its stops'
     ``candidate_id``, ``unresolved_stops``) and its stop candidates
     (``reading.field == "locked_decisions"``). Known bad: request v2 drops v1's
-    lock with no release, or the plan holds no stop for a lock read as one.
+    lock with no release, the plan holds no stop for a lock read as one, or no
+    day ends at a lock read as a day's end (a pin, D-103).
     """
     name = "lock_is_kept"
     versions = run.of_kind("request-record")
@@ -239,9 +240,14 @@ def lock_is_kept(run: Run, record: str) -> Outcome:
             reads += (candidates_path,)
             answered = {stop.get("candidate_id") for _, stop in _stops(plan)}
             answered |= {e.get("candidate_id") for e in plan.get("unresolved_stops") or []}
+            ends = {day["day"]: day["end_km"] for day in plan.get("days") or []}
             for candidate in run.json(candidates_path)["candidates"]:
                 reading = candidate["reading"]
-                if (
+                if reading.get("day") is not None:
+                    # A pin is kept by its day ending at its night (D-103).
+                    if not _pin_kept(candidate, ends):
+                        broken.append(f"no day ends at the pinned night {reading['line']!r}")
+                elif (
                     reading["field"] == "locked_decisions"
                     and candidate["candidate_id"] not in answered
                 ):
@@ -252,6 +258,19 @@ def lock_is_kept(run: Run, record: str) -> Outcome:
         len(run.json(r["path"])["request"].get("locked_decisions") or []) for r in versions[-1:]
     )
     return Outcome(name, "pass", f"{locks} lock(s) in the newest request, each kept.", reads)
+
+
+def _pin_kept(candidate: dict, ends: dict[int, float]) -> bool:
+    """Whether the plan's day ends inside the pinned area, or within a kilometre of its position."""
+    outcome, day = candidate["outcome"], candidate["reading"]["day"]
+    end = ends.get(day)
+    if end is None or day >= max(ends, default=0):
+        return False
+    if outcome["resolution"] == "area":
+        return outcome["area"]["from_km"] - 1e-6 <= end <= outcome["area"]["to_km"] + 1e-6
+    if outcome["resolution"] == "position":
+        return abs(end - outcome["at_km"]) <= 1.0 + 1e-6
+    return False
 
 
 def _breaches(day: dict, limits: dict) -> tuple[list[str], list[str]]:

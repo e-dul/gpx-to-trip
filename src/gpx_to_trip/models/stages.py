@@ -261,6 +261,12 @@ class OutlineSplit(StrictModel):
 
     day_count: PositiveInt
     nights: list[OneLine] = Field(description="The area_id of each night, in route order.")
+    night_sources: list[Literal["starting", "pinned"]] = Field(
+        description=(
+            "Per night, where it came from: pinned, the rider's locked line (D-103); "
+            "starting, the starting split's rule."
+        )
+    )
     meets_hard_limits: bool
     largest_delta_km: NonNegativeFloat = Field(
         description=(
@@ -270,7 +276,9 @@ class OutlineSplit(StrictModel):
     )
     delta_sum_km: NonNegativeFloat = Field(description="The sum of those distances.")
     days: list[OutlineDay]
-    other_areas: list[OutlineNight]
+    other_areas: list[OutlineNight] = Field(
+        description="Each night not pinned, with the areas either side of it; a pin has none."
+    )
 
 
 class StageProposal(StrictModel):
