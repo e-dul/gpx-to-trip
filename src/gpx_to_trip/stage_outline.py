@@ -13,15 +13,23 @@ planner's to say and the rider's to choose.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.day_split import starting_split
 from gpx_to_trip.models.request import TripRequest
-from gpx_to_trip.models.stages import OtherArea, OutlineDay, OutlineNight, OutlineSplit, StageArea
+from gpx_to_trip.models.stages import (
+    AskedSplits,
+    OtherArea,
+    OutlineDay,
+    OutlineNight,
+    OutlineSplit,
+    StageArea,
+)
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.stage_proposal import DaySchedules, day_fit, day_schedules, pinned_nights
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.clock import quoted_duration
@@ -46,43 +54,124 @@ def outline(
     is chosen (D-103). A count with too few nights, or too few to hold the
     pins, has no line, as it has no variant.
     """
-    ends, fixed = pinned_nights(view, context, pins)
-    schedules = day_schedules(view, ends, request, pacing, candidates, context)
-    assess = day_fit(view, ends, request, pacing, candidates, context, schedules)
-    total = view[-1].to_km - view[0].from_km
-    preferred = request.limits.preferred_distance_km
-    last_index = len(view) - 1
-    lines = []
-    for count in counts:
-        if count < 2:
-            continue
-        target = preferred or total / count
-        split = starting_split(ends, last_index, count, assess, target, fixed)
-        if split is None:
-            continue
-        bounds = [-1, *split.ends, last_index]
-        days = _days(view, bounds, 1, schedules, ends)
-        deltas = [abs(d.to_km - d.from_km - target) for d in days]
-        area_at = dict(ends)
-        lines.append(
-            OutlineSplit(
-                day_count=count,
-                nights=[area_at[index].area_id for index in split.ends],
-                night_sources=[
-                    "pinned" if night in fixed else "starting" for night in range(1, count)
-                ],
-                meets_hard_limits=split.meets_hard_limits,
-                largest_delta_km=round(max(deltas), 3),
-                delta_sum_km=round(sum(deltas), 3),
-                days=days,
-                other_areas=[
-                    _night(view, bounds, night, ends, schedules)
-                    for night in range(1, len(bounds) - 1)
-                    if night not in fixed
-                ],
+    weigh = _Weigher(view, request, pacing, candidates, context, pins)
+    lines = [weigh.line(count, {}) for count in counts if count >= 2]
+    return [line for line in lines if line is not None]
+
+
+def asked_splits(
+    view: Sequence[ViewBin],
+    request: TripRequest,
+    pacing: TripPacing,
+    asked: AskedSplits,
+    candidates: Sequence[StopCandidate] = (),
+    context: StopContext | None = None,
+    pins: Sequence[StopCandidate] = (),
+) -> tuple[list[OutlineSplit], list[Issue]]:
+    """Each split the rider weighs, weighed as an outline line, and why one could not be (D-104).
+
+    Its named nights hold, the rider's pins hold, and every other night is
+    the starting rule's. A night naming an area the pass does not hold, one
+    the rider pinned elsewhere, or nights no split can keep in route order,
+    leave that split out with the reason: moving a pin is the rider's, in
+    their words (D-103).
+    """
+    weigh = _Weigher(view, request, pacing, candidates, context, pins)
+    index_of = {area.area_id: index for index, area in weigh.ends}
+    lines: list[OutlineSplit] = []
+    issues: list[Issue] = []
+    for number, split in enumerate(asked.splits, start=1):
+        unknown = [n.area_id for n in split.nights if n.area_id not in index_of]
+        moved = [
+            n.night
+            for n in split.nights
+            if n.night in weigh.fixed and index_of.get(n.area_id) != weigh.fixed[n.night]
+        ]
+        reason = None
+        if unknown:
+            reason = (
+                f"it names {', '.join(unknown)}, which no overnight area of this pass is; the "
+                "proposal's areas list them"
             )
+        elif moved:
+            reason = (
+                f"night(s) {moved} are pinned elsewhere by the rider; a pin moves only once "
+                "they release it"
+            )
+        line = (
+            None
+            if reason
+            else weigh.line(split.day_count, {n.night: index_of[n.area_id] for n in split.nights})
         )
-    return lines
+        if line is None and reason is None:
+            reason = "no split holds its nights in route order with the rider's pins"
+        if line is None:
+            issues.append(
+                Issue(
+                    code="asked_split_not_weighed",
+                    severity="warning",
+                    message=f"Split {number} of {split.day_count} days was not weighed: {reason}.",
+                    detail={"split": number, "day_count": split.day_count},
+                )
+            )
+            continue
+        lines.append(line)
+    return lines, issues
+
+
+class _Weigher:
+    """One proposal's nights and day arithmetic, a line weighed from them on demand."""
+
+    def __init__(
+        self,
+        view: Sequence[ViewBin],
+        request: TripRequest,
+        pacing: TripPacing,
+        candidates: Sequence[StopCandidate],
+        context: StopContext | None,
+        pins: Sequence[StopCandidate],
+    ) -> None:
+        self.view = view
+        self.ends, self.fixed = pinned_nights(view, context, pins)
+        self.schedules = day_schedules(view, self.ends, request, pacing, candidates, context)
+        self.assess = day_fit(view, self.ends, request, pacing, candidates, context, self.schedules)
+        self.total = view[-1].to_km - view[0].from_km
+        self.preferred = request.limits.preferred_distance_km
+
+    def line(self, count: int, asked: Mapping[int, int]) -> OutlineSplit | None:
+        """``count``'s split with the pins and the ``asked`` nights held, the rest the rule's."""
+        if any(night >= count for night in self.fixed):
+            return None
+        held = {**self.fixed, **asked}
+        target = self.preferred or self.total / count
+        last_index = len(self.view) - 1
+        split = starting_split(self.ends, last_index, count, self.assess, target, held)
+        if split is None:
+            return None
+        bounds = [-1, *split.ends, last_index]
+        days = _days(self.view, bounds, 1, self.schedules, self.ends)
+        deltas = [abs(d.to_km - d.from_km - target) for d in days]
+        area_at = dict(self.ends)
+        return OutlineSplit(
+            day_count=count,
+            nights=[area_at[index].area_id for index in split.ends],
+            night_sources=[_source(night, self.fixed, asked) for night in range(1, count)],
+            meets_hard_limits=split.meets_hard_limits,
+            largest_delta_km=round(max(deltas), 3),
+            delta_sum_km=round(sum(deltas), 3),
+            days=days,
+            other_areas=[
+                _night(self.view, bounds, night, self.ends, self.schedules)
+                for night in range(1, len(bounds) - 1)
+                if night not in self.fixed
+            ],
+        )
+
+
+def _source(night: int, fixed: Mapping[int, int], asked: Mapping[int, int]) -> str:
+    if night in fixed:
+        return "pinned"
+    return "asked" if night in asked else "starting"
 
 
 def _days(
@@ -152,49 +241,28 @@ def _kept(schedule: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in schedule.items() if key not in _LEFT_OUT}
 
 
-def outline_summary(lines: Sequence[OutlineSplit], areas: Sequence[StageArea]) -> dict[str, Any]:
+def outline_summary(
+    lines: Sequence[OutlineSplit],
+    areas: Sequence[StageArea],
+    asked: Sequence[OutlineSplit] = (),
+) -> dict[str, Any]:
     """The outline as ``propose-stages`` returns it, and the facts of each area it names (D-104).
 
     Each day and each other area's two days as a row of the figures the rider
     weighs a night by; the area's facts once, by its id. Every figure is
     copied from the proposal, none computed here.
     """
-    named = {area_id for line in lines for area_id in line.nights} | {
+    shown = [*lines, *asked]
+    named = {area_id for line in shown for area_id in line.nights} | {
         other.area_id
-        for line in lines
+        for line in shown
         for night in line.other_areas
         for other in (night.before, night.after)
         if other is not None
     }
     return {
-        "outline": [
-            {
-                "day_count": line.day_count,
-                "night_sources": line.night_sources,
-                "meets_hard_limits": line.meets_hard_limits,
-                "largest_delta_km": line.largest_delta_km,
-                "delta_sum_km": line.delta_sum_km,
-                "days": [_outline_row(day) for day in line.days],
-                "nights": [
-                    {
-                        "night": night.night,
-                        "area_id": night.area_id,
-                        **{
-                            side: None
-                            if other is None
-                            else {
-                                "area_id": other.area_id,
-                                "meets_hard_limits": other.meets_hard_limits,
-                                "days": [_outline_row(day) for day in other.days],
-                            }
-                            for side, other in (("before", night.before), ("after", night.after))
-                        },
-                    }
-                    for night in line.other_areas
-                ],
-            }
-            for line in lines
-        ],
+        "outline": [_line_row(line) for line in lines],
+        **({"asked_splits": [_line_row(line) for line in asked]} if asked else {}),
         "outline_areas": {
             area.area_id: {
                 "label": area.label,
@@ -211,6 +279,34 @@ def outline_summary(lines: Sequence[OutlineSplit], areas: Sequence[StageArea]) -
             for area in areas
             if area.area_id in named
         },
+    }
+
+
+def _line_row(line: OutlineSplit) -> dict[str, Any]:
+    return {
+        "day_count": line.day_count,
+        "night_sources": line.night_sources,
+        "meets_hard_limits": line.meets_hard_limits,
+        "largest_delta_km": line.largest_delta_km,
+        "delta_sum_km": line.delta_sum_km,
+        "days": [_outline_row(day) for day in line.days],
+        "nights": [
+            {
+                "night": night.night,
+                "area_id": night.area_id,
+                **{
+                    side: None
+                    if other is None
+                    else {
+                        "area_id": other.area_id,
+                        "meets_hard_limits": other.meets_hard_limits,
+                        "days": [_outline_row(day) for day in other.days],
+                    }
+                    for side, other in (("before", night.before), ("after", night.after))
+                },
+            }
+            for night in line.other_areas
+        ],
     }
 
 

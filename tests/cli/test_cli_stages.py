@@ -59,6 +59,39 @@ def test_an_unpinned_split_is_an_outline_for_the_rider_to_pin(capsys, tmp_path, 
     assert list(data["outline_areas"]) == [night["area_id"]]
 
 
+def test_a_split_the_rider_names_is_weighed_and_one_it_cannot_be_says_why(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-104: the rider's split weighed beside the outline, never pinned for them."""
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 120, {39: 3, 79: 3})
+    splits = tmp_path / "splits.json"
+    splits.write_text(
+        json.dumps(
+            {
+                "splits": [
+                    {"day_count": 2, "nights": [{"night": 1, "area_id": "area-km79"}]},
+                    {"day_count": 2, "nights": [{"night": 1, "area_id": "area-km5"}]},
+                ]
+            }
+        ),
+        "utf-8",
+    )
+
+    code, envelope = _run(capsys, "propose-stages", "--run", run, "--splits", str(splits))
+
+    assert code == EXIT_OK
+    data = envelope["data"]
+    (asked,) = data["asked_splits"]
+    assert asked["night_sources"] == ["asked"]
+    assert [d["to_km"] for d in asked["days"]] == [80.0, 120.0]
+    issue = _issue(envelope, "asked_split_not_weighed")
+    assert issue["detail"] == {"split": 2, "day_count": 2}
+    proposal = StageProposal.model_validate_json(Path(data["path"]).read_text("utf-8"))
+    assert [line.nights for line in proposal.asked_splits] == [["area-km79"]]
+    row = open_run(run).latest_document("stages")
+    assert "splits" in row["parameters"]
+
+
 def test_propose_stages_writes_the_first_version_and_names_what_it_read(
     capsys, tmp_path, single_day_gpx
 ):

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import pytest
 from helpers.stage_helpers import PACING, _pins, _request, _view
+from pydantic import ValidationError
 
+from gpx_to_trip.models.stages import AskedSplit, AskedSplits, NamedNight
 from gpx_to_trip.route_table import overnight_areas
-from gpx_to_trip.stage_outline import outline, outline_summary
+from gpx_to_trip.stage_outline import asked_splits, outline, outline_summary
 
 # Three single-bin areas, nights at km 50, 60 and 70 of 120.
 VIEW = _view(120, {49: 2, 59: 2, 69: 2})
@@ -82,6 +84,76 @@ def test_a_pinned_night_holds_in_every_line_and_shows_no_other_areas():
     # The second night may move back to km 60, never before the pinned first.
     assert three.other_areas[0].before is not None
     assert three.other_areas[0].before.area_id == "area-km59"
+
+
+def _asked(*splits: tuple[int, dict[int, str]]) -> AskedSplits:
+    return AskedSplits(
+        splits=[
+            AskedSplit(
+                day_count=count,
+                nights=[NamedNight(night=n, area_id=a) for n, a in nights.items()],
+            )
+            for count, nights in splits
+        ]
+    )
+
+
+def test_an_asked_split_holds_the_named_nights_and_the_rule_places_the_rest():
+    """D-104: the rider names a night; the planner weighs the split, not the rider."""
+    request = _request(preferred_distance_km=40)
+    lines, issues = asked_splits(
+        VIEW, request, PACING, _asked((3, {2: "area-km59"}), (2, {1: "area-km69"}))
+    )
+
+    assert issues == []
+    three, two = lines
+    assert three.nights == ["area-km49", "area-km59"]
+    assert three.night_sources == ["starting", "asked"]
+    assert [d.to_km for d in three.days] == [50.0, 60.0, 120.0]
+    assert two.nights == ["area-km69"] and two.night_sources == ["asked"]
+    # An asked night still shows its neighbours, for the rider to weigh.
+    assert [night.night for night in two.other_areas] == [1]
+
+
+def test_an_asked_split_keeps_the_riders_pins():
+    pins = _pins(VIEW, {1: 50.0})
+    lines, issues = asked_splits(VIEW, _request(), PACING, _asked((3, {2: "area-km69"})), pins=pins)
+
+    assert issues == []
+    assert lines[0].nights == ["area-km49", "area-km69"]
+    assert lines[0].night_sources == ["pinned", "asked"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "pinned", "reason"),
+    [
+        ((2, {1: "area-km80"}), {}, "area-km80"),
+        ((3, {1: "area-km59"}), {1: 50.0}, "pinned elsewhere"),
+        ((3, {1: "area-km69", 2: "area-km59"}), {}, "route order"),
+    ],
+    ids=["unknown-area", "moves-a-pin", "out-of-order"],
+)
+def test_an_asked_split_that_cannot_be_weighed_says_why(asked, pinned, reason):
+    pins = _pins(VIEW, pinned) if pinned else ()
+    lines, issues = asked_splits(VIEW, _request(), PACING, _asked(asked), pins=pins)
+
+    assert lines == []
+    (issue,) = issues
+    assert issue.code == "asked_split_not_weighed"
+    assert reason in issue.message
+    assert issue.detail == {"split": 1, "day_count": asked[0]}
+
+
+def test_an_asked_split_names_each_night_once_before_its_last_day():
+    with pytest.raises(ValidationError, match="named twice"):
+        AskedSplit(
+            day_count=3,
+            nights=[NamedNight(night=1, area_id="a"), NamedNight(night=1, area_id="b")],
+        )
+    with pytest.raises(ValidationError, match="night"):
+        AskedSplit(day_count=2, nights=[NamedNight(night=2, area_id="a")])
+    with pytest.raises(ValidationError):
+        _asked(*[(2, {1: "area-km59"})] * 4)
 
 
 def test_one_day_has_no_outline():

@@ -335,7 +335,7 @@ flowchart TB
   subgraph RIDER["Rider"]
     direction TB
     Y1[/"§1 the opening: a day count, how firm; a limit tied to one day; asked where a day is named and unclear; the daily time frame asked where none is stated"/]
-    Y4[/"§4 the outline: a starting split, per day end one or two other areas with their facts, one recommended · with no fixed count, a line per count first"/]
+    Y4[/"§4 the outline: a starting split, per night the nearest other area either side with its facts, one recommended · with no fixed count, a line per count first"/]
     Y4p[/"the rider pins each night, or moves one: recomputed and shown again"/]
     Y41[/"day N: §4.1's two rounds; a trip's answer covers later days, told not asked"/]
     Y5[/"day N: what its research found"/]

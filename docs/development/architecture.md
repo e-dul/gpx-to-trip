@@ -87,7 +87,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `day_split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |
 | `stage_readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
-| `stage_proposal` | §4's stage variants: each day count's starting split, assessed (D-57) |
+| `stage_proposal` | §4's stage variants: the split assessed in full once it is the rider's, one day or every night pinned (D-57, D-103) |
 | `stage_outline` | §4's outline: each count's starting split weighed per day, and each night's other areas (D-104) |
 | `stage_adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
 | `replan` | §10: a new proposal against the last saved plan, stop by stop: a place it no longer holds read by the breaks' windows, a rider's stop whose minutes changed, the rest told (D-89) |

@@ -366,6 +366,45 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
 uv run gpx-to-trip propose-stages --run <run>
 ```
 
+**Over more than one day the rider pins the split first** (procedure §4,
+D-103, D-104), before step 4.1. Until every night is pinned there are no
+variants (`split_to_pin`): `outline` holds a line per day count offered,
+its days as rows (`distance_km`, `ascent_m`, `riding`, `finish_time`,
+`breaks` the hard limits broken, `misses` the preferred ones) and, per night,
+the nearest other area `before` and `after` with the two days each changes
+(`null`: none between the neighbouring nights); `outline_areas` holds each
+area once by id — `label`, `night_km`, `night_offset_m`, `candidates` (places
+to stay mapped), `mapped` (food, supplies, attractions).
+
+- **Show it in one message.** Where the request fixes no count, ask that
+  first, simply: a line per count, its days' distances. Then per night the
+  area by its `label`, both days' loads, what is mapped there as counts
+  («10 places to stay mapped, 7 food places, 3 shops», never a bed, R-04)
+  and its detour; its other areas the same way, a side with none said so.
+  Recommend one split against the preferences the request states and say
+  why; an even load against a bigger place is the rider's to weigh.
+- **A split the rider weighs** («what if day 1 ends in Lesnica?») is code's
+  to compute, never yours: write `<run>/stages/splits.json` (`schema --model
+  asked-splits --example`), up to three, each a `day_count` and the nights
+  named by `area_id`, and call `propose-stages --run <run> --splits
+  <run>/stages/splits.json`. `asked_splits` holds each as an outline line;
+  `asked_split_not_weighed` says why one is not.
+- **Their pick is their pins**: a `locked_decisions` line per night in their
+  words («Day 1 ends in Lesnica»), quoted, in a new request version; then a
+  reading per line beside the stop readings — its `candidate_id`, `day`, and
+  `settlement` the area's `label` where it is `named_by: inside`, else `at_km`
+  its `night_km` — `resolve-stops`, and `propose-stages` again. A pin resolves to an `area`,
+  a `position` (no area holds the place: say no place to stay is mapped
+  there), or `unresolved` with its reason, put to the rider. A pinned night
+  moves only as a new locked line, the old one released in their words.
+- **No split meets the hard limits** (`no_split_meets_hard_limits`, exit
+  `3`): each line is the closest miss, its days' `breaks` the figures. Put the
+  ways out to the rider — a limit, the day count, a night moved — and where
+  they asked to keep a night, another split last, said as such.
+
+With every night pinned the variants come back: the split and its
+area-based copy. Choose between them as below.
+
 - It reads the saved request, the route table and the pass it was built from,
   and the stop candidates `resolve-stops` wrote. Limits and pace come from the
   request; there are no flags for them (D-54, D-57).

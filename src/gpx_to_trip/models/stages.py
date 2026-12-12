@@ -261,10 +261,11 @@ class OutlineSplit(StrictModel):
 
     day_count: PositiveInt
     nights: list[OneLine] = Field(description="The area_id of each night, in route order.")
-    night_sources: list[Literal["starting", "pinned"]] = Field(
+    night_sources: list[Literal["starting", "pinned", "asked"]] = Field(
         description=(
             "Per night, where it came from: pinned, the rider's locked line (D-103); "
-            "starting, the starting split's rule."
+            "asked, a night of a split the rider weighs (--splits); starting, the "
+            "starting split's rule."
         )
     )
     meets_hard_limits: bool
@@ -279,6 +280,67 @@ class OutlineSplit(StrictModel):
     other_areas: list[OutlineNight] = Field(
         description="Each night not pinned, with the areas either side of it; a pin has none."
     )
+
+
+# How many splits the rider weighs side by side (D-104): "two or three".
+MAX_ASKED_SPLITS = 3
+
+
+class NamedNight(StrictModel):
+    """One night of a split the rider weighs, named by its area (D-104).
+
+    The closest existing type is :class:`OutlineNight`, and it cannot hold the
+    invariant this exists for: **a night the planner names, not one code
+    chose** -- an area id and nothing computed.
+    """
+
+    night: PositiveInt = Field(description="The night after this day.")
+    area_id: OneLine = Field(
+        description="The area the night is in, as the proposal's areas and outline_areas name it."
+    )
+
+
+class AskedSplit(StrictModel):
+    """A split the rider weighs and has not pinned: some nights named, the rest the rule's (D-104).
+
+    The closest existing type is :class:`OutlineSplit`, which holds a split
+    computed, and it cannot hold the invariant this exists for: **what the
+    planner asks code to compute** -- a day count and the nights the rider
+    named, nothing weighed.
+    """
+
+    day_count: int = Field(ge=2, description="The days the split covers.")
+    nights: list[NamedNight] = Field(
+        min_length=1,
+        description=(
+            "The nights the rider named. Every other night is the starting rule's, "
+            "and a night the rider pinned holds."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _nights_fit_the_count(self) -> AskedSplit:
+        numbers = [night.night for night in self.nights]
+        if len(set(numbers)) != len(numbers):
+            raise ValueError("a night is named twice; one area ends a day")
+        late = [n for n in numbers if n >= self.day_count]
+        if late:
+            raise ValueError(
+                f"night(s) {late} are not nights of {self.day_count} days: the last day "
+                "ends at the route's end"
+            )
+        return self
+
+
+class AskedSplits(StrictModel):
+    """The splits the rider weighs side by side, for ``propose-stages --splits`` (D-104).
+
+    The closest existing type is a bare list of :class:`AskedSplit`, and it
+    cannot hold the invariant this exists for: **two or three at most** --
+    beyond that the rider is choosing from a table, which the outline is.
+    """
+
+    splits: list[AskedSplit] = Field(min_length=1, max_length=MAX_ASKED_SPLITS)
 
 
 class StageProposal(StrictModel):
@@ -308,6 +370,13 @@ class StageProposal(StrictModel):
         description=(
             "Per day count offered over more than one day, its starting split with each "
             "night's other areas (D-104). Empty for one day."
+        ),
+    )
+    asked_splits: list[OutlineSplit] = Field(
+        default_factory=list,
+        description=(
+            "Each split the call was asked for (--splits), weighed as an outline line: "
+            "its named nights held, the rest the starting rule's (D-104)."
         ),
     )
     view: list[dict[str, Any]] = Field(

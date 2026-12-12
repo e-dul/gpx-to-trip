@@ -32,6 +32,7 @@ from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stages import (
+    AskedSplits,
     StageAdjustment,
     StageProposal,
     StageSelection,
@@ -108,6 +109,16 @@ def _add_propose_stages(subparsers: Any) -> None:
         help="The stop candidates §3.1 resolved, in the run (default: the newest).",
     )
     parser.add_argument(
+        "--splits",
+        default=None,
+        help=(
+            "The agent's draft of the splits the rider weighs and has not pinned, up to "
+            "three: per split a day count and the nights the rider named by area_id, the rest "
+            "the starting rule's, the rider's pins held. Each is weighed as an outline line "
+            "in asked_splits (D-104). See schema --model asked-splits --example."
+        ),
+    )
+    parser.add_argument(
         "--buffer-minutes",
         type=float,
         default=None,
@@ -161,6 +172,13 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         inputs.discovered,
         inputs.candidates,
         pins=inputs.pins,
+        asked=(
+            read_model(
+                Path(args.splits), AskedSplits, "splits_unreadable", f"the splits {args.splits}"
+            )
+            if args.splits
+            else None
+        ),
         buffer_minutes=args.buffer_minutes,
         locate=locate,
         bins_path=str(inputs.bins_read.path),
@@ -177,7 +195,7 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         proposal.model_dump(mode="json"),
         directory="stages",
         parameters=call_parameters(
-            args, "request", "bins", "places", "candidates", "buffer_minutes"
+            args, "request", "bins", "places", "candidates", "splits", "buffer_minutes"
         ),
         derived_from=[
             path
@@ -302,6 +320,7 @@ def _proposal(inputs: _ProposeInputs, proposed: Any, variants: list[StageVariant
         counts_ruled_out=proposed.ruled_out,
         areas=proposed.areas,
         outline=proposed.outline,
+        asked_splits=proposed.asked,
         view=[bin_.to_dict() for bin_ in proposed.view],
         windows=proposed.windows,
         variants=variants,
@@ -333,7 +352,7 @@ def _proposed_data(
         "counts_ruled_out": [r.model_dump() for r in proposed.ruled_out],
         # The split to pin before any day is filled (D-103, D-104): each
         # count's starting split and each night's other areas.
-        **outline_summary(proposed.outline, proposed.areas),
+        **outline_summary(proposed.outline, proposed.areas, proposed.asked),
         # A summary per variant with its days as compact rows; every other
         # figure is in the document, which is sized for the next step rather
         # than for a model's context (D-02d).

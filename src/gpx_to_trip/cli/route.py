@@ -11,6 +11,7 @@ from gpx_to_trip.brief import example_result
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.constants.route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS
 from gpx_to_trip.examples import (
+    example_asked_splits,
     example_country_facts,
     example_day_judgement,
     example_plan,
@@ -39,6 +40,7 @@ __all__ = ["add_subcommands"]
 # test to the command that saves it. An example is the shape a writer copies;
 # the schema is for a field the example does not show.
 EXAMPLES: dict[str, Callable[[], dict[str, Any]]] = {
+    "asked-splits": example_asked_splits,
     "country-facts": example_country_facts,
     "day-judgement": example_day_judgement,
     "plan": example_plan,

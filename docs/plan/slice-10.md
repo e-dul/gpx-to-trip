@@ -640,6 +640,55 @@ and D-104, procedure §4, the skill's §4) and a minor version bump.
   validation report gains a 23rd check, `pins_are_boundaries`; no stage or
   stop document differs.
 
+**Built: step 6, the splits the planner names before a pin** (2026-12-12,
+on 0.60.6):
+
+- *Model changes.* `NamedNight` (night, `area_id`); `AskedSplit`
+  (`day_count` of two or more, its named nights, each once and before the
+  last day); `AskedSplits` (one to `MAX_ASKED_SPLITS`, 3). The proposal's
+  `asked_splits`, a list of `OutlineSplit`, its `night_sources` gaining
+  "asked". Registered as `asked-splits`, with an example.
+- *The tool.* `propose-stages --splits <file>`, the agent's draft, named in
+  the row's parameters. `stage_outline.asked_splits` weighs each split as an
+  outline line: its named nights held, the rider's pins held, every other
+  night the starting rule's; an asked night still shows its other areas.
+  One naming an area the pass does not hold, moving a pinned night, or with
+  nights no split keeps in route order is left out with
+  `asked_split_not_weighed` (warning) saying which. The outline's one
+  proposal's arithmetic is a `_Weigher` both share. The response carries
+  `asked_splits` beside `outline`.
+- *Measured* on the sweep's multi-day run, two splits asked: the response
+  6.8 to 14.6 KB, 1.05 s.
+- *Tests.* `test_stage_outline` (the named nights held, pins kept, three
+  reasons for a split not weighed, the model's rules); `test_cli_stages`
+  (`--splits`: one weighed, one not, the document and its parameters).
+  `uv run pytest`: 2256 passed, 3 expected failures. `replay_versions.py`
+  against step 5 (HEAD): each stage document gains an empty `asked_splits`,
+  nothing else differs.
+
+**Built: step 7, the text** (2026-12-12, 0.61.0, the minor bump the step
+names):
+
+- *D-57* rewritten (title: the days proposed from the overnight areas, a
+  limit broken returned flagged): a pinned night the only end of its day,
+  counts too small for the last pin not offered, the full assessment only
+  for one day or every night pinned, the night's detour half on each day; its
+  "amended by" line gone; back to 75 lines (was 86).
+- *D-59*: the choice among the pinned split's variants; the pins reach the
+  selection through the proposal's row, no field repeating them (the
+  existing rejection of a second source). Its "amended by" line gone.
+- *D-103*'s marker: what is built and what is left (a step that would move a
+  pin, restaging, a change after the pin, a day count's firmness). *D-104*'s
+  marker gone, its text matching decisions 2 and 10 and up to three asked
+  splits.
+- *Procedure §4*: the nearest other area either side, the asked splits, the
+  pinned split's variants, the outline kept as what is proposed later.
+- *The skill's §4*: the outline's message, a derived count asked first, a
+  split the rider weighs sent as `--splits`, the pick written as locked lines
+  and read as pins, the conflict's ways out with another split last. The
+  workflow drawings: G1, G2 and G11 built, G3 settled, G8's detour built.
+- *Left over budget:* SKILL.md 995 lines against 917 (956 before).
+
 - **The outline** (D-104; gap G1). `propose-stages` assesses every day count
   up to `MAX_DAY_COUNTS` by every split strategy, each in full: its stops, the
   readings, its sun times. Needed: per night the areas within reach with their

@@ -303,7 +303,7 @@ by its bare id; the table below says which file holds it, and
 | D-55 | §3.1 matches a rider-named stop only where no judgement is needed | [stops.md](stops.md) |
 | D-55a | The stop candidates document: its checks, the decisions it carries and the rider's minutes | [stops.md](stops.md) |
 | D-56 | A plan names what it answers, and validation reads it back | [validation.md](validation.md) |
-| D-57 | Stage variants are proposed whole, and every one is returned | [stages.md](stages.md) |
+| D-57 | The days are proposed from the overnight areas, a limit broken returned flagged | [stages.md](stages.md) |
 | D-58 | A variant's days carry their stops, and one variant commits to stretches | [stages.md](stages.md) |
 | D-59 | The agent's choice of variant is a run document, and the plan is built from it | [stages.md](stages.md) |
 | D-60 | §6 adjusts the selected variant, and never adds time | [stages.md](stages.md) |

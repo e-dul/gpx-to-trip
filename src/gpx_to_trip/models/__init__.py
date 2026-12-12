@@ -142,9 +142,12 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import (
+    AskedSplit,
+    AskedSplits,
     BreakAdjustment,
     DayCharacteristics,
     FitStop,
+    NamedNight,
     OtherArea,
     OutlineDay,
     OutlineNight,
@@ -208,6 +211,8 @@ __all__ = [
     "RETRIEVAL_CAP_REASON",
     "SETTLEMENTS_DESCRIPTION",
     "STOP_LINE_FIELDS",
+    "AskedSplit",
+    "AskedSplits",
     "BoundedText",
     "BoundedTextList",
     "BreakAdjustment",
@@ -244,6 +249,7 @@ __all__ = [
     "MergedCandidate",
     "MergedCandidates",
     "NameTag",
+    "NamedNight",
     "NearbyPlaces",
     "NearestCandidate",
     "NotResearched",
@@ -360,6 +366,8 @@ MODELS: dict[str, type[StrictModel]] = {
     "stop-candidate": StopCandidate,
     "stop-candidates": StopCandidates,
     "stage-proposal": StageProposal,
+    # The splits the rider weighs, the planner's draft to propose-stages (D-104).
+    "asked-splits": AskedSplits,
     "stage-selection": StageSelection,
     "stage-adjustment": StageAdjustment,
     # The stops fit-stops prices before the rider hears them (D-68).

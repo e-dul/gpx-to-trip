@@ -330,7 +330,7 @@ flowchart TB
   subgraph RIDER["Rider"]
     direction TB
     Y1[/"1 the opening: the count and how firm, a day's own limit, the daily time frame where none is stated, the gaps"/]
-    Y4[/"2 the outline: a starting split, per night one or two other areas with their facts, one recommended · no count stated: the counts first, in a line each"/]
+    Y4[/"2 the outline: a starting split, per night the nearest other area either side with its facts, one recommended · no count stated: the counts first, in a line each"/]
     Y4p[/"the rider pins each night, or names another area"/]
     YD[/"each day: its rounds and what its research found, joined across days (§ Messages)"/]
     YW[/"a pinned night would move: ASK the ways out, another split last"/]
@@ -446,19 +446,19 @@ Procedure § How to read a step, *What a harness may shape*.
 
 ## What the code lacks
 
-Each gap is a planned change to the code; none is built.
+Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12): the rows say so.
 
 | Gap | The step | Today | Needed |
 | --- | --- | --- | --- |
-| G1 | §4 the outline | `propose-stages` assesses each offered day count's starting split in full, two variants for the first (the strategies gone, 2026-12-12) | the overview: per night the areas within reach with their facts, a starting split; a split the rider names computed alone, or two or three side by side; the full assessment only for the pinned one (D-104) |
-| G2 | §3.1, §4 the pin | a locked "Day 2 ends in X" is read as a stop; no boundary moves (MD-6) | read as a day and an area; the split computed between the pinned ends; a pinned day over a hard limit returned flagged, never moved (D-103) |
-| G3 | §4 `select-variant` | the planner's choice among variants | with every night pinned there is one split: what `select-variant` still records, to settle |
+| G1 | §4 the outline | *Built (2026-12-12):* each offered count's starting split, per night the nearest other area either side with both days' loads; up to three splits the rider names (`--splits`); the full assessment only once every night is pinned | — (D-104) |
+| G2 | §3.1, §4 the pin | *Built (2026-12-12):* a locked "Day 2 ends in X" read as a day's end, resolved to an area or a position; the split computed between the pinned ends; a pinned day over a hard limit returned flagged, never moved | — (D-103) |
+| G3 | §4 `select-variant` | *Settled (2026-12-12):* with every night pinned there is one split; `select-variant` records the choice between it and its area-based copy, the pins reached through the proposal's row | — (D-59) |
 | G4 | §1 `save-request` | the start time alone has a value per day | every limit with a day's value overriding the trip's (D-105) |
 | G5 | §5a | `rank-candidates --day N`, `prefetch-references` per ranking | none: called once per day after the pin. A call for every day at once only if the runs show the calls cost |
 | G6 | §5 `save-research-plan` | a plan per day, one current per run (MD-3), one cap for the run | plans per day standing together; a cap per day (MD-4) |
 | G7 | §5 `merge-research` | joins every result in the run, keyed by place; refuses while any day's newest plan has a topic unanswered (D-71) | the trip's one store: each merge joins every plan answered in full and names one still being answered; findings for different dates kept apart; a re-check asked for replaces what it names (D-109) |
-| G8 | §6 `fit-stops`, `adjust-variant` | a stop at a day's end placed the next morning (MD-8); the overnight detour left out of the day's limits | a stop in the area a day ends in placed as its evening (D-107); the detour half on each day; each day placed under its pins |
+| G8 | §6 `fit-stops`, `adjust-variant` | a stop at a day's end placed the next morning (MD-8); the overnight detour half on each day (built 2026-12-12) | a stop in the area a day ends in placed as its evening (D-107); each day placed under its pins |
 | G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108) |
 | G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from |
-| G11 | §8 `validate-plan` | no check of a locked day end | each pinned night the plan's boundary, or reported (MD-6's test) |
+| G11 | §8 `validate-plan` | *Built (2026-12-12):* `pins_are_boundaries`, each pinned night the plan's boundary, or reported | — (MD-6's test) |
 | G12 | §5 `rank-candidates`, `save-research-plan`, the briefs | each day ranked and briefed alone; a claim's date only in its source's `applies_to` (D-29) | a place another day's research holds marked so, briefed only for its new date; a place near a night briefed once, its hours for both dates; a schedule asked for and kept in a form code reads again for another date (D-109) |

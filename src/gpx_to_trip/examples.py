@@ -21,11 +21,20 @@ from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.plan import DayJudgement, OvernightArea
 from gpx_to_trip.models.request_record import RequestAmendment
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
-from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageSelection, StopFit
+from gpx_to_trip.models.stages import (
+    AskedSplit,
+    AskedSplits,
+    BreakAdjustment,
+    NamedNight,
+    StageAdjustment,
+    StageSelection,
+    StopFit,
+)
 from gpx_to_trip.models.stop_candidates import LineReading, StopReadings
 from gpx_to_trip.models.stops import candidate_id
 
 __all__ = [
+    "example_asked_splits",
     "example_country_facts",
     "example_day_judgement",
     "example_plan",
@@ -75,6 +84,23 @@ def example_stop_readings() -> dict[str, Any]:
         ]
     )
     return readings.model_dump(mode="json", exclude_defaults=True)
+
+
+def example_asked_splits() -> dict[str, Any]:
+    """Two splits the rider weighs: a night moved to a town, and a fourth day."""
+    asked = AskedSplits(
+        splits=[
+            AskedSplit(day_count=3, nights=[NamedNight(night=1, area_id="area-km60")]),
+            AskedSplit(
+                day_count=4,
+                nights=[
+                    NamedNight(night=1, area_id="area-km44"),
+                    NamedNight(night=3, area_id="area-km133"),
+                ],
+            ),
+        ]
+    )
+    return asked.model_dump(mode="json")
 
 
 def example_stage_selection() -> dict[str, Any]:

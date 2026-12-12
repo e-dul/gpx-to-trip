@@ -21,12 +21,13 @@ needs and the table of steps.
   for terrain or long for want of a nearer overnight area, and a day that is provisional because a constraint could not be
   placed names that constraint.
   Over more than one day, an outline comes first: a starting split and, per
-  day end, the other overnight areas within reach, each with its facts
-  (D-104); once the rider has pinned the split, the days between the pinned
-  ends.
+  night, the nearest other overnight area before and after it, each with its
+  facts (D-104); once the rider has pinned the split, the days between the
+  pinned ends, its variants the split and its area-based copy (D-57).
 - **Code owns:** the permitted day counts, derived from the route's length and
-  climbing against the limits and the placed constraints; enumerating the variants those day counts and the distinct
-  overnight options allow; each candidate day's load; placing the day's stops
+  climbing against the limits and the placed constraints; each count's
+  starting split, the split the rider pinned, and a split the rider names to
+  weigh; each candidate day's load; placing the day's stops
   within a variant, against the position, the cost of reaching a place and what
   the candidate is worth; and checking every variant against the recorded
   limits — every variant returned with its violations and their figures, those
@@ -111,8 +112,9 @@ so that it can be checked against the set it describes instead of standing as
 an impression formed before any day existed. Distance alone does not set the
 day's load (R-07).
 
-The variants not chosen are kept: they are what §7, §8 or a correction
-proposes to the rider when the chosen one does not hold (D-103), and what to
+The variants not chosen, and over more than one day the outline's other
+areas and lines, are kept: they are what §7, §8 or a correction proposes to
+the rider when the chosen one does not hold (D-103), and what to
 reconsider when the user supplies new input. A rejected set is part of the
 proposal, not a working note — R-04 requires the alternatives and their
 trade-offs to reach the overnight suggestion.
@@ -124,20 +126,21 @@ ignores a lock is worse than one that reports it unplaced.
 
 **Over more than one day, the rider pins the split** (D-103, D-104). Show an
 outline before any day is filled: a starting split from the limits and the
-effort model and, per day end, one or two other overnight areas within reach,
-each with what a choice is made from — the day loads either side, what the
+effort model and, per night, the nearest other overnight area before it and
+the nearest after, a side with none said so, each with what a choice is made
+from — the day loads either side, what the
 area offers for the night and the next morning, its detour — and the reason
 for each boundary that misses a preferred distance. Recommend one, against
 the preferences the request states, and say which. Code states the facts and
 weighs no preference: whether an even load is worth more than a larger place
 to stay is the rider's. The rider refines it as they refine a day's stops:
 moving a day end to another area recomputes that split, the following days'
-loads and areas with it; where they weigh alternatives, two or three splits
-recomputed side by side keep them in view. Splits for other day counts are
+loads and areas with it; where they weigh alternatives, up to three splits
+recomputed side by side keep them in view, each night they named held. Splits for other day counts are
 not enumerated.
 
 Where the request fixes no day count, the outline answers that first, simply:
-a line per permitted count with its starting split, and the other areas for
+a line per permitted count with its starting split, and the other areas of
 the recommended count only. A count a stated assumption already rules out is
 not shown. A count the rider picks is recorded as a fixed one.
 

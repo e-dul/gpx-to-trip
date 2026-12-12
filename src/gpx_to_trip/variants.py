@@ -47,6 +47,7 @@ from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import (
+    AskedSplits,
     OutlineSplit,
     RuledOutCount,
     StageArea,
@@ -60,7 +61,7 @@ from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
-from gpx_to_trip.stage_outline import outline
+from gpx_to_trip.stage_outline import asked_splits, outline
 from gpx_to_trip.stage_proposal import offered, propose_variants
 from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
 from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
@@ -153,6 +154,7 @@ class Proposed:
     ruled_out: list[RuledOutCount]
     areas: list[StageArea]
     outline: list[OutlineSplit]
+    asked: list[OutlineSplit]
     view: list[ViewBin]
     windows: list[Any]
     variants: list[StageVariant]
@@ -166,6 +168,7 @@ def propose(
     candidates: Sequence[StopCandidate],
     *,
     pins: Sequence[StopCandidate] = (),
+    asked: AskedSplits | None = None,
     buffer_minutes: float | None,
     locate: Callable[[float], tuple[float, float]] | None,
     bins_path: str,
@@ -181,6 +184,11 @@ def propose(
     context = StopContext(discovered, priority=tuple(request.preferences.interest_categories))
     counts, below = offered(view, request, pacing, candidates, context, pins)
     lines = outline(view, request, pacing, counts, candidates, context, pins)
+    weighed, not_weighed = (
+        asked_splits(view, request, pacing, asked, candidates, context, pins)
+        if asked is not None
+        else ([], [])
+    )
     variants = propose_variants(view, request, pacing, counts, candidates, context, pins)
     variants = [with_daylight(variant, request, locate) for variant in variants]
     return Proposed(
@@ -199,12 +207,14 @@ def propose(
         ],
         areas=overnight_areas(view, discovered.places),
         outline=lines,
+        asked=weighed,
         view=view,
         windows=route_windows(view, discovered),
         variants=variants,
         issues=[
             *summary_issues(variants, request, counts, candidates, lines),
             *removed_services(variants),
+            *not_weighed,
         ],
     )
 
