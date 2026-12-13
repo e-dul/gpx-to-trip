@@ -58,6 +58,7 @@ it is never kept here.
 | Section | What it is | Marks |
 | --- | --- | --- |
 | Multi-day: not in the basic version | a loop track, a position relative to a day, time near the overnight area | |
+| Discovery: one query for several categories | a faster discovery pass: five query forms, a bench and its pass criteria | |
 | Observability and reuse | reusing worker results, profiling tokens, reviewing the geosearch | |
 | Tooling gaps and run findings | what past runs needed by hand, by run | |
 | Systematic candidate selection | spread, clusters as areas, a cluster's most notable member | |
