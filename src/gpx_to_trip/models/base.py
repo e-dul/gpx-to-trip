@@ -20,6 +20,10 @@ from gpx_to_trip.constants.places import (
 )
 
 StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "other"]
+# Which part of the day a stop is in, and so which time it counts in (D-39,
+# D-107): a break inside the riding day, or time off the bike before or after
+# the ride, outside the riding limit and inside the rider's day.
+DayPart = Literal["before_ride", "ride", "after_ride"]
 OsmType = Literal["node", "way", "relation"]
 ResearchDepth = Literal["deep", "shallow"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]

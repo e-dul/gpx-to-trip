@@ -915,13 +915,31 @@ timed).
 
 ### D-107 — A stop in the area a day ends in is that day's evening
 
-*Not built yet (2026-12-11).* Over more than one day:
+*Partly built (0.61.5, 2026-12-13): the placement, the part of the day and
+the evening past dusk. Not built: the planner reading the part from the
+rider's words and asking (the skill).* Over more than one day:
 
 - **A stop inside the overnight area a day ends in is the arriving day's**,
   after the ride: time off the bike at the day's end, outside its riding limit
   and inside the rider's day (D-39). It is the next morning's only where the
   rider says so, as their line. The rider is asked only where the choice
   matters: hours that suit the morning, an evening past dusk.
+- **The area is the unit, not a kilometre.** Where in the area the rider
+  sleeps is unknown (R-04), so a stop anywhere in it is the evening, before
+  the night's kilometre as well as past it; a stop in the area the day starts
+  from is the day before's.
+- **Each stop says which part of the day it is in** (`day_part`: `ride`,
+  `before_ride`, `after_ride`), and so which time it counts in: a break inside
+  the riding day the limit bounds, or time off the bike at one end of it.
+  The rider's words decide first — a line saying "after the ride" or
+  "before we ride on" — then the area, then the kilometre (D-39). Every
+  reader of the part takes it from the stop: the day's timing, the placement
+  and its clock, `validate-plan`. An evening stop is reached when the riding
+  ends, and its hours read at that time.
+- **An evening past dusk is told.** Where the riding ends by civil dusk and
+  the day's end, its time after the ride included, is later, an info says so
+  (`day_end_after_dusk`); a ride ending after dusk is `finish_after_dusk`'s.
+  Information, never a limit (D-75).
 - **The area's own services are the rider's ask.** The evening's food or
   anything for the night is researched where the rider asks for it (D-88's
   rider's trigger), and otherwise told as the area's mapped counts. The next
@@ -934,6 +952,11 @@ name in earlier runs, and services research took them as the rider's
 (owner, 2026-12-11).
 
 Rejected: the next morning by default, as a known issue; asking the rider
-every time; a trigger of its own for the arriving day's evening food, where
+every time; the area's extent as the plan's only evidence (owner,
+2026-12-13): areas are built from overnight bins, not the town, and the first
+run's Żmigród castle lay 1.5 km before the night's area, in another; a
+`position` field (a word already taken twice: `ride_position`, a position
+resolution); a day number on the stop reading, which a changed day count
+would leave stale; a trigger of its own for the arriving day's evening food, where
 the area holds one food place or none — with R-04's nearby services, a later
 version's.

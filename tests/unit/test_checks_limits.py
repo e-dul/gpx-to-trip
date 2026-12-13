@@ -102,6 +102,24 @@ def test_an_after_ride_activity_is_outside_the_rechecked_day_limit():
     assert check.detail["off_ride_activities"][0]["position"] == "after_ride"
 
 
+def test_a_stops_recorded_part_of_the_day_outranks_its_kilometre():
+    """D-107: an evening walk inside the night's area, before the day's end km, is off the bike."""
+
+    def walk(**part):
+        return PlannedStop(name="Town walk", duration_min=60, at_km=82.0, **part)
+
+    def checked(stop):
+        plan = _plan(
+            [_day(start_km=0, end_km=85, distance_km=85, stops=[stop], schedule={"buffer_h": 0.5})],
+            request=_request(max_day_duration_h=10.0),
+        )
+        return _check(validate_plan(plan), "hard_limits_respected").detail["off_ride_activities"]
+
+    assert checked(walk()) == []
+    (evening,) = checked(walk(day_part="after_ride"))
+    assert evening["position"] == "after_ride" and evening["at_km"] == 82.0
+
+
 def test_an_after_ride_activity_past_the_day_limit_is_reported_not_hidden():
     plan = _plan(
         [

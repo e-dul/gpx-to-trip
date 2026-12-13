@@ -17,6 +17,7 @@ from pydantic import (
 
 from gpx_to_trip.models.base import (
     PLACE_REF_PATTERN,
+    DayPart,
     OsmType,
     StopKind,
     StrictModel,
@@ -416,6 +417,17 @@ class PlannedStop(StrictModel):
     kind: StopKind = "other"
     duration_min: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
+    day_part: DayPart | None = Field(
+        default=None,
+        description=(
+            "Which part of the day the stop is in, and so which time it counts in (D-39, "
+            "D-107): ride, a break inside the riding day its limit bounds; before_ride or "
+            "after_ride, time off the bike outside that limit and inside the rider's day. "
+            "Set for each rider's stop: the line's own words, else after_ride for a stop in "
+            "the night's area, else its kilometre. None reads by the kilometre, as a plan "
+            "saved before it was recorded."
+        ),
+    )
     break_id: str | None = Field(
         default=None,
         description=(

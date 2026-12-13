@@ -34,7 +34,7 @@ from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import hours_sentence
-from gpx_to_trip.legs import km_at_riding_h, ride_position, riding_h_at_km, window_km
+from gpx_to_trip.legs import km_at_riding_h, part_position, riding_h_at_km, window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
 from gpx_to_trip.reach import detour_min
@@ -501,11 +501,15 @@ def _day_pass(
             stop = dict(entry)
             at_km = entry.get("at_km")
             where = (
-                ride_position(float(at_km), legs[0].from_km, legs[-1].to_km)
+                part_position(entry.get("day_part"), float(at_km), legs[0].from_km, legs[-1].to_km)
                 if legs and isinstance(at_km, int | float)
                 else "unknown"
             )
             h = order_mark(entry, legs, leg_times)
+            if where == "after_ride" and leg_times:
+                # After the ride is after all of it: a stop in the night's area
+                # before the day's last km is reached once the riding ends (D-107).
+                h = max(h or 0.0, sum(leg_times))
             what = (document_path, stop, decided_place(stop, discovered))
             if where in ("before_ride", "after_ride"):
                 (before if where == "before_ride" else after).append((where, h, what))

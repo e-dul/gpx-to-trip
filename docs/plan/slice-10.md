@@ -977,7 +977,8 @@ as-built record goes under its task below.
    response shape: shown to the owner with an example first. *Done*
    (staged); approved on the condition that the figures trace back to
    their request version.
-5. **0.61.5, the evening** (items 6, 9): first
+5. **0.61.5, the evening** (items 6, 9; *Done*, staged; `day_part` in
+   place of the reading's `day`, owner 2026-12-13): first
    `test_an_area_stop_is_the_arriving_days_evening` as a strict expected
    failure; the scope function; a stop in night N's area is day N's,
    after the ride; the stop reading's optional `day` (a stored shape, shown
@@ -1271,6 +1272,52 @@ as-built record goes under its task below.
     place's scope from the one function (a test each).
     `test_an_area_stop_is_the_arriving_days_evening` is added as a strict
     expected failure at the batch's start, its marker off with this task.
+  - **Built** (2026-12-13, 0.61.5, chunk 5):
+    - *Decided with the owner while building.* Item 6's day on the stop
+      reading was dropped: a day number there would go stale on a day count
+      change, outside chunk 3's read-back. The area's extent as the plan's
+      evidence was rejected too: areas are built from overnight bins, and
+      the first run's Żmigród castle (km 76.45) lay in «Żmigródek»
+      (km 75–76), not the night's area (km 77–78). Instead each stop says
+      which part of the day it is in, `day_part` (`ride`, `before_ride`,
+      `after_ride`; owner: «position is already ambiguous»), so which time
+      it counts in. Set by the rider's words first (an optional field on
+      the stop reading), then the area, then the kilometre.
+    - *The scope.* `day_stops.day_part_on`: a stop in the area of the night
+      the day ends at is this day's, `after_ride` (unless the words say
+      `before_ride`: the next morning); in the area the day starts from, the
+      day before's (unless `before_ride`); elsewhere the kilometre, as
+      before. `_additions` and `_decided` read it, so the schedule's
+      additions and the placed stops agree; batch D's ranking is to read it
+      too.
+    - *Every reader of the part.* `legs.part_position` (the part where set,
+      else `ride_position`) in `day_load`, `stops` (placement order and
+      clock: an after-ride stop is reached when the riding ends, so its
+      hours are read then) and `checks_limits` (`validate-plan`).
+      `PlannedStop.day_part` and `StopAddition.day_part` store it.
+    - *Past dusk.* `day_end_after_dusk` (info, the owner's wording
+      approved): the riding ends by civil dusk, the day's end with its time
+      after the ride does not; silent where `finish_after_dusk` speaks.
+    - *Tests.* `test_an_area_stop_is_the_arriving_days_evening` first as a
+      strict expected failure (it failed: the walk was day 2's), marker
+      off. Then: a stop in the area before the night's km is the evening;
+      `before_ride` in the words is the next morning; `after_ride` in the
+      words holds outside the area, a plain stop beside it riding; each
+      placed rider stop records its part and the evening walk is reached at
+      the riding's end (11:40, not its km's 11:35); `validate-plan` reads a
+      stop's part over its km; the evening past dusk with the finish before
+      it.
+    - *Verified:* `uv run pytest` 2296 passed, 3 expected failures; ruff
+      clean. `replay_versions.py` against 0.61.4: 3174 `day_part` keys
+      added (readings, stage proposals, plans), and one new info in route-1
+      and its variants: `day_end_after_dusk`, «Day 1 ends at 16:36, with
+      100 min after the ride, after civil dusk at 16:31» (the recorded
+      Świdnica visit, 2026-11-28); nothing else differs.
+    - *Not done:* the sweep over the three example tracks' areas (the
+      evening meal task's *Before building*): the scope is now the area plus
+      the rider's words, so how many places an area's scope holds is batch
+      D's question with the ranking. The skill does not yet read the part
+      from the rider's words (chunk 7).
 - **A rider's yes to an evening meal reaches the plan** (the first run,
   `20261212T153038Z-multi-day-short`, 2026-12-12; with D-107).
   - *What happens.* The planner asked «do you want me to place a day 1
@@ -1699,7 +1746,7 @@ built (approved as a list, 2026-12-11).
 | The stop candidates | A | A locked line read as a day end, its outcome an overnight area |
 | The request's day section | B | `day_terms: dict[int, DayRequest]` (start time, limits, spare time agreed), replacing `start_time_overrides` and `spare_time_taken`; an old request and its record's quotes read into it, a new save with the old names refused; shown old and converted, both documents |
 | The spare time | B | A `spare_time` entry for every day: outcomes `ask`, `suggest`, `none`, `no_deadline`; the deadline's source; the minutes agreed |
-| The stop reading's day | B | An optional `day`, from the rider's words only |
+| A stop's part of the day | B | `day_part` (`ride`, `before_ride`, `after_ride`): optional on the stop reading, from the rider's words only; on each rider's stop of a stage proposal or plan and its schedule addition, the words' else the area's else the kilometre's (approved 2026-12-13, replacing the reading's `day`) |
 | The research store | D | One per trip, versioned by merge; a merge names a plan still being answered |
 | The claim | D | The date or the schedule it holds for, in a form `hours` reads |
 

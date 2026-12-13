@@ -249,13 +249,14 @@ def _day_daylight(
         "civil_dusk": clock(evening.civil_dusk),
         "method": SUN_TIMES_METHOD,
     }
-    finish = (day.schedule or {}).get("finish_time")
-    offset = (day.schedule or {}).get("finish_date_offset_days") or 0
+    schedule = day.schedule or {}
+    finish = schedule.get("finish_time")
+    offset = schedule.get("finish_date_offset_days") or 0
     dusk = evening.civil_dusk
     if not isinstance(finish, str) or dusk is None:
         return reading, []
     if offset == 0 and dt.time.fromisoformat(finish) <= dusk:
-        return reading, []
+        return reading, _evening_after_dusk(day, on, dusk, evening.sunset, clock)
     return reading, [
         Issue(
             code="finish_after_dusk",
@@ -446,6 +447,47 @@ def _day_value_text(values: dict[str, Any]) -> list[str]:
     if agreed:
         phrases.append(f"{sum(a['minutes'] for a in agreed):g} min of spare time agreed")
     return phrases
+
+
+def _evening_after_dusk(
+    day: DayPlan,
+    on: dt.date,
+    dusk: dt.time,
+    sunset: dt.time | None,
+    clock: Callable[[dt.time | None], str | None],
+) -> list[Issue]:
+    """An info where the riding ends by dusk and the day, its time after the ride, does not.
+
+    ``finish_after_dusk`` reads the riding's finish and counts no walk after
+    it, so an evening at the night's area past dusk had no figure (D-107).
+    Where the riding itself ends after dusk that issue speaks, and this one
+    stays silent rather than say it twice. Information, never a limit (D-75).
+    """
+    schedule = day.schedule or {}
+    end = schedule.get("day_end_time")
+    after = ((schedule.get("assumptions") or {}).get("off_ride") or {}).get("after_ride_minutes")
+    if not isinstance(end, str) or not after:
+        return []
+    if not schedule.get("day_end_date_offset_days") and dt.time.fromisoformat(end) <= dusk:
+        return []
+    return [
+        Issue(
+            code="day_end_after_dusk",
+            severity="info",
+            message=(
+                f"Day {day.day} ends at {end}, with {after:g} min after the ride, after civil "
+                f"dusk at {clock(dusk)} (sunset {clock(sunset)}) at km {day.end_km:.1f} on "
+                f"{on.isoformat()}."
+            ),
+            detail={
+                "day": day.day,
+                "day_end_time": end,
+                "after_ride_minutes": after,
+                "civil_dusk": clock(dusk),
+                "sunset": clock(sunset),
+            },
+        )
+    ]
 
 
 def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:

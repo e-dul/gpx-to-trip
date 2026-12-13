@@ -22,7 +22,7 @@ from datetime import time
 from typing import Any
 
 from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
-from gpx_to_trip.legs import ride_position
+from gpx_to_trip.legs import part_position, ride_position
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.stop_marks import StopAddition
@@ -310,7 +310,7 @@ def day_load(
     riding_h = pacing.speed.riding_time_h(distance_km, ascent_m) + detour_minutes / 60.0
     budget_minutes = stop_plan.total_minutes if stop_plan else stop_minutes
     placed = [
-        (addition, ride_position(addition.at_km, ride_from_km, ride_to_km))
+        (addition, part_position(addition.day_part, addition.at_km, ride_from_km, ride_to_km))
         for addition in stop_additions
     ]
     addition_minutes = sum(addition.minutes for addition, _ in placed)

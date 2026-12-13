@@ -129,6 +129,8 @@ def build_variant(
                 context,
                 area_h,
                 (adjust or {}).get(number, ()),
+                area,
+                start_area,
             )
             # The ride out to the stops' places and back is known once they
             # have places, and it is riding: the day is timed again with it,

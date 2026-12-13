@@ -27,6 +27,7 @@ from pydantic import (
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     CategoryName,
+    DayPart,
     OneLine,
     OsmType,
     StopKind,
@@ -116,6 +117,17 @@ class LineReadingParts(LinePlace):
             "any other, food included, is zero (D-90). A range "
             "('an hour or two') is not read: ask the rider for one figure; any tolerance "
             "they add stays in the line's words."
+        ),
+    )
+    day_part: DayPart | None = Field(
+        default=None,
+        description=(
+            "Which part of the day the line puts the stop in, read only from its own words "
+            "('walk around the town after the ride' is after_ride, 'before we set off' "
+            "before_ride, 'on the way' ride). None where the words say nothing: a stop in "
+            "the night's area is then that day's evening, after the ride, and any other is "
+            "read by its kilometre (D-107). before_ride on a stop in a night's area puts it "
+            "on the next day's morning."
         ),
     )
     minutes_source_ids: list[str] = Field(

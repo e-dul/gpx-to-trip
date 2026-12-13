@@ -13,7 +13,7 @@ from dataclasses import asdict
 from typing import Any
 
 from gpx_to_trip.day_load import check_finish, check_limits
-from gpx_to_trip.legs import ride_position
+from gpx_to_trip.legs import part_position
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.types.check_result import CheckResult
@@ -103,7 +103,7 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         off_ride_min = 0.0
         detour_min = sum(stop.detour_min or 0.0 for stop in day.stops)
         for stop in day.stops:
-            position = ride_position(stop.at_km, day.start_km, day.end_km)
+            position = part_position(stop.day_part, stop.at_km, day.start_km, day.end_km)
             if position in ("before_ride", "after_ride"):
                 off_ride_min += stop.duration_min
                 off_ride.append(

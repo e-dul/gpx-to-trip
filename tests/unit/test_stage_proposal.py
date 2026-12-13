@@ -326,6 +326,31 @@ def test_riding_past_civil_dusk_is_a_hint_with_the_three_times():
     assert "lights" not in issue["message"] and "?" not in issue["message"]
 
 
+def test_an_evening_past_civil_dusk_is_a_hint_beside_a_finish_before_it():
+    """D-107: riding done by 15:45, two hours in town after it, civil dusk at 16:39."""
+    request = _request().model_copy(
+        update={
+            "start_date": date(2026, 11, 16),
+            "default_start_time": time(11, 0),
+            "stretches": [Stretch(time_zone="Europe/Warsaw")],
+        }
+    )
+    walk = _read_as(
+        _candidate("Town walk after the ride, 120 min", 59.5, minutes=120), "after_ride"
+    )
+    (variant,) = propose_variants(_view(60), request, PACING, [1], [walk])
+    schedule = with_daylight(variant, request, _ZMIGROD).days[0].schedule
+    codes = [v["code"] for v in schedule["violations"]]
+
+    (issue,) = [v for v in schedule["violations"] if v["code"] == "day_end_after_dusk"]
+    assert "finish_after_dusk" not in codes
+    assert issue["severity"] == "info"
+    assert (
+        schedule["finish_time"] <= issue["detail"]["civil_dusk"] < issue["detail"]["day_end_time"]
+    )
+    assert issue["detail"]["after_ride_minutes"] == 120
+
+
 def test_a_stop_resolved_to_a_town_is_called_by_the_town():
     town = StopCandidate(
         candidate_id=candidate_id("mandatory_stops", "lunch in Bielawa"),
@@ -560,3 +585,87 @@ def test_a_days_own_buffer_times_that_day_only():
 
     buffers = [day.schedule["buffer_h"] for day in variant.days]
     assert buffers == [PACING.buffer_h, 0.0]
+
+
+def test_an_area_stop_is_the_arriving_days_evening():
+    """A walk in the night's area past the night's km: day 1's evening, after its ride."""
+    view = _view(120, {37: 1, 38: 1, 39: 3, 40: 1, 41: 1, 42: 1})
+    walk = _candidate("Walk around the town centre, 60 min", 41.5, minutes=60)
+
+    (variant,) = propose_variants(
+        view, _request(), PACING, [2], [walk], pins=_pins(view, {1: 40.0})
+    )
+
+    first, second = (day.schedule for day in variant.days)
+    assert variant.days[0].end_km == pytest.approx(40.0)
+    assert [a["ref"] for a in first["stop_additions"]] == [walk.candidate_id]
+    assert first["assumptions"]["off_ride"]["after_ride_minutes"] == 60
+    assert not second["stop_additions"]
+
+
+def _read_as(candidate: StopCandidate, day_part: str) -> StopCandidate:
+    return candidate.model_copy(
+        update={"reading": candidate.reading.model_copy(update={"day_part": day_part})}
+    )
+
+
+def _area_day(*stops: StopCandidate, context: StopContext | None = None):
+    """Two days, the night at km 40 in the area km 37-43."""
+    view = _view(120, {37: 1, 38: 1, 39: 3, 40: 1, 41: 1, 42: 1})
+    variants = propose_variants(
+        view, _request(), PACING, [2], list(stops), context, pins=_pins(view, {1: 40.0})
+    )
+    return next(v for v in variants if not v.area_based)
+
+
+def _parts(schedule) -> list[tuple[str, str]]:
+    return [(a["ref"], a["position"]) for a in schedule["stop_additions"]]
+
+
+def test_a_stop_in_the_area_before_the_night_is_the_evening_not_a_break():
+    """The first run's walk was counted as riding where it lay before the night's km."""
+    walk = _candidate("Walk, 60 min", 38.5, minutes=60)
+
+    first, second = (day.schedule for day in _area_day(walk).days)
+
+    assert _parts(first) == [(walk.candidate_id, "after_ride")]
+    assert first["assumptions"]["off_ride"]["after_ride_minutes"] == 60
+    assert not second["stop_additions"]
+
+
+def test_before_the_ride_in_the_riders_words_is_the_next_mornings():
+    castle = _read_as(
+        _candidate("Castle before we ride on, 45 min", 41.5, minutes=45), "before_ride"
+    )
+
+    first, second = (day.schedule for day in _area_day(castle).days)
+
+    assert not first["stop_additions"]
+    assert _parts(second) == [(castle.candidate_id, "before_ride")]
+
+
+def test_after_the_ride_in_the_riders_words_holds_outside_the_area():
+    """Żmigród's castle lay 1.5 km before the night's area (2026-12-12): the words decide."""
+    castle = _read_as(_candidate("Castle after the ride, 20 min", 30.0, minutes=20), "after_ride")
+    plain = _candidate("Viewpoint, 10 min", 31.0, minutes=10)
+
+    first = _area_day(castle, plain).days[0].schedule
+
+    assert dict(_parts(first)) == {
+        castle.candidate_id: "after_ride",
+        plain.candidate_id: "in_ride",
+    }
+
+
+def test_each_placed_rider_stop_records_its_part_of_the_day():
+    walk = _candidate("Walk, 60 min", 38.5, minutes=60)
+    viewpoint = _candidate("Viewpoint, 10 min", 20.0, minutes=10)
+
+    variant = _area_day(walk, viewpoint, context=StopContext(_discovered()))
+
+    parts = {s.candidate_id: s.day_part for s in variant.days[0].stops if s.candidate_id}
+    assert parts == {walk.candidate_id: "after_ride", viewpoint.candidate_id: "ride"}
+    # Reached once the riding ends -- 40 km at 20 km/h and 40 min of stops from
+    # 09:00 -- not at km 38.5: its hours are read at that time (D-107).
+    (placed,) = [s for s in variant.days[0].stops if s.candidate_id == walk.candidate_id]
+    assert placed.arrival == "11:40"
