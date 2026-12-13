@@ -31,17 +31,20 @@
    "in Świdnica when route finish ~1h to walk around before train",
    "In Świdnica plan 40min for a meal in town center"
   ],
-  "spare_time_taken": [
-   {
-    "day": 1,
-    "minutes": 40.0,
-    "stated": "In Świdnica plan 40min for a meal in town center",
-    "lines": [
-     "In Świdnica plan 40min for a meal in town center"
-    ],
-    "released": null
+  "day_terms": {
+   "1": {
+    "spare_time_taken": [
+     {
+      "minutes": 40.0,
+      "stated": "In Świdnica plan 40min for a meal in town center",
+      "lines": [
+       "In Świdnica plan 40min for a meal in town center"
+      ],
+      "released": null
+     }
+    ]
    }
-  ]
+  }
  },
  "stated": {
   "rider.avg_speed_kmh": "oh my bad it suppose to be 19km/h",

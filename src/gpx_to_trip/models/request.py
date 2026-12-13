@@ -346,7 +346,6 @@ class SpareTimeTaken(StrictModel):
     figure rather than read as a plan with fewer stops (D-68).
     """
 
-    day: PositiveInt
     minutes: PositiveFloat = Field(description="The minutes the rider agreed to, their figure.")
     stated: BoundedText = Field(
         description="The rider's own words agreeing, quoted: 'yes, 20 min'.",
@@ -366,6 +365,63 @@ class SpareTimeTaken(StrictModel):
             "(D-72): with them, the plan need not place the minutes."
         ),
     )
+
+
+class DayTerms(StrictModel):
+    """What the rider stated for one riding day, over the trip's values (D-105, D-68).
+
+    The closest existing types are the trip's own fields -- ``default_start_time``,
+    ``limits`` -- and they cannot hold the invariant this exists for: **a value
+    stated for one day, kept apart from the trip's and from every other day's**,
+    so a start time, a limit or an agreement about day 2 never changes day 1.
+    A field left unset is the trip's value; an entry holds only what the rider
+    stated for its day, and one holding nothing is dropped. Read a day through
+    :meth:`TripRequest.for_day`, never through this entry.
+    """
+
+    start_time: dt.time | None = Field(
+        default=None,
+        description="The day's start, where it differs from default_start_time.",
+    )
+    limits: DailyLimits = Field(
+        default_factory=DailyLimits,
+        description=(
+            "The limits the rider stated for this day only; a field left null is the "
+            "trip's value in limits."
+        ),
+    )
+    spare_time_taken: list[SpareTimeTaken] = Field(
+        default_factory=list,
+        description=(
+            "Each agreement to fill this day's room, at §4.1 or later, with the rider's "
+            "figure and words and the stop lines placing it (D-68): a second agreement is "
+            "a second entry, its own lines, never merged into the first. Each entry quotes "
+            "the rider itself, so it needs no 'stated' key of its own."
+        ),
+    )
+
+    def is_empty(self) -> bool:
+        """Whether the entry states nothing, and so says nothing about its day."""
+        return (
+            self.start_time is None and self.limits == DailyLimits() and not self.spare_time_taken
+        )
+
+
+class TripDay(StrictModel):
+    """One riding day's terms resolved: the day's own value where it states one, else the trip's.
+
+    The closest existing type is :class:`DayTerms`, and it cannot hold the
+    invariant this exists for: **a value for every term the day is planned
+    under, with what the day itself stated kept beside it**, so a reader
+    never falls back to the trip on its own and can still say whose a
+    deadline is. Built by :meth:`TripRequest.for_day`, never stored.
+    """
+
+    day: PositiveInt
+    start_time: dt.time
+    limits: DailyLimits
+    spare_time_taken: list[SpareTimeTaken]
+    own: DayTerms
 
 
 class Stretch(StrictModel):
@@ -430,9 +486,13 @@ class TripRequest(StrictModel):
     default_start_time: dt.time = Field(
         description="Start time for riding days without an explicit override."
     )
-    start_time_overrides: dict[int, dt.time] = Field(
+    day_terms: dict[PositiveInt, DayTerms] = Field(
         default_factory=dict,
-        description="Day number to start time, for days that differ from the default.",
+        description=(
+            "Day number to what the rider stated for that day only: its start time, its "
+            "limits, the spare time agreed on it. A day not named, and a field left null, "
+            "is the trip's value (D-105)."
+        ),
     )
     stretches: list[Stretch] = Field(
         default_factory=list,
@@ -462,33 +522,62 @@ class TripRequest(StrictModel):
         default_factory=list,
         description="Decisions the user has accepted; corrections must preserve these.",
     )
-    spare_time_taken: list[SpareTimeTaken] = Field(
-        default_factory=list,
-        description=(
-            "Each agreement to fill a day's room, at §4.1 or later, with the rider's figure "
-            "and words and the stop lines placing it (D-68): a second agreement on a day is "
-            "a second entry, its own lines, never merged into the first. Each entry quotes "
-            "the rider itself, so it needs no 'stated' key of its own."
-        ),
-    )
     notes: BoundedText | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _per_day_fields_into_day_terms(cls, data: Any) -> Any:
+        """Read a request from before 0.61.1, whose day values were two fields of their own.
+
+        ``start_time_overrides`` (a day to its start) and ``spare_time_taken``
+        (entries carrying their ``day``) become each day's entry in
+        ``day_terms``. A new save naming them is refused before it gets here
+        (``save-request``'s ``request_field_renamed``).
+        """
+        if not isinstance(data, dict) or not (
+            "start_time_overrides" in data or "spare_time_taken" in data
+        ):
+            return data
+        data = dict(data)
+        days: dict[str, dict[str, Any]] = {
+            str(day): dict(entry) for day, entry in (data.get("day_terms") or {}).items()
+        }
+        for day, start in (data.pop("start_time_overrides", None) or {}).items():
+            days.setdefault(str(day), {})["start_time"] = start
+        for taken in data.pop("spare_time_taken", None) or []:
+            taken = dict(taken)
+            day = str(taken.pop("day"))
+            days.setdefault(day, {}).setdefault("spare_time_taken", []).append(taken)
+        data["day_terms"] = days
+        return data
+
+    @field_validator("day_terms")
+    @classmethod
+    def _drop_empty_days(cls, value: dict[int, DayTerms]) -> dict[int, DayTerms]:
+        """A day's entry holding nothing says nothing about its day: it is dropped."""
+        return {day: terms for day, terms in sorted(value.items()) if not terms.is_empty()}
 
     @model_validator(mode="after")
     def _spare_time_lines_are_stops(self) -> TripRequest:
         """A line placing agreed minutes is a stop line of this request, until released."""
-        for taken in self.spare_time_taken:
+        agreed = [
+            (day, taken)
+            for day, terms in self.day_terms.items()
+            for taken in terms.spare_time_taken
+        ]
+        for day, taken in agreed:
             if taken.released is not None:
                 continue
             missing = [line for line in taken.lines if line not in self.mandatory_stops]
             if missing:
                 raise ValueError(
-                    f"spare_time_taken for day {taken.day} names "
+                    f"day_terms.{day}.spare_time_taken names "
                     f"{', '.join(repr(line) for line in missing)}, which mandatory_stops does "
                     "not hold. The lines placing the minutes are stop lines, verbatim."
                 )
         # One entry per agreement, so a day may hold several and each keeps its
         # quote whole; a line places one entry's minutes, never two entries'.
-        held = [line for t in self.spare_time_taken if t.released is None for line in t.lines]
+        held = [line for _, t in agreed if t.released is None for line in t.lines]
         shared = sorted({line for line in held if held.count(line) > 1})
         if shared:
             raise ValueError(
@@ -576,6 +665,14 @@ class TripRequest(StrictModel):
     def _check_text(cls, value: str | None, info: ValidationInfo) -> str | None:
         return None if value is None else _bounded_text(value, str(info.field_name))
 
-    def start_time_for(self, day: int) -> dt.time:
-        """Start time for ``day``, falling back to the default."""
-        return self.start_time_overrides.get(day, self.default_start_time)
+    def for_day(self, day: int) -> TripDay:
+        """Day ``day``'s terms: each the day's own where ``day_terms`` states it, else the trip's."""
+        own = self.day_terms.get(day) or DayTerms()
+        stated = own.limits.model_dump(exclude_none=True)
+        return TripDay(
+            day=day,
+            start_time=self.default_start_time if own.start_time is None else own.start_time,
+            limits=self.limits.model_copy(update=stated),
+            spare_time_taken=list(own.spare_time_taken),
+            own=own,
+        )

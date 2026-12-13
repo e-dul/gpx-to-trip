@@ -226,7 +226,7 @@ def assess_day(
     additions = plan.additions
     day = evaluate_day(
         number,
-        request.start_time_for(number),
+        request.for_day(number).start_time,
         span.distance_km + detour_m / 1000.0,
         span.ascent_m,
         pacing=pacing,

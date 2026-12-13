@@ -126,7 +126,7 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         # The day without its buffer, where none is recorded.
         known_h = riding_h + stop_h + (buffer_h or 0.0)
 
-        start = day.start_time or plan.request.start_time_for(day.day)
+        start = day.start_time or plan.request.for_day(day.day).start_time
         found = [
             *check_limits(
                 distance_km,

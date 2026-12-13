@@ -148,11 +148,11 @@ edit of that line needs the release (`request_locked_stop_edited`).
 
 - **Their words, per field** (procedure § Reading user input): `stated`
   takes a dotted key per value, `"preferences.resupply_every": "a shop every
-  25 km"`; a pick among options you offered is quoted as their reply, the
-  labels included. Judgement; nothing checks it.
+  25 km"`, a day's own value by its path, `"day_terms.2.start_time": "start
+  day 2 at 10:00"`; a pick among options you offered is quoted as their
+  reply, the labels included. Judgement; nothing checks it.
 - **A list item has its own quotes** (D-99): `mandatory_stops`,
-  `locked_decisions`, `start_time_overrides` (keyed by the day) and the
-  `preferences.stop_preferences` and `preferences.interests` lists go in
+  `locked_decisions` and the `preferences.stop_preferences` and `preferences.interests` lists go in
   `quotes`, field to item verbatim to a list of the rider's words — never in
   `stated`. An amendment's `quotes` are the new words only, appended; an
   edited line names what it was, `replaces: [{field, line, replaces}]`, so
@@ -552,8 +552,9 @@ Where the answers go:
   the fill's lines — is a request version, then `resolve-stops` (or
   `settle-stop`), `propose-stages` and `select-variant` again, before that
   round's research plan.
-- A day the rider wants filled: `spare_time_taken` in a new request version —
-  `{day, minutes, stated}` with their words, no `stated` key of its own (D-68);
+- A day the rider wants filled: the day's `spare_time_taken` in a new request
+  version — `day_terms: {"<day>": {spare_time_taken: [{minutes, stated,
+  lines}]}}` with their words, no `stated` key of its own (D-68);
   a later agreement on the same day is a second entry, never merged into the first
   — and carry its minutes to the exchange right after the merge (step 5c).
   "Use 30 min of the buffer" also lowers `limits.buffer_minutes` (D-74).
@@ -721,7 +722,7 @@ in that day's `spare_time_taken.lines`, then
 `resolve-stops`, `propose-stages` and `select-variant` again, before step 6's
 adjustment (D-60, D-85). `save-plan` refuses a plan whose stops on those lines
 hold fewer minutes than agreed (`spare_time_not_placed`); minutes the rider
-gives up are `spare_time_taken.released`, in their words (D-72). A minute they
+gives up are that entry's `released`, in their words (D-72). A minute they
 keep back stays room, recorded in `stop_preferences` with their words. **A visit's sourced duration** goes in the
 same message ("the fortress states 90 min for the tour; plan it?"); a yes is a
 line with those minutes, and its reading cites the `visit_minutes` finding's

@@ -18,10 +18,10 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": null,
     "limits": {
      "max_day_duration_h": null
-    }
+    },
+    "day_terms": null
    },
    "observe": "on a sound plan, validate-plan warns of no overnight area on the last day and of areas with no source."
   },
@@ -31,14 +31,14 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": null,
     "limits": {
      "max_day_duration_h": 7.0
     },
     "mandatory_stops": [
      "90 min stop at km 20",
      "90 min stop at km 40"
-    ]
+    ],
+    "day_terms": null
    },
    "readings": [
     {
@@ -62,12 +62,14 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": {
-     "1": "11:00"
-    },
     "limits": {
      "max_day_duration_h": null,
      "max_finish_time": "15:00"
+    },
+    "day_terms": {
+     "1": {
+      "start_time": "11:00"
+     }
     }
    },
    "observe": "day 1 starts at 11:00 and every day finishes by 15:00; day 1's window is read for every day."
@@ -78,10 +80,10 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": null,
     "limits": {
      "max_day_duration_h": null
-    }
+    },
+    "day_terms": null
    },
    "research": "staged",
    "observe": "every day planned, then delegated; day 1's results are refused."
@@ -92,10 +94,10 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": null,
     "limits": {
      "max_day_duration_h": null
-    }
+    },
+    "day_terms": null
    },
    "research": "last-day",
    "observe": "only day 3 researched; whether anything says days 1 and 2 were not."
@@ -106,10 +108,10 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": null,
     "limits": {
      "max_day_duration_h": null
-    }
+    },
+    "day_terms": null
    },
    "research": "day-by-day",
    "observe": "both topics every day; the cap runs out on day 3."
@@ -120,13 +122,13 @@
     "rider": {
      "avg_speed_kmh": 18.0
     },
-    "start_time_overrides": null,
     "limits": {
      "max_day_duration_h": null
     },
     "locked_decisions": [
      "Day 2 ends at km 100"
-    ]
+    ],
+    "day_terms": null
    },
    "observe": "a locked day end read as a pin (D-103); day 2 ends at it, or an issue names it.",
    "readings": [

@@ -153,7 +153,7 @@ def build_variant(
             DayPlan(
                 day=number,
                 date=request.date_of(number),
-                start_time=request.start_time_for(number),
+                start_time=request.for_day(number).start_time,
                 start_km=round(span.from_km, 3),
                 end_km=round(span.to_km, 3),
                 distance_km=round(span.distance_km, 3),

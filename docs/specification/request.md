@@ -114,8 +114,9 @@ correction changes, each with its provenance — applies it to the run's newest
 version and carries everything else verbatim. The previous provenance for a
 changed value is dropped, and a changed value with no words of its own in the
 amendment is refused (`amend_change_unaccounted`): an old quote never covers a
-new value. A field whose entries each quote the rider, `spare_time_taken`
-(D-68), brings its words in them and takes no key of its own. A list
+new value. A field whose entries each quote the rider, a day's
+`spare_time_taken` (D-68), brings its words in them and takes no key of its
+own. A list
 field's items are quoted one by one, and an edited line names the line it
 replaces (D-99). Reason: a recorded run made each correction by editing the previous
 record, and a sentence the correction made false had to be scrubbed by hand.
@@ -329,7 +330,8 @@ a start and a finish.
   `propose-stages` reads it, its pacing names it `request`, and refuses
   `--buffer-minutes` (`buffer_stated_by_rider`); empty, the flag is the
   agent's figure, in minutes as the field is, else the default. "Use 30 min of the buffer for stops" is one
-  request version: the buffer lowered and a `spare_time_taken` entry (D-68).
+  request version: the buffer lowered and a `spare_time_taken` entry on the
+  day (D-68).
   One buffer for every day while plans are one day. A run spent the rider's
   buffer through `--buffer-h 0.1667`, its 10 min turned into hours by hand; a
   proposal without the flag went back to 45 min and said nothing.
@@ -405,7 +407,9 @@ assumed (`request_decision_assumed`).
 **A provenance key may reach one level into `limits`, `rider` or
 `preferences`** in `stated` and `assumed` as it already could in `derived`
 (D-69): `"preferences.interests": "castles would be nice"`, so each preference
-keeps its own quote and an amendment drops only the changed one's.
+keeps its own quote and an amendment drops only the changed one's. A day's
+own value is keyed by its path, `"day_terms.2.start_time": "start day 2 at
+10:00"`, or by a day whole, `day_terms.2` (D-105).
 
 Reason: three top-level fields read by different steps, two more that research
 needed, and nothing saying which a tool reads. `resupply_every` was the rider's
@@ -479,8 +483,8 @@ which no record can check (owner, 2026-11-27).
 ### D-99 — Each list item keeps its own quotes, and an edit names the line it replaces
 
 Amends D-42 and D-69 (owner, 2026-11-22; widened 2026-11-23). A list field —
-`mandatory_stops`, `locked_decisions`, `start_time_overrides` (keyed by the
-day), `preferences.stop_preferences`, `preferences.interests` — is quoted item
+`mandatory_stops`, `locked_decisions`, `preferences.stop_preferences`,
+`preferences.interests` — is quoted item
 by item in the record's `quotes`: field to item, verbatim, to the rider's words
 for it in the order they were said, a question and its reply included. A
 whole-field quote in `stated` is refused (`request_list_quoted_whole`), and an
@@ -509,7 +513,12 @@ replacement inferred from similar text (a paraphrase passing for the line).
 
 ### D-105 — A limit stated for a day overrides the trip's on that day
 
-*Not built yet (2026-12-11).* Every limit has the trip's value and, where the rider
+*Partly built (0.61.1, 2026-12-13): a day's own values are one entry per day
+in `day_terms` (its start time, its limits, the spare time agreed on it, D-68),
+a field left unset the trip's value, read only through the day's resolved
+terms; a request from before is read into it, and a new save naming the old
+fields is refused (`request_field_renamed`). The checks do not read a day's
+limits yet.* Every limit has the trip's value and, where the rider
 states one for a day, that day's: a distance, a climb, a duration, a finish
 time, the buffer, as the start time already has. A day's value is checked as
 any limit is, on that day. A request with no day's value reads as before, the

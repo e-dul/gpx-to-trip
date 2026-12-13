@@ -98,12 +98,14 @@ from gpx_to_trip.models.ranking import (
 )
 from gpx_to_trip.models.request import (
     DailyLimits,
+    DayTerms,
     RiderFacts,
     RiderPreferences,
     RouteInterval,
     SpareTimeTaken,
     StopRhythm,
     Stretch,
+    TripDay,
     TripRequest,
 )
 from gpx_to_trip.models.request_record import (
@@ -233,6 +235,7 @@ __all__ = [
     "DayCharacteristics",
     "DayJudgement",
     "DayPlan",
+    "DayTerms",
     "Derivation",
     "FailedResearch",
     "FetchRefusal",
@@ -313,6 +316,7 @@ __all__ = [
     "StretchBackups",
     "StrictModel",
     "TopicRanking",
+    "TripDay",
     "TripRequest",
     "UnresolvedResolution",
     "UnresolvedStop",

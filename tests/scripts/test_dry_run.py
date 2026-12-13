@@ -39,7 +39,8 @@ def test_every_field_of_the_example_request_is_accounted_for():
     record = RequestRecord.model_validate(dry_run.request_record(request))
     review = review_request(record, track_found=True)
     assert not review.refused, [i.code for i in review.issues if i.severity == "error"]
-    assert record.quotes["start_time_overrides"] == {"1": ["1"]}
+    assert record.request.for_day(1).start_time.hour == 11
+    assert "day_terms" in record.stated
 
 
 def test_a_dry_run_file_names_one_source_of_discovery(tmp_path):

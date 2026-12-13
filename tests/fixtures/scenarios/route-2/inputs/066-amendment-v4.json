@@ -47,31 +47,33 @@
    "Żabka snack at the end of the route, 15 min; 15min for Żabka snack at end of route",
    "Pałac w Rzędziszowicach 10 min (accepted: «if possble sure»)"
   ],
-  "spare_time_taken": [
-   {
-    "day": 1,
-    "minutes": 55.0,
-    "stated": "yes lets use most of that time, rest at 24km should be 15min, then palac kronów also 15min, 30min to additional short stops, 15min for Żabka snack at end of route",
-    "lines": [
-     "Pałac Kornów 15 min; palac kronów also 15min",
-     "Platforma widokowa at km 24, 15 min rest; rest at 24km should be 15min",
-     "Żabka snack at the end of the route, 15 min; 15min for Żabka snack at end of route",
-     "Pałac w Rzędziszowicach 10 min (accepted: «if possble sure»)"
-    ],
-    "released": null
-   },
-   {
-    "day": 1,
-    "minutes": 40.0,
-    "stated": "proposal is mostly ok, yes drop tower, but instead I would like to see sculptures just for 5min pass by. it can be 40min to make it all fit nicer",
-    "lines": [
-     "Zamek w Żmigrodzie 25 min; it can be 40min to make it all fit nicer",
-     "Kolumna Maryjna on the Rynek in Żmigród 10 min (accepted: «proposal is mostly ok»)",
-     "Smok Podróżnik and the Żmigród dragon sculptures 5 min; I would like to see sculptures just for 5min pass by"
-    ],
-    "released": null
+  "day_terms": {
+   "1": {
+    "spare_time_taken": [
+     {
+      "minutes": 55.0,
+      "stated": "yes lets use most of that time, rest at 24km should be 15min, then palac kronów also 15min, 30min to additional short stops, 15min for Żabka snack at end of route",
+      "lines": [
+       "Pałac Kornów 15 min; palac kronów also 15min",
+       "Platforma widokowa at km 24, 15 min rest; rest at 24km should be 15min",
+       "Żabka snack at the end of the route, 15 min; 15min for Żabka snack at end of route",
+       "Pałac w Rzędziszowicach 10 min (accepted: «if possble sure»)"
+      ],
+      "released": null
+     },
+     {
+      "minutes": 40.0,
+      "stated": "proposal is mostly ok, yes drop tower, but instead I would like to see sculptures just for 5min pass by. it can be 40min to make it all fit nicer",
+      "lines": [
+       "Zamek w Żmigrodzie 25 min; it can be 40min to make it all fit nicer",
+       "Kolumna Maryjna on the Rynek in Żmigród 10 min (accepted: «proposal is mostly ok»)",
+       "Smok Podróżnik and the Żmigród dragon sculptures 5 min; I would like to see sculptures just for 5min pass by"
+      ],
+      "released": null
+     }
+    ]
    }
-  ]
+  }
  },
  "stated": {
   "preferences.declined_places": "from proposed plan and small attractions drop grodzisko, krzyz, ruiny, straz graniczna; yes drop tower"

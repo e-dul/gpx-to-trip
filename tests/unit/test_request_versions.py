@@ -157,24 +157,27 @@ def test_a_release_needs_the_rider_s_words():
 
 
 def test_a_self_quoting_field_amends_with_no_stated_key():
-    """``spare_time_taken``'s entries quote the rider themselves (D-68)."""
+    """A day's ``spare_time_taken`` entries quote the rider themselves (D-68)."""
     record = RequestRecord(
         request=TripRequest(title="T", track="t.gpx", default_start_time="09:00"),
         stated={"default_start_time": "nine"},
     )
-    entry = {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Nysa"]}
+    entry = {"minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Nysa"]}
 
     amended, issues = amend_record(
         record,
         RequestAmendment(
-            request={"mandatory_stops": ["20 min in Nysa"], "spare_time_taken": [entry]},
+            request={
+                "mandatory_stops": ["20 min in Nysa"],
+                "day_terms": {"1": {"spare_time_taken": [entry]}},
+            },
             quotes={"mandatory_stops": {"20 min in Nysa": ["Nysa then"]}},
         ),
     )
 
     assert not issues and amended is not None
-    assert amended.request.spare_time_taken[0].stated == "Yes, 20 min."
-    assert "spare_time_taken" not in amended.stated
+    assert amended.request.day_terms[1].spare_time_taken[0].stated == "Yes, 20 min."
+    assert not [key for key in amended.stated if key.startswith("day_terms")]
     assert "request_field_without_provenance" not in _codes(review_request(amended))
 
 
@@ -261,7 +264,7 @@ def test_an_edit_replaces_does_not_name_starts_its_quotes_afresh():
     assert amended.quotes["mandatory_stops"] == {"meal in Bielawa": ["«1. b»"]}
 
 
-def test_a_day_and_a_lock_added_keep_the_quotes_already_held():
+def test_a_day_and_a_lock_added_keep_the_words_already_held():
     """Replayed on 0.27.0: 'start Day 2 at 10:00' dropped Day 1's, a second lock the first's."""
     record = RequestRecord.model_validate(
         {
@@ -269,14 +272,11 @@ def test_a_day_and_a_lock_added_keep_the_quotes_already_held():
                 "title": "T",
                 "track": "example/single-day.gpx",
                 "default_start_time": "09:00",
-                "start_time_overrides": {"1": "11:00"},
+                "day_terms": {"1": {"start_time": "11:00"}},
                 "locked_decisions": ["night 1 in Nysa"],
             },
-            "stated": {"default_start_time": "nine"},
-            "quotes": {
-                "start_time_overrides": {"1": ["day 1 at 11"]},
-                "locked_decisions": {"night 1 in Nysa": ["lock Nysa"]},
-            },
+            "stated": {"default_start_time": "nine", "day_terms.1.start_time": "day 1 at 11"},
+            "quotes": {"locked_decisions": {"night 1 in Nysa": ["lock Nysa"]}},
         }
     )
 
@@ -284,27 +284,92 @@ def test_a_day_and_a_lock_added_keep_the_quotes_already_held():
         record,
         RequestAmendment(
             request={
-                "start_time_overrides": {"1": "11:00", "2": "10:00"},
+                "day_terms": {"2": {"start_time": "10:00"}},
                 "locked_decisions": ["night 1 in Nysa", "night 2 in Opole"],
             },
-            quotes={
-                "start_time_overrides": {"2": ["start Day 2 at 10:00"]},
-                "locked_decisions": {"night 2 in Opole": ["and Opole too"]},
-            },
+            stated={"day_terms.2.start_time": "start Day 2 at 10:00"},
+            quotes={"locked_decisions": {"night 2 in Opole": ["and Opole too"]}},
         ),
     )
 
     assert not issues and amended is not None
-    assert amended.quotes["start_time_overrides"] == {
-        "1": ["day 1 at 11"],
-        "2": ["start Day 2 at 10:00"],
-    }
+    assert amended.request.for_day(1).start_time.hour == 11
+    assert amended.request.for_day(2).start_time.hour == 10
+    assert amended.stated["day_terms.1.start_time"] == "day 1 at 11"
+    assert amended.stated["day_terms.2.start_time"] == "start Day 2 at 10:00"
     assert amended.quotes["locked_decisions"]["night 1 in Nysa"] == ["lock Nysa"]
 
     moved, issues = amend_record(
-        amended, RequestAmendment(request={"start_time_overrides": {"1": "10:30", "2": "10:00"}})
+        amended, RequestAmendment(request={"day_terms": {"1": {"start_time": "10:30"}}})
     )
-    assert moved is None and issues[0].detail["unquoted_items"] == {"start_time_overrides": ["1"]}
+    assert moved is None and issues[0].detail["fields"] == ["day_terms.1.start_time"]
+
+
+def test_a_day_given_null_is_removed_with_its_words():
+    record = RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "T",
+                "track": "t.gpx",
+                "default_start_time": "09:00",
+                "day_terms": {"2": {"start_time": "10:00", "limits": {"max_finish_time": "17:00"}}},
+            },
+            "stated": {"default_start_time": "nine", "day_terms.2": "day 2 from 10, done by 17"},
+        }
+    )
+
+    amended, issues = amend_record(record, RequestAmendment(request={"day_terms": {"2": None}}))
+
+    assert not issues and amended is not None
+    assert amended.request.day_terms == {}
+    assert "day_terms.2" in amended.stated  # a whole-day quote stays, as a whole-field one does
+    assert "request_provenance_names_no_value" in _codes(review_request(amended))
+
+
+def test_a_day_limit_amended_keeps_the_days_other_values():
+    record = RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "T",
+                "track": "t.gpx",
+                "default_start_time": "09:00",
+                "day_terms": {"2": {"start_time": "10:00", "limits": {"max_finish_time": "17:00"}}},
+            },
+            "stated": {
+                "default_start_time": "nine",
+                "day_terms.2.start_time": "day 2 from 10",
+                "day_terms.2.limits.max_finish_time": "done by 17",
+            },
+        }
+    )
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={"day_terms": {"2": {"limits": {"max_finish_time": "18:00"}}}},
+            stated={"day_terms.2.limits.max_finish_time": "18 is fine"},
+        ),
+    )
+
+    assert not issues and amended is not None
+    day = amended.request.for_day(2)
+    assert (day.start_time.hour, day.limits.max_finish_time.hour) == (10, 18)
+    assert amended.stated["day_terms.2.start_time"] == "day 2 from 10"
+
+
+def test_an_amendment_naming_a_moved_field_is_told_where_it_went():
+    record = RequestRecord(
+        request=TripRequest(title="T", track="t.gpx", default_start_time="09:00"),
+        stated={"default_start_time": "nine"},
+    )
+
+    amended, issues = amend_record(
+        record, RequestAmendment(request={"start_time_overrides": {"2": "10:00"}})
+    )
+
+    assert amended is None
+    assert issues[0].code == "amend_field_unknown"
+    assert issues[0].detail["renamed"] == {"start_time_overrides": "day_terms.<day>.start_time"}
 
 
 def test_a_list_field_quoted_whole_is_refused():

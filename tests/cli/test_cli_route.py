@@ -86,7 +86,7 @@ def test_schema_example_is_a_document_the_saving_command_accepts(capsys):
     assert example["stated"] and example["assumed"] and example["derived"]
     assert isinstance(example["request"]["preferences"]["stop_preferences"], list)
     assert isinstance(example["request"]["notes"], str)
-    assert example["request"]["rider"] and example["request"]["spare_time_taken"]
+    assert example["request"]["rider"] and example["request"]["day_terms"]
     # A rhythm the rider states: a smoke run read the schema for it.
     assert example["request"]["preferences"]["break_every"]["every"]["km"] == 25
 

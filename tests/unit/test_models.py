@@ -34,18 +34,19 @@ def test_example_request_parses(example_request_path):
 def test_example_request_matches_the_readme_scenario(example_request_path):
     """The committed example must stay in step with the README's example request."""
     request = TripRequest.model_validate_json(example_request_path.read_text(encoding="utf-8"))
-    assert request.start_time_for(1) == time(11, 0)
-    assert request.start_time_for(2) == time(9, 0)
-    assert request.start_time_for(3) == time(9, 0)
+    assert request.for_day(1).start_time == time(11, 0)
+    assert request.for_day(2).start_time == time(9, 0)
+    assert request.for_day(3).start_time == time(9, 0)
 
 
 def test_full_example_request_parses(full_request_path):
     request = TripRequest.model_validate_json(full_request_path.read_text(encoding="utf-8"))
     assert request.start_date == date(2026, 6, 12)
     assert request.limits.max_ascent_m == 900.0
-    assert request.start_time_for(1) == time(10, 0)
-    assert request.start_time_for(2) == time(8, 30)
-    assert request.start_time_for(3) == time(7, 30)
+    assert request.for_day(1).start_time == time(10, 0)
+    assert request.for_day(2).start_time == time(8, 30)
+    assert request.for_day(3).start_time == time(7, 30)
+    assert request.for_day(2).spare_time_taken[0].minutes == 40
 
 
 def test_full_example_covers_every_field(full_request_path):

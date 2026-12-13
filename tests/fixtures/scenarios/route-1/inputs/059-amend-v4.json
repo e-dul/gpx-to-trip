@@ -13,22 +13,25 @@
    "in Świdnica when route finish ~1h to walk around before train",
    "In Świdnica plan 40min for a meal in town center"
   ],
-  "spare_time_taken": [
-   {
-    "day": 1,
-    "minutes": 70.0,
-    "stated": "«In Świdnica plan 40min for a meal in town center» and «use 30min of buffers to allocate to stops along way»",
-    "lines": [
-     "In Świdnica plan 40min for a meal in town center",
-     "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
-     "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
-     "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
-     "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
-     "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)"
-    ],
-    "released": null
+  "day_terms": {
+   "1": {
+    "spare_time_taken": [
+     {
+      "minutes": 70.0,
+      "stated": "«In Świdnica plan 40min for a meal in town center» and «use 30min of buffers to allocate to stops along way»",
+      "lines": [
+       "In Świdnica plan 40min for a meal in town center",
+       "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+       "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+       "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+       "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+       "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)"
+      ],
+      "released": null
+     }
+    ]
    }
-  ]
+  }
  },
  "quotes": {
   "mandatory_stops": {

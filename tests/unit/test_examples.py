@@ -61,7 +61,7 @@ def test_the_readings_example_names_its_lines_by_the_ids_a_request_gives_them():
         {
             **example_record()["request"],
             "mandatory_stops": list(EXAMPLE_STOP_LINES),
-            "spare_time_taken": [],
+            "day_terms": {},
         }
     )
     drafts = StopReadings.model_validate(examples.example_stop_readings()).readings

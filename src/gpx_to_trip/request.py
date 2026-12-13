@@ -27,10 +27,10 @@ import datetime as dt
 from collections.abc import Sequence
 from typing import Any
 
-from gpx_to_trip.constants.runs import SELF_QUOTING_FIELDS
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import (
     DailyLimits,
+    DayTerms,
     RiderFacts,
     RiderPreferences,
     RouteInterval,
@@ -40,11 +40,14 @@ from gpx_to_trip.models.request import (
     TripRequest,
 )
 from gpx_to_trip.models.request_record import (
+    DAY_TERMS,
     LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
+    RENAMED_REQUEST_FIELDS,
     Derivation,
     RequestAmendment,
     RequestRecord,
+    day_key,
     list_items,
 )
 from gpx_to_trip.models.stops import candidate_id
@@ -141,7 +144,8 @@ def accounted_fields(record: RequestRecord) -> set[str]:
         key for key in LIST_QUOTE_FIELDS if list_items(record.request, key) and key not in unquoted
     }
     accounted = {key for key in named if "." not in key}
-    accounted |= {field for field in SELF_QUOTING_FIELDS if getattr(record.request, field)}
+    if record.request.day_terms and not unaccounted_day_values(record.request, named):
+        accounted.add(DAY_TERMS)
     for field in NESTED_REQUEST_FIELDS:
         if field in accounted:
             continue
@@ -149,6 +153,34 @@ def accounted_fields(record: RequestRecord) -> set[str]:
         if carrying and all(f"{field}.{name}" in named for name in carrying):
             accounted.add(field)
     return accounted - {key.split(".")[0] for key in unquoted}
+
+
+def day_values(request: TripRequest) -> list[str]:
+    """Each value the request's days state, by its path: a start time, a day's limit.
+
+    A day's ``spare_time_taken`` is not among them: each entry quotes the
+    rider itself (D-68).
+    """
+    return [
+        path
+        for day, terms in request.day_terms.items()
+        for path in (
+            *([f"{DAY_TERMS}.{day}.start_time"] if terms.start_time is not None else []),
+            *(
+                f"{DAY_TERMS}.{day}.limits.{name}"
+                for name in terms.limits.model_dump(exclude_none=True)
+            ),
+        )
+    ]
+
+
+def unaccounted_day_values(request: TripRequest, named: set[str]) -> list[str]:
+    """The day values no key in ``named`` accounts for, by the value's path or a prefix of it."""
+    return [
+        path
+        for path in day_values(request)
+        if not any(".".join(path.split(".")[:n]) in named for n in range(1, path.count(".") + 2))
+    ]
 
 
 def unquoted_items(record: RequestRecord) -> dict[str, list[str]]:
@@ -180,6 +212,14 @@ def _carrying(request: TripRequest, field: str) -> list[str]:
 
 
 def _subfield_set(request: TripRequest, key: str) -> bool:
+    parsed = day_key(key)
+    if parsed is not None:
+        day, tail = parsed
+        prefix = f"{DAY_TERMS}.{day}" + (f".{tail}" if tail else "")
+        terms = request.day_terms.get(day)
+        if tail == "spare_time_taken":
+            return bool(terms and terms.spare_time_taken)
+        return any(path == prefix or path.startswith(f"{prefix}.") for path in day_values(request))
     field, _, sub = key.partition(".")
     return sub in _carrying(request, field)
 
@@ -265,6 +305,11 @@ def review_request(record: RequestRecord, track_found: bool | None = None) -> Re
         )
 
     unaccounted = [field for field in set_fields(request) if field not in accounted]
+    if DAY_TERMS in unaccounted:
+        # Name the day's values, not the whole field: each has its own words.
+        named = {*record.stated, *record.assumed, *record.derived}
+        unaccounted.remove(DAY_TERMS)
+        unaccounted += unaccounted_day_values(request, named)
     unquoted = unquoted_items(record)
     if unaccounted:
         issues.append(
@@ -503,11 +548,12 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
     """
     by_day = {day.day: day for day in days}
     issues: list[Issue] = []
-    for taken in request.spare_time_taken:
+    agreed = [(n, t) for n, terms in request.day_terms.items() for t in terms.spare_time_taken]
+    for number, taken in agreed:
         if taken.released is not None:
             continue
         ids = {candidate_id("mandatory_stops", line) for line in taken.lines}
-        day = by_day.get(taken.day)
+        day = by_day.get(number)
         answering = [
             stop for stop in (day.stops if day is not None else []) if stop.candidate_id in ids
         ]
@@ -521,7 +567,7 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
                 code="spare_time_not_placed",
                 severity="error",
                 message=(
-                    f"The rider agreed to {taken.minutes:g} more minutes on day {taken.day} "
+                    f"The rider agreed to {taken.minutes:g} more minutes on day {number} "
                     f"({taken.stated!r}), and this plan's stops answering "
                     + (
                         ", ".join(repr(line) for line in taken.lines)
@@ -530,10 +576,10 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
                     )
                     + f" hold {placed:.0f}, their detours' {detours:.0f} included. Place them as stop lines (§5's proposal, the "
                     "rider's yes), or record the rider's release in their words in "
-                    "spare_time_taken.released."
+                    f"day_terms.{number}.spare_time_taken's released."
                 ),
                 detail={
-                    "day": taken.day,
+                    "day": number,
                     "agreed_minutes": taken.minutes,
                     "placed_minutes": round(placed, 1),
                     "detour_minutes": round(detours, 1),
@@ -616,14 +662,17 @@ def example_record() -> dict[str, Any]:
                 "lunch in Example Village, about 40 min",
                 "20 min at Example Lake",
             ],
-            spare_time_taken=[
-                SpareTimeTaken(
-                    day=1,
-                    minutes=20,
-                    stated="yes, 20 min at the lake",
-                    lines=["20 min at Example Lake"],
+            day_terms={
+                1: DayTerms(
+                    spare_time_taken=[
+                        SpareTimeTaken(
+                            minutes=20,
+                            stated="yes, 20 min at the lake",
+                            lines=["20 min at Example Lake"],
+                        )
+                    ]
                 )
-            ],
+            },
             notes="Carries food until Example Village: 'I have food until lunch'.",
         ),
         quotes={
@@ -677,10 +726,61 @@ def drafted_record(
                 "amend_without_request",
                 "This run holds no request record to amend. Save the whole record first.",
             )
-        return amend_record(previous, RequestAmendment.model_validate(payload))
+        return amend_record(
+            previous, RequestAmendment.model_validate(_without_empty_renamed(payload))
+        )
     if isinstance(payload, dict) and "request" not in payload:
         payload = {"request": payload, "source": source}
+    payload = _without_empty_renamed(payload)
+    renamed = _renamed_in_draft(payload)
+    if renamed:
+        return None, [
+            Issue(
+                code="request_field_renamed",
+                severity="error",
+                message=(
+                    f"The draft names {', '.join(renamed)}, which a request no longer holds: "
+                    "a day's values are held per day, "
+                    + "; ".join(f"{old} is now {RENAMED_REQUEST_FIELDS[old]}" for old in renamed)
+                    + ". Write them under day_terms; a version saved before is read as it was."
+                ),
+                detail={
+                    "fields": renamed,
+                    "renamed": {k: RENAMED_REQUEST_FIELDS[k] for k in renamed},
+                },
+            )
+        ]
     return RequestRecord.model_validate(payload), []
+
+
+def _without_empty_renamed(payload: Any) -> Any:
+    """A draft with an empty field from before 0.61.1 left out: it states nothing to move.
+
+    Every request written before carried ``start_time_overrides: {}`` and
+    ``spare_time_taken: []``; one holding a value is refused, by
+    ``_renamed_in_draft`` or ``amend_field_unknown``.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("request"), dict):
+        return payload
+    request = {
+        key: value
+        for key, value in payload["request"].items()
+        if not (key in RENAMED_REQUEST_FIELDS and value in ({}, [], None))
+    }
+    return {**payload, "request": request}
+
+
+def _renamed_in_draft(payload: Any) -> list[str]:
+    """The fields from before 0.61.1 a new draft still names, in its request or its accounts."""
+    if not isinstance(payload, dict):
+        return []
+    request = payload.get("request")
+    named = set(request) if isinstance(request, dict) else set()
+    for account in ("stated", "assumed", "derived", "quotes"):
+        held = payload.get(account)
+        if isinstance(held, dict):
+            named |= {key.partition(".")[0] for key in held}
+    return sorted(named & set(RENAMED_REQUEST_FIELDS))
 
 
 def save_issues(
@@ -700,6 +800,7 @@ def save_issues(
 # Why a record was refused, in the terms of the check that refused it.
 _REFUSAL_REASONS = {
     "request_field_without_provenance": "a value in it is accounted for by nothing",
+    "request_field_renamed": "it names a field a day's values have moved out of",
     "request_field_stated_and_assumed": "a field is recorded as both stated and assumed",
     "request_decision_assumed": "a decision only the rider can make was assumed",
     "request_preferred_exceeds_max": "its preferred limit is past its own maximum",

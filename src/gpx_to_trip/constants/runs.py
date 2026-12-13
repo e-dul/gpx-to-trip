@@ -65,6 +65,6 @@ PLAN_TOOL_FIELDS = {"version", "created_at", "request", "days", "sources"}
 DEFAULT_PROPOSALS_DIR = "local-facts-proposals"
 
 
-# Fields whose every entry quotes the rider itself, so the field is accounted
-# for by its own entries rather than by a key in 'stated' (D-68).
+# A day's fields whose every entry quotes the rider itself, so the field is
+# accounted for by its own entries rather than by a key in 'stated' (D-68).
 SELF_QUOTING_FIELDS: tuple[str, ...] = ("spare_time_taken",)

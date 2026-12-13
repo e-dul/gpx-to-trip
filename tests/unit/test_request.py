@@ -612,9 +612,13 @@ def test_agreed_spare_time_quotes_the_rider_itself_and_needs_no_stated_key():
         "default_start_time": "09:00",
         "limits": {"max_distance_km": 80.0},
         "mandatory_stops": ["20 min in Świdnica"],
-        "spare_time_taken": [
-            {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Świdnica"]}
-        ],
+        "day_terms": {
+            "1": {
+                "spare_time_taken": [
+                    {"minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Świdnica"]}
+                ]
+            }
+        },
     }
     stated = {
         "limits": "I don't want more than 80 km",
@@ -743,3 +747,163 @@ def test_the_stretch_at_a_kilometre_is_the_last_one_started_by_then():
 def test_a_field_left_to_a_code_default_names_the_figure_from_its_constant(model, field, figure):
     """The schema is where a planner can read a default: never a hand-written number (D-60)."""
     assert figure in (model.model_fields[field].description or "")
+
+
+# --- a day's own values, one entry per day (D-105) ---------------------------
+
+
+_BEFORE_0_61_1 = {
+    "title": "T",
+    "track": "t.gpx",
+    "default_start_time": "09:00",
+    "start_time_overrides": {"2": "10:00"},
+    "mandatory_stops": ["20 min in Nysa"],
+    "spare_time_taken": [
+        {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Nysa"]}
+    ],
+}
+
+
+def test_a_request_from_before_reads_its_day_values_into_day_terms():
+    request = TripRequest.model_validate(_BEFORE_0_61_1)
+
+    assert request.for_day(1).start_time == dt.time(9, 0)
+    assert request.for_day(2).start_time == dt.time(10, 0)
+    assert request.for_day(1).spare_time_taken[0].stated == "Yes, 20 min."
+    assert request.for_day(2).spare_time_taken == []
+    assert "start_time_overrides" not in request.model_dump()
+
+
+def test_a_record_from_before_accounts_for_its_day_values_by_their_paths():
+    record = RequestRecord.model_validate(
+        {
+            "request": _BEFORE_0_61_1,
+            "stated": {"default_start_time": "nine", "spare_time_taken": "Yes, 20 min."},
+            "quotes": {
+                "start_time_overrides": {"2": ["day 2 later?", "10 then"]},
+                "mandatory_stops": {"20 min in Nysa": ["Nysa, 20 min"]},
+            },
+        }
+    )
+
+    assert record.stated == {
+        "default_start_time": "nine",
+        "day_terms.2.start_time": "day 2 later? / 10 then",
+    }
+    assert "start_time_overrides" not in record.quotes
+    assert "request_field_without_provenance" not in _codes(review_request(record))
+
+
+def test_a_day_holding_nothing_is_dropped():
+    request = TripRequest(
+        title="T", track="t.gpx", default_start_time="09:00", day_terms={2: {"limits": {}}}
+    )
+
+    assert request.day_terms == {}
+
+
+def test_a_days_limit_is_its_own_and_the_rest_are_the_trips():
+    request = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        limits={"max_distance_km": 90.0, "max_finish_time": "17:00"},
+        day_terms={2: {"limits": {"max_finish_time": "19:00"}}},
+    )
+
+    day_1, day_2 = request.for_day(1), request.for_day(2)
+    assert day_1.limits.max_finish_time == dt.time(17, 0)
+    assert day_2.limits.max_finish_time == dt.time(19, 0)
+    assert day_2.limits.max_distance_km == 90.0
+    assert day_2.own.limits.max_distance_km is None
+
+
+def test_a_midnight_start_is_the_days_own():
+    request = TripRequest(
+        title="T", track="t.gpx", default_start_time="09:00", day_terms={1: {"start_time": "00:00"}}
+    )
+
+    assert request.for_day(1).start_time == dt.time(0, 0)
+
+
+def test_a_day_value_without_words_is_named_by_its_path():
+    record = _record(
+        request={
+            "title": "T",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "limits": {"max_distance_km": 80.0},
+            "day_terms": {"2": {"start_time": "10:00", "limits": {"max_finish_time": "17:00"}}},
+        },
+        stated={
+            "default_start_time": "nine",
+            "limits": "no more than 80",
+            "day_terms.2.start_time": "day 2 at 10",
+        },
+    )
+
+    issue = next(
+        i for i in review_request(record).issues if i.code == "request_field_without_provenance"
+    )
+    assert issue.detail["fields"] == ["day_terms.2.limits.max_finish_time"]
+
+
+def test_a_whole_day_quote_accounts_for_every_value_of_the_day():
+    record = _record(
+        request={
+            "title": "T",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "limits": {"max_distance_km": 80.0},
+            "day_terms": {"2": {"start_time": "10:00", "limits": {"max_finish_time": "17:00"}}},
+        },
+        stated={
+            "default_start_time": "nine",
+            "limits": "no more than 80",
+            "day_terms.2": "day 2 from 10, done by 17",
+        },
+    )
+
+    assert "request_field_without_provenance" not in _codes(review_request(record))
+
+
+@pytest.mark.parametrize(
+    "key", ["day_terms.0.start_time", "day_terms.2.finish", "day_terms.2.limits.speed", "day_terms"]
+)
+def test_a_key_into_a_day_names_a_day_and_its_field(key):
+    stated = {"default_start_time": "nine", key: "words"}
+    if key == "day_terms":
+        # The whole field is a field: accepted, and names no value here.
+        assert "request_provenance_names_no_value" in _codes(review_request(_record(stated=stated)))
+        return
+    with pytest.raises(ValidationError, match="not a path into a day's terms"):
+        _record(stated=stated)
+
+
+def test_a_new_draft_naming_a_moved_field_is_refused_with_the_new_path():
+    from gpx_to_trip.request import drafted_record
+
+    record, issues = drafted_record({"request": _BEFORE_0_61_1}, "draft.json", None, False)
+
+    assert record is None
+    assert issues[0].code == "request_field_renamed"
+    assert issues[0].detail["fields"] == ["spare_time_taken", "start_time_overrides"]
+
+
+def test_a_new_draft_with_the_old_fields_empty_is_read():
+    from gpx_to_trip.request import drafted_record
+
+    draft = {
+        "request": {
+            "title": "T",
+            "track": "t.gpx",
+            "default_start_time": "09:00",
+            "start_time_overrides": {},
+            "spare_time_taken": [],
+        },
+        "stated": {"default_start_time": "nine"},
+    }
+
+    record, issues = drafted_record(draft, "draft.json", None, False)
+
+    assert issues == [] and record is not None and record.request.day_terms == {}

@@ -389,28 +389,33 @@ def test_sourced_minutes_need_a_figure():
 
 def test_agreed_minutes_are_placed_by_the_requests_own_stop_lines():
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
-    taken = {"day": 1, "minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Rynek"]}
+    taken = {"minutes": 20, "stated": "Yes, 20 min.", "lines": ["20 min in Rynek"]}
+
+    def day(*entries):
+        return {1: {"spare_time_taken": list(entries)}}
 
     with pytest.raises(ValueError, match="mandatory_stops does not hold"):
-        TripRequest(**base, spare_time_taken=[taken])
+        TripRequest(**base, day_terms=day(taken))
     with pytest.raises(ValueError, match="in more than one entry"):
-        TripRequest(**base, mandatory_stops=["20 min in Rynek"], spare_time_taken=[taken, taken])
+        TripRequest(**base, mandatory_stops=["20 min in Rynek"], day_terms=day(taken, taken))
     # Released, the line may be gone with the minutes.
-    released = TripRequest(**base, spare_time_taken=[{**taken, "released": "Skip it."}])
-    assert released.spare_time_taken[0].released == "Skip it."
+    released = TripRequest(**base, day_terms=day({**taken, "released": "Skip it."}))
+    assert released.for_day(1).spare_time_taken[0].released == "Skip it."
 
 
 def test_two_agreements_on_one_day_are_two_entries_each_quoted_whole():
     """The 40-min meal, then 30 min for short stops: merged by hand into one `stated`."""
     base = {"title": "T", "track": "t.gpx", "default_start_time": "09:00"}
-    meal = {"day": 1, "minutes": 40, "stated": "40 min for lunch.", "lines": ["40 min lunch"]}
-    short = {"day": 1, "minutes": 30, "stated": "use 30min of buffers", "lines": ["5 min Zamek"]}
+    meal = {"minutes": 40, "stated": "40 min for lunch.", "lines": ["40 min lunch"]}
+    short = {"minutes": 30, "stated": "use 30min of buffers", "lines": ["5 min Zamek"]}
 
     request = TripRequest(
-        **base, mandatory_stops=["40 min lunch", "5 min Zamek"], spare_time_taken=[meal, short]
+        **base,
+        mandatory_stops=["40 min lunch", "5 min Zamek"],
+        day_terms={1: {"spare_time_taken": [meal, short]}},
     )
 
-    assert [t.stated for t in request.spare_time_taken] == [
+    assert [t.stated for t in request.for_day(1).spare_time_taken] == [
         "40 min for lunch.",
         "use 30min of buffers",
     ]

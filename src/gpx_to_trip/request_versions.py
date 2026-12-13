@@ -21,8 +21,10 @@ from pydantic import ValidationError
 from gpx_to_trip.constants.runs import SELF_QUOTING_FIELDS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import (
+    DAY_TERMS,
     LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
+    RENAMED_REQUEST_FIELDS,
     RequestAmendment,
     RequestRecord,
     list_items,
@@ -138,8 +140,8 @@ def _amended_quotes(
     An item still held keeps its quotes, and so does a line ``replaces`` names
     as the edit of one; the amendment's words for an item are appended to
     them, a quote already held not twice. A line new to the field, a line
-    edited, or a day whose start time changed needs words of its own, unless an
-    assumption or a derivation names the field. A quote for an item the request
+    edited needs words of its own, unless an assumption or a derivation names
+    the field. A quote for an item the request
     does not hold is kept, for the review to report.
     """
     quotes: dict[str, dict[str, list[str]]] = {}
@@ -171,12 +173,8 @@ def _amended_quotes(
 
 
 def _item_values(request: TripRequest, key: str) -> dict[str, Any]:
-    """A list field's items to their values: a day to its start time, a line to itself."""
-    head, _, sub = key.partition(".")
-    value = getattr(getattr(request, head), sub) if sub else getattr(request, head)
-    if isinstance(value, dict):
-        return {str(day): time for day, time in value.items()}
-    return {line: line for line in value}
+    """A list field's lines, each to itself."""
+    return {line: line for line in list_items(request, key)}
 
 
 def replacement_issues(
@@ -264,7 +262,8 @@ def amend_record(
     A field the amendment does not name is carried verbatim, provenance
     included. A field it names is replaced, and the previous provenance for
     it is dropped -- for ``limits``, ``rider`` and ``preferences``, the dotted
-    key of each value that changes, while a whole-field quote stays for the
+    key of each value that changes, and for ``day_terms`` each day's, by its
+    path ('day_terms.2.start_time'); a day given null is removed, while a whole-field quote stays for the
     values it still describes, since a dotted key takes precedence over it. Every changed value must then be
     accounted for by the amendment itself, which is the one rule that keeps a
     stale quote from covering a new figure; a cleared value needs nothing, and
@@ -277,6 +276,9 @@ def amend_record(
     """
     unknown = sorted(set(amendment.request) - set(TripRequest.model_fields))
     if unknown:
+        renamed = {
+            name: RENAMED_REQUEST_FIELDS[name] for name in unknown if name in RENAMED_REQUEST_FIELDS
+        }
         return None, [
             Issue(
                 code="amend_field_unknown",
@@ -284,8 +286,15 @@ def amend_record(
                 message=(
                     f"The amendment names {', '.join(unknown)}, which "
                     f"{'is' if len(unknown) == 1 else 'are'} not a request field."
+                    + (
+                        " A day's values are held per day: "
+                        + "; ".join(f"{old} is now {new}" for old, new in renamed.items())
+                        + "."
+                        if renamed
+                        else ""
+                    )
                 ),
-                detail={"fields": unknown},
+                detail={"fields": unknown, **({"renamed": renamed} if renamed else {})},
             )
         ]
     request = previous.request.model_dump(mode="json")
@@ -293,6 +302,15 @@ def amend_record(
     derived = dict(previous.derived)
     changed: list[str] = []
     for name, value in amendment.request.items():
+        if name == DAY_TERMS and isinstance(value, dict):
+            days, day_changes = _amended_days(request.get(DAY_TERMS) or {}, value)
+            for key in day_changes:
+                changed.append(key)
+                for account in (stated, assumed, derived):
+                    for held in [k for k in account if k == key or k.startswith(f"{key}.")]:
+                        account.pop(held)
+            request[DAY_TERMS] = days
+            continue
         if name in NESTED_REQUEST_FIELDS and isinstance(value, dict):
             merged = dict(request.get(name) or {})
             for key, sub in value.items():
@@ -328,18 +346,18 @@ def amend_record(
             )
         ]
     quotes, unquoted = _amended_quotes(previous, trip, amendment, assumed, derived)
+    accounting = {*amendment.stated, *amendment.assumed, *amendment.derived}
     unaccounted = [
         key
         for key in changed
         if key not in LIST_QUOTE_FIELDS
         and not _cleared(_value_at(request, key))
-        and key not in SELF_QUOTING_FIELDS
-        and key not in amendment.derived
-        and key not in amendment.stated
-        and key not in amendment.assumed
-        and key.split(".")[0] not in amendment.stated
-        and key.split(".")[0] not in amendment.assumed
-        and key.split(".")[0] not in amendment.derived
+        and key.split(".")[-1] not in SELF_QUOTING_FIELDS
+        # The key itself or a field it is part of: 'limits' covers
+        # 'limits.max_distance_km', 'day_terms.2' covers 'day_terms.2.start_time'.
+        and not any(
+            ".".join(key.split(".")[:n]) in accounting for n in range(1, key.count(".") + 2)
+        )
     ]
     unaccounted += [f"{key} {item!r}" for key, items in unquoted.items() for item in items]
     if unaccounted:
@@ -376,7 +394,55 @@ def amend_record(
 
 
 def _value_at(request: dict[str, Any], key: str) -> Any:
-    """The value at a field name or a one-level dotted key of a dumped request."""
-    head, _, tail = key.partition(".")
-    value = request.get(head)
-    return value.get(tail) if tail and isinstance(value, dict) else value
+    """The value at a field name or a dotted path of a dumped request; None where it ends."""
+    value: Any = request
+    for part in key.split("."):
+        if not isinstance(value, dict):
+            return None
+        value = value.get(part)
+    return value
+
+
+def _amended_days(held: dict[str, Any], given: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """``day_terms`` with an amendment's days merged in, and the path of each value changed.
+
+    A day the amendment names takes the fields it names, its ``limits`` one
+    level in, as the trip's ``limits`` do; a day given null is removed, each
+    of its values changed. A field not named keeps its value.
+    """
+    days = {str(day): dict(terms) for day, terms in held.items()}
+    changed: list[str] = []
+    for day, terms in given.items():
+        day = str(day)
+        before = days.get(day, {})
+        path = f"{DAY_TERMS}.{day}"
+        if terms is None:
+            changed += _day_paths(path, before)
+            days.pop(day, None)
+            continue
+        merged = dict(before)
+        for field, value in terms.items():
+            if field == "limits" and isinstance(value, dict):
+                limits = dict(merged.get("limits") or {})
+                for name, sub in value.items():
+                    if limits.get(name) != sub:
+                        changed.append(f"{path}.limits.{name}")
+                    limits[name] = sub
+                merged["limits"] = limits
+                continue
+            if merged.get(field) != value:
+                changed.append(f"{path}.{field}")
+            merged[field] = value
+        days[day] = merged
+    return days, changed
+
+
+def _day_paths(path: str, terms: dict[str, Any]) -> list[str]:
+    """The path of each value a dumped day's entry holds."""
+    found = [f"{path}.{f}" for f in ("start_time", "spare_time_taken") if terms.get(f)]
+    found += [
+        f"{path}.limits.{name}"
+        for name, value in (terms.get("limits") or {}).items()
+        if value is not None
+    ]
+    return found

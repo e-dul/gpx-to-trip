@@ -1074,7 +1074,7 @@ def _spare_time_run(
         days=1,
         limits={"max_day_duration_h": 8.0},
         mandatory_stops=list(lines),
-        spare_time_taken=[taken],
+        day_terms={1: {"spare_time_taken": [taken]}},
     )
     candidates = [
         StopCandidate(
@@ -1110,7 +1110,7 @@ def _spare_time_run(
     return run
 
 
-AGREED = {"day": 1, "minutes": 20, "stated": "Yes, 20 min."}
+AGREED = {"minutes": 20, "stated": "Yes, 20 min."}
 
 
 def test_save_plan_refuses_agreed_minutes_no_stop_line_holds(capsys, tmp_path, single_day_gpx):

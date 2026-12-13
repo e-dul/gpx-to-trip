@@ -835,9 +835,187 @@ V1: the evening under *Multi-day stages*; a day's own limits by D-105. The
 overnight detour moved to batch A and the rider's margin to batch 0
 (2026-12-11). The buffer's shape stays flat in V1, reviewed in V2.
 
-- **A day's own limits** (D-105; gap G4). Every limit with the trip's value
-  and, where the rider states one for a day, that day's, read as
-  `start_time_for(day)` is; a day's limit checked like any other; a request
+**Decided in design** (owner, 2026-12-13; checked against slice 9f's B2
+batch 3 items 11 and 12 and its gaps G4, G8, G12, text at `2e499f9`, which
+settled the evening's placement, when the rider is asked about it, and the
+area's food on the rider's ask):
+
+1. *The opening goes out while discovery runs.* The read-back and only the
+   gaps the next step builds on: over several days the daily time frame and
+   the day count (the outline is built on them), on one day the start and a
+   finish or deadline. One question asks one thing; the rest is a labelled
+   assumption (9f's A4 row 1.2). Discovery's facts (what it left out, its
+   gaps) go in the next message, which follows anyway: the outline, or
+   §4.1's first round. A request with nothing open gets 9f's one line at
+   once, what discovery left out in the next message. Owner: a tool is not
+   a question to the rider, so 9f's A4 row 1.1 does not conflict; its
+   wording in procedure/request.md is amended to the split. The first run
+   started with less information than usual: its question count is not the
+   benchmark.
+2. *A section per day in the request* (owner: "similar story to rider
+   limits that moved into single group"). `TripRequest.day_terms: dict[int,
+   DayRequest]`, keyed by day number; `DayRequest` holds `start_time` (was
+   `start_time_overrides[d]`), `limits: DailyLimits` (D-105's day values)
+   and `spare_time_taken` (moved, its `day` dropped). `default_start_time`
+   and `limits` stay at the top as the trip's values: moving them renames
+   some 70 references for nothing the rider sees. Every other field stays
+   trip-wide (the review, 2026-12-13): `rider` and the rhythms in
+   `preferences` per day are V2 (below); `interests`, the categories and
+   `declined_places` are the trip's by D-106; `mandatory_stops` are the
+   rider's lines, a day read from them (item 6); `locked_decisions` belong
+   to a night or to no day; `stretches` are by km. A request written before
+   it is read through a before-validator, so recorded runs and fixtures
+   load. Its design rules, so V2's fields arrive as an added field and
+   their readers, never a migration:
+   - a day's entry holds only what the rider stated for that day; a field
+     unset is the trip's value, for every field present and future;
+   - code reads a day only through `for_day(day)`, its values resolved,
+     never `day_terms[d]` directly; `start_time_for` is replaced by it;
+   - a day count change reads back the whole entry (item 4);
+   - a day's quotes are keyed by the field's path
+     (`day_terms.2.limits.max_finish_time`), so a new field needs no quote
+     rule.
+   - *Keyed by day number:* the rider's own word ("day 2") and today's key;
+     a date would go stale with every `start_date` change. Rest days or
+     dates not one after another would break it: V2, the one item there
+     needing a migration.
+   - Rejected: a field per per-day fact (each its lookup, quotes and
+     staleness rule); a document per day (a versioning path, worth it only
+     with days planned in parallel, future/v2.md); adding V2's fields now
+     (a stored rider statement no code reads is ignored without the rider
+     told).
+3. *A day's limit, without "no limit".* A day's value overrides the trip's;
+   the trip's value goes in `limits` where the rider states it for the
+   trip. "No limit on this day" against a trip limit is V2 (a `DayLimits`
+   type accepting `"none"`; checked 2026-12-13 to arrive without changing a
+   stored value, since `request_versions._cleared` reads only null, `[]`
+   and `{}` as a removal). In V1, with the count known, the planner records
+   the value on every other day and none for the trip; with it unknown, the
+   trip's value stands and the rider is told.
+4. *A day count change reads back each day's entry* (owner: "a major
+   change, requires special care"). A request version changing `days` with
+   `day_terms` entries carried and not confirmed is an issue from
+   `request_versions` naming each with its quote, as an unreleased lock is
+   (D-72); the planner reads them back, kept or dropped in the rider's
+   words. A day value for a day the split lacks is a `propose-stages`
+   warning naming it; in the outline, each count reads the values of the
+   days it has. Covers the start time and the spare time agreed as well.
+5. *`spare_time`: an entry for every day.* Outcome `ask`, `suggest`,
+   `none` (no room) or `no_deadline`; each names its deadline's source (the
+   day's own or the trip's) and the minutes already agreed
+   (`spare_time_taken`) with their words. `no_deadline` carries
+   `day_end_time` and civil dusk, no room: the planner asks the daily time
+   frame (D-105), never claims no room. Dusk stays information (D-75).
+   Amends D-68's «Neither set, no deadline and no entry» and «No room is
+   no entry».
+6. *The next morning, on the rider's line.* The stop reading gains an
+   optional `day`, filled only where the rider's words name one ("before
+   we ride on" on day 2); a stop in night N's area with day N+1 is that
+   day's, before the ride. Without it every stop the scope function puts in
+   night N's area is day N's, after the ride, whatever its km (9f's G12:
+   «all of it day 1's evening»), several ordered by km.
+7. *The evening meal line* (B5): a `mandatory_stops` line quoting the
+   rider, resolved to the area with a food category and the rider's food
+   minutes, its place chosen from the options shown or left open,
+   researched only on the rider's ask (D-107); no `spare_time_taken` entry.
+   Where batch A's area outcome serves a day end only, it is widened to a
+   stop (decided within the task).
+8. *Decided while building, by the recommendation:* the scope sweep reads
+   batch A's Overpass cache, the owner's go asked only if it needs live
+   Overpass; whether `hours.py` reads an after-ride stop at its own time is
+   checked in B4, a fix there if not; a patch bump per task, a minor with
+   the skill's text.
+9. *From the big-picture review* (owner, 2026-12-13, the recommendations
+   approved):
+   - *An evening past dusk is flagged by code.* `finish_after_dusk` reads
+     the riding's finish and counts no walk after it, so D-107's "an
+     evening past dusk" had no figure. An info beside it where the day's
+     end with its time off the bike (`day_end_time`) is after civil dusk;
+     the planner asks on it (a new `Issue` code, the owner's as what the
+     rider sees; the evening's task).
+   - *A finish given for the ride, with an evening activity:* recorded as
+     the whole day's end (D-74), the finish plus the activity, read back
+     to the rider; the skill's §1 (the first run recorded «ride should end
+     ~17:00» with a 1 h walk, and the day overran «by design»). Slice 9c
+     task 13's typed end of the riding stays rejected.
+   - *The request record is converted too.* `RequestRecord.quotes` keys
+     `start_time_overrides` by the day as text (`request_record.py`): the
+     before-validator converts its keys to the day section's paths, and
+     the shape is shown for both documents.
+   - *The old names refused on a new save.* A stored document is read
+     through the conversion; `save-request` given `start_time_overrides`
+     or `spare_time_taken` refuses with an issue naming the new path, so
+     one spelling lives on.
+   - *A day's own buffer and `--buffer-minutes`.* The flag fills only the
+     days with no buffer of their own and no trip value; it is refused
+     only where every day has one (today: any stated buffer refuses it).
+
+**Build order:** the day section (item 2), a day's limits on it (with the
+read-back, item 4), `spare_time` (item 5), the scope function and the
+evening (item 6), the evening meal (item 7); the opening (item 1) is text
+only, written with the skill's §1 in any order. Each stored or response
+shape is shown with an example before its step (§ *Stored shapes*).
+
+- **A section per day in the request** (item 2; first in the batch). The
+  model, the before-validator for old requests, `for_day` replacing
+  `start_time_for` and its readers, `request_record`'s quotes by path, the
+  skill's and the procedure's field names, D-105's and D-68's text where
+  they name the fields. A stored shape (§ *Stored shapes*).
+  - *Done when:* a request written before reads into `day_terms` with the
+    same start times and agreements (a test over the fixtures that hold
+    them), the request record's quotes converted with it, a new save using
+    the old names refused naming the new path (item 9), and nothing in
+    `src/` reads `start_time_overrides`, `spare_time_taken` or a day's
+    entry but through `for_day`.
+  - *Before building:* a replay of the recorded runs, every result
+    identical.
+  - **Built** (2026-12-13, 0.61.1, chunk 1 of the batch's build):
+    - *Model.* `DayTerms` (`start_time`, `limits: DailyLimits`,
+      `spare_time_taken`), stored as `TripRequest.day_terms: dict[int,
+      DayTerms]`; `SpareTimeTaken` lost its `day`. `TripDay`, built by
+      `for_day(n)`: the resolved start and limits, the agreements, and
+      `own`, what the day stated. `start_time_for` removed; its three
+      readers (`stage_proposal`, `day_stops`, `checks_limits`) read
+      `for_day(n).start_time`. An empty day entry is dropped.
+    - *Old documents.* `TripRequest`'s before-validator moves
+      `start_time_overrides` and `spare_time_taken` into `day_terms`;
+      `RequestRecord`'s moves a day's start quotes to
+      `stated['day_terms.<day>.start_time']` (several joined with " / ") and
+      drops a `spare_time_taken` key. No recorded run or fixture held a
+      start-time quote.
+    - *The record's keys.* `stated`, `assumed`, `derived` take a day's path
+      (`day_terms.2`, `day_terms.2.start_time`, `day_terms.2.limits[.f]`); a
+      path is accounted for by itself or a prefix; an unaccounted day value
+      is named by its path. `start_time_overrides` left `LIST_QUOTE_FIELDS`.
+    - *Amendments.* `day_terms` merges per day, a day's limits one level in,
+      a day given null removed; a changed value needs words at its path or
+      a prefix. An amendment naming a moved field is `amend_field_unknown`
+      with `renamed` in its detail.
+    - *A new save.* `save-request` refuses a draft whose request or accounts
+      name a moved field holding a value (`request_field_renamed`).
+      *Decided while building:* an empty one (`{}`, `[]`, null) is left out
+      silently: every request ever recorded carries both empty, and a
+      refusal there broke every scenario's first `save-request`.
+    - *Fixtures and examples converted* (a reviewed change): the four
+      scenario amendments holding a `spare_time_taken`, the multi-day dry
+      run's patches, `example/request.json` and `request.full.json`.
+    - *Text.* D-105's marker *Partly built*, D-99 and D-68's field names,
+      request.md's provenance paragraph, the skill's §1 quotes and spare
+      time lines.
+    - *Verified:* `uv run pytest` 2272 passed, 3 expected failures; ruff
+      clean. The replay: every scenario under HEAD with its own fixtures and
+      under 0.61.1 with the converted ones, each request read through the
+      new model, run paths and timings aside: 1104 documents of 1104
+      identical, no step mismatched. `replay_versions.py` cannot show it,
+      since it gives both versions today's fixtures and HEAD reads none of
+      the converted ones (a tool candidate, beside slice 10b's two
+      additions: each version its own fixtures, a stored shape read through
+      the newer model).
+    - *Not yet:* nothing reads a day's limits (chunk 2); the skill does not
+      yet tell the planner to write them.
+- **A day's own limits** (D-105; gap G4; items 2 to 4). Every limit with the trip's value
+  and, where the rider states one for a day, that day's, read through
+  `for_day(day)` as the start time is; a day's limit checked like any other; a request
   without one reads as today (owner: "backward compat"). It takes in the
   former note *One buffer for every day* (slice 9d's entry 17,
   `20261123T204155Z-single-day`: «use 30min of buffers to allocate to stops
@@ -852,9 +1030,19 @@ overnight detour moved to batch A and the rider's margin to batch 0
     with all post ride activities». The planner answered «The tool can only
     store one finish time for the whole trip», and the rider settled on
     17:00 for both, which took two messages.
+  - *Readers.* The split's search and day counts (`stage_proposal`,
+    `day_split.bounded`, the minimum count), `variants`, `day_load`,
+    `request`, `spare_time`, `checks_limits`, `pacing`, `day_stops`,
+    `report`, `stage_outline`, `cli/stages` (found by a search over `src/`
+    for the limit fields, 2026-12-13): each reads `for_day(day).limits`.
+  - *The buffer flag* (item 9): `--buffer-minutes` fills only the days
+    with no buffer stated, of their own or the trip's; refused only where
+    every day has one.
   - *Done when:* a day's own limit is checked in place of the trip's on
     that day and nowhere else; a request with none gives what it gives
-    today.
+    today; a day count change carrying a day's entry unconfirmed is an
+    issue naming it with its quote, and a day value for a day the split
+    lacks a `propose-stages` warning (item 4; a test each).
   - *Before building:* a replay of the recorded single-day runs through
     the per-day lookup, every result identical.
 - **The opening asks while discovery runs, one thing per question** (the first
@@ -877,11 +1065,13 @@ overnight detour moved to batch A and the rider's margin to batch 0
     procedure/request.md puts «what discovery leaves out» in the same
     opening. Together they hold the whole read-back until discovery
     returns, 205 s on this track and 3.5–5.6 min on the sweep's.
-  - *Fix, a direction:* the read-back and its questions go out while
-    discovery runs, and discovery's facts (what it left out, the gaps)
-    follow in the next message. The harness reports the background command
-    done, so no polling is needed. One question asks one thing; over
-    several days the daily time frame (D-105) is a question of its own.
+  - *Fix* (item 1): the read-back and the gaps the next step builds on go
+    out while discovery runs, and discovery's facts follow in the next
+    message. The harness reports the background command done, so no
+    polling is needed. One question asks one thing; over several days the
+    daily time frame (D-105) is a question of its own. Text only: the
+    skill's §1 and step 3, procedure/request.md's opening (9f's A4 row
+    1.1 amended).
   - *Done when:* in a driven run the first message reaches the rider
     before discovery returns, with no wait loop in the transcript, and
     each opening question asks one thing.
@@ -895,11 +1085,14 @@ overnight detour moved to batch A and the rider's margin to batch 0
     more info to specify day length etc before claiming».
   - *Why.* D-68: «Neither set, no deadline and no entry», and «No room is
     no entry». In the response an unknown room and no room look the same.
-  - *Fix, a direction:* a day with no deadline gets a `spare_time` entry
-    saying so (a response shape, shown to the owner before it is built),
-    and the skill reads it as the daily time frame still to ask (D-105),
-    never as no room.
-  - *Done when:* a day with no deadline has an entry naming it (a test),
+  - *Fix* (item 5): an entry for every day, `no_deadline` among its
+    outcomes, each naming its deadline's source and the minutes agreed (a
+    response shape, shown to the owner before it is built); the skill
+    reads `no_deadline` as the daily time frame still to ask (D-105), never
+    as no room. Also `cli/stages`' message for a day without an entry,
+    `stop_fit`'s room, `constants/result.py`'s wording, D-68.
+  - *Done when:* every day has an entry, a day with no deadline one naming
+    it, a day with no room `none` (a test each),
     and in a driven run the planner asks for the day's time frame instead
     of claiming no room.
 - **The evening at an overnight area** (D-107; gap G8; MD-8's evening half).
@@ -930,10 +1123,20 @@ overnight detour moved to batch A and the rider's margin to batch 0
     end and counted as riding, then moved after the ride by hand. Day 1 ends
     at 17:56 against the rider's preferred 17:00, reported as a soft overrun
     «by design».
+  - *Where today.* `day_stops.py` gives a stop at or past the day's last
+    km to the next day (its two `at_km >= span.to_km and not last` tests),
+    MD-8's cause; D-39's after-ride time exists (`legs.ride_position`,
+    `day_load`'s `after_ride_minutes`), so only the assignment changes.
+  - *The morning* (item 6): the stop reading's optional `day`, a stored
+    shape (§ *Stored shapes*).
+  - *Past dusk* (item 9): an info where the day's end with its time off
+    the bike is after civil dusk, beside `finish_after_dusk`; a test.
   - *Done when:* a stop in the area a day ends in is placed after that
     day's ride, outside its riding limit and inside its day, and on the next
     morning only on the rider's line; the ranking and placement read a
     place's scope from the one function (a test each).
+    `test_an_area_stop_is_the_arriving_days_evening` is added as a strict
+    expected failure at the batch's start, its marker off with this task.
 - **A rider's yes to an evening meal reaches the plan** (the first run,
   `20261212T153038Z-multi-day-short`, 2026-12-12; with D-107).
   - *What happens.* The planner asked «do you want me to place a day 1
@@ -946,10 +1149,12 @@ overnight detour moved to batch A and the rider's margin to batch 0
     records such an answer nowhere, so it was lost between rounds. The
     meal offered with its places (slice 11a § *The meal offered as a choice,
     apart from research*) is the same gap on one day.
-  - *Fix, a direction:* an evening meal the rider agrees to at an overnight
-    area is a request line in their words, placed on that day's evening by
-    D-107 at the model's meal length, its place chosen from the options
-    shown or left open.
+  - *Fix* (item 7): an evening meal the rider agrees to at an overnight
+    area is a `mandatory_stops` line in their words, resolved to the area,
+    placed on that day's evening by D-107 at the rider's food minutes, its
+    place chosen from the options shown or left open. A finish the rider
+    gave for the ride is then recorded as the whole day's end, the meal
+    or walk included, and read back (item 9; the skill's §1).
   - *Done when:* in a driven run, a rider's yes to an evening meal is a stop
     on that day's evening in the next plan saved.
   - *Before building:* the scope function run over the overnight areas of
@@ -1074,7 +1279,9 @@ moved to batch 0 (2026-12-11).
     across days 1 and 2 by kilometre, while D-107 makes all of it day 1's
     evening; and after a re-pin a place moves to a day that has not
     researched it.
-  - *Needed:* the ranking reads a place's scope from batch B's function
+  - *Needed:* the ranking reads a place's scope from batch B's function,
+    which reads the stop reading's `day` (batch B item 6) for an area's
+    place the rider put on the next morning
     (owner, 2026-12-11). A pinned night's area is shared by its two days:
     its places go into the arriving day's brief (the days run in order, so
     day N's comes first) with hours asked for both dates, day N's evening
@@ -1157,15 +1364,15 @@ Batches A to D come before it.
 
     | Field changed | Reaches |
     | --- | --- |
-    | `start_time_overrides[d]`, a day's own limit (batch B), `spare_time_taken[d]` | Day d |
+    | `day_terms[d]`: its start time, its own limits, its spare time agreed (batch B) | Day d |
     | `default_start_time`, a trip-wide limit in `limits` | Every day without its own value for it, under the pins |
     | The pace: `rider` (speed, rest and food minutes), `limits.buffer_minutes` | Every day, under the pins, told how it was applied |
     | `mandatory_stops`, a locked line read as a stop, `declined_places` | The day whose scope holds the place once `resolve-stops` has placed it (a night's area: the arriving day); a line it cannot place reaches no day and is reported, as today (`stage_constraint_unplaced`) |
     | A locked line read as a day end (a pin) added or released | The two days beside that night |
     | `preferences` (interests, categories, stop rhythms) | Every day's ranking and fill, not the split |
     | `stretches` | The days whose spans they cover |
-    | `start_date` | Every day's date: the split kept, research read again by its schedule (D-109) |
-    | `days`, `track` | The outline again, the pins released in the rider's words |
+    | `start_date` | Every day's date: the split kept, research read again by its schedule (D-109); `day_terms` kept on their day numbers, not read back |
+    | `days`, `track` | The outline again, the pins released in the rider's words; each `day_terms` entry read back (batch B item 4) |
     | `title`, `notes` | Nothing |
 
     What the table shows: the request alone does not say which day a stop
@@ -1202,8 +1409,14 @@ Batches A to D come before it.
   last saved plan (D-89), now per day.
 - **The runs.**
   - *First, once batch A is built:* `example/multi-day-short.gpx` (137.6 km,
-    432 m) and `example/multi-day-alt.gpx` (189.5 km, 1921 m), driven, on the
-    owner's go (moved from slice 9f's D2, 2026-12-11).
+    432 m), driven, on the owner's go (moved from slice 9f's D2,
+    2026-12-11); done 2026-12-12, its record below.
+  - *Once batch B is built:* `example/multi-day-alt.gpx` (189.5 km,
+    1921 m), driven, on the owner's go. Moved after batch B by the owner
+    (2026-12-12): the first run's findings were mostly batch B's, so a
+    second run before it would find them again; its climbing exercises a
+    day's own limits and the overnight detour, which the flat first run did
+    not.
   - *The closing run:* `example/multi-day.gpx` with the example request
     (below), driven through `/plan-trip` to a closed run, the day-2
     correction included. It shows slice 9c task 13's default buffer path on
@@ -1350,7 +1563,9 @@ built (approved as a list, 2026-12-11).
 | --- | --- | --- |
 | The stage proposal | A | The outline and the full assessment of the pinned split; `variants` holds only that split and its area-based copy |
 | The stop candidates | A | A locked line read as a day end, its outcome an overnight area |
-| The request's limits | B | A value per day beside each trip-wide limit, as `start_time_overrides` is; a request with none reads as today |
+| The request's day section | B | `day_terms: dict[int, DayRequest]` (start time, limits, spare time agreed), replacing `start_time_overrides` and `spare_time_taken`; an old request and its record's quotes read into it, a new save with the old names refused; shown old and converted, both documents |
+| The spare time | B | A `spare_time` entry for every day: outcomes `ask`, `suggest`, `none`, `no_deadline`; the deadline's source; the minutes agreed |
+| The stop reading's day | B | An optional `day`, from the rider's words only |
 | The research store | D | One per trip, versioned by merge; a merge names a plan still being answered |
 | The claim | D | The date or the schedule it holds for, in a form `hours` reads |
 
@@ -1383,3 +1598,4 @@ cites (batch E).
 | Discovery over several days: overnight and settlement first (the outline needs only them), the other categories in the background (owner, 2026-12-12: "not V1"); the sweep's discovery took 3.5 to 5.6 min a track, attraction up to 81 s, overnight 44–56 s, settlement 11–20 s | future/v2.md |
 | `replay_versions.py`, two additions (proposed while building batch A, owner's agreement 2026-12-12): the first step that fails under each version, found by hand once from step timings and missing documents; and expected differences given to it (a key added to a document) so only the rest is reported, filtered by eye three times (steps 4 to 6) | slice 10b |
 | `plan_inputs_are_current` narrowed in V1 to the plan's own inputs (batch 0, owner 2026-12-11): § *Stops added after research*'s «Until then the check stays as it is» becomes "slice 10 narrowed it to the plan's own inputs"; the coverage rule stays V3 | future/v3.md |
+| The request's day section in V2 (batch B item 2, owner 2026-12-13), each an added field and its readers, no stored value changed: "no limit on this day" against a trip limit (a `DayLimits` accepting `"none"`, the buffer refusing it), to consider again at design; the rider's pace per day (`DayRequest.rider`, pacing built per day); the stop rhythms per day (with `"none"`). Rest days or dates not one after another: the one change that needs a migration, since days are keyed by number | future/v2.md § *Multi-day: not in the basic version* |

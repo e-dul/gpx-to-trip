@@ -393,7 +393,7 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   agreed figure is day time. `fit-stops` prices the agent's draft — each
   stop's cost, the total against the figure agreed and the room, how many fit
   in order — and the rider hears those figures, never the agent's own sum.
-- **The answer is a typed record**: `TripRequest.spare_time_taken`, one entry per agreement — the minutes the rider
+- **The answer is a typed record**: the day's `spare_time_taken` (D-105's day entry), one entry per agreement — the minutes the rider
   agreed, their words, and the `mandatory_stops` lines placing them, which
   quote the entry itself rather than a `stated` key. A second agreement on a
   day is a second entry with its own lines, each checked against its own
