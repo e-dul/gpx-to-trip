@@ -361,7 +361,8 @@ fact (D-54); migrating old runs (D-48); and a duplicate-stop check in
 `propose-stages` and `adjust-variant` return `spare_time` per variant: for each
 day, the deadline, `day_end_time`, the buffer, the room and an outcome.
 
-- **The deadline is the whole day's**: the nearest of the rider's
+- **The deadline is the whole day's**, from the day's own limits where it
+  states them (D-105): the nearest of the rider's
   `preferred_finish_time`, `max_finish_time` (D-74) and the day's start plus
   `max_day_duration_h`, each stated or worked out from their words (D-69),
   against `day_end_time`, which holds the buffer and time off the bike at

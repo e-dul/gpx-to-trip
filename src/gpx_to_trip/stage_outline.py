@@ -16,7 +16,7 @@ import itertools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from gpx_to_trip.day_split import starting_split
+from gpx_to_trip.day_split import day_targets, starting_split
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import (
     AskedSplits,
@@ -136,21 +136,21 @@ class _Weigher:
         self.schedules = day_schedules(view, self.ends, request, pacing, candidates, context)
         self.assess = day_fit(view, self.ends, request, pacing, candidates, context, self.schedules)
         self.total = view[-1].to_km - view[0].from_km
-        self.preferred = request.limits.preferred_distance_km
+        self.request = request
 
     def line(self, count: int, asked: Mapping[int, int]) -> OutlineSplit | None:
         """``count``'s split with the pins and the ``asked`` nights held, the rest the rule's."""
         if any(night >= count for night in self.fixed):
             return None
         held = {**self.fixed, **asked}
-        target = self.preferred or self.total / count
         last_index = len(self.view) - 1
+        target = day_targets(self.request, self.total, count)
         split = starting_split(self.ends, last_index, count, self.assess, target, held)
         if split is None:
             return None
         bounds = [-1, *split.ends, last_index]
         days = _days(self.view, bounds, 1, self.schedules, self.ends)
-        deltas = [abs(d.to_km - d.from_km - target) for d in days]
+        deltas = [abs(d.to_km - d.from_km - target(d.day)) for d in days]
         area_at = dict(self.ends)
         return OutlineSplit(
             day_count=count,

@@ -1045,6 +1045,39 @@ shape is shown with an example before its step (§ *Stored shapes*).
     lacks a `propose-stages` warning (item 4; a test each).
   - *Before building:* a replay of the recorded single-day runs through
     the per-day lookup, every result identical.
+  - **Built: the readers** (2026-12-13, 0.61.2, chunk 2; the read-back on a
+    count change and the warning for a day the split lacks are chunk 3):
+    - *The day's schedule.* `assess_day`, the one place a day is timed, reads
+      `for_day(n)`: its start, its limits, and the pacing's buffer through
+      `TripPacing.on_day`, which puts a day's own buffer in place of the
+      trip's (source `request`). The split, the outline, the variant and
+      `adjust-variant` all reach a day through it.
+    - *The split.* `starting_split` takes a target per day
+      (`day_targets`: the day's preferred distance, else the trip's, else
+      an even share); `bounded` reads the trip's limits or any day's own;
+      `_characteristics` and the previous-area target read the day's.
+    - *The rest.* `spare_time` takes the request and reads each day's
+      deadline from its own limits; `validate-plan`'s limit checks and
+      `off_preferred_days_give_a_reason` read each day's (one figure in the
+      message where every day shares it, unchanged); the report's
+      *Your limits* line is each day's; `save-request` refuses a preferred
+      distance past a day's own maximum, naming the day, and a day's limit
+      alone is a limit stated.
+    - *The flag* (item 9): `check_buffer` refuses `--buffer-minutes` where
+      the trip states a buffer or every day of a stated count does; a day
+      stating its own keeps it over the flag.
+    - *Text.* D-105's marker (what is built, what is left), D-74's buffer
+      bullet, D-68's deadline, the flag's help and the field's description.
+    - *Tests.* Unit: a day's own preferred distance moves the starting
+      split (40 km, not the trip's 60); a day's own maximum breaks only
+      that day; a day's own buffer times only that day; the day targets and
+      `bounded`; the flag's four cases; `on_day`; the request review's two.
+      The `spare_time` and split tests take the new arguments.
+    - *Verified:* `uv run pytest` 2280 passed, 3 expected failures; ruff
+      clean; `replay_versions.py` against 0.61.1: no document differs in
+      any of the 12 scenarios. The scenarios are single-day with no day's
+      own value, so the replay shows only that nothing else moved; the
+      per-day behaviour is the unit tests'.
 - **The opening asks while discovery runs, one thing per question** (the first
   run, `20261212T153038Z-multi-day-short`, 2026-12-12; with D-105's
   opening question).

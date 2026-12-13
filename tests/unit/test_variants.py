@@ -244,3 +244,26 @@ def test_a_multi_day_pass_whose_overnight_failed_is_refused_as_failed():
     refusal = _refused("overnight_not_searched", check_overnight, request, discovered, "p.json")
 
     assert "query failed" in refusal.message
+
+
+def test_the_buffer_flag_fills_only_days_with_no_buffer_stated():
+    """D-105: refused where the trip states one, or every day of a stated count does."""
+    from gpx_to_trip.models.request import TripRequest
+
+    def request(days=None, trip=None, **own):
+        return TripRequest(
+            title="T",
+            track="t.gpx",
+            default_start_time="09:00",
+            days=days,
+            limits={"buffer_minutes": trip},
+            day_terms={int(d[1:]): {"limits": {"buffer_minutes": m}} for d, m in own.items()},
+        )
+
+    check_buffer(20.0, request(days=2, d2=0.0))
+    check_buffer(20.0, request(d1=10.0, d2=10.0))
+    _refused("buffer_stated_by_rider", check_buffer, 20.0, request(trip=30.0))
+    refusal = _refused(
+        "buffer_stated_by_rider", check_buffer, 20.0, request(days=2, d1=10.0, d2=0.0)
+    )
+    assert refusal.detail["day_buffers"] == {1: 10.0, 2: 0.0}

@@ -126,18 +126,13 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
         # The day without its buffer, where none is recorded.
         known_h = riding_h + stop_h + (buffer_h or 0.0)
 
-        start = day.start_time or plan.request.for_day(day.day).start_time
+        terms = plan.request.for_day(day.day)
+        limits = terms.limits
+        start = day.start_time or terms.start_time
         found = [
-            *check_limits(
-                distance_km,
-                day.ascent_m,
-                known_h,
-                plan.request.limits,
-                off_ride_h=off_ride_h,
-            ),
-            *check_finish(start, known_h + off_ride_h, plan.request.limits),
+            *check_limits(distance_km, day.ascent_m, known_h, limits, off_ride_h=off_ride_h),
+            *check_finish(start, known_h + off_ride_h, limits),
         ]
-        limits = plan.request.limits
         if (
             buffer_h is None
             and (limits.max_day_duration_h is not None or limits.max_finish_time is not None)
@@ -275,28 +270,35 @@ def check_off_preferred_days_give_a_reason(plan: Plan) -> CheckResult:
     exception. A warning: the figures stand, the explanation is what is missing.
     """
     code = "off_preferred_days_give_a_reason"
-    preferred = plan.request.limits.preferred_distance_km
-    if preferred is None:
+    preferred_on = {
+        day.day: plan.request.for_day(day.day).limits.preferred_distance_km for day in plan.days
+    }
+    if all(value is None for value in preferred_on.values()):
         return CheckResult(code, "pass", "No preferred distance is stated, so no day is off it.")
     missing = [
         {"day": day.day, "distance_km": day.distance_km, "off_km": round(off, 3)}
         for day in plan.days
-        if abs(off := day.distance_km - preferred) > _BOUNDARY_TOLERANCE_KM
+        if (preferred := preferred_on[day.day]) is not None
+        and abs(off := day.distance_km - preferred) > _BOUNDARY_TOLERANCE_KM
         and not (day.boundary_reason or "").strip()
     ]
+    # One figure where every day shares it; each day's own where they differ (D-105).
+    stated = {value for value in preferred_on.values() if value is not None}
+    one = next(iter(stated)) if len(stated) == 1 else None
+    target = f"{one:g} km" if one is not None else "distance of each day"
     if not missing:
         return CheckResult(
             code,
             "pass",
             f"Every day within {_BOUNDARY_TOLERANCE_KM:g} km of the preferred "
-            f"{preferred:g} km, or saying why it is not.",
+            f"{target}, or saying why it is not.",
         )
     return CheckResult(
         code,
         "warn",
         f"{len(missing)} day(s) end more than {_BOUNDARY_TOLERANCE_KM:g} km from the preferred "
-        f"{preferred:g} km without a boundary_reason saying why.",
-        {"preferred_distance_km": preferred, "days": missing},
+        f"{target} without a boundary_reason saying why.",
+        {"preferred_distance_km": one if one is not None else preferred_on, "days": missing},
     )
 
 

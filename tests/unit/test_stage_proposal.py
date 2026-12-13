@@ -492,3 +492,56 @@ def test_a_country_fact_two_stops_rest_on_is_held_once_on_the_day(monkeypatch):
         for stop in day.stops
         if stop.placement is not None and stop.placement.hours is not None
     )
+
+
+# --- a day's own limits (D-105) ----------------------------------------------
+
+
+def test_a_days_own_preferred_distance_moves_the_starting_split():
+    """Areas at km 40 and 60: an even 60 km pair ends at 60; a short first day of 40 at 40."""
+    view = _view(120, {39: 2, 59: 2})
+    trip = _request(preferred_distance_km=60.0)
+    short_first = TripRequest.model_validate(
+        {**trip.model_dump(), "day_terms": {"1": {"limits": {"preferred_distance_km": 40.0}}}}
+    )
+
+    (even,) = outline(view, trip, PACING, [2])
+    (short,) = outline(view, short_first, PACING, [2])
+
+    assert even.days[0].to_km == pytest.approx(60.0)
+    assert short.days[0].to_km == pytest.approx(40.0)
+
+
+def test_a_days_own_limit_is_checked_on_that_day_only():
+    """Two 60 km days: day 2 at most 50 km breaks its own limit, day 1 is under the trip's 90."""
+    view = _view(120, {59: 2})
+    request = TripRequest.model_validate(
+        {
+            **_request(max_distance_km=90.0).model_dump(),
+            "day_terms": {"2": {"limits": {"max_distance_km": 50.0}}},
+        }
+    )
+
+    (variant,) = propose_variants(view, request, PACING, [2], pins=_pins(view, {1: 60.0}))
+
+    errors = {
+        day.day: [v["code"] for v in day.schedule["violations"] if v["severity"] == "error"]
+        for day in variant.days
+    }
+    assert errors == {1: [], 2: ["max_distance_exceeded"]}
+    assert variant.meets_hard_limits is False
+
+
+def test_a_days_own_buffer_times_that_day_only():
+    view = _view(120, {59: 2})
+    request = TripRequest.model_validate(
+        {
+            **_request().model_dump(),
+            "day_terms": {"2": {"limits": {"buffer_minutes": 0}}},
+        }
+    )
+
+    (variant,) = propose_variants(view, request, PACING, [2], pins=_pins(view, {1: 60.0}))
+
+    buffers = [day.schedule["buffer_h"] for day in variant.days]
+    assert buffers == [PACING.buffer_h, 0.0]

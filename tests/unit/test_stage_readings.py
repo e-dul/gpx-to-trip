@@ -107,11 +107,16 @@ def _ZMIGROD(km: float) -> tuple[float, float]:
     return 51.47, 16.91
 
 
+def _asking(limits: DailyLimits) -> TripRequest:
+    """A request holding only ``limits``, the trip's: what spare_time reads a day's from."""
+    return TripRequest(title="T", track="t.gpx", default_start_time="09:00", limits=limits)
+
+
 def test_room_of_a_buffer_or_more_is_put_to_the_rider():
     whole = _whole_day_h()
     variant, request = _one_day(limit_h=whole + 2 * PACING.buffer_h)
 
-    (entry,) = spare_time(variant, request.limits)
+    (entry,) = spare_time(variant, request)
 
     assert entry["outcome"] == "ask"
     assert entry["room_minutes"] == round(2 * PACING.buffer_h * 60)
@@ -125,7 +130,7 @@ def test_room_under_a_buffer_is_only_suggested():
     whole = _whole_day_h()
     variant, request = _one_day(limit_h=whole + 0.5 * PACING.buffer_h)
 
-    (entry,) = spare_time(variant, request.limits)
+    (entry,) = spare_time(variant, request)
 
     assert entry["outcome"] == "suggest"
 
@@ -135,7 +140,7 @@ def test_the_room_is_measured_with_the_buffer_included():
     whole = _whole_day_h()
     variant, request = _one_day(limit_h=whole - 0.5 * PACING.buffer_h)
 
-    assert spare_time(variant, request.limits) == []
+    assert spare_time(variant, request) == []
 
 
 def test_a_finish_time_is_the_deadline_the_room_is_measured_to():
@@ -145,7 +150,7 @@ def test_a_finish_time_is_the_deadline_the_room_is_measured_to():
     end = time.fromisoformat(schedule["day_end_time"])
     finish = time(end.hour + 2, end.minute)
 
-    (entry,) = spare_time(variant, DailyLimits(max_finish_time=finish))
+    (entry,) = spare_time(variant, _asking(DailyLimits(max_finish_time=finish)))
 
     assert entry["deadline"] == finish.isoformat(timespec="minutes")
     assert entry["room_minutes"] == 120
@@ -158,7 +163,7 @@ def test_a_preferred_finish_alone_is_a_deadline():
     end = time.fromisoformat(variant.days[0].schedule["day_end_time"])
     finish = time(end.hour + 2, end.minute)
 
-    (entry,) = spare_time(variant, DailyLimits(preferred_finish_time=finish))
+    (entry,) = spare_time(variant, _asking(DailyLimits(preferred_finish_time=finish)))
 
     assert entry["deadline"] == finish.isoformat(timespec="minutes")
     assert (entry["room_minutes"], entry["outcome"]) == (120, "ask")
@@ -188,14 +193,14 @@ def test_the_nearest_of_the_three_deadlines_is_read():
         ),
     }
     for limits in nearest.values():
-        (entry,) = spare_time(variant, limits)
+        (entry,) = spare_time(variant, _asking(limits))
         assert entry["room_minutes"] == 60, limits
 
 
 def test_no_duration_limit_is_no_deadline():
     variant, request = _one_day()
 
-    assert spare_time(variant, request.limits) == []
+    assert spare_time(variant, request) == []
 
 
 def test_the_near_miss_is_reported_with_its_figure():
@@ -289,7 +294,7 @@ def test_a_gap_in_elevation_is_flat_and_the_day_is_timed_one_way(missing, pacing
     ends = day.schedule["end_arrival"]
     assert abs(_clock_minutes(arrived) - _clock_minutes(ends)) <= 1
     assert variant.meets_hard_limits is True
-    assert spare_time(variant, request.limits)[0]["room_minutes"] is not None
+    assert spare_time(variant, request)[0]["room_minutes"] is not None
 
 
 def test_the_summary_names_what_nothing_can_place_or_bound():
@@ -435,7 +440,7 @@ def test_a_days_room_lists_its_labelled_windows_the_one_it_ends_in_first():
         v for v in propose_variants(view, request, PACING, [1], context=context) if not v.area_based
     )
 
-    (entry,) = spare_time(variant, request.limits)
+    (entry,) = spare_time(variant, request)
 
     assert entry["outcome"] == "ask"
     assert [w["label"] for w in entry["windows"]] == ["Pieszyce", "Bielawa"]

@@ -4,7 +4,8 @@ A day ends at an overnight area's night (D-57): ``day_ends`` gives one end per
 area, the areas holding the route's own start or end left out, so no day ends
 in the area it starts in. ``starting_split`` picks, for a day count, the nights
 whose days meet every hard limit -- each day read from its own start and
-holding the rider's stops -- closest to the preferred distance, measured by
+limits and holding the rider's stops -- closest to each day's preferred
+distance (D-105), measured by
 the largest distance of a day from it, then by the sum, then by the places to
 stay in the nights; where no split meets the limits, the one that misses them
 least. ``offered_counts`` is the day counts proposed: from the smallest that a
@@ -24,7 +25,7 @@ from typing import Any
 
 from gpx_to_trip.constants.pacing import LIMIT_FIELDS
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS
-from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.types.route import Assess, DayFit, Split, ViewBin
 
@@ -36,9 +37,11 @@ _UNBOUNDED_DAY_COUNTS: tuple[int, ...] = (1, 2, 3)
 _EPS = 1e-9
 
 
-def bounded(limits: DailyLimits) -> bool:
+def bounded(request: TripRequest) -> bool:
+    """Whether a distance, a climb or a duration bounds a day: the trip's, or any day's own."""
     return any(
         value is not None
+        for limits in (request.limits, *(terms.limits for terms in request.day_terms.values()))
         for value in (
             limits.preferred_distance_km,
             limits.max_distance_km,
@@ -46,6 +49,19 @@ def bounded(limits: DailyLimits) -> bool:
             limits.max_day_duration_h,
         )
     )
+
+
+def day_targets(request: TripRequest, total_km: float, count: int) -> Callable[[int], float]:
+    """Each day's target distance over ``count`` days: its preferred distance, else an even share.
+
+    A day's own preferred distance holds on that day, the trip's on the
+    others (D-105); with neither, the route shared evenly.
+    """
+
+    def target(day: int) -> float:
+        return request.for_day(day).limits.preferred_distance_km or total_km / count
+
+    return target
 
 
 def limit_miss(violation: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -95,14 +111,14 @@ def starting_split(
     last_index: int,
     count: int,
     assess: Assess,
-    target_km: float,
+    target: Callable[[int], float],
     fixed: Mapping[int, int] | None = None,
 ) -> Split | None:
     """The nights for ``count`` days, or None where there are fewer nights than it needs.
 
     Three exact passes over the nights in route order: the smallest largest
     excess over a hard limit (0 where a split meets them all); among splits
-    no worse, the smallest largest distance of a day from ``target_km``;
+    no worse, the smallest largest distance of a day from its ``target``;
     among those, the smallest sum of those distances, a tie to the nights
     holding more places to stay.
 
@@ -148,7 +164,7 @@ def starting_split(
         return fit(before, end, day).excess <= excess + _EPS
 
     def deviation(before: int, end: int, day: int) -> float:
-        return abs(fit(before, end, day).distance_km - target_km)
+        return abs(fit(before, end, day).distance_km - target(day))
 
     # Pass 2: within that, the smallest largest distance from the target.
     largest: dict[int, float] = {-1: 0.0}
@@ -215,14 +231,13 @@ def offered_counts(
     """
     limits = request.limits
     fewest = max(fixed or {0: 0}) + 1
-    if request.days is None and not bounded(limits):
+    if request.days is None and not bounded(request):
         return [count for count in _UNBOUNDED_DAY_COUNTS if count >= fewest] or [fewest], []
 
     def split(count: int) -> Split | None:
-        return starting_split(ends, last_index, count, assess, target(count), fixed)
-
-    def target(count: int) -> float:
-        return limits.preferred_distance_km or total_km / count
+        return starting_split(
+            ends, last_index, count, assess, day_targets(request, total_km, count), fixed
+        )
 
     if request.days is not None:
         stated = split(request.days)

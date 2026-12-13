@@ -89,7 +89,7 @@ def test_the_starting_split_has_the_smallest_longest_miss_of_the_preferred_dista
     """180 km in 3 days at 70: every split's misses sum to 30, and 60/60/60 misses by 10 at most."""
     ends = _ends(_area(60.0), _area(70.0), _area(120.0), _area(140.0))
 
-    split = starting_split(ends, 179, 3, _assess(), 70.0)
+    split = starting_split(ends, 179, 3, _assess(), lambda _day: 70.0)
 
     assert split.ends == (59, 119)
     assert split.meets_hard_limits is True and split.miss is None
@@ -99,7 +99,7 @@ def test_a_full_tie_goes_to_the_nights_with_more_places_to_stay():
     """59/61 and 61/59 miss 60 by the same: the night holding more places wins (D-57)."""
     ends = _ends(_area(59.0, candidates=1), _area(61.0, candidates=9))
 
-    split = starting_split(ends, 119, 2, _assess(), 60.0)
+    split = starting_split(ends, 119, 2, _assess(), lambda _day: 60.0)
 
     assert split.ends == (60,)
 
@@ -108,7 +108,7 @@ def test_the_hard_limits_come_before_the_preferred_distance():
     """120 km, preferred 40, at most 70: a night at 40 is closer but leaves an 80 km day."""
     ends = _ends(_area(40.0), _area(60.0))
 
-    split = starting_split(ends, 119, 2, _assess(max_km=70.0), 40.0)
+    split = starting_split(ends, 119, 2, _assess(max_km=70.0), lambda _day: 40.0)
 
     assert split.ends == (59,)
     assert split.meets_hard_limits is True
@@ -117,7 +117,7 @@ def test_the_hard_limits_come_before_the_preferred_distance():
 def test_where_no_split_meets_the_limits_the_closest_miss_is_named():
     ends = _ends(_area(91.0))
 
-    split = starting_split(ends, 169, 2, _assess(max_km=80.0), 85.0)
+    split = starting_split(ends, 169, 2, _assess(max_km=80.0), lambda _day: 85.0)
 
     assert split.ends == (90,)
     assert split.meets_hard_limits is False
@@ -131,7 +131,7 @@ def test_where_no_split_meets_the_limits_the_closest_miss_is_named():
 
 
 def test_a_count_with_too_few_nights_has_no_split():
-    assert starting_split(_ends(_area(50.0)), 149, 3, _assess(), 50.0) is None
+    assert starting_split(_ends(_area(50.0)), 149, 3, _assess(), lambda _day: 50.0) is None
 
 
 def test_a_fixed_count_meeting_the_limits_is_the_only_one_offered():
@@ -198,3 +198,28 @@ def test_a_missed_finish_is_measured_in_hours_and_quoted_as_clock_times():
         "over_min": 30,
     }
     assert limit_miss({"code": "preferred_distance_exceeded", "detail": {}}) is None
+
+
+def test_each_day_is_measured_from_its_own_preferred_distance():
+    from gpx_to_trip.day_split import bounded, day_targets
+    from gpx_to_trip.models.request import TripRequest
+
+    request = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        limits={"preferred_distance_km": 60.0},
+        day_terms={3: {"limits": {"preferred_distance_km": 30.0}}},
+    )
+    target = day_targets(request, 150.0, 3)
+    assert [target(day) for day in (1, 2, 3)] == [60.0, 60.0, 30.0]
+
+    unstated = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        day_terms={2: {"limits": {"max_distance_km": 50.0}}},
+    )
+    share = day_targets(unstated, 150.0, 3)
+    assert [share(day) for day in (1, 2, 3)] == [50.0, 50.0, 50.0]
+    assert bounded(unstated)

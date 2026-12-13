@@ -17,7 +17,13 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
-from gpx_to_trip.day_split import day_ends, limit_miss, offered_counts, starting_split
+from gpx_to_trip.day_split import (
+    day_ends,
+    day_targets,
+    limit_miss,
+    offered_counts,
+    starting_split,
+)
 from gpx_to_trip.day_stops import assess_day, name_breaks, place_stops, unresolved_note
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
 from gpx_to_trip.models.request import DailyLimits, TripRequest
@@ -80,8 +86,6 @@ def build_variant(
     spans = [Span(tuple(view[a + 1 : b + 1])) for a, b in itertools.pairwise(bounds)]
     whole = Span(tuple(view))
     mean_ascent = whole.ascent_m / len(spans)
-    preferred = request.limits.preferred_distance_km
-
     days: list[DayPlan] = []
     characteristics: list[DayCharacteristics] = []
     errors = breaches = 0
@@ -94,6 +98,7 @@ def build_variant(
         area = None if last else area_at.get(end_index)
         start_area = area_at.get(bounds[number - 1])
         previous = None
+        preferred = request.for_day(number).limits.preferred_distance_km
         if area is not None and preferred and span.distance_km > preferred:
             target = span.from_km + preferred
             before = [a for _, a in ends if span.from_km < a.to_km <= target]
@@ -181,7 +186,9 @@ def build_variant(
             )
         )
         characteristics.append(
-            _characteristics(number, span, mean_ascent, area, previous, request.limits, windows)
+            _characteristics(
+                number, span, mean_ascent, area, previous, request.for_day(number).limits, windows
+            )
         )
     deltas = [
         abs(c.preferred_delta_km) for c in characteristics if c.preferred_delta_km is not None
@@ -403,14 +410,15 @@ def propose_variants(
     ends, fixed = pinned_nights(view, context, pins)
     assess = day_fit(view, ends, request, pacing, candidates, context)
     total = view[-1].to_km - view[0].from_km
-    preferred = request.limits.preferred_distance_km
     windows = route_windows(view, context.discovered) if context is not None else []
     variants: list[StageVariant] = []
     splits: dict[str, tuple[int, ...]] = {}
     for days in counts:
         if not fully_pinned(days, fixed):
             continue
-        split = starting_split(ends, len(view) - 1, days, assess, preferred or total / days, fixed)
+        split = starting_split(
+            ends, len(view) - 1, days, assess, day_targets(request, total, days), fixed
+        )
         if split is None:
             continue
         variant = build_variant(

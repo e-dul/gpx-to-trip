@@ -221,16 +221,17 @@ def assess_day(
     and the ride out to ``area``, the night it ends at, half of each (D-103).
     """
     detour_m = overnight_legs_m(start_area, area)
+    terms = request.for_day(number)
     legs = span.legs()
     plan = derive_stop_plan(legs, pacing, _additions(span, candidates, last, pacing, places))
     additions = plan.additions
     day = evaluate_day(
         number,
-        request.for_day(number).start_time,
+        terms.start_time,
         span.distance_km + detour_m / 1000.0,
         span.ascent_m,
-        pacing=pacing,
-        limits=request.limits,
+        pacing=pacing.on_day(terms),
+        limits=terms.limits,
         stop_plan=plan,
         stop_additions=additions,
         ride_from_km=span.from_km,

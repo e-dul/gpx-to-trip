@@ -326,13 +326,16 @@ a start and a finish.
   1.7–14.4 min short of their own day, and a day ending 16:47 passed a 16:15
   maximum with its buffer removed.
 - **A buffer the rider states is theirs** (owner, 2026-12-01):
-  `limits.buffer_minutes`, quoted, a stated 0 a known zero. Set,
-  `propose-stages` reads it, its pacing names it `request`, and refuses
-  `--buffer-minutes` (`buffer_stated_by_rider`); empty, the flag is the
-  agent's figure, in minutes as the field is, else the default. "Use 30 min of the buffer for stops" is one
+  `limits.buffer_minutes`, quoted, a stated 0 a known zero; a day's own in
+  its `day_terms` entry (D-105). Set, `propose-stages` reads it and its
+  pacing names it `request`; `--buffer-minutes` fills only the days stating
+  none, the trip's or their own, and is refused where the trip states one or
+  every day of a stated count does (`buffer_stated_by_rider`); with neither,
+  the flag is the agent's figure, in minutes as the field is, else the
+  default. "Use 30 min of the buffer for stops" is one
   request version: the buffer lowered and a `spare_time_taken` entry on the
   day (D-68).
-  One buffer for every day while plans are one day. A run spent the rider's
+  A day's own buffer is that day's alone (D-105). A run spent the rider's
   buffer through `--buffer-h 0.1667`, its 10 min turned into hours by hand; a
   proposal without the flag went back to 45 min and said nothing.
 - **A margin the rider keeps before a fixed point is their buffer** (owner,
@@ -513,12 +516,14 @@ replacement inferred from similar text (a paraphrase passing for the line).
 
 ### D-105 — A limit stated for a day overrides the trip's on that day
 
-*Partly built (0.61.1, 2026-12-13): a day's own values are one entry per day
+*Partly built (0.61.2, 2026-12-13): a day's own values are one entry per day
 in `day_terms` (its start time, its limits, the spare time agreed on it, D-68),
 a field left unset the trip's value, read only through the day's resolved
 terms; a request from before is read into it, and a new save naming the old
-fields is refused (`request_field_renamed`). The checks do not read a day's
-limits yet.* Every limit has the trip's value and, where the rider
+fields is refused (`request_field_renamed`). Every step reads a day's limits
+as that day resolves them: the split's targets and checks, the buffer, the
+room (D-68), the plan's checks and the report. Not built: a day count change
+reading back each day's entry, and the planner asking for them (the skill).* Every limit has the trip's value and, where the rider
 states one for a day, that day's: a distance, a climb, a duration, a finish
 time, the buffer, as the start time already has. A day's value is checked as
 any limit is, on that day. A request with no day's value reads as before, the

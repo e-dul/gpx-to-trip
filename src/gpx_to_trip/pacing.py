@@ -30,7 +30,7 @@ the other's. Under either model an ascent nobody gave is flat (D-09).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Literal
 
 from gpx_to_trip.constants.pacing import (
@@ -45,7 +45,7 @@ from gpx_to_trip.constants.pacing import (
     DEFAULT_REST_MINUTES_PER_HOUR,
     PACING_PARAMETERS,
 )
-from gpx_to_trip.models.request import RouteInterval, StopRhythm, TripRequest
+from gpx_to_trip.models.request import RouteInterval, StopRhythm, TripDay, TripRequest
 
 
 def interval_km(
@@ -259,6 +259,19 @@ class TripPacing:
     def merge_window_km(self) -> float:
         """``AREA_STRETCH_H`` of riding at the detour speed: the merge of marks' window (A-18, D-85)."""
         return AREA_STRETCH_H * self.speed.detour_speed_kmh
+
+    def on_day(self, day: TripDay) -> TripPacing:
+        """This pacing on ``day``: the buffer the rider stated for that day, else the trip's (D-105).
+
+        A day's own buffer is the request's, as the trip's is, so it holds
+        over a call's ``--buffer-minutes``: the flag fills only the days that
+        state none (owner, 2026-12-13).
+        """
+        own = day.own.limits.buffer_minutes
+        if own is None:
+            return self
+        sources = {**self.sources, "buffer_h": "request"}
+        return replace(self, buffer_h=own / 60.0, sources=sources)
 
     def source(self, parameter: str) -> PacingSource:
         """Where ``parameter`` came from; unrecorded means the project's default."""

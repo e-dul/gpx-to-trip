@@ -16,7 +16,7 @@ from typing import Any
 from gpx_to_trip.constants.places import LABEL_CATEGORIES
 from gpx_to_trip.day_split import bounded, limit_miss
 from gpx_to_trip.models.plan import DayPlan
-from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import OutlineSplit, StageVariant
 from gpx_to_trip.models.stop_candidates import StopCandidate, UnresolvedResolution
 from gpx_to_trip.models.stops import StopSpan
@@ -85,10 +85,11 @@ def route_windows(
     return sorted(windows, key=lambda w: (w.from_km, w.category))
 
 
-def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any]]:
+def spare_time(variant: StageVariant, request: TripRequest) -> list[dict[str, Any]]:
     """Each day's room before its deadline, and whether the rider is asked about it.
 
-    The deadline is the whole day's, the nearest of the rider's
+    The deadline is the whole day's, read from the day's own limits where it
+    states them, else the trip's (D-105): the nearest of the rider's
     ``preferred_finish_time``, ``max_finish_time`` and the day's start plus
     ``max_day_duration_h``, whether stated or worked out from their words
     (D-69), against the time the rider is free -- ``day_end_time``, which holds time off
@@ -107,11 +108,12 @@ def spare_time(variant: StageVariant, limits: DailyLimits) -> list[dict[str, Any
     first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
     against the room it lists (D-68).
     """
-    finishes = (limits.preferred_finish_time, limits.max_finish_time)
-    if limits.max_day_duration_h is None and all(finish is None for finish in finishes):
-        return []
     found = []
     for day in variant.days:
+        limits = request.for_day(day.day).limits
+        finishes = (limits.preferred_finish_time, limits.max_finish_time)
+        if limits.max_day_duration_h is None and all(finish is None for finish in finishes):
+            continue
         schedule = day.schedule or {}
         total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
         if total is None or buffer is None:
@@ -357,7 +359,7 @@ def summary_issues(
                     detail={"breaking": [v.variant_id for v in breaking]},
                 )
             )
-    if not bounded(request.limits) and request.days is None:
+    if not bounded(request) and request.days is None:
         issues.append(
             Issue(
                 code="day_count_unbounded",

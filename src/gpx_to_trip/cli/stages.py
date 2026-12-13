@@ -123,12 +123,13 @@ def _add_propose_stages(subparsers: Any) -> None:
         type=float,
         default=None,
         help=(
-            "The buffer every day carries, in minutes, where the rider states none: one "
-            "figure for the trip, passed only for a reason of the planner's own, said with "
+            "The buffer a day carries, in minutes, where the rider states none, for the "
+            "trip or for that day: passed only for a reason of the planner's own, said with "
             "it (procedure §6). Recorded in the proposal's pacing as the call's own setting; "
-            f"omitted, the project's default applies, {DEFAULT_BUFFER_H * 60:g} min. Refused "
-            "where the request states the rider's (limits.buffer_minutes), which the "
-            "proposal reads instead (D-74)."
+            f"omitted, the project's default applies, {DEFAULT_BUFFER_H * 60:g} min. A day "
+            "stating its own (day_terms.<day>.limits.buffer_minutes) keeps it; refused where "
+            "the trip states one (limits.buffer_minutes) or every day of a stated count does "
+            "(D-74, D-105)."
         ),
     )
     add_run_option(parser, required=True)
@@ -567,7 +568,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "readings": variant_readings(
             adjusted, request, pacing, discovered, pick_minutes(run, research_path)
         ),
-        "spare_time": spare_time(adjusted, request.limits),
+        "spare_time": spare_time(adjusted, request),
         "days": day_rows(adjusted),
     }
     return Result.from_issues(ADJUST, message, data, [*issues, *revision_unchanged(written)])
@@ -736,9 +737,7 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
             f"The selected variant {variant.variant_id} has no day {draft.day}.",
             detail={"day": draft.day, "days": [d.day for d in variant.days]},
         )
-    room = next(
-        (e for e in spare_time(variant, selected.request.limits) if e["day"] == day.day), None
-    )
+    room = next((e for e in spare_time(variant, selected.request) if e["day"] == day.day), None)
     pacing = proposal_pacing(selected.proposal, selected.request)
     speed = pacing.speed.detour_speed_kmh
     # A set-aside place is priced too: a stop line naming one asks for it, and

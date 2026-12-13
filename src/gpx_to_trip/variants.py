@@ -96,17 +96,35 @@ __all__ = [
 
 
 def check_buffer(buffer_minutes: float | None, request: TripRequest | None = None) -> None:
-    """Refuse a negative contingency, and a flag where the rider stated the buffer (D-74)."""
+    """Refuse a negative contingency, and a flag where the rider stated every day's buffer (D-74).
+
+    The flag fills the days that state no buffer, the trip's or their own
+    (D-105); it is refused where none is left: the trip states one, or every
+    day of a stated count does.
+    """
     if buffer_minutes is not None and buffer_minutes < 0:
         raise Refusal("buffer_invalid", "--buffer-minutes must not be negative.")
-    stated = request.limits.buffer_minutes if request is not None else None
-    if buffer_minutes is not None and stated is not None:
+    if buffer_minutes is None or request is None:
+        return
+    stated = request.limits.buffer_minutes
+    own = {
+        day: terms.limits.buffer_minutes
+        for day, terms in request.day_terms.items()
+        if terms.limits.buffer_minutes is not None
+    }
+    every_day = request.days is not None and all(d in own for d in range(1, request.days + 1))
+    if stated is not None or every_day:
+        where = (
+            f"{stated:g} min for the trip (limits.buffer_minutes)"
+            if stated is not None
+            else "one for every day (day_terms.<day>.limits.buffer_minutes)"
+        )
         raise Refusal(
             "buffer_stated_by_rider",
-            f"The request states the rider's buffer, {stated:g} min (limits.buffer_minutes), "
-            "so --buffer-minutes has nothing to set. Drop the flag; a changed buffer is the "
-            "rider's, a new request version (D-74).",
-            detail={"buffer_minutes": stated, "flag": buffer_minutes},
+            f"The request states the rider's buffer, {where}, so --buffer-minutes has "
+            "nothing to set. Drop the flag; a changed buffer is the rider's, a new request "
+            "version (D-74).",
+            detail={"buffer_minutes": stated, "day_buffers": own, "flag": buffer_minutes},
         )
 
 
@@ -462,7 +480,7 @@ def variant_summary(
         "preference_breaches": variant.preference_breaches,
         "detour_m": variant.detour_m,
         "readings": variant_readings(variant, request, pacing, discovered),
-        "spare_time": spare_time(variant, request.limits),
+        "spare_time": spare_time(variant, request),
         "days": day_rows(variant),
     }
 

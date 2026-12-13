@@ -907,3 +907,39 @@ def test_a_new_draft_with_the_old_fields_empty_is_read():
     record, issues = drafted_record(draft, "draft.json", None, False)
 
     assert issues == [] and record is not None and record.request.day_terms == {}
+
+
+def test_a_preferred_distance_past_a_days_own_maximum_is_refused_naming_the_day():
+    record = _record(
+        request={
+            "title": "T",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "limits": {"preferred_distance_km": 70.0, "max_distance_km": 90.0},
+            "day_terms": {"3": {"limits": {"max_distance_km": 50.0}}},
+        },
+        stated={
+            "default_start_time": "nine",
+            "limits": "about 70, never 90",
+            "day_terms.3": "day 3 at most 50",
+        },
+    )
+
+    (issue,) = [
+        i for i in review_request(record).issues if i.code == "request_preferred_exceeds_max"
+    ]
+    assert issue.detail == {"preferred_distance_km": 70.0, "max_distance_km": 50.0, "day": 3}
+
+
+def test_a_day_limit_alone_is_a_limit_stated():
+    record = _record(
+        request={
+            "title": "T",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            "day_terms": {"1": {"limits": {"max_finish_time": "17:00"}}},
+        },
+        stated={"default_start_time": "nine", "day_terms.1": "day 1 done by 17"},
+    )
+
+    assert "request_states_no_limits" not in _codes(review_request(record))

@@ -42,6 +42,7 @@ from gpx_to_trip.constants.result import (
     WRITTEN_MARKERS,
 )
 from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.types.result import DayContent, Issue, StopCounts, StopRow
 from gpx_to_trip.utils.clock import duration_text
 
@@ -375,8 +376,8 @@ def legend_lines(plan: Plan) -> list[str]:
     ]
 
 
-def _limit_text(plan: Plan) -> str | None:
-    limits = plan.request.limits
+def _limit_text(limits: DailyLimits) -> str | None:
+    """A day's limits in words: its own where it states them, else the trip's (D-105)."""
     parts = []
     if limits.max_distance_km is not None:
         parts.append(f"at most {limits.max_distance_km:g} km")
@@ -396,8 +397,8 @@ def _limit_text(plan: Plan) -> str | None:
 def day_lines(plan: Plan) -> list[str]:
     """Each day's figures and its stop table, laid out from :func:`day_contents`."""
     lines = legend_lines(plan)
-    limit = _limit_text(plan)
     for day in day_contents(plan):
+        limit = _limit_text(plan.request.for_day(day.day).limits)
         lines += [f"### Day {day.day}" + (f" — {day.date}" if day.date else ""), ""]
         climbing = f", {day.ascent_m:.0f} m of climbing" if day.ascent_m is not None else ""
         lines.append(f"- **Distance:** {day.distance_km:.1f} km{climbing}.")

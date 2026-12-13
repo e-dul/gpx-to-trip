@@ -484,7 +484,8 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
         if value is not None and value != limits.__class__.model_fields[name].get_default()
     ]
     issues: list[Issue] = []
-    if not set_limits:
+    days_own = any(terms.limits != DailyLimits() for terms in record.request.day_terms.values())
+    if not set_limits and not days_own:
         issues.append(
             Issue(
                 code="request_states_no_limits",
@@ -497,23 +498,31 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
                 detail={"limits": []},
             )
         )
-    if (
-        limits.preferred_distance_km is not None
-        and limits.max_distance_km is not None
-        and limits.preferred_distance_km > limits.max_distance_km
-    ):
+    # The trip's limits, then each day stating its own, read as that day resolves them.
+    for day, resolved in [
+        (None, limits),
+        *((day, record.request.for_day(day).limits) for day in record.request.day_terms),
+    ]:
+        if (
+            resolved.preferred_distance_km is None
+            or resolved.max_distance_km is None
+            or resolved.preferred_distance_km <= resolved.max_distance_km
+        ):
+            continue
+        on = "" if day is None else f" on day {day}"
         issues.append(
             Issue(
                 code="request_preferred_exceeds_max",
                 severity="error",
                 message=(
-                    f"The preferred distance {limits.preferred_distance_km:.0f} km is past "
-                    f"the maximum {limits.max_distance_km:.0f} km, so no day can satisfy "
-                    "both. One of the two was read as the other (D-03)."
+                    f"The preferred distance{on} {resolved.preferred_distance_km:.0f} km is "
+                    f"past the maximum {resolved.max_distance_km:.0f} km, so no day can "
+                    "satisfy both. One of the two was read as the other (D-03)."
                 ),
                 detail={
-                    "preferred_distance_km": limits.preferred_distance_km,
-                    "max_distance_km": limits.max_distance_km,
+                    "preferred_distance_km": resolved.preferred_distance_km,
+                    "max_distance_km": resolved.max_distance_km,
+                    **({"day": day} if day is not None else {}),
                 },
             )
         )

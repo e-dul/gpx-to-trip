@@ -278,3 +278,21 @@ def test_a_rhythm_in_minutes_is_turned_into_km_at_the_riders_speed():
     every, speed = interval_km(RouteInterval(minutes=60), None)
     assert (every, speed) == (16.0, 16.0)
     assert interval_km(RouteInterval(km=25), 20.0) == (25, None)
+
+
+def test_a_days_own_buffer_replaces_the_trips_on_that_day():
+    from gpx_to_trip.models.request import TripRequest
+    from gpx_to_trip.pacing import trip_pacing
+
+    request = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        day_terms={2: {"limits": {"buffer_minutes": 15}}},
+    )
+    pacing = trip_pacing(request, buffer_minutes=30)
+
+    assert pacing.on_day(request.for_day(1)) is pacing
+    day_2 = pacing.on_day(request.for_day(2))
+    assert day_2.buffer_h == 0.25 and day_2.source("buffer_h") == "request"
+    assert pacing.buffer_h == 0.5 and pacing.source("buffer_h") == "flag"
