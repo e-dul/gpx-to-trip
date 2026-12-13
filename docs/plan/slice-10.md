@@ -969,12 +969,14 @@ as-built record goes under its task below.
    it with its quote; a `propose-stages` warning for a day value on a day
    the split lacks; the outline's counts each read the values of the days
    they have. Covers the start time and the spare time agreed. *Done*
-   (staged).
+   (`2ca33b5`).
 4. **0.61.4, `spare_time` for every day** (item 5): `ask`, `suggest`,
    `none`, `no_deadline` (with `day_end_time` and civil dusk), the
    deadline's source, the minutes agreed; `cli/stages`' message,
    `stop_fit`'s room, `constants/result.py`'s wording; D-68 amended. A
-   response shape: shown to the owner with an example first.
+   response shape: shown to the owner with an example first. *Done*
+   (staged); approved on the condition that the figures trace back to
+   their request version.
 5. **0.61.5, the evening** (items 6, 9): first
    `test_an_area_stop_is_the_arriving_days_evening` as a strict expected
    failure; the scope function; a stop in night N's area is day N's,
@@ -1193,6 +1195,40 @@ as-built record goes under its task below.
     it, a day with no room `none` (a test each),
     and in a driven run the planner asks for the day's time frame instead
     of claiming no room.
+  - **Built** (2026-12-13, 0.61.4, chunk 4; the shape approved by the
+    owner: «if spare_time can track back to specific request version then
+    it's ok»):
+    - *The entry.* `stage_readings.spare_time` gives one per day: `outcome`
+      (`ask`, `suggest`, `none`, `no_deadline`), `deadline`,
+      `deadline_source` (`{field, from: day|trip}`, null with no deadline),
+      `day_end_time`, `civil_dusk` (from the day's daylight, null where
+      unknown), `buffer_minutes`, `room_minutes` (negative on `none`, null
+      on `no_deadline`), `agreed` (the day's `spare_time_taken`, words
+      included) and `windows` (empty on `none`).
+    - *Back to the request version.* `propose-stages` already named its
+      `request_record`; `adjust-variant` and `fit-stops` now name the one
+      they read (the proposal's) and warn `stages_stale` where the run holds
+      a newer one. *Seen:* route-2's step 63 (`fit-stops` after request v3,
+      the selection still v2's) now warns: its recorded status changed to
+      `warning` in `script.json`, a reviewed fixture change.
+    - *Readers.* `fit-stops`: `fit_room_unknown` on `no_deadline`, worded as
+      a time frame to ask; on `none` «none fit: the day has no room».
+      `stop_fit`'s docstring. `constants/result.py`'s wording holds as it is
+      (it names `suggest` only).
+    - *Text.* D-68: the entry's keys, the request version, `no_deadline`
+      and `none` in place of «no entry».
+    - *Tests.* Unit: `none` with its figure and no windows; `no_deadline`
+      with no room figure; the deadline's source per day (a day's own
+      finish, the trip's duration) and the day's agreement; civil dusk known
+      and unknown. CLI: `fit-stops` names its request and warns once a newer
+      one is saved; the agreement in `propose-stages`' entry.
+    - *Verified:* `uv run pytest` 2289 passed, 3 expected failures; ruff
+      clean; `replay_versions.py` against 0.61.3: no document differs (the
+      entry is in responses, not documents; the one status changed is
+      route-2's step 63 above).
+    - *Not yet:* the skill still reads only `ask` and `suggest` (chunk 7):
+      until then a planner sees `none` and `no_deadline` entries with no
+      instruction for them.
 - **The evening at an overnight area** (D-107; gap G8; MD-8's evening half).
   Placement puts a stop inside the area a day ends in at that day's end, after
   the ride, counted outside its riding limit and inside the rider's day

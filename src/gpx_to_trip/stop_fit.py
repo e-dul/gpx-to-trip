@@ -48,9 +48,10 @@ def price_stops(
 ) -> Pricing:
     """Each drafted stop's minutes, detour and cost, against ``day``'s ``room`` entry.
 
-    ``room`` is the day's ``spare_time`` entry, None where the day has none
-    (no deadline, or no room). A stop outside the day is refused: it would be
-    priced against another day's room.
+    ``room`` is the day's ``spare_time`` entry; its room is None on a day with
+    no deadline, and at or below zero on one with none left, where nothing
+    fits. A stop outside the day is refused: it would be priced against
+    another day's room.
     """
     priced = []
     for stop in fit.stops:

@@ -1226,6 +1226,27 @@ def test_fit_stops_counts_the_stops_that_fit_the_room_in_order(capsys, tmp_path,
     assert envelope["data"]["over_agreed_min"] is None
 
 
+def test_fit_stops_names_its_request_and_warns_when_a_newer_one_is_saved(
+    capsys, tmp_path, single_day_gpx
+):
+    """The room and the agreements are the proposal's request's: named, and stale once superseded."""
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    held = open_run(run)
+    answered = held.latest_document("request-record")["path"]
+
+    _, current = _fit(capsys, tmp_path, run, stops=[{"at_km": 10.0, "minutes": 5}])
+    record = json.loads((held.path / answered).read_text(encoding="utf-8"))
+    record["request"]["title"] = "Renamed"
+    held.write_revision("request-record", record, directory="input")
+    _, stale = _fit(capsys, tmp_path, run, stops=[{"at_km": 10.0, "minutes": 5}])
+
+    assert current["data"]["request_record"] == answered
+    assert "stages_stale" not in _issue_codes(current)
+    assert _issue(stale, "stages_stale")["detail"]["stages_request"] == answered
+    assert proposed["data"]["variants"][0]["spare_time"][0]["agreed"][0]["minutes"] == 20
+
+
 def test_fit_stops_refuses_a_place_off_the_pass_or_outside_the_day(
     capsys, tmp_path, single_day_gpx
 ):

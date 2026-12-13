@@ -86,85 +86,96 @@ def route_windows(
 
 
 def spare_time(variant: StageVariant, request: TripRequest) -> list[dict[str, Any]]:
-    """Each day's room before its deadline, and whether the rider is asked about it.
+    """Each day's room before its deadline, and what the rider is asked about it.
 
-    The deadline is the whole day's, read from the day's own limits where it
-    states them, else the trip's (D-105): the nearest of the rider's
-    ``preferred_finish_time``, ``max_finish_time`` and the day's start plus
-    ``max_day_duration_h``, whether stated or worked out from their words
-    (D-69), against the time the rider is free -- ``day_end_time``, which holds time off
-    the bike at either end (D-39) and the buffer -- because an activity after
-    the ride is still the rider's time. The room is what is left with the
-    buffer included, and the buffer is also the threshold (D-68): room of at
-    least one more buffer is real, which only the rider can choose to fill
-    (*how much a day holds is the rider's*); less is close to the contingency,
-    and the report may suggest a use for it. No constant is fitted to a route.
+    One entry per day (D-68). The deadline is the whole day's, read from the
+    day's own limits where it states them, else the trip's (D-105): the
+    nearest of the rider's ``preferred_finish_time``, ``max_finish_time`` and
+    the day's start plus ``max_day_duration_h``, whether stated or worked out
+    from their words (D-69), against the time the rider is free --
+    ``day_end_time``, which holds time off the bike at either end (D-39) and
+    the buffer -- because an activity after the ride is still the rider's
+    time. ``deadline_source`` names the limit and whether it is the day's own.
 
-    Nothing is returned without a finish time or a duration limit -- a deadline nobody stated
-    is not invented -- nor for a day with no room, whose verdict is the
-    limit checks'.
+    The outcome: room of at least one buffer is ``ask`` -- real, and only the
+    rider can choose to fill it (*how much a day holds is the rider's*); less
+    is ``suggest``, close to the contingency, where the report may suggest a
+    use for it; none left is ``none``, its figure kept, the overrun the limit
+    checks'. With no finish time and no duration limit the outcome is
+    ``no_deadline`` and the room unknown, never zero: a deadline nobody stated
+    is not invented, and the day's time frame is the rider's to give (D-105).
+    No constant is fitted to a route.
 
-    Each entry lists the day's labelled windows (D-83), the one the day ends in
-    first, so the agent proposes where the minutes go -- "20 min in Świdnica" --
-    against the room it lists (D-68).
+    Each entry carries the minutes already agreed on the day
+    (``spare_time_taken``) with their words, civil dusk where the day's
+    daylight is known (information, D-75), and the day's labelled windows
+    (D-83), the one the day ends in first, so the agent proposes where the
+    minutes go -- "20 min in Świdnica" -- against the room; a day with no room
+    lists none.
     """
     found = []
     for day in variant.days:
-        limits = request.for_day(day.day).limits
-        finishes = (limits.preferred_finish_time, limits.max_finish_time)
-        if limits.max_day_duration_h is None and all(finish is None for finish in finishes):
-            continue
         schedule = day.schedule or {}
         total, buffer = schedule.get("total_time_h"), schedule.get("buffer_h")
         if total is None or buffer is None:
-            continue
-        # The hours from the day's start to its deadline: each finish time the
-        # rider gave (D-74) and the duration limit, the nearest of them.
-        windows = [
-            hours
-            for hours in (
-                limits.max_day_duration_h,
-                *(
-                    None if day.start_time is None else finish_window_h(finish, day.start_time)
-                    for finish in finishes
-                ),
-            )
-            if hours is not None
-        ]
-        if not windows:
-            continue
-        limit = min(windows)
-        room_h = limit - total
-        if room_h <= 0:
-            continue
-        characteristics = next((c for c in variant.day_characteristics if c.day == day.day), None)
+            continue  # never timed: every schedule assess_day writes holds both
+        terms = request.for_day(day.day)
+        limits = terms.limits
+        # The hours from the day's start to its deadline, each with its limit:
+        # each finish time the rider gave (D-74) and the duration limit.
+        windows: list[tuple[float, str]] = []
+        if limits.max_day_duration_h is not None:
+            windows.append((limits.max_day_duration_h, "max_day_duration_h"))
+        for name in ("preferred_finish_time", "max_finish_time"):
+            finish = getattr(limits, name)
+            if finish is not None and day.start_time is not None:
+                windows.append((finish_window_h(finish, day.start_time), name))
+        daylight = schedule.get("daylight") or {}
         entry: dict[str, Any] = {
             "day": day.day,
+            "outcome": "no_deadline",
             "deadline": None,
+            "deadline_source": None,
             "day_end_time": schedule.get("day_end_time"),
+            "civil_dusk": daylight.get("civil_dusk") if daylight.get("known") else None,
             "buffer_minutes": round(buffer * 60.0),
-            "room_minutes": round(room_h * 60.0),
-            "outcome": "ask" if room_h >= buffer else "suggest",
-            "windows": [
-                {
-                    "label": ", ".join(group.settlements),
-                    "from_km": group.from_km,
-                    "to_km": group.to_km,
-                    "categories": list(group.categories),
-                }
-                for group in sorted(
-                    characteristics.settlements if characteristics else [],
-                    key=lambda g: -g.to_km,
-                )
-            ],
+            "room_minutes": None,
+            "agreed": [taken.model_dump(mode="json") for taken in terms.spare_time_taken],
+            "windows": _labelled_windows(variant, day.day),
         }
-        if day.start_time is not None:
-            deadline, offset = add_hours(day.start_time, limit)
-            entry["deadline"] = deadline.isoformat(timespec="minutes") + (
-                f" (+{offset}d)" if offset else ""
-            )
+        if windows:
+            limit, name = min(windows)
+            room_h = limit - total
+            own = getattr(terms.own.limits, name) is not None
+            entry["deadline_source"] = {"field": name, "from": "day" if own else "trip"}
+            entry["room_minutes"] = round(room_h * 60.0)
+            if room_h <= 0:
+                entry["outcome"], entry["windows"] = "none", []
+            else:
+                entry["outcome"] = "ask" if room_h >= buffer else "suggest"
+            if day.start_time is not None:
+                deadline, offset = add_hours(day.start_time, limit)
+                entry["deadline"] = deadline.isoformat(timespec="minutes") + (
+                    f" (+{offset}d)" if offset else ""
+                )
         found.append(entry)
     return found
+
+
+def _labelled_windows(variant: StageVariant, number: int) -> list[dict[str, Any]]:
+    """A day's labelled windows (D-83), the one the day ends in first."""
+    characteristics = next((c for c in variant.day_characteristics if c.day == number), None)
+    return [
+        {
+            "label": ", ".join(group.settlements),
+            "from_km": group.from_km,
+            "to_km": group.to_km,
+            "categories": list(group.categories),
+        }
+        for group in sorted(
+            characteristics.settlements if characteristics else [], key=lambda g: -g.to_km
+        )
+    ]
 
 
 # Where a day is along the route, as a position the sun's times are read at:

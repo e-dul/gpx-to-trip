@@ -142,11 +142,16 @@ def test_room_under_a_buffer_is_only_suggested():
 
 
 def test_the_room_is_measured_with_the_buffer_included():
-    # A day that fits only without its buffer has no room: the limit check speaks.
+    # A day that fits only without its buffer has no room: its figure kept, no windows.
     whole = _whole_day_h()
     variant, request = _one_day(limit_h=whole - 0.5 * PACING.buffer_h)
 
-    assert spare_time(variant, request) == []
+    (entry,) = spare_time(variant, request)
+
+    assert entry["outcome"] == "none"
+    assert entry["room_minutes"] == -round(0.5 * PACING.buffer_h * 60)
+    assert entry["windows"] == []
+    assert entry["deadline_source"] == {"field": "max_day_duration_h", "from": "trip"}
 
 
 def test_a_finish_time_is_the_deadline_the_room_is_measured_to():
@@ -203,10 +208,66 @@ def test_the_nearest_of_the_three_deadlines_is_read():
         assert entry["room_minutes"] == 60, limits
 
 
-def test_no_duration_limit_is_no_deadline():
+def test_no_finish_and_no_duration_is_no_deadline_not_no_room():
+    """The first multi-day run read an empty spare_time as no room, sunset 6 h away (D-68)."""
     variant, request = _one_day()
 
-    assert spare_time(variant, request) == []
+    (entry,) = spare_time(variant, request)
+
+    assert entry["outcome"] == "no_deadline"
+    assert entry["room_minutes"] is None
+    assert entry["deadline"] is None and entry["deadline_source"] is None
+    assert entry["day_end_time"] == variant.days[0].schedule["day_end_time"]
+
+
+def test_each_day_names_its_deadlines_source_and_the_minutes_agreed():
+    """Day 1 its own finish, day 2 the trip's duration; day 1's agreement with its words."""
+    request = TripRequest.model_validate(
+        {
+            **_request(max_day_duration_h=12.0, days=2).model_dump(),
+            "mandatory_stops": ["Castle, 20 min"],
+            "day_terms": {
+                "1": {
+                    "limits": {"max_finish_time": "16:00"},
+                    "spare_time_taken": [
+                        {"minutes": 20, "stated": "yes, 20 min", "lines": ["Castle, 20 min"]}
+                    ],
+                }
+            },
+        }
+    )
+    (variant,) = propose_variants(
+        _view(120, {59: 2}), request, PACING, [2], pins=_pins(_view(120, {59: 2}), {1: 60.0})
+    )
+
+    first, second = spare_time(variant, request)
+
+    assert first["deadline_source"] == {"field": "max_finish_time", "from": "day"}
+    assert first["deadline"] == "16:00"
+    assert [(a["minutes"], a["stated"]) for a in first["agreed"]] == [(20.0, "yes, 20 min")]
+    assert second["deadline_source"] == {"field": "max_day_duration_h", "from": "trip"}
+    assert second["agreed"] == []
+
+
+def test_civil_dusk_is_on_every_entry_where_the_day_has_it():
+    variant, request = _one_day()
+    known = variant.model_copy(
+        update={
+            "days": [
+                variant.days[0].model_copy(
+                    update={
+                        "schedule": {
+                            **variant.days[0].schedule,
+                            "daylight": {"known": True, "civil_dusk": "21:41"},
+                        }
+                    }
+                )
+            ]
+        }
+    )
+
+    assert spare_time(known, request)[0]["civil_dusk"] == "21:41"
+    assert spare_time(variant, request)[0]["civil_dusk"] is None
 
 
 def test_the_near_miss_is_reported_with_its_figure():

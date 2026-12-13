@@ -562,6 +562,7 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "version": written.number,
         "variant_id": variant.variant_id,
         "selection": selection_read.to_dict(),
+        "request_record": proposal.request_record,
         "research": research_relative,
         "adjustments": len(draft.adjustments),
         "meets_hard_limits": adjusted.meets_hard_limits,
@@ -571,7 +572,12 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         "spare_time": spare_time(adjusted, request),
         "days": day_rows(adjusted),
     }
-    return Result.from_issues(ADJUST, message, data, [*issues, *revision_unchanged(written)])
+    return Result.from_issues(
+        ADJUST,
+        message,
+        data,
+        [*issues, *_request_issues(run, proposal.request_record), *revision_unchanged(written)],
+    )
 
 
 def _add_query_break(subparsers: Any) -> None:
@@ -746,6 +752,7 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     data = {
         "variant_id": variant.variant_id,
         "read_from": adjustment or str(selected.selection_read.row["path"]),
+        "request_record": selected.proposal.request_record,
         **pricing.to_dict(),
         # The message that carries the fill proposal also carries the places the
         # rider picked for research that no stop of the day takes (D-67).
@@ -770,27 +777,53 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
             else ""
         )
         + (
-            f"; {fits} of them fit the {pricing.room_minutes:g} min of room"
-            if fits is not None
-            else ""
+            ""
+            if fits is None or pricing.room_minutes is None
+            else f"; none fit: the day has no room ({pricing.room_minutes:g} min)"
+            if pricing.room_minutes <= 0
+            else f"; {fits} of them fit the {pricing.room_minutes:g} min of room"
         )
         + "."
     )
-    issues = []
-    if room is None:
+    issues = [*_request_issues(run, selected.proposal.request_record)]
+    if room is None or room.get("outcome") == "no_deadline":
         issues.append(
             Issue(
                 code="fit_room_unknown",
                 severity="info",
                 message=(
-                    f"Day {day.day} has no spare_time entry: the rider stated no finish or "
-                    "duration, or the day has no room left, which its limit checks say. "
-                    "What fits is not counted."
+                    f"Day {day.day} has no deadline: the rider stated no finish or duration "
+                    "for it, so its room is unknown, not zero. Ask for the day's time frame "
+                    "(D-105); what fits is not counted."
                 ),
                 detail={"day": day.day},
             )
         )
     return Result.from_issues(FIT_STOPS, message, data, issues)
+
+
+def _request_issues(run: Run, answered: str) -> list[Issue]:
+    """Where the run holds a request newer than the one ``answered``, the figures read the older.
+
+    The spare time and the room are read from the proposal's request (D-68):
+    an agreement saved since is not in them until propose-stages runs again.
+    """
+    newest = run.latest_document("request-record")
+    newest_path = str(newest.get("path")) if newest is not None else None
+    if newest_path is None or newest_path == answered:
+        return []
+    return [
+        Issue(
+            code="stages_stale",
+            severity="warning",
+            message=(
+                f"The proposal answers {answered}, and the run's newest request is "
+                f"{newest_path}: the spare time and limits here are {answered}'s. Run "
+                "propose-stages against the newest before relying on them."
+            ),
+            detail={"stages_request": answered, "request": newest_path},
+        )
+    ]
 
 
 def add_subcommands(subparsers: Any) -> None:

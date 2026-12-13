@@ -358,8 +358,13 @@ fact (D-54); migrating old runs (D-48); and a duplicate-stop check in
 
 ### D-68 — A day with room before its deadline is put to the rider, with the buffer as the threshold
 
-`propose-stages` and `adjust-variant` return `spare_time` per variant: for each
-day, the deadline, `day_end_time`, the buffer, the room and an outcome.
+`propose-stages` and `adjust-variant` return `spare_time` per variant, one
+entry for every day: the deadline and its source (the limit, the day's own or
+the trip's), `day_end_time`, civil dusk where known (D-75), the buffer, the
+room, the minutes already agreed with their words, and an outcome. Each
+response names the request version it read (`request_record`); where the run
+holds a newer one, `adjust-variant` and `fit-stops` warn (`stages_stale`), as
+an agreement saved since is not in the figures.
 
 - **The deadline is the whole day's**, from the day's own limits where it
   states them (D-105): the nearest of the rider's
@@ -367,12 +372,14 @@ day, the deadline, `day_end_time`, the buffer, the room and an outcome.
   `max_day_duration_h`, each stated or worked out from their words (D-69),
   against `day_end_time`, which holds the buffer and time off the bike at
   either end (D-39) — an activity after the ride is still the rider's time.
-  Neither set, no deadline and no entry.
+  Neither set is `no_deadline`: the room is unknown, not zero, and the day's
+  time frame is asked (D-105), never read as no room. A run's planner read an
+  empty entry as no room on a day ending at 15:12 with sunset at 21:03.
 - **The room** is the limit less the whole day, the buffer included — the
   rider's where stated (D-74). Room of at least one buffer is `ask`: the rider is asked whether to fill it (procedure
   §4.1). Room under one buffer is `suggest`: close to the contingency, and the
-  report may say what it could go to. No room is no entry — the limit check
-  speaks.
+  report may say what it could go to. No room is `none`, its figure kept and
+  no windows listed — the limit check speaks of the overrun.
 - **The question comes with a proposal** (owner, 2026-12-08). How much a day
   holds is the rider's; with the question go the ranked places the day
   already holds, from its labelled windows, the one the day ends in first,

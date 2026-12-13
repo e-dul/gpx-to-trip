@@ -408,7 +408,7 @@
   {
    "seq": 63,
    "command": "fit-stops",
-   "status": "ok",
+   "status": "warning",
    "place": {
     "stops/fit-draft-3.json": "inputs/053-fit-draft-3.json"
    },
