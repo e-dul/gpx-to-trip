@@ -389,6 +389,54 @@ def summary_issues(
     return issues
 
 
+def days_beyond_split(request: TripRequest, counts: Sequence[int]) -> list[Issue]:
+    """Each day's own values a split of the counts weighed does not have (D-105).
+
+    A split of N days reads day N+1's entry nowhere, so the rider's words for
+    that day plan nothing there; each count reads only the days it has. One
+    warning per such day, naming the counts without it, so the planner reads
+    it back (kept for a longer split, or dropped) rather than the value
+    lapsing unseen.
+    """
+    if not counts:
+        return []
+    issues: list[Issue] = []
+    for day in sorted(request.day_terms):
+        without = sorted(count for count in set(counts) if count < day)
+        if not without:
+            continue
+        values = request.day_terms[day].model_dump(mode="json", exclude_defaults=True)
+        everywhere = len(without) == len(set(counts))
+        issues.append(
+            Issue(
+                code="day_terms_beyond_split",
+                severity="warning",
+                message=(
+                    f"Day {day}'s own values ({', '.join(_day_value_text(values))}) apply to "
+                    + (
+                        "no split weighed here: "
+                        if everywhere
+                        else f"splits of {day} days or more only, not to "
+                    )
+                    + f"{', '.join(str(c) for c in without)} day(s). Read them back to the "
+                    "rider: kept for a longer split, or dropped with the day given null."
+                ),
+                detail={"day": day, "counts_without": without, "values": values},
+            )
+        )
+    return issues
+
+
+def _day_value_text(values: dict[str, Any]) -> list[str]:
+    """A day's own values, one short phrase each."""
+    phrases = [f"start {values['start_time']}"] if "start_time" in values else []
+    phrases += [f"{name} {value}" for name, value in (values.get("limits") or {}).items()]
+    agreed = values.get("spare_time_taken") or []
+    if agreed:
+        phrases.append(f"{sum(a['minutes'] for a in agreed):g} min of spare time agreed")
+    return phrases
+
+
 def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:
     """The smallest relative excess over a hard limit among the variants given."""
     best: dict | None = None

@@ -63,7 +63,13 @@ from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage_outline import asked_splits, outline
 from gpx_to_trip.stage_proposal import offered, propose_variants
-from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
+from gpx_to_trip.stage_readings import (
+    days_beyond_split,
+    route_windows,
+    spare_time,
+    summary_issues,
+    with_daylight,
+)
 from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
@@ -233,6 +239,7 @@ def propose(
             *summary_issues(variants, request, counts, candidates, lines),
             *removed_services(variants),
             *not_weighed,
+            *days_beyond_split(request, [*counts, *(line.day_count for line in weighed)]),
         ],
     )
 

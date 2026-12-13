@@ -51,7 +51,12 @@ from gpx_to_trip.models.request_record import (
     list_items,
 )
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.request_versions import amend_record, lock_issues, replacement_issues
+from gpx_to_trip.request_versions import (
+    amend_record,
+    day_count_issues,
+    lock_issues,
+    replacement_issues,
+)
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.runs import RequestReview
 
@@ -798,10 +803,12 @@ def save_issues(
     previous_path: str | None,
     track_found: bool,
 ) -> list[Issue]:
-    """What saving ``record`` finds: the review, every lock of the version before it (D-72), its edits (D-42)."""
+    """What saving ``record`` finds: the review, every lock of the version before it (D-72),
+    each day's values a day count change carries (D-105), its edits (D-42)."""
     return [
         *review_request(record, track_found=track_found).issues,
         *lock_issues(previous, record, previous_path),
+        *day_count_issues(previous, record, previous_path),
         *replacement_issues(previous, record, previous_path),
     ]
 
@@ -817,6 +824,9 @@ _REFUSAL_REASONS = {
     "request_lock_dropped": "it drops a locked decision the rider did not release",
     "request_lock_released_and_kept": "a locked decision is both released and kept",
     "request_locked_stop_edited": "it edits a locked stop line the rider did not release",
+    "request_day_terms_unconfirmed": (
+        "the day count changed and a day's own values were carried without the rider's words"
+    ),
     "request_list_quoted_whole": "a list field is quoted whole rather than item by item",
     "request_replacement_invalid": "a line it says it replaces is not an edit of the last version",
 }

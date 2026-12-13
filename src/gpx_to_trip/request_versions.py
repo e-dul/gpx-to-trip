@@ -25,6 +25,7 @@ from gpx_to_trip.models.request_record import (
     LIST_QUOTE_FIELDS,
     NESTED_REQUEST_FIELDS,
     RENAMED_REQUEST_FIELDS,
+    Derivation,
     RequestAmendment,
     RequestRecord,
     list_items,
@@ -33,6 +34,7 @@ from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "amend_record",
+    "day_count_issues",
     "line_successors",
     "lock_issues",
     "replacement_issues",
@@ -126,6 +128,104 @@ def lock_issues(
             )
         )
     return issues
+
+
+def day_count_issues(
+    previous: RequestRecord | None,
+    record: RequestRecord,
+    previous_path: str | None = None,
+) -> list[Issue]:
+    """Each day's own values a day count change carries without the rider's words (D-105).
+
+    A day's entry was stated against the count of its time: "day 2 ends at
+    19:00" over three days names a different stretch of road over two. So
+    where the previous version had a count and this one changes it, every
+    ``day_terms`` entry carried into it is read back to the rider, kept or
+    dropped in their words, as a lock is (D-72). An entry counts as
+    confirmed where its words changed: the record's accounts under its path
+    differ from the previous version's, which a value changed or new words
+    given at ``day_terms.<day>`` both do. A day dropped needs nothing; a day
+    first stated in this version is the rider's already.
+
+    A count first set (none before) reads back nothing: the entries were
+    stated with no count, so the day number was the rider's own.
+    """
+    if previous is None or previous.request.days is None:
+        return []
+    before, now = previous.request.days, record.request.days
+    if before == now:
+        return []
+    entries = []
+    for day in sorted(set(previous.request.day_terms) & set(record.request.day_terms)):
+        held = _day_accounts(record, day)
+        if held != _day_accounts(previous, day):
+            continue
+        entries.append(
+            {
+                "day": day,
+                "values": record.request.day_terms[day].model_dump(
+                    mode="json", exclude_defaults=True
+                ),
+                "words": {key: _account_text(value) for key, value in held.items()},
+            }
+        )
+    if not entries:
+        return []
+    where = previous_path or "the previous request version"
+    named = "; ".join(
+        f"day {entry['day']}: "
+        + (", ".join(f"{key} {text!r}" for key, text in entry["words"].items()) or "no words")
+        for entry in entries
+    )
+    count = "no count" if now is None else f"{now} day(s)"
+    return [
+        Issue(
+            code="request_day_terms_unconfirmed",
+            severity="error",
+            message=(
+                f"The day count changed from {before} day(s) in {where} to {count}, and "
+                f"{len(entries)} day(s)' own values are carried without the rider confirming "
+                f"them: {named}. A day's values were stated against the old count. Read each "
+                f"back to the rider: kept, give their words at day_terms.<day>; dropped, give "
+                "the day null."
+            ),
+            detail={
+                "previous": previous_path,
+                "days_before": before,
+                "days_now": now,
+                "entries": entries,
+            },
+        )
+    ]
+
+
+def _day_accounts(record: RequestRecord, day: int) -> dict[str, Any]:
+    """The words one day's entry holds, by key: its accounts and its spare time agreed.
+
+    An account's key is prefixed with its name, as an assumption is not the
+    rider's words; each agreement of ``spare_time_taken`` brings its own.
+    """
+    path = f"{DAY_TERMS}.{day}"
+    held: dict[str, Any] = {
+        f"{name}:{key}": value
+        for name, account in (
+            ("stated", record.stated),
+            ("assumed", record.assumed),
+            ("derived", record.derived),
+        )
+        for key, value in account.items()
+        if key == path or key.startswith(f"{path}.")
+    }
+    for number, taken in enumerate(record.request.day_terms[day].spare_time_taken, start=1):
+        held[f"agreed:{path}.spare_time_taken.{number}"] = taken.stated
+    return held
+
+
+def _account_text(value: Any) -> str:
+    """A quote, a reason or a derivation's words, as one line."""
+    if isinstance(value, Derivation):
+        return " / ".join(value.from_words)
+    return str(value)
 
 
 def _amended_quotes(

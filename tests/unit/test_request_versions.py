@@ -12,9 +12,11 @@ import pytest
 
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
 from gpx_to_trip.models.request_record import RequestAmendment, RequestRecord
+from gpx_to_trip.request import refusal_reason, save_issues
 from gpx_to_trip.request import review_request as _review_request
 from gpx_to_trip.request_versions import (
     amend_record,
+    day_count_issues,
     line_successors,
     lock_issues,
     replacement_issues,
@@ -370,6 +372,89 @@ def test_an_amendment_naming_a_moved_field_is_told_where_it_went():
     assert amended is None
     assert issues[0].code == "amend_field_unknown"
     assert issues[0].detail["renamed"] == {"start_time_overrides": "day_terms.<day>.start_time"}
+
+
+def _three_days(**day_terms) -> RequestRecord:
+    """Three days, day 2 ending by 19:00 in the rider's words, or the ``day_terms`` given."""
+    return RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "T",
+                "track": "example/multi-day.gpx",
+                "default_start_time": "09:00",
+                "days": 3,
+                "day_terms": day_terms or {"2": {"limits": {"max_finish_time": "19:00"}}},
+                "mandatory_stops": ["Castle, 20 min"],
+            },
+            "stated": {
+                "default_start_time": "nine",
+                "days": "three days",
+                "day_terms.2.limits.max_finish_time": "day 2 ~19:00",
+            },
+            "quotes": {"mandatory_stops": {"Castle, 20 min": ["the castle, 20 min"]}},
+            "source": "conversation",
+        }
+    )
+
+
+def test_a_day_count_change_reads_back_each_days_values():
+    previous = _three_days()
+    amended, issues = amend_record(
+        previous, RequestAmendment(request={"days": 2}, stated={"days": "make it two days"})
+    )
+    assert not issues
+    found = day_count_issues(previous, amended, "input/request-record-001.json")
+    assert [issue.code for issue in found] == ["request_day_terms_unconfirmed"]
+    assert found[0].severity == "error"
+    entry = found[0].detail["entries"][0]
+    assert entry["day"] == 2
+    assert entry["values"] == {"limits": {"max_finish_time": "19:00:00"}}
+    assert entry["words"] == {"stated:day_terms.2.limits.max_finish_time": "day 2 ~19:00"}
+    assert "'day 2 ~19:00'" in found[0].message
+    saved = save_issues(amended, previous, "input/request-record-001.json", track_found=True)
+    assert "the day count changed" in refusal_reason(saved)
+
+
+def test_a_day_kept_in_the_riders_words_or_dropped_passes():
+    previous = _three_days()
+    kept, _ = amend_record(
+        previous,
+        RequestAmendment(
+            request={"days": 2},
+            stated={"days": "make it two days", "day_terms.2": "keep 19:00 on day 2"},
+        ),
+    )
+    dropped, _ = amend_record(
+        previous,
+        RequestAmendment(request={"days": 2, "day_terms": {"2": None}}, stated={"days": "two"}),
+    )
+    assert day_count_issues(previous, kept) == []
+    assert day_count_issues(previous, dropped) == []
+
+
+def test_no_read_back_without_a_count_before_or_a_change():
+    previous = _three_days()
+    unchanged, _ = amend_record(
+        previous, RequestAmendment(request={"title": "U"}, stated={"title": "call it U"})
+    )
+    assert day_count_issues(previous, unchanged) == []
+    no_count = previous.model_copy(
+        update={"request": previous.request.model_copy(update={"days": None})}
+    )
+    assert day_count_issues(no_count, previous) == []
+    assert day_count_issues(None, previous) == []
+
+
+def test_spare_time_agreed_on_a_day_is_read_back_with_its_words():
+    agreed = {"minutes": 20, "stated": "yes, 20 min", "lines": ["Castle, 20 min"]}
+    previous = _three_days(**{"3": {"spare_time_taken": [agreed]}})
+    amended, _ = amend_record(
+        previous, RequestAmendment(request={"days": 4}, stated={"days": "four days then"})
+    )
+    found = day_count_issues(previous, amended)
+    assert found[0].detail["entries"][0]["words"] == {
+        "agreed:day_terms.3.spare_time_taken.1": "yes, 20 min"
+    }
 
 
 def test_a_list_field_quoted_whole_is_refused():

@@ -516,18 +516,30 @@ replacement inferred from similar text (a paraphrase passing for the line).
 
 ### D-105 — A limit stated for a day overrides the trip's on that day
 
-*Partly built (0.61.2, 2026-12-13): a day's own values are one entry per day
+*Partly built (0.61.3, 2026-12-13): a day's own values are one entry per day
 in `day_terms` (its start time, its limits, the spare time agreed on it, D-68),
 a field left unset the trip's value, read only through the day's resolved
 terms; a request from before is read into it, and a new save naming the old
 fields is refused (`request_field_renamed`). Every step reads a day's limits
 as that day resolves them: the split's targets and checks, the buffer, the
-room (D-68), the plan's checks and the report. Not built: a day count change
-reading back each day's entry, and the planner asking for them (the skill).* Every limit has the trip's value and, where the rider
+room (D-68), the plan's checks and the report. A day count change refuses
+each day's entry carried without new words (`request_day_terms_unconfirmed`),
+and `propose-stages` warns of a day no split weighed has
+(`day_terms_beyond_split`). Not built: the planner asking for them (the
+skill).* Every limit has the trip's value and, where the rider
 states one for a day, that day's: a distance, a climb, a duration, a finish
 time, the buffer, as the start time already has. A day's value is checked as
 any limit is, on that day. A request with no day's value reads as before, the
 trip's values on every day.
+
+A day's value was stated against the day count of its time: "day 2 by
+19:00" over three days names other road over two. So a request version that
+changes a count the previous one held reads back each day's entry it carries,
+kept in the rider's words at `day_terms.<day>` or dropped, as a lock is
+(D-72); one carried without new words is refused. A count first set reads
+back nothing: with no count before, the day's number was the rider's own. A
+split reads only the days it has, and a day's entry no split weighed has is
+named, so a value does not lapse unseen.
 
 Reason: the start time was the one limit with a value per day, which is why
 "start Day 2 at 10:00" works; a buffer the rider spent on one day's stops

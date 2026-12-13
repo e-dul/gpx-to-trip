@@ -21,7 +21,13 @@ from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.stage_outline import outline
 from gpx_to_trip.stage_proposal import propose_variants
-from gpx_to_trip.stage_readings import route_windows, spare_time, summary_issues, with_daylight
+from gpx_to_trip.stage_readings import (
+    days_beyond_split,
+    route_windows,
+    spare_time,
+    summary_issues,
+    with_daylight,
+)
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
@@ -484,3 +490,26 @@ def test_a_place_the_rider_picked_for_research_that_no_stop_takes_is_read_with_i
         variant, PACING, Discovered([palace], 500.0, {}), {"node/1": None}
     )
     assert unpriced[0]["minutes"] is None
+
+
+def test_a_days_values_beyond_a_split_are_named_with_the_counts_without_it():
+    request = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time=time(9, 0),
+        day_terms={
+            2: {"start_time": "08:00"},
+            3: {"limits": {"max_finish_time": "19:00"}},
+        },
+    )
+    issues = days_beyond_split(request, [2, 3, 4])
+    assert [(i.code, i.detail["day"], i.detail["counts_without"]) for i in issues] == [
+        ("day_terms_beyond_split", 3, [2])
+    ]
+    assert issues[0].severity == "warning"
+    assert "splits of 3 days or more only" in issues[0].message
+    assert "max_finish_time 19:00:00" in issues[0].message
+    (alone,) = days_beyond_split(request, [2])
+    assert "no split weighed here" in alone.message
+    assert days_beyond_split(request, [3]) == []
+    assert days_beyond_split(request, []) == []

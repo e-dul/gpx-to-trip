@@ -512,6 +512,21 @@ def test_a_days_own_preferred_distance_moves_the_starting_split():
     assert short.days[0].to_km == pytest.approx(40.0)
 
 
+def test_each_count_reads_the_values_of_the_days_it_has():
+    """Day 3's own 30 km makes the 3-day split 45/45/30 and leaves the 2-day one as it was."""
+    view = _view(120, {39: 2, 44: 2, 59: 2, 79: 2, 89: 2})
+    trip = _request(preferred_distance_km=45.0)
+    short_third = TripRequest.model_validate(
+        {**trip.model_dump(), "day_terms": {"3": {"limits": {"preferred_distance_km": 30.0}}}}
+    )
+
+    (two, _) = outline(view, trip, PACING, [2, 3])
+    two_own, three_own = outline(view, short_third, PACING, [2, 3])
+
+    assert two_own.model_dump() == two.model_dump()
+    assert [d.to_km for d in three_own.days] == pytest.approx([45.0, 90.0, 120.0])
+
+
 def test_a_days_own_limit_is_checked_on_that_day_only():
     """Two 60 km days: day 2 at most 50 km breaks its own limit, day 1 is under the trip's 90."""
     view = _view(120, {59: 2})

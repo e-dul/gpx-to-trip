@@ -956,6 +956,39 @@ evening (item 6), the evening meal (item 7); the opening (item 1) is text
 only, written with the skill's §1 in any order. Each stored or response
 shape is shown with an example before its step (§ *Stored shapes*).
 
+**Build chunks** (owner, 2026-12-13: "split that in few smaller chunks to
+commit with version patch update"). One patch bump each; the agent
+prepares, bumps, stages and stops, and the owner commits. A chunk's
+as-built record goes under its task below.
+
+1. **0.61.1, the day section** (item 2). *Done* (`fdd1f03`).
+2. **0.61.2, the readers**: every limit reader through `for_day(d).limits`,
+   the `--buffer-minutes` rule (items 3, 9). *Done* (`10126cc`).
+3. **0.61.3, a day count change** (item 4): a `request_versions` issue for
+   each `day_terms` entry carried unconfirmed when `days` changes, naming
+   it with its quote; a `propose-stages` warning for a day value on a day
+   the split lacks; the outline's counts each read the values of the days
+   they have. Covers the start time and the spare time agreed. *Done*
+   (staged).
+4. **0.61.4, `spare_time` for every day** (item 5): `ask`, `suggest`,
+   `none`, `no_deadline` (with `day_end_time` and civil dusk), the
+   deadline's source, the minutes agreed; `cli/stages`' message,
+   `stop_fit`'s room, `constants/result.py`'s wording; D-68 amended. A
+   response shape: shown to the owner with an example first.
+5. **0.61.5, the evening** (items 6, 9): first
+   `test_an_area_stop_is_the_arriving_days_evening` as a strict expected
+   failure; the scope function; a stop in night N's area is day N's,
+   after the ride; the stop reading's optional `day` (a stored shape, shown
+   first); the past-dusk info (a new `Issue` code, the owner's); whether
+   `hours.py` reads an after-ride stop at its own time; the scope sweep
+   over batch A's Overpass cache (the owner's go if it needs live
+   Overpass).
+6. **0.61.6, the evening meal** (item 7): a `mandatory_stops` line naming
+   an area resolves to it as a stop.
+7. **0.62.0, the text**: the skill (the opening, §1's reading rules, §4.1,
+   §6), procedure/request.md, the finish given for the ride read as the
+   day's end (item 9); D-105's, D-107's and D-68's *not built* markers off.
+
 - **A section per day in the request** (item 2; first in the batch). The
   model, the before-validator for old requests, `for_day` replacing
   `start_time_for` and its readers, `request_record`'s quotes by path, the
@@ -1078,6 +1111,38 @@ shape is shown with an example before its step (§ *Stored shapes*).
       any of the 12 scenarios. The scenarios are single-day with no day's
       own value, so the replay shows only that nothing else moved; the
       per-day behaviour is the unit tests'.
+  - **Built: a day count change** (2026-12-13, 0.61.3, chunk 3):
+    - *The read-back.* `request_versions.day_count_issues`, in
+      `save_issues` beside `lock_issues`: where the previous version held a
+      count and this one changes it, each `day_terms` entry carried with the
+      same words is `request_day_terms_unconfirmed` (error, refused), named
+      with its values and its words (each account's key, and each
+      agreement's `stated`). Kept is new words at `day_terms.<day>` (or a
+      value changed with its own); dropped is the day given null.
+    - *The split.* `stage_readings.days_beyond_split`, in `propose`'s
+      issues: a day's entry past a count weighed (offered or asked) is
+      `day_terms_beyond_split` (warning), naming the counts without it. Each
+      count already read only its own days (`for_day` per day); a test now
+      holds it.
+    - *Decided while building:* a count first set (none before) reads back
+      nothing, since with no count the day's number was the rider's own; a
+      count cleared to none does read back. Confirmed is per entry, by its
+      words changing, not per value. The refusal is an error, as a dropped
+      lock is. All three in D-105's text.
+    - *Text.* D-105: the marker, and a paragraph on the read-back and the
+      split.
+    - *Tests.* Unit: the read-back named with its words and refused on
+      save; kept in words and dropped both pass; no count before, no change
+      and no previous version read back nothing; spare time agreed read
+      back with its words; the warning's counts and wording; a 2-day
+      outline unchanged by day 3's own value, the 3-day one 45/45/30.
+    - *Verified:* `uv run pytest` 2286 passed, 3 expected failures; ruff
+      clean; `replay_versions.py` against 0.61.2: no document differs in
+      any of the 12 scenarios. The multi-day run's 13 request versions
+      (`20261212T153038Z-multi-day-short`) read back nothing: its count
+      stayed 2 from v2. No recorded run changes a count with a day's entry,
+      so only a driven run shows the planner reading one back (chunk 7's
+      skill text first).
 - **The opening asks while discovery runs, one thing per question** (the first
   run, `20261212T153038Z-multi-day-short`, 2026-12-12; with D-105's
   opening question).
