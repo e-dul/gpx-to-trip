@@ -977,7 +977,7 @@ as-built record goes under its task below.
    response shape: shown to the owner with an example first. *Done*
    (staged); approved on the condition that the figures trace back to
    their request version.
-5. **0.61.5, the evening** (items 6, 9; *Done*, staged; `day_part` in
+5. **0.61.5, the evening** (items 6, 9; *Done* (`556ed47`); `day_part` in
    place of the reading's `day`, owner 2026-12-13): first
    `test_an_area_stop_is_the_arriving_days_evening` as a strict expected
    failure; the scope function; a stop in night N's area is day N's,
@@ -987,7 +987,7 @@ as-built record goes under its task below.
    over batch A's Overpass cache (the owner's go if it needs live
    Overpass).
 6. **0.61.6, the evening meal** (item 7): a `mandatory_stops` line naming
-   an area resolves to it as a stop.
+   an area resolves to it as a stop. *Done* (staged).
 7. **0.62.0, the text**: the skill (the opening, §1's reading rules, §4.1,
    §6), procedure/request.md, the finish given for the ride read as the
    day's end (item 9); D-105's, D-107's and D-68's *not built* markers off.
@@ -1341,6 +1341,33 @@ as-built record goes under its task below.
   - *Before building:* the scope function run over the overnight areas of
     the three example tracks (with batch A's sweep): how many places each
     night's shared scope holds, and the longest area.
+  - **Built** (2026-12-13, 0.61.6, chunk 6):
+    - *Found while building.* An evening meal line in the night's area,
+      before the night's km, was taken by the merge of the ride's breaks as
+      the day's meal (its kilometre within the riding): day 1's own meal was
+      gone and the evening meal sized as the ride's share (15 min). The
+      merge read a stop's kilometre, not its part of the day.
+    - *Fix.* `stop_marks.merge_marks` leaves out an addition whose
+      `day_part` is `before_ride` or `after_ride`. An evening meal with no
+      figure then takes the meal rhythm's minutes, else A-12's meal (30 min),
+      as an off-ride meal line already did; the day keeps its own meal.
+    - *Decided while building:* no new outcome. A line naming the night's
+      town resolves to a position in it (D-83), with the town's food places
+      as options at resolve-stops and the food in reach as the stop's
+      alternatives; with chunk 5 it is the evening. Batch A's area outcome
+      stays a day end's only: an area named for the nearest settlement has
+      that settlement outside it, and the words ("evening meal") give the
+      reading `after_ride` wherever the town lies.
+    - *Text.* D-107: the evening meal bullet.
+    - *Tests.* Unit: an evening meal in the night's town is after the ride
+      at 30 min, its café the alternative, and the day's own meal stays.
+      Without the fix it fails: the day has no meal of its own.
+    - *Verified:* `uv run pytest` 2297 passed, 3 expected failures; ruff
+      clean; `replay_versions.py` against 0.61.5: no document differs (no
+      recorded run has a stop marked off the ride before its day's end).
+    - *Not done:* the skill writing the yes as a line (chunk 7); the
+      options from the whole area rather than the stop's window (left to
+      batch D's ranking with the scope).
 - **The buffer's shape** (*V2*, owner 2026-12-11: "flat in V1, review it again
   in V2; it can be handled and edited to smaller value on rider request, so
   not an blocking issue"; from slice 9c, raised 2026-11-14).

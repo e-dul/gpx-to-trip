@@ -669,3 +669,26 @@ def test_each_placed_rider_stop_records_its_part_of_the_day():
     # 09:00 -- not at km 38.5: its hours are read at that time (D-107).
     (placed,) = [s for s in variant.days[0].stops if s.candidate_id == walk.candidate_id]
     assert placed.arrival == "11:40"
+
+
+def test_an_evening_meal_in_the_nights_town_keeps_the_days_own_meal():
+    """The first run's rider said yes to a Żmigród meal: the evening's, not the ride's lunch."""
+    line = "Evening meal in Żmigród"
+    meal = StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(field="mandatory_stops", line=line, kind="meal", settlement="Żmigród"),
+        outcome=PositionResolution(at_km=39.0, settlement="Żmigród"),
+    )
+    context = StopContext(_discovered(_food(39.2, 5, name="Bar")))
+
+    first = _area_day(meal, context=context).days[0]
+
+    ((name, minutes, position),) = [
+        (a["name"], a["minutes"], a["position"]) for a in first.schedule["stop_additions"]
+    ]
+    assert (name, position) == ("Żmigród", "after_ride")
+    assert minutes == 30  # no figure, no meal rhythm: A-12's meal
+    assert [s["kind"] for s in first.schedule["stops"]] == ["meal"]  # the ride's own, kept
+    (evening,) = [s for s in first.stops if s.candidate_id == meal.candidate_id]
+    assert evening.day_part == "after_ride"
+    assert [a.name for a in evening.alternatives or []] == ["Bar"]

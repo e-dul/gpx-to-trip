@@ -915,8 +915,8 @@ timed).
 
 ### D-107 — A stop in the area a day ends in is that day's evening
 
-*Partly built (0.61.5, 2026-12-13): the placement, the part of the day and
-the evening past dusk. Not built: the planner reading the part from the
+*Partly built (0.61.6, 2026-12-13): the placement, the part of the day, the
+evening past dusk and the evening meal. Not built: the planner reading the part from the
 rider's words and asking (the skill).* Over more than one day:
 
 - **A stop inside the overnight area a day ends in is the arriving day's**,
@@ -936,6 +936,13 @@ rider's words and asking (the skill).* Over more than one day:
   reader of the part takes it from the stop: the day's timing, the placement
   and its clock, `validate-plan`. An evening stop is reached when the riding
   ends, and its hours read at that time.
+- **An evening meal is a stop line, not the ride's meal.** A meal the rider
+  agrees to at the night's town is a `mandatory_stops` line in their words,
+  resolved to the town as any line naming one is (D-83), its options the
+  town's food places; its place is the rider's pick or left open. Off the
+  ride by its part of the day, it takes part in no merge of the ride's
+  breaks and leaves the day's own meal where it was; with no figure it
+  takes the rider's meal rhythm's minutes, else A-12's meal (D-90).
 - **An evening past dusk is told.** Where the riding ends by civil dusk and
   the day's end, its time after the ride included, is later, an info says so
   (`day_end_after_dusk`); a ride ending after dusk is `finish_after_dusk`'s.

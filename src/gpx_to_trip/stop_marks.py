@@ -133,7 +133,10 @@ def merge_marks(
 
     riders: list[Mark] = []
     for index, addition in enumerate(additions):
-        if addition.at_km is None:
+        if addition.at_km is None or addition.day_part in ("before_ride", "after_ride"):
+            # Off the ride by its part of the day, whatever its kilometre: an
+            # evening meal in the night's area is no break and not the ride's
+            # meal (D-107).
             continue
         h = riding_h_at_km(addition.at_km, legs, leg_times)
         if h is None or h <= MARK_TOLERANCE_H or h >= end:
