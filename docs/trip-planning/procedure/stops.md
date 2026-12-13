@@ -144,8 +144,10 @@ rider at §4.1, before research is spent.
 
 A stop inside the overnight area a day ends in is that day's evening: after
 the ride, counted as time off the bike at the day's end, outside its riding
-limit and inside the rider's day (D-39, D-107). It is the next morning's only
-where the rider says so — "before we ride on" — as their line. Ask only where
+limit and inside the rider's day (D-39, D-107). Where in the area the rider
+sleeps is unknown, so the area decides, not the kilometre. It is the next
+morning's only where the rider says so — "before we ride on" — as their line,
+and their words put a stop after or before the ride outside the area too. Ask only where
 the choice matters: hours that suit the morning, an evening that runs past
 dusk. The area's own services — the evening's food, anything for the night —
 are researched where the rider asks for them, and otherwise told as the

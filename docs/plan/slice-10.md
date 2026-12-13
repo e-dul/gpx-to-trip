@@ -1,6 +1,7 @@
 # Slice 10 — multi-day: stages across days, and the overnight area between them
 
-**Status: not started. Its rules are decided, its code is not designed.**
+**Status: in progress (2026-12-13). Batch A is built (0.60.2–0.61.0) and
+batch B (0.61.1–0.62.0); each batch records its own state below.**
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -987,10 +988,21 @@ as-built record goes under its task below.
    over batch A's Overpass cache (the owner's go if it needs live
    Overpass).
 6. **0.61.6, the evening meal** (item 7): a `mandatory_stops` line naming
-   an area resolves to it as a stop. *Done* (staged).
+   an area resolves to it as a stop. *Done* (`add04e5`).
 7. **0.62.0, the text**: the skill (the opening, §1's reading rules, §4.1,
    §6), procedure/request.md, the finish given for the ride read as the
    day's end (item 9); D-105's, D-107's and D-68's *not built* markers off.
+   *Done* (staged).
+
+**Batch B built** (2026-12-13, 0.62.0). Every task above is built but *The
+buffer's shape* (V2). Left to a driven multi-day run, each task's *Done when*
+naming one: the first message before discovery returns with one thing per
+question; the planner asking a `no_deadline` day's time frame; a yes to an
+evening meal reaching the next plan; a count change read back. That run is
+the owner's go (a live run). Moved on, recorded with their batch: the
+ranking reading `day_stops.day_part_on` (batch D); the evening's options from
+the whole area (batch D); a comparison tool giving each version its own
+fixtures (chunk 1's tool candidate).
 
 - **A section per day in the request** (item 2; first in the batch). The
   model, the before-validator for old requests, `for_day` replacing
@@ -1176,6 +1188,32 @@ as-built record goes under its task below.
   - *Done when:* in a driven run the first message reaches the rider
     before discovery returns, with no wait loop in the transcript, and
     each opening question asks one thing.
+  - **Built** (2026-12-13, 0.62.0, chunk 7, text only):
+    - *The skill.* Step 0: the opening never waits for discovery, no
+      polling or wait loop, its facts in the next message. Step 1: one
+      question asks one thing; the daily time frame its own question over
+      several days; a finish given for the ride beside an evening activity
+      is the whole day's end (item 9); a day's own values in `day_terms`
+      with their path quotes, "no limit on a day" as V1 records it (item
+      3); a count change read back (`request_day_terms_unconfirmed`). Step
+      3: `left_out` in the first message after discovery returns. Step 3.1:
+      `day_part` from the line's words only. Step 4:
+      `day_terms_beyond_split`. Step 4.1: `none`, `no_deadline` (ask the
+      time frame, never claim no room), `agreed`, `deadline_source`,
+      `stages_stale`; `day_end_after_dusk` asked; a yes to an evening meal
+      as a stop line in the same version.
+    - *The procedure.* request.md: the opening not waiting for discovery,
+      one thing per question, the daily time frame its own question, the
+      finish with an evening activity, a count change read back. stops.md: the area decides, not the kilometre; the
+      words outside it. research.md: no deadline is not no room; an evening
+      past dusk asked; the evening meal's yes kept as a line. The skill and
+      the procedure read side by side for §1, §3.1 and §4.1: the procedure
+      names no field, command or code.
+    - *The drawings.* workflow/skill.md and procedure.md: the opening not
+      waiting for discovery, one thing per question, the time frame its own
+      question, a count change read back.
+    - *Markers.* D-105 and D-107's *Partly built* off, D-105's text holding
+      the day entry's rules; D-68 carried none.
 - **No deadline is not no room** (the first run,
   `20261212T153038Z-multi-day-short`, 2026-12-12; D-68, D-105).
   - *What happens.* The rider stated no finish. The planner wrote «Neither

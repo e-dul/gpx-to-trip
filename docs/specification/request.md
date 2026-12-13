@@ -516,21 +516,22 @@ replacement inferred from similar text (a paraphrase passing for the line).
 
 ### D-105 — A limit stated for a day overrides the trip's on that day
 
-*Partly built (0.61.3, 2026-12-13): a day's own values are one entry per day
-in `day_terms` (its start time, its limits, the spare time agreed on it, D-68),
-a field left unset the trip's value, read only through the day's resolved
-terms; a request from before is read into it, and a new save naming the old
-fields is refused (`request_field_renamed`). Every step reads a day's limits
-as that day resolves them: the split's targets and checks, the buffer, the
-room (D-68), the plan's checks and the report. A day count change refuses
-each day's entry carried without new words (`request_day_terms_unconfirmed`),
-and `propose-stages` warns of a day no split weighed has
-(`day_terms_beyond_split`). Not built: the planner asking for them (the
-skill).* Every limit has the trip's value and, where the rider
+Every limit has the trip's value and, where the rider
 states one for a day, that day's: a distance, a climb, a duration, a finish
 time, the buffer, as the start time already has. A day's value is checked as
 any limit is, on that day. A request with no day's value reads as before, the
 trip's values on every day.
+
+A day's own values are one entry per day, keyed by its number (`day_terms`):
+its start time, its limits, the spare time agreed on it (D-68). The entry
+holds only what the rider stated for that day; a field it leaves unset is
+the trip's, for every field present and future, and every reader takes a
+day's values resolved that way, never the entry itself. A day's words are
+quoted at its path (`day_terms.2.limits.max_finish_time`). A request from
+before the entry existed is read into it; a new one naming the old fields is
+refused, so one spelling lives on. "No limit on this day" against a trip
+limit has no value yet (a later version's): the rider's value goes on every
+other day instead.
 
 A day's value was stated against the day count of its time: "day 2 by
 19:00" over three days names other road over two. So a request version that

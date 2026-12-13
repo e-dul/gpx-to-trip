@@ -22,7 +22,7 @@ flowchart TB
   subgraph RIDER["Rider"]
     direction TB
     X0[/"the track and the request, in their words"/]
-    X1[/"§1 the opening: what the planner can use, what discovery leaves out · read back and the gaps ASKED where something is open, else one line"/]
+    X1[/"§1 the opening, not waiting for discovery: what the planner can use · read back and the gaps ASKED, one thing each, where something is open, else one line · what discovery leaves out, once it returns"/]
     X2[/"§2 ASK the track is unusable, or not the trip described"/]
     X31[/"§3.1 ASK a name not resolved, plausible candidates as options"/]
     X4[/"§4 ASK no variant meets every hard limit"/]
@@ -99,7 +99,7 @@ request (D-84).
 flowchart TB
   subgraph R["Rider"]
     R0[/"track and request"/]
-    R1[/"the opening: what helps, what discovery left out · the read-back and the critical gaps ASKED, or one line where nothing is open"/]
+    R1[/"the opening, not waiting for discovery: what helps · the read-back and the critical gaps ASKED, one thing each, or one line where nothing is open · what discovery left out, once it returns"/]
     R2[/"ASK the track is unusable or not the trip"/]
     R3[/"ASK where a name is, or which candidate"/]
   end
@@ -334,14 +334,14 @@ trip judged and validated once.
 flowchart TB
   subgraph RIDER["Rider"]
     direction TB
-    Y1[/"§1 the opening: a day count, how firm; a limit tied to one day; asked where a day is named and unclear; the daily time frame asked where none is stated"/]
+    Y1[/"§1 the opening: a day count, how firm; a limit tied to one day; asked where a day is named and unclear; the daily time frame asked, a question of its own, where none is stated"/]
     Y4[/"§4 the outline: a starting split, per night the nearest other area either side with its facts, one recommended · with no fixed count, a line per count first"/]
     Y4p[/"the rider pins each night, or moves one: recomputed and shown again"/]
     Y41[/"day N: §4.1's two rounds; a trip's answer covers later days, told not asked"/]
     Y5[/"day N: what its research found"/]
     YW[/"a pinned day end would move: ASK the ways out inside the day, another split among them, a night just kept last"/]
     Y78[/"the plan, the checks' outcome, the judgement across the days: accept, correct; a change proposed"/]
-    Y10[/"a correction: read back once, which days it reaches"/]
+    Y10[/"a correction: read back once, which days it reaches · a changed day count: each day's own values read back, kept or dropped"/]
   end
 
   subgraph RUN["Planner and code"]

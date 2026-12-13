@@ -19,7 +19,7 @@ flowchart TB
   subgraph RIDER["Rider"]
     direction TB
     Y0[/"the track and a sentence"/]
-    Y1[/"§1 the draft read back and two or three gaps ASKED, or one line where nothing is open · what the planner can use, what discovery left out"/]
+    Y1[/"§1 the draft read back and two or three gaps ASKED, one thing each, while discovery runs, or one line where nothing is open · what the planner can use; what discovery left out in the next message"/]
     Y2[/"§2 ASK the track not the trip described"/]
     Y31[/"§3.1 ASK where a name is, or which of several candidates"/]
     Y4[/"§4 ASK no variant meets the hard limits"/]
@@ -86,13 +86,13 @@ flowchart TB
 ## Steps 0–3.1: the request, the route and the places
 
 Step 0 starts steps 2 and 3 before step 1's read-back; discovery runs in the
-background while the rider reads it.
+background while the rider reads it, and the opening never waits for it.
 
 ```mermaid
 flowchart TB
   subgraph R["Rider"]
     R0[/"the track and a sentence"/]
-    R1[/"§1 the draft read back and the gaps ASKED, or one line where nothing is open · what the planner can use, what discovery left out"/]
+    R1[/"§1 the draft read back and the gaps ASKED, one thing each, while discovery runs, or one line where nothing is open · what the planner can use; what discovery left out in the next message"/]
     R2[/"§2 ASK the track not the trip described"/]
     R3[/"§3.1 ASK where a name is, or which candidate"/]
   end
@@ -102,7 +102,7 @@ flowchart TB
     P1["§1 draft the request record: each value's words, assumed or open"]
     P1s{"§1 saved, or refused?"}
     P2{"§2 length and start-to-end distance against the request?"}
-    P3["§3 read both responses · what discovery left out, for the opening"]
+    P3["§3 read both responses · what discovery left out, for the next message"]
     P3e{"§3 a category empty or failed?"}
     P3s["§3 read the server's status: busy makes it unknown"]
     P31["§3.1 write the readings: name, settlement, km only where given, kind, minutes"]
@@ -329,7 +329,7 @@ validated once.
 flowchart TB
   subgraph RIDER["Rider"]
     direction TB
-    Y1[/"1 the opening: the count and how firm, a day's own limit, the daily time frame where none is stated, the gaps"/]
+    Y1[/"1 the opening: the count and how firm, a day's own limit, the daily time frame where none is stated, its own question, the gaps"/]
     Y4[/"2 the outline: a starting split, per night the nearest other area either side with its facts, one recommended · no count stated: the counts first, in a line each"/]
     Y4p[/"the rider pins each night, or names another area"/]
     YD[/"each day: its rounds and what its research found, joined across days (§ Messages)"/]

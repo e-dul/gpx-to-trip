@@ -915,9 +915,7 @@ timed).
 
 ### D-107 — A stop in the area a day ends in is that day's evening
 
-*Partly built (0.61.6, 2026-12-13): the placement, the part of the day, the
-evening past dusk and the evening meal. Not built: the planner reading the part from the
-rider's words and asking (the skill).* Over more than one day:
+Over more than one day:
 
 - **A stop inside the overnight area a day ends in is the arriving day's**,
   after the ride: time off the bike at the day's end, outside its riding limit

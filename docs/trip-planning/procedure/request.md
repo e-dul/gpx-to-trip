@@ -46,17 +46,21 @@ changes, invite more, and then plan with whatever arrived. It is a hint, not a
 form: an unanswered one is a labelled assumption or an open question, never a
 reason to wait.
 
-Say, in the same opening, what discovery leaves out unless asked — the
-kinds of place it did not search and those it set aside, as it reports them
-— in one line. A rider who wants water taps or roadside shrines can then ask
-for them, and the request records the kind with their words (D-84).
+The opening never waits for discovery. The read-back and the gaps need
+nothing it finds, and it runs for minutes; a rider who gets nothing until it
+returns waits for no reason. Say what discovery leaves out unless asked —
+the kinds of place it did not search and those it set aside, as it reports
+them — in one line, in the first message after it returns. A rider who wants
+water taps or roadside shrines can then ask for them, and the request records
+the kind with their words (D-84).
 
 The opening is as long as the request needs. Where the request leaves
 something open, read it back — every value, and whose it is: the rider's,
-assumed, or still open — and ask the gaps that matter. Where it leaves
-nothing open, one line is the opening: what planning starts from, what the
-planner can use, what discovery left out, and an invitation to correct any
-of it.
+assumed, or still open — and ask the gaps that matter, one thing per
+question: a question asking the day count, a daily distance and a deadline
+at once gets one of them answered. Where it leaves nothing open, one line is
+the opening: what planning starts from, what the planner can use, and an
+invitation to correct any of it.
 
 Every time is the route's local time. A route crossing a time-zone boundary is
 out of scope in this version (*V1 boundaries*): assume the track does not cross
@@ -74,14 +78,19 @@ A limit the rider ties to one day is that day's, beside the trip's: "on day 3
 I must be at the station by 16:00", "day 1 at most 40 km, I arrive at noon".
 It is checked as any limit is, on that day (D-105). Ask for one where the
 rider names a day and leaves it unclear; a request that names no day keeps
-the trip's values on every day.
+the trip's values on every day. A day's values were said against the day
+count of their time: where the count changes, each is read back to the
+rider, kept or dropped in their words, as a locked decision is (D-72).
 
 A day's time frame is a limit like any other: a duration in the saddle or in
 all, or the start and a latest finish, often set by a deadline — a train, a
 host's check-in time. Over more than one day the outline's starting split is
 built on it (D-104), so where the request states none for the trip or a day,
-it is a gap the opening asks about, the figure the rider gives recorded as
-the trip's or that day's (D-105). A margin the rider keeps before a deadline
+it is a gap the opening asks about, in a question of its own, the figure the
+rider gives recorded as the trip's or that day's (D-105). A finish the rider
+gives for the ride, beside something they will do after it — a walk in
+town, a meal — is the end of the whole day: the finish and the activity
+together, read back as such (D-74). A margin the rider keeps before a deadline
 is their buffer: the deadline stays the fixed point, never lowered by the
 margin, nor that reading put to the rider as a question (D-74).
 

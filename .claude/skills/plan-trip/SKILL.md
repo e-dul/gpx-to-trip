@@ -91,8 +91,13 @@ this first: a call made before the run exists cannot be recorded into it.
 
 **Then start steps 2 and 3 at once, before step 1's read-back**: step 2's
 `inspect-route` (seconds), and step 3's `find-places-along-route` in the
-background, where a cold cache takes about two minutes. Read both responses
-before step 3.1, and a discovery failure at once, even mid-question.
+background, where a cold cache takes two to six minutes. **Never wait for it
+to send step 1's opening**: the read-back and the gaps go out while it runs,
+and its facts follow in your next message. The harness tells you when the
+background call ends, so no polling, `sleep` or wait loop. Read both
+responses before step 3.1, and a discovery failure at once, even
+mid-question. A recorded run sat 205 s in a wait loop before its first
+message, which then held three questions.
 
 ### 1. Establish the request — §1
 
@@ -113,13 +118,19 @@ them to write JSON, and do not refuse to start without a file.
    point is that they can correct it, which they cannot do if the request only
    exists inside your reasoning. **Where nothing is open**, one line instead:
    "planning from: …, tell me if anything is wrong", with what the planner can
-   use and what discovery left out (procedure §1).
+   use (procedure §1).
    Either way, say once what the planner can use — daily distance, start
-   time, a date, interests, mandatory stops — and what each changes.
+   time, a date, interests, mandatory stops — and what each changes. What
+   discovery left out goes in the first message after it returns (step 3).
 3. **Ask about each gap later work would build on**, as few as the request
    needs, never a form; a small gap is a labelled assumption (procedure §1).
-   There is no default start time (R-03): a ride with no stated time is a
-   question or a labelled assumption, never a silent 09:00.
+   **One question asks one thing**: "how many days, or how far per day … and a
+   deadline, such as a train?" is three. Over several days, **the daily time
+   frame is a question of its own** where neither the trip nor a day states
+   one — a finish, or hours in the saddle (D-105); a run that skipped it
+   later told the rider a day ending at 15:12 had no room. There is no
+   default start time (R-03): a ride with no stated time is a question or a
+   labelled assumption, never a silent 09:00.
 4. **Save it**, and plan from what comes back:
 
 ```bash
@@ -163,6 +174,24 @@ edit of that line needs the release (`request_locked_stop_edited`).
   `limits.max_finish_time` under `stated`; a soft one is
   `limits.preferred_finish_time`; a buffer they state, `limits.buffer_minutes`.
   Never turn a finish into `max_day_duration_h`, the riding day's hours.
+  **A finish given for the ride beside an evening activity** («ride should
+  end ~17:00», then «walk around town ~1h») is the whole day's end (D-74):
+  the finish plus the activity, 18:00 here, `derived` with both quotes, and
+  read back as such. A recorded run kept 17:00 for the ride and the day
+  overran it «by design».
+- **A day's own values go in its entry** (D-105): `day_terms: {"2":
+  {"start_time": "10:00", "limits": {"max_finish_time": "19:00"}}}`, each
+  quoted at its path (`"day_terms.2.limits.max_finish_time": "day 2 ~19:00"`)
+  or the day's whole (`"day_terms.2"`). A field a day leaves out is the
+  trip's; any limit can be a day's, a finish, a distance, a climb, a
+  duration, a buffer. **"No limit on day 2"** against a trip limit has no
+  field yet: with the count known, put the value on every other day and none
+  on the trip; with it unknown, the trip's value stands, and say so.
+- **A changed day count reads back each day's own values**
+  (`request_day_terms_unconfirmed`, error): "day 2 by 19:00" over three days
+  is other road over two. Read each named day back to the rider; kept, their
+  words at `day_terms.<day>` in the amendment; dropped, the day given
+  `null`. Never re-quote their earlier words to pass it.
 - **A value you worked out is `derived`** (D-69): "ferry at 12:20, 30 min
   from the end" is `limits.max_finish_time` 11:50, the quote in `from_words`
   and the step in `reasoning`. A margin they keep before it is their buffer
@@ -269,9 +298,9 @@ from the local cache, its age in the source record and `cached` in
   saved, with the same arguments: `overnight` for a request that is not a
   single day, and `preferences.extra_categories`. It carries what the newest
   pass answered and fetches only what is missing, into a new pass.
-- **Say what it left out, in one line, in step 1's opening**: the
-  response's `left_out`, each category not searched and kind set aside with
-  its `description`, never a list of your own.
+- **Say what it left out, in one line, in your first message after it
+  returns** (step 0): the response's `left_out`, each category not searched
+  and kind set aside with its `description`, never a list of your own.
 - `status: not_searched` or a failure is **unknown, not empty**. `found: 0` is
   a negative result inside the radius, `found: null` a failed query, and
   `offset_m` a straight line, never a detour cost.
@@ -313,6 +342,14 @@ takes the day's meal length; a stop the rider lengthened to be the meal is
 the line
 states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
+**`day_part` only where the line's words place it in the day**:
+`after_ride` for «walk around town after the ride» or «evening meal»,
+`before_ride` for «before we ride on», `ride` for «on the way»; otherwise
+leave it out. A stop in the area of a day's night is that day's evening by
+itself (D-107); `before_ride` there makes it the next morning's. The words
+decide even outside the area: the first run's Żmigród castle lay 1.5 km
+before its night's area. It says which time the stop counts in — inside the
+riding limit, or off the bike at one end of the day.
 A town the line names is its own field, `settlement`, never part of `name`:
 *"coffee at Blue Door in Millbrook"* is `name: "Blue Door", settlement:
 "Millbrook"`, matched among Millbrook's places only; *"lunch in Millbrook"*
@@ -397,6 +434,9 @@ to stay mapped), `mapped` (food, supplies, attractions).
   a `position` (no area holds the place: say no place to stay is mapped
   there), or `unresolved` with its reason, put to the rider. A pinned night
   moves only as a new locked line, the old one released in their words.
+- **`day_terms_beyond_split`** (warning): a day's own values that a count
+  shown has no day for. Say it with that count's line — kept for a longer
+  split, or dropped (the day given `null`) — never silently.
 - **No split meets the hard limits** (`no_split_meets_hard_limits`, exit
   `3`): each line is the closest miss, its days' `breaks` the figures. Put the
   ways out to the rider — a limit, the day count, a night moved — and where
@@ -501,7 +541,16 @@ day never shown, asked how the figure was known before any stop was set.
   `fit-stops <draft> --run <run>` (its shape `schema --model stop-fit
   --example`). Say each place's cost and that none is researched yet; where
   the time finally goes is step 5c's proposal. `suggest` is not asked about; the report
-  says what that room could go to. Where the rider deferred it and their
+  says what that room could go to. `none` has no room, the limit checks
+  speaking of the overrun. **`no_deadline` is not no room**: the rider
+  stated no finish or duration for that day, so its room is unknown. Ask the
+  day's time frame (D-105), giving its `day_end_time` and `civil_dusk`, and
+  never say it has no time to fill; a recorded run did, of a day ending at
+  15:12 with sunset at 21:03. An entry's `agreed` is time already given:
+  never ask for those minutes again. `deadline_source` says whose deadline it
+  is (`day` or `trip`). `stages_stale` on `fit-stops` or `adjust-variant`
+  means the figures are an older request's: `propose-stages` again first.
+  Where the rider deferred it and their
   words name stops and minutes ("many small stops, 5 min each"), do not ask:
   fill it now, before research (D-68) — the ranked places, knowing what the
   prefetch found, in a draft at their minutes, priced as above; propose the first
@@ -510,6 +559,9 @@ day never shown, asked how the figure was known before any stop was set.
 - **Each day whose `issues` carry `finish_after_dusk`** (info): tell it as
   D-75's hint from its figures, asking nothing. What the rider says about
   daylight goes to `notes` in their words, never a `limits` field.
+- **Each day whose `issues` carry `day_end_after_dusk`** (info): the riding
+  ends in light, the evening after it does not. Ask, from its figures,
+  whether the evening stays as it is (D-107).
 
 #### The second round: the meal and the services
 
@@ -552,6 +604,14 @@ Where the answers go:
   the fill's lines — is a request version, then `resolve-stops` (or
   `settle-stop`), `propose-stages` and `select-variant` again, before that
   round's research plan.
+- **A yes to an evening meal** at a night's town («2 yes» to «a day 1
+  evening meal?»): a `mandatory_stops` line in their words, in the same
+  request version as the round's other answers — «Evening meal in Żmigród»,
+  quoted with your question and their reply — read as `kind: meal`,
+  `settlement` the town, `day_part: after_ride`, `minutes` only where they
+  gave one; no `spare_time_taken` entry. Its place is their pick from the
+  town's food places `resolve-stops` lists, or left open. A recorded run lost
+  such a yes between rounds, and the rider asked again after the plan.
 - A day the rider wants filled: the day's `spare_time_taken` in a new request
   version — `day_terms: {"<day>": {spare_time_taken: [{minutes, stated,
   lines}]}}` with their words, no `stated` key of its own (D-68);

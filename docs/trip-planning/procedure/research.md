@@ -99,7 +99,9 @@ first:
   — so the figure is asked in the same question. A yes is recorded in
   the request — the day, the minutes, the rider's words — and its lines follow
   from §5's proposal (D-68). A day whose room is under one buffer is not asked
-  about: the report says what its room could go to. A buffer the rider
+  about: the report says what its room could go to. A day with no finish
+  and no duration has no deadline, and its room is unknown, never none: ask
+  its time frame (D-105) rather than say it has no time to fill. A buffer the rider
   spends ("use 30 min of the buffer for stops") is one request version: the
   buffer lowered, and the minutes recorded as spare time the rider took
   (D-74).
@@ -112,7 +114,12 @@ first:
   lines quoting the rider's words, with no spare time recorded as taken, and
   enter the research plan as any candidate. A deferral without such words is
   asked again with the plan.
-- **A day ending after dusk** (D-75): told, never asked.
+- **A day ending after dusk** (D-75): told, never asked. An evening after
+  the ride that runs past dusk is asked about: whether it stays (D-107).
+- **A yes to an evening meal** at a night's town (D-107): a stop line in
+  the rider's words, in the request with the round's other answers, its
+  place their pick from the town's or left open. A yes kept nowhere is lost
+  between rounds.
 
 **The second round: the meal and the services**, on the day as the first
 round's answers left it, in the message that delegates sights research:
