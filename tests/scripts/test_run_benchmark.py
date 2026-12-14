@@ -284,7 +284,11 @@ def test_a_workers_schedules_are_counted_and_the_unreadable_named():
     saved = {
         "candidates": [
             {"claims": {"hours": {"status": "lead", "schedule": "Mo-Fr 09:00-17:00"}}},
-            {"claims": {"hours": {"status": "confirmed", "schedule": "Mo-Fr 09:00; Dec 24 off"}}},
+            {
+                "claims": {
+                    "hours": {"status": "confirmed", "schedule": "Mo-Fr 09:00-17:00; easter off"}
+                }
+            },
             {"claims": {"hours": {"status": "confirmed", "value": "10-16 on the day"}}},
             {"claims": {"hours": {"status": "not_found"}}},
         ]

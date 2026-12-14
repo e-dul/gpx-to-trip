@@ -153,11 +153,13 @@ in the candidate's `notes`. Everything but `not_found` cites `source_ids`.
 one day's: the same hours in the map data's opening-hours syntax, beside the
 `value` — `"Mo-Fr 09:00-15:30; Sa,Su off"`, `"Nov-Mar Tu-Su 10:00-17:00"`,
 `"Su,PH 12:00-15:00"`. Days `Mo`–`Su` and ranges of them, months `Jan`–`Dec`
-and ranges, `PH` for public holidays, times `HH:MM-HH:MM`, `off`; rules
-separated by `;`, a later one overriding an earlier. Write the days the page
+and ranges, dates of the year (`Dec 24`, `Dec 24-26`, `Sep 23-Dec 01`), `PH`
+for public holidays, times `HH:MM-HH:MM`, `off`; rules separated by `;`, a
+later one overriding an earlier, so a closure on one date goes last
+(`"Nov-Mar 10:00-17:00; Dec 24-25 off"`). Write the days the page
 says it is closed as `off`, and a season's months on every rule they bound.
 With it, the run reads the hours for another date without asking again. Write
-everything the page states, a closure on one date or around Easter included,
+everything the page states, a rule tied to Easter included (`easter off`),
 even where the tool cannot read it: it then says so, and the hours stay
 unknown on other dates rather than wrongly open. No schedule where the page
 gives one date's hours, or none.

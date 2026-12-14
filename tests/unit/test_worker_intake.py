@@ -371,7 +371,7 @@ def test_a_time_the_worker_wrote_is_kept():
 
 @pytest.mark.parametrize(
     ("schedule", "warned"),
-    [("Nov-Mar Tu-Su 10:00-17:00", False), ("Nov-Mar Tu-Su 10:00-17:00; Dec 24 off", True)],
+    [("Nov-Mar Tu-Su 10:00-17:00", False), ("Nov-Mar Tu-Su 10:00-17:00; easter off", True)],
 )
 def test_a_schedule_the_tool_cannot_read_is_kept_and_warned(schedule, warned):
     """D-04, D-109: unknown on every other date, the hours' value standing for the brief's."""

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import datetime as dt
 
+import pytest
+
 from gpx_to_trip import hours
 
 # The value a run on route 1's own places.json carried for the restaurant it
@@ -74,9 +76,28 @@ def test_a_value_using_syntax_this_does_not_read_is_unknown():
 
 
 def test_a_rule_this_cannot_parse_makes_the_whole_value_unknown():
-    verdict = hours.evaluate("Mo-Fr 09:00-17:00; Jan 1 off", dt.datetime(2026, 11, 5, 11, 0))
+    for value in ("Mo-Fr 09:00-17:00; Jan 1st off", "Mo-Fr 09:00-17:00; Feb 30 off"):
+        verdict = hours.evaluate(value, dt.datetime(2026, 11, 5, 11, 0))
+        assert verdict.reading == "unknown", value
 
-    assert verdict.reading == "unknown"
+
+@pytest.mark.parametrize(
+    ("value", "when", "reading"),
+    [
+        # A closure on one date of the year, after the season's rule (D-109).
+        ("Nov-Mar 10:00-17:00; Nov 01 off; Dec 24-25 off", (2026, 12, 24, 11), "shut"),
+        ("Nov-Mar 10:00-17:00; Nov 01 off; Dec 24-25 off", (2026, 12, 23, 11), "open"),
+        # A season bounded by days within months.
+        ("Sep 23-Dec 01 We-Su 11:00-15:00", (2026, 11, 19, 12), "open"),
+        ("Sep 23-Dec 01 We-Su 11:00-15:00", (2026, 12, 3, 12), "shut"),
+        # Over the year's end.
+        ("Dec 24-Jan 02 off", (2027, 1, 1, 11), "shut"),
+        # A month before a time is a month, never a date.
+        ("Dec 10:00-15:00", (2026, 12, 24, 11), "open"),
+    ],
+)
+def test_a_date_of_the_year_is_read(value, when, reading):
+    assert hours.evaluate(value, dt.datetime(*when)).reading == reading
 
 
 def test_24_7_is_open_at_any_hour():

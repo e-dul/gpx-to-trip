@@ -1881,6 +1881,26 @@ recorded run with a research plan):
   The file budgets: `models/research.py` 836 lines, `research_merge.py`
   817 (budget 800, a warning).
 
+**Built** (2026-12-14, 0.62.8, the reader's dates of the year; owner:
+"extend the reader first, then run the trials"):
+
+- *Code:* `hours` reads a date of the year and a span of them (`Dec 24`,
+  `Dec 24-26`, `Sep 23-Dec 01`, `Dec 24-Jan 02` over the year's end), in a
+  mapped value and in a research schedule alike; a schedule bounded by
+  dates answers only between them, as one bounded by months does. A month
+  before a time stays a month (`Dec 10:00-15:00`). Easter, years and week
+  numbers stay unreadable. research-worker.md shows the dates and puts a
+  one-date closure last, a later rule overriding an earlier.
+- *The premise again:* 23 of the 25 schedule-bearing values are now
+  written in a form `hours` reads; the two left name Easter (the
+  fortress's «Easter Sunday», Kościół Pokoju's «Good Friday»).
+- *Mapped values:* two recorded runs map a value with dates of the year
+  (`Jul 01-Oct 13 …`, `Apr 15-Apr 30 …; May 1-Aug 31 …`); both read now,
+  shut outside their dates as `Apr-Oct` already is, where they read
+  unknown before. No scenario maps one: `replay_versions.py` against
+  0.62.7 shows no difference.
+- *Verified:* `uv run pytest` 2368 passed, 1 expected failure; ruff clean.
+
 **0.63.0 — the skill's day loop (D-106).**
 
 - *The rule:* once the split is pinned, rank and prefetch every day; then day

@@ -42,15 +42,15 @@ READ = [
     "Mo-We 07:30-15:30",
     "Dec-Feb Mo-Sa 10:00-15:00; Dec-Feb Su,PH 12:00-15:00",
     "Sa,Su,PH 11:00-16:00",
-]
-# ...and those it does not: a closure on one date of the year, a rule tied to
-# Easter, a season bounded by days within months. Pages write each (a
-# castle's «closed 24 Dec and Good Friday», a tour block «23 Sep-1 Dec»).
-NOT_READ = [
     "Dec-Feb Mo-Sa 10:00-15:00; Dec-Feb Su,PH 12:00-15:00; Dec 24 off",
-    "Dec-Feb Mo-Sa 10:00-15:00; easter -2 days off",
-    "Nov-Mar 10:00-17:00; Nov 01 off; Dec 24-25 off",
     "Sep 23-Dec 01 We-Su 11:00-15:00",
+]
+# ...and those it does not: a rule tied to Easter («closed Good Friday»,
+# «Easter Sunday»). A closure on one date and a season bounded by days within
+# months are read (``Dec 24 off``, ``Sep 23-Dec 01``).
+NOT_READ = [
+    "Dec-Feb Mo-Sa 10:00-15:00; Dec-Feb Su,PH 12:00-15:00; Dec 24 off; easter -2 days off",
+    "Nov-Mar 10:00-17:00; Nov 01 off; Dec 24-25 off; easter off",
 ]
 
 
@@ -63,6 +63,12 @@ def test_the_recorded_schedules_the_reader_takes(schedule):
 def test_the_recorded_schedules_the_reader_leaves_unknown(schedule):
     assert schedule_unreadable(schedule) is not None
     assert schedule_answers(schedule, THURSDAY) is None
+
+
+def test_a_schedule_bounded_by_dates_answers_only_between_them():
+    assert schedule_answers("Sep 23-Dec 01 We-Su 11:00-15:00", dt.date(2026, 11, 19)) is True
+    assert schedule_answers("Sep 23-Dec 01 We-Su 11:00-15:00", THURSDAY) is False
+    assert schedule_answers("Mo-Su 10:00-17:00; Dec 24 off", dt.date(2027, 6, 5)) is True
 
 
 def test_a_schedule_naming_months_answers_only_inside_them():
@@ -111,7 +117,7 @@ def test_a_one_date_claim_or_a_date_outside_its_schedule_is_unknown():
 
 
 def test_a_schedule_the_reader_cannot_read_is_unknown_on_another_date():
-    castle = _castle((_hours("Nov-Mar Tu-Su 10:00-17:00; Dec 24 off"), []))
+    castle = _castle((_hours("Nov-Mar Tu-Su 10:00-17:00; easter off"), []))
     assert claim_for(castle, "hours", SATURDAY) is None
 
 

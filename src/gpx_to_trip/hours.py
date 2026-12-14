@@ -2,10 +2,11 @@
 
 Deliberately small, and deliberately quick to give up. The syntax is large and
 this reads the part of it that routinely appears on the places a cycling day
-stops at: weekday and month selectors with time ranges, ``24/7``, ``off``, and
-``PH`` where the day's holiday status is known (D-101). Anything else --
-school holidays, sunrise, week numbers, comments, fallback rules -- makes the
-whole value unreadable, which is reported as unknown.
+stops at: weekday and month selectors, dates of the year (``Dec 24``,
+``Sep 23-Dec 01``), time ranges, ``24/7``, ``off``, and ``PH`` where the day's
+holiday status is known (D-101). Anything else -- school holidays, Easter,
+sunrise, week numbers, years, comments, fallback rules -- makes the whole
+value unreadable, which is reported as unknown.
 
 ``read_place`` reads a place's value on a ride date where the route is: the
 date's holiday status from the store of local facts, and a place a trading
@@ -80,6 +81,13 @@ _UNREADABLE = (
     "+",
 )
 
+# A date of the year, or a span of them: ``Dec 24``, ``Dec 24-26``,
+# ``Sep 23-Dec 01``. Never a time's hour: ``Dec 10:00`` is a month and a time.
+_MONTH_DAY = re.compile(
+    r"\b([A-Za-z]{3}) (\d{1,2})(?![:\d])(?:-(?:([A-Za-z]{3}) )?(\d{1,2})(?![:\d]))?"
+)
+_SPAN_MARK = "@days"
+_DaySpan = tuple[tuple[int, int], tuple[int, int]]
 _TIME_RANGE = re.compile(r"^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$")
 _DAY_SELECTOR = re.compile(r"^[A-Za-z]{2}(-[A-Za-z]{2})?$")
 _MONTH_SELECTOR = re.compile(r"^[A-Za-z]{3}(-[A-Za-z]{3})?$")
@@ -207,22 +215,38 @@ def schedule_unreadable(value: str) -> str | None:
 def schedule_answers(value: str, day: dt.date) -> bool | None:
     """Whether a research schedule says anything for ``day`` (D-109); None unreadable.
 
-    A rule naming no month holds all year. Where every rule names months, a
-    day in none of them is one the source gave no rule for: the map data reads
+    A rule naming no month and no date holds all year. Where every rule names
+    months or dates of the year, a day in none of them is one the source gave
+    no rule for: the map data reads
     such a month as shut, research may not, so the schedule does not answer it
     and the day's hours stay unknown.
     """
     if schedule_unreadable(value) is not None:
         return None
-    months: set[int] = set()
+    covered = False
     for rule in (part.strip() for part in value.strip().split(";")):
         if not rule:
             continue
-        named = _rule_months(rule)
-        if named is None:
+        period = _rule_period(rule, day)
+        if period is None:
             return True
-        months |= named
-    return day.month in months
+        covered = covered or period
+    return covered
+
+
+def _rule_period(rule: str, day: dt.date) -> bool | None:
+    """Whether a readable rule's months or dates of the year hold ``day``; None naming none."""
+    rule, spans = _month_days(rule)
+    months: set[int] | None = None
+    for token in rule.replace(",", " , ").split():
+        lowered = token.lower()
+        if _MONTH_SELECTOR.match(token) and lowered[:3] in _MONTHS:
+            months = (months or set()) | {i + 1 for i in _span(_MONTHS, lowered, width=3) or ()}
+    if months is None and not spans:
+        return None
+    return (months is None or day.month in months) and (
+        not spans or any(_in_span(span, day) for span in spans)
+    )
 
 
 def claim_for(
@@ -261,16 +285,6 @@ def _excluded(periods: Sequence[str], date: dt.date) -> bool:
     return False in read and True not in read
 
 
-def _rule_months(rule: str) -> set[int] | None:
-    """The months a readable rule names; None where it names none."""
-    named: set[int] | None = None
-    for token in rule.replace(",", " , ").split():
-        lowered = token.lower()
-        if _MONTH_SELECTOR.match(token) and lowered[:3] in _MONTHS:
-            named = (named or set()) | {i + 1 for i in _span(_MONTHS, lowered, width=3) or ()}
-    return named
-
-
 def _read_rule(
     rule: str, date: dt.date | None, moment: dt.time, holiday: bool | None = None
 ) -> tuple[bool | None, bool] | None:
@@ -281,6 +295,9 @@ def _read_rule(
     closure it does not state. ``(None, _)`` is a rule whose selector needs a
     date the caller did not give.
     """
+    rule, spans = _month_days(rule)
+    if spans is None:
+        return None
     tokens = rule.replace(",", " , ").split()
     months: set[int] | None = None
     days: set[int] | None = None
@@ -302,6 +319,8 @@ def _read_rule(
             continue
         if lowered == "ph":
             public_holiday = True
+            continue
+        if lowered.startswith(_SPAN_MARK):
             continue
         if _TIME_RANGE.match(token):
             span = _time_range(token)
@@ -325,9 +344,11 @@ def _read_rule(
 
     if not ranges and not closed:
         return None
-    if (months is not None or days is not None or public_holiday) and date is None:
+    if (months is not None or days is not None or public_holiday or spans) and date is None:
         return None, False
     if months is not None and date is not None and date.month not in months:
+        return False, False
+    if spans and date is not None and not any(_in_span(span, date) for span in spans):
         return False, False
     # A weekday and PH in one selector are either: "Su,PH off" is shut on a
     # Sunday and on a holiday.
@@ -342,6 +363,44 @@ def _read_rule(
     if closed and not ranges:
         return True, False
     return True, any(start <= moment < end for start, end in ranges)
+
+
+def _month_days(rule: str) -> tuple[str, list[_DaySpan] | None]:
+    """The rule with each date of the year (``Dec 24``, ``Dec 24-26``, ``Sep 23-Dec 01``)
+    put by a mark, and the spans they cover; None where one names no real date."""
+    spans: list[_DaySpan] = []
+
+    def mark(match: re.Match[str]) -> str:
+        first_month, first_day, last_month, last_day = match.groups()
+        start = _month_day(first_month, first_day)
+        end = start if last_day is None else _month_day(last_month or first_month, last_day)
+        if start is None or end is None:
+            raise ValueError
+        spans.append((start, end))
+        return f" {_SPAN_MARK}{len(spans)} "
+
+    try:
+        return _MONTH_DAY.sub(mark, rule), spans
+    except ValueError:
+        return rule, None
+
+
+def _month_day(month: str, day: str) -> tuple[int, int] | None:
+    """A month and a day of it, as numbers; None where the pair names no date."""
+    if month.lower() not in _MONTHS:
+        return None
+    number = _MONTHS.index(month.lower()) + 1
+    try:
+        dt.date(2000, number, int(day))  # a leap year, so Feb 29 is a date
+    except ValueError:
+        return None
+    return number, int(day)
+
+
+def _in_span(span: _DaySpan, date: dt.date) -> bool:
+    """Whether ``date`` falls in a span of dates of the year, wrapping its end (``Dec 24-Jan 02``)."""
+    start, end, today = span[0], span[1], (date.month, date.day)
+    return start <= today <= end if start <= end else today >= start or today <= end
 
 
 def _span(names: tuple[str, ...], token: str, *, width: int) -> set[int] | None:
