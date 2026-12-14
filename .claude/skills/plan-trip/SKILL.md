@@ -99,6 +99,13 @@ responses before step 3.1, and a discovery failure at once, even
 mid-question. A recorded run sat 205 s in a wait loop before its first
 message, which then held three questions.
 
+**Where the rider's first message already says several days, save the request
+before starting step 3**: step 1's draft of what they said, `days` only where
+they gave a count, so the first pass includes `overnight` (D-84). The start
+time the record requires is `assumed` there, labelled, and still asked in the
+opening. A recorded run fetched `overnight` in a second call, 69 s the rider
+waited out after answering.
+
 ### 1. Establish the request — §1
 
 **§1 takes the rider's own words, not a JSON file.** A rider arrives with a
@@ -120,8 +127,10 @@ them to write JSON, and do not refuse to start without a file.
    "planning from: …, tell me if anything is wrong", with what the planner can
    use (procedure §1).
    Either way, say once what the planner can use — daily distance, start
-   time, a date, interests, mandatory stops — and what each changes. What
-   discovery left out goes in the first message after it returns (step 3).
+   time, a date, interests, mandatory stops — and what each changes. Where a
+   question asks for one, that question is where it is said; a second list of
+   the same things is not added. What discovery left out goes in the first
+   message after it returns (step 3).
 3. **Ask about each gap later work would build on**, as few as the request
    needs, never a form; a small gap is a labelled assumption (procedure §1).
    **One question asks one thing**: "how many days, or how far per day … and a
@@ -142,8 +151,9 @@ accounts for (D-42): the fix is to ask the rider, never to invent the quote. It
 also refuses a `track` that does not resolve, and reports the resolved path,
 the track to pass to every later command that takes one.
 
-After a saved version that is not a single day, or that names
-`preferences.extra_categories`, run step 3's call again: it fetches only what
+After a saved version that adds what the pass did not search for — more than
+one day where no request said so when discovery started, or new
+`preferences.extra_categories` — run step 3's call again: it fetches only what
 the version adds (`propose-stages` refuses a multi-day request whose pass has
 no `overnight`, `overnight_not_searched`).
 
@@ -187,6 +197,11 @@ edit of that line needs the release (`request_locked_stop_edited`).
   duration, a buffer. **"No limit on day 2"** against a trip limit has no
   field yet: with the count known, put the value on every other day and none
   on the trip; with it unknown, the trip's value stands, and say so.
+- **A day count the rider has not settled is not `days`** (D-103): «3 days I
+  think, but assess 2 as well», «two or three», «about three». Leave `days`
+  out, their words in `notes`; in the outline, show the counts they named and
+  say which they leaned to. Their pick is `days`, fixed. «Over three days» is
+  a fixed 3.
 - **A changed day count reads back each day's own values**
   (`request_day_terms_unconfirmed`, error): "day 2 by 19:00" over three days
   is other road over two. Read each named day back to the rider; kept, their
@@ -293,9 +308,9 @@ from the local cache, its age in the source record and `cached` in
 `events.jsonl`; `--refresh` is the deliberate re-ask.
 
 - **The first pass is what step 0 starts**: food, supplies, rest, attraction,
-  natural and settlement, before the request exists (D-84).
-- **What the request adds is fetched by calling it again** once the request is
-  saved, with the same arguments: `overnight` for a request that is not a
+  natural and settlement, and what a request saved by then adds (D-84).
+- **What a later request adds is fetched by calling it again**, with the same
+  arguments: `overnight` for a request that is not a
   single day, and `preferences.extra_categories`. It carries what the newest
   pass answered and fetches only what is missing, into a new pass.
 - **Say what it left out, in one line, in your first message after it

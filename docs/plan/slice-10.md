@@ -1525,6 +1525,14 @@ the one store; the ranking and briefs by scope with decision 2, and
 `query-research` by span; schedules and re-checks; the skill's day loop (a
 minor bump).
 
+**Built** (2026-12-14, 0.62.3, the small chunk, text only): the skill's step 0
+(the request saved before discovery where the first message says several
+days), §1 (each thing asked or offered once; an unsettled day count left out
+of `days`) and step 3; procedure §1; the skill's drawing. *Checked before
+writing:* a request holding only the first message's facts saves, its start
+time `assumed`, and an amendment with the rider's time clears the assumption;
+decision 1 had not said a start time is required. *Not shown:* a driven run.
+
 - **MD-3. Research plans per day, standing together** (D-106; gap G6).
   `save-worker-result` checks a result against the newest plan and brief.
   Three forms, one test each:

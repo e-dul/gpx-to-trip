@@ -46,6 +46,10 @@ changes, invite more, and then plan with whatever arrived. It is a hint, not a
 form: an unanswered one is a labelled assumption or an open question, never a
 reason to wait.
 
+Where the rider's first words already say more than one day, record them
+before discovery starts, so that its first search includes places to stay
+(D-84).
+
 The opening never waits for discovery. The read-back and the gaps need
 nothing it finds, and it runs for minutes; a rider who gets nothing until it
 returns waits for no reason. Say what discovery leaves out unless asked —
@@ -58,7 +62,8 @@ The opening is as long as the request needs. Where the request leaves
 something open, read it back — every value, and whose it is: the rider's,
 assumed, or still open — and ask the gaps that matter, one thing per
 question: a question asking the day count, a daily distance and a deadline
-at once gets one of them answered. Where it leaves nothing open, one line is
+at once gets one of them answered. Each thing is asked or offered once: what a
+question asks for is not also listed beside it. Where it leaves nothing open, one line is
 the opening: what planning starts from, what the planner can use, and an
 invitation to correct any of it.
 
