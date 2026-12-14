@@ -119,6 +119,10 @@ setting, not a rider fact); an adjustment reuses the proposal's pacing.
   tie to the one nearer the track, and it counts the food, supplies and
   attractions mapped inside it, as counts (R-04). An area holding the
   route's start or end is no night, so no day ends in the area it starts in.
+  A day's area cites the discovery records its facts rest on: its places to
+  stay, the settlement naming it, and each category it counts (R-05). Every
+  day but the last has one, and `validate-plan`'s `overnight_is_area` warns
+  on a day without.
 - **A day count's starting split** is chosen among every combination of
   nights, each day assessed through the day arithmetic below from its own
   start and with the rider's stops: the splits meeting every hard limit, and
@@ -239,9 +243,12 @@ selection — the variant's `DayPlan`s, from the proposal the selection names �
 with an optional day judgement laid over each, in riding order. A judgement
 names the overnight area for the rider, gives the boundary's reason, and adds
 assumptions and uncertainties; it never clears a provisional day (D-15). The
-plan's row names the selection and the judgements, so `plan_inputs_are_current`
-reaches a superseded selection or proposal through them. No field on `Plan`
-records the variant: the row states it.
+area's kilometre and offset stay the proposal's and each side's sources are
+kept, so nothing is retyped (D-13); a night the proposal holds no area for is
+the judgement's as it stands. The plan's row names the selection and the
+judgements, so `plan_inputs_are_current` reaches a superseded selection or
+proposal through them. No field on `Plan` records the variant: the row states
+it.
 
 A day carries `boundary_reason`, and `validate-plan`'s
 `off_preferred_days_give_a_reason` warns on every day — the last included —

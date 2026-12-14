@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from gpx_to_trip.models.plan import DayJudgement, DayPlan, Plan
+from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
 from gpx_to_trip.types.result import Issue, Refusal
@@ -39,9 +39,9 @@ def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
     """A stage variant's day with the agent's judgement laid over it (D-59).
 
     The figures and the stops are the variant's and are not touched. What the
-    judgement adds is what no tool decides: the date where it differs, an
-    overnight area named for the rider in place of the variant's kilometre
-    range, the boundary's reason, assumptions, and uncertainties. Uncertainties
+    judgement adds is what no tool decides: the date where it differs, the
+    overnight area named for the rider, the boundary's reason, assumptions, and
+    uncertainties. The area's own figures stay the variant's. Uncertainties
     are joined rather than replaced, and a provisional day stays provisional:
     the variant marked it for an unresolved line the judgement cannot settle
     (D-15).
@@ -53,7 +53,7 @@ def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
         {
             **day.model_dump(),
             "date": judgement.date or day.date,
-            "overnight": judgement.overnight or day.overnight,
+            "overnight": _judged_area(day.overnight, judgement.overnight),
             "boundary_reason": judgement.boundary_reason or day.boundary_reason,
             "assumptions": [*day.assumptions, *judgement.assumptions],
             "uncertainties": [
@@ -61,6 +61,29 @@ def judge_variant_day(day: DayPlan, judgement: DayJudgement | None) -> DayPlan:
                 *(u for u in judgement.uncertainties if u not in day.uncertainties),
             ],
             "provisional": day.provisional or judgement.provisional,
+        }
+    )
+
+
+def _judged_area(area: OvernightArea | None, judged: OvernightArea | None) -> OvernightArea | None:
+    """The variant's area with the judgement's name, rationale and uncertainties (D-59).
+
+    Its kilometre and offset are code's, and each side's sources are kept: a
+    judgement that replaced the area whole had to retype them, and one that
+    left the offset out made the day's detour unknown. A night the variant
+    holds no area for takes the judgement's as it is.
+    """
+    if area is None or judged is None:
+        return judged or area
+    return area.model_copy(
+        update={
+            "area": judged.area,
+            "rationale": judged.rationale or area.rationale,
+            "source_ids": sorted({*area.source_ids, *judged.source_ids}),
+            "uncertainties": [
+                *area.uncertainties,
+                *(u for u in judged.uncertainties if u not in area.uncertainties),
+            ],
         }
     )
 

@@ -68,6 +68,20 @@ def _characteristics(
     )
 
 
+def _area_sources(area: StageArea, source_ids: Mapping[str, Sequence[str]]) -> list[str]:
+    """The discovery records an area's facts rest on (R-05).
+
+    Its places to stay, the settlement that names it, and each category it
+    counts a place of.
+    """
+    categories = [
+        "overnight",
+        *(["settlement"] if area.name else []),
+        *(category for category, count in area.mapped.items() if count),
+    ]
+    return sorted({i for category in categories for i in source_ids.get(category, ())})
+
+
 def build_variant(
     view: Sequence[ViewBin],
     ends: Sequence[tuple[int, StageArea]],
@@ -176,6 +190,9 @@ def build_variant(
                         area=area.label,
                         at_km=round(span.to_km, 3),
                         offset_m=area.night_offset_m,
+                        source_ids=(
+                            _area_sources(area, context.discovered.source_ids) if context else []
+                        ),
                         rationale=(
                             f"{area.candidates} overnight candidate(s) mapped at "
                             f"km {area.from_km:g}-{area.to_km:g}"

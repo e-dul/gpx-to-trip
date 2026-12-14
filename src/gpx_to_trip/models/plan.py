@@ -255,7 +255,15 @@ class DayJudgement(StrictModel):
             "on the route while it waits on a question nobody put (procedure \u00a76)."
         ),
     )
-    overnight: OvernightArea | None = None
+    overnight: OvernightArea | None = Field(
+        default=None,
+        description=(
+            "The night this day ends at, named for the rider: area, rationale and "
+            "uncertainties. Its kilometre, offset and discovery sources are the "
+            "proposal's and need no retyping; source_ids adds research's. Leave it "
+            "out on the last day."
+        ),
+    )
     boundary_reason: BoundedText | None = Field(
         default=None,
         description=(

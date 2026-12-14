@@ -48,12 +48,17 @@ def test_availability_wording_in_rationale_fails():
     assert _checks(validate_plan(plan))["overnight_is_area"] == "fail"
 
 
-def test_some_days_without_an_overnight_area_warns():
+@pytest.mark.parametrize(
+    ("without", "outcome"),
+    [((), "pass"), ((3,), "pass"), ((2,), "warn"), ((1, 2, 3), "warn")],
+)
+def test_every_day_but_the_last_needs_an_overnight_area(without, outcome):
+    area = OvernightArea(area="Nowy Sacz area", source_ids=["s1"])
     plan = _plan(
-        [_day(1), _day(2, overnight=None)],
+        [_day(day, overnight=None if day in without else area) for day in (1, 2, 3)],
         sources=[Source(id="s1", title="x")],
     )
-    assert _checks(validate_plan(plan))["overnight_is_area"] == "warn"
+    assert _checks(validate_plan(plan))["overnight_is_area"] == outcome
 
 
 def test_unsourced_researched_stop_warns():

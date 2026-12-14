@@ -207,9 +207,8 @@ def example_day_judgement() -> dict[str, Any]:
         overnight=OvernightArea(
             area="Example Town",
             rationale="The day's end on the route, with places to stay mapped in town.",
-            at_km=64.7,
         ),
-        boundary_reason="The route ends in Example Town.",
+        boundary_reason="The nearest places to stay to the preferred distance.",
         provisional=False,
     )
     # Every field, provisional's default included: a day's whole judgement.

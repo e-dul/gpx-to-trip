@@ -57,8 +57,10 @@ def check_overnight_is_area(plan: Plan) -> CheckResult:
             {"days": suspects},
         )
 
-    missing = [day.day for day in plan.days if day.overnight is None]
-    if missing and len(missing) < len(plan.days):
+    # The trip ends on its last day, so that day has no night to name.
+    nights = sorted(plan.days, key=lambda d: d.day)[:-1]
+    missing = [day.day for day in nights if day.overnight is None]
+    if missing:
         return CheckResult(
             "overnight_is_area",
             "warn",

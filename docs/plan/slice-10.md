@@ -1421,6 +1421,31 @@ V1 (§ V1 scope, *Overnight area*): the area's source, the facts the
 outline shows, MD-5; the area's name moved to batch A (2026-12-11). The
 camping category is V2 (owner, 2026-12-11).
 
+**Decided before building** (2026-12-14; the recommendations approved by the
+owner):
+
+1. *The judgement's area keeps code's figures.* A judgement's `overnight`
+   replaced the variant's whole, so the planner retyped its kilometre, offset
+   and source ids (the first run did, correctly); an offset left out made the
+   day's detour unknown. The judgement gives the name, rationale and
+   uncertainties; kilometre and offset stay code's, sources are combined.
+2. Every day but the last needs an area, so a multi-day plan with none now
+   warns too.
+3. An area cites the discovery records of its places to stay, its naming
+   settlement and each category it counts, filled where `propose-stages`
+   builds it rather than at `save-plan`, which already copies cited sources.
+
+**Built** (2026-12-14):
+
+- **0.62.1, the code:** `overnight_is_area`, `stage_proposal`'s area sources,
+  `judge_variant_day`'s merge, the judgement's field description and example;
+  D-57 and D-59.
+  `test_a_sound_multi_day_plan_draws_no_overnight_warning` passes, its marker
+  off. *Verified:* `uv run pytest` 2303 passed, 2 expected failures; ruff
+  clean; `replay_versions.py` against 0.62.0: no document differs (the
+  scenarios are single-day); `validate-plan` on a copy of
+  `20261212T153038Z-multi-day-short`'s plan v4 no longer warns of day 2.
+
 - **The area itself** (R-04; with the outline, batch A). Proposed by code from
   the discovery pass, stated as an area with what it offers, never as a
   property or a booking. *Decided:* a property of `propose-stages`' output

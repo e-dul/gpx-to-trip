@@ -151,7 +151,6 @@ def test_every_day_gets_its_research(multi_day):
     assert "research_cap_exhausted" not in _codes(case, "save-research-plan")
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: warnings on a sound plan")
 def test_a_sound_multi_day_plan_draws_no_overnight_warning(multi_day):
     codes = _codes(multi_day["cases"]["base"], "validate-plan")
     assert not codes & {"overnight_is_area", "claims_have_sources"}, codes

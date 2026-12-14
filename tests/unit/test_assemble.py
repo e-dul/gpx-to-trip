@@ -38,6 +38,31 @@ def test_a_judgement_over_a_variant_day_adds_and_never_clears_what_the_variant_s
     assert judge_variant_day(day, None) is day
 
 
+def test_a_judgements_area_keeps_the_variants_figures_and_both_sides_sources():
+    from gpx_to_trip.assemble import judge_variant_day
+    from gpx_to_trip.models.plan import DayPlan
+
+    area = OvernightArea(
+        area="km 51-52", rationale="2 mapped.", at_km=52.0, offset_m=60.0, source_ids=["osm-1"]
+    )
+    day = DayPlan(day=1, start_km=0.0, end_km=52.0, distance_km=52.0, overnight=area)
+    judgement = DayJudgement(
+        overnight=OvernightArea(
+            area="Bardo", at_km=10.0, source_ids=["rs-1"], uncertainties=["No room checked."]
+        )
+    )
+
+    judged = judge_variant_day(day, judgement).overnight
+
+    assert (judged.area, judged.rationale) == ("Bardo", "2 mapped.")
+    assert (judged.at_km, judged.offset_m) == (52.0, 60.0)
+    assert judged.source_ids == ["osm-1", "rs-1"]
+    assert judged.uncertainties == ["No room checked."]
+    # A night the variant holds no area for is the judgement's as it stands.
+    bare = day.model_copy(update={"overnight": None})
+    assert judge_variant_day(bare, judgement).overnight == judgement.overnight
+
+
 # --- what saving a plan computes ----------------------------------------------
 
 

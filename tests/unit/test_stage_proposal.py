@@ -210,6 +210,18 @@ def test_the_overnight_detour_is_half_on_each_day_it_borders():
     assert first.overnight is not None and first.overnight.offset_m == pytest.approx(200.0)
 
 
+def test_an_area_cites_the_records_its_facts_rest_on():
+    """Its places to stay and each category it counts; nothing it does not."""
+    view = _view(100, {49: 2})
+    pinned = _pins(view, {1: 50.0})
+    context = StopContext(_discovered(_food(49.5, 1), _place(49.5, "overnight", 2), _food(10.0, 3)))
+    (with_food,) = propose_variants(view, _request(), PACING, [2], context=context, pins=pinned)[:1]
+
+    area = with_food.days[0].overnight
+    assert area is not None
+    assert area.source_ids == ["osm-food-1", "osm-overnight-1"]
+
+
 def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
     unknown = _candidate("Bardo", 70.0)
