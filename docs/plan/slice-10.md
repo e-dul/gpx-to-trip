@@ -1496,6 +1496,35 @@ V1 (§ V1 scope, *Multi-day research*): MD-3, MD-4, the store (D-109). The
 cap counted at delegation, `plan_inputs_are_current` and MD-3's first form
 moved to batch 0 (2026-12-11).
 
+**Decided before building** (owner, 2026-12-14; each checked against what a
+later batch already solves):
+
+1. *`overnight` in the first pass* (§ *From the second multi-day run*): where
+   the rider's first message says several days, the request is saved before
+   step 3. Skill text; D-84 unchanged.
+2. *A stop in a night's area meant for the ride:* where the rider's words say
+   it is on the ride, its kilometre picks the day, past the night the next
+   one. Built with the ranking's scope.
+3. *A day never researched while others are:* no check built now; the day
+   loop may leave no way to it. The closing run shows whether it happens, and
+   `test_days_never_researched_are_reported` stays an expected failure until
+   then (*Done when* 5 counts it).
+4. *Schedules:* an optional field on the `hours` claim in map-data hours
+   syntax, beside the prose. Reuse is the aim: a schedule is asked wherever a
+   source gives one, and a place it answers for a new date is not researched
+   again. Worker trials on the owner's go.
+5. *How messages group the days:* not decided ahead. Designed with the day
+   loop's skill text and verified in the run after batch D. The candidates:
+   one day per message (the second run's feedback), or the starting form
+   above.
+
+**Build order** (a patch bump each): the small chunk (decision 1, the opening
+asking each thing once, a day count the rider is unsure of left open with
+their words noted); the cap per day and a plan reading its own day's ranking;
+the one store; the ranking and briefs by scope with decision 2, and
+`query-research` by span; schedules and re-checks; the skill's day loop (a
+minor bump).
+
 - **MD-3. Research plans per day, standing together** (D-106; gap G6).
   `save-worker-result` checks a result against the newest plan and brief.
   Three forms, one test each:
@@ -1814,7 +1843,9 @@ Batches A to D come before it.
 ## From the second multi-day run (2026-12-14)
 
 Run review of `20261214T082706Z-multi-day-alt`, its § 2 and § 7; placed by
-the owner, 2026-12-14. Not designed; the batch each is built in is not set.
+the owner, 2026-12-14. Batches (owner, 2026-12-14): the first pass, the
+opening and the unsure day count in a small chunk before batch D; the next-day
+stop in batch D's ranking; the village lookup in batch E.
 
 - **`overnight` is not in the first pass of a multi-day request** (§ 2 issue 1;
   the owner: «overnight discovery was delayed?»). The first pass starts before
