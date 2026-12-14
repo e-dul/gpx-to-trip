@@ -235,14 +235,15 @@ sequenceDiagram
 
 ## Steps 6–9: the adjustment, the save, validation and the report
 
-The skill runs no §7: it is excluded ("needs a delegated audit pass"), so the
-adjusted variant goes straight to the save.
+§7 runs on `validate-plan`'s figures (0.63.1, D-108): the planner judges
+the days as a sequence, and the rider hears the plan, the checks' outcome and
+the judgement in one message.
 
 ```mermaid
 flowchart TB
   subgraph R["Rider"]
     R6[/"§6 ASK an only shop removed, a visit longer than its break, a detour longer than its stop"/]
-    R9[/"the plan presented, each day's end in one sentence; a partial result named as one"/]
+    R9[/"the plan, the checks and §7's judgement in one message, each day's end in one sentence; a partial result named as one"/]
   end
   subgraph P["Planner"]
     P6["§6 the adjustment draft: decline, settle or move each break, with the reason"]
@@ -250,7 +251,8 @@ flowchart TB
     P6r["§6 read the answer"]
     P7["§9 the plan's draft and one judgement per day: the area named (none on the last), why the day ends there"]
     P8["§8 fix the plan, never a check"]
-    P9["§9 write the two TO WRITE markers in the report"]
+    P7r["§7 judge the trip on the verdict's figures; a change found proposed, never applied"]
+    P9["§9 write the three TO WRITE markers in the report"]
     P9p["§10 present the plan"]
   end
   subgraph K["Commands"]
@@ -270,7 +272,7 @@ flowchart TB
   P6q -->|"no"| P7 --> K7 --> K8
   K8 -->|"exit 3"| P8 --> K7
   P8 -->|"a constraint must change, or still failing: a partial result"| P9p
-  K8 -->|"exit 0"| K9 --> P9 --> P9p --> R9
+  K8 -->|"exit 0"| P7r --> K9 --> P9 --> P9p --> R9
 ```
 
 ## Step 10: a correction, and the close
@@ -354,7 +356,7 @@ flowchart TB
       D6["6 §6 · adjust-variant for day N, the earlier days' adjustments kept: the evening at its area, half the overnight detour"]
     end
     K7["7 §9 · save-plan, a judgement per day"]
-    K78["8 §7 code's figures across the days [G9] and the judgement · §8 validate-plan: each pin a boundary"]
+    K78["8 §7 code's figures across the days and the judgement · §8 validate-plan: each pin a boundary"]
     K9["9 §9 · export-days · save-report"]
     K10["10 §10 · the days the change reaches, under the pins [G10] · close-run"]
   end
@@ -431,7 +433,7 @@ sequenceDiagram
   Planner->>Services: day 3's brief
   Planner->>Commands: merge-research, adjust-variant for day 3
   Planner->>Rider: what day 3's research found, where it asks something
-  Planner->>Commands: save-plan, the figures across the days [G9], validate-plan, save-report
+  Planner->>Commands: save-plan, validate-plan (the figures across the days), save-report
   Planner->>Rider: the plan, the checks, the judgement · ASK accept?
 ```
 
@@ -450,7 +452,7 @@ Procedure § How to read a step, *What a harness may shape*.
 
 ## What the code lacks
 
-Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12), G4 and G8 built (2026-12-13), G5, G6, G7 and G12 built (2026-12-14): the rows say so. G9 and G10 are left (batch E).
+Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12), G4 and G8 built (2026-12-13), G5, G6, G7 and G12 built (2026-12-14), G9 built (0.63.1): the rows say so. G10 is left (batch E).
 
 | Gap | The step | Today | Needed |
 | --- | --- | --- | --- |
@@ -462,7 +464,7 @@ Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settle
 | G6 | §5 `save-research-plan` | *Built (2026-12-14):* a plan per day, each reading its day's ranking and held to its day's cap; a result saved against the brief it names | — (MD-3, MD-4) |
 | G7 | §5 `merge-research` | *Built (2026-12-14):* the trip's one store: each merge joins every saved result and names each day's newest plan still being answered; a dated claim merged per date; `adjust-variant` holds back only the open day | — (D-71, D-109) |
 | G8 | §6 `fit-stops`, `adjust-variant` | *Built (2026-12-13):* a stop in the area a day ends in placed as its evening, its part of the day from the rider's words, else the area, else the kilometre; the overnight detour half on each day | — (D-107, MD-8) |
-| G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108) |
+| G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108). *Built (0.63.1):* in `validate-plan`, recorded with the verdict and laid out in the report |
 | G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from |
 | G11 | §8 `validate-plan` | *Built (2026-12-12):* `pins_are_boundaries`, each pinned night the plan's boundary, or reported | — (MD-6's test) |
 | G12 | §5 `rank-candidates`, `save-research-plan`, the briefs | *Built (2026-12-14):* a place's day as D-107 reads it, a place in a night's area ranked on the arriving day and briefed once for both dates; a claim settled for one date asked again for another; a schedule asked for, kept with `hours` and read again for another date (worker trials run) | — (D-109) |

@@ -92,7 +92,8 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stage_adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
 | `replan` | §10: a new proposal against the last saved plan, stop by stop: a place it no longer holds read by the breaks' windows, a rider's stop whose minutes changed, the rest told (D-89) |
 | `checks_days` | The checks on a plan's days as a chain: they exist, start, measure and join up |
-| `checks_limits` | The checks of a day against the request's limits and preferences, recomputed from the plan's own figures (D-39, D-74, R-07) |
+| `day_figures` | §7's figures per saved day: its load through `day_load`, the rider's lines it answers, its stops by kind, where it ends; `checks_limits` reads the same load (D-108) |
+| `checks_limits` | The checks of a day against the request's limits and preferences, on the load `day_figures` recomputes from the plan's own figures (D-39, D-74, R-07) |
 | `checks_sources` | The checks on a plan's claims and the sources they cite: resolution, restatement, verification for the ride date (D-28, D-29) |
 | `checks_stops` | The checks on a plan's stops against the placement they recorded: search, density, hours at the arrival, declined places (D-40, D-67) |
 | `checks_run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
@@ -118,6 +119,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `runs` | Run directories and manifests |
 | `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
 | `report` | The §9 report's template, from `constants.result`'s notice and section headings: the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
+| `report_trip` | The report's section *The trip as a whole*: §7's figures from the plan's recorded validation, laid out as a table, the judgement left to a marker (D-108) |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, and the shared `--run` and `--field` with its projection |
 | `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |

@@ -46,6 +46,7 @@ from gpx_to_trip.checks_stops import (
     check_stop_hours_allow_the_arrival,
     check_stops_avoid_declined_places,
 )
+from gpx_to_trip.day_figures import trip_figures
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.models.stop_candidates import StopCandidate
@@ -83,13 +84,18 @@ def validate_plan(
 
     ``pacing`` is the caller's, for a plan that recorded none: the pacing a
     plan's days were built at is the plan's own and is read first.
+
+    The report carries §7's figures as well (:func:`trip_figures`), at the
+    pacing and on the stop lines the checks read, with no verdict (D-108).
     """
+    pacing = TripPacing.from_assumptions(plan.pacing) or pacing or TripPacing()
+    lines = None if stop_candidates is None else [c for c in stop_candidates if not c.day_end]
     checks = [
         check_has_days(plan),
         check_start_times(plan),
         check_distances_consistent(plan),
         check_trip_is_continuous(plan),
-        check_hard_limits(plan, TripPacing.from_assumptions(plan.pacing) or pacing or TripPacing()),
+        check_hard_limits(plan, pacing),
         check_overnight_is_area(plan),
         check_claims_have_sources(plan),
         check_source_ids_resolve(plan),
@@ -104,9 +110,7 @@ def validate_plan(
         check_stops_avoid_declined_places(plan),
         check_worker_findings_reach_the_plan(plan, worker_results),
         check_research_answered(unanswered_topics),
-        check_request_reaches_the_plan(
-            plan, None if stop_candidates is None else [c for c in stop_candidates if not c.day_end]
-        ),
+        check_request_reaches_the_plan(plan, lines),
         check_pins_are_boundaries(plan, stop_candidates),
         check_plan_inputs_are_current(superseded),
         check_searched_categories_answered(failed_categories),
@@ -119,4 +123,4 @@ def validate_plan(
     else:
         status = "pass"
 
-    return ValidationReport(status=status, checks=checks)
+    return ValidationReport(status=status, checks=checks, figures=trip_figures(plan, pacing, lines))

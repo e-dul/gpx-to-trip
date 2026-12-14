@@ -30,6 +30,19 @@ BACKUPS_HEADING = "Backups between stops"
 # verified or a lead by the verdict validate-plan reads (D-29). No marker.
 CLAIMS_HEADING = "Verified and leads"
 
+# The section code writes after the verified-or-lead marks: §7's figures per
+# day as the plan's recorded validation carries them, then a marker for the
+# planner's judgement of the trip as a sequence (D-108).
+TRIP_HEADING = "The trip as a whole"
+TRIP_MARKER = (
+    "§7's judgement, stated as a judgement: whether the effort is sensibly spread across the "
+    "days, not only within each; whether your stops and interests are spread or crowded into "
+    "one day; whether the trip arrives somewhere or the last day is what remained; whether "
+    "the plan answers what was asked. Where nothing needs changing, say so. A change found is "
+    "proposed to you with what it gains and costs, never applied. Refer to the figures above, "
+    "never retype one"
+)
+
 # Each section, and what the report has to carry in it. The requirement is
 # written into the file rather than left in the instructions a run was given:
 # a report's required contents held in prose somewhere upstream is how two runs

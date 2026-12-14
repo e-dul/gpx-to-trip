@@ -1,0 +1,63 @@
+"""Tests for the report's section *The trip as a whole* (D-108)."""
+
+from __future__ import annotations
+
+from gpx_to_trip.report_trip import trip_lines
+
+
+def _day(day: int, **overrides) -> dict:
+    defaults = {
+        "day": day,
+        "load": {
+            "start": "09:00",
+            "distance_km": 62.0,
+            "overnight_legs_km": 2.0,
+            "ascent_m": 300.0,
+            "riding_h": 3.1,
+            "day_h": 4.6,
+            "ends_at": "13:36",
+        },
+        "stops": [{"kind": "attraction", "count": 1, "minutes": 40.0}],
+        "lines": {"answered": [{"line": "Zamek"}], "not_answered": []},
+        "ends": {"night": "Lgotka | Kroczyce", "at_km": 60.0, "offset_m": 2000.0},
+    }
+    return {**defaults, **overrides}
+
+
+def test_no_recorded_figures_is_said_not_left_blank():
+    assert trip_lines(None)[0].startswith("- No recorded validation")
+    assert trip_lines({"days": None})[0].startswith("- No recorded validation")
+
+
+def test_a_day_is_one_row_of_the_verdicts_figures():
+    rows = trip_lines({"days": [_day(1)], "lines_on_no_day": []})
+    assert rows[2] == (
+        "| 1 | 09:00 to 13:36 (4 h 36 min) | 62.0 km, 2.0 of it to or from a night | 300 m "
+        "| 3 h 6 min | 1 attraction (40 min) | Zamek | Lgotka \\| Kroczyce, km 60.0, "
+        "2.0 km off the track |"
+    )
+    assert len(rows) == 3
+
+
+def test_what_is_unknown_or_missed_is_said():
+    day = _day(
+        2,
+        load={**_day(2)["load"], "ends_at": None, "day_h": None, "ascent_m": None},
+        stops=[],
+        lines={
+            "answered": [],
+            "not_answered": [{"line": "Jaskinia", "reason": "shut"}],
+        },
+        ends={"arrival_km": 180.0},
+    )
+    rows = trip_lines({"days": [day], "lines_on_no_day": [{"line": "Somewhere", "reason": None}]})
+    cells = rows[2].split(" | ")
+    assert cells[1] == "09:00 to unknown (no buffer recorded)"
+    assert cells[3] == "unknown"
+    assert cells[5:] == ["none", "not kept: Jaskinia (shut)", "arrival, km 180.0 |"]
+    assert rows[-1] == "Your stops on no day: Somewhere."
+
+
+def test_lines_nobody_read_are_not_read():
+    rows = trip_lines({"days": [_day(1, lines=None)], "lines_on_no_day": None})
+    assert "| not read |" in rows[2]

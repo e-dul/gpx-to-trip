@@ -57,6 +57,9 @@ class ValidationReport:
 
     status: CheckStatus
     checks: list[CheckResult]
+    # §7's figures per day beside the checks, no verdict (D-108): what
+    # ``day_figures.trip_figures`` gives, keyed ``days`` and ``lines_on_no_day``.
+    figures: dict[str, Any] = field(default_factory=dict)
 
     @property
     def failed(self) -> bool:
@@ -70,9 +73,10 @@ class ValidationReport:
         Each check is keyed ``check`` and ``outcome`` on the wire, the words the
         project uses for them: ``status`` beside the envelope's own ``status``
         read as the envelope's, and a recorded run read neither name nor
-        outcome out of a list keyed ``code``.
+        outcome out of a list keyed ``code``. §7's figures follow the checks.
         """
         return {
+            **self.figures,
             "checks": [
                 {
                     "check": check.code,
@@ -81,7 +85,7 @@ class ValidationReport:
                     "detail": check.detail,
                 }
                 for check in self.checks
-            ]
+            ],
         }
 
     def issues(self) -> list[Issue]:

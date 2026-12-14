@@ -427,8 +427,7 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
     """
     if limits is None:
         return []
-    ends_at, offset = add_hours(start_time, _ceil_minutes(whole_day_h * 60) / 60)
-    end = ends_at.isoformat(timespec="minutes") + (f" (+{offset}d)" if offset else "")
+    end = day_ends_at(start_time, whole_day_h)
     issues = []
     for limit_field, code, severity, kind in (
         ("preferred_finish_time", "preferred_finish_exceeded", "warning", "preferred"),
@@ -462,6 +461,15 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
             )
         )
     return issues
+
+
+def day_ends_at(start_time: time, whole_day_h: float) -> str:
+    """The clock time a day of ``whole_day_h`` from ``start_time`` ends, rounded up (D-74).
+
+    A day past midnight says so: ``"00:20 (+1d)"``.
+    """
+    ends_at, offset = add_hours(start_time, _ceil_minutes(whole_day_h * 60) / 60)
+    return ends_at.isoformat(timespec="minutes") + (f" (+{offset}d)" if offset else "")
 
 
 def _ceil_minutes(minutes: float) -> int:

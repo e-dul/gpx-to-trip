@@ -288,8 +288,11 @@ checked).
 
 ### D-108 — §7 is code's figures across the days and the planner's judgement, shown with the plan
 
-*Not built yet (2026-12-11).* The review of the trip as a whole (procedure §7) is, in
-this version:
+*Built (0.63.1).* `validate-plan` returns the figures beside the checks, as
+`days` and `lines_on_no_day`, and records them with the verdict; the
+hard-limit check reads the same load, so the two never differ. `save-report`
+lays them out as *The trip as a whole*, with a marker for the judgement. The
+review of the trip as a whole (procedure §7) is, in this version:
 
 - **Code's figures, per day**: the load against the day's start (distance,
   climbing, riding time), the rider's interests and stops it holds, where it
@@ -302,9 +305,6 @@ this version:
 - **Shown with the plan.** §7 and §8 both read the saved plan and may run
   together; the rider hears the plan, the checks' outcome and the judgement
   in one message.
-
-Until code gives the figures, the judgement reads them from the plan, and
-says that it did.
 
 Reason: the step was not run at all — the harness left it to a delegated
 audit never built, and the closing message, where the rider accepts or

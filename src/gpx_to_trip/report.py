@@ -39,6 +39,8 @@ from gpx_to_trip.constants.result import (
     REGISTER_HEADING,
     REQUIRED_NOTICE,
     SECTIONS,
+    TRIP_HEADING,
+    TRIP_MARKER,
     WRITTEN_MARKERS,
 )
 from gpx_to_trip.models.plan import Plan
@@ -602,6 +604,7 @@ def report_template(
     claims: Sequence[str] | None = None,
     failed: Sequence[tuple[str, str]] = (),
     written: WrittenContent | None = None,
+    trip: Sequence[str] | None = None,
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -629,6 +632,10 @@ def report_template(
     with it, the plan's section, the assumptions, the register and the checklist
     are the plan's own, and only :data:`WRITTEN_MARKERS` ask for prose. None
     where the plan could not be read as a plan: every section is a marker.
+
+    ``trip`` are ``report_trip.trip_lines``, §7's figures, written after the
+    claims with a marker for the judgement (D-108). None where the plan could
+    not be read as a plan.
     """
     lines = [
         f"# Trip report — version {version}",
@@ -696,6 +703,8 @@ def report_template(
                 *(claims or ["- The plan has no researched stops."]),
                 "",
             ]
+        if heading == SECTIONS[0][0] and trip is not None:
+            lines += [f"## {TRIP_HEADING}", "", *trip, "", MARKER.format(TRIP_MARKER), ""]
     return "\n".join(lines)
 
 
@@ -750,6 +759,7 @@ def report_sections(
     backups: Sequence[str] | None,
     claims: Sequence[str] | None,
     written: bool = False,
+    trip: bool = False,
 ) -> tuple[list[str], int]:
     """The headings a report version is written with, and how many carry a TO WRITE marker."""
     areas = stops is not None and bool(stops.areas)
@@ -759,5 +769,6 @@ def report_sections(
         + (["To refine with the rider"] if areas else [])
         + ([BACKUPS_HEADING] if backups is not None else [])
         + ([CLAIMS_HEADING] if claims is not None else [])
+        + ([TRIP_HEADING] if trip else [])
     )
-    return sections, markers + (1 if areas else 0)
+    return sections, markers + (1 if areas else 0) + (1 if trip else 0)

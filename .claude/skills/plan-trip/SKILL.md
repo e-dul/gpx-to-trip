@@ -7,7 +7,7 @@ description: Plan a cycling trip from a GPX track and a request file, producing 
 
 This is the **spine**: one request, one track, one validated plan, one report,
 all inside a run directory that shows what happened. It walks procedure steps
-§1, §2, §3, §3.1, §4, §4.1, §5, §6, §8 and §9 in that order, applies the rider's
+§1, §2, §3, §3.1, §4, §4.1, §5, §6, §7 with §8, and §9 in that order, applies the rider's
 corrections inside the run (§10), and closes on their acceptance.
 
 Read docs/trip-planning/procedure/index.md before starting, and at each step
@@ -25,7 +25,6 @@ ask.
 
 Not in this slice. Do not improvise them:
 
-- **§7 review the trip as a whole** — needs a delegated audit pass.
 - **A correction after the run is closed** — a closed run takes no writes and a
   new run cannot read its plan (D-47), so every correction happens before step
   10's close.
@@ -1015,6 +1014,26 @@ check to get to `0` (R-02).
 
 Note the outcome (`validation`).
 
+### 8.1 Review the trip as a whole — §7
+
+Run beside step 8, on the same call (D-108). Its `days` give, per day, the load
+against the day's own start and limits, the rider's lines it keeps and those
+placed on it that no stop keeps (`lines_on_no_day` holds the rest), its
+stops by kind with their minutes, and where it ends. They are code's: judge
+from them, never recompute one. Judge the days as a sequence: whether the
+effort is spread across the trip and not only within each day; whether the
+rider's stops and interests are spread or crowded into one day; whether the
+last day arrives somewhere or is what remained; whether the plan answers
+what was asked. On one day the judgement is short: what was asked, and
+whether the ride ends in an arrival. Where nothing needs changing, say so. A
+change you find (another split, a stop on another day) is proposed to the
+rider with what it gains and costs, never applied; their yes is a correction
+(step 10). A pinned night is not moved, a limit is not revisited.
+
+Tell the rider the plan, the checks' outcome and the judgement in one
+message, each day's end in a sentence. The judgement is recorded in the
+report, under *The trip as a whole* (step 9).
+
 ### 9. Export and report — §9
 
 ```bash
@@ -1034,10 +1053,11 @@ and the checklist from its `verification_tasks`. **None of it is yours to
 retype, reword or recompute** (D-13): a figure in it that is wrong is a plan
 to correct and save again, then `save-report` again.
 
-**Two `TO WRITE` markers are left, for the prose no document holds**: why the
-plan is what it is, under the stop table, and what was left out, under the
-assumptions. Each says what it asks; replace both by editing the file in
-place, with the Edit tool, in one call. Refer to a figure above, never retype
+**Three `TO WRITE` markers are left, for the prose no document holds**: why
+the plan is what it is, under the stop table; step 8's judgement of the trip,
+under *The trip as a whole*, whose table is the verdict's figures; and what
+was left out, under the assumptions. Each says what it asks; replace all
+three by editing the file in place, with the Edit tool, in one call. Refer to a figure above, never retype
 one. A check before riding or an assumption the plan lacks goes into the
 plan's draft and `save-plan` before the report, not into the prose.
 

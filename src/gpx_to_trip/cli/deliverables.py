@@ -24,6 +24,7 @@ from gpx_to_trip.report import (
     report_sections,
     report_template,
 )
+from gpx_to_trip.report_trip import trip_lines
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.result import Result, StopCounts
 from gpx_to_trip.utils.geo import path_length_m
@@ -60,10 +61,17 @@ def _plan_validation(run: Run, plan_relative: str) -> dict[str, Any] | None:
         return None
     row = max(rows, key=lambda row: row.get("number") or 0)
     try:
-        status = json.loads((run.path / row["path"]).read_text(encoding="utf-8")).get("status")
+        recorded = json.loads((run.path / row["path"]).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        status = None  # unreadable: reported as no usable verdict, never as a pass
-    return {"path": row["path"], "status": status}
+        recorded = {}  # unreadable: reported as no usable verdict, never as a pass
+    return {
+        "path": row["path"],
+        "status": recorded.get("status"),
+        # §7's figures, as the checks read them (D-108); None in a verdict without them.
+        "figures": {key: recorded.get(key) for key in ("days", "lines_on_no_day")}
+        if recorded.get("days") is not None
+        else None,
+    }
 
 
 def _add_save_report(subparsers: Any) -> None:
@@ -100,7 +108,10 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     built_from = list((plan_row or {}).get("derived_from") or [])
     validation = _plan_validation(run, plan_relative) if plan_relative is not None else None
 
-    issues = report_issues(str(run.path), plan_relative, plan_version, validation)
+    verdict = (
+        None if validation is None else {"path": validation["path"], "status": validation["status"]}
+    )
+    issues = report_issues(str(run.path), plan_relative, plan_version, verdict)
 
     discovery = plan_pass(run, built_from)
     unsearched = None if discovery is None else not_searched(discovery)
@@ -123,6 +134,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             parts.claims,
             failed,
             parts.written,
+            None if parts.written is None else trip_lines((validation or {}).get("figures")),
         ),
         directory="",
         suffix=".md",
@@ -131,14 +143,18 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         else [],
     )
     sections, markers = report_sections(
-        parts.stops, parts.backups, parts.claims, parts.written is not None
+        parts.stops,
+        parts.backups,
+        parts.claims,
+        parts.written is not None,
+        trip=parts.written is not None,
     )
     data = {
         "path": str(document.path),
         "version": document.number,
         "plan": plan_relative,
         "plan_version": plan_version,
-        "validation": validation,
+        "validation": verdict,
         "plan_derived_from": built_from,
         "not_searched": None if unsearched is None else [name for name, _ in unsearched],
         "failed_searches": None if discovery is None else [name for name, _ in failed],

@@ -1,0 +1,107 @@
+"""The report's section *The trip as a whole*: §7's figures, laid out, with no verdict.
+
+The figures are those the plan's recorded validation carries
+(``day_figures.trip_figures``), never recomputed here. So the report states
+what the checks read, and a figure in it is the verdict's own (D-13, D-108).
+The judgement is the planner's, left to a marker.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from gpx_to_trip.utils.clock import duration_text
+
+
+def trip_lines(figures: Mapping[str, Any] | None) -> list[str]:
+    """One table row per day, then the rider's lines on no day; a line saying so without figures.
+
+    ``figures`` is the recorded validation's ``days`` and ``lines_on_no_day``.
+    None, or a validation recorded before it carried them, is no figures.
+    """
+    days: Sequence[Mapping[str, Any]] = (figures or {}).get("days") or []
+    if not days:
+        return [
+            (
+                "- No recorded validation of this plan version gives its figures. Validate "
+                "the plan with the run, then save the report again."
+            )
+        ]
+    lines = [
+        "| Day | Day's time | Distance | Climbing | Riding | Stops | Your stops | Ends |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for day in days:
+        load = day["load"]
+        lines.append(
+            "| "
+            + " | ".join(
+                cell.replace("|", "\\|")
+                for cell in (
+                    str(day["day"]),
+                    _clock(load),
+                    _distance(load),
+                    "unknown" if load["ascent_m"] is None else f"{load['ascent_m']:.0f} m",
+                    _hours(load["riding_h"]),
+                    _stops(day["stops"]),
+                    _lines(day["lines"]),
+                    _ends(day["ends"]),
+                )
+            )
+            + " |"
+        )
+    unplaced = (figures or {}).get("lines_on_no_day") or []
+    if unplaced:
+        lines += [
+            "",
+            "Your stops on no day: " + "; ".join(_unanswered(row) for row in unplaced) + ".",
+        ]
+    return lines
+
+
+def _clock(load: Mapping[str, Any]) -> str:
+    if load["start"] is None:
+        return "start unknown"
+    if load["ends_at"] is None:
+        return f"{load['start']} to unknown (no buffer recorded)"
+    return f"{load['start']} to {load['ends_at']} ({_hours(load['day_h'])})"
+
+
+def _distance(load: Mapping[str, Any]) -> str:
+    text = f"{load['distance_km']:.1f} km"
+    legs = load["overnight_legs_km"]
+    return text + (f", {legs:.1f} of it to or from a night" if legs else "")
+
+
+def _hours(hours: float) -> str:
+    return duration_text(round(hours * 60))
+
+
+def _stops(stops: Sequence[Mapping[str, Any]]) -> str:
+    return ", ".join(f"{s['count']} {s['kind']} ({s['minutes']:.0f} min)" for s in stops) or "none"
+
+
+def _lines(lines: Mapping[str, Any] | None) -> str:
+    if lines is None:
+        return "not read"
+    answered = [row["line"] for row in lines["answered"]]
+    missed = [_unanswered(row) for row in lines["not_answered"]]
+    parts = [", ".join(answered)] if answered else []
+    if missed:
+        parts.append("not kept: " + ", ".join(missed))
+    return "; ".join(parts) or "none"
+
+
+def _unanswered(row: Mapping[str, Any]) -> str:
+    return row["line"] + (f" ({row['reason']})" if row.get("reason") else "")
+
+
+def _ends(ends: Mapping[str, Any]) -> str:
+    if "arrival_km" in ends:
+        return f"arrival, km {ends['arrival_km']:.1f}"
+    night = ends["night"] or "no overnight area named"
+    offset = ends["offset_m"]
+    return f"{night}, km {ends['at_km']:.1f}" + (
+        "" if offset is None else f", {offset / 1000:.1f} km off the track"
+    )

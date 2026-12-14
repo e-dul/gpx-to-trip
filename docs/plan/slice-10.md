@@ -6,7 +6,7 @@ second run (0.62.3, `2cf7d95`) and batch D (0.62.4–0.63.0); each batch
 records its own state below.**
 
 **To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
-next is 0.63.1, §7's figures. Batch D is built; its cap per day and a plan reading its
+0.63.1 (§7's figures) built; next is 0.63.2, what a correction reached. Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2267,6 +2267,50 @@ Batches A to D come before it.
 4. *The scenario's source:* (a) the closing run.
 5. *The proposal-figures tool:* left unbuilt; `run_stats.py` gives the
    sizes.
+
+**Built** (2026-12-14, 0.63.1, §7's figures; owner: "build §7 figures
+0.63.1"):
+
+- *One load:* `day_figures.plan_day_loads` weighs each saved day through
+  `day_load.day_load`, the arithmetic every day already rests on (the
+  owner, mid-build: «something similar exists»: a second `DayLoad` was
+  dropped for it). Each stop is an addition placed by the day's own ends,
+  the stored buffer is the pacing's, a missing one counted as none.
+  `check_hard_limits` reads the same loads; the overnight legs and
+  `stored_float` moved with it. `day_load.day_ends_at` is the clock end
+  `check_finish` already quoted, now shared.
+- *The figures:* `trip_figures` gives per day the load against its own
+  start (distance with its overnight legs, climbing, riding, breaks, off
+  the bike, buffer, the whole day and its end, None while the buffer is
+  unknown), the day's limits, the rider's lines it keeps and those placed
+  on it that no stop keeps, by the line's resolved kilometre, its stops by
+  kind with minutes, and where it ends (the night's area, km and offset,
+  or the arrival). A line on no day is listed once, `lines_on_no_day`;
+  lines nobody read are None. `validate_plan` adds them to its report at
+  the pacing and on the lines the checks read; `validate-plan` returns and
+  records them.
+- *The report:* `save-report` reads them from the plan's recorded
+  validation (`report_trip.trip_lines`, a module of its own: `report.py`
+  stood at 763 of its 800 lines) and writes *The trip as a whole*, a table
+  a row per day, and a marker for the judgement: three markers now. With
+  no recorded figures the section says so.
+- *The skill:* step 8.1 «Review the trip as a whole — §7» on the same
+  call: judge from code's figures, propose a change never applied, the
+  plan, checks and judgement in one message, the judgement recorded in the
+  report. The exclusion of §7 is gone. D-108 marked built; G9 built in
+  docs/development/workflow/skill.md, its one-day drawing given the §7
+  node; run-layout's validation row names the figures.
+- *Tests:* `tests/unit/test_day_figures.py` (a limit set at a day's figure
+  passes and a minute below fails, on three days; a line no stop keeps
+  named on its day, one on no day; unread lines None; stops by kind and
+  the ends; an unknown buffer; one day), `tests/unit/test_report_trip.py`,
+  `test_the_report_lays_out_the_figures_its_validation_recorded`.
+- *Checked:* pytest 2395 passed, 1 xfailed; ruff clean. Replay against
+  0.63.0: only the validation records differ, by the two added keys; no
+  check's outcome moved. On `20261214T082706Z`'s plan (not recorded, the
+  run is closed) the figures end each day a minute after the stored
+  schedule's end: the check rounds a day's end up (D-74), the schedule
+  down.
 
 - **§7's figures** (D-108; gap G9). Per day: the load (distance, climbing,
   riding time against its own start), the interests and stops kept, where it

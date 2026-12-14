@@ -216,8 +216,11 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert REQUIRED_NOTICE.splitlines()[0] in written
     assert written.count("TO WRITE") == envelope["data"]["markers"]
     # The plan's sections are written from it: only the prose no document
-    # holds is left, two markers, each asking for it.
-    assert envelope["data"]["markers"] == 2
+    # holds is left, three markers, each asking for it: §7's judgement among
+    # them, under a line saying no recorded validation gives its figures.
+    assert envelope["data"]["markers"] == 3
+    assert "## The trip as a whole" in written
+    assert "No recorded validation of this plan version gives its figures" in written
     assert "### Day 1" in written and "### Day 2" in written
     assert "never retype or recompute" in written
     assert "Map data © OpenStreetMap contributors" in written
@@ -279,6 +282,28 @@ def test_a_verdict_on_an_earlier_version_does_not_cover_the_newest(capsys, tmp_p
 
     assert report["data"]["plan"] == "plans/plan-v2.json"
     assert _issue(report, "report_plan_unvalidated")["detail"]["validation"] is None
+
+
+def test_the_report_lays_out_the_figures_its_validation_recorded(capsys, tmp_path):
+    """D-108: §7's figures are the verdict's, recorded with it and written from it."""
+    run, validated = _validated_run(capsys, tmp_path)
+    recorded = json.loads((Path(run) / validated["data"]["recorded_as"]).read_text("utf-8"))
+    assert [day["day"] for day in validated["data"]["days"]] == [1, 2]
+    assert recorded["days"] == validated["data"]["days"]
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    section = written.split("## The trip as a whole", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith(("| 1 ", "| 2 "))]
+    assert len(rows) == 2
+    assert "09:00 to unknown (no buffer recorded)" in rows[0]
+    assert "arrival, km 120.0" in rows[1]
+    assert "TO WRITE: §7's judgement" in section
+    assert report["data"]["validation"] == {
+        "path": "validation/validation-001.json",
+        "status": recorded["status"],
+    }
 
 
 def test_a_failed_verdict_does_not_cover_the_plan(capsys, tmp_path):

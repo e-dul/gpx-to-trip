@@ -12,8 +12,8 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
+from gpx_to_trip.day_figures import overnight_legs, plan_day_loads, stored_float
 from gpx_to_trip.day_load import check_finish, check_limits
-from gpx_to_trip.legs import part_position
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.types.check_result import CheckResult
@@ -33,33 +33,6 @@ _UNVERIFIABLE_CODES = (
     "preferred_finish_unverifiable",
 )
 _UNVERIFIABLE_LIMITS = ("max_day_duration_unverifiable", "overnight_detour_unverifiable")
-
-# D-49's overnight detour, out and back, half on each day the night borders
-# (D-103): the night's straight-line offset, once.
-_OVERNIGHT_LEG_FACTOR = 1.0
-
-
-def _overnight_legs(plan: Plan) -> dict[int, tuple[float, list[str]]]:
-    """Each day's share of the overnight detours it borders, in metres, and the nights unknown.
-
-    A day rides out to the night it ends at, unless it ends the trip, and back
-    from the night before it. An area with no recorded offset is a detour not
-    known, never a zero one (D-49).
-    """
-    days = sorted(plan.days, key=lambda d: d.day)
-    legs: dict[int, tuple[float, list[str]]] = {}
-    for index, day in enumerate(days):
-        borders = []
-        if index > 0 and days[index - 1].overnight is not None:
-            borders.append(days[index - 1].overnight)
-        if index < len(days) - 1 and day.overnight is not None:
-            borders.append(day.overnight)
-        known = [a.offset_m for a in borders if a.offset_m is not None]
-        legs[day.day] = (
-            _OVERNIGHT_LEG_FACTOR * sum(known),
-            [a.area for a in borders if a.offset_m is None],
-        )
-    return legs
 
 
 def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
@@ -81,6 +54,9 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     schedule that said otherwise would be the stored output this check exists
     not to trust.
 
+    The load is :func:`day_figures.plan_day_loads`, the figures §7 reads as well,
+    so the check and the figures never differ (D-108).
+
     The one thing read rather than recomputed is **how** a day was paced. A day
     records its pacing whole, and recomputing it at another -- the project's
     own parameters for a day the rider's average paced (A-05a) -- would check
@@ -94,43 +70,32 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
     flat: list[dict[str, Any]] = []
     off_ride: list[dict[str, Any]] = []
     models: dict[int, str] = {}
-    overnight = _overnight_legs(plan)
 
+    loads = plan_day_loads(plan, pacing)
+    legs = overnight_legs(plan)
     for day in plan.days:
-        legs_m, unknown_nights = overnight[day.day]
-        distance_km = day.distance_km + legs_m / 1000.0
-        breaks = 0.0
-        off_ride_min = 0.0
-        detour_min = sum(stop.detour_min or 0.0 for stop in day.stops)
-        for stop in day.stops:
-            position = part_position(stop.day_part, stop.at_km, day.start_km, day.end_km)
-            if position in ("before_ride", "after_ride"):
-                off_ride_min += stop.duration_min
-                off_ride.append(
-                    {
-                        "day": day.day,
-                        "stop": stop.name,
-                        "at_km": stop.at_km,
-                        "position": position,
-                        "duration_min": stop.duration_min,
-                    }
-                )
-            else:
-                breaks += stop.duration_min
-        stop_h = breaks / 60.0
-        off_ride_h = off_ride_min / 60.0
+        load = loads[day.day]
+        unknown_nights = legs[day.day][1]
+        models[day.day] = load.pacing.speed.model_name
+        off_ride.extend(
+            {
+                "day": day.day,
+                "stop": addition.name,
+                "at_km": addition.at_km,
+                "position": position,
+                "duration_min": addition.minutes,
+            }
+            for addition, position in load.placed
+            if position in ("before_ride", "after_ride")
+        )
         buffer_h = stored_float(day.schedule, "buffer_h")
-        model = pacing.speed
-        models[day.day] = model.model_name
-        riding_h = model.riding_time_h(distance_km, day.ascent_m) + detour_min / 60.0
-        # The day without its buffer, where none is recorded.
-        known_h = riding_h + stop_h + (buffer_h or 0.0)
-
+        known_h = load.riding_day_h
+        off_ride_h = load.off_ride_h
         terms = plan.request.for_day(day.day)
         limits = terms.limits
         start = day.start_time or terms.start_time
         found = [
-            *check_limits(distance_km, day.ascent_m, known_h, limits, off_ride_h=off_ride_h),
+            *check_limits(load.distance_km, load.ascent_m, known_h, limits, off_ride_h=off_ride_h),
             *check_finish(start, known_h + off_ride_h, limits),
         ]
         if (
@@ -300,15 +265,3 @@ def check_off_preferred_days_give_a_reason(plan: Plan) -> CheckResult:
         f"{target} without a boundary_reason saying why.",
         {"preferred_distance_km": one if one is not None else preferred_on, "days": missing},
     )
-
-
-def stored_float(schedule: dict[str, Any] | None, key: str) -> float | None:
-    """A numeric value out of a stored schedule; None where it holds none (D-04)."""
-    if not schedule:
-        return None
-    value = schedule.get(key)
-    if value is None:
-        value = (schedule.get("assumptions") or {}).get(key)
-    if isinstance(value, (int, float)):
-        return float(value)
-    return None
