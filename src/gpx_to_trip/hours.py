@@ -3,9 +3,9 @@
 Deliberately small, and deliberately quick to give up. The syntax is large and
 this reads the part of it that routinely appears on the places a cycling day
 stops at: weekday and month selectors, dates of the year (``Dec 24``,
-``Sep 23-Dec 01``), time ranges, ``24/7``, ``off``, and ``PH`` where the day's
-holiday status is known (D-101). Anything else -- school holidays, Easter,
-sunrise, week numbers, years, comments, fallback rules -- makes the whole
+``Sep 23-Dec 01``), days from Easter (``easter -2 days``), time ranges,
+``24/7``, ``off``, and ``PH`` where the day's holiday status is known (D-101).
+Anything else -- school holidays, sunrise, week numbers, years, comments, fallback rules -- makes the whole
 value unreadable, which is reported as unknown.
 
 ``read_place`` reads a place's value on a ride date where the route is: the
@@ -74,7 +74,6 @@ _UNREADABLE = (
     "dawn",
     "dusk",
     "week",
-    "easter",
     "||",
     '"',
     "[",
@@ -86,8 +85,12 @@ _UNREADABLE = (
 _MONTH_DAY = re.compile(
     r"\b([A-Za-z]{3}) (\d{1,2})(?![:\d])(?:-(?:([A-Za-z]{3}) )?(\d{1,2})(?![:\d]))?"
 )
+# Easter Sunday, or a day a number of days from it: ``easter``, ``easter -2
+# days`` (Good Friday), ``easter +1 day`` (Easter Monday).
+_EASTER = re.compile(r"\beaster(?:\s*([+-])\s*(\d{1,3})\s*days?\b)?", re.IGNORECASE)
 _SPAN_MARK = "@days"
-_DaySpan = tuple[tuple[int, int], tuple[int, int]]
+# Dates of the year from and to, or a number of days from Easter Sunday.
+_DaySpan = tuple[tuple[int, int], tuple[int, int]] | int
 _TIME_RANGE = re.compile(r"^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$")
 _DAY_SELECTOR = re.compile(r"^[A-Za-z]{2}(-[A-Za-z]{2})?$")
 _MONTH_SELECTOR = re.compile(r"^[A-Za-z]{3}(-[A-Za-z]{3})?$")
@@ -114,7 +117,7 @@ def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None
         return Verdict("unknown", "No opening_hours is mapped for this place.")
     text = value.strip()
     lowered = text.lower()
-    if any(token in lowered for token in _UNREADABLE):
+    if any(token in _EASTER.sub(" ", lowered) for token in _UNREADABLE):
         return Verdict(
             "unknown",
             f"{text!r} uses part of the opening_hours syntax this does not read, so it is "
@@ -200,7 +203,7 @@ def schedule_unreadable(value: str) -> str | None:
     lowered = text.lower()
     if not text:
         return "it is empty"
-    found = [token for token in _UNREADABLE if token in lowered]
+    found = [token for token in _UNREADABLE if token in _EASTER.sub(" ", lowered)]
     if found:
         return f"it uses {found[0]!r}, a part of the syntax this does not read"
     if lowered in ("24/7", "24/7 open"):
@@ -367,8 +370,14 @@ def _read_rule(
 
 def _month_days(rule: str) -> tuple[str, list[_DaySpan] | None]:
     """The rule with each date of the year (``Dec 24``, ``Dec 24-26``, ``Sep 23-Dec 01``)
-    put by a mark, and the spans they cover; None where one names no real date."""
+    and each day from Easter put by a mark, and the spans they cover; None where
+    one names no real date."""
     spans: list[_DaySpan] = []
+
+    def easter(match: re.Match[str]) -> str:
+        sign, days = match.groups()
+        spans.append(0 if days is None else int(days) * (-1 if sign == "-" else 1))
+        return f" {_SPAN_MARK}{len(spans)} "
 
     def mark(match: re.Match[str]) -> str:
         first_month, first_day, last_month, last_day = match.groups()
@@ -380,7 +389,7 @@ def _month_days(rule: str) -> tuple[str, list[_DaySpan] | None]:
         return f" {_SPAN_MARK}{len(spans)} "
 
     try:
-        return _MONTH_DAY.sub(mark, rule), spans
+        return _MONTH_DAY.sub(mark, _EASTER.sub(easter, rule)), spans
     except ValueError:
         return rule, None
 
@@ -398,9 +407,25 @@ def _month_day(month: str, day: str) -> tuple[int, int] | None:
 
 
 def _in_span(span: _DaySpan, date: dt.date) -> bool:
-    """Whether ``date`` falls in a span of dates of the year, wrapping its end (``Dec 24-Jan 02``)."""
+    """Whether ``date`` falls in a span of dates of the year, wrapping its end (``Dec 24-Jan 02``),
+    or is the day that many days from its year's Easter Sunday."""
+    if isinstance(span, int):
+        return date == easter_sunday(date.year) + dt.timedelta(days=span)
     start, end, today = span[0], span[1], (date.month, date.day)
     return start <= today <= end if start <= end else today >= start or today <= end
+
+
+def easter_sunday(year: int) -> dt.date:
+    """Easter Sunday in the Gregorian calendar (the anonymous Gregorian algorithm)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = divmod(b, 4)
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    weekday = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * weekday) // 433
+    month = (h + weekday - 7 * m + 90) // 25
+    return dt.date(year, month, (h + weekday - 7 * m + 33 * month + 19) % 32)
 
 
 def _span(names: tuple[str, ...], token: str, *, width: int) -> set[int] | None:

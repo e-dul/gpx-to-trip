@@ -6,9 +6,10 @@ second run (0.62.3, `2cf7d95`); each batch records its own state below.**
 
 **To pick up:** batch D is in progress; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6) and
-schedules (0.62.7) are built, the rest designed and decided (2026-12-14,
-§ D *Design of the rest*). Next is the schedule's worker trials, on the
-owner's go, then the skill's day loop (0.63.0). Then batch E.
+schedules (0.62.7 to 0.62.9, the worker trials run) are built, the rest
+designed and decided (2026-12-14, § D *Design of the rest*). Next is the
+skill's day loop (0.63.0). Then batch E. Further worker trials wait for the
+slice's end (§ E *The runs*).
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -1901,6 +1902,48 @@ recorded run with a research plan):
   0.62.7 shows no difference.
 - *Verified:* `uv run pytest` 2368 passed, 1 expected failure; ruff clean.
 
+**The schedule's worker trials** (2026-12-14, testing § 7; owner: "extend
+the reader first, then run the trials", a smaller *before* set: the empty
+cases). *After:* 0.62.8 (0.62.7's commit, the reader's change copied in),
+the four cases with baselines, 3 trials each. *Before:* 0.62.6, the empty
+cases, 3 each, the same afternoon. Workers on `claude-haiku-5-5`.
+
+- *The fixed cost* (empty cases, median, before → after): peak context
+  sights 13,282 → 14,014, services 12,928 → 13,575 tokens (the schedule's
+  paragraph, about 700); output, turns, time and cost unchanged within the
+  spread.
+- *`sights-constant`* (against its 0.48.0 baseline, a version gap): every
+  hours answer carried a schedule (7 of 7 over 3 trials), each a whole
+  year's — seasons, the Sunday and holiday rule, one-date closures. 5 of 7
+  are unreadable, all for one reason: Easter (`easter off`, `easter -2
+  days off`, the fortress's Easter Sunday and Kościół Pokoju's Good
+  Friday). The two read are a palace's `Mo-Su 06:00-22:00` and one
+  Kościół Pokoju schedule that left Good Friday out (wrong on that day).
+  Labels unchanged (S-7 2/3, S-12 1/3, S-13 1/1, S-15 3/3); output 35.5k →
+  40.7k, turns 9 → 14, worker 202 → 251 s, cost 0.166 → 0.157 (medians;
+  the time and turns not separable from the version gap without a
+  *before* set of this case).
+- *`services-constant`*: no hours answered in any trial (nothing found to
+  settle, as in the baseline), so nothing on schedules; S-11 0 of 3
+  (baseline 1 of 3).
+- *Not shown:* a brief with two dates (every case is one day).
+
+**Built** (2026-12-14, 0.62.9, Easter in the reader; owner: "read Easter
+in the hours reader, 0.62.9"):
+
+- *Code:* `hours` reads a day from Easter Sunday (`easter`, `easter -2
+  days`, `easter +1 day`), in a mapped value and a research schedule
+  alike, by `easter_sunday` (the Gregorian computation, checked for six
+  years); a `+` outside it (`08:00+`) stays unreadable. research-worker.md
+  shows it; what stays unknown is school holidays, the sun, a year.
+- *The premise again:* all 25 schedule-bearing values are now written in a
+  form `hours` reads.
+- *The trials read again, offline:* the 7 schedules the workers wrote all
+  read; each gives 28 November's hours as its value says, and Kościół
+  Pokoju's two with Good Friday read it shut. No new trial: the change to
+  research-worker.md is one example, and the trials' schedules already
+  used the syntax.
+
 **0.63.0 — the skill's day loop (D-106).**
 
 - *The rule:* once the split is pinned, rank and prefetch every day; then day
@@ -2261,6 +2304,12 @@ Batches A to D come before it.
       Wall time 34:30: model 10:50, tools 2:51, idle 20:49.
     - *The largest stage proposal response:* 39.3 KB.
 
+- **Worker trials left to the slice's end** (owner, 2026-12-14: "keep next
+  trial to end of slice, decide if they are really needed"): decided after
+  the closing run, from what it shows. Candidates: a two-day case for a
+  brief with two dates; `sights-constant` before and after on one day, for
+  the turns and time the schedule may add; any change the closing run
+  makes to research-worker.md or the briefs.
 - **The multi-day scenario** (Y-8): this slice adds it, in the format of
   slice 9 task 1, with the pin in its request and the D-109 store in its
   fixtures. Slice 10a takes it to every test level, and its grader gains

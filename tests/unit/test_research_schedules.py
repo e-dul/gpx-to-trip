@@ -21,8 +21,8 @@ from gpx_to_trip.models.sources import Source
 THURSDAY, SATURDAY = dt.date(2026, 12, 10), dt.date(2026, 12, 12)
 
 # The premise: the schedule-bearing hours values of the recorded runs (25 of
-# 41), each written by hand in the syntax. Those the
-# reader takes:
+# 41), each written by hand in the syntax; every one is read, a closure on
+# one date, a season bounded by days and a rule tied to Easter included:
 READ = [
     "Nov-Mar 10:00-17:00",
     "Mo-Su 09:00-20:00",
@@ -44,13 +44,20 @@ READ = [
     "Sa,Su,PH 11:00-16:00",
     "Dec-Feb Mo-Sa 10:00-15:00; Dec-Feb Su,PH 12:00-15:00; Dec 24 off",
     "Sep 23-Dec 01 We-Su 11:00-15:00",
-]
-# ...and those it does not: a rule tied to Easter («closed Good Friday»,
-# «Easter Sunday»). A closure on one date and a season bounded by days within
-# months are read (``Dec 24 off``, ``Sep 23-Dec 01``).
-NOT_READ = [
     "Dec-Feb Mo-Sa 10:00-15:00; Dec-Feb Su,PH 12:00-15:00; Dec 24 off; easter -2 days off",
     "Nov-Mar 10:00-17:00; Nov 01 off; Dec 24-25 off; easter off",
+    # The worker trials' (2026-12-14): a whole year's, as workers write them.
+    (
+        "Apr-Jun,Sep-Oct Mo-Su 10:00-18:00; Jul-Aug Mo-Su 10:00-19:00; "
+        "Nov-Dec,Jan-Mar Mo-Su 10:00-17:00; Nov 01 off; Dec 24-25 off; easter off"
+    ),
+]
+# ...and what stays unknown: school holidays, the sun, a year, an open end.
+NOT_READ = [
+    "Mo-Fr 09:00-17:00; SH off",
+    "sunrise-sunset",
+    "2027 Dec 24 off",
+    "Mo-Fr 08:00+",
 ]
 
 
@@ -117,7 +124,7 @@ def test_a_one_date_claim_or_a_date_outside_its_schedule_is_unknown():
 
 
 def test_a_schedule_the_reader_cannot_read_is_unknown_on_another_date():
-    castle = _castle((_hours("Nov-Mar Tu-Su 10:00-17:00; easter off"), []))
+    castle = _castle((_hours("Nov-Mar Tu-Su 10:00-17:00; SH off"), []))
     assert claim_for(castle, "hours", SATURDAY) is None
 
 

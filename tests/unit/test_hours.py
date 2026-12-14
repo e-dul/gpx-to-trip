@@ -94,6 +94,12 @@ def test_a_rule_this_cannot_parse_makes_the_whole_value_unknown():
         ("Dec 24-Jan 02 off", (2027, 1, 1, 11), "shut"),
         # A month before a time is a month, never a date.
         ("Dec 10:00-15:00", (2026, 12, 24, 11), "open"),
+        # Days from Easter: Good Friday, Easter Sunday, Easter Monday in 2027.
+        ("Mo-Su 10:00-17:00; easter -2 days off", (2027, 3, 26, 11), "shut"),
+        ("Mo-Su 10:00-17:00; easter -2 days off", (2027, 3, 25, 11), "open"),
+        ("Mo-Su 10:00-17:00; easter off", (2027, 3, 28, 11), "shut"),
+        ("Mo-Su 10:00-17:00; easter +1 day 12:00-15:00", (2027, 3, 29, 13), "open"),
+        ("Mo-Su 10:00-17:00; easter +1 day 12:00-15:00", (2027, 3, 29, 11), "shut"),
     ],
 )
 def test_a_date_of_the_year_is_read(value, when, reading):
@@ -157,3 +163,18 @@ def test_a_verdict_says_what_it_read_and_when():
         "checked_at": "Thu 2026-11-05 11:30",
         "local_facts": [],
     }
+
+
+@pytest.mark.parametrize(
+    ("year", "sunday"),
+    [
+        (2000, (4, 23)),
+        (2024, (3, 31)),
+        (2025, (4, 20)),
+        (2026, (4, 5)),
+        (2027, (3, 28)),
+        (2038, (4, 25)),
+    ],
+)
+def test_easter_sunday(year, sunday):
+    assert hours.easter_sunday(year) == dt.date(year, *sunday)
