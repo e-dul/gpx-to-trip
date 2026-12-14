@@ -930,7 +930,10 @@ Over more than one day:
   `before_ride`, `after_ride`), and so which time it counts in: a break inside
   the riding day the limit bounds, or time off the bike at one end of it.
   The rider's words decide first — a line saying "after the ride" or
-  "before we ride on" — then the area, then the kilometre (D-39). Every
+  "before we ride on" — then the area, then the kilometre (D-39). A stop the
+  rider places on the ride is the day whose riding passes its kilometre: in
+  the night's area but past the night's kilometre, the next day's (owner,
+  2026-12-14). Every
   reader of the part takes it from the stop: the day's timing, the placement
   and its clock, `validate-plan`. An evening stop is reached when the riding
   ends, and its hours read at that time.

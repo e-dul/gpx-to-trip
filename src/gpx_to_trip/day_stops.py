@@ -151,35 +151,58 @@ _KM_PART = {"in_ride": "ride", "before_ride": "before_ride", "after_ride": "afte
 def day_part_on(
     at_km: float | None,
     stated: str | None,
-    span: Span,
+    from_km: float,
+    to_km: float,
     last: bool,
     area: StageArea | None = None,
     start_area: StageArea | None = None,
 ) -> tuple[bool, str | None]:
-    """Whether a stop at ``at_km`` is this day's, and the part of the day it is in (D-107).
+    """Whether a place at ``at_km`` is the day's from ``from_km`` to ``to_km``, and its part (D-107).
 
     A place's scope: in the area of the night the day ends at, it is this
     day's evening, after the ride, wherever in the area it lies -- where in it
     the rider sleeps is unknown (R-04), so the area is the unit, not a
     kilometre; ``before_ride`` in the rider's words makes it the next day's
     morning instead. In the area of the night the day starts from, it is the
-    day before's, unless the words say ``before_ride``. Anywhere else the
-    kilometre places it, as before, its part the words' or None (read by its
-    kilometre). ``stated`` is the line's own ``day_part``.
+    day before's, unless the words say ``before_ride``. A stop the rider says
+    is on the ride (``ride``) is placed by its kilometre, the areas aside:
+    before the night's kilometre the arriving day's ride, past it the next
+    day's. Anywhere else the kilometre places it, its part the words' or None
+    (read by its kilometre). ``stated`` is the line's own ``day_part``; the
+    ranking reads a place's day with none.
     """
     if at_km is None:
         return False, None
-    if not last and area is not None and area.from_km <= at_km <= area.to_km:
-        if stated == "before_ride":
+    if stated != "ride":
+        if not last and area is not None and area.from_km <= at_km <= area.to_km:
+            if stated == "before_ride":
+                return False, None
+            return True, stated or "after_ride"
+        if start_area is not None and start_area.from_km <= at_km <= start_area.to_km:
+            if stated == "before_ride":
+                return True, "before_ride"
             return False, None
-        return True, stated or "after_ride"
-    if start_area is not None and start_area.from_km <= at_km <= start_area.to_km:
-        if stated == "before_ride":
-            return True, "before_ride"
-        return False, None
-    if at_km < span.from_km or (at_km >= span.to_km and not last):
+    if at_km < from_km or (at_km >= to_km and not last):
         return False, None
     return True, stated
+
+
+def day_areas(
+    areas: Sequence[StageArea], start_km: float, end_km: float, last: bool
+) -> tuple[StageArea | None, StageArea | None]:
+    """The overnight areas a day starts from and ends in, by the kilometres it starts and ends at.
+
+    None where no area holds the kilometre: the route's start, the last day's
+    end, or a night the proposal holds no area for.
+    """
+
+    def holding(km: float) -> StageArea | None:
+        return next((a for a in areas if a.from_km <= km <= a.to_km), None)
+
+    return (
+        holding(start_km) if start_km > 0 else None,
+        None if last else holding(end_km),
+    )
 
 
 def _additions(
@@ -202,7 +225,9 @@ def _additions(
             continue  # a pin is a night, not a stop (D-103)
         at_km = _candidate_km(candidate)
         reading = candidate.reading
-        ours, part = day_part_on(at_km, reading.day_part, span, last, area, start_area)
+        ours, part = day_part_on(
+            at_km, reading.day_part, span.from_km, span.to_km, last, area, start_area
+        )
         if not ours:
             continue
         minutes, origin, basis = _line_length(reading, pacing)
@@ -320,7 +345,9 @@ def _decided(
             continue  # a pin is a night, not a stop (D-103)
         at_km = _candidate_km(candidate)
         reading, outcome = candidate.reading, candidate.outcome
-        ours, part = day_part_on(at_km, reading.day_part, span, last, area, start_area)
+        ours, part = day_part_on(
+            at_km, reading.day_part, span.from_km, span.to_km, last, area, start_area
+        )
         if not ours:
             continue
         minutes, origin, basis = _line_length(reading, pacing)

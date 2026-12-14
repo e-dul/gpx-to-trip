@@ -710,6 +710,15 @@ class BriefCandidate(StrictModel):
     )
     prefetched: list[BriefPrefetched] = Field(default_factory=list)
     cluster: BriefCluster | None = None
+    dates: list[dt.date] = Field(
+        default_factory=list,
+        description=(
+            "Where given, the dates access, hours and water_available are asked for, the "
+            "evening of the day that arrives and the next morning: the place lies in the "
+            "area of the night between them (D-109). Say the answer for each date. Empty: "
+            "the brief's ride_date alone."
+        ),
+    )
     trading_day: str | None = Field(
         default=None,
         description=(

@@ -544,3 +544,50 @@ def test_the_limit_check_reads_the_day_the_proposal_timed():
 
     assert verdict(total + 1e-6) == "pass"
     assert verdict(total - 1e-3) == "fail"
+
+
+def _night(from_km: float, to_km: float, night_km: float):
+    from gpx_to_trip.models.stages import StageArea
+
+    return StageArea(
+        area_id=f"area-km{from_km:g}",
+        from_km=from_km,
+        to_km=to_km,
+        night_km=night_km,
+        candidates=1,
+        isolated=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("at_km", "stated", "day_1", "day_2"),
+    [
+        # The area is the arriving day's evening, before or past the night's km.
+        (69.5, None, (True, "after_ride"), (False, None)),
+        (72.0, None, (True, "after_ride"), (False, None)),
+        # The rider's morning: the next day's, wherever in the area.
+        (69.5, "before_ride", (False, None), (True, "before_ride")),
+        # On the ride: the kilometre picks the day, past the night the next one.
+        (69.5, "ride", (True, "ride"), (False, None)),
+        (72.0, "ride", (False, None), (True, "ride")),
+    ],
+)
+def test_a_stop_in_a_nights_area_is_the_evening_unless_the_rider_places_it(
+    at_km, stated, day_1, day_2
+):
+    """D-107, and the rider's ride past the night (2026-12-14: Bąkowiec, km 71.8)."""
+    from gpx_to_trip.day_stops import day_part_on
+
+    lgotka = _night(69.0, 73.0, 71.0)
+    assert day_part_on(at_km, stated, 0.0, 71.0, False, lgotka, None) == day_1
+    assert day_part_on(at_km, stated, 71.0, 124.0, False, None, lgotka) == day_2
+
+
+def test_a_days_areas_are_those_holding_its_ends():
+    from gpx_to_trip.day_stops import day_areas
+
+    lgotka, rabsztyn = _night(69.0, 73.0, 71.0), _night(123.0, 124.0, 124.0)
+    areas = [lgotka, rabsztyn]
+    assert day_areas(areas, 0.0, 71.0, last=False) == (None, lgotka)
+    assert day_areas(areas, 71.0, 124.0, last=False) == (lgotka, rabsztyn)
+    assert day_areas(areas, 124.0, 189.5, last=True) == (rabsztyn, None)

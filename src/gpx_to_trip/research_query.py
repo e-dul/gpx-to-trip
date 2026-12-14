@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.models.research import (
@@ -41,6 +41,7 @@ def query_research(
     status: str | None = None,
     names: Mapping[str, str | None] | None = None,
     limit: int = 20,
+    on_day: Callable[[float | None], bool] | None = None,
 ) -> ResearchQuery:
     """The merged candidates a query names, each with its claims, spend and failures.
 
@@ -51,6 +52,8 @@ def query_research(
     keeps a candidate holding at least one claim at it. ``unreached`` are the
     planned candidates no finding names, with what was spent on them and why
     a worker left them, named by ``names`` (the research plans' names, by ref).
+    ``on_day`` keeps a candidate whose kilometre is the day's, as the ranking
+    reads a place's day (D-109).
     """
     wanted = fold(name) if name else None
     spent: dict[str, int] = {}
@@ -74,6 +77,8 @@ def query_research(
         if refs and _merged_ref(candidate) not in refs:
             return False
         if wanted is not None and wanted not in fold(candidate.name):
+            return False
+        if on_day is not None and not on_day(candidate.at_km):
             return False
         return status is None or any(f.status == status for _, _, f in candidate.merged_claims())
 
@@ -101,7 +106,7 @@ def query_research(
             }
         )
     merged_refs = {_merged_ref(c) for c in merged.candidates}
-    filtered = bool(refs) or wanted is not None or status is not None
+    filtered = bool(refs) or wanted is not None or status is not None or on_day is not None
     unreached = [
         {
             "ref": ref,

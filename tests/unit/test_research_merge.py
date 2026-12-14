@@ -369,7 +369,7 @@ def test_the_merge_shows_the_newest_plans_finding_first():
         )
 
     saturday = dt.date(2027, 6, 5)
-    dates = {("research-sights", 1): [saturday], ("research-sights", 2): [saturday]}
+    dates = {("research-sights", 1, None): [saturday], ("research-sights", 2, None): [saturday]}
     merge = merge_worker_results([result(1, "10-16"), result(2, "closed")], [], [fort], (), dates)
 
     (candidate,) = merge.candidates
@@ -406,7 +406,7 @@ def test_findings_for_different_dates_both_stand():
         [],
         [_place(1.0, "attraction", osm_id=5)],
         (),
-        {("research-sights", 1): [saturday], ("research-sights", 2): [sunday]},
+        {("research-sights", 1, None): [saturday], ("research-sights", 2, None): [sunday]},
     )
 
     (candidate,) = merge.candidates
@@ -495,3 +495,25 @@ def test_the_merge_refuses_a_candidate_the_run_never_discovered():
     assert issue.severity == "error"
     assert issue.detail == {"candidates": ["research-sights: node/99"], "total": 1}
     assert [c.osm_id for c in merge.candidates] == [5]
+
+
+def test_a_candidate_asked_for_two_dates_files_its_answer_under_each():
+    """D-107, D-109: a place in the night's area, briefed for the evening and the morning."""
+    from gpx_to_trip.research_merge import merge_worker_results
+
+    saturday, sunday = dt.date(2027, 6, 5), dt.date(2027, 6, 6)
+    merge = merge_worker_results(
+        [_hours_on(1, "10:00-16:00")],
+        [],
+        [_place(1.0, "attraction", osm_id=5)],
+        (),
+        {
+            ("research-sights", 1, None): [saturday],
+            ("research-sights", 1, "node/5"): [saturday, sunday],
+        },
+    )
+
+    (candidate,) = merge.candidates
+    assert candidate.findings[0].on == [saturday, sunday]
+    assert candidate.claim_on("hours", saturday).value == "10:00-16:00"
+    assert candidate.claim_on("hours", sunday).value == "10:00-16:00"

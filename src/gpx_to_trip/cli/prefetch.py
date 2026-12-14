@@ -7,11 +7,9 @@ from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.prefetching import write_prefetch
-from gpx_to_trip.cli.support import call_parameters, read_model
-from gpx_to_trip.constants.research import RANKING
+from gpx_to_trip.cli.support import DAY_OPTION_HELP, call_parameters, day_ranking, read_model
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch import chosen, ranking_lang
-from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import Result
 
@@ -24,15 +22,13 @@ def _add_prefetch(subparsers: Any) -> None:
         "prefetch-references",
         "Fetch the ranked candidates' own Wikipedia and website references (the prefetch, D-80).",
         reads=(
-            "the newest ranking, the run's earlier prefetches, the request record (the route's"
-            " country, for a chain's homepage)"
+            "a day's newest ranking, the run's earlier prefetches, the request record (the "
+            "route's country, for a chain's homepage)"
         ),
         writes="workers/prefetch/*, workers/prefetch-<NNN>.json",
         decisions="D-80, D-101",
     )
-    parser.add_argument(
-        "--ranking", default=None, help="A ranking in the run (default: the run's newest)."
-    )
+    parser.add_argument("--day", type=int, default=1, help=DAY_OPTION_HELP)
     parser.add_argument(
         "--lang",
         default=None,
@@ -49,10 +45,13 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
     """Fetch what research reads of each topic, carrying what the run already holds."""
     command = "prefetch-references"
     run = open_run(args.run)
-    read = document_read(run, RANKING, args.ranking)
+    read = day_ranking(run, args.day)
     if read.path is None:
         return Result.input_error(
-            command, "ranking_missing", "This run holds no ranking. Run rank-candidates first."
+            command,
+            "ranking_missing",
+            f"This run holds no ranking of day {args.day}. Run rank-candidates --day "
+            f"{args.day} first.",
         )
     ranking = read_model(
         read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"

@@ -17,8 +17,11 @@ from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
+    DAY_OPTION_HELP,
     Selected,
     call_parameters,
+    day_ranking,
+    ranking_series,
     read_discovered,
     read_model,
     read_selected,
@@ -26,6 +29,7 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.research import PREFETCH, RANKING
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
+from gpx_to_trip.day_stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
@@ -52,7 +56,7 @@ def _add_rank_candidates(subparsers: Any) -> None:
         "rank-candidates",
         "Cut and order a day's discovered candidates per research topic (the cut and the order, D-78).",
         reads="the selection, the newest pass, the request",
-        writes="places/ranking-v<N>.json",
+        writes="places/ranking-day-<N>-v<V>.json",
         decisions="D-78, D-88",
     )
     parser.add_argument(
@@ -163,8 +167,22 @@ def _rank_and_write(
         # The merge window at the pace the proposal was made at (A-18, D-85).
         meal_window_km=proposal_pacing(selected.proposal, request).merge_window_km,
         declined=preferences.declined_places if preferences else (),
+        areas=(
+            *day_areas(
+                selected.proposal.areas,
+                from_km,
+                to_km,
+                last := day_plan.day == len(selected.variant.days),
+            ),
+            last,
+        ),
     )
-    version = run.next_number(RANKING, directory="places", numbering="version")
+    # One series per day: a day's newest is its own, and a revision supersedes
+    # only its own day's (D-44).
+    series = ranking_series(args.day)
+    version = run.next_number(
+        RANKING, directory="places", discriminator=series, numbering="version"
+    )
     ranking = ranking.model_copy(
         update={"version": version, "run_id": run.run_id, "created_at": datetime.now(UTC)}
     )
@@ -172,6 +190,7 @@ def _rank_and_write(
         RANKING,
         ranking.model_dump(mode="json"),
         directory="places",
+        discriminator=series,
         parameters={**call_parameters(args, "day"), "from_km": from_km, "to_km": to_km},
         derived_from=[places_relative, request_path, selection_path],
     )
@@ -314,13 +333,11 @@ def _add_query_ranking(subparsers: Any) -> None:
         QUERY_RANKING,
         "List a stored ranking's entries per topic: its order past the response's top, or "
         "where a named place stands.",
-        reads="a ranking (--ranking)",
+        reads="a day's newest ranking (--day)",
         writes="nothing",
         decisions="D-02c, D-78, D-94",
     )
-    parser.add_argument(
-        "--ranking", default=None, help="A ranking in the run (default: the run's newest)."
-    )
+    parser.add_argument("--day", type=int, default=1, help=DAY_OPTION_HELP)
     parser.add_argument(
         "--topic",
         default=None,
@@ -362,12 +379,13 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
     into a cluster and which member stands for it. Nothing is written.
     """
     run = open_run(args.run)
-    read = document_read(run, RANKING, args.ranking)
+    read = day_ranking(run, args.day)
     if read.path is None:
         return Result.input_error(
             QUERY_RANKING,
             "ranking_missing",
-            "This run holds no ranking. Run rank-candidates first.",
+            f"This run holds no ranking of day {args.day}. Run rank-candidates --day "
+            f"{args.day} first.",
         )
     ranking = read_model(
         read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"

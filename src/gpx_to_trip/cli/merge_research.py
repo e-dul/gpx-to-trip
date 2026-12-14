@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from gpx_to_trip.cli.support import (
     inside_the_run,
     outside_run_issues,
     read_discovered,
+    read_selected,
     recorded_sources,
     research_plans,
     revision_unchanged,
@@ -22,9 +24,11 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
+from gpx_to_trip.day_stops import day_areas, day_part_on
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import MergedCandidates, OpenPlan, WorkerBrief, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
+from gpx_to_trip.ranking_selection import ranked_day
 from gpx_to_trip.research_merge import (
     claim_counts,
     merge_counts,
@@ -65,13 +69,15 @@ def _plans_prefetch_answers(run: Run) -> list[PrefetchAnswer]:
     return prefetch_answers(read)
 
 
-def _brief_dates(run: Run) -> dict[tuple[str, int], list[dt.date]]:
-    """The dates each brief asked, by its worker and plan version (D-109).
+def _brief_dates(run: Run) -> dict[tuple[str, int, str | None], list[dt.date]]:
+    """The dates each brief asked, by its worker, plan version and candidate (D-109).
 
-    A finding's dated claims hold for these; a brief that does not read names
-    none, and the merge reports its findings' dated claims as undated.
+    The brief's ride date under no candidate, and a candidate's own dates
+    where it names them (a place in the area of a night). A finding's dated
+    claims hold for these; a brief that does not read names none, and the
+    merge reports its findings' dated claims as undated.
     """
-    dates: dict[tuple[str, int], list[dt.date]] = {}
+    dates: dict[tuple[str, int, str | None], list[dt.date]] = {}
     for row in run.documents(BRIEF):
         try:
             brief = WorkerBrief.model_validate_json(
@@ -80,7 +86,11 @@ def _brief_dates(run: Run) -> dict[tuple[str, int], list[dt.date]]:
         except (OSError, ValueError):
             continue
         if brief.ride_date is not None:
-            dates[(brief.worker, brief.research_plan_version)] = [brief.ride_date]
+            dates[(brief.worker, brief.research_plan_version, None)] = [brief.ride_date]
+        for candidate in brief.candidates:
+            if candidate.dates:
+                key = (brief.worker, brief.research_plan_version, candidate.ref)
+                dates[key] = list(candidate.dates)
     return dates
 
 
@@ -393,6 +403,15 @@ def _add_query_research(subparsers: Any) -> None:
         default=None,
         help="Only candidates holding at least one claim at this status.",
     )
+    parser.add_argument(
+        "--day",
+        type=int,
+        default=None,
+        help=(
+            "Only the places of the selected variant's day: its span, less the area of the "
+            "night it starts from, and the area of the night it ends at (D-107, D-109)."
+        ),
+    )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_query_research)
 
@@ -443,6 +462,7 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
         status=args.status,
         names={c.ref(): c.name for plan in plans for t in plan.topics for c in t.candidates},
         limit=MAX_REPORTED_ITEMS,
+        on_day=_on_day(run, args.day) if args.day is not None else None,
     )
     message = (
         f"{found.matched} candidate(s) match, {len(found.candidates)} listed"
@@ -452,10 +472,26 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
     data = {
         "merged_read": read.to_dict(),
         "research_plan": merged.research_plan,
-        "filters": {"name": args.name, "refs": list(args.ref or []), "status": args.status},
+        "filters": {
+            "name": args.name,
+            "refs": list(args.ref or []),
+            "status": args.status,
+            "day": args.day,
+        },
         **found.to_dict(),
     }
     return Result.from_issues(QUERY_RESEARCH, message, data, issues)
+
+
+def _on_day(run: Run, day: int) -> Callable[[float | None], bool]:
+    """Whether a kilometre is ``day``'s, as the ranking reads a place's day (D-107, D-109)."""
+    selected = read_selected(run)
+    found = ranked_day(selected.variant, day)
+    last = day == len(selected.variant.days)
+    start_area, end_area = day_areas(selected.proposal.areas, found.start_km, found.end_km, last)
+    return lambda at_km: day_part_on(
+        at_km, None, found.start_km, found.end_km, last, end_area, start_area
+    )[0]
 
 
 def add_subcommands(subparsers: Any) -> None:

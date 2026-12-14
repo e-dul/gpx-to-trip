@@ -431,3 +431,42 @@ def test_a_website_with_no_text_is_left_to_the_workers_own_fetch():
     ].candidates[0]
     assert [p.kind for p in candidate.prefetched] == ["wikipedia", "website"]
     assert "website_description" not in candidate.leads
+
+
+def _evening_inputs(topic, at_km: float, merged=None) -> BriefInputs:
+    """Zamek at ``at_km``, day 1 ending in an area of km 1-3."""
+    inputs = _inputs(topic, merged=merged)
+    return BriefInputs(
+        **{
+            **inputs.__dict__,
+            "discovered": place_reference(
+                [_place(at_km, "attraction", 1, name="Zamek", tags=TAGS)]
+            ),
+            "evening": (1.0, 3.0),
+            "next_date": dt.date(2026, 11, 21),
+        }
+    )
+
+
+def test_a_place_in_the_nights_area_is_asked_for_both_dates():
+    """D-107, D-109: the arriving evening and the next morning, in one brief."""
+    brief, _ = derive_brief(_topic(), _evening_inputs(_topic(), 1.6), "/tmp/out.json")
+
+    assert brief.candidates[0].dates == [dt.date(2026, 11, 20), dt.date(2026, 11, 21)]
+
+
+def test_a_place_outside_the_nights_area_carries_no_dates():
+    topic = _topic()
+    topic.candidates[0].at_km = 0.5
+    brief, _ = derive_brief(topic, _evening_inputs(topic, 0.5), "/tmp/out.json")
+
+    assert brief.candidates[0].dates == []
+
+
+def test_an_evening_place_settled_for_one_date_is_asked_again():
+    """Settled on the evening only: the morning's hours are still open."""
+    merged = _zamek_researched_on(dt.date(2026, 11, 20))
+    brief, _ = derive_brief(_topic(), _evening_inputs(_topic(), 1.6, merged), "/tmp/out.json")
+
+    assert "hours" in brief.candidates[0].claims
+    assert "identity" not in brief.candidates[0].claims

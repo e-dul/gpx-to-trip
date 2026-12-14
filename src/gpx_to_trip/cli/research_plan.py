@@ -14,15 +14,18 @@ from gpx_to_trip.cli.parsing import add_command
 from gpx_to_trip.cli.prefetching import top_up_places, write_prefetch
 from gpx_to_trip.cli.support import (
     call_parameters,
+    day_ranking,
     inside_the_run,
     read_discovered,
     read_model,
+    read_selected,
     research_plans,
     worker_results,
     worker_slug,
     write_worker_result,
 )
-from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RANKING, RESEARCH_PLAN
+from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RESEARCH_PLAN
+from gpx_to_trip.day_stops import day_areas
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
@@ -103,6 +106,26 @@ def _ride_date(run: Run, day: int) -> tuple[Any, LocalFacts | None]:
     return record.request.date_of(day), LocalFacts(record.request)
 
 
+def _evening(run: Run, day: int) -> tuple[tuple[float, float] | None, Any]:
+    """The area of the night ``day`` ends at, by its kilometres, and the next day's date.
+
+    Neither for the last day, a night the proposal holds no area for, or a run
+    whose selection does not read: its places are then briefed for the ride
+    date alone (D-109).
+    """
+    try:
+        selected = read_selected(run)
+    except Refusal:
+        return None, None
+    found = next((d for d in selected.variant.days if d.day == day), None)
+    if found is None or day == len(selected.variant.days):
+        return None, None
+    _, area = day_areas(selected.proposal.areas, found.start_km, found.end_km, last=False)
+    if area is None:
+        return None, None
+    return (area.from_km, area.to_km), selected.request.date_of(day + 1)
+
+
 @dataclass(frozen=True)
 class _TopUp:
     """The prefetch the plan's briefs read: its record and path, its state, its issues."""
@@ -179,6 +202,7 @@ def _write_briefs(
     prefetch, prefetch_path, state = top_up.prefetch, top_up.path, top_up.state
     merged, merged_path = _read_model(run, MERGED_CANDIDATES, MergedCandidates)
     ride_date, local_facts = _ride_date(run, plan.day)
+    evening, next_date = _evening(run, plan.day)
     inputs = BriefInputs(
         plan=plan,
         plan_path=plan_relative,
@@ -199,6 +223,8 @@ def _write_briefs(
         example=WORKER_EXAMPLE,
         contract=WORKER_CONTRACT,
         local_facts=local_facts,
+        evening=evening,
+        next_date=next_date,
     )
     # The worker's Write needs the directory; it holds nothing until one writes.
     (run.path / INBOX).mkdir(parents=True, exist_ok=True)
@@ -409,21 +435,6 @@ class _CheckedPlan:
     request_path: str | None
 
 
-def _day_ranking(run: Run, day: int) -> tuple[CandidateRanking | None, str | None]:
-    """The newest ranking of ``day`` and its run path, or neither where none was made.
-
-    The run holds one series of rankings for all its days, so ranking another
-    day since leaves a day's own ranking as it was.
-    """
-    rows = sorted(run.documents(RANKING), key=lambda row: row.get("number") or 0, reverse=True)
-    for row in rows:
-        path = run.path / str(row["path"])
-        ranking = read_model(path, CandidateRanking, "ranking_unreadable", f"the ranking {path}")
-        if ranking.day == day:
-            return ranking, str(row["path"])
-    return None, None
-
-
 def _check_plan(
     run: Run,
     submitted: ResearchPlan,
@@ -440,7 +451,18 @@ def _check_plan(
     review = review_research_plan(submitted, discovered, allocated_before=allocated)
     # The cut and the order are the deep pass's precondition: the plan names
     # the ranking it selected from and states each departure (D-78).
-    ranking, ranking_path = _day_ranking(run, submitted.day)
+    ranking_read = day_ranking(run, submitted.day)
+    ranking = (
+        read_model(
+            ranking_read.path,
+            CandidateRanking,
+            "ranking_unreadable",
+            f"the ranking {ranking_read.path}",
+        )
+        if ranking_read.path is not None
+        else None
+    )
+    ranking_path = str(ranking_read.row["path"]) if ranking_read.row else None
     ranked_plan, ranking_issues = apply_ranking(review.plan, ranking, ranking_path)
     # The rider's preferences: a declined place refuses the plan, and the prose
     # is echoed for the planner to read beside it -- no tool matches it (D-62).

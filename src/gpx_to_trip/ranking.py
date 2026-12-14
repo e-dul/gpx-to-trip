@@ -41,8 +41,10 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 
 from gpx_to_trip.constants.research import CLUSTER_FACTOR, FUNNELS, Funnel
+from gpx_to_trip.day_stops import day_part_on
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
+from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
 from gpx_to_trip.name_rule import picks_reach
 from gpx_to_trip.ranking_order import (
@@ -54,6 +56,9 @@ from gpx_to_trip.ranking_order import (
     summary_tier,
 )
 from gpx_to_trip.types.places import Place
+
+# The overnight areas a day starts from and ends in, and whether it is the last.
+DayAreas = tuple[StageArea | None, StageArea | None, bool]
 
 __all__ = [
     "rank_candidates",
@@ -76,6 +81,7 @@ def rank_candidates(
     variant_id: str | None = None,
     meal_window_km: float | None = None,
     declined: Sequence[str] = (),
+    areas: DayAreas = (None, None, False),
 ) -> CandidateRanking:
     """Each funnel's cut and order over the day's span, and the day's pass-by list.
 
@@ -86,7 +92,11 @@ def rank_candidates(
     ``variant_id`` name where it was read. ``meal_window_km`` is the merge
     window either side of a meal, A-18's quarter hour at the trip's pace: where
     the meal's food is looked for when its place serves no meal. ``declined``
-    are the request's declined refs, cut under their own reason.
+    are the request's declined refs, cut under their own reason. ``areas`` are
+    the overnight areas the day starts from and ends in, and whether it is
+    the last: a place's day is ``day_part_on``'s, so the area the day ends in
+    is ranked as its evening past the night's kilometre, and a place of the
+    area it starts from is cut as the evening before (D-107, D-109).
     """
     topics = [
         _rank_topic(
@@ -102,6 +112,7 @@ def rank_candidates(
             selected=selected,
             meal_window_km=meal_window_km,
             declined=frozenset(declined),
+            areas=areas,
         )
         for worker, funnel in FUNNELS.items()
     ]
@@ -216,14 +227,30 @@ def _rank_topic(
     selected: DayPlan | None = None,
     meal_window_km: float | None = None,
     declined: frozenset[str] = frozenset(),
+    areas: DayAreas = (None, None, False),
 ) -> TopicRanking:
     everything = _entries(discovered, funnel.categories, source_ids)
-    inside = [e for e in everything if from_km <= e.at_km <= to_km]
+    start_area, end_area, last = areas
+
+    def ours(entry: RankedPlace) -> bool:
+        return day_part_on(entry.at_km, None, from_km, to_km, last, end_area, start_area)[0]
+
+    # The day's own places, and those of the night it starts from that its
+    # kilometres hold: the evening before's, listed so the cut says why (D-107).
+    before = [
+        e
+        for e in everything
+        if start_area is not None
+        and max(from_km, start_area.from_km) <= e.at_km <= start_area.to_km
+        and not ours(e)
+    ]
+    inside = [e for e in everything if ours(e)] + before
+    held = {e.ref for e in before}
 
     cut_counts: Counter[str] = Counter()
     entries: list[RankedPlace] = []
     for entry in inside:
-        reason = _cut(entry, funnel, declined)
+        reason = "evening_before" if entry.ref in held else _cut(entry, funnel, declined)
         if reason is not None:
             cut_counts[reason] += 1
         entries.append(entry.model_copy(update={"cut": reason}))

@@ -69,8 +69,12 @@ do and nothing about why. Per candidate:
   it came from: a lead to verify for this shop, never a finding to repeat.
   Cite the page you read, not the chain fact.
 - **`selected_by`** — who asked for it; the rider's come first in every round.
+- **`dates`** — two dates where the place lies where a night is spent: the
+  evening the day arrives and the next morning. Settle its access, hours and
+  water for both, and say in the value what holds on each ("Fri 10–18, Sat
+  10–14"): the rider may stop on either.
 
-The brief also carries the ride date, which every claim is settled for, your
+The brief also carries the ride date, which every claim is settled for where a candidate names no `dates`, your
 `retrieval_quota` and `candidate_cap`, and **`order`**, your turns.
 
 Two things are left out on purpose, and neither is yours to look for. Why a

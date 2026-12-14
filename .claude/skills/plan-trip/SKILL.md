@@ -655,7 +655,7 @@ changed request (a round's answers) is a new rank:
 
 ```bash
 uv run gpx-to-trip rank-candidates --run <run> --day <n>
-uv run gpx-to-trip prefetch-references --run <run>
+uv run gpx-to-trip prefetch-references --run <run> --day <n>
 ```
 
 `rank-candidates` ranks the selected variant's day — its span, its meal and
@@ -683,9 +683,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   or the response warns (`research_departure_unexplained`). A plan with no
   ranking in the run is refused.
 - **Past the response's top, ask the ranking**, never open it by script
-  (D-94): `query-ranking --topic <worker> --from-rank <n> --run <run>` for
+  (D-94): `query-ranking --day <n> --topic <worker> --from-rank <n> --run <run>` for
   the next ranks, when a reply like "fewer ponds" frees slots;
-  `query-ranking --name <words> --run <run>` for a place the order does not
+  `query-ranking --day <n> --name <words> --run <run>` for a place the order does not
   show, which comes back with its `standing` and, if a cluster absorbed it,
   the member it is `represented_by`.
 - **An unnamed place the rider wants** is a stop line for §3.1, never a
@@ -773,8 +773,9 @@ uv run gpx-to-trip merge-research --run <run>
 - **What research returned per candidate** (claims; `access`, `hours` and
   `water_available` under `claims_on`, by the date they were asked for; `retrievals`, the
   failures naming it, the planned candidates no worker returned) is
-  `query-research --run <run>`, narrowed with `--name`, `--ref` or
-  `--status`. Quote the rider's summary and the report from it, never from a
+  `query-research --run <run>`, narrowed with `--day`, `--name`, `--ref` or
+  `--status`; `--day <n>` keeps the places that day holds, its night's area
+  included (D-107). Quote the rider's summary and the report from it, never from a
   script over the merge and the results (D-94).
 
 What the outcome obliges (procedure §5): a topic that returned nothing makes

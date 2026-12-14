@@ -615,8 +615,11 @@ trial brief).
 ### D-78 — Code ranks a day's candidates by the rider's stops, priority, a starting point and spread, and the plan cites the ranking
 
 `rank-candidates` is the cut and the order of the research funnel, per topic over
-one day's span, and writes `places/ranking-v<N>.json` as a revision over the
-discovery pass. The topics are the funnels:
+one day's span, and writes `places/ranking-day-<D>-v<N>.json` as a revision
+over the discovery pass, one series per day: ranking one day never supersedes
+another's. A day's span holds the places D-107 gives it: the area it ends in,
+past its kilometre too; a place in the area it starts from is the day
+before's, kept with the cut `evening_before`. The topics are the funnels:
 `research-sights` reads `attraction` and `natural`, `research-services` reads
 `food`, `supplies` and `water`.
 
@@ -1065,8 +1068,9 @@ the last day's answers; every day asking its own questions.
 ### D-109 — Research belongs to the place, for the whole trip
 
 *Built in part (2026-12-14): the merge and the dates findings are kept for
-(D-71, D-76). Not built yet: a place researched once across days, the
-schedule, a stop naming what its research was done for.* A run's research is one store for the trip,
+(D-71, D-76); a place's day as D-107 reads it, in the ranking, the brief and
+the query, a place in a night's area briefed once with both dates. Not built
+yet: the schedule, a stop naming what its research was done for.* A run's research is one store for the trip,
 keyed by place as the merge already is (D-37), and a day reads it through its
 span. Nothing in it is filed by day:
 

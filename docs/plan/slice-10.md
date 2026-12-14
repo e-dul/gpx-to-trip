@@ -5,9 +5,10 @@ batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2) and the small chunk after t
 second run (0.62.3, `2cf7d95`); each batch records its own state below.**
 
 **To pick up:** batch D is in progress; its cap per day and a plan reading its
-own day's ranking (0.62.4) and the one store (0.62.5) are built, the rest
-designed and decided (2026-12-14, § D *Design of the rest*). Next is scope
-(0.62.6). Then batch E.
+own day's ranking (0.62.4), the one store (0.62.5) and scope (0.62.6) are
+built, the rest designed and decided (2026-12-14, § D *Design of the rest*).
+Next is schedules (0.62.7; its worker trials on the owner's go), then the
+skill's day loop (0.63.0). Then batch E.
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -1754,6 +1755,51 @@ recorded run with a research plan):
   `test_query_research_reads_a_days_span` (added as a strict expected failure
   first) passes with `--day`.
 
+**Built** (2026-12-14, 0.62.6, scope):
+
+- *Code:* `day_part_on` takes the day's kilometres and places a stated
+  `ride` by its kilometre (decision 2); `day_areas` finds the areas a day
+  starts from and ends in. `rank_candidates` reads a place's day through
+  it: the end area's places are the day's, past `to_km` too; the start
+  area's are cut `evening_before`. Rankings are written per day
+  (`ranking_series`, discriminator `day-<N>`) and read by `day_ranking`:
+  `save-research-plan`, `prefetch-references --day` and `query-ranking
+  --day` (`--ranking` removed). `save-research-plan` hands the brief the
+  end area's kilometres and the next day's date; `BriefCandidate.dates`
+  holds both for a place in the area, and the merge files that
+  candidate's findings under both (its own dates over the brief's).
+  `query-research --day` keeps a day's places by the same function.
+- *Decided while building:* a claim is settled for a candidate only where
+  it is settled for every date it is asked for (`_done`), so an evening
+  place researched for the evening alone is asked again for the morning.
+  The worker gives one value per claim for both dates, saying what holds
+  on each (research-worker.md); a value code reads per date is 0.62.7's.
+- *Tests:* unit tests for `day_part_on` in a night's area (the area, a
+  stated morning, a stated ride before and past the night), `day_areas`,
+  the ranking (Bąkowiec's case: day 1 ranks it past the night, day 2 cuts
+  it `evening_before`), the brief's two dates and the evening place asked
+  again, the merge filing one answer under two dates; CLI tests for each
+  day's `query-ranking` and prefetch reading its own ranking after both
+  were ranked, a day never ranked named, and
+  `test_query_research_reads_a_days_span`. Written after the code, not as
+  a strict expected failure first: before 0.62.6 none of the three readers
+  took `--day`, so each test fails at 0.62.5 on the option alone. Four
+  tests' file names updated.
+- *Verified:* `uv run pytest` 2327 passed, 1 expected failure; ruff clean.
+  `replay_versions.py` against 0.62.5 (12 scenarios, all held, no
+  errors): only the ranking file names (and the names cited by briefs,
+  prefetches and plans) and an empty `dates` on each brief candidate;
+  every scenario is one day. On a copy of `20261214T082706Z` reopened,
+  each day ranked again: day 1 ranks Zamek Bąkowiec (km 71.8, night at
+  km 71) 8th and Kawiarnia przy Zamku 36th; day 2 cuts both
+  `evening_before` (8 sights and 1 service in all); ranking day 1 again
+  writes nothing (unchanged within its series).
+- *Not shown:* a driven run; a brief with two dates in a real run (the
+  scenarios are one day, and the two-day CLI fixture's request has no
+  start date, so its next date is unknown). The file budgets: 
+  `research_merge.py` 807 lines and `models/research.py` 812 (budget 800,
+  a warning).
+
 **0.62.7 — schedules (decision 4).**
 
 - *The rule:* a schedule a source gives is kept with the `hours` claim in the
@@ -1928,7 +1974,7 @@ The options are kept as they were put):
   by its span, as `query-places` does (`--from-km`, `--to-km`). Test:
   `test_query_research_reads_a_days_span`.
 - **Called once per day, nothing new** (read 2026-12-11): `rank-candidates
-  --day N`, `prefetch-references --ranking`, `fit-stops` (the draft names its
+  --day N`, `prefetch-references --day N` (0.62.6), `fit-stops` (the draft names its
   day), `query-break`, `adjust-variant`, `export-days`, `save-plan
   --judgement`, `save-request --amend`, `find-places-along-route` (the
   overnight kind on a multi-day request), `query-places`. A call for every

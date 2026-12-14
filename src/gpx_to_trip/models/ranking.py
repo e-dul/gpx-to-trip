@@ -48,12 +48,14 @@ class RankedPlace(StrictModel):
     span: int | None = Field(
         default=None, description="The equal span of the day it was spread into, from 0."
     )
-    cut: Literal["declined", "unnamed"] | None = Field(
+    cut: Literal["declined", "unnamed", "evening_before"] | None = Field(
         default=None,
         description=(
             "Why the cut kept it out of research. A place the rider declined is cut first "
-            "and is offered nowhere (D-67); any other cut place stays a discovery "
-            "candidate, eligible for placement and for the pass-by list."
+            "and is offered nowhere (D-67); evening_before is a place in the area of the "
+            "night the day starts from, the day before's evening, researched in that day's "
+            "brief (D-107, D-109); any other cut place stays a discovery candidate, "
+            "eligible for placement and for the pass-by list."
         ),
     )
     cluster: str | None = Field(default=None, description="The cluster it is a member of, by id.")

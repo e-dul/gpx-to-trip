@@ -82,7 +82,7 @@ def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(caps
 
     assert code == EXIT_OK
     data = envelope["data"]
-    assert Path(data["path"]).name == "ranking-v1.json"
+    assert Path(data["path"]).name == "ranking-day-1-v1.json"
     sights = next(t for t in data["topics"] if t["worker"] == "research-sights")
     # The cross ranks: a minor kind in the pass is one the rider asked for (D-84).
     assert [p["ref"] for p in sights["top"]] == ["node/11", "node/13", "node/12"]
@@ -116,7 +116,7 @@ def test_the_plan_names_its_ranking_and_a_departure_without_a_note_is_reported(c
     code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
 
     assert code == EXIT_OK
-    assert envelope["data"]["ranking"] == "places/ranking-v1.json"
+    assert envelope["data"]["ranking"] == "places/ranking-day-1-v1.json"
     assert "research_departure_unexplained" in _issue_codes(envelope)
     plan = json.loads(Path(envelope["data"]["path"]).read_text("utf-8"))
     assert plan["ranking_version"] == 1
@@ -166,7 +166,10 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     first = {c.ref for c in brief.candidates}
     assert {item.split()[0] for item in brief.order[: len(first)]} == first
     row = open_run(run).latest_document("brief", "research-sights")
-    assert row["derived_from"][:2] == ["workers/research-plan-001.json", "places/ranking-v1.json"]
+    assert row["derived_from"][:2] == [
+        "workers/research-plan-001.json",
+        "places/ranking-day-1-v1.json",
+    ]
 
 
 def test_the_prefetch_switch_off_is_recorded_in_the_brief(capsys, tmp_path, offline_fetch):

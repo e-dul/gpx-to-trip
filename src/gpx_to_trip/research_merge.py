@@ -12,6 +12,7 @@ from gpx_to_trip.models.base import MAX_LINE_CHARS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import (
     DATED_CLAIMS,
+    Candidate,
     CandidateFinding,
     ClaimFinding,
     MergedCandidate,
@@ -249,7 +250,7 @@ def merge_worker_results(
     plans: Sequence[ResearchPlan],
     discovered: Sequence[Place],
     prefetched: Sequence[PrefetchAnswer] = (),
-    dates: Mapping[tuple[str, int], Sequence[dt.date]] | None = None,
+    dates: Mapping[tuple[str, int, str | None], Sequence[dt.date]] | None = None,
 ) -> Merge:
     """One candidate per OSM reference, with each worker's findings kept apart.
 
@@ -271,9 +272,10 @@ def merge_worker_results(
     the candidate either way (``name_from: prefetch``), discovery's name kept
     in ``osm_name``: the title is code's, the worker's answer is about the place.
 
-    ``dates`` are the dates each brief asked, by its worker and plan version:
-    a finding carries its brief's (``on``), and its dated claims are merged
-    with the other findings for the same date only (D-109).
+    ``dates`` are the dates each brief asked, by its worker, plan version and
+    candidate ref, None for the brief's own: a finding carries its candidate's,
+    else its brief's (``on``), and its dated claims are merged with the other
+    findings for the same date only (D-109).
     """
     by_reference = place_reference(discovered)
 
@@ -304,9 +306,7 @@ def merge_worker_results(
                 source_ids=list(candidate.source_ids),
                 notes=candidate.notes,
                 uncertainty=candidate.uncertainty,
-                on=sorted(
-                    (dates or {}).get((result.worker, result.research_plan_version or 0), ())
-                ),
+                on=sorted(_asked_on(dates or {}, result, candidate)),
             )
             if candidate.osm_type is None or candidate.osm_id is None:
                 unidentified.append(
@@ -394,6 +394,17 @@ def merge_worker_results(
 
     issues.extend(_merge_issues(candidates, plans, workers_without_topic, unidentified))
     return Merge(candidates=candidates, issues=issues)
+
+
+def _asked_on(
+    dates: Mapping[tuple[str, int, str | None], Sequence[dt.date]],
+    result: WorkerResult,
+    candidate: Candidate,
+) -> Sequence[dt.date]:
+    """The dates the brief asked this candidate's dated claims for: its own, else the brief's."""
+    version = result.research_plan_version or 0
+    own = dates.get((result.worker, version, candidate.ref()))
+    return own if own is not None else dates.get((result.worker, version, None), ())
 
 
 def _prefetch_finding(

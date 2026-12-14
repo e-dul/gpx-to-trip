@@ -78,6 +78,24 @@ class BriefInputs:
     # The ride date where the route is: a shop's trading day and its chain's
     # facts (D-101). None reads neither.
     local_facts: LocalFacts | None = None
+    # The area of the night the day ends at, by its kilometres, and the next
+    # day's date: a place in it is the arriving day's evening and may be the
+    # next morning's, so its dated claims are asked for both (D-107, D-109).
+    evening: tuple[float, float] | None = None
+    next_date: dt.date | None = None
+
+
+def candidate_dates(at_km: float | None, inputs: BriefInputs) -> list[dt.date]:
+    """The dates a candidate's dated claims are asked for; empty for the brief's ride date alone."""
+    if (
+        inputs.evening is None
+        or at_km is None
+        or inputs.ride_date is None
+        or inputs.next_date is None
+        or not inputs.evening[0] <= at_km <= inputs.evening[1]
+    ):
+        return []
+    return [inputs.ride_date, inputs.next_date]
 
 
 def prefetch_answered(prefetch: Prefetch | None) -> dict[str, set[str]]:
@@ -94,23 +112,29 @@ def prefetch_answered(prefetch: Prefetch | None) -> dict[str, set[str]]:
     return answered
 
 
-def _settled(merged: MergedCandidates | None, date: dt.date | None) -> dict[str, set[str]]:
-    """Per candidate ref, the claims the run's research has already settled for ``date``.
+def _settled(merged: MergedCandidates | None) -> dict[str, set[tuple[str, dt.date | None]]]:
+    """Per candidate ref, the claims the run's research has settled, each with its date.
 
     A claim that holds on a date is settled only for the date its findings
-    were asked for: day 1's hours leave day 3's to ask (D-109).
+    were asked for: day 1's hours leave day 3's to ask (D-109). An undated
+    claim's date is None.
     """
     if merged is None:
         return {}
     return {
         f"{c.osm_type}/{c.osm_id}": {
-            claim
-            for claim, on, f in c.merged_claims()
-            if f.status in _SETTLED and on in (None, date)
+            (claim, on) for claim, on, f in c.merged_claims() if f.status in _SETTLED
         }
         for c in merged.candidates
         if c.osm_type is not None
     }
+
+
+def _done(settled: set[tuple[str, dt.date | None]], dates: Sequence[dt.date | None]) -> set[str]:
+    """The claims settled for every one of ``dates``, the undated ones for any."""
+    undated = {claim for claim, on in settled if on is None}
+    dated = {claim for claim, on in settled if on is not None}
+    return undated | {c for c in dated if all((c, date) in settled for date in dates)}
 
 
 def _candidate(
@@ -184,7 +208,16 @@ def _candidate(
         cluster=cluster,
         trading_day=trading_day,
         chain_facts=chain_facts,
+        dates=candidate_dates(_at_km(candidate, inputs), inputs),
     )
+
+
+def _at_km(candidate: ResearchCandidate, inputs: BriefInputs) -> float | None:
+    """The candidate's kilometre: the plan's, else discovery's."""
+    if candidate.at_km is not None:
+        return candidate.at_km
+    found = inputs.discovered.get((candidate.osm_type, candidate.osm_id), [])
+    return found[0].at_km if found else None
 
 
 def _described(ref: str, inputs: BriefInputs) -> dict[str, str]:
@@ -271,12 +304,15 @@ def derive_brief(
     their claims out in rounds (D-77). The prefetch only takes claims off a
     list: a prefetched page is no turn.
     """
-    settled = _settled(inputs.merged, inputs.ride_date)
+    settled = _settled(inputs.merged)
     answered = prefetch_answered(inputs.prefetch if inputs.prefetch_state == "used" else None)
     candidates: list[BriefCandidate] = []
     left_out: list[str] = []
     for candidate in _in_spending_order(topic.candidates):
-        done = settled.get(candidate.ref(), set()) | answered.get(candidate.ref(), set())
+        dates = candidate_dates(_at_km(candidate, inputs), inputs) or [inputs.ride_date]
+        done = _done(settled.get(candidate.ref(), set()), dates) | answered.get(
+            candidate.ref(), set()
+        )
         own = candidate.claims if candidate.claims is not None else topic.claims
         claims = sorted((c for c in own if c not in done), key=CLAIM_ORDER.index)
         if not claims:

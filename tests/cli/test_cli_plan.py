@@ -1397,13 +1397,14 @@ def test_each_days_plan_reads_its_own_ranking_and_gets_its_own_cap(
         code, ranked = _run(capsys, "rank-candidates", "--run", run, "--day", day)
         assert code == EXIT_OK, ranked
 
-    for day, osm_id, ranking_version in ((1, 11, 1), (2, 44, 2)):
+    for day, osm_id in ((1, 11), (2, 44)):
         code, envelope = _save_research_plan(capsys, tmp_path, run, _sights_plan(day, osm_id))
 
         assert code == EXIT_OK, envelope["issues"]
         assert envelope["data"]["cap"] == 40
         saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
-        assert saved["ranking_version"] == ranking_version
+        # Each day's rankings are their own series (D-44).
+        assert saved["ranking"] == f"places/ranking-day-{day}-v1.json"
 
 
 def test_a_plan_for_a_day_never_ranked_is_refused(capsys, tmp_path, single_day_gpx):
@@ -1414,3 +1415,70 @@ def test_a_plan_for_a_day_never_ranked_is_refused(capsys, tmp_path, single_day_g
 
     assert code == EXIT_CHECKS_FAILED
     assert "research_plan_without_ranking" in _issue_codes(envelope)
+
+
+def test_the_ranking_readers_read_their_own_days_whatever_was_ranked_since(
+    capsys, tmp_path, single_day_gpx, offline_fetch
+):
+    """Review of 0.62.4: prefetch-references and query-ranking read the newest
+    ranking of any day, so day 1's prefetch after day 2 was ranked read day 2's."""
+    run = _two_day_run(capsys, tmp_path, single_day_gpx)
+    for day in ("1", "2"):
+        _run(capsys, "rank-candidates", "--run", run, "--day", day)
+
+    for day, ref in (("1", "node/11"), ("2", "node/44")):
+        code, envelope = _run(capsys, "query-ranking", "--day", day, "--run", run)
+        assert code == EXIT_OK, envelope
+        assert envelope["data"]["ranking_read"]["path"].endswith(f"/ranking-day-{day}-v1.json")
+        sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
+        assert [e["ref"] for e in sights["entries"]] == [ref]
+
+        code, envelope = _run(capsys, "prefetch-references", "--day", day, "--run", run)
+        assert code == EXIT_OK, envelope
+        saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+        assert saved["ranking"] == f"places/ranking-day-{day}-v1.json"
+
+
+def test_query_ranking_names_a_day_never_ranked(capsys, tmp_path, single_day_gpx):
+    run = _two_day_run(capsys, tmp_path, single_day_gpx)
+    _run(capsys, "rank-candidates", "--run", run, "--day", "1")
+
+    code, envelope = _run(capsys, "query-ranking", "--day", "2", "--run", run)
+
+    assert code != EXIT_OK
+    assert "day 2" in envelope["issues"][0]["message"]
+
+
+def test_query_research_reads_a_days_span(capsys, tmp_path, single_day_gpx):
+    """D-109: one store for the trip, read by the day as the ranking reads a place's day."""
+    run = _two_day_run(capsys, tmp_path, single_day_gpx)
+    for day, osm_id, name, at_km in ((1, 11, "Zamek", 12.0), (2, 44, "Wieza", 50.0)):
+        _run(capsys, "rank-candidates", "--run", run, "--day", str(day))
+        code, envelope = _save_research_plan(capsys, tmp_path, run, _sights_plan(day, osm_id))
+        assert code == EXIT_OK, envelope["issues"]
+        found = Candidate(
+            name=name,
+            kind="attraction",
+            osm_type="node",
+            osm_id=osm_id,
+            at_km=at_km,
+            source_ids=["s1"],
+            claims={"identity": ClaimFinding(status="confirmed", source_ids=["s1"], value=name)},
+        )
+        result = WorkerResult(
+            worker="research-sights",
+            task="sights",
+            research_plan_version=day,
+            candidates=[found],
+            sources=[Source(id="s1", title=name, tier="official")],
+        )
+        code, envelope = _save_result(capsys, tmp_path, run, result, f"day-{day}.json")
+        assert code == EXIT_OK, envelope["issues"]
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+    assert code == EXIT_OK, envelope["issues"]
+
+    for day, ref in (("1", "node/11"), ("2", "node/44")):
+        code, envelope = _run(capsys, "query-research", "--day", day, "--run", run)
+
+        assert code == EXIT_OK, envelope
+        assert [c["ref"] for c in envelope["data"]["candidates"]] == [ref]

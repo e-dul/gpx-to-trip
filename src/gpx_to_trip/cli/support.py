@@ -23,7 +23,7 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 
 from gpx_to_trip import research_merge
-from gpx_to_trip.constants.research import PREFETCH, RESEARCH_PLAN, WORKER_RESULT
+from gpx_to_trip.constants.research import PREFETCH, RANKING, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.gpx_io import GpxError, load_track
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.request import TripRequest
@@ -54,12 +54,15 @@ from gpx_to_trip.utils.text import slug
 from gpx_to_trip.variants import proposal_pacing, track_unreadable
 
 __all__ = [
+    "DAY_OPTION_HELP",
     "Selected",
     "apply_adjustments",
     "call_parameters",
     "current_variant",
+    "day_ranking",
     "outside_run_issues",
     "progress",
+    "ranking_series",
     "read_selected",
     "run_sources",
     "track_locator",
@@ -339,6 +342,19 @@ def current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str | N
             + " ".join(issue.message for issue in issues if issue.severity == "error"),
         )
     return variant, source
+
+
+DAY_OPTION_HELP = "The selected variant's day whose newest ranking is read (default: 1)."
+
+
+def ranking_series(day: int) -> str:
+    """The discriminator of a day's rankings: each day's are one series (D-44)."""
+    return f"day-{day}"
+
+
+def day_ranking(run: Run, day: int) -> DocumentRead:
+    """The newest ranking of ``day``: a day ranked since leaves another day's as it was."""
+    return document_read(run, RANKING, discriminator=ranking_series(day))
 
 
 def worker_result_paths(run: Run) -> list[Path]:

@@ -13,6 +13,7 @@ from gpx_to_trip.models.stops import (
     StopSearch,
     StretchBackups,
 )
+from gpx_to_trip.ranking import rank_candidates
 from gpx_to_trip.ranking_selection import (
     apply_ranking,
 )
@@ -328,3 +329,36 @@ def test_a_riders_stop_at_a_service_heads_the_services_before_the_meal_trigger()
         ("node/2", "rider"),
         ("node/1", "spread"),
     ]
+
+
+def test_a_nights_area_is_ranked_as_the_arriving_days_evening():
+    """D-107, D-109: a sight past the night's km is day 1's evening, offered once;
+    day 2 lists it cut as the evening before (a recorded run: Zamek Bąkowiec,
+    km 71.8, day 2's rank 1 in Lgotka's area, km 69-73, night at km 71)."""
+    from gpx_to_trip.models.stages import StageArea
+
+    lgotka = StageArea(
+        area_id="area-km69", from_km=69.0, to_km=73.0, night_km=71.0, candidates=1, isolated=True
+    )
+    castle = _place(71.8, "attraction", 7, name="Zamek Bąkowiec")
+    further = _place(90.0, "attraction", 8, name="Ruiny")
+    places = [castle, further]
+
+    day_1 = _sights(_rank(places, to_km=71.0, areas=(None, lgotka, False)))
+    day_2 = rank_candidates(
+        places,
+        {"attraction": ["osm-attraction-1"]},
+        day=2,
+        from_km=71.0,
+        to_km=124.0,
+        quotas={"research-sights": 3, "research-services": 2},
+        places_path="places/places-001.json",
+        areas=(lgotka, None, False),
+    ).topic("research-sights")
+
+    assert day_1.place("node/7").rank == 1
+    assert day_1.place("node/8") is None
+    assert day_2.place("node/7").cut == "evening_before"
+    assert day_2.place("node/7").rank is None
+    assert day_2.cut_counts == {"evening_before": 1}
+    assert day_2.place("node/8").rank == 1
