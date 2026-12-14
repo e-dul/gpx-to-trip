@@ -5,7 +5,8 @@ batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2), the small chunk after the
 second run (0.62.3, `2cf7d95`) and batch D (0.62.4–0.63.0); each batch
 records its own state below.**
 
-**To pick up:** batch D is built; its cap per day and a plan reading its
+**To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
+next is 0.63.1, §7's figures. Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2144,6 +2145,128 @@ The options are kept as they were put):
 V1 (§ V1 scope, *Correction* and *Multi-day tests*): §7, the day-2
 correction with its example request, one scenario, one driven 3-day run.
 Batches A to D come before it.
+
+**Design** (2026-12-14, read against 0.63.0; the owner's decisions below,
+§ *To decide*).
+
+*Found in preparation* (each checked on the code or a scratch copy of
+`20261214T082706Z`, reopened):
+
+- *The correction already keeps the other days.* With every night pinned,
+  day 2's start moved from 09:00 to 10:30 (a request amendment, then
+  `propose-stages`): days 1 and 3 of the variant are byte-identical, day 2
+  differs in its start, stops and schedule, and the outline differs only in
+  day 2's schedule and `meets_hard_limits` (day 2 then broke a limit). The
+  pins make each day its own computation; what G10 lacks is saying what a
+  change reached, not recomputing less.
+- *A re-plan compared with the last saved plan is per day already* (D-89):
+  `planned_day_changed` is one issue a day. Unverified on several days: a
+  test, no code.
+- *A partial result cannot be built today.* `select-variant` refuses a
+  variant over a hard limit (`variant_breaks_hard_limits`, «a plan is built on
+  one only on the rider's decision») and has no way to record that
+  decision; *Done when* 2 asks for exactly that plan. procedure §4 says «do
+  not build a plan around it».
+- *The report marks a researched stop by D-29's verdict alone*
+  (`Plan.researched_stops`, `report.claim_lines`); a stop has no OSM
+  reference, only its `source_ids`, which the findings citing them join to
+  their `on` dates and `research_plan_version` (D-109).
+- *§7's figures exist in pieces.* `check_hard_limits` computes each day's
+  distance with its overnight legs, riding and off-bike time from the plan's
+  own positions; `check_request_reaches_the_plan` which rider's lines a stop
+  answers; the day's overnight area is on the plan. Nothing returns them as
+  figures, and the skill excludes §7 («needs a delegated audit pass»).
+- *An area named by a village* (`20261214T082706Z`, «1st maybe kroczyce»):
+  `--splits` names a night by `area_id` only; Kroczyce is 2.5 km off the
+  route inside the area called Lgotka. A pin («Day 1 ends in Kroczyce») is
+  already resolved from a name by `resolve-stops`.
+
+*The items, as chunks* (a patch bump each, the closing run after them):
+
+1. **0.63.1 — §7's figures** (D-108, G9). *Rule:* code gives the figures,
+   the planner the judgement. *What changes:* one function computes per day
+   the load (distance with its overnight legs, ascent, riding time, the
+   day's time from its own start to its end, against its limits), the
+   rider's lines it answers and those it does not, its stops by kind with
+   minutes, and where it ends (the night's area and km, or the arrival);
+   `check_hard_limits` reads the same function, so the check and the
+   figures never differ. `validate-plan`'s data gains `days` with these,
+   beside the checks, no verdict; on one day too. `save-report` writes a
+   section *The trip as a whole* with the figures as a table and a TO WRITE
+   marker for the judgement (decision 1). The skill drops §7's exclusion and
+   runs it beside §8; the rider gets the plan, the checks and the judgement
+   in one message. *Tests:* the figures on a three-day plan equal the
+   check's; a rider's line no stop answers is named on its day; one day.
+2. **0.63.2 — what a correction reached** (D-103, G10; decision 2).
+   *Rule:* a change is compared, never typed by the planner. *What
+   changes:* `request_reach(previous, current)` applies the table above to
+   two request versions (a stop line by the day `resolve-stops` placed it
+   on; a field the table does not name, every day, said so);
+   `propose-stages` compares each day of the selected split with the same
+   day of the previous proposal and returns `reach`: the fields changed,
+   the days they reach, the days that differ, the days kept; a day that
+   differs outside the reach is a warning (`day_changed_outside_reach`). A
+   count or track change returns the outline, as today. *Tests:* one per row
+   of the table; day 2's start changed leaves days 1 and 3 identical and
+   named kept; a pace change reaches every day; the stated-minutes rule on
+   day 2 of three (D-85, D-90) and `planned_day_changed` per day (D-89),
+   the two *Not verified on multi-day* items.
+3. **0.63.3 — what a stop's research was done for** (D-109's last part).
+   *What changes:* `save-report` reads the newest merge; per researched
+   stop, the findings citing its `source_ids` give the dates they were
+   asked for and their plan versions, and `hours.claim_for` whether a
+   schedule answers the stop's date. Each stop is marked: done for this
+   date and the day's newest plan; for another date or an earlier plan
+   (which); or none. With a previous plan saved, the report names the days
+   it changed (a day compared whole, as in chunk 2). D-109 then carries no
+   *not built* line. *Tests:* a stop researched for day 2's old date after a
+   date change; one read from a schedule; one with no research; the days
+   changed named.
+4. **0.63.4 — the failure path** (decision 3). *What changes:* the stage
+   selection gains `over_limit_accepted`: the rider's words keeping a split
+   over a hard limit after the ways out were put to them, quoted as any
+   amendment is; `select-variant` then saves it, warning
+   (`selection_over_hard_limit`), and refuses it without the words as
+   today. The plan built on it fails `hard_limits` at §8, and the report
+   names the day and the limit as the partial result's gap. procedure §4
+   and §8 and the skill say so. *The scenario:* an offline replay over
+   route 1's recordings whose request no split can meet (a day's maximum
+   below the route), ending in the conflict put to the rider, the selection
+   with the rider's words, the plan saved, `validate-plan` exit 3 naming
+   the day, and the report.
+5. **0.63.5 — a night named by a place** (the second run's § 7). *What
+   changes:* an `asked-splits` night takes a `place` beside `area_id`,
+   resolved as a pin's line is (the area holding it, else the nearest
+   either side, said so); the skill says to pass the rider's word. *Test:*
+   «Kroczyce» resolves to the Lgotka area on `multi-day-alt`'s fixtures.
+6. **The closing run** (on the owner's go): `example/multi-day.gpx` with the
+   example request, through `/plan-trip`, the day-2 correction included, and
+   the to-exercise lines above typed where they fit. Then its review; D-106's
+   measures; `test_days_never_researched_are_reported` decided (batch D
+   decision 3); the worker trials decided (§ *Worker trials left to the
+   slice's end*).
+7. **The multi-day scenario** (Y-8; decision 4), extracted from the closing
+   run, and `grade_run.py`'s `lock_is_kept` reading each pinned night as the
+   plan's boundary.
+8. **The slice closed:** § *To sync with other slices* carried out, slice
+   11's sync, the *Done when* checked, a minor bump.
+
+*Decided* (owner, 2026-12-14: «I agree with recommendations»):
+
+1. *Where §7's judgement is recorded:* (a) the report's section *The trip
+   as a whole*, code's figures above a TO WRITE judgement; (b), a run note
+   only, rejected.
+2. *How the correction knows what changed:* (a) the request compared by the
+   table, and every day recomputed and compared with the previous proposal,
+   both said; (b), only the named days recomputed, rejected as blind to a
+   wrong table.
+3. *The partial result over a hard limit:* (a) the rider's words keep the
+   split; the plan is built on it, fails §8 and is reported partial.
+   Procedure §4's «do not build a plan around it» gains the rider's
+   exception, recorded where the plan's inputs are.
+4. *The scenario's source:* (a) the closing run.
+5. *The proposal-figures tool:* left unbuilt; `run_stats.py` gives the
+   sizes.
 
 - **§7's figures** (D-108; gap G9). Per day: the load (distance, climbing,
   riding time against its own start), the interests and stops kept, where it
