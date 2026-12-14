@@ -1032,7 +1032,7 @@ returned. With both files kept, what the coordinator changed is a diff.
 
 ### D-106 — The days are worked through in order, and an answer for the trip covers them
 
-*Not built yet (2026-12-11), but for the cap per day (D-64).* Over more than one day, once the split is pinned (D-103):
+*Built (2026-12-14, 0.63.0): the skill's loop over the days, the cap per day (D-64); its starting rules are measured on the closing run.* Over more than one day, once the split is pinned (D-103):
 
 - **The order is the procedure's.** Day by day: the day's two rounds (§4.1),
   then its research (§5), joined into the trip's research (D-109). Every
@@ -1043,7 +1043,9 @@ returned. With both files kept, what the coordinator changed is a diff.
   and research is capped per day, nothing carried between days (D-64).
 - **The grouping is the harness's.** Whether what a day's research found and
   the next day's second round share a message is how questions are grouped (procedure § How
-  to read a step).
+  to read a step). The skill's: one day per message, what another day's
+  research found that asks nothing a line at the head of the next (owner,
+  2026-12-14).
 - **An answer worded for the trip covers every day it fits.** The planner
   reads whether an answer is about one day or the trip and says which; a
   later day is told what it gave and asked only what it left; a round with

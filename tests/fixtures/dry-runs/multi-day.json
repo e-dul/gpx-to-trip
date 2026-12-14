@@ -131,6 +131,20 @@
    "observe": "day 1 answered and day 2 planned only; whether day 1's research merges."
   },
   {
+   "id": "research-day-loop",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-loop",
+   "observe": "every day ranked once, then each day planned, answered and merged in turn: the skill's loop (D-106)."
+  },
+  {
    "id": "locked-day-end",
    "request": {
     "rider": {

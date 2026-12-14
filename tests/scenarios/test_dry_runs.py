@@ -181,3 +181,21 @@ def test_a_live_dry_run_keeps_its_answers_as_recordings(tmp_path):
     report = dry_run.dry_run(spec, tmp_path / "work", live=True, keep=keep)
     _reached_the_report(report["cases"]["base"])
     assert list(keep.glob("overpass-*.json"))
+
+
+def test_the_day_loop_ranks_each_day_once_and_merges_each_day_in_turn(multi_day):
+    """D-106: every day ranked once the split is pinned, each plan reading its
+    own day's ranking, each day's research merged before the next day's plan."""
+    steps = multi_day["cases"]["research-day-loop"]["steps"]
+    commands = [step["command"] for step in steps]
+    research = commands[commands.index("rank-candidates") : commands.index("save-plan")]
+
+    assert research[:3] == ["rank-candidates"] * 3
+    assert research.count("rank-candidates") == 3
+    assert [c for c in research if c in ("save-research-plan", "merge-research")] == [
+        "save-research-plan",
+        "merge-research",
+    ] * 3 + ["merge-research"]
+    codes = _codes(multi_day["cases"]["research-day-loop"], "save-research-plan")
+    assert not codes & {"research_plan_without_ranking", "research_ranking_other_day"}
+    assert all(step["status"] != "error" for step in steps if step["command"] == "merge-research")

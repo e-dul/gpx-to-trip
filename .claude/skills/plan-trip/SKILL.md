@@ -516,6 +516,39 @@ area-based copy. Choose between them as below.
 
 ### 4.1 Ask the rider before research — §4.1
 
+**Over more than one day, one day at a time** (procedure §4.1, D-106), once
+every night is pinned and the selection saved:
+
+1. **Rank and prefetch every day first** (step 5a): `rank-candidates --day
+   <n>` for each day, then `prefetch-references --day <n>` for each, in the
+   background. They read only the pinned spans, so after day 1 the rider
+   never waits on code.
+2. **Then each day in order through steps 4.1 to 6**: its first round; its
+   sights plan, delegated in the message that asks its second round; its
+   services plan and worker; each result saved as it arrives, then
+   `merge-research`, which merges what is saved and names a day still being
+   researched rather than waiting for it (D-109); what its research found
+   (step 5c); its adjustment (step 6). Every call that reads a ranking or the
+   research takes the day: `--day <n>` on `prefetch-references`,
+   `query-ranking` and `query-research`, and the research plan's `day`.
+3. **The next day goes on while a day's workers run**: once day N's services
+   are delegated, the next message is day N+1's first round.
+4. **One day per message.** A message is about one day. What another day's
+   research found that asks nothing is one line at the head of the next
+   message ("Day 1's research: the fortress is open 10:00-17:00, nothing to
+   decide"); what asks something is its own message, before the next day's
+   round.
+5. **An answer for the trip covers every day it fits**: say which days it
+   covers; a later day is told what it gave and asked only what it left,
+   and a round left with nothing to ask is a line in the next message, not a
+   turn of its own.
+6. **Rank a day again only where an answer changed what it reads**: a stop
+   line or a declined place, the day that holds it; an interest or a
+   declined kind, every day not yet researched. A day already researched
+   keeps its research. A call that changes nothing is a call spent:
+   `rank-candidates` writes nothing it already holds, and says so.
+7. **The plan is saved once**, every day researched and adjusted (step 7).
+
 **Two rounds, each before the research it bears on** (procedure §4.1): the
 sights first, then the meal and the services, in the message that delegates
 sights research (step 5b). Each needs the days, and neither may wait until
@@ -650,8 +683,9 @@ plan names only the topic it researches, and writes nothing for the other.
 #### 5a. Distribute the budget before any of it is spent
 
 Rank the day's candidates, then prefetch their references, before §4.1's
-first round — both are code, and the first lines help the rider decide. A
-changed request (a round's answers) is a new rank:
+first round — both are code, and the first lines help the rider decide; over
+more than one day, every day's at once after the pin (step 4.1). A changed
+request (a round's answers) is a new rank of the days it reaches:
 
 ```bash
 uv run gpx-to-trip rank-candidates --run <run> --day <n>
@@ -755,7 +789,9 @@ uv run gpx-to-trip merge-research --run <run>
 ```
 
 - **One call per result**, from the inbox, as each arrives; `merge-research`
-  once both topics' results are saved. The tool repairs what the run
+  once both topics' results are saved — over more than one day, once the
+  day's are, whatever another day's workers are doing: its response names a
+  day still being researched in `open` (D-109). The tool repairs what the run
   determines — a name, a kilometre, a kind, a status its sources do not
   support — and says each repair (D-96). What it refuses is yours: on a
   citation refusal fix the id or the brief — never have a worker write a
@@ -860,6 +896,10 @@ than the stop: put it to the rider; their yes keeps it with the time counted.
   break — a place, an area, a researched visit — to a discovered place by its
   `osm_type` and `osm_id`; `move` a break to `at_km`, within 15 riding minutes
   of its mark, at its own minutes, the breaks after it keeping their marks.
+  Over more than one day, adjust a day once its research is merged, and
+  keep the earlier days' adjustments in the draft: each call applies the
+  draft whole. It is refused while a saved result is not merged, or for a
+  day whose research plan is still being answered (D-71): merge first.
   Name a break by its `break_id` (`d1-meal-2.00h`), as each response's `days`
   rows give it; `query-break --break <break_id>` lists what it could take with
   its cost, weight and hours. Each carries your reason.

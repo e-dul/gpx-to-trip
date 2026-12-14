@@ -1,15 +1,16 @@
 # Slice 10 — multi-day: stages across days, and the overnight area between them
 
 **Status: in progress (2026-12-14). Batch A is built (0.60.2–0.61.0),
-batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2) and the small chunk after the
-second run (0.62.3, `2cf7d95`); each batch records its own state below.**
+batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2), the small chunk after the
+second run (0.62.3, `2cf7d95`) and batch D (0.62.4–0.63.0); each batch
+records its own state below.**
 
-**To pick up:** batch D is in progress; its cap per day and a plan reading its
-own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6) and
-schedules (0.62.7 to 0.62.9, the worker trials run) are built, the rest
-designed and decided (2026-12-14, § D *Design of the rest*). Next is the
-skill's day loop (0.63.0). Then batch E. Further worker trials wait for the
-slice's end (§ E *The runs*).
+**To pick up:** batch D is built; its cap per day and a plan reading its
+own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
+schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
+loop (0.63.0) are built: batch D is done but for what the closing run
+measures. Next is batch E. Further worker trials wait for the slice's end
+(§ E *The runs*).
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -1958,6 +1959,34 @@ in the hours reader, 0.62.9"):
 - *Done when:* the closing run (batch E) walks three days in order with no
   `research_plan_without_ranking`, no re-ranking that changes nothing, and
   `test_days_never_researched_are_reported` decided there (decision 3).
+
+**Built** (2026-12-14, 0.63.0, the day loop; owner: "build the day loop
+0.63.0"):
+
+- *The skill:* step 4.1 opens with the loop over the days: every day ranked
+  and prefetched after the pin; then each day in order through 4.1 to 6,
+  its merge not waiting on another day's workers; the next day's first
+  round while a day's services run; one day per message, findings that ask
+  nothing a line at the head of the next; a trip's answer covering the days
+  it fits; a day ranked again only where an answer reaches it. Steps 5a, 5c
+  and 6 say the same where they act: every day's ranking at once, a merge
+  per day (`open` naming the rest), an adjustment per day with the earlier
+  days' kept in the draft.
+- *The drawing:* docs/development/workflow/skill.md's "Over several days"
+  is the skill as built, drawn from SKILL.md at 0.63.0; its messages one
+  day per message; G4 and G8 marked built (batch B, 2026-12-13, the rows
+  not updated then), G5 and G12 built; G9 and G10 left, batch E's.
+- *D-106* marked built; its grouping line names the skill's choice.
+- *A check by code:* the dry run's `day-loop` order (`research-day-loop`):
+  every day ranked first, then per day its plan, its results and a merge.
+  `test_the_day_loop_ranks_each_day_once_and_merges_each_day_in_turn`:
+  three rankings and no more, each plan saved on its own day's ranking,
+  each day merged before the next day's plan. Written with the order, not
+  as an expected failure first: the commands it calls were built in
+  0.62.4 to 0.62.6, so it passed on first run.
+- *Not shown:* the loop driven by a planner, the messages it sends and
+  what the rider waits on: the closing run's (*Done when* above), with
+  `test_days_never_researched_are_reported` decided there.
 
 **Decided** (owner, 2026-12-14: «claims_on map, re-check to V2, day
 rankings, one day per message»; each a stored shape or what the rider sees.

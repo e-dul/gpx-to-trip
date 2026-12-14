@@ -21,8 +21,10 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   but one in research, which the plan goes on without; with research, the
   days are ranked by it and not again;
 - research, by `research`: `day-by-day` (plan a day, answer it, next day),
-  `staged` (plan every day, then answer), `last-day` (only the last day) or
-  `day-open` (day 1 planned and answered, day 2 planned and not yet);
+  `staged` (plan every day, then answer), `last-day` (only the last day),
+  `day-open` (day 1 planned and answered, day 2 planned and not yet) or
+  `day-loop` (every day ranked first, then per day its plan, its results and
+  a merge: the skill's loop, D-106);
   each topic takes the ranking's first candidates and every worker returns an
   empty result naming its brief: the order of the calls is what is tried,
   never what research finds;
@@ -86,7 +88,7 @@ from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
 
 REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
-RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open")
+RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open", "day-loop")
 # The research topics a plan delegates, as the procedure's §5 names them.
 TOPICS = {
     "research-sights": ("sights", "deep", ["identity", "access", "visit_forms", "hours"]),
@@ -432,12 +434,19 @@ def pin_outline(chain: Chain, proposed: dict, request: dict, readings: list) -> 
     return chain.call("propose-stages")
 
 
-def _plan_day(chain: Chain, day: int) -> dict | None:
-    """Rank one day and save a research plan of the ranking's first candidates per topic."""
+def _rank_day(chain: Chain, day: int) -> str | None:
+    """One day ranked; the ranking's path, None where it was refused."""
     ranked = chain.call("rank-candidates", "--day", str(day))
-    if ranked["status"] == "error":
+    return None if ranked["status"] == "error" else ranked["data"]["path"]
+
+
+def _plan_day(chain: Chain, day: int, ranked: str | None = None) -> dict | None:
+    """A research plan of the day's ranking's first candidates per topic, ranked first
+    unless ``ranked`` is the day's ranking already made."""
+    ranked = ranked or _rank_day(chain, day)
+    if ranked is None:
         return None
-    ranking = json.loads(Path(ranked["data"]["path"]).read_text("utf-8"))
+    ranking = json.loads(Path(ranked).read_text("utf-8"))
     topics = []
     for topic in ranking["topics"]:
         name, depth, claims = TOPICS[topic["worker"]]
@@ -501,6 +510,14 @@ def research(chain: Chain, days: int, order: str) -> None:
     elif order == "day-open":
         _answer(chain, 1, _plan_day(chain, 1))
         _plan_day(chain, 2)
+    elif order == "day-loop":
+        # D-106: every day ranked once the split is pinned, then day by day its
+        # plan, its results and a merge, the next day not waiting on the last.
+        rankings = [_rank_day(chain, day) for day in range(1, days + 1)]
+        for day, ranked in enumerate(rankings, start=1):
+            if ranked is not None:
+                _answer(chain, day, _plan_day(chain, day, ranked))
+                chain.call("merge-research")
     else:
         _answer(chain, days, _plan_day(chain, days))
     chain.call("merge-research")
