@@ -19,9 +19,11 @@ from helpers.cli_helpers import (
 
 from gpx_to_trip.cli import main
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
-from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
+from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
+from gpx_to_trip.models.research import WorkerResult
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import StageProposal
 from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
@@ -446,51 +448,107 @@ def _empty_draft(tmp_path) -> str:
     return str(draft)
 
 
-def _write_research(run: str, plans: int, merged_for: str | None) -> None:
-    """Research documents as the run records them; the check reads which plan a merge was for."""
+def _write_research(run: str, results: int, merged: int | None) -> None:
+    """One day-1 research plan, ``results`` saved results answering it, and a merge of the
+    first ``merged`` of them (none where None), as the run records them."""
     opened = open_run(run)
-    for _ in range(plans):
-        opened.write_document(RESEARCH_PLAN, {}, directory="workers")
-    if merged_for is not None:
+    plan = ResearchPlan(
+        version=1,
+        day=1,
+        from_km=0.0,
+        to_km=10.0,
+        topics=[
+            ResearchTopic(
+                name="sights",
+                worker="research-sights",
+                depth="deep",
+                claims=["identity"],
+                candidates=[ResearchCandidate(osm_type="node", osm_id=1)],
+            )
+        ],
+    )
+    opened.write_document(RESEARCH_PLAN, plan.model_dump(mode="json"), directory="workers")
+    paths = [
+        str(
+            opened.write_document(
+                WORKER_RESULT,
+                WorkerResult(
+                    worker="research-sights", task="sights", research_plan_version=1
+                ).model_dump(mode="json"),
+                directory="workers",
+                discriminator="research-sights",
+            ).path
+        )
+        for _ in range(results)
+    ]
+    if merged is not None:
         opened.write_revision(
-            MERGED_CANDIDATES,
-            {"research_plan": str(opened.path / "workers" / merged_for), "candidates": []},
-            directory="workers",
+            MERGED_CANDIDATES, {"results": paths[:merged], "candidates": []}, directory="workers"
         )
 
 
-def test_adjust_variant_refuses_research_planned_and_never_merged(capsys, tmp_path, single_day_gpx):
+def _declining_draft(tmp_path, proposed: dict) -> str:
+    """A draft adjusting day 1's first break: refused before it is applied, or after."""
+    draft = tmp_path / "adjustment.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "break_id": _first_break(proposed["variants"][0]),
+                        "action": "decline",
+                        "osm_type": "node",
+                        "osm_id": 999,
+                        "reason": "Not wanted.",
+                    }
+                ]
+            }
+        )
+    )
+    return str(draft)
+
+
+def test_adjust_variant_refuses_a_result_saved_since_the_newest_merge(
+    capsys, tmp_path, single_day_gpx
+):
     """A recorded run: a refused merge left the pass-1 list, and the adjustment read it (D-71)."""
     run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
     _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
-    _write_research(run, plans=2, merged_for="research-plan-001.json")
+    _write_research(run, results=2, merged=1)
 
     code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
 
     assert code == EXIT_CHECKS_FAILED
     issue = _issue(envelope, "research_not_merged")
-    assert issue["detail"]["research_plan"] == "research-plan-002.json"
-    assert issue["detail"]["merged_for"] == "research-plan-001.json"
+    assert issue["detail"]["results_not_merged"] == ["worker-result-research-sights-002.json"]
+    assert issue["detail"]["merged_candidates"] == "merged-candidates-v1.json"
     assert open_run(run).latest_document("adjustment") is None
 
 
-def test_adjust_variant_refuses_a_research_plan_with_no_merge_at_all(
+def test_adjust_variant_refuses_only_the_day_whose_research_is_open(
     capsys, tmp_path, single_day_gpx
 ):
+    """D-109: a plan still being answered holds back its own day, never another's."""
     run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
     _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
-    _write_research(run, plans=1, merged_for=None)
+    _write_research(run, results=0, merged=None)
 
-    code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
-
+    draft = _declining_draft(tmp_path, proposed)
+    code, envelope = _run(capsys, "adjust-variant", draft, "--run", run)
     assert code == EXIT_CHECKS_FAILED
-    assert _issue(envelope, "research_not_merged")["detail"]["merged_candidates"] is None
+    assert _issue(envelope, "research_not_merged")["detail"]["open"] == [
+        {"research_plan": 1, "day": 1, "topics": ["sights"]}
+    ]
+
+    # Adjusting no break of day 1 reads nothing day 1's research is still to give.
+    code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
+    assert code == EXIT_OK, envelope
 
 
-def test_adjust_variant_reads_a_merge_of_the_newest_plan(capsys, tmp_path, single_day_gpx):
+def test_adjust_variant_reads_a_merge_of_every_saved_result(capsys, tmp_path, single_day_gpx):
     run, proposed = _proposed(capsys, tmp_path, single_day_gpx, limits={"max_distance_km": 80.0})
     _select(capsys, tmp_path, run, proposed["variants"][0]["variant_id"])
-    _write_research(run, plans=1, merged_for="research-plan-001.json")
+    _write_research(run, results=1, merged=1)
 
     code, envelope = _run(capsys, "adjust-variant", _empty_draft(tmp_path), "--run", run)
 

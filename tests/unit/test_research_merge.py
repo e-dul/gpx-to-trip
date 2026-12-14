@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pytest
 from helpers.place_helpers import _place
 from pydantic import ValidationError
@@ -366,11 +368,109 @@ def test_the_merge_shows_the_newest_plans_finding_first():
             candidates=[Candidate(name="Fort", osm_type="node", osm_id=5, claims={"hours": hours})],
         )
 
-    merge = merge_worker_results([result(1, "10-16"), result(2, "closed")], [], [fort])
+    saturday = dt.date(2027, 6, 5)
+    dates = {("research-sights", 1): [saturday], ("research-sights", 2): [saturday]}
+    merge = merge_worker_results([result(1, "10-16"), result(2, "closed")], [], [fort], (), dates)
 
     (candidate,) = merge.candidates
     assert [f.research_plan_version for f in candidate.findings] == [2, 1]
-    assert candidate.status("hours") == "contradicted"
+    assert candidate.status("hours", saturday) == "contradicted"
+
+
+def _hours_on(version: int, value: str) -> WorkerResult:
+    return WorkerResult(
+        worker="research-sights",
+        task="sights",
+        research_plan_version=version,
+        candidates=[
+            Candidate(
+                name="Fort",
+                osm_type="node",
+                osm_id=5,
+                claims={
+                    "identity": ClaimFinding(status="confirmed", source_ids=["w"], value="fort"),
+                    "hours": ClaimFinding(status="lead", source_ids=["s1"], value=value),
+                },
+            )
+        ],
+    )
+
+
+def test_findings_for_different_dates_both_stand():
+    """D-109: "open on Saturday" and "closed on Sunday" are both true."""
+    from gpx_to_trip.research_merge import merge_worker_results
+
+    saturday, sunday = dt.date(2027, 6, 5), dt.date(2027, 6, 6)
+    merge = merge_worker_results(
+        [_hours_on(1, "10:00-16:00"), _hours_on(2, "closed")],
+        [],
+        [_place(1.0, "attraction", osm_id=5)],
+        (),
+        {("research-sights", 1): [saturday], ("research-sights", 2): [sunday]},
+    )
+
+    (candidate,) = merge.candidates
+    assert candidate.claim_on("hours", saturday).value == "10:00-16:00"
+    assert candidate.claim_on("hours", sunday).value == "closed"
+    # Undated claims are compared across passes as before: they agree here.
+    assert candidate.status("identity") == "confirmed"
+    assert set(candidate.claims) == {"identity"}
+    assert "merged_claim_contradicted" not in [i.code for i in merge.issues]
+    # Another date is unknown, never one of these answers.
+    assert candidate.status("hours", dt.date(2027, 6, 7)) == "unasked"
+    assert candidate.status("hours") == "unasked"
+
+
+def test_a_dated_claim_with_no_date_stays_on_its_finding():
+    from gpx_to_trip.research_merge import merge_worker_results
+
+    merge = merge_worker_results(
+        [_hours_on(1, "10:00-16:00")], [], [_place(1.0, "attraction", osm_id=5)]
+    )
+
+    (candidate,) = merge.candidates
+    assert candidate.claims_on == {}
+    assert candidate.findings[0].claims["hours"].value == "10:00-16:00"
+    assert "merged_claim_undated" in [i.code for i in merge.issues]
+
+
+def test_a_merge_filing_a_dated_claim_undated_does_not_read():
+    """A merge written before the dates: merged again from its results and briefs."""
+    with pytest.raises(ValidationError, match="merge-research again"):
+        MergedCandidate(
+            name="Fort", claims={"hours": ClaimFinding(status="lead", source_ids=["s"], value="x")}
+        )
+
+
+def test_the_store_names_a_plan_still_being_answered():
+    from gpx_to_trip.research_merge import open_plans, results_not_merged
+
+    def plan(version: int, day: int) -> ResearchPlan:
+        return ResearchPlan(
+            version=version,
+            day=day,
+            from_km=0.0,
+            to_km=10.0,
+            topics=[
+                ResearchTopic(
+                    name=f"sights {day}",
+                    worker="research-sights",
+                    depth="deep",
+                    claims=["identity"],
+                    candidates=[ResearchCandidate(osm_type="node", osm_id=day)],
+                )
+            ],
+        )
+
+    answered = _hours_on(1, "x")
+    opened = open_plans([answered], [plan(1, 1), plan(2, 2)])
+
+    assert [(p.research_plan, p.day, p.topics) for p in opened] == [(2, 2, ["sights 2"])]
+    merged = MergedCandidates(results=["/run/workers/worker-result-research-sights-001.json"])
+    assert results_not_merged(["worker-result-research-sights-001.json"], merged) == []
+    assert results_not_merged(["worker-result-research-sights-002.json"], merged) == [
+        "worker-result-research-sights-002.json"
+    ]
 
 
 def test_the_merge_refuses_a_candidate_the_run_never_discovered():

@@ -19,7 +19,8 @@ over values (docs/development/tools.md § How a command is built):
 - **Choosing and adjusting.** ``check_selection`` refuses a variant the
   proposal does not hold or one that breaks a hard limit (D-57) and names
   what a reader of the choice must know; ``research_not_merged`` refuses an
-  adjustment on research the newest plan's workers never entered (D-71);
+  adjustment on a merge its saved results never entered, or of a day whose
+  research is still being answered (D-71, D-109);
   ``unapplied`` is the refusal of a set of adjustments that cannot be
   applied, none of them.
 - **What a response shows of a variant.** ``variant_summary`` and
@@ -37,7 +38,7 @@ A refused input raises ``Refusal`` with the code the response carries.
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,7 @@ from gpx_to_trip.legs import window_km
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.research import OpenPlan
 from gpx_to_trip.models.stages import (
     AskedSplits,
     OutlineSplit,
@@ -657,39 +659,48 @@ def check_selection(
 
 
 def research_not_merged(
-    plan: str | None, merged: str | None, merged_for: str | None
+    late: Sequence[str],
+    open_plans: Sequence[OpenPlan],
+    adjusted_days: Collection[int],
+    merged: str | None,
 ) -> Issue | None:
-    """A refusal where the run's newest research plan has no merge of its own (D-71).
+    """A refusal where the adjustment would read research its own results never entered (D-71).
 
-    ``plan`` is the newest research plan's path, ``merged`` the newest merged
-    list's and ``merged_for`` the plan that merge names. Where that list was
-    merged before the newest plan, or none was, a chained command line runs the
-    adjustment on research the newest plan's workers never entered -- a recorded
-    run, where a refused merge left the pass-1 list in place. A run with no
-    research plan has nothing to merge and is not refused.
+    ``late`` are saved results the newest merge (``merged``) does not join:
+    a chained command line otherwise adjusts on an earlier merge -- a recorded
+    run, where a refused merge left the pass-1 list in place -- and merging
+    again always mends it. ``open_plans`` are the plans still being answered,
+    which refuse only a day the draft adjusts: one day's research is never
+    held for another day's (D-109). None where nothing is refused.
     """
-    if plan is None:
+    waiting = [plan for plan in open_plans if plan.day in adjusted_days]
+    if not late and not waiting:
         return None
-    name = Path(plan).name
-    if merged_for is not None and Path(merged_for).name == name:
-        return None
+    parts = []
+    if late:
+        parts.append(
+            f"{', '.join(late)} {'is' if len(late) == 1 else 'are'} saved and not in the newest "
+            f"merge ({Path(merged).name if merged else 'the run holds none'}): run "
+            "merge-research first."
+        )
+    if waiting:
+        parts.append(
+            "The draft adjusts "
+            + ", ".join(
+                f"day {plan.day}, whose research plan {plan.research_plan} still waits on "
+                f"{', '.join(plan.topics)}"
+                for plan in waiting
+            )
+            + ": save every topic's result and merge, or adjust that day later."
+        )
     return Issue(
         code="research_not_merged",
         severity="error",
-        message=(
-            f"The run's newest research plan, {name}, has no merged research: "
-            + (
-                f"the newest merge, {Path(merged).name}, was made for "
-                f"{Path(merged_for).name if merged_for else 'no research plan'}."
-                if merged is not None
-                else "the run holds no merge."
-            )
-            + " Save every topic's result and run merge-research first."
-        ),
+        message=" ".join(parts),
         detail={
-            "research_plan": name,
-            "merged_candidates": Path(merged).name if merged is not None else None,
-            "merged_for": Path(merged_for).name if merged_for else None,
+            "results_not_merged": list(late),
+            "merged_candidates": Path(merged).name if merged else None,
+            "open": [plan.model_dump() for plan in waiting],
         },
     )
 

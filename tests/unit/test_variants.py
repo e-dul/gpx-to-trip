@@ -158,16 +158,22 @@ def test_a_selection_names_a_variant_the_proposal_holds_that_breaks_no_hard_limi
     ]
 
 
-def test_an_adjustment_waits_for_the_newest_plans_merge():
-    assert research_not_merged(None, None, None) is None
-    plan = "workers/research-plan-002.json"
-    assert research_not_merged(plan, "workers/merged-candidates-v2.json", plan) is None
-    stale = research_not_merged(
-        plan, "workers/merged-candidates-v1.json", "workers/research-plan-001.json"
-    )
-    assert stale.code == "research_not_merged"
-    assert stale.detail["merged_for"] == "research-plan-001.json"
-    assert "holds no merge" in research_not_merged(plan, None, None).message
+def test_an_adjustment_waits_for_its_results_merge_and_its_days_open_plan():
+    from gpx_to_trip.models.research import OpenPlan
+
+    merged = "workers/merged-candidates-v1.json"
+    assert research_not_merged([], [], set(), None) is None
+    late = research_not_merged(["worker-result-research-sights-002.json"], [], set(), merged)
+    assert late.code == "research_not_merged"
+    assert late.detail["results_not_merged"] == ["worker-result-research-sights-002.json"]
+    assert late.detail["merged_candidates"] == "merged-candidates-v1.json"
+
+    # Day 2 still being answered refuses only an adjustment of day 2 (D-109).
+    day_2 = [OpenPlan(research_plan=2, day=2, topics=["sights"])]
+    assert research_not_merged([], day_2, {1}, merged) is None
+    waiting = research_not_merged([], day_2, {1, 2}, merged)
+    assert waiting.detail["open"] == [{"research_plan": 2, "day": 2, "topics": ["sights"]}]
+    assert "day 2" in waiting.message
 
 
 def test_a_set_of_adjustments_one_of_which_cannot_apply_is_refused_whole():

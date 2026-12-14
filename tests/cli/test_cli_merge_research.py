@@ -28,7 +28,7 @@ from gpx_to_trip.models.sources import Source
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.research import Researched
-from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 
 def _save_result(capsys, tmp_path, run: str, result: WorkerResult, name: str = "worker.json"):
@@ -677,23 +677,21 @@ def test_the_worker_contract_is_not_merged_as_a_result(capsys, tmp_path):
     assert len(envelope["data"]["results"]) == 2
 
 
-def test_a_refused_result_left_out_of_a_second_pass_stops_the_merge(capsys, tmp_path):
-    """A recorded run: pass 2's sights result was refused, and the merge took pass 1's."""
+def test_a_plan_still_being_answered_is_named_and_the_rest_merges(capsys, tmp_path):
+    """A recorded run: pass 2's sights result was refused, and the merge took pass 1's.
+    The store now merges what is saved and names plan 2 as open (D-109); adjust-variant
+    and validate-plan hold the day back (D-71)."""
     run = _researched_run(capsys, tmp_path)
     _run(capsys, "merge-research", "--run", run)
     _save_research_plan(capsys, tmp_path, run, _plan_without_services_candidates())
 
     code, envelope = _run(capsys, "merge-research", "--run", run)
 
-    assert code == EXIT_CHECKS_FAILED
-    issue = _issue(envelope, "research_topic_unanswered")
-    assert issue["detail"] == {
-        "topic": "sights",
-        "worker": "research-sights",
-        "research_plan": 2,
-        "day": 1,
-    }
-    assert len(list((Path(run) / "workers").glob("merged-candidates-*.json"))) == 1
+    assert code == EXIT_OK, envelope["message"]
+    assert envelope["data"]["open"] == [{"research_plan": 2, "day": 1, "topics": ["sights"]}]
+    assert "research_plan_open" in _issue_codes(envelope)
+    merged = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert merged["open"] == envelope["data"]["open"]
 
 
 def test_a_second_pass_answered_in_full_merges_with_the_first(capsys, tmp_path):
@@ -724,3 +722,29 @@ def test_two_topics_with_no_candidates_both_save_and_merge(capsys, tmp_path):
     code, merged = _run(capsys, "merge-research", "--run", run)
     assert code == EXIT_OK, merged["message"]
     assert "2 worker results" in merged["message"]
+
+
+def test_a_dated_claim_is_merged_under_the_date_its_brief_asked(capsys, tmp_path):
+    """D-109: the date is the brief's, read by the merge, never the worker's."""
+    run = _researched_run(capsys, tmp_path)
+    _, undated = _run(capsys, "merge-research", "--run", run)
+    # The run's request fixes no start date: the shop's hours hold on no date known.
+    assert "merged_claim_undated" in _issue_codes(undated)
+    # A brief for a dated request, as save-research-plan writes it.
+    path = Path(run) / "workers" / "brief-research-services-v1.json"
+    brief = json.loads(path.read_text(encoding="utf-8"))
+    brief["ride_date"] = "2027-06-05"
+    path.write_text(json.dumps(brief), encoding="utf-8")
+
+    code, envelope = _run(capsys, "merge-research", "--run", run)
+
+    assert code == EXIT_OK, envelope["message"]
+    assert "merged_claim_undated" not in _issue_codes(envelope)
+    merged = MergedCandidates.model_validate_json(
+        Path(envelope["data"]["path"]).read_text(encoding="utf-8")
+    )
+    shop = next(c for c in merged.candidates if c.osm_id == 22)
+    ride_date = shop.findings[0].on[0]
+    assert ride_date.isoformat() == brief["ride_date"]
+    assert shop.claim_on("hours", ride_date).status == "confirmed"
+    assert "hours" not in shop.claims

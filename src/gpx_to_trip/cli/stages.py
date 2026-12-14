@@ -19,18 +19,20 @@ from gpx_to_trip.cli.support import (
     read_discovered,
     read_model,
     read_selected,
+    research_plans,
     revision_unchanged,
     rider_picks,
     track_locator,
+    worker_result_paths,
 )
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
-from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN
+from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import (
     AskedSplits,
     StageAdjustment,
@@ -491,13 +493,40 @@ def _add_adjust_variant(subparsers: Any) -> None:
     parser.set_defaults(handler=_handle_adjust_variant)
 
 
-def _merged_for(path: Path) -> tuple[bool, str | None]:
-    """Whether the merged list at ``path`` reads, and the research plan it names."""
+def _research_unmerged(
+    run: Run, research_path: Path | None, variant: StageVariant, draft: StageAdjustment
+) -> Issue | None:
+    """The refusal where the adjustment would read research not merged for it (D-71, D-109).
+
+    A saved result the newest merge does not join refuses any adjustment; a
+    plan still being answered refuses only a day the draft adjusts. An
+    unreadable merge or result is left to the reads that follow, which refuse
+    it by name.
+    """
     try:
-        merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
+        merged = (
+            MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
+            if research_path is not None
+            else None
+        )
+        results = {
+            path.name: WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
+            for path in worker_result_paths(run)
+        }
     except (OSError, ValueError):
-        return False, None
-    return True, merged.research_plan
+        return None
+    adjusted_days = {
+        day.day
+        for adjustment in draft.adjustments
+        for day in variant.days
+        if any(stop.break_id == adjustment.break_id for stop in day.stops)
+    }
+    return research_not_merged(
+        research_merge.results_not_merged(results, merged),
+        research_merge.open_plans(list(results.values()), research_plans(run)),
+        adjusted_days,
+        str(research_path) if research_path is not None else None,
+    )
 
 
 def _handle_adjust_variant(args: argparse.Namespace) -> Result:
@@ -521,21 +550,13 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
     discovered, variant = selected.discovered, selected.variant
 
     research_path = document_read(run, MERGED_CANDIDATES).path
-    plan_path = document_read(run, RESEARCH_PLAN).path
-    readable, merged_for = _merged_for(research_path) if research_path else (True, None)
-    # An unreadable merged list is reported by the read that follows.
-    unmerged = (
-        None
-        if not readable
-        else research_not_merged(
-            str(plan_path) if plan_path else None,
-            str(research_path) if research_path else None,
-            merged_for,
-        )
-    )
+    unmerged = _research_unmerged(run, research_path, variant, draft)
     if unmerged is not None:
         return Result.from_issues(
-            ADJUST, "Refused to adjust: the newest research is not merged.", None, [unmerged]
+            ADJUST,
+            "Refused to adjust: research it would read is not merged.",
+            None,
+            [unmerged],
         )
     adjusted, issues = apply_adjustments(run, selected, draft.adjustments, research_path)
     if adjusted is None:

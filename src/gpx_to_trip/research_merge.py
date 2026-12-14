@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.models.base import MAX_LINE_CHARS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import (
+    DATED_CLAIMS,
     CandidateFinding,
     ClaimFinding,
     MergedCandidate,
     MergedCandidates,
+    OpenPlan,
     WorkerResult,
 )
 from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
@@ -29,8 +33,10 @@ __all__ = [
     "merge_counts",
     "merge_worker_results",
     "newest_plans",
+    "open_plans",
     "prefetch_answers",
     "researched",
+    "results_not_merged",
     "topic_for",
     "unanswered_topics",
     "unknown_references",
@@ -90,6 +96,35 @@ def unanswered_topics(
         for topic in plan.topics
         if (topic.worker, plan.version) not in answered
     ]
+
+
+def open_plans(results: Sequence[WorkerResult], plans: Sequence[ResearchPlan]) -> list[OpenPlan]:
+    """Each day's newest plan with a topic no saved result answers, as the store names it.
+
+    The same rule as ``unanswered_topics`` (D-71), grouped by plan: the merge
+    joins what is answered and names what is not, so one day's research is
+    never held for another day's (D-109).
+    """
+    topics: dict[int, list[str]] = {}
+    days: dict[int, int] = {}
+    for issue in unanswered_topics(results, plans):
+        version = issue.detail["research_plan"]
+        topics.setdefault(version, []).append(issue.detail["topic"])
+        days[version] = issue.detail["day"]
+    return [
+        OpenPlan(research_plan=version, day=days[version], topics=names)
+        for version, names in sorted(topics.items())
+    ]
+
+
+def results_not_merged(results: Collection[str], merged: MergedCandidates | None) -> list[str]:
+    """The saved results, by file name, the newest merge does not join (D-71).
+
+    Merging again always mends it, so any day's counts: a chained command
+    otherwise reads research its newest results never entered.
+    """
+    joined = {Path(name).name for name in (merged.results if merged else [])}
+    return sorted(name for name in results if Path(name).name not in joined)
 
 
 def researched(merged: MergedCandidates) -> Researched:
@@ -214,6 +249,7 @@ def merge_worker_results(
     plans: Sequence[ResearchPlan],
     discovered: Sequence[Place],
     prefetched: Sequence[PrefetchAnswer] = (),
+    dates: Mapping[tuple[str, int], Sequence[dt.date]] | None = None,
 ) -> Merge:
     """One candidate per OSM reference, with each worker's findings kept apart.
 
@@ -234,6 +270,10 @@ def merge_worker_results(
     wordings of one identity are no contradiction. The article's title names
     the candidate either way (``name_from: prefetch``), discovery's name kept
     in ``osm_name``: the title is code's, the worker's answer is about the place.
+
+    ``dates`` are the dates each brief asked, by its worker and plan version:
+    a finding carries its brief's (``on``), and its dated claims are merged
+    with the other findings for the same date only (D-109).
     """
     by_reference = place_reference(discovered)
 
@@ -264,6 +304,9 @@ def merge_worker_results(
                 source_ids=list(candidate.source_ids),
                 notes=candidate.notes,
                 uncertainty=candidate.uncertainty,
+                on=sorted(
+                    (dates or {}).get((result.worker, result.research_plan_version or 0), ())
+                ),
             )
             if candidate.osm_type is None or candidate.osm_id is None:
                 unidentified.append(
@@ -271,8 +314,8 @@ def merge_worker_results(
                         name=candidate.name,
                         name_from="worker",
                         source_ids=finding.cited(),
-                        claims=merge_claims([finding]),
                         findings=[finding],
+                        **merged_by_date([finding]),
                     )
                 )
                 continue
@@ -291,8 +334,8 @@ def merge_worker_results(
                 merged[key] = existing.model_copy(
                     update={
                         "source_ids": extend_distinct(existing.source_ids, finding.cited()),
-                        "claims": merge_claims(findings),
                         "findings": findings,
+                        **merged_by_date(findings),
                     }
                 )
 
@@ -310,8 +353,8 @@ def merge_worker_results(
             merged[key] = existing.model_copy(
                 update={
                     "source_ids": extend_distinct(existing.source_ids, finding.cited()),
-                    "claims": merge_claims(findings),
                     "findings": findings,
+                    **merged_by_date(findings),
                 }
             )
 
@@ -401,9 +444,32 @@ def _merged_from(
         at_km=first.at_km,
         offset_m=first.offset_m,
         source_ids=finding.cited(),
-        claims=merge_claims([finding]),
         findings=[finding],
+        **merged_by_date([finding]),
     )
+
+
+def merged_by_date(findings: Sequence[CandidateFinding]) -> dict[str, Any]:
+    """The findings' claims merged: the undated ones together, a dated one per date (D-109).
+
+    Findings for different dates are never compared: "open on Saturday" and
+    "closed on Sunday" are both true. A finding answers a dated claim for each
+    date its brief asked (``on``); one whose brief named no date answers it for
+    none, and the claim stays in that finding alone, unknown on every date.
+    """
+    dates = sorted({date for finding in findings for date in finding.on})
+    return {
+        "claims": merge_claims(findings, exclude=DATED_CLAIMS),
+        "claims_on": {
+            date: merged
+            for date in dates
+            if (
+                merged := merge_claims(
+                    [finding for finding in findings if date in finding.on], only=DATED_CLAIMS
+                )
+            )
+        },
+    }
 
 
 def _newest_first(findings: Sequence[CandidateFinding]) -> list[CandidateFinding]:
@@ -421,7 +487,11 @@ def _newest_first(findings: Sequence[CandidateFinding]) -> list[CandidateFinding
 _ASSERTING = ("lead", "confirmed", "contradicted", "not_applicable")
 
 
-def merge_claims(findings: Sequence[CandidateFinding]) -> dict[str, ClaimFinding]:
+def merge_claims(
+    findings: Sequence[CandidateFinding],
+    only: Collection[str] | None = None,
+    exclude: Collection[str] = (),
+) -> dict[str, ClaimFinding]:
     """Each claim the findings answer, merged without picking between them.
 
     Per claim: ``not_found`` gives way to any status that asserts something.
@@ -431,11 +501,14 @@ def merge_claims(findings: Sequence[CandidateFinding]) -> dict[str, ClaimFinding
     other difference, in status or in value, is ``contradicted`` with no
     value: each finding keeps its own, and choosing one would make the plan's
     figure a guess its findings contradict (D-76).
-    Every source any finding cites for the claim is carried.
+    Every source any finding cites for the claim is carried. ``only`` and
+    ``exclude`` narrow the claims merged.
     """
     answered: dict[str, list[ClaimFinding]] = {}
     for finding in findings:
         for claim, found in finding.claims.items():
+            if claim in exclude or (only is not None and claim not in only):
+                continue
             answered.setdefault(claim, []).append(found)
 
     merged: dict[str, ClaimFinding] = {}
@@ -477,11 +550,12 @@ def claim_counts(candidates: Sequence[MergedCandidate]) -> dict[str, dict[str, i
 
     What the merge says about its claims in figures, so a lead is reported as
     a lead and not folded into "researched": a reader sees at once how much of
-    what was asked came back confirmed.
+    what was asked came back confirmed. A dated claim counts once per date it
+    was merged for.
     """
     counts: dict[str, Counter[str]] = {}
     for candidate in candidates:
-        for claim, found in candidate.claims.items():
+        for claim, _, found in candidate.merged_claims():
             counts.setdefault(claim, Counter())[found.status] += 1
     return {claim: dict(sorted(counts[claim].items())) for claim in sorted(counts)}
 
@@ -541,10 +615,36 @@ def _merge_issues(
             )
         )
 
-    contradicted = [
-        {"candidate": candidate.name, "osm_id": candidate.osm_id, "claim": claim}
+    undated = [
+        {"candidate": candidate.name, "worker": finding.worker, "claims": sorted(held)}
         for candidate in candidates
-        for claim, found in candidate.claims.items()
+        for finding in candidate.findings
+        if not finding.on and (held := DATED_CLAIMS & finding.claims.keys())
+    ]
+    if undated:
+        issues.append(
+            Issue(
+                code="merged_claim_undated",
+                severity="warning",
+                message=(
+                    f"{len(undated)} findings answer a claim that holds on a date with no "
+                    f"date, the first {undated[0]['worker']}'s on {undated[0]['candidate']}: "
+                    "the brief they answered named none. Their answers stay on the finding "
+                    "and are unknown on every date (D-109)."
+                ),
+                detail={"findings": undated[:20], "total": len(undated)},
+            )
+        )
+
+    contradicted = [
+        {
+            "candidate": candidate.name,
+            "osm_id": candidate.osm_id,
+            "claim": claim,
+            **({"date": date.isoformat()} if date else {}),
+        }
+        for candidate in candidates
+        for claim, date, found in candidate.merged_claims()
         if found.status == "contradicted"
     ]
     if contradicted:

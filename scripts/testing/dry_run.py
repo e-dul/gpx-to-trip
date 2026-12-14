@@ -21,7 +21,8 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   but one in research, which the plan goes on without; with research, the
   days are ranked by it and not again;
 - research, by `research`: `day-by-day` (plan a day, answer it, next day),
-  `staged` (plan every day, then answer) or `last-day` (only the last day);
+  `staged` (plan every day, then answer), `last-day` (only the last day) or
+  `day-open` (day 1 planned and answered, day 2 planned and not yet);
   each topic takes the ranking's first candidates and every worker returns an
   empty result naming its brief: the order of the calls is what is tried,
   never what research finds;
@@ -85,7 +86,7 @@ from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
 
 REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
-RESEARCH_ORDERS = ("day-by-day", "staged", "last-day")
+RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open")
 # The research topics a plan delegates, as the procedure's §5 names them.
 TOPICS = {
     "research-sights": ("sights", "deep", ["identity", "access", "visit_forms", "hours"]),
@@ -497,6 +498,9 @@ def research(chain: Chain, days: int, order: str) -> None:
         saved = [_plan_day(chain, day) for day in range(1, days + 1)]
         for day, plan in enumerate(saved, start=1):
             _answer(chain, day, plan)
+    elif order == "day-open":
+        _answer(chain, 1, _plan_day(chain, 1))
+        _plan_day(chain, 2)
     else:
         _answer(chain, days, _plan_day(chain, days))
     chain.call("merge-research")

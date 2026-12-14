@@ -43,9 +43,11 @@ and `workers/` are never inputs, however close its track (D-06d).
 **One command per call, and a non-zero exit stops the step.** A command chained
 after a refusal runs on whatever the refused one left on disk; repair the
 refusal and run the step again. Research is guarded by the tools as well:
-`merge-research` refuses a newest research plan with a topic no saved result
-answers (`research_topic_unanswered`), and `adjust-variant` refuses research
-planned and not merged (`research_not_merged`) (D-71).
+`merge-research` merges every saved result and names a plan with a topic no
+saved result answers (`research_plan_open`); `adjust-variant` refuses a
+result saved since the newest merge, and a break of a day whose plan is
+still open (`research_not_merged`); `validate-plan` fails the open plan
+(D-71).
 
 **A draft is a file you write with the Write tool**, in `<run>/drafts/`
 unless a step names another path, then a call of its own runs the command on
@@ -768,7 +770,8 @@ uv run gpx-to-trip merge-research --run <run>
   prefetch reached is named by its title (D-41), and `resolve-stops` names
   its stop so. A refused result is repaired and saved
   again before it (D-71).
-- **What research returned per candidate** (claims, `retrievals`, the
+- **What research returned per candidate** (claims; `access`, `hours` and
+  `water_available` under `claims_on`, by the date they were asked for; `retrievals`, the
   failures naming it, the planned candidates no worker returned) is
   `query-research --run <run>`, narrowed with `--name`, `--ref` or
   `--status`. Quote the rider's summary and the report from it, never from a

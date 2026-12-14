@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,23 +20,23 @@ from gpx_to_trip.cli.support import (
     revision_unchanged,
     worker_result_paths,
 )
-from gpx_to_trip.constants.research import MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
+from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.prefetch import Prefetch
-from gpx_to_trip.models.research import MergedCandidates, WorkerResult
+from gpx_to_trip.models.research import MergedCandidates, OpenPlan, WorkerBrief, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.research_merge import (
     claim_counts,
     merge_counts,
     merge_worker_results,
+    open_plans,
     prefetch_answers,
-    unanswered_topics,
 )
 from gpx_to_trip.research_query import query_research
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import Merge, PrefetchAnswer
-from gpx_to_trip.types.result import Refusal, Result
+from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.worker_review import results_missing_issue, spend_report
 
@@ -64,6 +65,47 @@ def _plans_prefetch_answers(run: Run) -> list[PrefetchAnswer]:
     return prefetch_answers(read)
 
 
+def _brief_dates(run: Run) -> dict[tuple[str, int], list[dt.date]]:
+    """The dates each brief asked, by its worker and plan version (D-109).
+
+    A finding's dated claims hold for these; a brief that does not read names
+    none, and the merge reports its findings' dated claims as undated.
+    """
+    dates: dict[tuple[str, int], list[dt.date]] = {}
+    for row in run.documents(BRIEF):
+        try:
+            brief = WorkerBrief.model_validate_json(
+                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        if brief.ride_date is not None:
+            dates[(brief.worker, brief.research_plan_version)] = [brief.ride_date]
+    return dates
+
+
+def _open_issue(open_plans: list[OpenPlan]) -> list[Issue]:
+    """The plans still being answered, named rather than holding the merge (D-109)."""
+    if not open_plans:
+        return []
+    named = ", ".join(
+        f"plan {plan.research_plan} (day {plan.day}: {', '.join(plan.topics)})"
+        for plan in open_plans
+    )
+    return [
+        Issue(
+            code="research_plan_open",
+            severity="warning",
+            message=(
+                f"Still being answered: {named}. Every saved result is merged; those days' "
+                "research is open, so adjust-variant refuses to adjust them and validate-plan "
+                "fails research_answered until each topic has a saved result."
+            ),
+            detail={"open": [plan.model_dump() for plan in open_plans]},
+        )
+    ]
+
+
 def _prefetched_source_ids(run: Run) -> set[str]:
     """The ids of every record the prefetch wrote: code's fetches, no worker's spend."""
     ids: set[str] = set()
@@ -83,9 +125,9 @@ def _add_merge_research(subparsers: Any) -> None:
         subparsers,
         "merge-research",
         "Join every worker result in a run into one candidate list, keyed by OSM reference.",
-        reads="every worker result the run saved, the research plans",
+        reads="every worker result the run saved, the research plans, the briefs' dates",
         writes="workers/merged-candidates-v<N>.json",
-        decisions="D-29, D-37, D-64, D-76",
+        decisions="D-29, D-37, D-64, D-71, D-76, D-109",
     )
     parser.add_argument(
         "--research-plan",
@@ -120,7 +162,8 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     becomes a fault. Here the name, the categories and the position come off
     the run's own places artifact, so a worker's spelling cannot reach the plan
     at all, and each worker's findings stay attributable to the claims its
-    topic was given.
+    topic was given. A plan still being answered holds nothing back: the
+    store joins what is saved and names the open plan (D-109).
     """
     run = open_run(args.run)
     paths, results = _saved_results(run)
@@ -135,19 +178,9 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
 
     inputs = _read_merge_inputs(run, args)
 
-    # Each day's newest plan must be answered in full before anything is
-    # merged: a refused result left on disk otherwise merges as whatever an
-    # earlier pass saved (D-71). validate-plan applies the same rule.
-    unanswered = unanswered_topics(results, inputs.plans)
-    if unanswered:
-        versions = sorted({issue.detail["research_plan"] for issue in unanswered})
-        return Result.from_issues(
-            "merge-research",
-            f"Refused to merge: research plan {', '.join(map(str, versions))} has a topic no "
-            "saved result answers. Nothing was written.",
-            {"results": [str(path) for path in paths], "research_plan": str(inputs.plan_path)},
-            unanswered,
-        )
+    # A day's newest plan with a topic unanswered is named, never waited for:
+    # adjust-variant refuses that day and validate-plan fails it (D-71, D-109).
+    still_open = open_plans(results, inputs.plans)
 
     # A record carried in from the discovery register was no retrieval of the
     # worker's, so it counts for no candidate's spend.
@@ -158,7 +191,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     } | _prefetched_source_ids(run)
     spend, spend_findings = spend_report(results, inputs.plans, register)
     merge = merge_worker_results(
-        results, inputs.plans, inputs.discovered, _plans_prefetch_answers(run)
+        results, inputs.plans, inputs.discovered, _plans_prefetch_answers(run), _brief_dates(run)
     )
     if merge.refused:
         return Result.from_issues(
@@ -169,12 +202,20 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
             merge.issues,
         )
 
-    document = _write_merge(run, args, merge, inputs, paths)
+    document = _write_merge(run, args, merge, inputs, paths, still_open)
     return Result.from_issues(
         "merge-research",
         _merged_message(results, merge, document),
-        _merged_data(merge, inputs, paths, document, spend),
-        [*merge.issues, *spend_findings, *revision_unchanged(document)],
+        {
+            **_merged_data(merge, inputs, paths, document, spend),
+            "open": [plan.model_dump() for plan in still_open],
+        },
+        [
+            *merge.issues,
+            *_open_issue(still_open),
+            *spend_findings,
+            *revision_unchanged(document),
+        ],
     )
 
 
@@ -241,7 +282,12 @@ def _read_merge_inputs(run: Run, args: argparse.Namespace) -> _MergeInputs:
 
 
 def _write_merge(
-    run: Run, args: argparse.Namespace, merge: Merge, inputs: _MergeInputs, paths: list[Path]
+    run: Run,
+    args: argparse.Namespace,
+    merge: Merge,
+    inputs: _MergeInputs,
+    paths: list[Path],
+    still_open: list[OpenPlan],
 ) -> Document:
     """Save the merge as a revision over the results and plans it read."""
     # A revision over the results it read: a later merge supersedes the
@@ -253,6 +299,7 @@ def _write_merge(
         created_at=datetime.now(UTC),
         research_plan=str(inputs.plan_path) if inputs.plan_path is not None else None,
         results=[str(path) for path in paths],
+        open=still_open,
         candidates=merge.candidates,
     )
     return run.write_revision(
@@ -270,6 +317,8 @@ def _write_merge(
                     else [str(run.path / str(row["path"])) for row in run.documents(RESEARCH_PLAN)]
                 ),
                 str(inputs.places_path),
+                # The briefs give each finding its dates (D-109).
+                *(str(run.path / str(row["path"])) for row in run.documents(BRIEF)),
             ],
         ),
     )

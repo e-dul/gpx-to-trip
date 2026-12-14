@@ -91,11 +91,14 @@ class ClaimRule:
     ``confirmed_by`` is the bar: the source tiers a ``confirmed`` status may
     rest on. A claim citing only lower tiers is a lead whatever the worker
     called it, and ``save-worker-result`` says so.
+    ``dated``: what the claim settles holds on a date, so findings for
+    different dates are merged apart and never compared (D-109).
     """
 
     asked_by: Literal["prefetch", "research"]
     confirmed_by: frozenset[str]
     bar: str
+    dated: bool = False
 
 
 CLAIMS: dict[str, ClaimRule] = {
@@ -110,6 +113,7 @@ CLAIMS: dict[str, ClaimRule] = {
         frozenset({"official"}),
         "Whether and how the public gets in, on the ride date: the operator's or the "
         "authority's own word (D-29).",
+        dated=True,
     ),
     "visit_forms": ClaimRule(
         "research",
@@ -122,6 +126,7 @@ CLAIMS: dict[str, ClaimRule] = {
         frozenset({"official"}),
         "The hours that apply on the ride date, from an official source whose period "
         "covers it (D-29). not_applicable where no hours apply.",
+        dated=True,
     ),
     "visit_minutes": ClaimRule(
         "research",
@@ -133,8 +138,10 @@ CLAIMS: dict[str, ClaimRule] = {
         "research",
         frozenset({"official"}),
         "Whether a tap gives water on the ride date; often seasonal.",
+        dated=True,
     ),
 }
+DATED_CLAIMS = frozenset(claim for claim, rule in CLAIMS.items() if rule.dated)
 
 
 class ClaimFinding(StrictModel):
@@ -327,6 +334,14 @@ class CandidateFinding(StrictModel):
     source_ids: list[str] = Field(default_factory=list)
     notes: str | None = None
     uncertainty: str | None = None
+    on: list[dt.date] = Field(
+        default_factory=list,
+        description=(
+            "The dates the brief asked this finding's dated claims for (D-109), read by "
+            "merge-research from the brief the result answered; never the worker's. Empty "
+            "where the brief named none."
+        ),
+    )
 
     @field_validator("claims")
     @classmethod
@@ -355,7 +370,10 @@ class MergedCandidate(StrictModel):
 
     ``claims`` is the merge of the findings' claims, which never picks between
     them: findings that disagree make the claim ``contradicted`` and both stay
-    in ``findings``, newest plan first (``research.merge_claims``).
+    in ``findings``, newest plan first (``research.merge_claims``). A dated
+    claim (``DATED_CLAIMS``) is merged per date into ``claims_on`` instead,
+    so findings for different dates are never compared (D-109); ``claim_on``
+    reads either.
     """
 
     osm_type: OsmType | None = None
@@ -383,15 +401,69 @@ class MergedCandidate(StrictModel):
         default_factory=dict,
         description=(
             "Each claim any finding answered, merged. A claim left out is unasked. Where "
-            "findings disagree it is contradicted, with no value: each finding keeps its own."
+            "findings disagree it is contradicted, with no value: each finding keeps its own. "
+            "The claims that hold on a date (access, hours, water_available) are in claims_on."
+        ),
+    )
+    claims_on: dict[dt.date, dict[Claim, ClaimFinding]] = Field(
+        default_factory=dict,
+        description=(
+            "Per date, the claims that hold on a date, merged from the findings for that "
+            "date only: findings for different dates are not compared (D-109)."
         ),
     )
     findings: list[CandidateFinding] = Field(default_factory=list)
 
-    def status(self, claim: Claim) -> ClaimStatus:
-        """This place's status on ``claim``: ``unasked`` where no finding answered it."""
-        found = self.claims.get(claim)
+    @field_validator("claims")
+    @classmethod
+    def _undated_claims_only(cls, value: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
+        dated = sorted(DATED_CLAIMS & value.keys())
+        if dated:
+            raise ValueError(
+                f"{', '.join(dated)} hold on a date and are merged per date in claims_on; a "
+                "merge written before 0.62.5 files them here. Run merge-research again: it "
+                "reads the results and briefs this merge was made from (D-109)"
+            )
+        return value
+
+    def claim_on(self, claim: Claim, date: dt.date | None) -> ClaimFinding | None:
+        """This place's merged finding on ``claim``; a dated claim's for ``date`` (D-109).
+
+        None where nothing answered it for that date: a dated claim asked with
+        no date reads None, unknown, never another date's answer.
+        """
+        if claim not in DATED_CLAIMS:
+            return self.claims.get(claim)
+        return None if date is None else self.claims_on.get(date, {}).get(claim)
+
+    def status(self, claim: Claim, date: dt.date | None = None) -> ClaimStatus:
+        """This place's status on ``claim`` (for ``date``): ``unasked`` where none answered it."""
+        found = self.claim_on(claim, date)
         return "unasked" if found is None else found.status
+
+    def merged_claims(self) -> list[tuple[Claim, dt.date | None, ClaimFinding]]:
+        """Every merged claim with the date it holds for, None for an undated one."""
+        return [
+            *((claim, None, found) for claim, found in self.claims.items()),
+            *(
+                (claim, date, found)
+                for date, claims in sorted(self.claims_on.items())
+                for claim, found in claims.items()
+            ),
+        ]
+
+
+class OpenPlan(StrictModel):
+    """A day's newest research plan with a topic no saved result answers yet (D-71, D-109).
+
+    The closest existing type is :class:`ResearchPlan`, and it cannot hold the
+    invariant this exists for: **what a merge left unanswered** -- named in
+    the store, so one day's research is never held for another day's.
+    """
+
+    research_plan: PositiveInt = Field(description="The plan's version.")
+    day: PositiveInt
+    topics: list[str] = Field(description="The topics no saved result answers, by name.")
 
 
 class MergedCandidates(StrictModel):
@@ -405,6 +477,13 @@ class MergedCandidates(StrictModel):
     )
     results: list[str] = Field(
         default_factory=list, description="The worker results merged, in the order read."
+    )
+    open: list[OpenPlan] = Field(
+        default_factory=list,
+        description=(
+            "Each day's newest research plan with a topic no saved result answers yet: its "
+            "day's research is still being answered (D-109). Empty where every plan is."
+        ),
     )
     candidates: list[MergedCandidate] = Field(default_factory=list)
 

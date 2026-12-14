@@ -5,7 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from gpx_to_trip.models.research import MergedCandidate, MergedCandidates, WorkerResult
+from gpx_to_trip.models.research import (
+    ClaimFinding,
+    MergedCandidate,
+    MergedCandidates,
+    WorkerResult,
+)
 from gpx_to_trip.types.research import ResearchQuery
 from gpx_to_trip.utils.text import fold
 
@@ -16,6 +21,14 @@ def _merged_ref(candidate: MergedCandidate) -> str:
     if candidate.osm_type is None:
         return candidate.name
     return f"{candidate.osm_type}/{candidate.osm_id}"
+
+
+def _claim_rows(claims: Mapping[str, ClaimFinding]) -> dict[str, dict[str, Any]]:
+    """Each claim's status, value and sources, as the response shows them."""
+    return {
+        claim: {"status": found.status, "value": found.value, "source_ids": found.source_ids}
+        for claim, found in claims.items()
+    }
 
 
 def query_research(
@@ -62,7 +75,7 @@ def query_research(
             return False
         if wanted is not None and wanted not in fold(candidate.name):
             return False
-        return status is None or any(f.status == status for f in candidate.claims.values())
+        return status is None or any(f.status == status for _, _, f in candidate.merged_claims())
 
     matched = [c for c in merged.candidates if keep(c)]
     rows = []
@@ -75,13 +88,11 @@ def query_research(
                 "at_km": candidate.at_km,
                 "categories": candidate.categories,
                 "workers": sorted({f.worker for f in candidate.findings}),
-                "claims": {
-                    claim: {
-                        "status": found.status,
-                        "value": found.value,
-                        "source_ids": found.source_ids,
-                    }
-                    for claim, found in candidate.claims.items()
+                "claims": _claim_rows(candidate.claims),
+                # A dated claim per date its findings were asked for (D-109).
+                "claims_on": {
+                    date.isoformat(): _claim_rows(claims)
+                    for date, claims in sorted(candidate.claims_on.items())
                 },
                 "source_ids": candidate.source_ids,
                 "retrievals": spent.get(ref),

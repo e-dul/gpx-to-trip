@@ -432,28 +432,31 @@ Rejected: the coordinator writing the result through `save-worker-result`
 topic with no result (a topic with nothing on record reads as one never
 considered).
 
-### D-71 — Each day's newest research plan is answered in full before research is used
-
-*Amended by D-109 (2026-12-11), not built yet: the merge joins every plan
-answered in full and names one still being answered, rather than refusing;
-a plan left unanswered still fails `research_answered`. This line goes when
-the code is built, and the entry is rewritten with it.*
+### D-71 — Each day's newest research plan is answered in full before its day uses research
 
 `save-worker-result` stamps each result with the version of the research plan
 it was saved against (`research_plan_version`, left out of the worker's
 contract; `save-research-plan` stamps its not-delegated results, D-70).
-`merge-research` refuses, writing nothing, where a topic of the newest
-research plan of any day has no saved result stamped with that plan's version
-(`research_topic_unanswered`). A plan superseded by a later plan of its day is
-owed nothing. `validate-plan --run` fails its `research_answered` check by the
-same rule, naming each such topic; without `--run` the check is unverifiable.
-The fail is a verdict and no new gate: `complete` still needs one
-`validate-plan` at exit 0 (D-06b). Results of every plan are still merged together
-(D-64): a later pass extends what earlier passes established. `adjust-variant`
-refuses where the run holds a research plan and its newest merge was made for
-an earlier one, or none was made (`research_not_merged`). A topic a worker
-found nothing for is answered by an empty result naming why, so the refusal
-never traps a run. **Unanswered is no saved result, never a fact not found:**
+A topic of a day's newest research plan with no saved result stamped with
+that plan's version is unanswered, and the plan is *open*. A plan superseded
+by a later plan of its day is owed nothing.
+
+- **`merge-research` merges every saved result and names each open plan**
+  (`open` in the store, `research_plan_open`, a warning): one day's research
+  is never held for another day's (D-109). Results of every plan are merged
+  together (D-64): a later pass extends what earlier passes established.
+- **`adjust-variant` refuses** (`research_not_merged`) where a saved result
+  is missing from the newest merge, whatever its day, since merging again
+  always mends it; and where the draft adjusts a break of a day whose newest
+  plan is open. A draft adjusting no break of that day reads nothing its
+  research is still to give.
+- **`validate-plan --run` fails `research_answered`** by the same rule,
+  naming each unanswered topic; without `--run` the check is unverifiable.
+  The fail is a verdict and no new gate: `complete` still needs one
+  `validate-plan` at exit 0 (D-06b).
+
+A topic a worker found nothing for is answered by an empty result naming why,
+so the refusal never traps a run. **Unanswered is no saved result, never a fact not found:**
 a result whose every claim is `not_found`, an empty result and a topic not
 delegated (D-70) each answer a topic, and no claim's status is read for it.
 
@@ -464,9 +467,15 @@ skill alone is not a check. And less evidence gave a cleaner verdict: a run's
 inputs without its worker results passed 19 of 20 checks, against 18 with
 the research, so `validate-plan` reads the same rule. One newest plan per day
 serves a multi-day run, where each day has its own research plan; the newest
-of the run alone would leave every earlier day unchecked.
+of the run alone would leave every earlier day unchecked. The merge names an
+open plan rather than refusing (amended by D-109, 2026-12-14): with the days
+worked in order, day 1's §6 runs while day 2's workers are out, and a refusal
+held day 1 for day 2; the day an adjustment touches, and the plan's check,
+still hold the open day.
 
-Rejected: a warning (it exits 0, so a chained line continues); failing a
+Rejected: a warning alone (it exits 0, so a chained `adjust-variant` would
+continue: it refuses instead); a merge refusing for an open plan (it held
+every day for one); failing a
 topic whose claims are all `not_found` (119 of 206 recorded claims are: what
 is unavailable would fail, and the run could not mend it); every plan rather
 than each day's newest (a superseded plan would fail); matching a result to
@@ -475,10 +484,6 @@ candidates would pass for its answer); every candidate researched or named in
 `failed_research` (a worker may stop at its quota).
 
 ### D-76 — A claim is from a fixed vocabulary and carries one of six statuses
-
-*Amended by D-109 (2026-12-11), not built yet: findings for different dates
-are not compared, and a re-check asked for replaces the finding it re-checks.
-This line goes when the code is built, and the entry is rewritten with it.*
 
 A research topic's claims are drawn from `identity`, `access`, `visit_forms`,
 `hours`, `visit_minutes` and `water_available`, replacing free text.
@@ -504,6 +509,18 @@ rests on, and a value shaped by the claim (minutes, a list of forms, one line).
   first. `merge-research` reports, per claim, how many candidates stand at
   each status (`data.claims`), and every contradicted claim
   (`merged_claim_contradicted`, a warning).
+- **A claim that holds on a date is merged per date** (D-109): `access`,
+  `hours` and `water_available`, each "on the ride date". A finding carries
+  the dates its brief asked (`on`, read by the merge from the brief, never
+  the worker's), and the store holds these claims per date (`claims_on`),
+  each merged as above from the findings for that date only; findings for
+  different dates are never compared. `identity`, `visit_forms` and
+  `visit_minutes` hold on any date and stay in `claims`. A finding whose
+  brief named no date (a request with no start date) answers its dated claims
+  for no date: they stay on the finding, unknown on every date
+  (`merged_claim_undated`, a warning). A merge written before this rule
+  files them in `claims` and does not read: `merge-research` run again
+  re-reads its results and briefs.
 - **`save-worker-result` reports**, as warnings, a claim the brief or topic
   did not ask for and an asked claim a returned candidate leaves out where
   nothing accounts for it (`worker_claim_not_asked`, `worker_claim_unreported`),
@@ -1047,12 +1064,14 @@ the last day's answers; every day asking its own questions.
 
 ### D-109 — Research belongs to the place, for the whole trip
 
-*Not built yet (2026-12-11).* A run's research is one store for the trip,
+*Built in part (2026-12-14): the merge and the dates findings are kept for
+(D-71, D-76). Not built yet: a place researched once across days, the
+schedule, a stop naming what its research was done for.* A run's research is one store for the trip,
 keyed by place as the merge already is (D-37), and a day reads it through its
 span. Nothing in it is filed by day:
 
-- **The merge takes what is answered.** Each merge joins every research plan
-  answered in full into the next version of the store and names a plan still
+- **The merge takes what is answered.** Each merge joins every saved result
+  into the next version of the store and names each day's newest plan still
   being answered; one day's research is never held for another day's (D-71's
   refusal, amended). A plan left unanswered still fails the plan's check.
 - **A place is researched once.** A place within reach of two days — near a
@@ -1073,10 +1092,10 @@ span. Nothing in it is filed by day:
 - **Findings for different dates are not compared.** "Open on Saturday" and
   "closed on Sunday" are both true; D-76's contradiction is between findings
   for the same date.
-- **A re-check replaces only where asked for.** A brief that asks to check a
-  claim again (a moved date, the rider's doubt) supersedes the finding it
-  names, which stays in the record with its sources. Two passes that disagree
-  without one asking are still a contradiction, put to the rider (D-76).
+- **A moved date is researched for that date**, and the findings for each
+  date stand. Two passes that disagree on one date are a contradiction, put
+  to the rider (D-76); a re-check of one date that replaces what it names is
+  V2's (owner, 2026-12-14: no run asked for one).
 - **A stop names what its research was done for**: the date and the plan
   version, so a revised plan says which stops rest on research done for
   another date or an earlier version, and which on none.

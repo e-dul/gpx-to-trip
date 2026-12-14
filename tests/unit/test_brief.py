@@ -108,8 +108,8 @@ def test_the_brief_carries_no_rider_text_and_no_planner_notes():
     assert "Ruin, park, tower" not in brief.model_dump_json()
 
 
-def test_a_stage_five_brief_asks_only_the_claims_not_yet_settled():
-    merged = MergedCandidates(
+def _zamek_researched_on(date: dt.date) -> MergedCandidates:
+    return MergedCandidates(
         candidates=[
             MergedCandidate(
                 osm_type="node",
@@ -117,16 +117,33 @@ def test_a_stage_five_brief_asks_only_the_claims_not_yet_settled():
                 name="Zamek",
                 claims={
                     "identity": ClaimFinding(status="confirmed", source_ids=["w"], value="ruin"),
-                    "hours": ClaimFinding(status="not_applicable", source_ids=["g"]),
-                    "access": ClaimFinding(status="lead", source_ids=["g"], value="park open"),
+                },
+                claims_on={
+                    date: {
+                        "hours": ClaimFinding(status="not_applicable", source_ids=["g"]),
+                        "access": ClaimFinding(status="lead", source_ids=["g"], value="park open"),
+                    }
                 },
             )
         ]
     )
+
+
+def test_a_stage_five_brief_asks_only_the_claims_not_yet_settled():
+    merged = _zamek_researched_on(dt.date(2026, 11, 20))
     brief, settled = derive_brief(_topic(), _inputs(_topic(), merged=merged), "/tmp/out.json")
 
     assert brief.candidates[0].claims == ["access"]
     assert settled == []
+
+
+def test_a_claim_settled_for_another_date_is_asked_again():
+    """D-109: day 1's hours leave day 3's to ask; identity holds on every date."""
+    merged = _zamek_researched_on(dt.date(2026, 11, 18))
+    brief, _ = derive_brief(_topic(), _inputs(_topic(), merged=merged), "/tmp/out.json")
+
+    assert "identity" not in brief.candidates[0].claims
+    assert {"hours", "access"} <= set(brief.candidates[0].claims)
 
 
 def test_a_candidate_with_every_claim_settled_is_left_out_and_named():

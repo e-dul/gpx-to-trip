@@ -117,6 +117,20 @@
    "observe": "both topics every day; the cap runs out on day 3."
   },
   {
+   "id": "research-day-open",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-open",
+   "observe": "day 1 answered and day 2 planned only; whether day 1's research merges."
+  },
+  {
    "id": "locked-day-end",
    "request": {
     "rider": {

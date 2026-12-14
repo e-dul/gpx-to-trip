@@ -94,12 +94,20 @@ def prefetch_answered(prefetch: Prefetch | None) -> dict[str, set[str]]:
     return answered
 
 
-def _settled(merged: MergedCandidates | None) -> dict[str, set[str]]:
-    """Per candidate ref, the claims the run's research has already settled."""
+def _settled(merged: MergedCandidates | None, date: dt.date | None) -> dict[str, set[str]]:
+    """Per candidate ref, the claims the run's research has already settled for ``date``.
+
+    A claim that holds on a date is settled only for the date its findings
+    were asked for: day 1's hours leave day 3's to ask (D-109).
+    """
     if merged is None:
         return {}
     return {
-        f"{c.osm_type}/{c.osm_id}": {claim for claim, f in c.claims.items() if f.status in _SETTLED}
+        f"{c.osm_type}/{c.osm_id}": {
+            claim
+            for claim, on, f in c.merged_claims()
+            if f.status in _SETTLED and on in (None, date)
+        }
         for c in merged.candidates
         if c.osm_type is not None
     }
@@ -263,7 +271,7 @@ def derive_brief(
     their claims out in rounds (D-77). The prefetch only takes claims off a
     list: a prefetched page is no turn.
     """
-    settled = _settled(inputs.merged)
+    settled = _settled(inputs.merged, inputs.ride_date)
     answered = prefetch_answered(inputs.prefetch if inputs.prefetch_state == "used" else None)
     candidates: list[BriefCandidate] = []
     left_out: list[str] = []

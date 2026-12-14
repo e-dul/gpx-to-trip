@@ -150,6 +150,14 @@ def test_every_day_gets_its_research(multi_day):
     assert "research_cap_exhausted" not in _codes(case, "save-research-plan")
 
 
+def test_a_day_merges_while_another_day_is_researched(multi_day):
+    """D-109: day 1's research merges while day 2's plan is still being answered,
+    and the merge names day 2's plan as open."""
+    codes = _codes(multi_day["cases"]["research-day-open"], "merge-research")
+    assert "research_topic_unanswered" not in codes
+    assert "research_plan_open" in codes
+
+
 def test_a_sound_multi_day_plan_draws_no_overnight_warning(multi_day):
     codes = _codes(multi_day["cases"]["base"], "validate-plan")
     assert not codes & {"overnight_is_area", "claims_have_sources"}, codes

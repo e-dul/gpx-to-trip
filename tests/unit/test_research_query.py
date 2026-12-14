@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 from gpx_to_trip.models.research import (
     CandidateFinding,
     ClaimFinding,
@@ -13,6 +15,8 @@ from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, Re
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_query import query_research
 from gpx_to_trip.worker_review import spend_report
+
+RIDE_DATE = dt.date(2026, 11, 20)
 
 
 def _claimed(version: int | None = None, **claims: ClaimFinding) -> CandidateFinding:
@@ -57,7 +61,11 @@ def _merged_two() -> MergedCandidates:
                 osm_type="node",
                 osm_id=1,
                 name="Twierdza Srebrna Góra",
-                claims={"hours": ClaimFinding(status="confirmed", source_ids=["s1"], value="9-17")},
+                claims_on={
+                    RIDE_DATE: {
+                        "hours": ClaimFinding(status="confirmed", source_ids=["s1"], value="9-17")
+                    }
+                },
                 findings=[
                     _claimed(
                         hours=ClaimFinding(status="confirmed", source_ids=["s1"], value="9-17")
@@ -68,7 +76,11 @@ def _merged_two() -> MergedCandidates:
                 osm_type="node",
                 osm_id=2,
                 name="Pałac",
-                claims={"hours": ClaimFinding(status="lead", source_ids=["s2"], value="park")},
+                claims_on={
+                    RIDE_DATE: {
+                        "hours": ClaimFinding(status="lead", source_ids=["s2"], value="park")
+                    }
+                },
                 findings=[
                     _claimed(hours=ClaimFinding(status="lead", source_ids=["s2"], value="park"))
                 ],
@@ -99,7 +111,7 @@ def test_a_candidates_research_comes_with_its_spend_and_its_failures():
     found = query_research(_merged_two(), [result], rows, names={"node/3": "Krzyż"}).to_dict()
 
     first, second = found["candidates"]
-    assert first["claims"]["hours"] == {
+    assert first["claims_on"]["2026-11-20"]["hours"] == {
         "status": "confirmed",
         "value": "9-17",
         "source_ids": ["s1"],

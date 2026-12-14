@@ -5,9 +5,9 @@ batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2) and the small chunk after t
 second run (0.62.3, `2cf7d95`); each batch records its own state below.**
 
 **To pick up:** batch D is in progress; its cap per day and a plan reading its
-own day's ranking are built (0.62.4). Next is the one store (0.62.5), its
-stored shape shown to the owner first. § D holds the decisions, build order and
-what preparation found. Then batch E.
+own day's ranking (0.62.4) and the one store (0.62.5) are built, the rest
+designed and decided (2026-12-14, § D *Design of the rest*). Next is scope
+(0.62.6). Then batch E.
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -50,13 +50,13 @@ purpose: SKILL.md's multi-day text is written here, with the code it calls.
 | D-106 | The days are worked through in order (each day's two rounds, then its research); every day's cut, order and prefetch run once the split is pinned; an answer worded for the trip covers every day it fits; the grouping of messages is the harness's |
 | D-107 | A stop in the area a day ends in is that day's evening, the next morning only where the rider says so |
 | D-108 | §7 is code's figures across the days and the planner's judgement, run beside §8, shown with the plan; on one day too |
-| D-109 | Research is one store for the trip, keyed by place and read by each day through its span; a place near a night researched once; a date-bound claim says its date or its schedule; findings for different dates not compared; a re-check replaces only where asked for |
+| D-109 | Research is one store for the trip, keyed by place and read by each day through its span; a place near a night researched once; a date-bound claim says its date or its schedule; findings for different dates not compared; a re-check of one date V2's (2026-12-14) |
 
 Entries amended by them, each with a line "amended by D-x, not built yet" to
 remove when the code is built and the entry rewritten: D-57 and D-59 (the
 variants, the choice: D-103, D-104), D-64 (one budget: D-106's cap per day),
-D-71 (the merge's refusal: D-109), D-76 (contradictions across dates and a
-re-check: D-109).
+D-71 (the merge's refusal: D-109), D-76 (contradictions across dates:
+D-109; the re-check is V2's, 2026-12-14).
 
 **The drawings.** docs/development/workflow/procedure.md § *Over several days*
 (the overview, where a pinned day end would move, what waits on each answer)
@@ -1518,16 +1518,14 @@ later batch already solves):
    syntax, beside the prose. Reuse is the aim: a schedule is asked wherever a
    source gives one, and a place it answers for a new date is not researched
    again. Worker trials on the owner's go.
-5. *How messages group the days:* not decided ahead. Designed with the day
-   loop's skill text and verified in the run after batch D. The candidates:
-   one day per message (the second run's feedback), or the starting form
-   above.
+5. *How messages group the days:* one day per message (owner, 2026-12-14,
+   § *Design of the rest*, decision 4); verified in the closing run.
 
 **Build order** (a patch bump each): the small chunk (decision 1, the opening
 asking each thing once, a day count the rider is unsure of left open with
 their words noted); the cap per day and a plan reading its own day's ranking;
 the one store; the ranking and briefs by scope with decision 2, and
-`query-research` by span; schedules and re-checks; the skill's day loop (a
+`query-research` by span; schedules; the skill's day loop (a
 minor bump).
 
 **Built** (2026-12-14, 0.62.3, the small chunk, text only): the skill's step 0
@@ -1552,7 +1550,7 @@ relying):
 - *Schedules (0.62.7).* The sampled research `hours` values of four recorded
   runs are free prose, none in the syntax `hours.py` reads.
 - *Two tests not yet added,* though § Batches says they were:
-  `test_a_day_merges_while_another_day_is_researched` (0.62.5) and
+  `test_a_day_merges_while_another_day_is_researched` (added in 0.62.5) and
   `test_query_research_reads_a_days_span` (0.62.6).
 
 **Built** (2026-12-14, 0.62.4, the cap per day and a plan's ranking):
@@ -1573,6 +1571,272 @@ relying):
   span, so one made before a re-pin is accepted (before, only where it was
   also the run's newest). D-106 leaves making it again to the planner.
 - *Not shown:* a driven run.
+
+**Design of the rest** (2026-12-14, read against 0.62.4; the owner's
+decisions are listed at the end of this block, decided 2026-12-14).
+
+*What the recorded runs show* (read-only, both multi-day runs and every
+recorded run with a research plan):
+
+- *Merges.* Both multi-day runs merged once, after every day was researched:
+  `20261212T153038Z` merged twice (after plans 4 and 6), `20261214T082706Z`
+  once (after plan 4). D-71's refusal never held a day back, because the
+  planner researched every day before §6. The day loop (D-106) is what makes
+  it hold one: day 1's §6 runs while day 2's workers are out.
+- *Plans.* No recorded run has a superseded plan answered only in part: eight
+  superseded plans, each answered in full or not at all. So "join every
+  result" and "join every plan answered in full" merge the same on every
+  recorded run.
+- *Places on two days.* No place was planned on two days in either run.
+  The scope moves two named places: `20261214T082706Z`'s Zamek Bąkowiec
+  (km 71.8, day 2's sights rank 1) and Kawiarnia przy Zamku (km 71.9, day 2's
+  services rank 14), both in Lgotka's area (km 69–73) past the night's
+  km 71. Rabsztyn's area (km 123–124) and Żmigród's (km 77–78) lie before
+  their nights' kilometre, so nothing of theirs moves.
+- *Dates.* Every recorded brief carries a `ride_date` (42 briefs).
+- *Schedules.* Of the 41 distinct researched `hours` values, 25 name days and
+  a time range a schedule can hold («Mon-Fri 09:00-15:30, Sat-Sun
+  09:00-16:00», «Dec–Feb: Mon–Sat 10:00–15:00; Sun and holidays
+  12:00–15:00»); the other 16 are «weekends only», «seasonal, no dates» or
+  no hours at all, which stay prose and unknown on another date.
+- *Rankings.* `20261214T082706Z` ranked 10 times for 3 days,
+  `20261212T153038Z` 12 times for 2.
+
+*Found in the review of 0.62.1–0.62.4* (2026-12-14):
+
+- `prefetch-references` and `query-ranking` read the run's newest ranking of
+  any day (`document_read(run, RANKING)`), while `save-research-plan` now reads
+  its day's. D-106 ranks and prefetches every day once the split is pinned, so
+  a prefetch run after the last day's ranking fetches only that day, and
+  `query-ranking` for day 1 lists day 3. Their `--ranking` path option is
+  named by no skill, procedure or test.
+- The rankings are one revision series for the run: day 2's ranking row
+  `supersedes` day 1's, and D-44's "unchanged, not written" compares a new
+  ranking with the newest of any day. Nothing reads a ranking's `supersedes`
+  today (`superseded_inputs` reads the plan's own inputs), so nothing is
+  wrong yet; `_day_ranking` reads every ranking file newest first to find a
+  day's.
+
+**0.62.5 — the store.**
+
+- *The rule:* a merge joins every saved result, never refuses for a topic
+  unanswered, and names each day's newest plan that still has one; §6 is
+  refused only on a day whose own research is open or not yet merged.
+- *What changes:*
+  - `merge-research` drops D-71's refusal; the merge names its open plans
+    (`open`, below). `validate-plan`'s `research_answered` is unchanged: a plan
+    left unanswered fails the plan.
+  - `adjust-variant`'s `research_not_merged` reads per day: refused where a day
+    the draft adjusts has its newest plan open, or answered by a result the
+    newest merge does not join. Another day's open plan refuses nothing.
+    `adjust-variant` keeps adjusting the whole variant from its draft.
+  - A finding says the dates it was researched for (`on`), read at the merge
+    from the brief it answered (worker and plan version), never written by
+    the worker. A topic with no brief (D-70) has no candidates, so no findings.
+  - The three claims that depend on the date (`access`, `hours`,
+    `water_available`, each "on the ride date" in its description) are merged
+    per date; `identity`, `visit_forms` and `visit_minutes` as today. Findings
+    for different dates are never compared (D-109); for one date, D-76's merge
+    as it stands.
+  - One reader for a dated claim, `claim_on(candidate, claim, date)`: the
+    briefs' `_settled` (a claim settled for day 1's date is asked again for
+    day 3's), `query-research`, `claim_counts` and the merge's
+    contradiction report.
+- *Model changes:* `CandidateFinding.on: list[date]`;
+  `MergedCandidate.claims_on: dict[date, dict[Claim, ClaimFinding]]` beside
+  `claims`, which keeps the three undated claims (decision 1);
+  `MergedCandidates.open: list[OpenPlan]` (`research_plan`, `day`, `topics`).
+- *Cases added:* a merge with an open plan; §6 refused per day. *Removed:*
+  the merge's refusal, and the one-run rule of `research_not_merged`.
+- *Expected differences* (replay against 0.62.4): every recorded merge joins
+  the same results; its dated claims move from `claims` to `claims_on` under
+  the brief's date; every finding gains `on`; `open` is empty. Nothing else.
+- *A merge written before 0.62.5* has dated claims under `claims` and no
+  date to file them under. Readers refuse it with `research_merge_outdated`
+  ("run merge-research again"): the results and briefs it was made from are
+  in the run, so the new merge is the old one re-read. Replays merge again
+  anyway.
+- *Done when:* a merge with another day's plan unanswered writes the store
+  and names the open plan, and `adjust-variant` on the merged day passes
+  while on the open day it is refused
+  (`test_a_day_merges_while_another_day_is_researched`, added as a strict
+  expected failure first); two findings on one place for different dates
+  both stand, neither `contradicted`; the replay shows only the expected
+  differences.
+- *The re-check* of one date is V2's (decision 2): a moved date is researched
+  for its new date, and both dates' findings stand.
+
+**Built** (2026-12-14, 0.62.5, the store):
+
+- *Code:* `merge-research` merges every saved result, names each open plan
+  (`MergedCandidates.open`, `research_plan_open`, warning) and stamps each
+  finding with its brief's date (`CandidateFinding.on`); `access`, `hours`
+  and `water_available` (`ClaimRule.dated`, `DATED_CLAIMS`) are merged per
+  date into `MergedCandidate.claims_on`, read by `claim_on`; the briefs'
+  `_settled`, `query-research` (its rows gain `claims_on`), `claim_counts`
+  and the contradiction report read them per date. `adjust-variant`'s
+  `research_not_merged` reads `results_not_merged` and `open_plans`.
+- *Decided while building:*
+  - The adjustment's rule is not "per adjusted day" alone: a draft names
+    breaks, not the day a call is for, so a draft adjusting nothing would
+    pass on a stale merge. Refused where any saved result is missing from the
+    newest merge (merging again always mends it), and where the draft adjusts
+    a break of a day whose plan is open. D-71 rewritten so.
+  - A merge from before 0.62.5 does not read: `MergedCandidate` refuses a
+    dated claim under `claims`, its message saying to run `merge-research`
+    again. Readers report it as `research_unreadable` with that message; no
+    separate `research_merge_outdated` code (one rule, one message).
+  - A brief with no date (a request with no start date) leaves its
+    findings' dated claims on the finding, unknown on every date, with
+    `merged_claim_undated` (warning). Every recorded brief has a date (42).
+  - The merge's row names the briefs in `derived_from`: they give the dates.
+- *Tests:* `test_a_day_merges_while_another_day_is_researched` added as a
+  strict expected failure over a new dry-run order (`day-open`: day 1
+  answered, day 2 planned), seen failing, passing now with the marker off;
+  unit tests for findings on different dates, an undated dated claim, an old
+  merge refused, the open plan and results not merged; CLI tests for the
+  open plan named, a dated claim under its brief's date, and `adjust-variant`
+  refusing a result saved since the merge and only the open day. Three tests
+  of the old refusal rewritten to the rule.
+- *Verified:* `uv run pytest` 2313 passed, 1 expected failure
+  (`test_days_never_researched_are_reported`, decision 3); ruff clean.
+  `replay_versions.py` against 0.62.4: every scenario's merge differs only by
+  the expected four kinds (route-1: `claims/access` removed 7,
+  `claims/hours` removed 8, `claims_on` added 8, `findings[]/on` added 8;
+  `open` added), nothing else in any scenario.
+- *Not shown:* a driven run; two dates for one place in a real run (needs
+  0.62.6's briefs).
+
+**0.62.6 — scope: the ranking, the briefs, the readers of a ranking, and
+`query-research`.**
+
+- *The rule:* a place's day is `day_part_on`'s with no words: in the area a
+  day ends in, the arriving day's; elsewhere its kilometre's. A ranking
+  ranks its day's places, and each reader of a ranking reads its day's
+  newest.
+- *What changes:*
+  - `rank-candidates --day N` keeps the places `day_part_on` gives day N:
+    the span less the area it starts in, plus the area it ends in past the
+    night's kilometre. A place in the start area is cut as the day before's
+    (`cut: "evening_before"`, counted in `cut_counts` as any cut is), so the
+    planner sees why it is not offered.
+  - Decision 2: in `day_part_on`, a stop whose stated part is `ride` is placed
+    by its kilometre, the area rule skipped: before the night's kilometre the
+    arriving day's ride, past it the next day's.
+  - A place in a night's area goes into the arriving day's brief (it is in
+    that day's ranking) with both dates asked for its dated claims: the
+    brief's candidate carries `dates` (the evening's and the next morning's);
+    its findings are filed under both (`on`). A place another day's research
+    holds for the asked date is not briefed again (`_settled` through
+    `claim_on`); for a new date only its dated claims are asked.
+  - `prefetch-references` and `query-ranking` take `--day N` (default 1, as
+    `rank-candidates`), reading that day's newest ranking; `--ranking` goes.
+  - `query-research --day N`: the candidates whose place is day N's by the
+    same function.
+  - The rankings become one series per day: written with the day as
+    discriminator, `places/ranking-day-<N>-v<V>.json`, so a day's newest is
+    `latest_document(RANKING, day)`, a row supersedes only its own day's,
+    and D-44's "unchanged" compares within the day (decision 3).
+- *Model changes:* `RankedPlace.cut` gains `evening_before`;
+  `BriefCandidate.dates: list[date]` (empty: the brief's `ride_date`).
+- *Cases added:* a stated `ride` in an area; a brief candidate with two dates.
+  *Removed:* a place in two days' rankings; the ranking readers' "newest of
+  the run".
+- *Expected differences* (replay against 0.62.5): in `20261214T082706Z`, day 1's
+  ranking gains Zamek Bąkowiec and Kawiarnia przy Zamku, day 2's lists them
+  cut as `evening_before`; ranking file names; nothing else in the recorded
+  runs.
+- *Done when:* a place in a pinned night's area is in one brief, the arriving
+  day's, with both dates, and the next day's ranking lists it cut as the
+  evening before; a stop whose rider said `ride` past the night is the next
+  day's ride, before it the arriving day's; each day's prefetch and
+  `query-ranking` read that day's ranking whatever was ranked since;
+  `test_query_research_reads_a_days_span` (added as a strict expected failure
+  first) passes with `--day`.
+
+**0.62.7 — schedules (decision 4).**
+
+- *The rule:* a schedule a source gives is kept with the `hours` claim in the
+  map-data syntax and read for any date; a date it gives no rule for, or that
+  its source's `applies_to` does not cover, is unknown, never closed.
+- *What changes:*
+  - `ClaimFinding.schedule: str | None` on `hours` only, beside the prose
+    value; `save-worker-result` keeps one `hours.py` cannot read and warns
+    (`worker_schedule_unreadable`); it reads unknown (D-04).
+  - `claim_on(..., "hours", date)`: the date's own findings first; else a
+    finding whose schedule `hours.evaluate` reads for the date, its sources'
+    `applies_to` not excluding it; else unknown. A schedule naming months
+    (`Dec-Feb Mo-Sa 10:00-15:00`) answers only inside them: OpenStreetMap
+    reads an unnamed month as closed, research may not.
+  - The brief asks for the schedule where a source gives one;
+    research-worker.md's contract and the worker's example gain the field.
+- *Cases added:* a schedule read for another date; one it cannot read.
+- *Premise to test:* the 25 schedule-bearing values above written in the
+  syntax by hand and read by `hours.py`; any its reader rejects that a page
+  commonly writes (a holiday rule, «last entry 15:50») is listed before the
+  worker is asked for it.
+- *Done when* (as above): a claim with a schedule is read again for another
+  date without new research; a one-date claim, or a date outside the
+  schedule, is unknown on the new date; a schedule `hours` cannot read is
+  unknown. Worker trials (testing § 7) on the owner's go, before the minor
+  bump.
+
+**0.63.0 — the skill's day loop (D-106).**
+
+- *The rule:* once the split is pinned, rank and prefetch every day; then day
+  by day its two rounds, its research plan and workers, its merge and its
+  §6, the next day's rounds going on while a day's workers run.
+- *What changes:* SKILL.md §4.1–§6 as a loop over days, calling the per-day
+  commands above (`--day` on every ranking reader); its drawing
+  (docs/development/workflow/skill.md) moved from the target to the
+  one-day drawings' side, G5, G7 and G12 marked built.
+- *How messages group the days:* one day per message (decision 4); another
+  day's findings that ask nothing go in one line at the head of the next.
+- *Done when:* the closing run (batch E) walks three days in order with no
+  `research_plan_without_ranking`, no re-ranking that changes nothing, and
+  `test_days_never_researched_are_reported` decided there (decision 3).
+
+**Decided** (owner, 2026-12-14: «claims_on map, re-check to V2, day
+rankings, one day per message»; each a stored shape or what the rider sees.
+The options are kept as they were put):
+
+1. *A dated claim's place in the store.* A place researched for two dates
+   has two answers for `hours`; the store has one `claims` entry per claim.
+   - (a) `claims_on: {date: {claim: finding}}` for the three dated claims,
+     `claims` for the rest. Adds a second map, each claim in exactly one of
+     them. A single-day run files its dated claims under its one date.
+   - (b) `claims` unchanged, holding the newest date's merge, other dates in
+     `findings` only. No new map; but a reader of `claims["hours"]` without a
+     date gets another day's answer: the briefs' `_settled` would skip asking
+     day 3's hours because day 1's were settled.
+   - Recommended: (a). Its trap-free read is the reason; the readers of a dated
+     claim are four (`_settled`, `query-research`, `claim_counts`, the
+     contradiction report).
+2. *The re-check of one date* (D-109; *Done when* of the store). A moved date
+   needs no replacement: its findings are for a new date and both stand
+   (1a). What remains is a re-check of the same date for the rider's doubt,
+   which no recorded run asked for; it needs a field on the research plan's
+   candidate (`recheck: [claim]`), the brief asking a settled claim, and a
+   merge case dropping the older findings from the merged claim.
+   - (a) V2 (future/v2.md), D-109's line kept as V2's; the *Done when* drops
+     it.
+   - (b) In 0.62.5 as designed in D-109.
+   - Recommended: (a): no run shows the need, and the date split already
+     covers the case V1 has, the moved day.
+3. *The rankings' file names*: `places/ranking-day-<N>-v<V>.json` in place of
+   `places/ranking-v<V>.json` (run-layout.md). Removes the newest-first scan
+   and a cross-day `supersedes`; a run read by replay ranks again, so no old
+   name is read by new code. Recommended: yes.
+4. *How messages group the days* (decision 5). The second run's feedback
+   («multiple days to plan at same day can be overwhelming») was three days in
+   one message; D-106's starting form joins two (day N's findings with day
+   N+1's second round).
+   - (a) One day per message: a day's findings told in that day's own
+     message, or in one line at the head of the next where they ask nothing.
+     About twelve answers before the plan over three days.
+   - (b) D-106's joined form: about nine answers, two days in a message.
+   - Recommended: (a), told findings excepted: the owner's feedback names
+     the overload, and the closing run measures the answers and waits.
 
 - **MD-3. Research plans per day, standing together** (D-106; gap G6).
   `save-worker-result` checks a result against the newest plan and brief.
@@ -1616,17 +1880,14 @@ relying):
   The merge already joins every result keyed by place (D-37); what ties it to
   days is D-71's refusal while any day's newest plan has a topic unanswered,
   which holds day 1's merge for day 2's workers. Needed: each merge joins
-  every plan answered in full and names one still being answered; findings
-  for different dates kept apart; a re-check the brief asks for replaces the
-  finding it names, kept in the record (amending D-76). It replaces the
+  every saved result and names each day's newest plan still being answered;
+  findings for different dates kept apart (amending D-76). The re-check of one
+  date is V2's (2026-12-14). It replaces the
   former note *the research merge per day through the commands is not
   verified* (D-71, unit tested only). Test:
   `test_a_day_merges_while_another_day_is_researched`. The store's
   versioning is a stored shape (§ *Stored shapes*).
-  - *Done when:* a merge with another day's plan unanswered joins every
-    plan answered in full and names the open one; two findings for
-    different dates both stand; a re-check the brief asks for replaces the
-    finding it names, which stays in the record.
+  - *Done when:* the store's, in § *Design of the rest*, 0.62.5.
   - *Before building:* a replay of the recorded runs with two research
     plans (`20261209T160114Z`, `20261121T181202Z`), the merge identical.
 - **The ranking and the briefs over the store** (D-107, D-109; gap G12).
@@ -2001,8 +2262,9 @@ built (approved as a list, 2026-12-11).
 | The request's day section | B | `day_terms: dict[int, DayRequest]` (start time, limits, spare time agreed), replacing `start_time_overrides` and `spare_time_taken`; an old request and its record's quotes read into it, a new save with the old names refused; shown old and converted, both documents |
 | The spare time | B | A `spare_time` entry for every day: outcomes `ask`, `suggest`, `none`, `no_deadline`; the deadline's source; the minutes agreed |
 | A stop's part of the day | B | `day_part` (`ride`, `before_ride`, `after_ride`): optional on the stop reading, from the rider's words only; on each rider's stop of a stage proposal or plan and its schedule addition, the words' else the area's else the kilometre's (approved 2026-12-13, replacing the reading's `day`) |
-| The research store | D | One per trip, versioned by merge; a merge names a plan still being answered |
-| The claim | D | The date or the schedule it holds for, in a form `hours` reads |
+| The research store | D | One per trip, versioned by merge; a merge names a plan still being answered (`open`); a finding's dates (`on`); the dated claims per date (`claims_on`) |
+| The claim | D | The date or the schedule it holds for, in a form `hours` reads: `on` from the brief, `schedule` on `hours` (0.62.7) |
+| The ranking's file and a brief's candidate | D | `places/ranking-day-<N>-v<V>.json`; `cut: evening_before`; `BriefCandidate.dates` for a place in a night's area (0.62.6) |
 
 A stop's research provenance is not among them: worked out from the claims it
 cites (batch E).
@@ -2027,6 +2289,7 @@ cites (batch E).
 | docs/plan/engineering.md § *Multi-day: what to settle before it is built*: its tag «expose the conflict in V1; honouring the day end is V2» is superseded by D-103 | engineering.md, due now: the slice's design started 2026-12-11 |
 | Slice 13's RC-3 («Slice 10 decides»): decided, the day end held | slice 13 |
 | Overnight places that need the rider's own equipment, a category on request (batch C's note): V2 (owner, 2026-12-11) | future/v2.md § *Multi-day: not in the basic version* |
+| A re-check of one date replacing the finding it names (the rider's doubt), with its field on the research plan's candidate and its merge case: no run asked for one; a moved date needs none, its findings filed under the new date (owner, 2026-12-14) | future/v2.md § *Multi-day: not in the basic version* |
 | The buffer's shape: a flat 45 min a day, which takes half the slack of a short arrival day; proportional with a floor is the option to weigh (batch B's note): V2 (owner, 2026-12-11) | future/v2.md |
 | A ranking of a night's options by several criteria (the area's size, the load, the evening's services), with the tie rules it needs: slice 10 keeps code to the nearest area each side and the planner's word (decisions 2, 11, 12; owner, 2026-12-12) | future/v2.md § *Multi-day: not in the basic version* |
 | Repeated string literals as constants (owner, 2026-12-12, seen in the stop candidates): no static type checker runs, so a `Literal` is checked only at runtime by pydantic; counted 2026-12-12 in `src/`: `"mandatory_stops"` 15 times in 7 files, `"locked_decisions"` 9 in 7, `"attraction"` 18 in 10, `"overnight"` 11 in 7, the severities `"error"` 113 in 37 and `"warning"` 87 in 32 | slice 10b (owner, 2026-12-12) |
