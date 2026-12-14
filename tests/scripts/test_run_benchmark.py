@@ -277,3 +277,21 @@ def test_a_workers_measures_come_from_its_brief_saves_and_results(tmp_path):
     assert worker["sources_per_retrieval"] == 0.5
     assert (worker["candidates"], worker["not_researched"], worker["failed_research"]) == (1, 0, 1)
     assert worker["trace"] is None
+
+
+def test_a_workers_schedules_are_counted_and_the_unreadable_named():
+    """D-109: the trials read how often a worker gives the week, and in a form code reads."""
+    saved = {
+        "candidates": [
+            {"claims": {"hours": {"status": "lead", "schedule": "Mo-Fr 09:00-17:00"}}},
+            {"claims": {"hours": {"status": "confirmed", "schedule": "Mo-Fr 09:00; Dec 24 off"}}},
+            {"claims": {"hours": {"status": "confirmed", "value": "10-16 on the day"}}},
+            {"claims": {"hours": {"status": "not_found"}}},
+        ]
+    }
+
+    assert run_benchmark._schedules(saved) == {
+        "hours_answered": 3,
+        "schedules": 2,
+        "schedules_unreadable": 1,
+    }

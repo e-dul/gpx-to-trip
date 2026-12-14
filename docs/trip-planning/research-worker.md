@@ -72,7 +72,7 @@ do and nothing about why. Per candidate:
 - **`dates`** — two dates where the place lies where a night is spent: the
   evening the day arrives and the next morning. Settle its access, hours and
   water for both, and say in the value what holds on each ("Fri 10–18, Sat
-  10–14"): the rider may stop on either.
+  10–14"), or give the week as a `schedule`: the rider may stop on either.
 
 The brief also carries the ride date, which every claim is settled for where a candidate names no `dates`, your
 `retrieval_quota` and `candidate_cap`, and **`order`**, your turns.
@@ -148,6 +148,19 @@ anyway, so the judgement you owe is of the page, not of the bar.
 `visit_forms`, one line of at most 300 characters for every other claim. A
 value of another shape is refused and nothing is saved; what does not fit goes
 in the candidate's `notes`. Everything but `not_found` cites `source_ids`.
+
+**`schedule` on `hours`**, where the page gives the week's hours rather than
+one day's: the same hours in the map data's opening-hours syntax, beside the
+`value` — `"Mo-Fr 09:00-15:30; Sa,Su off"`, `"Nov-Mar Tu-Su 10:00-17:00"`,
+`"Su,PH 12:00-15:00"`. Days `Mo`–`Su` and ranges of them, months `Jan`–`Dec`
+and ranges, `PH` for public holidays, times `HH:MM-HH:MM`, `off`; rules
+separated by `;`, a later one overriding an earlier. Write the days the page
+says it is closed as `off`, and a season's months on every rule they bound.
+With it, the run reads the hours for another date without asking again. Write
+everything the page states, a closure on one date or around Easter included,
+even where the tool cannot read it: it then says so, and the hours stay
+unknown on other dates rather than wrongly open. No schedule where the page
+gives one date's hours, or none.
 
 ## Writing the result
 

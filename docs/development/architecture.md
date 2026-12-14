@@ -59,7 +59,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `weights` | What a candidate is worth: tag weights and research |
 | `local_facts_store` | The store of local facts as package data, the one place it is read or written: the countries it holds, one country's file, a proposal's facts labelled against it, written for review and merged (D-101) |
 | `local_facts` | What a ride date is where the route is: `LocalFacts` over the request's stretches, a date's holiday, ban and early-closing status, the places a ban covers, a chain's facts as leads, a run's days (D-101) |
-| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment, `PH` against the date's holiday status, a place on a ride date where the route is (`read_place`), and what a stop records and says of that reading (D-101) |
+| `hours` | Reading one OpenStreetMap `opening_hours` value against one moment, `PH` against the date's holiday status, a place on a ride date where the route is (`read_place`), and what a stop records and says of that reading (D-101); a research schedule read again for another date (`claim_for`, D-109) |
 | `request_versions` | A request's versions: an amendment applied, and the quotes, locks and edited lines it must carry from the version before |
 | `request` | What §1 establishes: a drafted request checked against where its values came from |
 | `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request`'s and the worker result's `brief`'s |

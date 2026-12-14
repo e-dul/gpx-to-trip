@@ -118,26 +118,7 @@ class Source(StrictModel):
         (``--11-01/--03-31``) bound a period repeated every year, wrapping
         the year's end; one means that day of every year.
         """
-        dates = [dt.date.fromisoformat(match) for match in _ISO_DATE.findall(self.applies_to or "")]
-        if len(dates) >= 2:
-            return min(dates) <= day <= max(dates)
-        if len(dates) == 1:
-            return dates[0] == day
-        months = _ISO_MONTH.findall(self.applies_to or "")
-        if months:
-            return day.strftime("%Y-%m") in months
-        years = _ISO_YEAR.findall(self.applies_to or "")
-        if years:
-            return day.strftime("%Y") in years
-        month_days = [(int(m), int(d)) for m, d in _ISO_MONTH_DAY.findall(self.applies_to or "")]
-        if len(month_days) >= 2:
-            start, end, today = month_days[0], month_days[-1], (day.month, day.day)
-            if start <= end:
-                return start <= today <= end
-            return today >= start or today <= end
-        if len(month_days) == 1:
-            return month_days[0] == (day.month, day.day)
-        return None
+        return period_covers(self.applies_to, day)
 
     def verifies(self, day: dt.date | None) -> bool | None:
         """Whether this source verifies a claim for ``day``, in D-29's terms.
@@ -161,3 +142,27 @@ class Source(StrictModel):
         if day is None:
             return None
         return self.covers(day)
+
+
+def period_covers(applies_to: str | None, day: dt.date) -> bool | None:
+    """Whether a source's ``applies_to`` covers ``day``: :meth:`Source.covers`' reading."""
+    dates = [dt.date.fromisoformat(match) for match in _ISO_DATE.findall(applies_to or "")]
+    if len(dates) >= 2:
+        return min(dates) <= day <= max(dates)
+    if len(dates) == 1:
+        return dates[0] == day
+    months = _ISO_MONTH.findall(applies_to or "")
+    if months:
+        return day.strftime("%Y-%m") in months
+    years = _ISO_YEAR.findall(applies_to or "")
+    if years:
+        return day.strftime("%Y") in years
+    month_days = [(int(m), int(d)) for m, d in _ISO_MONTH_DAY.findall(applies_to or "")]
+    if len(month_days) >= 2:
+        start, end, today = month_days[0], month_days[-1], (day.month, day.day)
+        if start <= end:
+            return start <= today <= end
+        return today >= start or today <= end
+    if len(month_days) == 1:
+        return month_days[0] == (day.month, day.day)
+    return None

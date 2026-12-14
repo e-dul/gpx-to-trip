@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 
 from gpx_to_trip import settlements
 from gpx_to_trip.constants.research import CANDIDATE_FLOOR, CLAIM_ORDER
+from gpx_to_trip.hours import claim_for
 from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
@@ -30,6 +31,7 @@ from gpx_to_trip.models.research import (
     Candidate,
     ClaimFinding,
     FailedResearch,
+    MergedCandidate,
     MergedCandidates,
     NotResearched,
     WorkerBrief,
@@ -112,29 +114,31 @@ def prefetch_answered(prefetch: Prefetch | None) -> dict[str, set[str]]:
     return answered
 
 
-def _settled(merged: MergedCandidates | None) -> dict[str, set[tuple[str, dt.date | None]]]:
-    """Per candidate ref, the claims the run's research has settled, each with its date.
-
-    A claim that holds on a date is settled only for the date its findings
-    were asked for: day 1's hours leave day 3's to ask (D-109). An undated
-    claim's date is None.
-    """
+def _settled(merged: MergedCandidates | None) -> dict[str, MergedCandidate]:
+    """The run's merged research, per candidate ref."""
     if merged is None:
         return {}
+    return {f"{c.osm_type}/{c.osm_id}": c for c in merged.candidates if c.osm_type is not None}
+
+
+def _done(merged: MergedCandidate | None, dates: Sequence[dt.date | None]) -> set[str]:
+    """The claims the run's research settled for every one of ``dates`` (D-109).
+
+    A claim that holds on a date is settled for a date its findings were
+    asked for, or one a finding's schedule answers: day 1's hours leave day
+    3's to ask unless day 1's source gave the week. An undated claim is
+    settled for any date.
+    """
+    if merged is None:
+        return set()
     return {
-        f"{c.osm_type}/{c.osm_id}": {
-            (claim, on) for claim, on, f in c.merged_claims() if f.status in _SETTLED
-        }
-        for c in merged.candidates
-        if c.osm_type is not None
+        claim
+        for claim in CLAIM_ORDER
+        if all(
+            (found := claim_for(merged, claim, date)) is not None and found.status in _SETTLED
+            for date in dates
+        )
     }
-
-
-def _done(settled: set[tuple[str, dt.date | None]], dates: Sequence[dt.date | None]) -> set[str]:
-    """The claims settled for every one of ``dates``, the undated ones for any."""
-    undated = {claim for claim, on in settled if on is None}
-    dated = {claim for claim, on in settled if on is not None}
-    return undated | {c for c in dated if all((c, date) in settled for date in dates)}
 
 
 def _candidate(
@@ -310,9 +314,7 @@ def derive_brief(
     left_out: list[str] = []
     for candidate in _in_spending_order(topic.candidates):
         dates = candidate_dates(_at_km(candidate, inputs), inputs) or [inputs.ride_date]
-        done = _done(settled.get(candidate.ref(), set()), dates) | answered.get(
-            candidate.ref(), set()
-        )
+        done = _done(settled.get(candidate.ref()), dates) | answered.get(candidate.ref(), set())
         own = candidate.claims if candidate.claims is not None else topic.claims
         claims = sorted((c for c in own if c not in done), key=CLAIM_ORDER.index)
         if not claims:
@@ -373,7 +375,7 @@ def example_result() -> dict:
     """
     result = WorkerResult(
         worker="research-sights",
-        task="Identity, access and hours on 2026-06-06 for the brief's 3 candidates, quota 4.",
+        task="Identity, access, hours and visit minutes on 2026-06-06 for the brief's 3 candidates, quota 4.",
         brief="runs/<run>/workers/brief-research-sights-v1.json",
         candidates=[
             Candidate(
@@ -394,11 +396,17 @@ def example_result() -> dict:
                         source_ids=["research-sights-1-town"],
                         value="Park open to walk; tower by guided visit only",
                     ),
-                    "hours": ClaimFinding(status="not_found"),
+                    "hours": ClaimFinding(
+                        status="lead",
+                        source_ids=["research-sights-1-town"],
+                        value="Tower Sat-Sun 10:00-16:00 by guided visit; closed on weekdays",
+                        schedule="Sa,Su 10:00-16:00; Mo-Fr off",
+                    ),
+                    "visit_minutes": ClaimFinding(status="not_found"),
                 },
                 notes=(
-                    "Answers the brief's question: the park can be walked without a tour. "
-                    "Nothing found on tower hours in June."
+                    "Answers the brief's question: the park can be walked without a tour; "
+                    "the tower is open on weekends only."
                 ),
                 uncertainty="Access rests on one page with no date.",
             )
@@ -411,7 +419,7 @@ def example_result() -> dict:
                 url="https://example.org/castle",
                 retrieved_at=datetime(2026, 6, 1, 8, 5, tzinfo=UTC),
                 applies_to=None,
-                claim="access to Example Castle",
+                claim="access and hours of Example Castle",
                 status="used",
                 tier="official",
                 limitations="States no period, so it confirms nothing for the ride date.",

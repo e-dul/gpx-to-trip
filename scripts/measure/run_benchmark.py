@@ -48,6 +48,7 @@ from pathlib import Path
 from typing import Any
 
 import gpx_to_trip
+from gpx_to_trip.hours import schedule_unreadable
 
 BENCHMARK = "benchmark.json"
 FORMAT = 1
@@ -160,6 +161,11 @@ FIELDS: dict[str, str] = {
     "/workers/<agent>/sources_per_retrieval": (
         "`sources_written` / `retrievals_spent`, two decimals; null where it spent none"
     ),
+    "/workers/<agent>/hours_answered": (
+        "the saved result's `hours` claims that are `lead` or `confirmed`"
+    ),
+    "/workers/<agent>/schedules": "of those, the ones carrying a `schedule` (D-109)",
+    "/workers/<agent>/schedules_unreadable": "of those, the ones `hours` cannot read",
     "/workers/<agent>/not_researched": "the saved result's `not_researched` entries",
     "/workers/<agent>/failed_research": "its `failed_research` entries",
     "/workers/<agent>/trace": (
@@ -579,6 +585,7 @@ def worker_figures(
             "sources_per_retrieval": round(sources_written / spent, 2)
             if sources_written is not None and isinstance(spent, int) and spent > 0
             else None,
+            **_schedules(saved),
             "not_researched": len(saved.get("not_researched") or []) if saved else None,
             "failed_research": len(saved.get("failed_research") or []) if saved else None,
             "trace": None,
@@ -587,6 +594,24 @@ def worker_figures(
         if trace is not None:
             out[key]["trace"] = trace
     return out
+
+
+def _schedules(saved: dict | None) -> dict[str, int | None]:
+    """The hours a saved result answered, those given as a schedule, and those unreadable."""
+    if saved is None:
+        return {"hours_answered": None, "schedules": None, "schedules_unreadable": None}
+    answered = [
+        hours
+        for c in saved.get("candidates") or []
+        if isinstance(hours := (c.get("claims") or {}).get("hours"), dict)
+        and hours.get("status") in ("lead", "confirmed")
+    ]
+    given = [h["schedule"] for h in answered if h.get("schedule")]
+    return {
+        "hours_answered": len(answered),
+        "schedules": len(given),
+        "schedules_unreadable": sum(1 for s in given if schedule_unreadable(s) is not None),
+    }
 
 
 QUERY_WORD = re.compile(r"[^\W\d_]+")

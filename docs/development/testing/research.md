@@ -140,7 +140,9 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
 - **The comparison.** Each measure's spread (min / median / max, with the
   number of trials that have it) beside the baseline's; how many trials read
   the schema, fetched a prefetched page again, or had a `confirmed` saved as
-  a `lead` (`below_bar`, the intake's `worker_claim_below_bar`); the save
+  a `lead` (`below_bar`, the intake's `worker_claim_below_bar`); of the
+  hours answered, how many carry a schedule and how many of those the tool
+  cannot read (D-109); the save
   codes and off-brief words seen; the labels as k of n, an unjudged trial
   not among the n;
   and which versions differ. Nothing fails. A different model or instruction

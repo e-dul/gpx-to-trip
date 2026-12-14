@@ -33,13 +33,16 @@ import re
 from collections.abc import Sequence
 
 from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
+from gpx_to_trip.models.base import Claim
+from gpx_to_trip.models.research import ClaimFinding, MergedCandidate
+from gpx_to_trip.models.sources import period_covers
 from gpx_to_trip.models.stops import StopHours
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.stops import Verdict
 from gpx_to_trip.utils.clock import Moment
 
-__all__ = ["evaluate", "read_place"]
+__all__ = ["claim_for", "evaluate", "read_place", "schedule_answers", "schedule_unreadable"]
 
 
 # Weekdays and months as the syntax writes them, in order, so a range reads as
@@ -177,6 +180,95 @@ def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None
         f"No rule in {text!r} covers {_moment_text(date, moment)}, which the syntax reads as shut.",
         rule=text,
     )
+
+
+def schedule_unreadable(value: str) -> str | None:
+    """Why a research schedule is not one ``evaluate`` reads; None where it is (D-109).
+
+    The same reading as a mapped value's: a schedule this cannot read is
+    unknown on every date, never partly believed (D-04).
+    """
+    text = value.strip()
+    lowered = text.lower()
+    if not text:
+        return "it is empty"
+    found = [token for token in _UNREADABLE if token in lowered]
+    if found:
+        return f"it uses {found[0]!r}, a part of the syntax this does not read"
+    if lowered in ("24/7", "24/7 open"):
+        return None
+    probe = dt.date(2027, 1, 4)
+    for rule in (part.strip() for part in text.split(";")):
+        if rule and _read_rule(rule, probe, dt.time(12), holiday=False) is None:
+            return f"{rule!r} is not a rule this reads"
+    return None
+
+
+def schedule_answers(value: str, day: dt.date) -> bool | None:
+    """Whether a research schedule says anything for ``day`` (D-109); None unreadable.
+
+    A rule naming no month holds all year. Where every rule names months, a
+    day in none of them is one the source gave no rule for: the map data reads
+    such a month as shut, research may not, so the schedule does not answer it
+    and the day's hours stay unknown.
+    """
+    if schedule_unreadable(value) is not None:
+        return None
+    months: set[int] = set()
+    for rule in (part.strip() for part in value.strip().split(";")):
+        if not rule:
+            continue
+        named = _rule_months(rule)
+        if named is None:
+            return True
+        months |= named
+    return day.month in months
+
+
+def claim_for(
+    candidate: MergedCandidate, claim: Claim, date: dt.date | None
+) -> ClaimFinding | None:
+    """The place's merged finding on ``claim`` for ``date``, its hours read from a schedule (D-109).
+
+    The date's own findings first (``claim_on``); for ``hours`` with none,
+    a finding's schedule that answers the date, its sources' stated periods
+    not excluding it. Two such schedules that differ are a contradiction
+    (D-76). None where nothing answers: the date's hours are unknown.
+    """
+    own = candidate.claim_on(claim, date)
+    if own is not None or claim != "hours" or date is None:
+        return own
+    found = [
+        hours
+        for finding in candidate.findings
+        if (hours := finding.claims.get("hours")) is not None
+        and hours.schedule is not None
+        and hours.status in ("lead", "confirmed")
+        and schedule_answers(hours.schedule, date)
+        and not _excluded(finding.schedule_applies_to, date)
+    ]
+    if not found:
+        return None
+    if len({" ".join((f.schedule or "").split()).lower() for f in found}) == 1:
+        return found[0]
+    cited = list(dict.fromkeys(i for f in found for i in f.source_ids))
+    return ClaimFinding(status="contradicted", source_ids=cited)
+
+
+def _excluded(periods: Sequence[str], date: dt.date) -> bool:
+    """Whether the stated periods exclude ``date``: one says no and none says yes (D-29)."""
+    read = [period_covers(p, date) for p in periods]
+    return False in read and True not in read
+
+
+def _rule_months(rule: str) -> set[int] | None:
+    """The months a readable rule names; None where it names none."""
+    named: set[int] | None = None
+    for token in rule.replace(",", " , ").split():
+        lowered = token.lower()
+        if _MONTH_SELECTOR.match(token) and lowered[:3] in _MONTHS:
+            named = (named or set()) | {i + 1 for i in _span(_MONTHS, lowered, width=3) or ()}
+    return named
 
 
 def _read_rule(

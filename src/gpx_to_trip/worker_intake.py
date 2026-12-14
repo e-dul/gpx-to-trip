@@ -24,6 +24,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from gpx_to_trip.constants.research import CLAIM_ORDER
+from gpx_to_trip.hours import schedule_unreadable
 from gpx_to_trip.models.base import StopKind
 from gpx_to_trip.models.research import (
     CLAIMS,
@@ -124,7 +125,40 @@ def read_worker_result(
         result, fixed = _fill_unreached(result, brief)
         repairs.extend(fixed)
     result = result.model_copy(update={"repairs": repairs})
-    return Intake(result=result, issues=_issues(repairs))
+    return Intake(result=result, issues=[*_issues(repairs), *_unreadable_schedules(result)])
+
+
+def _unreadable_schedules(result: WorkerResult) -> list[Issue]:
+    """The hours schedules the tool cannot read: kept as written, unknown on every date (D-04)."""
+    unread = [
+        (candidate.ref(), schedule, why)
+        for candidate in result.candidates
+        if (hours := candidate.claims.get("hours")) is not None
+        and (schedule := hours.schedule) is not None
+        and (why := schedule_unreadable(schedule)) is not None
+    ]
+    if not unread:
+        return []
+    return [
+        Issue(
+            code="worker_schedule_unreadable",
+            severity="warning",
+            message=(
+                f"{len(unread)} hours schedules are not ones the tool reads, so they say "
+                "nothing for another date; saved as written, the hours' value standing for "
+                "the brief's dates: "
+                + ", ".join(f"{ref}: {why}" for ref, _, why in unread[:10])
+                + "."
+            ),
+            detail={
+                "schedules": [
+                    {"candidate_ref": ref, "schedule": schedule, "why": why}
+                    for ref, schedule, why in unread[:20]
+                ],
+                "total": len(unread),
+            },
+        )
+    ]
 
 
 def _stamp(payload: dict, brief: WorkerBrief | None, saved_at: datetime) -> list[ResultRepair]:

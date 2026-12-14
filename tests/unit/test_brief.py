@@ -8,7 +8,12 @@ from helpers.place_helpers import _place
 
 from gpx_to_trip.brief import BriefInputs, derive_brief, spending_order
 from gpx_to_trip.models.prefetch import Prefetch, PrefetchedReference
-from gpx_to_trip.models.research import ClaimFinding, MergedCandidate, MergedCandidates
+from gpx_to_trip.models.research import (
+    CandidateFinding,
+    ClaimFinding,
+    MergedCandidate,
+    MergedCandidates,
+)
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import place_reference
@@ -265,7 +270,9 @@ def test_the_example_result_is_valid_and_shows_every_field_a_worker_writes():
     assert set(example["sources"][0]) == set(Source.model_fields)
     statuses = {f["status"] for f in example["candidates"][0]["claims"].values()}
     assert {"confirmed", "lead", "not_found"} <= statuses
-    assert set(ClaimFinding.model_fields) <= set(example["candidates"][0]["claims"]["access"])
+    # Every field a claim takes, the hours' schedule on the hours alone.
+    assert set(ClaimFinding.model_fields) <= set(example["candidates"][0]["claims"]["hours"])
+    assert "schedule" not in example["candidates"][0]["claims"]["access"]
 
 
 def test_the_example_result_names_no_real_place():
@@ -470,3 +477,24 @@ def test_an_evening_place_settled_for_one_date_is_asked_again():
 
     assert "hours" in brief.candidates[0].claims
     assert "identity" not in brief.candidates[0].claims
+
+
+def test_hours_a_schedule_answers_for_the_new_date_are_not_asked_again():
+    """D-109: day 1's source gave the week, so day 3's hours are read, not researched."""
+    merged = _zamek_researched_on(dt.date(2026, 11, 18))
+    zamek = merged.candidates[0]
+    week = ClaimFinding(
+        status="confirmed", source_ids=["g"], value="Daily 10-16", schedule="Mo-Su 10:00-16:00"
+    )
+    zamek.findings = [
+        CandidateFinding(
+            worker="research-sights",
+            task="sights",
+            claims={"hours": week},
+            name_as_returned="Zamek",
+            on=[dt.date(2026, 11, 18)],
+        )
+    ]
+    brief, _ = derive_brief(_topic(), _inputs(_topic(), merged=merged), "/tmp/out.json")
+
+    assert brief.candidates[0].claims == ["access"]

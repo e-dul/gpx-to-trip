@@ -367,3 +367,24 @@ def test_a_time_the_worker_wrote_is_kept():
     intake = _stamped("2026-06-01T08:00:00Z")
     assert intake.result.sources[0].retrieved_at == dt.datetime(2026, 6, 1, 8, tzinfo=dt.UTC)
     assert _codes(intake) == set()
+
+
+@pytest.mark.parametrize(
+    ("schedule", "warned"),
+    [("Nov-Mar Tu-Su 10:00-17:00", False), ("Nov-Mar Tu-Su 10:00-17:00; Dec 24 off", True)],
+)
+def test_a_schedule_the_tool_cannot_read_is_kept_and_warned(schedule, warned):
+    """D-04, D-109: unknown on every other date, the hours' value standing for the brief's."""
+    hours = {"status": "confirmed", "source_ids": ["s1"], "value": "10-17", "schedule": schedule}
+    intake = _read(
+        {
+            "worker": "research-sights",
+            "task": "t",
+            "candidates": [_candidate(claims={"hours": hours})],
+            "sources": [_official()],
+        },
+        brief=_brief(_briefed(claims=["hours"])),
+    )
+
+    assert intake.result.candidates[0].claims["hours"].schedule == schedule
+    assert ("worker_schedule_unreadable" in _codes(intake)) == warned

@@ -5,10 +5,10 @@ batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2) and the small chunk after t
 second run (0.62.3, `2cf7d95`); each batch records its own state below.**
 
 **To pick up:** batch D is in progress; its cap per day and a plan reading its
-own day's ranking (0.62.4), the one store (0.62.5) and scope (0.62.6) are
-built, the rest designed and decided (2026-12-14, § D *Design of the rest*).
-Next is schedules (0.62.7; its worker trials on the owner's go), then the
-skill's day loop (0.63.0). Then batch E.
+own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6) and
+schedules (0.62.7) are built, the rest designed and decided (2026-12-14,
+§ D *Design of the rest*). Next is the schedule's worker trials, on the
+owner's go, then the skill's day loop (0.63.0). Then batch E.
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -1826,6 +1826,60 @@ recorded run with a research plan):
   schedule, is unknown on the new date; a schedule `hours` cannot read is
   unknown. Worker trials (testing § 7) on the owner's go, before the minor
   bump.
+
+**Built** (2026-12-14, 0.62.7, schedules; the worker trials not run):
+
+- *Code:* `ClaimFinding.schedule` (hours only, left out of a stored claim
+  where null); `hours.schedule_unreadable` and `schedule_answers` read it
+  with `evaluate`'s own rule reader; `save-worker-result` keeps a schedule
+  it cannot read and warns (`worker_schedule_unreadable`); the merge keeps
+  the periods its sources state (`CandidateFinding.schedule_applies_to`,
+  from the result's sources); `hours.claim_for` reads a claim for a date,
+  the hours from a schedule where the date has no finding of its own; the
+  briefs' `_done` reads through it, so hours a schedule answers are not
+  asked again. `period_covers` is `Source.covers`' reading as a function.
+  The worker's example carries a schedule; research-worker.md says how to
+  write one.
+- *Decided while building:*
+  - The fallback is `hours.claim_for`, not `MergedCandidate.claim_on`: a
+    model imports no core module (D-102's layers). `claim_on` stays the
+    stored findings, and `query-research` shows those.
+  - Only a `lead` or `confirmed` schedule is read, with its own status. Two
+    that differ on the date read `contradicted` (D-76).
+  - Within the months a schedule answers, a weekday no rule names reads as
+    the syntax does, shut; the worker is asked to write closed days as
+    `off` and a season's months on every rule they bound.
+  - A period is read from the result's own sources only; a source the
+    worker cited from the run's records gives none.
+- *The premise:* of the 25 schedule-bearing values, 20 are written in a
+  form `hours` reads (18 distinct schedules, in
+  `tests/unit/test_research_schedules.py`). Five are not, for three
+  reasons the pages give: a closure on one date of the year («closed 24
+  Dec», «1 Nov», in 3 values), a rule tied to Easter («Good Friday»,
+  «Easter Sunday», in 2 of them) and a season bounded by days within
+  months («23 Sep–1 Dec», in 2). Those stay unknown on another date. Three
+  values give fixed tour entries («11:00, 13:00, 15:00»), which a schedule
+  holds only as a range: written so, the entry times stay in the value.
+- *Tests:* the premise; a schedule naming months answering only inside
+  them; a claim read for another date from its schedule; a one-date claim,
+  a date outside the months and an unreadable schedule unknown; a period
+  excluding the date; two schedules contradicting; a schedule on another
+  claim refused; the merge keeping the periods; the intake keeping and
+  warning of an unreadable schedule; a brief not asking hours a schedule
+  answers.
+- *Verified:* `uv run pytest` 2360 passed, 1 expected failure; ruff clean.
+  `replay_versions.py` against 0.62.6 (12 scenarios, all held, no errors):
+  only `schedule_applies_to: []` added on each merged finding (90); no
+  recorded result carries a schedule.
+- *For the trials:* the run benchmark counts, per worker, the hours
+  answered, those carrying a schedule and those `hours` cannot read; the
+  worker trial's spread shows the three. testing § 7 asks for the *before*
+  set (0.62.6, which writes no schedule) run on the same day as the
+  *after* set, each from its own worktree.
+- *Not shown:* whether workers write schedules, and readable ones: the
+  worker trials (testing § 7), on the owner's go, before the minor bump.
+  The file budgets: `models/research.py` 836 lines, `research_merge.py`
+  817 (budget 800, a warning).
 
 **0.63.0 — the skill's day loop (D-106).**
 

@@ -307,6 +307,7 @@ def merge_worker_results(
                 notes=candidate.notes,
                 uncertainty=candidate.uncertainty,
                 on=sorted(_asked_on(dates or {}, result, candidate)),
+                schedule_applies_to=_schedule_periods(result, candidate),
             )
             if candidate.osm_type is None or candidate.osm_id is None:
                 unidentified.append(
@@ -405,6 +406,15 @@ def _asked_on(
     version = result.research_plan_version or 0
     own = dates.get((result.worker, version, candidate.ref()))
     return own if own is not None else dates.get((result.worker, version, None), ())
+
+
+def _schedule_periods(result: WorkerResult, candidate: Candidate) -> list[str]:
+    """The stated periods of the sources the candidate's hours schedule cites (D-29, D-109)."""
+    hours = candidate.claims.get("hours")
+    if hours is None or hours.schedule is None:
+        return []
+    periods = {s.id: s.applies_to for s in result.sources}
+    return [p for i in hours.source_ids if (p := periods.get(i))]
 
 
 def _prefetch_finding(

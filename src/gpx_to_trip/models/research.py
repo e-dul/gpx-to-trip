@@ -168,6 +168,17 @@ class ClaimFinding(StrictModel):
             "visit_forms, one line for the others. Required with lead and confirmed."
         ),
     )
+    schedule: OneLine | None = Field(
+        default=None,
+        # Left out of a stored claim where there is none: nearly every claim.
+        exclude_if=lambda value: value is None,
+        description=(
+            "hours only: the week's hours the source gives, in the opening_hours syntax "
+            "('Mo-Fr 09:00-15:30; Sa,Su off', 'Nov-Mar Tu-Su 10:00-17:00'), so the claim "
+            "is read for another date without new research (D-109). Null where the source "
+            "gives one date's hours or none."
+        ),
+    )
 
     @model_validator(mode="after")
     def _check_grounds(self) -> ClaimFinding:
@@ -184,6 +195,8 @@ class ClaimFinding(StrictModel):
 def _check_claim_values(claims: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
     """Each claim's value has the claim's shape, so a reader need not guess it."""
     for claim, finding in claims.items():
+        if finding.schedule is not None and claim != "hours":
+            raise ValueError(f"a schedule is the hours' alone, never {claim}'s")
         value = finding.value
         if value is None:
             continue
@@ -342,6 +355,14 @@ class CandidateFinding(StrictModel):
             "where the brief named none."
         ),
     )
+    schedule_applies_to: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The stated periods (applies_to) of the sources its hours' schedule cites, read "
+            "by merge-research from the result: a date they exclude is not read from the "
+            "schedule (D-29, D-109)."
+        ),
+    )
 
     @field_validator("claims")
     @classmethod
@@ -430,11 +451,14 @@ class MergedCandidate(StrictModel):
         """This place's merged finding on ``claim``; a dated claim's for ``date`` (D-109).
 
         None where nothing answered it for that date: a dated claim asked with
-        no date reads None, unknown, never another date's answer.
+        no date reads None, unknown, never another date's answer. The hours a
+        schedule gives for another date are ``hours.claim_for``'s.
         """
         if claim not in DATED_CLAIMS:
             return self.claims.get(claim)
-        return None if date is None else self.claims_on.get(date, {}).get(claim)
+        if date is None:
+            return None
+        return self.claims_on.get(date, {}).get(claim)
 
     def status(self, claim: Claim, date: dt.date | None = None) -> ClaimStatus:
         """This place's status on ``claim`` (for ``date``): ``unasked`` where none answered it."""

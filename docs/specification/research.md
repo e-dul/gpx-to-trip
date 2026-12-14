@@ -1069,8 +1069,8 @@ the last day's answers; every day asking its own questions.
 
 *Built in part (2026-12-14): the merge and the dates findings are kept for
 (D-71, D-76); a place's day as D-107 reads it, in the ranking, the brief and
-the query, a place in a night's area briefed once with both dates. Not built
-yet: the schedule, a stop naming what its research was done for.* A run's research is one store for the trip,
+the query, a place in a night's area briefed once with both dates; the
+schedule. Not built yet: a stop naming what its research was done for.* A run's research is one store for the trip,
 keyed by place as the merge already is (D-37), and a day reads it through its
 span. Nothing in it is filed by day:
 
@@ -1087,12 +1087,16 @@ span. Nothing in it is filed by day:
   ("open tomorrow", an event on the 12th), or for a period read from a
   schedule ("Mon–Fri 09:00–17:00", "Apr–Oct"), building on a source's
   `applies_to` (D-29). Where a source gives a schedule, the brief asks for it
-  and the claim keeps it in a form code reads (`hours`' reading); a schedule
-  code cannot read is unknown (D-04).
+  and the `hours` claim keeps it beside its value, in the map data's
+  opening-hours syntax (`schedule`); a schedule code cannot read is kept,
+  warned of and unknown (D-04). A schedule whose rules all name months
+  answers only inside them: the map data reads an unnamed month as shut,
+  research may not.
 - **A place moved to another date is read again, not researched again**,
-  where its claim has a schedule covering the new date; a claim for one date
-  only, or a date outside the period, is unknown on the new date until a
-  re-check answers it.
+  where its claim has a schedule covering the new date and its sources'
+  stated periods do not exclude it; a claim for one date only, or a date
+  outside the period, is unknown on the new date until a re-check answers
+  it. Two schedules that differ on the date are a contradiction (D-76).
 - **Findings for different dates are not compared.** "Open on Saturday" and
   "closed on Sunday" are both true; D-76's contradiction is between findings
   for the same date.
