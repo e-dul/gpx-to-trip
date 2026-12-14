@@ -121,9 +121,11 @@ and leaves one row in docs/specification/index.md § 10, which
 **A finding lives in one place.** A review or pass finding is recorded once,
 as a task in the slice that fixes it, or in plan/future/ under its version, carrying its
 source's id. The review or pass document is input: it is deleted once each
-finding has a home, and nothing cites it onward. A finding is closed by the
-test or `validate` check that would have caught it, or by the `D-` entry that
-makes it judgement.
+finding has a home, and no finding cites it onward. A run review gets no row
+of its own in plan/history.md: the file of the slice it reviews names the
+commit that holds its text, and that slice's row there carries it. A finding
+is closed by the test or `validate` check that would have caught it, or by the
+`D-` entry that makes it judgement.
 
 **A review reads the code, not a description of it.** An external review is
 given the code at a named commit and the snapshot `scripts/repo/state_summary.py`

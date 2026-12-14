@@ -223,6 +223,10 @@ and 6; moved here by the owner, 2026-12-09.
   verbatim stays in the request. The report adds no prefix to a name that
   already says what the stop is. RP-6 (bare names) is the same question.
 
+- **Seen again** (`20261214T082706Z-multi-day-alt`, 2026-12-14, § 2 issue 9):
+  «Meal in Meal close to Ogrodzieniec Castle, 40 min», «Break in Short stop
+  after the climb, km 102, 10 min».
+
 ### The day line gives three end times
 
 - **What happens.** «Arrival at the day's end: 14:45. With the 20-min
@@ -232,6 +236,19 @@ and 6; moved here by the owner, 2026-12-09.
 - **Fix, proposed.** The report's day line states the day's end once, at
   `day_end_time` with its buffer named, as §4.1 and step 10 do. Riding's end
   is a row of the timeline (RP-6's *Riding ends*), not a second end time.
+
+## From slice 10's second multi-day run (2026-12-14)
+
+### The ride out to a night is counted and not said
+
+Run review of `20261214T082706Z-multi-day-alt`, § 2 issue 10; moved here by
+the owner, 2026-12-14.
+
+- **What happens.** The outline gave days 1 and 2 as 72.9 and 55.1 km, the
+  plan and report 71.0 and 53.0, with no line for the 1.9 km out to the night
+  and back, though the times include it. The area's uncertainties in the
+  judgement (that distance, «one place to stay») are not in the report.
+- **Where it lands.** The overnight area's row (§ *To sync with slice 10*).
 
 ## Not decided
 

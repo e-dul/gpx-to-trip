@@ -1696,7 +1696,27 @@ Batches A to D come before it.
     (2026-12-12): the first run's findings were mostly batch B's, so a
     second run before it would find them again; its climbing exercises a
     day's own limits and the overnight detour, which the flat first run did
-    not.
+    not. Done 2026-12-14 (`20261214T082706Z-multi-day-alt`, 0.62.2, three
+    days): plan v1 accepted, 22 of 23 checks, batch C's checks all met.
+    Owner: «this multi day plan was easier than previous one», the session
+    also shorter (34 min against 95).
+  - *To exercise in the next run* (not reached by either run so far; said by
+    the rider, so each is a line to type):
+
+    | Say | Expected | Batch |
+    | --- | --- | --- |
+    | No finish time or deadline in the request | the planner asks each day's time frame, never claims no room | B |
+    | A limit for one day («day 2 done by 15:00») | checked on that day only, in `day_terms` | B |
+    | A new day count, after a day has its own start or limit («make it 2 days») | each day's entry read back, kept or dropped | B |
+    | Yes to an evening meal at a night's town | a stop on that evening in the next plan | B |
+    | A stop «before we ride on» in a night's town | the next morning, before the ride | B |
+    | A question about the evening's food at a night | researched then, not before | C |
+    | A buffer before a fixed point («train at 17:00, 20 min buffer») | recorded once, as the buffer beside 17:00 | 0 |
+    | No buffer, the last day ending in a stop before a fixed point | the planner's buffer 0, said as the rider's to change | 0 |
+
+    An evening past dusk is not on the list: in July it takes a finish near
+    21:00, and the unit tests cover it. The closing run's own items (the
+    day-2 correction, research for each day) wait for batches D and E.
   - *The closing run:* `example/multi-day.gpx` with the example request
     (below), driven through `/plan-trip` to a closed run, the day-2
     correction included. It shows slice 9c task 13's default buffer path on
@@ -1768,6 +1788,20 @@ Batches A to D come before it.
       Wall time 94 min 52 s: model 31:10, tools 7:37, idle 56:05.
     - *`dialogue_stats.py`:* the dialogue was read and counted by hand, the
       first time. Proposed if the next run's review needs the same counts.
+  - *Second run, `multi-day-alt`* (`20261214T082706Z-multi-day-alt`,
+    2026-12-14, 0.62.2, driven): three days, planner Sonnet 5.5 at high,
+    workers Haiku 5.5 at medium. Plan v1 accepted, 22 of 23 checks, graders 9
+    pass and 1 skip. Its review (`review-20261214T082706Z-multi-day-alt.md`,
+    at `17c12ae`) placed its findings in § *From the second multi-day run*, in
+    slice-11a.md, slice-11.md, slice-10b.md and future/v2.md.
+    - *The rider's turns:* 7 messages before the plan, counting the request,
+      1 after. Longest waits 150 s to the outline, 175 s and 171 s to day
+      messages.
+    - *The session's load:* 89 turns, 47,021 tokens at the first call,
+      334,293 at the largest; tool results 434.5 KB, output 86,561 tokens.
+      Wall time 34:30: model 10:50, tools 2:51, idle 20:49.
+    - *The largest stage proposal response:* 39.3 KB.
+
 - **The multi-day scenario** (Y-8): this slice adds it, in the format of
   slice 9 task 1, with the pin in its request and the D-109 store in its
   fixtures. Slice 10a takes it to every test level, and its grader gains
@@ -1776,6 +1810,47 @@ Batches A to D come before it.
 - **Synced with slice 11** (its § *To sync with slice 10*): after a
   correction, §9's report naming the days changed and the stops' research
   done for another date or version.
+
+## From the second multi-day run (2026-12-14)
+
+Run review of `20261214T082706Z-multi-day-alt`, its § 2 and § 7; placed by
+the owner, 2026-12-14. Not designed; the batch each is built in is not set.
+
+- **`overnight` is not in the first pass of a multi-day request** (§ 2 issue 1;
+  the owner: «overnight discovery was delayed?»). The first pass starts before
+  a request exists, so it leaves `overnight` out (D-84) although the rider's
+  first message said «multi day trip». It took 336 s and returned 3 s after
+  the rider's answers; `overnight` was then fetched alone, 69 s, the rider
+  waiting: 70 of the 150 s to the outline. The planner had just written «The
+  place search has also finished». One pass saves about 30 s there, more
+  where the rider answers later. Ways: the request is saved before step 3
+  where the rider's words already say more than one day, or `overnight` is
+  always in the first pass (one more background query on a single day).
+- **A stop in a night's area meant for the next day's ride** (§ 2 issue 3;
+  batch D's ranking). Bąkowiec (km 71.8) is 0.8 km into day 2 by kilometre,
+  where the ranking offered it, and inside the night's area (km 69–73), so
+  once accepted D-107 made it day 1's evening. The planner gave it `day_part:
+  before_ride` with no words of the rider's placing it; the plan then has day 2
+  at km 71.8 at 09:00, riding from km 71 at 09:15. The scope function alone
+  mends the offer; a stop wanted on the next day's ride still has no way to be
+  said, `before_ride` counting it off the bike.
+- **Three days at once** (§ 2 issue 2; batch D, D-106's skill loop). Owner:
+  «multiple days to plan at same day can be overwhelming», the second run to
+  show it: [11] was 2.7 KB with three tables and two questions, [16] and [21]
+  each held all three days.
+- **Seen again, batch D:** MD-4 (§ 2 issue 7: sights took 36 of the 40,
+  leaving 4 for services) and *A day's research plan reads that day's ranking*
+  (§ 2 issue 8).
+- **The opening asks its questions twice** (§ 2 issue 12): five «what else you
+  can tell me» bullets, then three questions over the same things; the daily
+  distance was in the bullets only.
+- **An area the rider names by a village** (§ 7): «maybe kroczyce» took
+  `query-places`, two searches of the proposal for area ids and a guessed
+  `--field` per id before the split could be written.
+- **A day count the rider is unsure of** (§ 7): the planner read
+  `day_split.py` and searched `src/` and the specification during the run to
+  learn how to record «3 days I think, but also assess 2». A line in the
+  skill's §1.
 
 ## The skill, rule by rule
 

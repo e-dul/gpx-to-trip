@@ -258,6 +258,32 @@ was.
   - **Proposal.** The skill names `query-local-facts` where a ride date
     meets a country's trading rules.
 
+### From slice 10's second multi-day run (2026-12-14)
+
+Run review of `20261214T082706Z-multi-day-alt`, its § 2 and § 7; moved here by
+the owner, 2026-12-14.
+
+- **Suggested stops are recorded as accepted without an answer** (§ 2 issue
+  4). The planner asked «"ok" takes both as they are»; the rider replied with
+  additions only. Every suggested castle became a `mandatory_stops` line
+  quoting the planner's question and an unrelated rider line, and the report
+  calls their lengths ones «the rider accepted».
+- **An outcome promised before it is computed** (§ 2 issue 5). Cutting a
+  castle visit to 15 min was said to give «a separate lunch break back»; it did
+  not, and the lunch was added after the rider's «ok». The absorbed meal itself
+  is above, *The meal offered as a choice*.
+- **A `--field` path one item lacks fails the call** (§ 2 issue 13):
+  `resolve-stops` with `candidates.*.outcome.at_km`, the unresolved line having
+  none, exits 1 after the command has run. Beside *`--field` rows over nested
+  lists*.
+- **A list of a day's climbs** (§ 7): to place «short stops after bigger
+  climbs» the planner read the route profile, asked `inspect-route` for every
+  1 km bin and picked the climbs by hand.
+- **A brief's paths** (§ 2 issue 6), seen a fourth time: the services worker
+  was refused the example and the contract and wrote no result after 4
+  retrievals; the coordinator saved an empty one and meal hours stayed
+  unknown.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

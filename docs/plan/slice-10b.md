@@ -227,6 +227,14 @@ this slice's items 2–5 is the first entry below (moved from 9c's § *For slice
     the same way. It is the development layer, so § *What it deliberately
     leaves out*'s "the skill" (the planner's) does not cover it.
 
+## From a run review (2026-12-14)
+
+- **Two reads a review does by hand** (run review of
+  `20261214T082706Z-multi-day-alt`, § 7; placed here by the agent, the review
+  proposing no slice): the planner's calls in time order
+  (`transcript_stats.py` gives classes and the slowest), and a plan's days and
+  stops printed.
+
 ## What it deliberately leaves out
 
 - Behaviour: any change a replay shows is a fault of the slice.
