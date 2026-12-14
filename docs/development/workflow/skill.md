@@ -209,7 +209,7 @@ sequenceDiagram
   participant Services as research-services
 
   Planner->>Commands: save-research-plan, the sights' topic alone
-  Commands-->>Planner: the sights' quota from the run's cap, the brief
+  Commands-->>Planner: the sights' quota from the day's cap, the brief
   par one message delegates the sights and asks the second round
     Planner->>Sights: the brief's path, nothing else
   and
@@ -220,7 +220,7 @@ sequenceDiagram
   Planner->>Commands: save-worker-result for the sights
   Planner->>Commands: save-request, then rank-candidates on the day as it now stands
   Planner->>Commands: save-research-plan, the services' topic alone
-  Commands-->>Planner: what the sights' plan left of the cap, the brief
+  Commands-->>Planner: what the sights' plan left of the day's cap, the brief
   Planner->>Services: the brief's path, nothing else
   Services-->>Commands: a result in the inbox
   Planner->>Commands: save-worker-result for the services, then merge-research once
@@ -448,7 +448,7 @@ Procedure § How to read a step, *What a harness may shape*.
 
 ## What the code lacks
 
-Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12): the rows say so.
+Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12), G6 built (2026-12-14): the rows say so.
 
 | Gap | The step | Today | Needed |
 | --- | --- | --- | --- |
@@ -457,7 +457,7 @@ Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settle
 | G3 | §4 `select-variant` | *Settled (2026-12-12):* with every night pinned there is one split; `select-variant` records the choice between it and its area-based copy, the pins reached through the proposal's row | — (D-59) |
 | G4 | §1 `save-request` | the start time alone has a value per day | every limit with a day's value overriding the trip's (D-105) |
 | G5 | §5a | `rank-candidates --day N`, `prefetch-references` per ranking | none: called once per day after the pin. A call for every day at once only if the runs show the calls cost |
-| G6 | §5 `save-research-plan` | a plan per day, one current per run (MD-3), one cap for the run | plans per day standing together; a cap per day (MD-4) |
+| G6 | §5 `save-research-plan` | *Built (2026-12-14):* a plan per day, each reading its day's ranking and held to its day's cap; a result saved against the brief it names | — (MD-3, MD-4) |
 | G7 | §5 `merge-research` | joins every result in the run, keyed by place; refuses while any day's newest plan has a topic unanswered (D-71) | the trip's one store: each merge joins every plan answered in full and names one still being answered; findings for different dates kept apart; a re-check asked for replaces what it names (D-109) |
 | G8 | §6 `fit-stops`, `adjust-variant` | a stop at a day's end placed the next morning (MD-8); the overnight detour half on each day (built 2026-12-12) | a stop in the area a day ends in placed as its evening (D-107); each day placed under its pins |
 | G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108) |

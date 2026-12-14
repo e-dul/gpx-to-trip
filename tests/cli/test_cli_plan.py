@@ -18,6 +18,7 @@ from helpers.cli_helpers import (
     _searched_run,
     _selected,
     _sound_plan,
+    _staged_run,
     _write,
 )
 from helpers.paths import REPO_ROOT
@@ -1337,3 +1338,79 @@ def test_save_worker_result_stamps_the_plan_it_answers(capsys, tmp_path):
         Path(envelope["data"]["path"]).read_text(encoding="utf-8")
     )
     assert saved.research_plan_version == 2
+
+
+def _two_day_run(capsys, tmp_path, single_day_gpx) -> str:
+    """A run split over two days at km 32, one attraction on each, nothing ranked yet."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        65,
+        {32: 1},
+        extra=[
+            _found("Zamek", 12.0, category="attraction", osm_id=11),
+            _found("Wieza", 50.0, category="attraction", osm_id=44),
+        ],
+        pins={1: 32.0},
+        days=2,
+    )
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+    assert code == EXIT_OK, proposed
+    draft = _write(
+        tmp_path / "selection.json",
+        {
+            "variant_id": proposed["data"]["variants"][0]["variant_id"],
+            "reason": "The pinned split.",
+        },
+    )
+    code, selected = _run(capsys, "select-variant", draft, "--run", run)
+    assert code == EXIT_OK, selected
+    return run
+
+
+def _sights_plan(day: int, osm_id: int) -> dict:
+    span = {1: (0.0, 32.0), 2: (32.0, 65.0)}[day]
+    return _research_plan(
+        day=day,
+        from_km=span[0],
+        to_km=span[1],
+        topics=[
+            {
+                "name": "sights",
+                "worker": "research-sights",
+                "depth": "deep",
+                "claims": ["identity"],
+                "candidates": [{"osm_type": "node", "osm_id": osm_id}],
+            }
+        ],
+    )
+
+
+def test_each_days_plan_reads_its_own_ranking_and_gets_its_own_cap(
+    capsys, tmp_path, single_day_gpx
+):
+    """A recorded run: ranking day 2 made day 1's plan refused until day 1 was
+    ranked again, and day 2's plans left day 1's last one nothing to spend."""
+    run = _two_day_run(capsys, tmp_path, single_day_gpx)
+    for day in ("1", "2"):
+        code, ranked = _run(capsys, "rank-candidates", "--run", run, "--day", day)
+        assert code == EXIT_OK, ranked
+
+    for day, osm_id, ranking_version in ((1, 11, 1), (2, 44, 2)):
+        code, envelope = _save_research_plan(capsys, tmp_path, run, _sights_plan(day, osm_id))
+
+        assert code == EXIT_OK, envelope["issues"]
+        assert envelope["data"]["cap"] == 40
+        saved = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+        assert saved["ranking_version"] == ranking_version
+
+
+def test_a_plan_for_a_day_never_ranked_is_refused(capsys, tmp_path, single_day_gpx):
+    run = _two_day_run(capsys, tmp_path, single_day_gpx)
+    _run(capsys, "rank-candidates", "--run", run, "--day", "1")
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, _sights_plan(2, 44))
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "research_plan_without_ranking" in _issue_codes(envelope)

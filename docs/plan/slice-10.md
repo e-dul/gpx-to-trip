@@ -1,8 +1,13 @@
 # Slice 10 — multi-day: stages across days, and the overnight area between them
 
 **Status: in progress (2026-12-14). Batch A is built (0.60.2–0.61.0),
-batch B (0.61.1–0.62.0) and batch C (0.62.1–0.62.2); each batch records its
-own state below.**
+batch B (0.61.1–0.62.0), batch C (0.62.1–0.62.2) and the small chunk after the
+second run (0.62.3, `2cf7d95`); each batch records its own state below.**
+
+**To pick up:** batch D is in progress; its cap per day and a plan reading its
+own day's ranking are built (0.62.4). Next is the one store (0.62.5), its
+stored shape shown to the owner first. § D holds the decisions, build order and
+what preparation found. Then batch E.
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -1532,6 +1537,42 @@ of `days`) and step 3; procedure §1; the skill's drawing. *Checked before
 writing:* a request holding only the first message's facts saves, its start
 time `assumed`, and an amendment with the rider's time clears the assumption;
 decision 1 had not said a start time is required. *Not shown:* a driven run.
+
+**Found in preparation** (2026-12-14, read against 0.62.2; verify before
+relying):
+
+- *The store (0.62.5).* `cli/merge_research.py` refuses on any
+  `unanswered_topics`; `variants.research_not_merged` compares the merge with
+  the plans and needs reading per day. Before building: the recorded runs with
+  two research plans merge the same.
+- *Scope (0.62.6).* `rank-candidates` ranks the day's kilometres only
+  (`ranking.py`, `from_km <= at_km <= to_km`). `day_stops.day_part_on` returns
+  a stated `ride` in the end area for the arriving day, past the night too:
+  decision 2 changes that.
+- *Schedules (0.62.7).* The sampled research `hours` values of four recorded
+  runs are free prose, none in the syntax `hours.py` reads.
+- *Two tests not yet added,* though § Batches says they were:
+  `test_a_day_merges_while_another_day_is_researched` (0.62.5) and
+  `test_query_research_reads_a_days_span` (0.62.6).
+
+**Built** (2026-12-14, 0.62.4, the cap per day and a plan's ranking):
+
+- *The cap:* `save-research-plan` counts only the plan's day's earlier plans
+  against the budget; `merge-research` warns `research_cap_reached` per day,
+  against that day's first plan's cap. D-64, D-106 and A-17 amended.
+  `test_every_day_gets_its_research` passes, its marker off.
+- *The ranking:* a plan reads the newest ranking of its own day; a day with
+  none is `research_plan_without_ranking`, and `research_ranking_other_day` is
+  removed.
+- *Verified:* `uv run pytest` 2306 passed, 1 expected failure; ruff clean.
+  `replay_versions.py` against 0.62.3: only the research plans' `cap_reason`
+  differs. Read-only on the recorded runs: single-day caps unchanged;
+  `20261214T082706Z` plan 3 (day 3) 40 for 16, `20261212T153038Z` plan 2
+  (day 1) 40 for 28.
+- *Seen, not built:* nothing checks that a day's ranking covers the plan's
+  span, so one made before a re-pin is accepted (before, only where it was
+  also the run's newest). D-106 leaves making it again to the planner.
+- *Not shown:* a driven run.
 
 - **MD-3. Research plans per day, standing together** (D-106; gap G6).
   `save-worker-result` checks a result against the newest plan and brief.

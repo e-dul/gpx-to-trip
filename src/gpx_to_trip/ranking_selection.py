@@ -126,9 +126,9 @@ def apply_ranking(
 ) -> tuple[ResearchPlan, list[Issue]]:
     """Name the ranking the plan selected from, rank its candidates, report departures.
 
-    A plan with no ranking in the run is refused: the cut and the order are the deep
-    pass's precondition (D-77). So is a ranking of
-    another day. A planner's candidate carried from outside the topic's ranked
+    ``ranking`` is the newest of the plan's day. A plan for a day with none is
+    refused: the cut and the order are the deep pass's precondition (D-77). A
+    planner's candidate carried from outside the topic's ranked
     order -- cut, absorbed into a cluster, or never held -- or ahead of one it
     skipped is a departure, and a departure states why in its note; one that
     does not is reported. A rider's candidate is the rider's reason.
@@ -139,25 +139,13 @@ def apply_ranking(
                 code="research_plan_without_ranking",
                 severity="error",
                 message=(
-                    "This run holds no ranking. Run rank-candidates for the day first: the "
-                    "plan selects from what it ranked, and states where it departs from it."
+                    f"This run holds no ranking of day {plan.day}. Run rank-candidates for it "
+                    "first: the plan selects from what it ranked, and states where it departs "
+                    "from it."
                 ),
                 detail={"day": plan.day},
             )
         ]
-    if ranking.day != plan.day:
-        return plan, [
-            Issue(
-                code="research_ranking_other_day",
-                severity="error",
-                message=(
-                    f"The run's newest ranking is of day {ranking.day}, and this plan is of day "
-                    f"{plan.day}. Rank day {plan.day} first."
-                ),
-                detail={"ranking_day": ranking.day, "plan_day": plan.day},
-            )
-        ]
-
     departures: list[dict[str, Any]] = []
     unsearchable: list[dict[str, Any]] = []
     topics: list[ResearchTopic] = []

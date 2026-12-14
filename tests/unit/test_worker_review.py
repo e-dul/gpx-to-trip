@@ -364,3 +364,34 @@ def test_a_brief_stands_while_no_later_plan_for_its_day_briefs_the_worker():
     # Naming none of the worker's briefs, the newest.
     assert _standing(None, (1, 1), (2, 3), days=days) == "brief-research-sights-v2.json"
     assert _standing(v1, days=days) is None
+
+
+def test_each_days_spend_is_held_to_its_own_cap():
+    from gpx_to_trip.worker_review import spend_report
+
+    plans = [
+        ResearchPlan(
+            version=day,
+            day=day,
+            from_km=0.0,
+            to_km=10.0,
+            retrieval_cap=12,
+            topics=[_topic_of(11)],
+        )
+        for day in (1, 2)
+    ]
+    results = [
+        _spent(retrievals_spent=spent, research_plan_version=version)
+        for version, spent in ((1, 7), (2, 12))
+    ]
+
+    _, issues = spend_report(results, plans)
+
+    assert [(i.code, i.detail["day"], i.detail["spent"]) for i in issues] == [
+        ("research_cap_reached", 2, 12)
+    ]
+
+    # Day 1's unknown total hides nothing about day 2.
+    unreported = [_spent(research_plan_version=1), results[1]]
+    _, issues = spend_report(unreported, plans)
+    assert [i.code for i in issues] == ["research_spend_partly_unreported", "research_cap_reached"]

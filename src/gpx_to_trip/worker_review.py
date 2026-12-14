@@ -305,15 +305,12 @@ def spend_report(
     plans: Sequence[ResearchPlan],
     carried: Collection[str] = (),
 ) -> tuple[list[dict[str, Any]], list[Issue]]:
-    """What each topic spent against its quota, and what that leaves of the cap.
+    """What each topic spent against its quota, and what that leaves of each day's cap.
 
     Two numbers rather than a sentence: "neither worker borrowed from the
     other" was prose while the spend lived in ``budget_note``, and it is a
     figure once each result reports its own.
     """
-    # The run's cap is the first plan's: every later one was filled with what
-    # the earlier ones left of it (D-64).
-    cap = plans[0].retrieval_cap if plans else None
     rows: list[dict[str, Any]] = []
     for result in results:
         topic = topic_for(result, plans)
@@ -328,11 +325,9 @@ def spend_report(
         )
 
     issues: list[Issue] = []
-    reported = [row["spent"] for row in rows if row["spent"] is not None]
     unreported = [row["worker"] for row in rows if row["spent"] is None]
-    total = sum(reported) if reported else None
-
     if unreported:
+        reported = [row["spent"] for row in rows if row["spent"] is not None]
         issues.append(
             Issue(
                 code="research_spend_partly_unreported",
@@ -344,21 +339,52 @@ def spend_report(
                 detail={"workers": sorted(unreported), "reported": reported},
             )
         )
-    elif cap is not None and total is not None and total >= cap:
+    return rows, [*issues, *_cap_reached(results, rows, plans)]
+
+
+def _cap_reached(
+    results: Sequence[WorkerResult],
+    rows: Sequence[dict[str, Any]],
+    plans: Sequence[ResearchPlan],
+) -> list[Issue]:
+    """One warning per day whose spend reaches its cap (D-64, D-106).
+
+    A day with a result reporting no spend has an unknown total, so no warning.
+    """
+    # A day's cap is its first plan's: every later one for the day was filled
+    # with what the earlier ones left of it.
+    caps: dict[int, int | None] = {}
+    for plan in plans:
+        caps.setdefault(plan.day, plan.retrieval_cap)
+    days = {plan.version: plan.day for plan in plans}
+    spent: dict[int, list[dict[str, Any]]] = {}
+    for result, row in zip(results, rows, strict=True):
+        version = result.research_plan_version
+        if version in days:
+            spent.setdefault(days[version], []).append(row)
+
+    issues: list[Issue] = []
+    for day, topics in sorted(spent.items()):
+        cap = caps[day]
+        if cap is None or any(row["spent"] is None for row in topics):
+            continue
+        total = sum(row["spent"] for row in topics)
+        if total < cap:
+            continue
         issues.append(
             Issue(
                 code="research_cap_reached",
                 severity="warning",
                 message=(
-                    f"The run spent {total} of its {cap} retrievals. Reaching "
-                    "the cap ends research rather than extending it (D-29), so every lead "
-                    "left unsettled stays a lead and the plan has to say research stopped "
-                    "because the cap was reached."
+                    f"Day {day}'s research spent {total} of its {cap} retrievals. Reaching "
+                    "the cap ends that day's research rather than extending it (D-29), so "
+                    "every lead left unsettled stays a lead and the plan has to say research "
+                    "stopped because the cap was reached."
                 ),
-                detail={"spent": total, "cap": cap, "topics": rows},
+                detail={"day": day, "spent": total, "cap": cap, "topics": topics},
             )
         )
-    return rows, issues
+    return issues
 
 
 def worker_result_issues(
@@ -553,7 +579,9 @@ def allocated_by(
     briefed_next: frozenset[str] = frozenset(),
     next_day: int | None = None,
 ) -> int:
-    """What a run's earlier research plans allocated, which a later plan's cap is left of (D-64).
+    """What earlier research plans allocated, which a later plan's cap is left of (D-64).
+
+    ``plans`` are one day's, the cap being the day's.
 
     A topic's quota counts once it may be spent. Code sees no delegation, only
     its two traces: a result answering the topic, and a later brief for its

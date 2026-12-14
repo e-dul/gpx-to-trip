@@ -301,7 +301,7 @@ def _add_save_research_plan(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "save-research-plan",
-        "Distribute a run's retrieval cap across research topics and save the plan in a run.",
+        "Distribute a day's retrieval cap across research topics and save the plan in a run.",
         reads=(
             "the agent's research-plan, the ranking, the pass, the run's prefetches and merged"
             " candidates"
@@ -409,14 +409,30 @@ class _CheckedPlan:
     request_path: str | None
 
 
+def _day_ranking(run: Run, day: int) -> tuple[CandidateRanking | None, str | None]:
+    """The newest ranking of ``day`` and its run path, or neither where none was made.
+
+    The run holds one series of rankings for all its days, so ranking another
+    day since leaves a day's own ranking as it was.
+    """
+    rows = sorted(run.documents(RANKING), key=lambda row: row.get("number") or 0, reverse=True)
+    for row in rows:
+        path = run.path / str(row["path"])
+        ranking = read_model(path, CandidateRanking, "ranking_unreadable", f"the ranking {path}")
+        if ranking.day == day:
+            return ranking, str(row["path"])
+    return None, None
+
+
 def _check_plan(
     run: Run,
     submitted: ResearchPlan,
     discovered: list,
     earlier: list[ResearchPlan],
 ) -> _CheckedPlan:
+    # The cap is the day's: another day's plans spend none of it (D-64).
     allocated = allocated_by(
-        earlier,
+        [plan for plan in earlier if plan.day == submitted.day],
         worker_results(run),
         frozenset(topic.worker for topic in submitted.topics),
         submitted.day,
@@ -424,20 +440,8 @@ def _check_plan(
     review = review_research_plan(submitted, discovered, allocated_before=allocated)
     # The cut and the order are the deep pass's precondition: the plan names
     # the ranking it selected from and states each departure (D-78).
-    ranking_read = document_read(run, RANKING)
-    ranking = (
-        read_model(
-            ranking_read.path,
-            CandidateRanking,
-            "ranking_unreadable",
-            f"the ranking {ranking_read.path}",
-        )
-        if ranking_read.path
-        else None
-    )
-    ranked_plan, ranking_issues = apply_ranking(
-        review.plan, ranking, str(ranking_read.row["path"]) if ranking_read.row else None
-    )
+    ranking, ranking_path = _day_ranking(run, submitted.day)
+    ranked_plan, ranking_issues = apply_ranking(review.plan, ranking, ranking_path)
     # The rider's preferences: a declined place refuses the plan, and the prose
     # is echoed for the planner to read beside it -- no tool matches it (D-62).
     record, request_path = _read_model(run, "request-record", RequestRecord)
@@ -511,8 +515,8 @@ def _save_plan(
         plan.model_dump(mode="json"),
         directory="workers",
         parameters=call_parameters(args, "places"),
-        # The pass the candidates were resolved against, and the plans whose
-        # allocation this one's cap was checked beside.
+        # The pass the candidates were resolved against, and the run's earlier
+        # plans, the day's among which this one's cap was checked beside.
         derived_from=[
             *inside_the_run(run, [str(places_path)]),
             *([plan.ranking] if plan.ranking else []),

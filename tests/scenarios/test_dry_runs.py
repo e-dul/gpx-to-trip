@@ -145,7 +145,6 @@ def test_research_day_by_day_leaves_the_plans_inputs_current(multi_day):
     assert "plan_inputs_are_current" not in _codes(case, "validate-plan")
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: the research cap runs out on day 3")
 def test_every_day_gets_its_research(multi_day):
     case = multi_day["cases"]["research-day-by-day"]
     assert "research_cap_exhausted" not in _codes(case, "save-research-plan")

@@ -68,14 +68,6 @@ def test_skipping_a_higher_rank_is_a_departure_and_a_riders_candidate_is_not():
     assert issues == []
 
 
-def test_a_ranking_of_another_day_is_refused():
-    ranking = _rank([]).model_copy(update={"day": 2})
-
-    _, issues = apply_ranking(_plan(), ranking, "r")
-
-    assert [i.code for i in issues] == ["research_ranking_other_day"]
-
-
 def _clustered():
     sparse = [_place(float(km) + 0.5, "attraction", km, name=f"S{km}") for km in (10, 20, 30, 40)]
     centre = [_place(55.1 + i * 0.1, "attraction", 100 + i, name=f"Old town {i}") for i in range(8)]

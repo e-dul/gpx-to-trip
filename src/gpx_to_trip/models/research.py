@@ -43,7 +43,7 @@ from gpx_to_trip.models.stops import LocalFactCited
 # services -- and they deliberately leave the cap binding nothing.
 DEFAULT_RETRIEVAL_CAP = 40
 RETRIEVAL_CAP_REASON = (
-    f"A-17: one run's research is capped at {DEFAULT_RETRIEVAL_CAP} retrievals across all "
+    f"A-17: one day's research is capped at {DEFAULT_RETRIEVAL_CAP} retrievals across all "
     "workers, a development-stage guard rather than a measured figure."
 )
 DEFAULT_WORKER_QUOTAS: dict[str, int] = {

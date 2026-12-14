@@ -296,17 +296,14 @@ its own (self-contained, but provenance retyped is provenance that can
 diverge, L-08; copying at the boundary gets the self-containment). A worker
 that chooses to carry it is still right to, which is why its own record wins.
 
-### D-64 — A run's research is one budget and one register, across its research plans
-
-*Amended by D-106 (2026-12-11), not built yet: over more than one day,
-research is capped per day. This line goes when the code is built, and the
-entry is rewritten with it.*
+### D-64 — A day's research is one budget, a run's one register, across its research plans
 
 A run may write more than one research plan — a second pass after the rider
-asks for something §5 did not cover — and research is still one thing:
+asks for something §5 did not cover, or another day's (D-106) — and the plans are
+read together:
 
-- **The cap is the run's.** `save-research-plan` fills a later plan's
-  `retrieval_cap` with what the run's earlier plans left of the budget's, and
+- **The cap is the day's.** `save-research-plan` fills a later plan's
+  `retrieval_cap` with what that day's earlier plans left of the budget's, and
   cuts a quota it fills to what the topics before it left
   (`research_quota_cut_to_cap`, warning). A topic left nothing is
   `research_cap_exhausted` and the plan is refused: a quota of zero is a topic
@@ -324,8 +321,8 @@ asks for something §5 did not cover — and research is still one thing:
 - **`merge-research` reads every plan.** A result is joined to the topic it
   answered by its worker and, where that worker owns topics in several plans,
   by the topic whose candidates hold every place it returned; ambiguous is no
-  topic, reported, never a guess. The spend is checked against the first
-  plan's cap, which is the run's.
+  topic, reported, never a guess. Each day's spend is checked against its
+  first plan's cap, which is the day's.
 - **A stop cites what research established about its place.** `adjust-variant`
   reads the newest merge's source ids per OSM reference, and a rule-placed or
   decided stop that takes a researched place adds them to its `source_ids`, so
@@ -339,6 +336,15 @@ asks for something §5 did not cover — and research is still one thing:
   restaurant whose hours were not found, "verified" it for the day. Two
   recorded runs that adjusted nothing saved every researched stop citing
   discovery alone.
+
+Reason for the day as the unit: with one cap for a two-day run, both days'
+sights and services took 34 of the 40, day 2's next plan the other 6, and a
+walk the rider asked for on day 1 was refused (2026-12-12). A single day is
+the one-day case. Nothing is carried from one day to the next; the longest
+trip can spend the cap once per day. Rejected: 40 for the trip (nothing left
+by day 3); 40 × the days shared across the trip (nothing keeps day 1 from
+taking day 3's); carry-over between days (a budget that moves, reported per
+day).
 
 - **The workers' contract is in the run.** `save-research-plan` writes the
   `WorkerResult` schema once to `workers/contract/worker-result.schema.json`
@@ -699,8 +705,8 @@ rather than its viewpoint, a choice of representative, not of factor.
 - **The pass-by list** is the ranking's: unnamed viewpoints, peaks and passes
   in reach, at most five per day, spread over it (D-27).
 
-`save-research-plan` refuses a plan when the run holds no ranking or the
-newest ranks another day, records each candidate's rank and cluster, and
+`save-research-plan` reads the newest ranking of the plan's day, refuses the
+plan when the run holds none, records each candidate's rank and cluster, and
 reports a planner's candidate taken from outside the ranked order — cut,
 absorbed into a cluster, not held, or ahead of one it skipped — without a
 `note`. A rider's candidate is its own reason. A candidate the ranking cut as
@@ -1006,7 +1012,7 @@ returned. With both files kept, what the coordinator changed is a diff.
 
 ### D-106 — The days are worked through in order, and an answer for the trip covers them
 
-*Not built yet (2026-12-11).* Over more than one day, once the split is pinned (D-103):
+*Not built yet (2026-12-11), but for the cap per day (D-64).* Over more than one day, once the split is pinned (D-103):
 
 - **The order is the procedure's.** Day by day: the day's two rounds (§4.1),
   then its research (§5), joined into the trip's research (D-109). Every
@@ -1014,9 +1020,7 @@ returned. With both files kept, what the coordinator changed is a diff.
   they read only the pinned spans; a ranking made early is made again only
   where a later answer changes what it reads. A day's research plan and
   briefs follow its rounds, one day's workers may run beside another day's,
-  and research is capped per day.
-  The cap's figures, and whether a day may take what another left, are
-  settled with the code; until then D-64's one budget stands.
+  and research is capped per day, nothing carried between days (D-64).
 - **The grouping is the harness's.** Whether what a day's research found and
   the next day's second round share a message is how questions are grouped (procedure § How
   to read a step).

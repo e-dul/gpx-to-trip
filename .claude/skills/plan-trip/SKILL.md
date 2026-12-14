@@ -691,8 +691,8 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
 
 - **Leave `retrieval_cap` and every `retrieval_quota` out**: the budget is the
   tool's (D-36), and a stated one is kept as a visible override. The cap is
-  the run's across its plans (D-64): the services' plan takes its quota from
-  what the sights' plan left.
+  the day's across its plans (D-64): the services' plan takes its quota from
+  what the same day's sights' plan left.
 - **A candidate is an OSM reference, its claims and a note** —
   `{"osm_type": "node", "osm_id": 11, "claims": ["identity"], "note": "..."}`.
   `claims` narrows the topic's list to what the day needs of that place, in

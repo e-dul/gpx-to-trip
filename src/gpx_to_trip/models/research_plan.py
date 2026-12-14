@@ -111,7 +111,7 @@ class ResearchTopic(StrictModel):
 
     The purposes do not share a pot: a cheap question eats a dear one, which is
     why a topic states the retrievals it may spend rather than drawing on the
-    run's cap directly. A topic settles at least one claim -- a quota buying
+    day's cap directly. A topic settles at least one claim -- a quota buying
     nothing is a topic with no purpose.
     """
 
@@ -124,7 +124,7 @@ class ResearchTopic(StrictModel):
         default=None,
         ge=0,
         description=(
-            "Retrievals this topic may spend, counted against the run's cap. Leave it out: "
+            "Retrievals this topic may spend, counted against the day's cap. Leave it out: "
             "save-research-plan fills it from the run's budget (D-36)."
         ),
     )
@@ -188,7 +188,7 @@ class ResearchPlan(StrictModel):
         default=None,
         ge=0,
         description=(
-            "Retrievals this run's research may spend across all workers. Leave it out: "
+            "Retrievals this day's research may spend across all workers. Leave it out: "
             "save-research-plan fills it from the run's budget; a figure stated here is "
             "reported as an override (D-36)."
         ),

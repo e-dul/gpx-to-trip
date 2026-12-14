@@ -67,10 +67,10 @@ def apply_budget(
     and left unfilled, because a quota of zero is a topic that may spend
     nothing, which is a different plan from one whose budget forgot it.
 
-    The cap is the run's, not the plan's (D-64): ``allocated_before`` is what
-    the run's earlier research plans allocated, and a filled cap is what is
-    left of the budget's after it. A filled quota is cut to what the topics
-    before it left of that, so a second pass fits the run's cap or is refused.
+    The cap is the day's, not the plan's (D-64, D-106): ``allocated_before`` is
+    what the day's earlier research plans allocated, and a filled cap is what
+    is left of the budget's after it. A filled quota is cut to what the topics
+    before it left of that, so a second pass fits the day's cap or is refused.
     """
     issues: list[Issue] = []
     filled: list[str] = []
@@ -82,7 +82,7 @@ def apply_budget(
     if submitted.retrieval_cap is None:
         update["retrieval_cap"] = remaining
         update["cap_reason"] = budget.cap_reason + (
-            f" Less the {allocated_before} this run's earlier research plans allocated."
+            f" Less the {allocated_before} this day's earlier research plans allocated."
             if allocated_before
             else ""
         )
@@ -123,8 +123,9 @@ def apply_budget(
                 code="research_cap_exhausted" if exhausted else "research_quota_cut_to_cap",
                 severity="error" if exhausted else "warning",
                 message=(
-                    f"This run's earlier research plans allocated {allocated_before} of the "
-                    f"run's cap of {budget.retrieval_cap} retrievals, so the "
+                    f"Day {submitted.day}'s earlier research plans allocated "
+                    f"{allocated_before} of the day's cap of {budget.retrieval_cap} retrievals, "
+                    "so the "
                     f"quotas were cut to what is left: {', '.join(cut)}."
                     + (
                         f" {', '.join(exhausted)} would get none, which is a topic that may "
@@ -135,7 +136,7 @@ def apply_budget(
                 ),
                 detail={
                     "allocated_before": allocated_before,
-                    "run_cap": budget.retrieval_cap,
+                    "day_cap": budget.retrieval_cap,
                     "cut": cut,
                     "exhausted": exhausted,
                 },
@@ -283,8 +284,8 @@ def review_research_plan(
 ) -> ResearchPlanReview:
     """Resolve the plan against ``discovered``, apply a budget, and check it.
 
-    ``allocated_before`` is what the run's earlier research plans allocated:
-    the budget's cap is the run's (D-64).
+    ``allocated_before`` is what the day's earlier research plans allocated:
+    the budget's cap is the day's (D-64).
 
     ``discovered`` is the run's own places artifact, read by the caller so this
     module stays off the filesystem. ``budget`` is the set of figures the
