@@ -562,6 +562,9 @@ day never shown, asked how the figure was known before any stop was set.
 - **Each day whose `issues` carry `day_end_after_dusk`** (info): the riding
   ends in light, the evening after it does not. Ask, from its figures,
   whether the evening stays as it is (D-107).
+- **The services at a night's area** — the evening's food, anything for the
+  night — are researched only where the rider asks; otherwise tell the area's
+  mapped counts (D-107).
 
 #### The second round: the meal and the services
 
@@ -881,7 +884,10 @@ searched for there, and what was asked of the rider.
 The plan's days are the selected variant's, adjusted where you adjusted it.
 You write the part no tool can calculate — per day, a judgement: the overnight
 area named for the rider, why the day ends where it does, the assumptions, the
-uncertainties, whether it is provisional. **Write it from `schema --model
+uncertainties, whether it is provisional. The area's kilometre, offset and
+discovery sources are the proposal's, never retyped: give `overnight` its
+`area`, `rationale` and `uncertainties`, and in `source_ids` only what research
+adds (D-59). The last day takes no `overnight`. **Write it from `schema --model
 day-judgement --example`**, which holds every field a judgement takes, and
 the plan's draft from `schema --model plan --example`.
 

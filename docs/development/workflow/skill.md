@@ -246,7 +246,7 @@ flowchart TB
     P6["§6 the adjustment draft: decline, settle or move each break, with the reason"]
     P6q{"§6 a question in the response's issues?"}
     P6r["§6 read the answer"]
-    P7["§9 the plan's draft and one judgement per day: the area named, why the day ends there"]
+    P7["§9 the plan's draft and one judgement per day: the area named (none on the last), why the day ends there"]
     P8["§8 fix the plan, never a check"]
     P9["§9 write the two TO WRITE markers in the report"]
     P9p["§10 present the plan"]

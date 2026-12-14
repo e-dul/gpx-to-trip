@@ -1,7 +1,8 @@
 # Slice 10 — multi-day: stages across days, and the overnight area between them
 
-**Status: in progress (2026-12-13). Batch A is built (0.60.2–0.61.0) and
-batch B (0.61.1–0.62.0); each batch records its own state below.**
+**Status: in progress (2026-12-14). Batch A is built (0.60.2–0.61.0),
+batch B (0.61.1–0.62.0) and batch C (0.62.1–0.62.2); each batch records its
+own state below.**
 The commitment dates from 2026-11-16; its place in the sequence is PLAN.md
 § Slice order's. Slice 9f (2026-12-09 to 2026-12-11) walked the multi-day
 flow through the procedure, wrote its rules (D-103 to D-109)
@@ -1445,6 +1446,14 @@ owner):
   clean; `replay_versions.py` against 0.62.0: no document differs (the
   scenarios are single-day); `validate-plan` on a copy of
   `20261212T153038Z-multi-day-short`'s plan v4 no longer warns of day 2.
+- **0.62.2, the text:** the skill's §7 (what a judgement's area holds, none on
+  the last day) and §4.1 (the area's services on the rider's ask, which
+  chunk 7 had left out), procedure §9, the skill's drawing.
+
+**Batch C built** (2026-12-14, 0.62.2). The camping category is V2; the
+timeline row and the map are slice 11's. Left to the driven run with batch
+B's checks: a plan saved with no area warning and no figure of the area
+retyped; the evening's food researched only where asked.
 
 - **The area itself** (R-04; with the outline, batch A). Proposed by code from
   the discovery pass, stated as an area with what it offers, never as a

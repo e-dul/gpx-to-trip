@@ -80,8 +80,8 @@ record rather than stopping in the conversation.
   every unresolved item attached to the day it affects, with a verification
   task against it and the day marked provisional; and per day the agent's
   judgement, written before the save: the overnight area named for the rider,
-  why the day ends where it does, its assumptions and uncertainties, and
-  whether it is provisional (D-30).
+  on every day but the last, why the day ends where it does, its assumptions
+  and uncertainties, and whether it is provisional (D-30).
 - **Code owns:** all of the arithmetic — durations, totals, finish times — and
   the assumptions each estimate rests on, recomputed over the chosen variant
   whenever a stop is adjusted (D-60). Also the baseline rest and meal budget,
