@@ -1,0 +1,12 @@
+{
+ "date": "2027-05-05",
+ "assumptions": [
+  "The rider's 20 min in Rożnów is the village at km 139.1, where the castles are; another village of the same name lies at km 162.8."
+ ],
+ "uncertainties": [
+  "Whether the meal place at km 147.1 is open: its mapped hours are not verified.",
+  "What can be visited in Rożnów: the castle's entry rule and hours were not found, and the manor is private."
+ ],
+ "boundary_reason": "The route's end: the last day takes what remains of the 180.9 km after two nights the rider pinned, and ends where the track ends.",
+ "provisional": false
+}

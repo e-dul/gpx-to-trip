@@ -1,0 +1,22 @@
+{
+ "adjustments": [
+  {
+   "break_id": "d1-rest-1.00h",
+   "action": "settle",
+   "osm_type": "node",
+   "osm_id": 7323255335,
+   "at_km": null,
+   "minutes": null,
+   "reason": "The first choice, Dębno church, is closed 12:00-13:00 on the ride date and the break falls at 12:13; the cyclists' service point (MOR) at km 22.2 is 14 m off the route, has no hours to miss, and keeps the break outdoors."
+  },
+  {
+   "break_id": "d3-meal-0.76h",
+   "action": "settle",
+   "osm_type": "way",
+   "osm_id": 1000271717,
+   "at_km": null,
+   "minutes": 20.0,
+   "reason": "The rider asked for a resupply and snack in place of the restaurant meal and chose Delikatesy Centrum (km 145.4, mapped Mo-Sa 06:00-21:00, open on Wednesday 5 May). The rider gave no length; 20 min for a shop stop is the planner's, to be changed by the rider."
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "day": 2,
+ "stops": [
+  {
+   "name": "Kopia Górka",
+   "place": "node/6169560474",
+   "minutes": 10
+  },
+  {
+   "name": "viewpoint at km 103.8",
+   "place": "node/9907764049",
+   "minutes": 5
+  },
+  {
+   "name": "viewpoint at km 122.2",
+   "place": "node/12760339582",
+   "minutes": 5
+  },
+  {
+   "name": "Kościół św. Trójcy i św. Klary",
+   "place": "way/231537231",
+   "minutes": 20
+  }
+ ]
+}

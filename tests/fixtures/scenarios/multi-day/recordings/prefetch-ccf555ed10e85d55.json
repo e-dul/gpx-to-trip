@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/P%C4%99cherska_G%C3%B3ra",
+ "recorded_at": "2026-12-15T13:55:11.849259Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Pęcherska Góra\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T13:55:11.849259Z"
+  }
+ ]
+}

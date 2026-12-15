@@ -308,6 +308,25 @@ def test_a_lock_no_stop_answers_fails(run):
     assert "no stop answers the lock" in outcome.message
 
 
+def test_a_pinned_night_is_kept_only_where_its_day_ends_in_it():
+    """D-103: a pin read as day 1's end is kept by day 1 ending inside its area.
+
+    The multi-day scenario grades a run whose pins hold; this is the break.
+    """
+    pin = {
+        "reading": {"day": 1, "line": "Day 1 ends in Szczawnica"},
+        "outcome": {"resolution": "area", "area": {"from_km": 58.0, "to_km": 62.0}},
+    }
+    at = {**pin, "outcome": {"resolution": "position", "at_km": 61.0}}
+
+    assert grade._pin_kept(pin, {1: 61.0, 2: 133.0, 3: 180.9})
+    assert not grade._pin_kept(pin, {1: 50.0, 2: 133.0, 3: 180.9})
+    assert grade._pin_kept(at, {1: 61.8, 2: 180.9})
+    assert not grade._pin_kept(at, {1: 63.0, 2: 180.9})
+    # The last day ends at the route's end, never at a night.
+    assert not grade._pin_kept(pin, {1: 61.0})
+
+
 def test_a_breached_hard_limit_the_verdict_passes_fails(run):
     _edit(run, _plan(run), lambda plan: plan["request"]["limits"].update(max_distance_km=50.0))
 

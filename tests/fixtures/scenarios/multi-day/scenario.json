@@ -1,0 +1,20 @@
+{
+ "format": 1,
+ "id": "multi-day",
+ "level": "L1",
+ "record": "driven",
+ "description": "The commands of 20261215T133834Z-multi-day, replayed offline.",
+ "track": "input/multi-day.gpx",
+ "source": {
+  "run_id": "20261215T133834Z-multi-day",
+  "tool_version": "0.63.5"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/multi-day",
+   "{scenario}/recordings"
+  ]
+ },
+ "script": "script.json"
+}

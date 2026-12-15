@@ -1,0 +1,24 @@
+{
+ "request": {
+  "day_terms": {
+   "1": {
+    "start_time": "10:00:00"
+   },
+   "2": {
+    "limits": {
+     "preferred_finish_time": "18:00:00"
+    }
+   },
+   "3": {
+    "limits": {
+     "max_finish_time": "14:00:00",
+     "buffer_minutes": 20.0
+    }
+   }
+  }
+ },
+ "stated": {
+  "day_terms.3.limits.max_finish_time": "day 3 should finish at 14:00",
+  "day_terms.3.limits.buffer_minutes": "with 20min buffer"
+ }
+}

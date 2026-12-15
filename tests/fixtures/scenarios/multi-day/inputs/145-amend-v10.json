@@ -1,0 +1,84 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "1h to go around Nowy Sącz town",
+   "30 min meal in Nowy Sącz",
+   "Falsztyn viewpoint, 5 min",
+   "20 min at Niedzica castle",
+   "10 min break at the Stary Sącz main square",
+   "20 min in Rożnów",
+   "30 min meal at Margo pizzeria",
+   "Červený kláštor 10 min",
+   "Janosikowy Skok 5 min",
+   "Biała Skała 5 min",
+   "Viewpoint at km 59.7, 5 min",
+   "Kopia Górka 10 min",
+   "Viewpoint at km 103.8, 5 min",
+   "Viewpoint at km 122.2, 5 min",
+   "Poor Clares church in Stary Sącz 20 min",
+   "Melsztyn castle ruins 10 min",
+   "Dąbrówka Szczepanowska viewing tower 10 min",
+   "40 min meal in Szczawnica after the ride",
+   "1 h walk in Szczawnica after the ride"
+  ],
+  "locked_decisions": [
+   "Day 1 ends in Szczawnica",
+   "Day 2 ends in Gródek nad Dunajcem",
+   "40 min meal in Szczawnica after the ride",
+   "1 h walk in Szczawnica after the ride"
+  ]
+ },
+ "stated": {},
+ "quotes": {
+  "mandatory_stops": {
+   "30 min meal at Margo pizzeria": [
+    "1 A"
+   ],
+   "Červený kláštor 10 min": [
+    "3. try all of them",
+    "add monastery as point to see without deeper research"
+   ],
+   "Janosikowy Skok 5 min": [
+    "3. try all of them"
+   ],
+   "Biała Skała 5 min": [
+    "3. try all of them"
+   ],
+   "Viewpoint at km 59.7, 5 min": [
+    "3. try all of them"
+   ],
+   "Kopia Górka 10 min": [
+    "3. try all of them"
+   ],
+   "Viewpoint at km 103.8, 5 min": [
+    "3. try all of them"
+   ],
+   "Viewpoint at km 122.2, 5 min": [
+    "3. try all of them"
+   ],
+   "Poor Clares church in Stary Sącz 20 min": [
+    "3. try all of them"
+   ],
+   "Melsztyn castle ruins 10 min": [
+    "3. try all of them"
+   ],
+   "Dąbrówka Szczepanowska viewing tower 10 min": [
+    "3. try all of them"
+   ],
+   "40 min meal in Szczawnica after the ride": [
+    "5. Post ride in szczawnica lock 40min meal + 1h walk with general list of propositions, then I will check something later"
+   ],
+   "1 h walk in Szczawnica after the ride": [
+    "5. Post ride in szczawnica lock 40min meal + 1h walk with general list of propositions, then I will check something later"
+   ]
+  },
+  "locked_decisions": {
+   "40 min meal in Szczawnica after the ride": [
+    "5. Post ride in szczawnica lock 40min meal + 1h walk with general list of propositions, then I will check something later"
+   ],
+   "1 h walk in Szczawnica after the ride": [
+    "5. Post ride in szczawnica lock 40min meal + 1h walk with general list of propositions, then I will check something later"
+   ]
+  }
+ }
+}

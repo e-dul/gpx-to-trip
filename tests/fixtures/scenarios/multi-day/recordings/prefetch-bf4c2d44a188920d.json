@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=49.80483%7C20.69041&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-15T13:55:22.511367Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"LookupError: Search is currently too busy. Please try again later.\"}}",
+   "fetched_at": "2026-12-15T13:55:17.271306Z"
+  },
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"LookupError: Search is currently too busy. Please try again later.\"}}",
+   "fetched_at": "2026-12-15T13:55:22.511367Z"
+  }
+ ]
+}

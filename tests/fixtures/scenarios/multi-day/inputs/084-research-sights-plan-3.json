@@ -1,0 +1,222 @@
+{
+ "worker": "research-sights",
+ "task": "Access, hours and visit minutes on 2027-05-03 for Zamek Dunajec, church in Debno and Kasztel in Frydman, quota 12, cap 4.",
+ "candidates": [
+  {
+   "name": "Zamek Dunajec",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 166829010,
+   "at_km": 38.059,
+   "source_ids": [
+    "research-sights-1-zamek-home",
+    "research-sights-2-zamek-hours"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-2-zamek-hours"
+     ],
+     "value": "Individual visits and guided group visits both possible; tickets cannot be reserved, some sold online"
+    },
+    "hours": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-2-zamek-hours"
+     ],
+     "value": "Ride date Mon 3 May: 09:00-19:00 (1 May-30 Sep daily; last guided entry 18:00). 1 Oct-30 Apr Tue-Sun 09:00-16:00",
+     "schedule": "May-Sep 09:00-19:00; Oct-Apr Tu-Su 09:00-16:00; Dec 07-26 off"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Castle with museum: normal ticket 40 zl, reduced 30 zl (includes the Wozownia). Forms: guided group tour (guide included in price, groups up to 55) or individual visit at own pace on the same ticket; arrive at the time printed on the ticket. Spichlerz (granary) is a separate 10 zl ticket, 09:00-17:00 May-Sep only; the page gives no Oct-Apr hours for it. Exterior and grounds not checked. Contact on the official page: ul. Zamkowa 2, 34-441 Niedzica-Zamek; tel 18 262 94 89; <email>. A search snippet attributed about 60 minutes to a National Geographic Traveler article; the fetched article did not state a duration, so visit_minutes stays not_found.",
+   "uncertainty": "Visit duration unknown: operator page does not state it; no editorial source fetched gives it."
+  },
+  {
+   "name": "Kościół pw. Świętego Michała Archanioła w Dębnie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 225604964,
+   "at_km": 23.096,
+   "source_ids": [
+    "research-sights-3-debno-parish",
+    "research-sights-4-debno-visitmalopolska"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-3-debno-parish"
+     ],
+     "value": "Interior visits May-Oct: Mon-Sat 09:00-12:00 and 13:00-17:00, Sun 12:00-17:00; ride date Mon 3 May 09:00-12:00, 13:00-17:00"
+    }
+   },
+   "notes": "Interior visits are guided; the parish page gives the guide's phone, <phone>, and the parish phone <phone>. Visit Malopolska (editorial, conflicting) says visitor numbers are limited and advance registration is required, entry may be restricted or impossible in rain, flash photography is banned, admission free with donations. Neither source says the church is closed to tourists outside these hours; Mass times are listed separately. Saturday hours differ: parish Mon-Sat 09-12 and 13-17, Visit Malopolska Sat 09-12 only; the ride date is a Monday, so this does not affect it. Address on the parish page is ul. Kościelna 42, 34-434 Debno; the OSM address number is 39. Visit duration not claimed for this candidate.",
+   "uncertainty": "Booking condition rests on the editorial listing only; the parish page does not mention it."
+  },
+  {
+   "name": "Kasztel Berzewiczych we Frydmanie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 346079887,
+   "at_km": 27.33,
+   "source_ids": [
+    "research-sights-5-frydman-visitmalopolska"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-5-frydman-visitmalopolska"
+     ],
+     "value": "Private property owned by heirs; not open to tourists"
+    }
+   },
+   "notes": "Visit Malopolska listing: the castellum is privately owned and closed to visitors; it gives no hours, no contact and does not say whether the exterior can be viewed. The 16th-century and 17th-century dates for the building conflict across sources and were not resolved. The owner or an official source has not been checked, which is why access stays a lead rather than contradicted.",
+   "uncertainty": "Listing is undated and not confirmed by the owner or an official source; exterior viewing from the road unknown."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-zamek-home",
+   "title": "Zamek w Niedzicy - home page",
+   "publisher": "Zamek w Niedzicy (Muzeum Zamek Dunajec)",
+   "url": "https://www.zamekniedzica.pl",
+   "retrieved_at": "2026-12-15",
+   "applies_to": null,
+   "claim": "closure of the museum 7-26 December and visit forms (individual or guided); ticket booking policy",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "The closure gives no year (page footer reads 2025). Gives no regular hours or prices; those are on the hours page.",
+   "candidate_refs": [
+    "way/166829010"
+   ]
+  },
+  {
+   "id": "research-sights-2-zamek-hours",
+   "title": "Godziny otwarcia i ceny biletow",
+   "publisher": "Zamek w Niedzicy (Muzeum Zamek Dunajec)",
+   "url": "https://www.zamekniedzica.pl/godziny-otwarcia-i-ceny-biletow.html",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "--05-01/--09-30",
+   "claim": "opening hours, individual visits and ticket prices of the castle and the Spichlerz",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Summer period 1 May-30 Sep is stated as applying every year; the 1 Oct-30 Apr winter hours are also stated. Gives no visit duration; no Spichlerz hours outside May-Sep. The December closure carries no year.",
+   "candidate_refs": [
+    "way/166829010"
+   ]
+  },
+  {
+   "id": "research-sights-3-debno-parish",
+   "title": "Parish site - visiting the church",
+   "publisher": "Parafia Debno Podhalanskie (parish)",
+   "url": "https://debno-podhalanskie.pl/",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "--05-01/--10-31",
+   "claim": "visiting hours of the wooden church, May to October",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States visits May-Oct with weekday and Sunday hours; says nothing about advance registration or Mass-only restriction. Linked visiting page not fetched (quota).",
+   "candidate_refs": [
+    "way/225604964"
+   ]
+  },
+  {
+   "id": "research-sights-4-debno-visitmalopolska",
+   "title": "Kościół św. Michała Archanioła w Dębnie Podhalańskim - Visit Malopolska",
+   "publisher": "Visit Malopolska (regional tourism)",
+   "url": "https://visitmalopolska.pl/en/obiekt/-/poi/debno-podhalanskie-kosciol-sw-michala-archaniola",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "--05-01/--10-31",
+   "claim": "visiting conditions of the church: season, hours, advance registration",
+   "status": "conflicting",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Saturday hours (09-12 only) differ from the parish page (Mon-Sat 09-12 and 13-17). Only source for advance registration, limited numbers and rain closure. Listing undated.",
+   "candidate_refs": [
+    "way/225604964"
+   ]
+  },
+  {
+   "id": "research-sights-5-frydman-visitmalopolska",
+   "title": "Kasztel Frydman - Visit Malopolska",
+   "publisher": "Visit Malopolska (regional tourism)",
+   "url": "https://visitmalopolska.pl/en/obiekt/-/poi/kasztel-frydman",
+   "retrieved_at": "2026-12-15",
+   "applies_to": null,
+   "claim": "access to the castellum in Frydman: private, not open to tourists",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Listing undated; not confirmed by owner or official source. Gives no hours or contact.",
+   "candidate_refs": [
+    "way/346079887"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Zamek Dunajec: visit duration is not established by any source fetched; a search snippet's figure of about 60 minutes did not appear on the page it cited.",
+  "Church in Debno: booking is needed according to the editorial listing (advance registration, limited numbers, guide phone); the parish page does not say so. A visit needs a phone call ahead, which the coordinator should plan for.",
+  "Church in Debno: Saturday hours conflict between the parish page and Visit Malopolska; the ride date is a Monday, so it does not change the day.",
+  "Church in Debno: street number conflicts (OSM 39, parish page 42 Kościelna); the position is from OSM and is unaffected by the official address.",
+  "Church in Debno: the brief's website (diecezja.pl parish page) returns HTTP 404; the parish site debno-podhalanskie.pl was used instead.",
+  "Kasztel in Frydman: closed to visitors per an undated editorial listing; its exterior from the road is unknown, so the stop may be drive-by only."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Zamek w Niedzicy godziny otwarcia zwiedzanie bilety': no hours or prices for Niedzica in results; surfaced the operator site, which was then fetched.",
+   "candidate_refs": [
+    "way/166829010"
+   ]
+  },
+  {
+   "what": "Fetch of the brief's website diecezja.pl parish page for the Debno church: HTTP 404, no content.",
+   "candidate_refs": [
+    "way/225604964"
+   ]
+  },
+  {
+   "what": "Search 'kasztel Frydman Niedzica zwiedzanie': no hours or access; only listings and conflicting dates for the building.",
+   "candidate_refs": [
+    "way/346079887"
+   ]
+  },
+  {
+   "what": "Search 'kosciol sw. Michala Archanioła Debno Podhalanskie zwiedzanie godziny': only a directory listing with unexplained hours (pn-pt 8-20, sb-nd 9-17); not used.",
+   "candidate_refs": [
+    "way/225604964"
+   ]
+  },
+  {
+   "what": "Search 'Kasztel we Frydmanie prywatny nie jest udostepniony do zwiedzania': returned only the same Visit Malopolska listing already recorded.",
+   "candidate_refs": [
+    "way/346079887"
+   ]
+  },
+  {
+   "what": "Search 'Zamek w Niedzicy zwiedzanie ile czasu trwa': a snippet attributed about 60 minutes to a National Geographic Traveler article; not used, as the article was not confirmed.",
+   "candidate_refs": [
+    "way/166829010"
+   ]
+  },
+  {
+   "what": "Fetch of the National Geographic Traveler article on Zamek w Niedzicy: no visit duration, no hours, no season. This was the fifth retrieval on way/166829010, over candidate_cap 4; nothing usable.",
+   "candidate_refs": [
+    "way/166829010"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 12,
+ "brief": "runs/20261215T133834Z-multi-day/workers/brief-research-sights-v2.json",
+ "budget_note": "12 of 12 retrievals spent. way/166829010 took 5 against candidate_cap 4: the National Geographic fetch was the fifth and is recorded in failed_research. Its hours turn was settled by the operator's hours page, taken on the visit_minutes turn."
+}

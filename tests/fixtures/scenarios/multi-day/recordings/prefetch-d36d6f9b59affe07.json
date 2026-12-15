@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.ux.uis.no/~romek/nowysacz/nsgotyk.htm",
+ "recorded_at": "2026-12-15T14:00:29.356924Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-004.json.",
+ "attempts": [
+  {
+   "status": 403,
+   "reason": "Forbidden"
+  }
+ ]
+}

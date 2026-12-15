@@ -1,0 +1,12 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://muzeum.nowytarg.pl/",
+ "recorded_at": "2026-12-15T13:54:54.872483Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1001)>"
+  }
+ ]
+}

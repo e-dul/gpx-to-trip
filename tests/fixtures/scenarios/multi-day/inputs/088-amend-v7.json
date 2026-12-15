@@ -1,0 +1,32 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "1h to go around Nowy Sącz town",
+   "30 min meal in Nowy Sącz",
+   "Falsztyn viewpoint, 5 min",
+   "20 min at Niedzica castle",
+   "10 min break at the Stary Sącz main square",
+   "20 min in Rożnów"
+  ],
+  "preferences": {
+   "stop_preferences": [
+    "focus on time outside while riding; post ride activities can differ",
+    "time to see Tarnów after the last day's ride",
+    "on day 3 some 5 min breaks after climbs"
+   ]
+  }
+ },
+ "stated": {},
+ "quotes": {
+  "mandatory_stops": {
+   "20 min in Rożnów": [
+    "for day 3 maybe some beaks after climbs 5min and 20min in rożnów"
+   ]
+  },
+  "preferences.stop_preferences": {
+   "on day 3 some 5 min breaks after climbs": [
+    "for day 3 maybe some beaks after climbs 5min and 20min in rożnów"
+   ]
+  }
+ }
+}

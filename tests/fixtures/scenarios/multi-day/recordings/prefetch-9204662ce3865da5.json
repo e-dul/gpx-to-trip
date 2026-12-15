@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ratusz_w_Nowym_Targu",
+ "recorded_at": "2026-12-15T13:54:44.899555Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Ratusz w Nowym Targu\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T13:54:44.899555Z"
+  }
+ ]
+}

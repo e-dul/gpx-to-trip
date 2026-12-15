@@ -1,0 +1,63 @@
+{
+ "day": 2,
+ "from_km": 61.0,
+ "to_km": 133.0,
+ "topics": [
+  {
+   "name": "Sights of Stary Sącz and Nowy Sącz on day 2",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "relation",
+     "osm_id": 21433117,
+     "note": "Royal Castle ruins in Nowy Sącz, the first of the rider's 1 h walk shortlist; ranking's rider trigger.",
+     "selected_by": "rider",
+     "claims": [
+      "identity",
+      "access",
+      "hours",
+      "visit_minutes"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 74665632,
+     "note": "Dom Gotycki, Museum of the Sądecka Land: inside the castle's cluster, taken apart because the rider's walk shortlist names it and a museum has hours.",
+     "claims": [
+      "identity",
+      "hours",
+      "visit_minutes"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 458277860,
+     "note": "Synagogue in Stary Sącz at the rider's 10 min break: what is there to see near the main square; ranking's rider trigger.",
+     "selected_by": "rider",
+     "claims": [
+      "identity",
+      "access",
+      "hours"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 231537231,
+     "note": "Poor Clares church next to the Stary Sącz stop, inside the synagogue's cluster: the rider asked for other interesting places near the square.",
+     "claims": [
+      "identity",
+      "access"
+     ]
+    }
+   ]
+  }
+ ]
+}

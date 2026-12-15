@@ -1,0 +1,207 @@
+{
+ "worker": "research-sights",
+ "task": "What there is to see in Rożnów on day 3 (ride date 2027-05-05, km 133.0 to 180.946)",
+ "brief": "runs/20261215T133834Z-multi-day/workers/brief-research-sights-v3.json",
+ "retrievals_spent": 11,
+ "candidates": [
+  {
+   "osm_type": "way",
+   "osm_id": "167655956",
+   "name": "Zamek Dolny w Rożnowie",
+   "at_km": 139.132,
+   "kind": "attraction",
+   "notes": "Identity is contested in the sources. fotopolska.eu (rs-5) describes Zamek Dolny as a partly surviving Renaissance bulwark (beluarda) with a gate wall, dated 1568, never completed, 'not showcased'. The outdoor Gothic ruin on the promontory (Zawisza Czarny's or Upper castle) is described by visitmalopolska (rs-1), the trail guide (rs-4) and the 2015 press article (rs-6), and is the one with parking by the road to the dam. The brief does not say which structure this candidate is; its position (139.132 km) is the run's, not established by me. Forms of visit: seen from the road or parking at the Upper ruin (no entry rule stated by any source read); the lower bastion seen from outside only, if at all (commenter says the grounds may be private). No guided tour, booking or ticket found. Contact that would close the hours and access leads: Fundacja Zamek Zawiszy Czarnego (president named in press as Jerzy Meysztowicz, spelling varies) or the Gmina Gródek nad Dunajcem office; no phone or email found.",
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "rs-1",
+      "rs-3",
+      "rs-4",
+      "rs-5"
+     ],
+     "value": "No entry rule stated; Upper ruin outdoors with free parking by road to dam; lower bastion 'not showcased', grounds maybe private"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   }
+  },
+  {
+   "osm_type": "way",
+   "osm_id": "167655965",
+   "name": "Dwór Stadnickich w Rożnowie",
+   "at_km": 139.132,
+   "kind": "attraction",
+   "notes": "Forms of visit: seen from outside only (through the fence, per a photo caption on rs-2); the historic park around it is said to exist but the page does not say whether the public may enter it. Interiors not open: privately owned (rs-2, rs-3). No booking, tour or hours found. Not an arrangement one can make by phone from the sources read. The prefetched page for this candidate (prefetch-8-1) is the Wikipedia summary of the castle complex, not of this manor; I did not use it as a source for this manor.",
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "rs-2",
+      "rs-3"
+     ],
+     "value": "Classicist manor, early 19th c., historic monument (nr rej. 208), privately owned; interiors not open to public"
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "rs-2",
+      "rs-3"
+     ],
+     "value": "Seen from outside only; interiors closed; private property; no visiting arrangement found"
+    },
+    "hours": {
+     "status": "not_applicable",
+     "source_ids": [
+      "rs-2",
+      "rs-3"
+     ],
+     "value": "No hours apply: exterior only, interior not open to the public"
+    }
+   }
+  }
+ ],
+ "sources": [
+  {
+   "id": "rs-1",
+   "title": "Ruiny zamku w Rożnowie (POI)",
+   "publisher": "Visit Małopolska (regional tourism portal)",
+   "url": "https://visitmalopolska.pl/en_GB/obiekt/-/poi/ruiny-zamku-roznow",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "",
+   "claim": "Castle ruins: monument, free parking; no hours, no entry, no duration stated",
+   "status": "used",
+   "tier": "unknown",
+   "candidate_refs": [
+    "way/167655956"
+   ],
+   "limitations": "Regional tourism listing; no hours or visiting information on the page."
+  },
+  {
+   "id": "rs-2",
+   "title": "Dwór Stadnickich w Rożnowie",
+   "publisher": "fotopolska.eu (crowd-sourced photo site)",
+   "url": "https://fotopolska.eu/Roznow/b90774,Dwor_Stadnickich.html",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "",
+   "claim": "Manor identity (classicist, early 19th c., monument nr rej. 208); seen from outside only; interiors not open; private property",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "candidate_refs": [
+    "way/167655965"
+   ],
+   "limitations": "User-contributed page; a comment on ownership history is unverified. No hours or booking stated."
+  },
+  {
+   "id": "rs-3",
+   "title": "Turystyka (Gmina Gródek nad Dunajcem)",
+   "publisher": "Gmina Gródek nad Dunajcem",
+   "url": "https://gminagrodek.pl/turystyka/",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "",
+   "claim": "Ruins lie by the road to the dam; manor is private property; no visiting information for either",
+   "status": "used",
+   "tier": "official",
+   "candidate_refs": [
+    "way/167655956",
+    "way/167655965"
+   ],
+   "limitations": "Page dated 24 November 2025 with no validity period. Page is about 107,665 characters; the final 7,665 were not read (not retrieved again: the castle candidate was at its cap)."
+  },
+  {
+   "id": "rs-4",
+   "title": "Ruins of the Upper Castle in Rożnów (trail place entry)",
+   "publisher": "Trasa dla Babosa (trail guide)",
+   "url": "https://www.trasadlabobasa.pl/en/tab/places/ruins_of_the_upper_castle_in_roznow/524",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "",
+   "claim": "Outdoor ruin, parking available, address by road to dam; entry, hours and visit duration not stated",
+   "status": "used",
+   "tier": "editorial",
+   "candidate_refs": [
+    "way/167655956"
+   ],
+   "limitations": "Describes the Upper castle, which may not be the structure this candidate denotes."
+  },
+  {
+   "id": "rs-5",
+   "title": "Zamek Dolny (Rożnów)",
+   "publisher": "fotopolska.eu (crowd-sourced photo site)",
+   "url": "https://fotopolska.eu/Roznow_Zamek_dolny",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "",
+   "claim": "Lower castle is a partly surviving Renaissance bulwark with gate wall, dated 1568, never completed, not showcased; no hours or visiting information",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "candidate_refs": [
+    "way/167655956"
+   ],
+   "limitations": "User-contributed page; commenters say the grounds may be private, unverified."
+  },
+  {
+   "id": "rs-6",
+   "title": "Zamek w Rożnowie na Sądecczyźnie zostanie odbudowany",
+   "publisher": "Radio Kraków",
+   "url": "https://www.radiokrakow.pl/aktualnosci/nowy-sacz/zamek-w-roznowie-na-sadecczyznie-zostanie-odbudowany-zdjecia",
+   "retrieved_at": "2026-12-15",
+   "applies_to": "",
+   "claim": "Upper ruin (Zawisza Czarny castle): 10-ar plot sold by the gmina to the Stadnicki descendants; rebuilding planned; no public access stated",
+   "status": "used",
+   "tier": "editorial",
+   "candidate_refs": [
+    "way/167655956"
+   ],
+   "limitations": "Published 26.05.2015, last updated 31.05.2021. Does not say whether the site is open to the public. Another undated Radio Kraków article seen only in search results says the renaissance part went to the gmina; not read, so not relied on."
+  }
+ ],
+ "failed_research": [
+  {
+   "what": "Zamek w Rożnowie ruiny godziny otwarcia zwiedzanie -- No hours or entry information in results.",
+   "candidate_refs": [
+    "way/167655956"
+   ]
+  },
+  {
+   "what": "Dwór Stadnickich Rożnów -- Pointed to the fotopolska page, which was then read as rs-2; the search snippet alone is not relied on.",
+   "candidate_refs": [
+    "way/167655965"
+   ]
+  },
+  {
+   "what": "Rożnów dwór Stadnickich zwiedzanie wnętrza godziny prywatna własność -- No visiting or hours information; only a real-estate listing.",
+   "candidate_refs": [
+    "way/167655965"
+   ]
+  },
+  {
+   "what": "zamek w Rożnowie wykopaliska odbudowa zwiedzający dostęp teren -- Pointed to the Radio Kraków articles; the 2015 article was read as rs-6. No current visiting rules found.",
+   "candidate_refs": [
+    "way/167655956"
+   ]
+  },
+  {
+   "what": "Fundacja Zamek Zawiszy Czarnego Rożnów zwiedzanie godziny kontakt -- No hours or phone or email for the foundation; a Komoot listing says open to the public but its page was not read.",
+   "candidate_refs": [
+    "way/167655956"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "uncertainties": [
+  "The brief's example (workers/contract/worker-result.example.json) could not be read: a PreToolUse hook refused it as outside this worker's permitted files. This result follows the field names in research-worker.md, not the example; the boundary may refuse unknown fields. The coordinator should check the shape against the example.",
+  "Brief fault: the manor's prefetched entry (prefetch-8-1) is the Wikipedia summary of the castle complex, not of the Dwór. The castle's entry (prefetch-3-24) is the same page. The brief should carry the manor's own page, or none.",
+  "Identity of way/167655956 is unresolved: sources describe the Upper ruin (outdoor, parking, by the dam road) and the Lower Renaissance bulwark (not showcased) under the 'Zamek Dolny' or 'castle' name. If the candidate is the bulwark, the ruin-based notes do not apply to it.",
+  "Ownership of the castle site conflicts: the 2015 article says the gmina sold the Upper ruin's plot to the Stadnicki descendants; an undated article seen only in search says the renaissance part went to the gmina; a fotopolska comment says the grounds returned to the Stadnicki family. Unverified, so public access on the ground is unknown.",
+  "Castle hours and visit duration are unknown: no official page stated them, and the outdoor ruin's entry rules were not found. Whether hours apply at all is unsettled: if the site is an open outdoor ruin, hours may not apply, but no source says so.",
+  "Manor interior: not open to the public (rs-2, rs-3). Exterior view from the road or fence is the only form of visit found. Any tour or booking would be a phone call to the owner or the gmina, which no source provides."
+ ],
+ "budget_note": "11 of 12 retrievals spent: way/167655956 used its cap of 8, way/167655965 used 3 of 8. The twelfth was not spent, as the castle was at its cap and the manor's claims were settled."
+}

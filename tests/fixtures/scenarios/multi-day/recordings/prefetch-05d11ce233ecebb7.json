@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "http://www.cichawoda-czorsztyn.pl/",
+ "recorded_at": "2026-12-15T13:54:42.534574Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>cichawoda-czorsztyn.pl</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-15T13:54:42.534574Z"
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+{
+ "worker": "research-sights",
+ "task": "Identity, access, hours and visit minutes on 2026-05-04 for the brief's 4 sight candidates in Stary Sącz and Nowy Sącz, quota 12.",
+ "candidates": [
+  {
+   "name": "Ruiny Zamku Królewskiego w Nowym Sączu",
+   "kind": "attraction",
+   "osm_type": "relation",
+   "osm_id": 21433117,
+   "at_km": 112.984,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-2-1",
+    "research-sights-plan-1-01"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-plan-1-01"
+     ],
+     "value": "Ruins and park open to visitors free of charge; no guided tour mentioned"
+    },
+    "hours": {
+     "status": "not_applicable",
+     "source_ids": [
+      "research-sights-plan-1-01"
+     ],
+     "value": "Ruins in an open city park; listing says open to visitors 24/7"
+    },
+    "visit_minutes": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-plan-1-01"
+     ],
+     "value": 30
+    }
+   },
+   "notes": "Visit forms read: a walk round the ruins and park (free, no arrangement needed; the listing puts the ruins and park visit at about 30 minutes). The listing also describes the reconstructed Kowalska Tower as having exhibits and a viewing point; it states no separate hours, charge or access rule for the tower, so a climb or interior visit is unconfirmed. The listing names nowysacz.pl/zamek-krolewski-ruiny-opis and zameksacz.pl as further sites; not read. Location of the ruins: Plac Zamkowy, 33-300 Nowy Sącz.",
+   "uncertainty": "Whether the Kowalska Tower is entered, and on what hours or for what charge, is not stated by any source read."
+  },
+  {
+   "name": "Synagoga w Starym Sączu",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 458277860,
+   "at_km": 101.286,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-2-8",
+    "research-sights-plan-1-02"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-plan-1-02"
+     ],
+     "value": "Used as offices and workshops; no public visiting stated (crowd-sourced article)"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "The crowd-sourced Wikipedia article gives the building's current use as offices and workshops and states no visiting hours or visitability. Its lead places it at ul. Stanisława Staszica 10; its history section says Staszica 3, so the number is inconsistent in the source. Two searches found no visitor information for a synagogue on ul. Staszica in Stary Sącz. Do not confuse it with the synagogue at ul. Berka Joselewicza 12, Nowy Sącz (Galeria Dawna Synagoga), a different building whose status a search reported as changing. Closing this lead needs the Muzeum Okręgowe w Nowym Sączu or the Stary Sącz museum (Rynek 6), not yet contacted.",
+   "uncertainty": "Whether the Stary Sącz synagogue can be entered at all is unknown; a stop there cannot be planned on the sources read."
+  },
+  {
+   "name": "Kościół św. Trójcy i św. Klary",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 231537231,
+   "at_km": 101.651,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-2-27",
+    "research-sights-plan-1-03"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-plan-1-03"
+     ],
+     "value": "Listed as a sanctuary (cult site); visitor entry, times and rules not stated"
+    }
+   },
+   "notes": "Church of the Poor Clares monastery, plac św. Kingi 1, 33-340 Stary Sącz. The Visit Małopolska listing gives phone <phone> (fax <phone>) and the monastery website www.klaryski.starysacz.org.pl; the phone is the contact that would close this lead. The listing mentions a guided-tour page on the regional portal, not specific to this church. A monastic enclosure limits which parts of the site visitors may enter. The monastery website did not resolve when fetched, so its visiting page is unread.",
+   "uncertainty": "Whether the church is open to casual visitors on 2027-05-04, and at what times, is unknown; no source read says."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-plan-1-01",
+   "title": "Ruiny zamku z Basztą Kowalską (Castle ruins with Kowalska Tower) - VisitMałopolska listing",
+   "publisher": "VisitMałopolska tourist portal, maintained by the Marshal's Office of the Małopolska Region",
+   "url": "https://narowery.visitmalopolska.pl/en_GB/obiekt/-/poi/ruiny-zamku-z-baszta-kowalska",
+   "retrieved_at": "2026-12-15",
+   "applies_to": null,
+   "claim": "access, hours and visit duration of the Nowy Sącz castle ruins",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States no date or season. Its hours line is a general statement that the ruins are open 24/7 and best visited by day; no opening times are given for the tower. Visit duration is the listing's own estimate.",
+   "candidate_refs": [
+    "relation/21433117"
+   ]
+  },
+  {
+   "id": "research-sights-plan-1-02",
+   "title": "Synagoga w Starym Sączu",
+   "publisher": "Wikipedia (Polish)",
+   "url": "https://pl.wikipedia.org/wiki/Synagoga_w_Starym_S%C4%85czu",
+   "retrieved_at": "2026-12-15",
+   "applies_to": null,
+   "claim": "current use of the synagogue and visitability",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Crowd-sourced. Gives current use as offices and workshops; states no visiting hours and no visitability; address number inconsistent within the article (Staszica 10 and Staszica 3).",
+   "candidate_refs": [
+    "way/458277860"
+   ]
+  },
+  {
+   "id": "research-sights-plan-1-03",
+   "title": "Klasztor sióstr klarysek w Starym Sączu - VisitMałopolska listing",
+   "publisher": "VisitMałopolska tourist portal, maintained by the Marshal's Office of the Małopolska Region",
+   "url": "https://visitmalopolska.pl/en/obiekt/-/poi/klasztor-ss-klarysek-w-starym-saczu",
+   "retrieved_at": "2026-12-15",
+   "applies_to": null,
+   "claim": "visitor access to the monastery church, contact details",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States no opening hours, no entry rules and no tour or booking requirement for the church; gives contact details only.",
+   "candidate_refs": [
+    "way/231537231"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Museum Dom Gotycki (way/74665632): its hours and visit duration on 2027-05-04 are unknown. The OSM opening_hours (Tu-Th 10:00-15:00, Fr 10:00-17:30, Sa-Su 09:00-14:30) is unconfirmed; the operator's own page was not found, the starting-point website returned HTTP 403, and the regional listing returned an error page. The OSM phone <phone> is the contact that would close the hours lead. The candidate is left out of the result for want of a sourced finding.",
+  "Synagoga w Starym Sączu: whether it can be visited at all is unknown; the only source read says it is used as offices and workshops.",
+  "Kościół św. Trójcy i św. Klary: visitor hours on 2027-05-04 are unknown; the monastery website did not resolve.",
+  "Ruiny Zamku Królewskiego: whether the Kowalska Tower can be entered, and on what terms, is unknown; the ruins and park themselves need no arrangement."
+ ],
+ "failed_research": [
+  {
+   "what": "Search for the castle ruins' hours and admission: found the regional listing but no access or hours detail on the results page.",
+   "candidate_refs": [
+    "relation/21433117"
+   ]
+  },
+  {
+   "what": "Search for the synagogue's access on ul. Staszica, Stary Sącz: results concerned Nowy Sącz and other synagogues; nothing on this building's visitability.",
+   "candidate_refs": [
+    "way/458277860"
+   ]
+  },
+  {
+   "what": "Fetch of the museum starting-point website (ux.uis.no, Gothic house page): HTTP 403 Forbidden; no content read.",
+   "candidate_refs": [
+    "way/74665632"
+   ]
+  },
+  {
+   "what": "Search for the church's visiting hours: results described the church and gave only an address and the phone of the monastery; no visiting hours.",
+   "candidate_refs": [
+    "way/231537231"
+   ]
+  },
+  {
+   "what": "Search for the Gothic House (Dom Gotycki) hours and ticket prices: results were about other buildings (Puławy) or the Sądecki skansen; nothing for Lwowska 3.",
+   "candidate_refs": [
+    "way/74665632"
+   ]
+  },
+  {
+   "what": "Fetch of the regional listing for Dom Gotycki: the page returned 'asset could not be found'; no hours, price or duration stated; contact link obfuscated.",
+   "candidate_refs": [
+    "way/74665632"
+   ]
+  },
+  {
+   "what": "Search for the synagogue's current status: results concerned the Nowy Sącz synagogue on ul. Berka Joselewicza and the Kraków Old Synagogue; nothing for Stary Sącz.",
+   "candidate_refs": [
+    "way/458277860"
+   ]
+  },
+  {
+   "what": "Fetch of the monastery's own website (klaryski.starysacz.org.pl): DNS lookup failed; no content read.",
+   "candidate_refs": [
+    "way/231537231"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 11,
+ "brief": "runs/20261215T133834Z-multi-day/workers/brief-research-sights-v1.json",
+ "budget_note": null
+}

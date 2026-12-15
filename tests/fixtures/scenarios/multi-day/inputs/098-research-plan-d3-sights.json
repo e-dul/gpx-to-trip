@@ -1,0 +1,51 @@
+{
+ "day": 3,
+ "from_km": 133.0,
+ "to_km": 180.946,
+ "topics": [
+  {
+   "name": "What there is to see in Rożnów on day 3",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 1190793311,
+     "note": "Beluarda, the ranking's representative of the Rożnów cluster (castle and manor); the rider's 20 min in Rożnów is here.",
+     "selected_by": "rider",
+     "claims": [
+      "identity"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 167655956,
+     "note": "Zamek Dolny, 0.6 km off: inside the Rożnów cluster, taken apart because the rider's 20 min stop in Rożnów needs to know what a visit holds and whether it is open on Wed 5 May 2027.",
+     "selected_by": "rider",
+     "claims": [
+      "identity",
+      "access",
+      "hours",
+      "visit_minutes"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 167655965,
+     "note": "Dwór Stadnickich, 0.7 km off: inside the Rożnów cluster, the other mapped place the rider's 20 min stop could be at.",
+     "claims": [
+      "identity",
+      "access",
+      "hours"
+     ]
+    }
+   ]
+  }
+ ]
+}

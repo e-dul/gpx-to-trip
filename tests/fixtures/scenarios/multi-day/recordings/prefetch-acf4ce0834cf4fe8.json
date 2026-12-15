@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://tropie.diecezja.tarnow.pl",
+ "recorded_at": "2026-12-15T13:55:08.610502Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Parafia Tropie – pw. św. Świerada i Benedykta</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-15T13:55:08.610502Z"
+  }
+ ]
+}

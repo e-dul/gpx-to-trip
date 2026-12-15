@@ -1,0 +1,20 @@
+{
+ "day": 3,
+ "stops": [
+  {
+   "name": "Beluarda",
+   "place": "way/1190793311",
+   "minutes": 10
+  },
+  {
+   "name": "Zamek w Czchowie",
+   "place": "way/965638655",
+   "minutes": 15
+  },
+  {
+   "name": "Zamek w Melsztynie",
+   "place": "way/1274529203",
+   "minutes": 15
+  }
+ ]
+}

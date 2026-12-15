@@ -1,0 +1,18 @@
+{
+ "date": "2027-05-03",
+ "assumptions": [
+  "The rider set no finish time for day 1, so none is checked; the 40 min meal and 1 h walk in Szczawnica after the ride are the rider's locked evening, with the places left to choose."
+ ],
+ "uncertainties": [
+  "Whether Margo pizzeria and the places in Szczawnica are open: 3 May is a public holiday and the mapped hours are leads.",
+  "How long a visit to Niedzica castle takes: no source states it, so the rider's 20 min stands.",
+  "Whether Červený kláštor can be seen and entered on the ride date: not researched."
+ ],
+ "overnight": {
+  "area": "Szczawnica",
+  "rationale": "Pinned by the rider: day 1 ends in Szczawnica, a town on the route at km 61 with the most places to stay, food places and shops mapped of any night area.",
+  "source_ids": [],
+  "uncertainties": []
+ },
+ "provisional": false
+}

@@ -1,0 +1,25 @@
+{
+ "date": "2027-05-03",
+ "assumptions": [
+  "The rider set no finish time for day 1, so none is checked; the evening after the ride is the rider's."
+ ],
+ "uncertainties": [
+  "Whether the meal place at km 23.8 is open: it is a public holiday and no source gives its hours.",
+  "How long a visit to Niedzica castle takes: no source states it, so the rider's 20 min stands."
+ ],
+ "overnight": {
+  "area": "Szczawnica",
+  "rationale": "Pinned by the rider: day 1 ends in Szczawnica, a town on the route at km 61 with the most places to stay, food places and shops mapped of any night area.",
+  "at_km": 61.0,
+  "offset_m": 41.4,
+  "source_ids": [
+   "osm-attraction-1",
+   "osm-food-1",
+   "osm-overnight-1",
+   "osm-settlement-1",
+   "osm-supplies-1"
+  ],
+  "uncertainties": []
+ },
+ "provisional": false
+}

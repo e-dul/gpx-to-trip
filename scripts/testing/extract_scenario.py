@@ -13,7 +13,8 @@ Testing § 6 made a script. Reads a run's event log up to its first
 - `inputs/`: each step's file inputs. A file the call read is used as it is
   where it was not written after the call; otherwise it is rebuilt from the
   document the call wrote: a request amendment from the difference between two
-  request versions, readings from the stop candidates, a selection, an
+  request versions, readings from the stop candidates, the asked splits from
+  the stage proposal (a night named by a place given by its area), a selection, an
   adjustment, a plan draft and its judgements from the plan version. A worker's
   result is its inbox file, never edited (D-96). A call whose input was neither
   kept nor rebuildable -- a refused attempt -- is left out.
@@ -239,6 +240,28 @@ def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
             for topic in plan.get("topics") or []
         ]
         return plan
+    if command == "propose-stages" and dest == "splits":
+        # The asked splits as the proposal resolved them: each night the
+        # rider named by its area, a place included (resolved once, D-103),
+        # the rule's nights left out as the request left them.
+        row = run.wrote(call, "stages")
+        if row is None:
+            return None
+        return {
+            "splits": [
+                {
+                    "day_count": split["day_count"],
+                    "nights": [
+                        {"night": number, "area_id": area}
+                        for number, (area, source) in enumerate(
+                            zip(split["nights"], split["night_sources"], strict=True), start=1
+                        )
+                        if source == "asked"
+                    ],
+                }
+                for split in run.json(row["path"]).get("asked_splits") or []
+            ]
+        }
     if command == "save-plan":
         row = run.wrote(call, "plan")
         if row is None:
@@ -262,6 +285,7 @@ def _file_arguments(parser: argparse.ArgumentParser, command: str) -> set[str]:
         "save-worker-result": {"result"},
         "save-plan": {"plan", "judgement"},
         "fit-stops": {"draft"},
+        "propose-stages": {"splits"},
     }.get(command, set())
 
 
@@ -292,8 +316,15 @@ class Extraction:
         inside = value.startswith(self.prefix)
         relative = value[len(self.prefix) :] if inside else None
         if call["command"] == "save-worker-result" and relative is not None:
-            # A worker's own result, never edited (D-96): kept as it is.
-            content = self.run.json(relative)
+            # A worker's own result, never edited (D-96): kept as it is. One
+            # that is not JSON, or a repair written again after the call, was
+            # a refused attempt the next one mended: left out, as any is.
+            if not self.run.as_read(relative, call):
+                raise LookupError("its result was written again after the call, a refused attempt")
+            try:
+                content = self.run.json(relative)
+            except json.JSONDecodeError as exc:
+                raise LookupError(f"its result is not JSON ({exc.msg}), a refused attempt") from exc
         elif relative is not None and self.run.as_read(relative, call):
             content = self.run.json(relative)
         else:

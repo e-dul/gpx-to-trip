@@ -1,0 +1,23 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "1h to go around Nowy Sącz town",
+   "30 min meal in Nowy Sącz",
+   "Falsztyn viewpoint, 5 min",
+   "20 min at Niedzica castle",
+   "10 min break at the Stary Sącz main square"
+  ]
+ },
+ "stated": {},
+ "quotes": {
+  "mandatory_stops": {
+   "20 min at Niedzica castle": [
+    "Then there is a castle also 20min there",
+    "Niedzica"
+   ],
+   "10 min break at the Stary Sącz main square": [
+    "Stary Sącz main square 10min break, potentially close to other interesting places there"
+   ]
+  }
+ }
+}

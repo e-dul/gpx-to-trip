@@ -1,0 +1,66 @@
+{
+ "request": {
+  "days": 3,
+  "day_terms": {
+   "1": {
+    "start_time": "10:00:00"
+   },
+   "2": {
+    "limits": {
+     "preferred_finish_time": "18:00:00"
+    }
+   },
+   "3": {
+    "limits": {
+     "max_finish_time": "16:00:00"
+    }
+   }
+  },
+  "preferences": {
+   "stop_preferences": [
+    "focus on time outside while riding; post ride activities can differ",
+    "time to see Tarnów after the last day's ride"
+   ]
+  },
+  "locked_decisions": [
+   "Day 1 ends in Szczawnica",
+   "Day 2 ends in Gródek nad Dunajcem"
+  ],
+  "mandatory_stops": [
+   "1h to go around Nowy Sącz town",
+   "30 min meal in Nowy Sącz",
+   "Falsztyn viewpoint, 5 min"
+  ]
+ },
+ "stated": {
+  "days": "lock both with 3 day plan",
+  "day_terms.2.limits.preferred_finish_time": "For day 2 in grodek we should be there ~18:00",
+  "day_terms.3.limits.max_finish_time": "last day should finish before 16:00"
+ },
+ "quotes": {
+  "preferences.stop_preferences": {
+   "time to see Tarnów after the last day's ride": [
+    "3 day will be shorter and give me time to see Tarnów"
+   ]
+  },
+  "locked_decisions": {
+   "Day 1 ends in Szczawnica": [
+    "lock both with 3 day plan"
+   ],
+   "Day 2 ends in Gródek nad Dunajcem": [
+    "lock both with 3 day plan"
+   ]
+  },
+  "mandatory_stops": {
+   "1h to go around Nowy Sącz town": [
+    "Nowy sącz 1h stop to go around town"
+   ],
+   "30 min meal in Nowy Sącz": [
+    "30min meal"
+   ],
+   "Falsztyn viewpoint, 5 min": [
+    "Falsztyn is a viewpoint on that route 5min there would be nice"
+   ]
+  }
+ }
+}

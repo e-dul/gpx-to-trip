@@ -1,0 +1,24 @@
+{
+ "request": {
+  "limits": {
+   "max_distance_km": 80.0
+  },
+  "preferences": {
+   "stop_preferences": [
+    "focus on time outside while riding; post ride activities can differ"
+   ]
+  },
+  "notes": "Rider wants plans for 2 and 3 days, not yet settled on one. Last day should finish before 16:00: it is set on that day once the count is chosen."
+ },
+ "stated": {
+  "limits.max_distance_km": "max distance per day 80km",
+  "notes": "propose plan for 2 and 3 days; ... last day should finish before 16:00"
+ },
+ "quotes": {
+  "preferences.stop_preferences": {
+   "focus on time outside while riding; post ride activities can differ": [
+    "I would like to focus on time outside while riding, but post ride activites can be different"
+   ]
+  }
+ }
+}

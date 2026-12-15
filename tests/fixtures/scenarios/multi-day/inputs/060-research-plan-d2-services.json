@@ -1,0 +1,23 @@
+{
+ "day": 2,
+ "from_km": 61.0,
+ "to_km": 133.0,
+ "topics": [
+  {
+   "name": "The meal in Nowy Sącz on day 2",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 3388963835,
+     "note": "The ranking's meal place for the rider's 30 min meal in Nowy Sącz: is it open on 4 May 2027 at about 13:00?"
+    }
+   ]
+  }
+ ]
+}

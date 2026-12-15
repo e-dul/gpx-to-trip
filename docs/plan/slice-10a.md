@@ -17,7 +17,8 @@ meets them.
 ## What it would hold
 
 - **Multi-day at each level**, from slice 10's closing run: its recordings
-  and an L1 replay; the dry run on `tests/fixtures/dry-runs/multi-day.json`;
+  and an L1 replay (built in slice 10: `tests/fixtures/scenarios/multi-day`,
+  recordings `multi-day`, with no probe file guarding them yet); the dry run on `tests/fixtures/dry-runs/multi-day.json`;
   a property for what only a multi-day plan can break (an overnight area
   stated as an area, R-04; a day boundary kept); a planner case on a decision
   across days, if one takes judgement; a smoke scenario over

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=49.4821184%7C20.0310779&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-15T13:54:54.714670Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Ratusz w Nowym Targu\", \"dist\": 53.2}, {\"title\": \"Rynek w Nowym Targu\", \"dist\": 54.7}, {\"title\": \"Parafia św. Katarzyny w Nowym Targu\", \"dist\": 121.0}, {\"title\": \"Kościół św. Katarzyny w Nowym Targu\", \"dist\": 169.2}, {\"title\": \"Synagoga w Nowym Targu (ul. Jana Kazimierza 17)\", \"dist\": 186.4}]}}",
+   "fetched_at": "2026-12-15T13:54:54.714670Z"
+  }
+ ]
+}

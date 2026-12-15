@@ -1,0 +1,39 @@
+{
+ "splits": [
+  {
+   "day_count": 2,
+   "nights": [
+    {
+     "night": 1,
+     "area_id": "area-km88"
+    }
+   ]
+  },
+  {
+   "day_count": 3,
+   "nights": [
+    {
+     "night": 1,
+     "area_id": "area-km60"
+    },
+    {
+     "night": 2,
+     "area_id": "area-km132"
+    }
+   ]
+  },
+  {
+   "day_count": 3,
+   "nights": [
+    {
+     "night": 1,
+     "area_id": "area-km60"
+    },
+    {
+     "night": 2,
+     "area_id": "area-km115"
+    }
+   ]
+  }
+ ]
+}

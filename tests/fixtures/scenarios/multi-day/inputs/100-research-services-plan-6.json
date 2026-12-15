@@ -1,0 +1,47 @@
+{
+ "worker": "research-services",
+ "task": "Identity and hours on 2027-05-05 for the day-3 meal stop Bar Taurus (node/3754863084), quota 5.",
+ "candidates": [],
+ "sources": [],
+ "uncertainties": [
+  "Bar Taurus (node/3754863084, mapped amenity=fast_food, 0.2 km from Czchów Zapora, at_km 145.379) is not established: four searches and one directory page named no such place at the Czchów dam, so its identity and whether it trades are unknown.",
+  "Its hours on the ride date 2027-05-05 are unknown: no operator page, listing or other source was found, and the mapped fast_food tag is unconfirmed, so it is a lead at best and must not be planned on.",
+  "The nocowanie.pl directory for Czchów lists no eatery in Czchów itself; its nearest listed places are in Zakliczyn (about 10 km, Zajazd Ania; Restauracja Podzamcze Melsztyn) with no hours or street address shown. Nothing about them was established for this stop, so no fallback is confirmed for the day-3 meal."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Bar Taurus Czchów Zapora': no page names a Bar Taurus at the Czchów dam; results are unrelated bars in other Polish towns and a Komoot page on the dam with no food service.",
+   "candidate_refs": [
+    "node/3754863084"
+   ]
+  },
+  {
+   "what": "Search 'Bar Taurus Czchów godziny otwarcia': no result mentions the bar, Czchów or its hours.",
+   "candidate_refs": [
+    "node/3754863084"
+   ]
+  },
+  {
+   "what": "Search 'Taurus bar Czchów': results are fitness barbells and the Czchów castle and town; no bar named Taurus.",
+   "candidate_refs": [
+    "node/3754863084"
+   ]
+  },
+  {
+   "what": "Search 'Taurus Czchów Zapora restauracja bar Dunajec': no eatery named Taurus at the dam; results are other Dunajec-area eateries and a Czchów listing with only Bohema in Nowy Sącz.",
+   "candidate_refs": [
+    "node/3754863084"
+   ]
+  },
+  {
+   "what": "Fetch nocowanie.pl restaurants near Czchów: no Taurus listed, nothing at the dam, and no hours shown for any entry; all entries are 10 to 26 km away in other towns.",
+   "candidate_refs": [
+    "node/3754863084"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 5,
+ "brief": "runs/20261215T133834Z-multi-day/workers/brief-research-services-v3.json",
+ "budget_note": "Quota of 5 spent in full on this one candidate: four searches and one directory fetch, none settling identity or hours. The cap of 10 was not reached and the quota ran out, not the candidate."
+}

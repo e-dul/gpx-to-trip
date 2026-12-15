@@ -1,0 +1,32 @@
+{
+ "title": "Velo Dunajec, 3 days, Mon 3 May to Wed 5 May 2027",
+ "assumptions": [
+  "Country and time zone: the route lies in southern Poland, so Poland and Europe/Warsaw; the rider named neither.",
+  "Day 1 starts at 11:00 and days 2 and 3 at 09:00, as the rider chose after the plan was shown.",
+  "Riding time comes from the rider's 19 km/h average (first said 21, then lowered); the track carries no timestamps, so no riding time was measured.",
+  "Day 1 and day 2 carry the project's default 45 min buffer; day 3 carries the rider's own 20 min.",
+  "The track has four straight-line stretches of 500-640 m between recorded points (not surveyed route); elevation coverage is complete.",
+  "The rider's wish to see Tarnów after the last day is beyond the track's end and is not planned: the plan ends where the track ends.",
+  "Day 2 ends before the rider's ~18:00 arrival; the difference is free room.",
+  "Breaks after climbs on day 3 follow the planner's own pattern (5 min per 200 m climbed); no separate stop was added.",
+  "The quick stops on all three days (viewpoints, Červený kláštor, Janosikowy Skok, Biała Skała and others) are the rider's, at lengths the planner proposed and the rider accepted; none was researched beyond identity.",
+  "The day 1 break at km 22.2 is the cyclists' service point, chosen by the planner over Dębno church, whose interior is closed 12:00-13:00 when the break falls.",
+  "The day 3 resupply stop at Delikatesy Centrum keeps the model's break length (45 min); the rider gave none and can shorten it."
+ ],
+ "open_questions": [],
+ "verification_tasks": [
+  "Check the weather forecast for Monday 3 May, Tuesday 4 May and Wednesday 5 May 2027.",
+  "3 May 2027 is a public holiday in Poland (Constitution Day): confirm which shops and restaurants are open on day 1, including Margo pizzeria (mapped open 12:00-22:00) and the Szczawnica meal place.",
+  "Szczawnica after the ride (the rider locked a 40 min meal and a 1 h walk, the places left to choose): meal options mapped are Bar Pieniny, Kotońka and Restauracja u Zosi. Walk options, distances from the track: spa entrance pavilion (26 m, mapped Tu-Su in May, closed Monday), Museum of the Spa (2.1 km, mapped Tu-Su, closed Monday), spa chapel, Villa Wanda and Zdrój Szymona spring (1.2-2.1 km), gravity slide at Palenica (1.3 km), Zerwany Most bridge ruins (0.15-0.2 km), Zdrój Ziemroźka spring (0.19 km off the track, about 2.6 km along toward Krościenko).",
+  "Niedzica castle (Zamek Dunajec, km 38.1): mapped as open 09:00-19:00 on 3 May with last guided entry 18:00; confirm on the operator's page, and check how long a visit takes (no source gives it).",
+  "Červený kláštor (km 50.9, Slovak monastery): a point to see only, not researched; hours, entry and how to cross the river are unknown.",
+  "Dębno church (km 23.1): interior open 09:00-12:00 and 13:00-17:00 on a Monday but only with a guide, booking advised; seen from outside unless you arrange a visit.",
+  "Frydman manor (km 27.3): private, not open to visitors; a look from outside only.",
+  "Impresja (Nowy Sącz, km 112.7, day 2 meal): hours on 4 May not found, address from one listing only; phone before relying on it (numbers in the run are unverified) or choose another place when there.",
+  "Nowy Sącz: Museum of the Sądecka Land opening hours and visit time not found; confirm before planning to go in.",
+  "Stary Sącz: the synagogue is used as offices and workshops, so plan a look from outside; the Poor Clares church's visiting hours are not stated (a 20 min stop is planned).",
+  "Delikatesy Centrum (km 145.4, day 3 resupply): mapped Mo-Sa 06:00-21:00, not verified; Trzy Zupy Bistro&Food (km 147.1, mapped 08:00-20:00) and Frykas (km 149.2) are nearby backups.",
+  "Rożnów castle (km 139.1): no entry rule or hours found; confirm access before planning to go beyond a look from the road.",
+  "Unnamed viewpoints at km 59.7, 103.8 and 122.2 and the Dąbrówka Szczepanowska viewing tower are mapped points; confirm access on the spot."
+ ]
+}

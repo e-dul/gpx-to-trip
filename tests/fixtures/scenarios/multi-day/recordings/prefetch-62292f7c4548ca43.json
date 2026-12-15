@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.diecezja.pl/parafie/lista-parafii/29-niedzica/parafia-sw-michala-archaniola.html",
+ "recorded_at": "2026-12-15T13:54:54.872483Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 404,
+   "reason": "Not Found"
+  }
+ ]
+}

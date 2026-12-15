@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Kramarz%C3%B3wka_%28Beskid_S%C4%85decki%29",
+ "recorded_at": "2026-12-15T13:55:02.526334Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kramarzówka (szczyt)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T13:55:02.526334Z"
+  }
+ ]
+}

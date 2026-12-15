@@ -9,8 +9,9 @@ records its own state below.**
 0.63.1 to 0.63.5 built (§7's figures, what a correction reached, what a
 stop's research was done for, the failure path, a night named by a place);
 the closing run done and reviewed (2026-12-15, § E *The runs*); its four
-fixes built (0.63.6, § *From the closing run*); next is the multi-day
-scenario (§ E item 7), then the close (item 8). Batch D is built; its cap per day and a plan reading its
+fixes built (0.63.6, § *From the closing run*); the multi-day scenario
+built (§ E item 7), its fixture waiting for the owner's approval before its
+first commit; next is the close (item 8). Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2909,6 +2910,41 @@ read by slice 10a's planner case across days and the next driven run
   Poor Clares church: «research plan 1.»); the grader still passes it.
 - *Not shown offline:* fixes 3 and 4 are text; slice 10a's planner case
   across days and the next driven run read them.
+
+**Built** (2026-12-15, § E item 7, the multi-day scenario; no package
+change, 0.63.6):
+
+- *The scenario:* `tests/fixtures/scenarios/multi-day`, extracted from the
+  closing run (decision 4): 98 steps, 112 prefetch stand-ins, 772 KB; its
+  recordings `tests/fixtures/recordings/multi-day` (7 Overpass answers, 451
+  contact tags scrubbed, 1.3 MB), unguarded since the track has no probe
+  file. Left out: two refused `save-worker-result` attempts and a refused
+  `resolve-stops` whose readings were not kept. `uv run pytest` replays it
+  (18 s): every step at its recorded status, every property passing, the
+  baseline written.
+- *The extractor* (`scripts/testing/extract_scenario.py`) needed three
+  things this run was the first to hold: `propose-stages --splits` as a file
+  input, rebuilt from the proposal's `asked_splits` where the file was
+  written again (a night asked by place given by its area); a worker result
+  that is not JSON, and a repair written again in place after its refused
+  call, each left out as a refused attempt. A run copied without its file
+  times (`cp -r`) reads every input as rewritten: copy with `cp -a`.
+- *Against the run* (`--against`), every difference explained: contact tags
+  and phone numbers scrubbed; the prefetch's stand-ins (a title and no text,
+  failures in the stand-in's wording; the services brief's redirecting site
+  then counted as a page prefetched); fetch times; 0.63.6's reworded
+  `research_answered` message; and fix 1 itself: the rider's sights picks
+  now count in placement (each day's `placement.priority` 0 → 10 places,
+  day 1's picked stops +0.5 weight), no stop moved.
+- *`lock_is_kept`* already read a pin as the plan's boundary (`_pin_kept`,
+  built with the pin, `dd3ef25`); the closing run passes it and a copy with
+  day 1 ending at km 50 fails it. Untested until now:
+  `test_a_pinned_night_is_kept_only_where_its_day_ends_in_it`; its row in
+  testing/assertions.md names the pin.
+- *Full suite* 2442 passed, 1 expected failure (slice 10a); ruff clean.
+- *Owner's approval before its first commit* (testing § 8): the fixture holds
+  the rider's words (request versions, readings, drafts) and what research
+  found.
 
 ## The skill, rule by rule
 
