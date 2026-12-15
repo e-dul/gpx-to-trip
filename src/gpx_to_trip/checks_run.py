@@ -365,12 +365,19 @@ def check_searched_categories_answered(failed: list[str] | None) -> CheckResult:
     )
 
 
-def check_research_answered(unanswered: list[Issue] | None) -> CheckResult:
-    """Each worker's newest brief of each day has a saved result (D-71).
+def check_research_answered(
+    unanswered: list[Issue] | None, plan: Plan, research_days: set[int] | None = None
+) -> CheckResult:
+    """Each worker's newest brief of each day has a saved result, and no day went unresearched.
 
-    A fail, and no gate: the run can always mend it, since a worker that found
-    nothing answers with an empty result, and ``abandoned`` is always open
-    (D-06b). Less evidence must not give a cleaner verdict.
+    A fail, and no gate, where a topic is unanswered (D-71): the run can
+    always mend it, since a worker that found nothing answers with an empty
+    result, and ``abandoned`` is always open (D-06b). Less evidence must not
+    give a cleaner verdict. A warn where a day with stops has no research
+    plan at all, ``research_days`` being the days the run's plans name: its
+    stops come from discovery and the ranking, so the day is planned with
+    nothing researched and no other check says so (D-109). A day the rider
+    declined to research draws it too, and the planner says so.
     """
     code = "research_answered"
     if unanswered is None:
@@ -383,6 +390,11 @@ def check_research_answered(unanswered: list[Issue] | None) -> CheckResult:
             ),
             {"unanswered": None},
         )
+    never = sorted(
+        day.day
+        for day in plan.days
+        if day.stops and research_days is not None and day.day not in research_days
+    )
     if unanswered:
         topics = [issue.detail for issue in unanswered]
         named = ", ".join(
@@ -396,11 +408,30 @@ def check_research_answered(unanswered: list[Issue] | None) -> CheckResult:
             (
                 f"No saved result answers {named}. Save each with save-worker-result; a "
                 "worker that found nothing saves an empty result naming why."
+                + (f" {_never_researched(never)}" if never else "")
             ),
-            {"unanswered": topics},
+            {"unanswered": topics, "never_researched": never},
+        )
+    if never:
+        return CheckResult(
+            code,
+            "warn",
+            _never_researched(never)
+            + " Plan and answer each day's research, or say in the report that the rider "
+            "declined it.",
+            {"unanswered": [], "never_researched": never},
         )
     return CheckResult(
         code,
         "pass",
         "Every topic still owed (each worker's newest brief of a day) has a saved result.",
+    )
+
+
+def _never_researched(days: list[int]) -> str:
+    named = ", ".join(str(day) for day in days)
+    return (
+        f"Day {named} has stops and no research plan: its stops come from discovery alone."
+        if len(days) == 1
+        else f"Days {named} have stops and no research plan: their stops come from discovery alone."
     )

@@ -63,6 +63,7 @@ def validate_plan(
     stop_candidates: list[StopCandidate] | None = None,
     superseded: list[dict[str, str]] | None = None,
     failed_categories: list[str] | None = None,
+    research_days: set[int] | None = None,
 ) -> ValidationReport:
     """Run every check against ``plan`` and combine the results.
 
@@ -73,7 +74,7 @@ def validate_plan(
     the check then reports itself unverifiable rather than passing (D-04's rule
     applied to a check). ``unanswered_topics`` are the caller's
     ``research.unanswered_topics`` over the run's research plans (D-71), and
-    None is no run read.
+    None is no run read; ``research_days`` the days those plans name (D-109).
 
     ``stop_candidates`` and ``superseded`` follow the same rule (D-56): the
     candidates version the plan's row names -- an empty list where it names
@@ -109,7 +110,7 @@ def validate_plan(
         check_stop_hours_allow_the_arrival(plan),
         check_stops_avoid_declined_places(plan),
         check_worker_findings_reach_the_plan(plan, worker_results),
-        check_research_answered(unanswered_topics),
+        check_research_answered(unanswered_topics, plan, research_days),
         check_request_reaches_the_plan(plan, lines),
         check_pins_are_boundaries(plan, stop_candidates),
         check_plan_inputs_are_current(superseded),

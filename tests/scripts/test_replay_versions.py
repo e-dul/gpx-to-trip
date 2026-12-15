@@ -1,7 +1,8 @@
 """The two-version replay gate: a document that moved, or one only a side holds, is a difference.
 
 The whole gate replays every scenario twice and is run by hand (testing § 6,
-*Two versions*); here its comparison runs on one replay and an edited copy.
+*Two versions*); here its comparison runs on one replay and an edited copy,
+and its other parts on what they are given.
 """
 
 from __future__ import annotations
@@ -10,9 +11,11 @@ import importlib.util
 import json
 import shutil
 import sys
+from pathlib import Path
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
+from pydantic import AliasChoices, BaseModel, Field
 
 from gpx_to_trip import overpass, prefetch
 
@@ -24,23 +27,38 @@ sys.modules["replay_versions"] = replay_versions
 _spec.loader.exec_module(replay_versions)
 
 
-@pytest.fixture
-def no_network(monkeypatch):
-    def refused(*args, **kwargs):
-        raise AssertionError("a request was sent")
-
-    monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+def _refused(*args, **kwargs):
+    raise AssertionError("a request was sent")
 
 
-def test_a_moved_place_and_a_missing_document_are_differences(tmp_path, no_network):
-    before = replay_versions.worker([FIXTURES / "scenarios" / "route-2"], tmp_path / "a")["route-2"]
-    assert before["held"], before
-    run = tmp_path / "a" / "route-2" / "runs"
-    original = next(run.iterdir())
+@pytest.fixture(scope="module")
+def route_2(tmp_path_factory):
+    """Route 2 replayed once: its run, and the worker's row for it."""
+    work = tmp_path_factory.mktemp("route-2")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(overpass.urllib.request, "urlopen", _refused)
+        patch.setattr(prefetch.urllib.request, "urlopen", _refused)
+        patch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+        row = replay_versions.worker([FIXTURES / "scenarios" / "route-2"], work)["route-2"]
+    return row, Path(row["run"]) if row["run"] else None
+
+
+def _copy(route_2, tmp_path) -> tuple[Path, Path]:
+    _, original = route_2
     copy = tmp_path / "b" / original.name
     shutil.copytree(original, copy)
+    return original, copy
+
+
+def test_a_replay_that_held_names_no_failing_step(route_2):
+    row, _ = route_2
+    assert row["held"], row
+    assert row["first_failing"] is None
+    assert row["properties_failed"] == []
+
+
+def test_a_moved_place_and_a_missing_document_are_differences(route_2, tmp_path):
+    original, copy = _copy(route_2, tmp_path)
     assert replay_versions.compare(original, copy) == {}
 
     places = copy / "places" / "places-001.json"
@@ -56,3 +74,119 @@ def test_a_moved_place_and_a_missing_document_are_differences(tmp_path, no_netwo
     found = replay_versions.compare(original, copy)
     assert any(line.startswith("/places[0]/at_km:") for line in found["places/places-001.json"])
     assert found[gone] == ["only before"]
+
+
+def test_the_report_is_compared_as_text(route_2, tmp_path):
+    original, copy = _copy(route_2, tmp_path)
+    report = next(p for p in replay_versions.documents(copy) if p.startswith("report"))
+    path = copy / report
+    lines = path.read_text(encoding="utf-8").splitlines()
+    changed = next(i for i, line in enumerate(lines) if line.strip())
+    lines[changed] = "A line the change wrote."
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    found = replay_versions.compare(original, copy)
+    assert list(found) == [report]
+    assert f"{changed + 1}: + A line the change wrote." in found[report]
+    assert any(line.startswith(f"{changed + 1}: - ") for line in found[report])
+
+
+def test_text_differences_name_each_line_by_its_number():
+    assert replay_versions.text_differences("a\nb\nc\n", "a\nB\nc\nd\n") == [
+        "2: - b",
+        "2: + B",
+        "4: + d",
+    ]
+
+
+def test_an_expected_difference_is_counted_and_left_out():
+    found = {
+        "stages/stages-001.json": ["/days[0]/day_part: added", "/days[0]/km: 1 -> 2"],
+        "validation/validation-001.json": ["/checks: 22 items, now 23"],
+        "plan/plan-001.json": ["/days[0]/day_part: added"],
+    }
+    expected = ["*/day_part: added", "validation/*::*: 22 items, now 23", "*/never: added"]
+    hits: dict[str, int] = {}
+    left, gone = replay_versions.sift(found, expected, hits)
+    assert left == {"stages/stages-001.json": ["/days[0]/km: 1 -> 2"]}
+    assert gone == 3
+    assert hits == {"*/day_part: added": 2, "validation/*::*: 22 items, now 23": 1}
+
+
+def test_a_pattern_narrowed_to_documents_leaves_the_others():
+    found = {"plan/plan-001.json": ["/checks: 22 items, now 23"]}
+    left, gone = replay_versions.sift(found, ["validation/*::*: 22 items, now 23"], {})
+    assert left == found and gone == 0
+
+
+def test_the_first_failing_step_is_the_first_not_as_recorded():
+    steps = [
+        {
+            "seq": 1,
+            "command": "new-run",
+            "recorded": "ok",
+            "status": "ok",
+            "broken": [],
+            "message": "Created.",
+        },
+        {
+            "seq": 7,
+            "command": "select-variant",
+            "recorded": "ok",
+            "status": "error",
+            "broken": [],
+            "message": "No variant 1d.",
+        },
+        {
+            "seq": 8,
+            "command": "resolve-stops",
+            "recorded": "ok",
+            "status": "error",
+            "broken": ["x missing"],
+            "message": "No selection.",
+        },
+    ]
+    first = replay_versions._first_failing(steps)
+    assert (first["seq"], first["command"], first["status"]) == (7, "select-variant", "error")
+    assert replay_versions._first_failing(steps[:1]) is None
+    broken = [{**steps[0], "broken": ["stage_count_ruled_out missing"]}]
+    assert replay_versions._first_failing(broken)["broken"] == ["stage_count_ruled_out missing"]
+
+
+def test_a_scenario_the_ref_lacks_is_new_and_passes(tmp_path):
+    before = replay_versions.worker([tmp_path / "scenarios" / "added"], tmp_path / "a")
+    assert before == {"added": {"run": None, "held": None, "error": None, "absent": True}}
+    after = {"added": {"run": None, "held": True, "error": None}}
+    result = replay_versions.report("HEAD", before, after)
+    row = result["scenarios"]["added"]
+    assert row["new"] and row["held"] == {"worktree": True}
+    assert replay_versions.passed(result)
+    assert "new, not at HEAD" in replay_versions.render(result)
+
+
+class _Stop(BaseModel):
+    """A stored shape whose field was renamed: the old name still read."""
+
+    minutes: int = Field(validation_alias=AliasChoices("minutes", "duration_min"))
+
+
+def test_a_renamed_field_read_through_the_newer_model_is_no_difference():
+    old, new = {"duration_min": 20}, {"minutes": 20}
+    assert replay_versions._through(_Stop, old) == replay_versions._through(_Stop, new)
+    refused = replay_versions._through(_Stop, {"minutes": "twenty"})
+    assert list(refused) == ["<unreadable>"] and refused["<unreadable>"].startswith("_Stop: ")
+
+
+def test_read_through_names_a_kind_and_a_model():
+    kind, model = replay_versions.read_through("validation=pydantic:BaseModel")
+    assert (kind, model) == ("validation", BaseModel)
+    with pytest.raises(ValueError):
+        replay_versions.read_through("validation")
+
+
+def test_a_ref_is_its_package_its_fixtures_and_its_tracks(tmp_path):
+    root = replay_versions._source("HEAD", tmp_path)
+    assert (root / "src" / "gpx_to_trip" / "__init__.py").is_file()
+    assert (root / "tests" / "fixtures" / "scenarios" / "route-1" / "scenario.json").is_file()
+    assert (root / "example" / "single-day.gpx").is_file()
+    assert replay_versions._source(replay_versions.WORKTREE, tmp_path) == REPO_ROOT

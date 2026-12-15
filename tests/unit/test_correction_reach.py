@@ -7,7 +7,7 @@ from datetime import date, time
 import pytest
 from helpers.validate_helpers import _day
 
-from gpx_to_trip.correction_reach import reach, request_reach
+from gpx_to_trip.correction_reach import _TABLE, reach, request_reach
 from gpx_to_trip.models.request import DailyLimits, DayTerms, RiderFacts, Stretch, TripRequest
 from gpx_to_trip.models.request_record import LineReplacement, RequestRecord
 from gpx_to_trip.models.stages import StageArea
@@ -71,6 +71,11 @@ def _reach(before: TripRequest, after: TripRequest, candidates=(), previous=(), 
         _record(before), _record(after, **record), _DAYS, _AREAS, candidates, previous
     )
     return [(c.field, c.reach, c.days) for c in changes]
+
+
+def test_the_table_names_every_request_field():
+    """A new field fails here, not as ``unnamed`` reaching every day in a run (D-103)."""
+    assert set(_TABLE) == set(TripRequest.model_fields)
 
 
 def test_a_days_own_terms_reach_that_day():

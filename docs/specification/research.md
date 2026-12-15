@@ -463,7 +463,12 @@ worker superseded is owed nothing.
 - **`validate-plan --run` fails `research_answered`** by the same rule,
   naming each unanswered topic; without `--run` the check is unverifiable.
   The fail is a verdict and no new gate: `complete` still needs one
-  `validate-plan` at exit 0 (D-06b).
+  `validate-plan` at exit 0 (D-06b). It warns, naming the day, where a day
+  with stops has no research plan at all (`never_researched`, 0.65.0): the
+  ranking gives a day stops whether or not it was researched, and the
+  report's empty Research column was all that showed it. A day the rider
+  declined to research draws it too, and the report says so (owner,
+  2026-12-15).
 
 A topic a worker found nothing for is answered by an empty result naming why,
 so the refusal never traps a run. **Unanswered is no saved result, never a fact not found:**

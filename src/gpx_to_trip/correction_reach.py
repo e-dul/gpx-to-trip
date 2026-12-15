@@ -28,10 +28,25 @@ from gpx_to_trip.types.correction import Change, Reach, Reached
 
 # The pace's fields: every day, under the pins.
 _PACE_LIMITS = ("buffer_minutes",)
-# Fields that reach no day.
-_NOTHING = ("title", "notes")
-# Fields that return the trip to the outline.
-_FRAME = ("days", "track")
+
+# D-103's table: each request field, and the row that gives its change days.
+# A field missing here reaches every day as ``unnamed``; a repository test
+# holds the keys to ``TripRequest``'s fields.
+_TABLE: dict[str, str] = {
+    "title": "none",
+    "notes": "none",
+    "days": "frame",
+    "track": "frame",
+    "start_date": "dates",
+    "day_terms": "day",
+    "default_start_time": "trip",
+    "limits": "limits",
+    "rider": "pace",
+    "preferences": "ranking",
+    "stretches": "stretch",
+    "mandatory_stops": "line",
+    "locked_decisions": "line",
+}
 
 
 def _holding(
@@ -77,9 +92,10 @@ def request_reach(
     for name in after:
         if before.get(name) == after.get(name):
             continue
-        if name in _NOTHING:
+        row = _TABLE.get(name)
+        if row == "none":
             changes.append(Change(name, "none", []))
-        elif name in _FRAME:
+        elif row == "frame":
             changes.append(
                 Change(
                     name,
@@ -88,21 +104,21 @@ def request_reach(
                     "the outline again; the pins released in the rider's words",
                 )
             )
-        elif name == "start_date":
+        elif row == "dates":
             changes.append(Change(name, "dates", every, "every day's date; the split kept"))
-        elif name == "day_terms":
+        elif row == "day":
             changes += _day_terms(previous, current, every)
-        elif name == "default_start_time":
+        elif row == "trip":
             own = {d for d, terms in current.day_terms.items() if terms.start_time is not None}
             changes.append(Change(name, "trip", [d for d in every if d not in own]))
-        elif name == "limits":
+        elif row == "limits":
             changes += _limits(before[name], after[name], current, every)
-        elif name == "rider":
+        elif row == "pace":
             changes += [
                 Change(f"rider.{key}", "pace", every)
                 for key in _differing(before[name], after[name])
             ]
-        elif name == "preferences":
+        elif row == "ranking":
             changes += [
                 Change(
                     f"preferences.{key}",
@@ -112,9 +128,9 @@ def request_reach(
                 )
                 for key in _differing(before[name], after[name])
             ]
-        elif name == "stretches":
+        elif row == "stretch":
             changes += _stretches(previous, current, days)
-        elif name in ("mandatory_stops", "locked_decisions"):
+        elif row == "line":
             changes += _lines(
                 name,
                 before[name],

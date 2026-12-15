@@ -27,6 +27,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement, candidate_id
+from gpx_to_trip.types.result import Issue
 from gpx_to_trip.validate import validate_plan
 
 
@@ -293,3 +294,61 @@ def test_an_unresolved_pin_warns_and_no_pin_passes():
     assert _pin_check(_two_days(60.0), [unresolved])[0] == "warn"
     assert _pin_check(_two_days(60.0), [])[0] == "pass"
     assert _pin_check(_two_days(60.0), None)[0] == "warn"
+
+
+def _stops_on_days(stops_on: tuple[int, ...]) -> Plan:
+    return _plan(
+        [
+            _day(
+                day,
+                start_km=60.0 * (day - 1),
+                end_km=60.0 * day,
+                stops=[PlannedStop(name="Rynek", duration_min=20, at_km=60.0 * day - 30)]
+                if day in stops_on
+                else [],
+            )
+            for day in (1, 2)
+        ]
+    )
+
+
+def test_a_day_with_stops_and_no_research_plan_warns():
+    """D-109: its stops come from discovery alone, and nothing else says so."""
+    report = validate_plan(_stops_on_days((1, 2)), unanswered_topics=[], research_days={2})
+
+    check = _check(report, "research_answered")
+    assert check.status == "warn"
+    assert check.detail == {"unanswered": [], "never_researched": [1]}
+    assert check.message.startswith("Day 1 has stops and no research plan")
+
+
+def test_a_day_without_stops_or_with_its_research_passes():
+    assert (
+        _checks(validate_plan(_stops_on_days((1,)), unanswered_topics=[], research_days={1}))[
+            "research_answered"
+        ]
+        == "pass"
+    )
+    assert (
+        _checks(validate_plan(_stops_on_days((1, 2)), unanswered_topics=[], research_days={1, 2}))[
+            "research_answered"
+        ]
+        == "pass"
+    )
+
+
+def test_an_unanswered_topic_fails_and_names_the_days_never_researched_beside_it():
+    unanswered = [
+        Issue(
+            code="research_topic_unanswered",
+            severity="error",
+            message="",
+            detail={"topic": "sights", "worker": "research-sights", "research_plan": 1, "day": 2},
+        )
+    ]
+    report = validate_plan(_stops_on_days((1, 2)), unanswered_topics=unanswered, research_days={2})
+
+    check = _check(report, "research_answered")
+    assert check.status == "fail"
+    assert check.detail["never_researched"] == [1]
+    assert "Day 1 has stops and no research plan" in check.message

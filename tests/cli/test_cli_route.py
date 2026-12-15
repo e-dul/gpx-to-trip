@@ -226,6 +226,23 @@ def test_profile_detail_without_a_destination_is_reported_not_silent(capsys, mul
     assert envelope["data"]["profile"]["detail"] is None
 
 
+def test_a_profile_that_cannot_be_written_is_a_warning_beside_the_summary(
+    capsys, tmp_path, multi_day_gpx
+):
+    blocker = tmp_path / "a-file"
+    blocker.write_text("")
+    target = blocker / "profile.json"
+
+    code, envelope = _run(capsys, "inspect-route", str(multi_day_gpx), "--profile-out", str(target))
+
+    assert code == EXIT_OK
+    issue = _issue(envelope, "profile_detail_unwritable")
+    assert issue["severity"] == "warning"
+    assert issue["detail"] == {"target": str(target)}
+    assert envelope["data"]["profile"]["detail"] is None
+    assert envelope["data"]["distance_km"] > 0
+
+
 def test_bin_km_changes_the_saved_resolution(capsys, tmp_path, multi_day_gpx):
     fine = tmp_path / "fine.json"
     coarse = tmp_path / "coarse.json"

@@ -60,30 +60,52 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
 
 ### Two versions
 
-For a change that must alter no output, such as a faster algorithm, every
-scenario is replayed under the package at a commit and under the working
-tree, each in its own process, and every document compared:
+For a change that must alter no output, such as a faster algorithm, or one
+whose every difference is named before it is run, every scenario is replayed
+under a commit's version and under the working tree's, each in its own
+process, and every document compared:
 
 ```bash
-uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...]   # default: HEAD against the working tree
+uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...] [--expect '[<doc>::]<line>' ...] [--read-through <kind>=<module>:<class> ...]   # default: HEAD against the working tree
 ```
 
-- **What fails.** Exit 3 where a document differs, one version holds a
-  document the other does not, or a version's replay does not hold. The
-  documents are compared as `--against` compares them, times, ids and the
-  run's own paths normalised; two replays of one version differ in none, so a
-  difference is the change's.
+- **A version is its package and its fixtures.** `--ref`'s `src/`,
+  `tests/fixtures/` and `example/` are extracted together, so a change that
+  converts a fixture with the code replays each side on the inputs it reads;
+  the harness is the working tree's. A scenario the ref does not hold is
+  reported as new.
+- **What fails.** Exit 3 where a document differs beyond the expected, one
+  version holds a document the other does not, or a version's replay does
+  not hold. JSON documents are compared as `--against` compares them, times,
+  ids and the run's own paths normalised; `.md` documents (the report, a
+  prefetched page's text) as a text diff normalised the same way. Two
+  replays of one version differ in none, so a difference is the change's.
+- **Expected differences.** `--expect` is a pattern over a difference's line
+  as the report prints it (`*/day_part: added`), optionally narrowed to
+  documents (`validation/*::*/checks: 22 items, now 23`); what it matches is
+  counted and left out, and a pattern that matched nothing is named.
+  `--read-through` reads both sides' documents of a kind through the working
+  tree's model first, for a stored shape the change renamed
+  (`request-record=gpx_to_trip.models.request_record:RequestRecord`); a
+  document the model refuses shows as `<unreadable>`.
 - **What it shows that the regression does not.** A property passes and
   `baseline.json` holds plan figures only, so a fault that moves a place by a
   track point passes both: seeded on 2026-11-26 (one place in 20 on the next
   point), it passed every property and route 1's baseline, and moved 21 to 23
   documents per scenario here.
-- **What is reported.** Per scenario the documents that differ, with where;
-  per command the time in each version, one replay each: noise for a small
-  change, a speed-up for the change it was made for.
-- **When it is run.** By hand, before a change that must alter nothing is
-  accepted; about 2 × 70 s. `tests/scripts/test_replay_versions.py` tests its
-  comparison on one replay.
+- **What is reported.** Per scenario the documents that differ, with where
+  (a text document's changed lines by number); where a version did not hold,
+  its first failing step: the command, the status recorded and the one
+  returned, and the message; per pattern the lines it left out; per command
+  the time in each version, one replay each: noise for a small change, a
+  speed-up for the change it was made for.
+- **When it is run.** By hand, before a change that must alter nothing, or
+  alter only what it names, is accepted; about 2 × 50 s. Checked on slice
+  10's own cases (2026-12-15): 0.61.5 against 0.61.4 with
+  `--expect '*/day_part: added'` left the 3174 keys out and showed only the
+  new dusk info; 0.61.1 against 0.61.0, each on its own fixtures and both
+  the request records and the plans read through, differs in no document.
+  `tests/scripts/test_replay_versions.py` tests its parts on one replay.
 
 ### The dry run (L1, draft)
 

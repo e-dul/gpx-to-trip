@@ -407,8 +407,11 @@ def differences(old: Any, new: Any, path: str = "") -> list[str]:
 
 # --- against the recorded run ---------------------------------------------------------
 
+# A source's ``retrieved_at`` among them: a worker writes a date only, and
+# `save-worker-result` stamps it with the time the result was saved.
 CLOCK_KEYS = {
     "created_at",
+    "retrieved_at",
     "written_at",
     "elapsed_s",
     "elapsed_since_plan_s",

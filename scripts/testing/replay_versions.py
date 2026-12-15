@@ -1,35 +1,53 @@
 """Every scenario replayed under two versions of the package: what differs, and how long each took.
 
-    uv run python scripts/testing/replay_versions.py [--ref REF] [--scenario ID ...] [--json]
+    uv run python scripts/testing/replay_versions.py [--ref REF] [--scenario ID ...]
+        [--expect [DOC::]LINE ...] [--read-through KIND=MODULE:CLASS ...] [--json]
 
-For a change that must alter no output, such as a faster algorithm (testing
-§ 6, *Two versions*). Each scenario in `tests/fixtures/scenarios/` is
-replayed (`replay_scenario.py`) under `--ref`'s package (default `HEAD`, its
-`src/` extracted with `git archive`) and under the working tree's, each
-version in its own process so the two never share an interpreter; the
-harness is the working tree's. The version stamped in a run's manifest is
-the installed package's in both, since the package reads it from its
-metadata: a document's `tool_version` never tells the two apart. Then, per
-scenario:
+For a change that must alter no output, such as a faster algorithm, or one
+whose every difference is named in advance (testing § 6, *Two versions*).
+Each scenario is replayed (`replay_scenario.py`) under `--ref`'s version
+(default `HEAD`) and under the working tree's, each in its own process so
+the two never share an interpreter. A version is its package *and* its
+fixtures: `--ref`'s `src/`, `tests/fixtures/` and `example/` are extracted
+with `git archive`, so a change that converts a fixture with the code replays
+each side on the inputs it reads. The harness is the working tree's in both.
+The version stamped in a run's manifest is the installed package's in both,
+since the package reads it from its metadata: a document's `tool_version`
+never tells the two apart. Then, per scenario:
 
 - **documents**: each JSON document either replay wrote, compared as
   `replay_scenario.py --against` compares them (times, ids and the run's own
-  paths normalised), and the documents one holds and the other does not.
-  Two replays of one version differ in none, so any difference is the
-  change's;
+  paths normalised), each `.md` document (the report, a prefetched page's
+  text) as a text diff normalised the same way, and the documents one holds
+  and the other does not. Two replays of one version differ in none, so any
+  difference is the change's;
+- **expected**: `--expect` names a difference the change is meant to make, a
+  pattern over the difference's line (`*/day_part: added`), optionally
+  narrowed to documents (`validation/*::*/checks: 22 items, now 23`); a line
+  it matches is counted and left out, and a pattern matching nothing is
+  reported. `--read-through` reads both sides' documents of one kind through
+  the working tree's model before comparing them, for a stored shape the
+  change renamed or reorganised;
 - **held**: whether each version's replay was as recorded, every property
-  passing;
+  passing, and where it was not, the first step that failed: its command,
+  the status recorded and the one returned, and the message;
 - **time**: per command, the summed `duration_ms` in each version, the code's
   own time with no network. One replay each, so a small change is noise; a
   speed-up the change was for shows.
 
-Exit codes: 0 no document differs and both versions held; 3 a document
-differs or a version did not hold; 1 not run, the reason on stderr.
+A scenario `--ref` does not hold is reported as new and compared with
+nothing.
+
+Exit codes: 0 no document differs beyond the expected and both versions held;
+3 otherwise; 1 not run, the reason on stderr.
 """
 
 from __future__ import annotations
 
 import argparse
+import difflib
+import fnmatch
+import importlib
 import importlib.util
 import io
 import json
@@ -38,12 +56,18 @@ import sys
 import tarfile
 import tempfile
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[2]
-SCENARIOS = REPO / "tests" / "fixtures" / "scenarios"
+SCENARIOS = Path("tests") / "fixtures" / "scenarios"
 WORKTREE = "worktree"
+# What a version replays from, besides its package: the scenarios and the
+# recordings they name, and the tracks a script's steps name from `example/`.
+VERSIONED = ("src", "tests/fixtures", "example")
+# A text document's differing lines shown at most, per document.
+TEXT_LINES = 40
 
 
 def _script(path: str):
@@ -61,24 +85,49 @@ def _script(path: str):
 
 
 def _source(ref: str, scratch: Path) -> Path:
-    """The ``src/`` folder of ``ref``: the working tree's, or a commit's, extracted."""
+    """The root a version replays from: the working tree, or a commit's ``VERSIONED`` extracted."""
     if ref == WORKTREE:
-        return REPO / "src"
+        return REPO
     archive = subprocess.run(
-        ["git", "-C", str(REPO), "archive", ref, "src"], check=True, capture_output=True
+        ["git", "-C", str(REPO), "archive", ref, *VERSIONED],
+        check=True,
+        capture_output=True,
     ).stdout
     target = scratch / "source"
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         tar.extractall(target, filter="data")
-    return target / "src"
+    return target
 
 
-def worker(scenarios: list[Path], work: Path) -> dict[str, Any]:
-    """Each scenario replayed under the package first on ``sys.path``: its run and whether it held."""
+def _first_failing(steps: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """The first step not as recorded, or breaking its expectation: what a reader looks at first."""
+    for step in steps:
+        if step["status"] != step["recorded"] or step["broken"]:
+            return {
+                "seq": step["seq"],
+                "command": step["command"],
+                "recorded": step["recorded"],
+                "status": step["status"],
+                "broken": step["broken"],
+                "message": str(step["message"])[:300],
+            }
+    return None
+
+
+def worker(scenarios: list[Path], work: Path, root: Path = REPO) -> dict[str, Any]:
+    """Each scenario replayed under the package first on ``sys.path``, from ``root``'s fixtures.
+
+    ``root`` is the folder a scenario's repository paths (its recordings, its
+    track) are read from. A scenario ``root`` does not hold is ``absent``.
+    """
     replay_scenario = _script("testing/replay_scenario")
+    replay_scenario.REPO = root
     grade_run = replay_scenario.grade_run
     out: dict[str, Any] = {}
     for scenario in scenarios:
+        if not (scenario / "scenario.json").is_file():
+            out[scenario.name] = {"run": None, "held": None, "error": None, "absent": True}
+            continue
         try:
             replayed = replay_scenario.replay(scenario, work / scenario.name)
             definition = grade_run.load_scenario(scenario / "scenario.json")
@@ -86,29 +135,33 @@ def worker(scenarios: list[Path], work: Path) -> dict[str, Any]:
         except (OSError, ValueError, KeyError, AssertionError) as error:
             out[scenario.name] = {"run": None, "held": False, "error": repr(error)[:300]}
             continue
+        failed = [o.property for o in graded if o.outcome == "fail"]
+        first = _first_failing(replayed.steps)
         out[scenario.name] = {
             "run": str(replayed.run),
-            "held": not replayed.mismatched and not any(o.outcome == "fail" for o in graded),
+            "held": first is None and not failed,
             "error": None,
+            "first_failing": first,
+            "properties_failed": failed,
         }
     return out
 
 
-def run_version(ref: str, scenarios: list[Path], scratch: Path) -> dict[str, Any]:
-    """``worker`` in a process importing ``ref``'s package and no other."""
+def run_version(ref: str, names: list[str], scratch: Path) -> dict[str, Any]:
+    """``worker`` in a process importing ``ref``'s package and no other, on ``ref``'s fixtures."""
     folder = scratch / ("b" if ref == WORKTREE else "a")
     folder.mkdir()
-    src = _source(ref, folder)
+    root = _source(ref, folder)
     done = subprocess.run(
         [
             sys.executable,
             "-I",
             __file__,
             "--worker",
-            str(src),
+            str(root),
             "--work",
             str(folder / "w"),
-            *[arg for s in scenarios for arg in ("--scenario", s.name)],
+            *[arg for name in names for arg in ("--scenario", name)],
         ],
         check=False,
         capture_output=True,
@@ -122,26 +175,119 @@ def run_version(ref: str, scenarios: list[Path], scratch: Path) -> dict[str, Any
 # --- the comparison -------------------------------------------------------------------
 
 
-def documents(run: Path) -> set[str]:
-    """The JSON documents a run's manifest lists, less the raw answers (recordings)."""
+def documents(run: Path) -> dict[str, str]:
+    """The JSON and ``.md`` documents a run's manifest lists, by path to kind; no raw answers."""
     grade_run = _script("testing/grade_run")
     rows = grade_run.Run(run).rows
     return {
-        p
-        for p, r in rows.items()
-        if p.endswith(".json") and r["kind"] not in ("raw", "prefetch-raw")
+        path: row["kind"]
+        for path, row in rows.items()
+        if path.endswith((".json", ".md")) and row["kind"] not in ("raw", "prefetch-raw")
     }
 
 
-def compare(before: Path, after: Path) -> dict[str, list[str]]:
-    """Each document that differs between two runs of one scenario, with where."""
+def text_differences(old: str, new: str) -> list[str]:
+    """Where two texts differ, a line each: ``12: - was`` and ``12: + is``, by line number."""
+    old_lines, new_lines = old.splitlines(), new.splitlines()
+    matcher = difflib.SequenceMatcher(None, old_lines, new_lines, autojunk=False)
+    out = []
+    for group in matcher.get_grouped_opcodes(0):
+        for tag, i1, i2, j1, j2 in group:
+            if tag == "equal":
+                continue
+            out += [f"{i + 1}: - {old_lines[i]}" for i in range(i1, i2)]
+            out += [f"{j + 1}: + {new_lines[j]}" for j in range(j1, j2)]
+    return out
+
+
+def read_through(spec: str) -> tuple[str, Any]:
+    """``KIND=MODULE:CLASS`` as the kind and the working tree's model class it names."""
+    kind, _, target = spec.partition("=")
+    module, _, name = target.partition(":")
+    if not (kind and module and name):
+        raise ValueError(f"--read-through {spec!r} is not KIND=MODULE:CLASS")
+    return kind, getattr(importlib.import_module(module), name)
+
+
+def _through(model: Any, value: Any) -> Any:
+    """``value`` as the model reads and writes it; a value the model refuses, the refusal."""
+    try:
+        return model.model_validate(value).model_dump(mode="json")
+    except ValueError as error:  # pydantic's ValidationError is one
+        return {"<unreadable>": f"{model.__name__}: {str(error).splitlines()[0]}"}
+
+
+def compare(
+    before: Path, after: Path, through: Mapping[str, Any] | None = None
+) -> dict[str, list[str]]:
+    """Each document that differs between two runs of one scenario, with where.
+
+    ``through`` maps a document kind to the model both sides' documents of it
+    are read through first.
+    """
     replay_scenario = _script("testing/replay_scenario")
-    found = replay_scenario.against_run(after, before)
-    for path in sorted(documents(before) - documents(after)):
+    names = (before.name, after.name)
+    old, new = documents(before), documents(after)
+    found: dict[str, list[str]] = {}
+    for path in sorted(set(old) & set(new)):
+        a = (before / path).read_text(encoding="utf-8")
+        b = (after / path).read_text(encoding="utf-8")
+        if path.endswith(".md"):
+            lines = text_differences(
+                replay_scenario._normalised(a, names), replay_scenario._normalised(b, names)
+            )
+        else:
+            a, b = json.loads(a), json.loads(b)
+            model = (through or {}).get(new[path])
+            if model is not None:
+                a, b = _through(model, a), _through(model, b)
+            lines = replay_scenario.differences(
+                replay_scenario._normalised(a, names), replay_scenario._normalised(b, names)
+            )
+        if lines:
+            found[path] = lines
+    for path in sorted(set(old) - set(new)):
         found[path] = ["only before"]
-    for path in sorted(documents(after) - documents(before)):
+    for path in sorted(set(new) - set(old)):
         found[path] = ["only after"]
     return dict(sorted(found.items()))
+
+
+def expectation(pattern: str) -> tuple[str, str]:
+    """``[DOC::]LINE`` as a document pattern and a line pattern; every document without ``::``."""
+    document, sep, line = pattern.rpartition("::")
+    return (document if sep else "*"), line
+
+
+def sift(
+    found: Mapping[str, list[str]], expected: Sequence[str], hits: dict[str, int]
+) -> tuple[dict[str, list[str]], int]:
+    """``found`` less the lines an expected pattern matches: what is left, and how many went.
+
+    ``hits`` counts, per pattern, the lines it matched, over every call.
+    """
+    parsed = [(pattern, *expectation(pattern)) for pattern in expected]
+    left: dict[str, list[str]] = {}
+    gone = 0
+    for path, lines in found.items():
+        kept = []
+        for line in lines:
+            match = next(
+                (
+                    p
+                    for p, doc, text in parsed
+                    if fnmatch.fnmatchcase(path, doc) and fnmatch.fnmatchcase(line, text)
+                ),
+                None,
+            )
+            if match is None:
+                kept.append(line)
+            else:
+                hits[match] = hits.get(match, 0) + 1
+                gone += 1
+        if kept:
+            left[path] = kept
+    return left, gone
 
 
 def times(run: Path) -> dict[str, float]:
@@ -155,27 +301,45 @@ def times(run: Path) -> dict[str, float]:
     return out
 
 
-def report(ref: str, before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+def report(
+    ref: str,
+    before: dict[str, Any],
+    after: dict[str, Any],
+    expected: Sequence[str] = (),
+    through: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Per scenario what differs and whether each version held; per command the time in each."""
     scenarios: dict[str, Any] = {}
     totals: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    hits = {pattern: 0 for pattern in expected}
     for name in sorted(set(before) | set(after)):
         a, b = before.get(name) or {}, after.get(name) or {}
+        sides = ((ref, a), (WORKTREE, b))
         row: dict[str, Any] = {
-            "held": {ref: a.get("held", False), WORKTREE: b.get("held", False)},
-            "errors": {k: v for k, v in ((ref, a.get("error")), (WORKTREE, b.get("error"))) if v},
+            "new": bool(a.get("absent")),
+            "held": {side: v.get("held", False) for side, v in sides if not v.get("absent")},
+            "errors": {side: v["error"] for side, v in sides if v.get("error")},
+            "first_failing": {
+                side: v["first_failing"] for side, v in sides if v.get("first_failing")
+            },
+            "properties_failed": {
+                side: v["properties_failed"] for side, v in sides if v.get("properties_failed")
+            },
+            "documents": None,
+            "expected": 0,
         }
         if a.get("run") and b.get("run"):
-            row["documents"] = compare(Path(a["run"]), Path(b["run"]))
+            found = compare(Path(a["run"]), Path(b["run"]), through)
+            row["documents"], row["expected"] = sift(found, expected, hits)
             for side, run in ((0, a["run"]), (1, b["run"])):
                 for command, ms in times(Path(run)).items():
                     totals[command][side] += ms
-        else:
-            row["documents"] = None
         scenarios[name] = row
     return {
         "ref": ref,
         "scenarios": scenarios,
+        "expected": hits,
+        "read_through": {kind: model.__name__ for kind, model in (through or {}).items()},
         "time_ms": {
             command: {ref: round(a, 1), WORKTREE: round(b, 1)}
             for command, (a, b) in sorted(totals.items(), key=lambda item: -item[1][0])
@@ -184,8 +348,18 @@ def report(ref: str, before: dict[str, Any], after: dict[str, Any]) -> dict[str,
 
 
 def passed(result: dict[str, Any]) -> bool:
+    """No document differs beyond the expected and every version held; a new scenario is held."""
     return all(
-        row["documents"] == {} and all(row["held"].values()) for row in result["scenarios"].values()
+        all(row["held"].values()) and (row["new"] or row["documents"] == {})
+        for row in result["scenarios"].values()
+    )
+
+
+def _failing_line(side: str, step: Mapping[str, Any]) -> str:
+    broken = f"; {'; '.join(step['broken'])}" if step["broken"] else ""
+    return (
+        f"  - {side} first fails at step {step['seq']} `{step['command']}`: recorded "
+        f"{step['recorded']}, returned {step['status']}{broken}: {step['message'][:160]}"
     )
 
 
@@ -197,14 +371,34 @@ def render(result: dict[str, Any]) -> str:
             f"{side} {'held' if ok else 'did not hold'}" for side, ok in row["held"].items()
         )
         docs = row["documents"]
-        if docs is None:
+        hidden = f"; {row['expected']} expected lines left out" if row["expected"] else ""
+        if row["new"]:
+            lines.append(f"- **{name}**: new, not at {ref} ({held})")
+        elif docs is None:
             lines.append(f"- **{name}**: not compared ({held}): {row['errors']}")
         elif not docs:
-            lines.append(f"- **{name}**: no document differs ({held})")
+            lines.append(f"- **{name}**: no document differs ({held}{hidden})")
         else:
-            lines.append(f"- **{name}**: {len(docs)} documents differ ({held})")
-            for path, where in docs.items():
-                lines.append(f"  - `{path}`: {'; '.join(where[:3])}")
+            lines.append(f"- **{name}**: {len(docs)} documents differ ({held}{hidden})")
+        for side, step in row["first_failing"].items():
+            lines.append(_failing_line(side, step))
+        for side, failed in row["properties_failed"].items():
+            lines.append(f"  - {side}: properties failed: {', '.join(failed)}")
+        for path, where in (docs or {}).items():
+            shown = where[:TEXT_LINES] if path.endswith(".md") else where[:3]
+            more = f" (+{len(where) - len(shown)})" if len(where) > len(shown) else ""
+            if path.endswith(".md"):
+                lines.append(f"  - `{path}`{more}:")
+                lines += [f"    `{line[:160]}`" for line in shown]
+            else:
+                lines.append(f"  - `{path}`: {'; '.join(shown)}{more}")
+    if result["expected"]:
+        lines += ["", "Expected differences:", ""]
+        for pattern, n in result["expected"].items():
+            lines.append(f"- `{pattern}`: " + (f"{n} lines" if n else "matched nothing"))
+    if result["read_through"]:
+        read = ", ".join(f"{kind} as {model}" for kind, model in result["read_through"].items())
+        lines += ["", f"Read through the working tree's models: {read}."]
     lines += ["", f"| Command | {ref} s | {WORKTREE} s |", "|---|---|---|"]
     for command, row in list(result["time_ms"].items())[:10]:
         lines.append(f"| {command} | {row[ref] / 1000:.2f} | {row[WORKTREE] / 1000:.2f} |")
@@ -217,28 +411,51 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--scenario", action="append", default=None, help="A scenario's id (default: every one)."
     )
+    parser.add_argument(
+        "--expect",
+        action="append",
+        default=[],
+        metavar="[DOC::]LINE",
+        help="A difference the change makes: a pattern over its line, optionally its documents.",
+    )
+    parser.add_argument(
+        "--read-through",
+        action="append",
+        default=[],
+        metavar="KIND=MODULE:CLASS",
+        help="Read both sides' documents of KIND through the working tree's model first.",
+    )
     parser.add_argument("--json", action="store_true", help="The whole report as JSON.")
     parser.add_argument("--worker", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--work", type=Path, default=None, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    names = args.scenario or sorted(p.parent.name for p in SCENARIOS.glob("*/scenario.json"))
-    scenarios = [SCENARIOS / name for name in names]
     if args.worker is not None:
         # This version's package before any other; the environment's own
         # packages (pydantic) stay importable under -I.
-        sys.path.insert(0, str(args.worker))
-        print(json.dumps(worker(scenarios, args.work)))
+        sys.path.insert(0, str(args.worker / "src"))
+        scenarios = [args.worker / SCENARIOS / name for name in args.scenario or []]
+        print(json.dumps(worker(scenarios, args.work, args.worker)))
         return 0
-    missing = [s.name for s in scenarios if not (s / "scenario.json").is_file()]
+    names = args.scenario or sorted(
+        p.parent.name for p in (REPO / SCENARIOS).glob("*/scenario.json")
+    )
+    missing = [name for name in names if not (REPO / SCENARIOS / name / "scenario.json").is_file()]
     if missing:
         print(f"replay_versions: no such scenario: {', '.join(missing)}", file=sys.stderr)
         return 1
     try:
+        through = dict(read_through(spec) for spec in args.read_through)
         with tempfile.TemporaryDirectory(prefix="replay-versions-") as scratch:
-            before = run_version(args.ref, scenarios, Path(scratch))
-            after = run_version(WORKTREE, scenarios, Path(scratch))
-            result = report(args.ref, before, after)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            before = run_version(args.ref, names, Path(scratch))
+            after = run_version(WORKTREE, names, Path(scratch))
+            result = report(args.ref, before, after, args.expect, through)
+    except (
+        OSError,
+        ValueError,
+        ImportError,
+        AttributeError,
+        subprocess.CalledProcessError,
+    ) as error:
         print(f"replay_versions: {error}", file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=1) if args.json else render(result))

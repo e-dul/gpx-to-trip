@@ -8,7 +8,7 @@ from helpers.stop_helpers import _day, _derived, _discovered, _place_stops
 
 from gpx_to_trip.models.stops import StopPlacement
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.stop_match import StopPosition, match_stops
+from gpx_to_trip.stop_match import StopPosition, match_issues, match_stops
 
 
 def _at(km: float, kind: str = "meal", minutes: float = 30.0, **kwargs) -> StopPosition:
@@ -40,6 +40,22 @@ def test_a_stop_with_nothing_in_its_window_stays_a_position():
     assert matches[0].beyond == ()
     # Still reported, because "the nearest is 8 km on" is actionable.
     assert [place.name for place in matches[0].nearest] == ["Cafe"]
+
+
+def test_a_stop_left_a_position_is_said_with_what_it_searched():
+    """Said as info, with the categories searched and how many places lie beyond reach."""
+    viewpoint = _candidate("Platforma widokowa", 36.45, offset_m=915.0, category="attraction")
+    empty = match_stops([_at(21.867)], [_candidate("Cafe", 30.0)], {"meal": ["food"]})
+    beyond = match_stops([_at(36.32, "rest", 5.0)], [viewpoint], {"rest": ["attraction"]})
+
+    (nothing,) = match_issues(empty)
+    (offered,) = match_issues(beyond)
+
+    assert (nothing.code, nothing.severity) == ("stop_has_no_place_in_reach", "info")
+    assert nothing.detail["categories"] == ["food"] and nothing.detail["offered"] == 0
+    assert nothing.message.endswith("was found there.")
+    assert offered.detail["offered"] == 1
+    assert "1 better place(s) are offered" in offered.message
 
 
 def test_a_detour_longer_than_the_break_is_offered_not_placed():

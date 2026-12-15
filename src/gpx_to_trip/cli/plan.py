@@ -550,11 +550,8 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
 
     # Each worker's newest brief of each day answered by a saved result, as the merge
     # requires (D-71); None without a run, where nobody looked.
-    unanswered = (
-        unanswered_topics(worker_results or [], research_plans(open_run(args.run)))
-        if args.run
-        else None
-    )
+    plans = research_plans(open_run(args.run)) if args.run else None
+    unanswered = unanswered_topics(worker_results or [], plans) if plans is not None else None
 
     # What the plan answered, read off its own row rather than the run's newest
     # (D-56): a plan is checked against the request version and candidates it
@@ -574,6 +571,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
         stop_candidates=stop_candidates,
         superseded=superseded,
         failed_categories=failed_categories,
+        research_days=None if plans is None else {p.day for p in plans},
     )
 
     passed = sum(1 for check in report.checks if check.status == "pass")

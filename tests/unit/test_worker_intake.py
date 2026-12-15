@@ -309,6 +309,9 @@ def test_after_a_closed_access_the_rest_does_not_apply():
     hours = intake.result.candidates[0].claims["hours"]
     assert (hours.status, hours.source_ids) == ("not_applicable", ["s1"])
     assert intake.result.not_researched == []
+    repair = next(r for r in intake.result.repairs if r.field == "claims.hours")
+    assert (repair.code, repair.now) == ("worker_claim_after_closed_access", "not_applicable")
+    assert "worker_claim_after_closed_access" in _codes(intake)
 
 
 def test_every_repair_is_listed_in_the_saved_result():

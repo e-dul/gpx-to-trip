@@ -1385,6 +1385,66 @@ def test_fit_stops_refuses_a_place_off_the_pass_or_outside_the_day(
     assert code == EXIT_INPUT_ERROR and _issue_codes(outside) == {"fit_stop_outside_the_day"}
 
 
+def test_fit_stops_prices_a_place_the_pass_set_aside(capsys, tmp_path, single_day_gpx):
+    """A minor kind a stop line named (D-84) is priced with its detour, as a kept place is.
+
+    Route 2's Kolumna Maryjna, a ``historic=monument`` the rider accepted as a
+    stop, is such a place; only that scenario's replay priced one before.
+    """
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+    held = open_run(run)
+    pass_path = held.path / held.latest_document("places")["path"]
+    document = json.loads(pass_path.read_text(encoding="utf-8"))
+    column = _found(
+        "Kolumna Maryjna",
+        30.0,
+        offset_m=300.0,
+        category="attraction",
+        osm_id=952,
+        tags={"historic": "monument"},
+    )
+    document["set_aside"] = [column]
+    pass_path.write_text(json.dumps(document), encoding="utf-8")
+
+    code, envelope = _fit(capsys, tmp_path, run, stops=[{"place": "node/952", "minutes": 5}])
+
+    assert code == EXIT_OK, envelope
+    priced = envelope["data"]["stops"][0]
+    assert priced["name"] == "Kolumna Maryjna" and priced["detour_min"] > 0
+    assert priced["cost_min"] == round(5 + priced["detour_min"], 1)
+    code, unknown = _fit(capsys, tmp_path, run, stops=[{"place": "node/953", "minutes": 5}])
+    assert code == EXIT_INPUT_ERROR and _issue_codes(unknown) == {"fit_stop_place_unknown"}
+
+
+def test_a_saved_plan_that_cannot_be_read_is_compared_with_nothing(
+    capsys, tmp_path, single_day_gpx
+):
+    """The variants are still proposed; the comparison with the plan is said to be missing."""
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 60, days=1)
+    open_run(run).write_revision("plan", {"days": "not a list"}, directory="plans")
+
+    code, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert _issue(envelope, "plan_unreadable")["detail"] == {"plan": "plans/plan-v1.json"}
+    assert envelope["data"]["variants"]
+
+
+def test_fit_stops_on_a_day_with_no_deadline_counts_no_fit(capsys, tmp_path, single_day_gpx):
+    """No finish and no duration stated: the room is unknown, not zero (D-105)."""
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 60, days=1)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    _select(capsys, tmp_path, run, proposed["data"]["variants"][0]["variant_id"])
+
+    code, envelope = _fit(capsys, tmp_path, run, stops=[{"at_km": 10.0, "minutes": 15}])
+
+    assert code == EXIT_OK, envelope
+    assert _issue(envelope, "fit_room_unknown")["detail"] == {"day": 1}
+    assert envelope["data"]["fit_count"] is None
+    assert envelope["data"]["room_minutes"] is None
+    assert envelope["data"]["total_min"] == 15
+
+
 def test_save_plan_takes_agreed_minutes_the_rider_released_in_their_words(
     capsys, tmp_path, single_day_gpx
 ):

@@ -26,7 +26,6 @@ sys.modules["dry_run"] = dry_run
 _spec.loader.exec_module(dry_run)
 
 DRY_RUNS = FIXTURES / "dry-runs"
-OPEN = "open, multi-day"
 
 
 @pytest.fixture(scope="module")
@@ -134,10 +133,12 @@ def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")
 
 
-@pytest.mark.xfail(strict=True, reason=f"{OPEN}: an unresearched day goes unsaid")
 def test_days_never_researched_are_reported(multi_day):
+    """D-109: days 1 and 2 have stops and no research plan; research_answered warns."""
     case = multi_day["cases"]["research-last-day-only"]
-    assert _codes(case, "merge-research") or "research_answered" in _codes(case, "validate-plan")
+    assert "research_answered" in _codes(case, "validate-plan")
+    every_day = multi_day["cases"]["research-day-by-day"]
+    assert "research_answered" not in _codes(every_day, "validate-plan")
 
 
 def test_research_day_by_day_leaves_the_plans_inputs_current(multi_day):

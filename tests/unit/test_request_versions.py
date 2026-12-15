@@ -477,7 +477,9 @@ def test_a_replacement_names_an_edit_between_two_versions_or_is_refused():
         record = _stops_record(lines).model_copy(
             update={"replaces": RequestAmendment(request={}, replaces=list(replaces)).replaces}
         )
-        return [issue.detail["reason"] for issue in replacement_issues(before, record)]
+        issues = replacement_issues(before, record)
+        assert {(i.code, i.severity) for i in issues} <= {("request_replacement_invalid", "error")}
+        return [issue.detail["reason"] for issue in issues]
 
     edited = {"meal in Bielawa": ["b"], "Fort": ["f"]}
     assert reason(edited, _replace("meal in Bielawa", "meal")) == []

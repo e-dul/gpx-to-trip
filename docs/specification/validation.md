@@ -94,7 +94,9 @@ with nothing naming it.
 A third is `research_answered` (D-71): a topic of each day's newest research
 plan with no saved result fails, naming it, and the check is unverifiable
 without `--run`. A fail, unlike the two warnings, because the run can always
-mend it: a worker that found nothing answers with an empty result.
+mend it: a worker that found nothing answers with an empty result. A day with
+stops that no research plan names warns, naming it (D-109): its stops come
+from discovery alone, and no other check says so.
 
 Rejected with it, and recorded so they are not re-proposed: a check that the
 plan states which categories were discovered, a check that a researched

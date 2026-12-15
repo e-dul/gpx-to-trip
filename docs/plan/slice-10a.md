@@ -4,9 +4,11 @@
 sequence is PLAN.md § Slice order's: after slice 10 builds multi-day, before
 slice 10b, whose restructuring runs under these tests.
 
-**To pick up:** step 1 of § *The order of work*: `replay_versions.py`'s tool
-changes (item 2). Step 3 (item 9, `pytest-xdist`) is built ahead of it (owner,
-2026-12-15: it speeds the other steps); its record is under item 9. The scope and B's design are settled (owner, 2026-12-15);
+**To pick up:** step 4 of § *The order of work*: every baseline re-recorded
+once, `multi-day`'s probe file and baseline included; first the date-only
+`retrieved_at` in `multi-day`'s fixtures (item 2's *Found*). Steps 1 to 3
+are built (item 2's tool changes, item 4's tests and check, item 9's
+`pytest-xdist`); their records are under each item. The scope and B's design are settled (owner, 2026-12-15);
 the items are § *The scope*'s A to C, worked in the order's steps, each live
 step on the owner's go. The evidence the scope rests on is § *What the test
 levels showed*.
@@ -197,6 +199,53 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
      the newer model (slice 10's 0.61.1 tool candidate: both versions get
      today's fixtures, so 1104 documents were compared by a scratch replay).
    Done before slice 10b, whose refactor it is the check of.
+   - *Built* (2026-12-15, step 1; the baselines are step 4). The tool's four
+     changes, with no change to the package:
+     - *Own fixtures.* `--ref`'s `src/`, `tests/fixtures/` and `example/`
+       extracted together and the replay's repository root pointed at them;
+       a scenario the ref lacks is reported new and passes.
+     - *First failing step.* Each side's first step not as recorded or
+       breaking its `must`: command, recorded and returned status, message;
+       and the properties that failed.
+     - *Expected differences.* `--expect '[DOC::]LINE'`, glob patterns over
+       the difference's line; each pattern's count reported, one matching
+       nothing named. `--read-through KIND=MODULE:CLASS` reads both sides'
+       documents of a kind through the working tree's model, a refusal shown
+       as `<unreadable>`.
+     - *The `.md` documents.* Text diffs by line number, normalised as the
+       JSON (two replays of one version differ only by the run id, which
+       the normalisation removes): the report and the prefetch's page texts.
+     - *Decided while building:* `retrieved_at` joins `replay_scenario.py`'s
+       clock keys. A worker writes a date only and `save-worker-result`
+       stamps the save time (`worker_intake.py`), so the `multi-day`
+       scenario differed between two replays of one version in 8 documents.
+   - *Checked on slice 10's own cases*, the new script run from a scratch
+     worktree at the later commit:
+     - 0.61.5 against 0.61.4 with `--expect '*/day_part: added'`: 3174 lines
+       left out, as slice 10 counted by eye; what remains is the new
+       `day_end_after_dusk` info, a violations list one longer in route 1
+       and its variants' stage documents, as recorded. 54 s.
+     - 0.61.1 against 0.61.0, each on its own fixtures: both hold (before,
+       the old version could not read the converted fixtures); with
+       `request-record` and `plan` read through the models, no document
+       differs, exit 0: slice 10's 1104-document scratch replay in one
+       command.
+     - 0.60.3 against 0.60.2 (batch A step 1, where the old version stopped
+       at `select-variant`): on its own fixtures the old version holds, so
+       the id rename shows as a difference (`1d-preferred` → `1d`) and no
+       step fails. The first failing step was checked on route 1 with one
+       recorded status changed: «worktree first fails at step 28
+       `select-variant`: recorded warning, returned ok».
+     - The working tree against HEAD: 14 scenarios, no document differs,
+       92 s.
+   - *Found:* the `multi-day` scenario's worker results carry a date only
+     (`2026-12-15`), and `save-worker-result` flags a date before the
+     brief's as `worker_retrieved_at_outside_the_run`. The brief is created
+     at replay time, so from 2026-12-16 the replay draws that code (5 events,
+     checked with the fixtures' dates set a day back); the replay still
+     holds and the baseline's codes move. Step 4's question, before
+     `multi-day`'s baseline is recorded: the fixtures given a time, as route
+     1's are, or the replay's clock fixed.
 3. **The standing rule, in testing § 3:** a code fault a live run finds gets
    a strict expected failure first, as slice 10 did with the dry run. A
    planner fault gets a planner case once part B makes trials cheap enough
@@ -220,6 +269,45 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
      declined still draws it, and the planner says so. Its code and its
      place among `research_answered`'s outcomes are the build's. Rejected:
      the test dropped, the «—» taken as enough.
+   - *Built* (2026-12-15, step 2, 0.65.0):
+     - *The never-researched check.* `research_answered` warns with
+       `never_researched`, naming each day with stops that no research plan
+       names; a fail for an unanswered topic stays first and carries the
+       list beside it. `validate-plan --run` passes the days the run's
+       research plans name (`research_days`); without a run, unverifiable as
+       before. *Decided while building:* a day counts as researched when a
+       plan names it, not when its stops have findings: a plan saved and
+       left unanswered already fails, and a stop-by-stop reading would warn
+       a researched day whose stops are places no brief named. The dry run's
+       `test_days_never_researched_are_reported` passes, its strict expected
+       failure removed (the last: the dry runs hold none now), with the
+       day-by-day case as its control. D-71's bullet, validation.md and the
+       skill's §8 line say it, the skill telling the planner to say in the
+       report where the rider declined a day's research; the procedure
+       already says a boundary never researched is unknown (§7).
+     - *The correction-reach table.* Its field names lifted out of
+       `request_reach`'s `if` chain into one table, `_TABLE` (field → row),
+       which the dispatch reads; `test_the_table_names_every_request_field`
+       holds its keys to `TripRequest`'s 13 fields. A unit test rather than a
+       repository one: it is the package's property.
+     - *`fit-stops` and a set-aside place.* `test_fit_stops_prices_a_place_the_pass_set_aside`:
+       a `historic=monument` in the pass's `set_aside` priced with its
+       detour, and a place in neither list refused `fit_stop_place_unknown`.
+     - *The issue codes no test names*: eight on 0.64.0, not four (174
+       literal codes in `src/`): the four of 0.33.5, two named only in
+       scenario baselines (`fit_room_unknown`, `worker_claim_settled`) and two
+       in no test or fixture (`stop_has_no_place_in_reach`,
+       `worker_claim_after_closed_access`). A test each; all eight
+       reachable, none a question for the code. Now none.
+     - *Verified:* `uv run pytest` 2470 passed, no expected failure; ruff clean.
+       `replay_versions.py` against HEAD: one document differs,
+       `route-1-research-faults`' second validation gains an empty
+       `never_researched` beside its unanswered topic; the warning fires in
+       no scenario (the day loop researched every day) and the reach
+       refactor moves nothing.
+     - *Tool candidate:* a repository test failing on an issue code no test
+       names, the count above made by a scratch loop twice now (0.33.5,
+       0.64.0). Proposed, not built.
 - **9. L0 and L1 in parallel** with `pytest-xdist`, a dev dependency (owner:
   ok); whether any test shares state (temporary paths, recordings, a
   replay's work folder) is checked before it is built. Moved here from B:

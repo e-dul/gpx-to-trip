@@ -1025,7 +1025,9 @@ check to get to `0` (R-02).
   means the results were not where it looked (D-28).
 - **`research_answered`** fails: a topic still owed (each worker's newest
   brief of its day) has no saved result. Save it, or an empty result naming why the worker found
-  nothing; never a placeholder claim (D-71).
+  nothing; never a placeholder claim (D-71). It warns with `never_researched`: a day
+  with stops has no research plan. Plan and answer that day's research; where the
+  rider declined it, say so in the report (D-109).
 - **`searched_categories_answered`**: a category's query failed in the plan's
   pass. It is unknown along the route: ask it again with
   `find-places-along-route` and plan from that pass, or name the unknown in

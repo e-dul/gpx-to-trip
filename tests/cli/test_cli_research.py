@@ -268,6 +268,27 @@ def test_a_result_naming_another_brief_is_refused(capsys, tmp_path, offline_fetc
     assert "worker_brief_mismatch" in _issue_codes(envelope)
 
 
+def test_a_candidate_the_brief_did_not_name_is_saved_as_an_addition(
+    capsys, tmp_path, offline_fetch
+):
+    """Kept, with a warning: whether to use it is the planner's call."""
+    run, _ = _briefed_run(capsys, tmp_path)
+    result = _result()
+    # The cross the ranking listed third, outside the brief's two.
+    found = ClaimFinding(status="lead", source_ids=["s1"], value="a wayside cross")
+    added = Candidate(
+        name="Krzyż", osm_type="node", osm_id=13, claims={"identity": found, "access": found}
+    )
+    result = result.model_copy(update={"candidates": [*result.candidates, added]})
+
+    code, envelope = _save_result(capsys, tmp_path, run, result)
+
+    assert code == EXIT_OK, envelope
+    issue = _issue(envelope, "worker_candidate_not_in_brief")
+    assert issue["severity"] == "warning"
+    assert issue["detail"] == {"candidates": ["node/13"], "total": 1}
+
+
 def test_a_prefetched_record_is_no_workers_spend_in_the_merge(capsys, tmp_path, offline_fetch):
     run, _ = _briefed_run(capsys, tmp_path)
     _save_result(capsys, tmp_path, run, _result())
