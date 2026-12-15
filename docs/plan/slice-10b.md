@@ -235,6 +235,34 @@ this slice's items 2–5 is the first entry below (moved from 9c's § *For slice
   (`transcript_stats.py` gives classes and the slowest), and a plan's days and
   stops printed.
 
+## From slice 10's close (2026-12-15)
+
+Moved from slice 10's § *To sync with other slices* (owner's decisions as
+dated).
+
+- **Repeated string literals as constants** (owner, 2026-12-12, seen in the
+  stop candidates): no static type checker runs, so a `Literal` is checked
+  only at runtime by pydantic. Counted 2026-12-12 in `src/`:
+  `"mandatory_stops"` 15 times in 7 files, `"locked_decisions"` 9 in 7,
+  `"attraction"` 18 in 10, `"overnight"` 11 in 7, the severities `"error"`
+  113 in 37 and `"warning"` 87 in 32.
+- **`replay_versions.py`, two additions** (proposed while building slice
+  10's batch A, owner's agreement 2026-12-12): the first step that fails
+  under each version, found by hand once from step timings and missing
+  documents; and expected differences given to it (a key added to a
+  document) so only the rest is reported, filtered by eye three times.
+- **The specification's cleanup pass** (owner, 2026-12-15): 331 KB in 8
+  files, 133 `R-`/`D-` entries averaging 36 lines, three over the 75-line
+  budget (D-68 86, D-57 85, D-74 78), so the size is the count: entries
+  merged or retired and the history kept inside them ("Built (0.63.x)",
+  measurements) moved out, not text trimmed. Now that slice 10 has closed
+  and D-103 to D-109 are final; it widens this slice beyond "structure
+  only".
+- **`test_doc_budget.py` reports the size distribution** per document type
+  (specification entries, procedure steps, skill sections, slice files,
+  modules), not only the items over budget (owner, 2026-12-15): the
+  measurement the cleanup above starts from and is checked against.
+
 ## What it deliberately leaves out
 
 - Behaviour: any change a replay shows is a fault of the slice.

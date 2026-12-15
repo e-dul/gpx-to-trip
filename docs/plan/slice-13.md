@@ -35,7 +35,7 @@ point.
 |---|---|---|
 | RC-1 | Is the recording live or replayed? | A live run, with edited playback labelled. |
 | RC-2 | Where is the example report, and may it quote the rider? | Under `example/`, since `runs/` is untracked; any of the owner's words approved by them before the commit, as slice 9's Q-5 proposes for fixtures. |
-| RC-3 | Does "keep the overnight area" hold (MD-6)? | Slice 10 decides. If it does not, the recording shows the conflict. |
+| RC-3 | Does "keep the overnight area" hold (MD-6)? | Decided in slice 10 (D-103): the night the rider pins is the day's boundary, or the conflict is put to the rider. |
 
 Its *Done when*, to be refined: the recorded run's report shows what the rider
 asked for or names it as not served, the correction is a new version with the

@@ -20,23 +20,6 @@ it.
   its reason the topic's last line or the line under its heading.
 - V2 is not here: docs/plan/future/v2.md § Engineering; V3 and later the other files of docs/plan/future/.
 
-## Multi-day: what to settle before it is built
-
-For the slice that plans multi-day; none blocks single-day planning. The loop
-track, a position relative to a day and time near the overnight area are V2:
-docs/plan/future/v2.md § *Multi-day: not in the basic version*.
-
-- [V1?] **A locked boundary** — *day 2 ends in Nowy Sacz* (example/request.full.json).
-  §3.1 reads a locked line only as a stop, and a boundary is not one; and a town
-  resolves since D-83 gave discovery a settlement, as a position. The
-  owner's idea (2026-11-12): read it as a stop candidate of category
-  `overnight` that stands for an *area*, and let `propose-stages` treat a
-  resolved one as a fixed day end. Until this is settled the day end is not
-  kept, and only a line read and left unresolved warns
-  (`stage_constraint_unplaced`); docs/plan/slice-10.md MD-6 measures the rest.
-  *V1?: expose the conflict in V1; honouring the day end is V2. It is open in
-  PLAN.md § V1 scope (MD-6), and acceptance's correction row depends on it.*
-
 ## Observability and reuse
 
 The run event log exists (D-06a) and is the evidence the items below need.

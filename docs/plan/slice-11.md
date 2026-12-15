@@ -328,11 +328,15 @@ figures, timeline, map, register and checklist are rendered from the run, no
 figure in them retyped, nothing internal in it, and what the rider asked for
 in it or named as not served.
 
-## To sync with slice 10
+## From slice 10 (closed 2026-12-15)
 
-Proposed, not decided. Slice 10 takes these when designed, whichever runs
-first.
+What slice 10 left for this slice's renderer, proposed, not decided:
 
-- The overnight area's row in the timeline, with its name and source (R-04).
+- The overnight area's row in the timeline, with its name and source (R-04):
+  slice 10's report states the area per day («Overnight area: Szczawnica»)
+  and its reason, with no row of its own.
 - The map over several days: each day told apart, its end marked.
-- After a correction, the days the revision changed, and the stops whose research was done for another date or an earlier plan version, or none (procedure §9, D-109; slice 10's batch E).
+
+Built by slice 10 (0.63.2, 0.63.3, 0.63.6): after a correction the report
+names the days the revision changed, and per researched stop what its
+research was done for (D-109); the content core takes them as they are.

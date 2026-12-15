@@ -353,12 +353,10 @@ directory and return a path with a bounded summary, as `export-days` does
 
 ### 4.2. Workflow behavior
 
-- [ ] Propose stage boundaries for the whole route, not a single day. Built
-      (D-57) and run on single days only; a multi-day run has not been made.
-      docs/plan/engineering.md § *Multi-day: what to settle before it is built*
-      is to be read first. Slice 10.
-- [ ] Keep overnight suggestions area-based (R-04). `propose-stages` proposes
-      the areas; no run has needed one. Slice 10.
+- [x] Propose stage boundaries for the whole route, not a single day (D-57,
+      D-103, D-104): driven over three days in slice 10's runs.
+- [x] Keep overnight suggestions area-based (R-04): the outline offers
+      overnight areas and the rider pins them (slice 10).
 - [ ] Include the experimental notice and user-verification checklist. The
       notice is emitted by code; the checklist is written by the agent (4.1,
       `save-report`). Slice 11.
