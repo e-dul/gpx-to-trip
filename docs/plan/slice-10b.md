@@ -263,6 +263,46 @@ dated).
   modules), not only the items over budget (owner, 2026-12-15): the
   measurement the cleanup above starts from and is checked against.
 
+## From slice 10a (2026-12-15)
+
+- **The run manifest's file list rebuilt at every write** (owner, 2026-12-15:
+  «format is probably wasteful, could be topic for small optimization»).
+  `Run.update_manifest` (`runs.py`) walks the whole run folder (`rglob`),
+  sorts every path into `artifacts` and rewrites the manifest at each
+  document written, so its cost grows with the square of the run's files.
+  Measured on the `multi-day` scenario's replay (98 commands, under
+  `cProfile`): 219 writes listed 27,754 paths, about 11% of the replay's
+  time; the closing run's manifest is 94 KB, 265 artifacts and 211
+  document rows. What reads each part:
+  - `documents`, the rows: nearly every command (`Run.documents`,
+    `Run.latest_document`) and the test scripts (`grade_run.py`,
+    `extract_scenario.py`, `restart_summary.py`, `run_stats.py`); each
+    call reads and parses the whole file again, often several times a
+    command;
+  - `artifacts`, every file: only `close-run`'s response (the list and its
+    count), and `worker_trial.py` and `planner_trial.py`, which keep it in
+    step when they edit a run. run-layout.md and research.md say a worker's
+    inbox file is listed there with no document row.
+  - *Options:* (a) `artifacts` built once, at `close-run`: a closed run
+    records what it does today, an open run's manifest lists no files; (b)
+    the new path appended at each write, with no walk: a file written
+    outside `_write_document` (inputs copied, worker inbox files) needs its
+    writer to add it; (c) left as it is. Either change alters what an open
+    run's manifest holds, which this slice's "structure only" excludes: the
+    owner decides whether it joins here. Not a rider-facing cost: in real
+    runs the commands' own time is the network's (below).
+- **`propose-stages`' day-split search is the offline levels' largest
+  cost, not a real run's.** Under the same profile, `propose-stages` is
+  about 55% of the multi-day replay: `day_split.starting_split` checks
+  every candidate day once (cached, `stage_proposal.day_schedules`), 28k
+  of them over 14 calls, each a full `day_stops.assess_day` whose
+  `**day.to_dict()` (`dataclasses.asdict`, about 3.2 s of the profiled
+  36 s) the search discards, reading only the violations. In real runs it
+  is 0.5–7.1 s of a run's 64–477 s inside commands (single-day 12-09,
+  multi-day 12-12, 12-14, 12-15), where `find-places-along-route` and
+  `prefetch-references` hold most of it. A speed-up serves the test suite
+  only; recorded, not proposed.
+
 ## What it deliberately leaves out
 
 - Behaviour: any change a replay shows is a fault of the slice.

@@ -18,6 +18,7 @@ import warnings
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.reported import BaselineDifference
 
 from gpx_to_trip import overpass, prefetch
 
@@ -30,10 +31,6 @@ _spec.loader.exec_module(replay_scenario)
 grade_run = replay_scenario.grade_run
 
 SCENARIOS = sorted(path.parent for path in (FIXTURES / "scenarios").glob("*/scenario.json"))
-
-
-class BaselineDifference(UserWarning):
-    """A scenario's figures differ from its tracked baseline: reported, never failed."""
 
 
 @pytest.fixture

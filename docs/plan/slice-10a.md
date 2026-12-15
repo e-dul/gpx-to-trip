@@ -5,7 +5,8 @@ sequence is PLAN.md § Slice order's: after slice 10 builds multi-day, before
 slice 10b, whose restructuring runs under these tests.
 
 **To pick up:** step 1 of § *The order of work*: `replay_versions.py`'s tool
-changes (item 2). The scope and B's design are settled (owner, 2026-12-15);
+changes (item 2). Step 3 (item 9, `pytest-xdist`) is built ahead of it (owner,
+2026-12-15: it speeds the other steps); its record is under item 9. The scope and B's design are settled (owner, 2026-12-15);
 the items are § *The scope*'s A to C, worked in the order's steps, each live
 step on the owner's go. The evidence the scope rests on is § *What the test
 levels showed*.
@@ -223,6 +224,55 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
   ok); whether any test shares state (temporary paths, recordings, a
   replay's work folder) is checked before it is built. Moved here from B:
   offline, and it speeds every step of A after it.
+  - *Built* (2026-12-15, at 0.64.0). `pytest-xdist` 3.9.0 a dev dependency;
+    `addopts` runs `-n auto --dist loadfile`, so `uv run pytest` is parallel
+    and `-n 0` serial. The shared-state check: no test writes into the
+    repository, `src/` holds no process-wide cache, every module and session
+    fixture builds under `tmp_path_factory` (per worker). Two things broke
+    under `-n` and are fixed: a warning category defined in a test module
+    (`BudgetWarning`, `BaselineDifference`) cannot be unpickled by the
+    controller, an internal error that ended the run, so both moved to
+    `tests/helpers/reported.py`; the slowest-commands summary lived in
+    `tests/scenarios/conftest.py`, which the controller never loads, so it is
+    now `tests/helpers/command_times.py`, a plugin the root conftest names,
+    each worker handing its calls over as it finishes. Its figures under `-n`
+    are about twice the serial ones (82.6 s against 46.6 s), so they are read
+    from a `-n 0` run (testing § 6).
+  - *Measured* (16 logical cores, wall time of the whole suite, 2448 passed
+    and 1 expected failure in every row):
+
+    | Setting | Wall |
+    |---|---|
+    | serial | 167 s |
+    | `-n auto` (16): `load` / `loadscope` / `loadfile` | 91 / 75 / 75 s |
+    | `-n 4 / 8 / 12`, `loadfile` | 75 / 72 / 81 s |
+    | `-n 8 / 16`, `worksteal`; `-n 8`, `load` | 80 / 93; 88 s |
+    | `-n 6 / 8 / 12`, `loadgroup` with the replay file spread | 63 / 68 / 67 s |
+
+    About 2.2×. The floor is one file: `test_workflow_regression.py`, 42 s
+    serial and 64 s under the workers' load (its `multi-day` replay 15 s
+    alone, 43 s loaded). `load` and `worksteal` spread it but build each
+    module fixture once a worker (the multi-day dry run's 31 s setup), so
+    they lose. Rejected: the `loadgroup` row, 5–10 s more for a hook that
+    singles out one file. A single file costs about 2 s more under `-n`
+    (0.5 s against 2.5 s). Shorter replays, `propose-stages` first (52% of
+    the commands' time under load), are the next gain, outside this item.
+  - *Why it does not scale further* (a per-test timeline of a serial, a
+    4-worker and an 8-worker run): every test runs slower as workers are
+    added, the sum of test times ×1.43 at 4 workers and ×1.94 at 8 (the
+    `multi-day` replay 15 s alone, 43 s at 16). The machine is an i5-1240P,
+    4 performance cores with two threads each and 8 efficiency cores under
+    one power limit, so the clock drops and workers land on the slower
+    cores. At 8 workers seven end between 31 and 47 s and the eighth runs
+    the replay file to 70 s. The suite is computation: 137 s CPU of 166 s
+    serial. The temporary folders on tmpfs (`--basetemp=/dev/shm/…`):
+    166.0 → 162.5 s serial, 70.3 → 67.6 s at 8 workers, within a run's
+    noise; not adopted.
+  - *Where a replay's time goes* (`cProfile` of the `multi-day` replay):
+    `propose-stages` about 55%, the run manifest's rewrite at each document
+    about 11%, the GPX parsed again by each command about 10%, JSON decoding
+    about 4%. The first two are slice 10b's § *From slice 10a* rows (owner,
+    2026-12-15), and neither is a real run's cost.
 
 ### B. The live levels faster and cheaper
 

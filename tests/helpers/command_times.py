@@ -5,6 +5,13 @@ answered offline, so its `duration_ms` is the code's own time with no network.
 The summary names the slowest commands of the whole session, totals and the
 longest call; it fails nothing (testing § 4, *The run benchmark*, has the same
 figure per tracked scenario).
+
+A plugin registered by the root conftest rather than a conftest of the
+scenario folder: under ``pytest -n`` the controller collects nothing, so it
+loads only the conftests found at startup. Each worker gathers its own calls
+and hands them to the controller as it finishes, so the summary still covers
+the whole session. Its figures are then measured under the workers' load, about
+twice the serial ones; `-n 0` gives the code's own time.
 """
 
 from __future__ import annotations
@@ -21,6 +28,19 @@ SHOWN = 5
 
 def pytest_configure(config):
     config.stash[TIMES] = []
+
+
+def pytest_sessionfinish(session):
+    output = getattr(session.config, "workeroutput", None)
+    if output is not None:
+        output["command_times"] = session.config.stash[TIMES]
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+    node.config.stash[TIMES].extend(
+        tuple(call) for call in getattr(node, "workeroutput", {}).get("command_times", [])
+    )
 
 
 @pytest.fixture(scope="session")

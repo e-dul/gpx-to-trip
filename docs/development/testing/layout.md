@@ -19,7 +19,7 @@ The tests sit in folders by kind:
 | `tests/cli/` | One `test_cli_<group>.py` per `cli/<group>.py`, and `test_traceability.py` |
 | `tests/repo/` | Checks on the repository rather than the package: documents, citations, module boundaries, the skill's commands, this layout. All carry the `repo` marker |
 | `tests/scripts/` | Tests of `scripts/` |
-| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6), every dry run in `tests/fixtures/dry-runs/` run and its open faults held as strict expected failures (§ 6), and every L2a case in `tests/fixtures/trials/` checked to name a state its script reaches. Its `conftest.py` collects every call these runs make and prints the slowest commands at the end of the session (§ 6) |
+| `tests/scenarios/` | L1 workflow regression: every scenario in `tests/fixtures/scenarios/` replayed and graded (§ 6), every dry run in `tests/fixtures/dry-runs/` run and its open faults held as strict expected failures (§ 6), and every L2a case in `tests/fixtures/trials/` checked to name a state its script reaches. `tests/helpers/command_times.py` collects every call these runs make and prints the slowest commands at the end of the session (§ 6) |
 | `tests/network/` | Live checks of an external service that are their own command rather than a test of one module: the probes' discovery pass over each track with a probe file (§ 13). All carry the `network` marker |
 | `tests/helpers/` | Shared helpers, imported as `helpers.*`; `paths.py` holds the repository root and the fixtures folder, so no test computes them from its own depth |
 
@@ -51,6 +51,19 @@ reach a real endpoint, so a routine run sends nothing. Run them deliberately
 with `uv run pytest -m network`. Anything calling an external service takes its
 transport as a parameter, so the offline path is the default rather than a mock
 bolted on in tests.
+
+The suite runs in parallel with `pytest-xdist` (`-n auto --dist loadfile` in
+`addopts`): each test file goes whole to one worker, so a module-scoped fixture
+(a replayed run, a dry run) is built once, and tests share nothing but the
+committed fixtures they read. `uv run pytest -n 0` runs serially, for `--pdb`
+or a single quick file (a worker's start costs about 2 s). A warning category a
+test raises lives in `tests/helpers/reported.py`, not in the test module: the
+controller unpickles a worker's warning by its category's module, and only
+`helpers.*` is importable there. For the same reason a session-wide hook (the
+slowest-commands summary, `tests/helpers/command_times.py`) is a plugin the root
+`conftest.py` names, not a folder's conftest, which the controller never loads.
+Its figures under `-n` carry the workers' load, about twice the serial ones:
+read them from a `-n 0` run.
 
 Tests worth knowing about, because they encode requirements rather than
 implementation:

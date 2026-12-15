@@ -32,7 +32,9 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
   total `duration_ms`, its share and its longest call with the scenario that
   made it. Every one is a command a planning run calls, answered offline, so
   it is the code's own time; it fails nothing, and is where a bottleneck shows
-  first (`find-places-along-route` was 77% on 2026-11-26).
+  first (`find-places-along-route` was 77% on 2026-11-26). Read the figures
+  from a serial run (`uv run pytest -n 0`): under the default parallel run
+  they carry the workers' load, about twice as long.
 - **Worked example.** Undoing the rule that a rider's stated minutes stand
   makes route 1's request v2 propose no variant within the 16:40 finish: steps
   41, 42 and 49 fail on route 1's own recorded input.

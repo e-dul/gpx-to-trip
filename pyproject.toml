@@ -17,6 +17,7 @@ gpx-to-trip = "gpx_to_trip.cli:main"
 [dependency-groups]
 dev = [
     "pytest>=8.3",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.7",
 ]
 
@@ -37,7 +38,9 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 # The suite is offline. The one test that reaches a public Overpass server is
 # marked and deselected, so a routine run never sends a request.
-addopts = "-m 'not network'"
+# It runs in parallel, a file to a worker: a module's fixtures (a replayed run,
+# a dry run) are built once, as in a serial run. `-n 0` runs it serially.
+addopts = "-m 'not network' -n auto --dist loadfile"
 markers = [
     "network: reaches an external service; run deliberately with -m network",
     # A command-line -m replaces the one above, so a quick run names both.

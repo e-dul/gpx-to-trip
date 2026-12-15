@@ -19,6 +19,7 @@ import warnings
 from pathlib import Path
 
 from helpers.paths import REPO_ROOT as ROOT
+from helpers.reported import BudgetWarning
 
 # One `### R-`/`### D-` entry in a docs/specification/ file. An entry keeps its
 # decision, reason, rejected alternatives and detail; over this is a warning to
@@ -85,10 +86,6 @@ KEY_DOCUMENT_LINES = {
 # A-12's floor into D-14, outgrew its file's figure). The figures stay as
 # measured, so a cut is still read against them.
 KEY_DOCUMENT_ALLOWANCE = 200
-
-
-class BudgetWarning(UserWarning):
-    """An item over its size budget."""
 
 
 def _lines(path: Path) -> int:

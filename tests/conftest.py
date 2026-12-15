@@ -16,6 +16,9 @@ from gpx_to_trip.cli import main
 
 EXAMPLE_DIR = REPO_ROOT / "example"
 
+# The scenario replays' and dry runs' command times, summarised at the end.
+pytest_plugins = ["helpers.command_times"]
+
 
 @pytest.fixture(scope="session")
 def example_dir() -> Path:
