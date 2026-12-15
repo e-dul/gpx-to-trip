@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import pytest
+from helpers.place_helpers import _place
 from helpers.stage_helpers import PACING, _pins, _request, _view
 from pydantic import ValidationError
 
 from gpx_to_trip.models.stages import AskedSplit, AskedSplits, NamedNight
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.stage_outline import asked_splits, outline, outline_summary
+from gpx_to_trip.types.places import Discovered
+from gpx_to_trip.types.stops import StopContext
 
 # Three single-bin areas, nights at km 50, 60 and 70 of 120.
 VIEW = _view(120, {49: 2, 59: 2, 69: 2})
@@ -142,6 +145,32 @@ def test_an_asked_split_that_cannot_be_weighed_says_why(asked, pinned, reason):
     assert issue.code == "asked_split_not_weighed"
     assert reason in issue.message
     assert issue.detail == {"split": 1, "day_count": asked[0]}
+
+
+def test_an_asked_night_named_by_a_place_is_weighed_at_its_area():
+    """D-104: the rider's word; held by an area, or the nearest one, said so (D-103)."""
+    villages = [
+        _place(69.4, "settlement", 1, name="Wola", tags={"place": "village"}),
+        _place(64.0, "settlement", 2, name="Pole", tags={"place": "village"}),
+    ]
+    context = StopContext(Discovered(places=villages, radius_m={}, source_ids={}))
+    asked = AskedSplits(
+        splits=[
+            AskedSplit(day_count=2, nights=[NamedNight(night=1, place="Wola")]),
+            AskedSplit(day_count=2, nights=[NamedNight(night=1, place="Pole")]),
+        ]
+    )
+
+    lines, issues = asked_splits(VIEW, _request(), PACING, asked, context=context)
+
+    assert [line.nights for line in lines] == [["area-km69"], ["area-km59"]]
+    (issue,) = issues
+    assert (issue.code, issue.detail) == (
+        "asked_night_nearest_area",
+        {"split": 2, "night": 1, "area_id": "area-km59"},
+    )
+    with pytest.raises(ValidationError, match="exactly one"):
+        NamedNight(night=1, area_id="area-km59", place="Pole")
 
 
 def test_an_asked_split_names_each_night_once_before_its_last_day():

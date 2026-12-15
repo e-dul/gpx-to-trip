@@ -20,7 +20,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.pins import checked_pins, night_km, resolve_day_end
+from gpx_to_trip.pins import checked_pins, night_by_place, night_km, resolve_day_end
 from gpx_to_trip.resolve import read_lines, resolve_stops
 
 LINES = ["Day 1 ends in Szczawnica", "Day 2 ends near Gródek", "Day 2 ends at km 90"]
@@ -177,3 +177,42 @@ def test_resolve_stops_resolves_a_pin_beside_the_stops():
     assert candidate.day_end
     assert isinstance(candidate.outcome, AreaResolution)
     assert not [i for i in resolution.issues if i.severity == "error"]
+
+
+# multi-day-alt's (20261214T082706Z): Kroczyce is 2.5 km off the route at
+# km 69.3, inside the area named by Lgotka; Morsko's areas are named by the
+# nearest village, which they do not hold.
+ALT_AREAS = [
+    _area(65.0, 68.0, "Rzędkowice", "inside"),
+    _area(69.0, 73.0, "Lgotka", "inside"),
+    _area(76.0, 77.0, "Morsko", "nearest"),
+]
+ALT_TOWNS = [
+    _place(69.335, "settlement", 1, name="Kroczyce", tags={"place": "village"}),
+    _place(70.5, "settlement", 2, name="Lgotka", tags={"place": "village"}),
+    _place(78.6, "settlement", 3, name="Morsko", tags={"place": "village"}),
+]
+
+
+@pytest.mark.parametrize(
+    ("word", "area_id", "said"),
+    [
+        ("Kroczyce", "area-km69", False),  # held by the area another village names
+        ("Lgotka", "area-km69", False),  # the area's own name
+        ("Morsko", "area-km76", True),  # no area holds it: the nearest, said so
+    ],
+)
+def test_a_night_named_by_a_place_is_the_area_holding_it_else_the_nearest(word, area_id, said):
+    area, note = night_by_place(word, 1, ALT_AREAS, ALT_TOWNS, _request(locked=[]))
+
+    assert area is not None and area.area_id == area_id
+    assert (note is not None) == said
+    if said:
+        assert "no overnight area holds Morsko" in str(note)
+
+
+def test_a_night_named_by_a_place_not_on_the_route_is_not_placed():
+    area, note = night_by_place("Kraków", 1, ALT_AREAS, ALT_TOWNS, _request(locked=[]))
+
+    assert area is None
+    assert str(note).startswith("Kraków was not found on the route")

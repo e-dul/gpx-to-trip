@@ -119,7 +119,8 @@ def _add_propose_stages(subparsers: Any) -> None:
         default=None,
         help=(
             "The agent's draft of the splits the rider weighs and has not pinned, up to "
-            "three: per split a day count and the nights the rider named by area_id, the rest "
+            "three: per split a day count and the nights the rider named, by place (their "
+            "word, resolved to the area holding it, else the nearest) or by area_id, the rest "
             "the starting rule's, the rider's pins held. Each is weighed as an outline line "
             "in asked_splits (D-104). See schema --model asked-splits --example."
         ),

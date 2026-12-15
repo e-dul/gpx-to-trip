@@ -439,9 +439,13 @@ to stay mapped), `mapped` (food, supplies, attractions).
 - **A split the rider weighs** («what if day 1 ends in Lesnica?») is code's
   to compute, never yours: write `<run>/stages/splits.json` (`schema --model
   asked-splits --example`), up to three, each a `day_count` and the nights
-  named by `area_id`, and call `propose-stages --run <run> --splits
-  <run>/stages/splits.json`. `asked_splits` holds each as an outline line;
-  `asked_split_not_weighed` says why one is not.
+  named by the rider's word as `place` («Kroczyce»), never your guess at its
+  area, or by `area_id` where they picked an area from the outline; call
+  `propose-stages --run <run> --splits <run>/stages/splits.json`.
+  `asked_splits` holds each as an outline line;
+  `asked_split_not_weighed` says why one is not, a place not found among
+  them; `asked_night_nearest_area` that no area holds their place and the
+  nearest was weighed: tell them.
 - **Their pick is their pins**: a `locked_decisions` line per night in their
   words («Day 1 ends in Lesnica»), quoted, in a new request version; then a
   reading per line beside the stop readings — its `candidate_id`, `day`, and

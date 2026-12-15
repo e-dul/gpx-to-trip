@@ -19,6 +19,7 @@ from typing import Any
 from gpx_to_trip.day_split import day_targets, starting_split
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import (
+    AskedSplit,
     AskedSplits,
     OtherArea,
     OutlineDay,
@@ -28,6 +29,7 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.pins import night_by_place
 from gpx_to_trip.stage_proposal import DaySchedules, day_fit, day_schedules, pinned_nights
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import ViewBin
@@ -80,15 +82,29 @@ def asked_splits(
     index_of = {area.area_id: index for index, area in weigh.ends}
     lines: list[OutlineSplit] = []
     issues: list[Issue] = []
-    for number, split in enumerate(asked.splits, start=1):
-        unknown = [n.area_id for n in split.nights if n.area_id not in index_of]
+    for number, asked_split in enumerate(asked.splits, start=1):
+        split, not_found, placed = _placed(asked_split, weigh, request, context)
+        issues += [
+            Issue(
+                code="asked_night_nearest_area",
+                severity="warning",
+                message=f"Split {number}, night {night}: {note}; the night is weighed there.",
+                detail={"split": number, "night": night, "area_id": area_id},
+            )
+            for night, area_id, note in placed
+        ]
+        unknown = not_found + [
+            n.area_id for n in split.nights if n.area_id is not None and n.area_id not in index_of
+        ]
         moved = [
             n.night
             for n in split.nights
             if n.night in weigh.fixed and index_of.get(n.area_id) != weigh.fixed[n.night]
         ]
         reason = None
-        if unknown:
+        if not_found:
+            reason = "; ".join(not_found)
+        elif unknown:
             reason = (
                 f"it names {', '.join(unknown)}, which no overnight area of this pass is; the "
                 "proposal's areas list them"
@@ -101,7 +117,9 @@ def asked_splits(
         line = (
             None
             if reason
-            else weigh.line(split.day_count, {n.night: index_of[n.area_id] for n in split.nights})
+            else weigh.line(
+                split.day_count, {n.night: index_of[str(n.area_id)] for n in split.nights}
+            )
         )
         if line is None and reason is None:
             reason = "no split holds its nights in route order with the rider's pins"
@@ -117,6 +135,38 @@ def asked_splits(
             continue
         lines.append(line)
     return lines, issues
+
+
+def _placed(
+    split: AskedSplit,
+    weigh: _Weigher,
+    request: TripRequest,
+    context: StopContext | None,
+) -> tuple[AskedSplit, list[str], list[tuple[int, str, str]]]:
+    """The split with each night named by a place given its area (``pins.night_by_place``).
+
+    Returns the split, the places not found with why, and each night placed in
+    the nearest area, no area holding its place, with the note saying so.
+    """
+    areas = [area for _, area in weigh.ends]
+    places = context.discovered.places if context is not None else []
+    aside = context.discovered.set_aside if context is not None else []
+    nights = []
+    not_found: list[str] = []
+    placed: list[tuple[int, str, str]] = []
+    for night in split.nights:
+        if night.place is None:
+            nights.append(night)
+            continue
+        area, note = night_by_place(night.place, night.night, areas, places, request, aside)
+        if area is None:
+            not_found.append(str(note))
+            nights.append(night)
+            continue
+        if note is not None:
+            placed.append((night.night, area.area_id, note))
+        nights.append(night.model_copy(update={"area_id": area.area_id}))
+    return split.model_copy(update={"nights": nights}), not_found, placed
 
 
 class _Weigher:

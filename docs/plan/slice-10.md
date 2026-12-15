@@ -6,9 +6,9 @@ second run (0.62.3, `2cf7d95`) and batch D (0.62.4–0.63.0); each batch
 records its own state below.**
 
 **To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
-0.63.1 (§7's figures), 0.63.2 (what a correction reached), 0.63.3
-(what a stop's research was done for) and 0.63.4 (the failure path) built;
-next is 0.63.5, a night named by a place. Batch D is built; its cap per day and a plan reading its
+0.63.1 to 0.63.5 built (§7's figures, what a correction reached, what a
+stop's research was done for, the failure path, a night named by a place);
+next is the closing run, on the owner's go. Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2462,6 +2462,38 @@ Batches A to D come before it.
 - *Seen, not built:* words given for a variant that breaks no limit are
   kept without a word said; a warning would be one more code, not decided.
   `report.py` is at 781 of its 800 lines.
+
+**Built** (2026-12-15, 0.63.5, a night named by a place; owner: "start
+0.63.5"):
+
+- *The model:* `NamedNight` takes `place`, the rider's word, beside
+  `area_id`, exactly one of them (the model refuses both or neither).
+- *The resolution:* `pins.night_by_place` reads the place as a pin's line
+  is, through `resolve_day_end`: as a town first, then as a place's name;
+  the area named by it or holding it. Where no area holds it, the nearest
+  either side, by the distance to its span, with a note; not found, the
+  reason. `stage_outline.asked_splits` resolves each named place before it
+  weighs the split: a nearest area warns `asked_night_nearest_area` (split,
+  night, area) and the split is weighed there; a place not found leaves the
+  split out as `asked_split_not_weighed`, the reason in its message.
+- *Decided while building:* the resolution reads the pass's places without
+  its D-27 windows (`resolve_one` then takes a town's places near its node):
+  plumbing the windows through `propose` is a second input for the same
+  answer on every case tried.
+- *Docs:* D-104 (a night named by its area or the rider's place); the
+  skill's §4 (pass the rider's word as `place`, never a guessed area; the
+  warning told); `--splits` help; `schema --model asked-splits --example`
+  names a night by «Kroczyce».
+- *Tests:* `tests/unit/test_pins.py` on multi-day-alt's values (Kroczyce,
+  2.5 km off at km 69.3, to the Lgotka area; Lgotka by its own name;
+  Morsko, held by no area, to the nearest, said; Kraków not found);
+  `test_an_asked_night_named_by_a_place_is_weighed_at_its_area`.
+- *Checked:* pytest 2437 passed, 5 deselected, 1 xfailed; ruff clean.
+  Replay against HEAD: no document differs. On a scratch copy of
+  `20261214T082706Z-multi-day-alt` (reopened in the copy only),
+  `night_by_place` gives Kroczyce and Lgotka `area-km69`, Olkusz
+  `area-km126`; `propose-stages --splits` with «Kroczyce» weighs night 1
+  at `area-km69`, the run's own pin, no issue.
 
 - **§7's figures** (D-108; gap G9). Per day: the load (distance, climbing,
   riding time against its own start), the interests and stops kept, where it

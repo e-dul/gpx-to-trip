@@ -603,8 +603,10 @@ an area looked up at each day's end:
 - **Refined as stops are**: the rider moves a day end to another area, and
   code computes that split, the following days' loads and areas with it; up
   to three splits recomputed side by side where the rider weighs them, each
-  night they name held, the others the starting rule's. Splits for other day
-  counts are not enumerated.
+  night they name held, the others the starting rule's. A night is named by
+  its area or by the rider's place, resolved as a pin is (D-103): the area
+  holding the place, else the nearest either side, said so (0.63.5). Splits
+  for other day counts are not enumerated.
 - **A day count the request does not fix** is the outline's first question: a
   line per permitted count with its starting split and its other areas, the
   agent showing the recommended count's only; a count a stated assumption

@@ -27,7 +27,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan
-from gpx_to_trip.resolve_match import resolve_one
+from gpx_to_trip.resolve_match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
 
 
@@ -67,6 +67,48 @@ def resolve_day_end(
     if isinstance(outcome, PlaceResolution):
         return PositionResolution(at_km=outcome.at_km, settlement=reading.settlement)
     return outcome.model_copy(update={"considered": [], "considered_unnamed": None})
+
+
+def night_by_place(
+    place: str,
+    night: int,
+    areas: Sequence[StageArea],
+    places: Sequence[Place],
+    request: TripRequest,
+    aside: Sequence[Place] = (),
+) -> tuple[StageArea | None, str | None]:
+    """A night the rider named by a place, resolved as a pin's line is (D-103, D-104).
+
+    The place read as a town first, then as a place's name: the area named by
+    it or holding it; where none holds it, the nearest area either side, and
+    the second value says so. No area, with the reason, where the place is
+    not found.
+    """
+    outcome: StopResolution | None = None
+    for parts in ({"settlement": place}, {"name": place}):
+        reading = DayEndReading(field="locked_decisions", line=place, day=night, **parts)
+        outcome = resolve_day_end(
+            reading,
+            areas,
+            places,
+            list(request.preferences.interest_categories),
+            stop_window_km(request),
+            aside=aside,
+        )
+        if not isinstance(outcome, UnresolvedResolution):
+            break
+    if isinstance(outcome, AreaResolution):
+        return outcome.area, None
+    if isinstance(outcome, PositionResolution) and areas:
+        at_km = outcome.at_km
+        nearest = min(areas, key=lambda a: min(abs(a.from_km - at_km), abs(a.to_km - at_km)))
+        return nearest, (
+            f"no overnight area holds {place} (km {at_km:.1f}); the nearest is "
+            f"{nearest.name or nearest.area_id} (km {nearest.from_km:.1f}-{nearest.to_km:.1f})"
+        )
+    if isinstance(outcome, UnresolvedResolution):
+        return None, f"{place} was not found on the route: {outcome.reason}"
+    return None, f"{place} is on the route, and the route has no overnight area"
 
 
 def checked_pins(candidates: Sequence[StopCandidate], request: TripRequest) -> list[StopCandidate]:

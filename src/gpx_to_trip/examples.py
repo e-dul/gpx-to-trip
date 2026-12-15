@@ -87,10 +87,10 @@ def example_stop_readings() -> dict[str, Any]:
 
 
 def example_asked_splits() -> dict[str, Any]:
-    """Two splits the rider weighs: a night moved to a town, and a fourth day."""
+    """Two splits the rider weighs: a night moved to a village they named, and a fourth day."""
     asked = AskedSplits(
         splits=[
-            AskedSplit(day_count=3, nights=[NamedNight(night=1, area_id="area-km60")]),
+            AskedSplit(day_count=3, nights=[NamedNight(night=1, place="Kroczyce")]),
             AskedSplit(
                 day_count=4,
                 nights=[

@@ -288,17 +288,32 @@ MAX_ASKED_SPLITS = 3
 
 
 class NamedNight(StrictModel):
-    """One night of a split the rider weighs, named by its area (D-104).
+    """One night of a split the rider weighs, named by its area or by the rider's place (D-104).
 
     The closest existing type is :class:`OutlineNight`, and it cannot hold the
     invariant this exists for: **a night the planner names, not one code
-    chose** -- an area id and nothing computed.
+    chose** -- an area id or a place, and nothing computed.
     """
 
     night: PositiveInt = Field(description="The night after this day.")
-    area_id: OneLine = Field(
-        description="The area the night is in, as the proposal's areas and outline_areas name it."
+    area_id: OneLine | None = Field(
+        default=None,
+        description="The area the night is in, as the proposal's areas and outline_areas name it.",
     )
+    place: OneLine | None = Field(
+        default=None,
+        description=(
+            "Or the place the rider named for it, in their word ('Kroczyce'): resolved as a "
+            "pin's line is, to the overnight area holding it, else the nearest either side, "
+            "said so (D-103). Exactly one of area_id and place."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_name(self) -> NamedNight:
+        if (self.area_id is None) == (self.place is None):
+            raise ValueError("a night names an area_id or a place, exactly one of them")
+        return self
 
 
 class AskedSplit(StrictModel):
