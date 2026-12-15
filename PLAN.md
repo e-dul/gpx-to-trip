@@ -162,6 +162,12 @@ as the work starts, not a design to be finished or approved first — a slice is
 defined by a command to run and an outcome to observe, and the file records
 what that turned out to be.
 
+Every slice file opens with a head before its first `##` heading: its
+**Status** and **To pick up**, the next task and the sections it needs, by
+heading. A session reads only that head by default (AGENTS.md § Project
+context), so each task that changes the slice's state updates *To pick up*
+in the same change: what was built, what is next, where to read.
+
 ## Orientation
 
 Read this section and § Next action. Everything else in this file is the

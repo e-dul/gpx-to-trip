@@ -9,10 +9,14 @@ These instructions are for agents developing the repository, not agents
 executing trip planning.
 
 Every session reads PLAN.md § Orientation and § Next action, for the state of
-the code and the active slice, and the active slice's file under docs/plan/
-(engineering.md holds design notes awaiting the slice that needs them,
+the code and the active slice, and the head of the active slice's file under
+docs/plan/: its status and *To pick up*, the lines before its first `##`
+heading (engineering.md holds design notes awaiting the slice that needs them,
 future/ V2 and beyond, by version). That is the whole default; the rest of PLAN.md is
-the milestone checklists, read when a task reaches them. A slice file is
+the milestone checklists, read when a task reaches them. The slice file's
+other sections are read when the task names them, found by heading (`grep -n
+'^##' docs/plan/slice-<n>.md`), never the whole file: a slice's records grow
+with it, slice 10's to 187 KB (2026-12-15). A slice file is
 tracked and a run directory is not, so a measurement a decision rests on
 belongs in the slice file until the slice closes, then in the decision
 (docs/documentation.md § How a document stays current).
