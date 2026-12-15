@@ -520,18 +520,18 @@ override of the plan's boundaries by a stated list.
 
 ### D-103 — The split is the rider's, pinned by its overnight areas
 
-*Built in part (2026-12-12): the pin — a locked line read as a day's end,
-resolved to an overnight area by its town's name or kilometre, else a
-position; held in every split and never moved; the days assessed in full only
-once every night is pinned; checked by `validate-plan`; the skill's §4. Not
-yet: a step whose result would move a pin put to the rider (§6 to §8),
-restaging as a correction, a change after the pin reaching what its kind
-reaches (§10), and a stated day count read by its firmness (§1). Built
-(0.63.2): what a change reached, said by `propose-stages` — the request
-compared with the one the previous proposal answered by the table below,
-a stop's day read by D-107's scope, and each day compared with the
-previous proposal's, a day changed outside the reach warned of. The pins
-already keep the days the change does not reach.* Over more than one day:
+*Built (2026-12-12 to 0.63.2): the pin — a locked line read as a day's
+end, resolved to an overnight area by its town's name or kilometre, else a
+position; held in every split and never moved, so no later step's result
+moves one; the days assessed in full only once every night is pinned;
+checked by `validate-plan`; the skill's §4. A change §7 or §8 finds proposed
+to the rider and never applied, their yes a correction (the skill's §7 and
+§8, 0.63.1). What a change after the pin reached, said by `propose-stages`
+(0.63.2): the request compared with the one the previous proposal answered
+by the table below, a stop's day read by D-107's scope, each day compared
+with the previous proposal's, a day changed outside the reach warned of;
+the pins keep the days it does not reach. A stated day count read by its
+firmness: the skill's §1.* Over more than one day:
 
 - **The rider pins the split before any day is filled**, by its overnight
   areas, from the outline D-104 describes. Each night they pick is recorded

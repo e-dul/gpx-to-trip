@@ -284,6 +284,80 @@ the owner, 2026-12-14.
   retrievals; the coordinator saved an empty one and meal hours stayed
   unknown.
 
+### From slice 10's closing run (2026-12-15)
+
+Run review of `20261215T133834Z-multi-day` (0.63.5), its § 2 issues 4, 8,
+15, 16 and 17 and three of its § 7; placed by the owner, 2026-12-15.
+Dialogue numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
+
+- **A draft of every day before research** (a rule question for D-106).
+  The first view of all three days' stops came at plan v1 [28], 34 min into
+  the session; day 1's first draft was [19], 22 min in. Owner: «maybe per
+  day plan draft can be displayed sooner than all days are researched?»,
+  and on the review: «I would like to see what proposition is, it's
+  probably also impacted by overall mess. It also applies to listing day
+  stops». D-106 orders a day's rounds, then its research; nothing shows
+  every day's draft first. The draft's form is slice-11.md's *A day's stops
+  in one form*.
+- **The evening and the buffer in one unclear sentence.** «Szczawnica: 40
+  min meal from 16:04, then a 1 h walk until 16:44 + 1 h. Both are locked,
+  and day 1 ends 18:29 with the buffer. Day 1 has no finish time.» [36].
+  Owner: «not sure what it means». «Locked» is the request's word for the
+  rider's lines; «16:44 + 1 h» is a sum left undone; «no finish time» means
+  no limit to check the end against; and the 45 min buffer sits between the
+  ride's end and the evening (report: «riding done by 16:48, the day done by
+  18:28»), which the sentence does not say. The report's half is
+  slice-11.md § *The day line gives three end times*.
+- **A 27-min break 2 km before a 30-min meal** (minor; owner: «could be
+  fixed but no major problem»). Day 1 v3: the rule's break at km 22.2
+  (12:10, 27 min), then the rider's Margo pizzeria at km 24.3 (12:44, 30
+  min): 57 min stopped in 2 km. The break was first placed at Dębno church,
+  closed at that hour, and was moved to the cyclists' rest point, not
+  questioned.
+- **The run closed without its dialogue or its lesson.** The close was one
+  command: `append-note --phase closing … && export_dialogue.py $R | tail
+  -3; close-run …`. `closing` is no phase (`invalid_arguments`), so the
+  `&&` skipped the export, and `close-run` closed the run `complete`
+  without `dialogue.jsonl` (D-97). The dialogue was exported after the close,
+  beside the run. The lost note held the run's one lesson: «a speed change
+  re-places the meal marks, so a stop that sits where the meal mark falls
+  absorbs the meal (day 1 at 19 km/h folded lunch into the Niedzica stop);
+  and the stop-fit/adjust 'minutes' of a settle cannot shorten a break,
+  only a stop line can».
+  - *First seen* (moved from future/v2.md, 2026-12-15, where it was «No
+    note phase for acceptance or close», from slice 10's smoke run 1): skill
+    step 10 wants a last note before `close-run`, and no `--phase` fits;
+    `acceptance` was rejected by argparse outside the event log, so the
+    failure left no trace and the run closed without its acceptance note.
+    The corrections were also filed under `schedule` though a `correction`
+    phase exists.
+  - *Ways:* a phase for the close; `close-run` refusing `complete` without
+    the dialogue, or running the export itself.
+- **A worker's result that is not JSON.** Services plan 2: «The result is
+  not JSON: Expecting ',' delimiter» (two closers missing). Sights plan 5:
+  27 validation errors, `derived_of` and `version` added; plan 4 refused
+  too. The planner repaired all three by hand (`printf '}'`, `sed`, a
+  python script), each beside its original (D-96 kept). A worker holds
+  Read, Write, Edit and the web tools: nothing it can run checks its JSON
+  before it writes. The workers behind plans 4 and 5 had been refused the
+  contract by the worker-paths hook first: *A brief's paths* above, a fifth
+  sighting (three workers, four reads of
+  `/home/emil/gpx-to-trip/workers/contract/…`).
+- **`--field` guessed and refused**, five times (`propose-stages`,
+  `query-places`, `resolve-stops` twice, `query-ranking`): seen again for
+  *`--field` rows over nested lists* and *One name for a ranking's list*.
+- **Locked lines read twice.** `resolve-stops` refused readings that
+  repeated the locked lines (`stop_lock_read_twice`, as designed); the
+  planner then edited `stops/readings.json` by python, twice, to drop them.
+  The refusal could name the lines to drop, or the reading skip locked
+  lines itself.
+- **Several places by name.** `query-places` takes one name; the planner
+  looped it in python three times, for Szczawnica's walk options and
+  Niedzica's neighbours. Several names, or a category within a span.
+- **A saved ranking read by script.** The planner saved `rank-candidates`'
+  response and read it by python per day, where `query-ranking` answers it:
+  a line in the skill's step 5.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

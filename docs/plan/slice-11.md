@@ -226,6 +226,9 @@ and 6; moved here by the owner, 2026-12-09.
 - **Seen again** (`20261214T082706Z-multi-day-alt`, 2026-12-14, § 2 issue 9):
   «Meal in Meal close to Ogrodzieniec Castle, 40 min», «Break in Short stop
   after the climb, km 102, 10 min».
+- **Seen again** (`20261215T133834Z-multi-day`, slice 10's closing run,
+  2026-12-15): «Time in Viewpoint at km 59.7, 5 min», «Time in Falsztyn»,
+  «Meal in Szczawnica».
 
 ### The day line gives three end times
 
@@ -236,6 +239,12 @@ and 6; moved here by the owner, 2026-12-09.
 - **Fix, proposed.** The report's day line states the day's end once, at
   `day_end_time` with its buffer named, as §4.1 and step 10 do. Riding's end
   is a row of the timeline (RP-6's *Riding ends*), not a second end time.
+- **Seen again** (slice 10's closing run, 2026-12-15): «riding done by
+  16:22, the day done by 16:22» (day 2), «13:31, … 13:31» (day 3), two
+  times that are one where the day has no evening. On day 1, «riding done
+  by 16:48, the day done by 18:28»: the 45 min buffer sits between riding
+  and the rider's evening meal and walk, which the chat put as «day 1 ends
+  18:29 with the buffer» (the chat's half is slice-11a.md).
 
 ## From slice 10's second multi-day run (2026-12-14)
 
@@ -249,6 +258,52 @@ the owner, 2026-12-14.
   and back, though the times include it. The area's uncertainties in the
   judgement (that distance, «one place to stay») are not in the report.
 - **Where it lands.** The overnight area's row (§ *To sync with slice 10*).
+
+## From slice 10's closing run (2026-12-15)
+
+Run review of `20261215T133834Z-multi-day` (0.63.5), its § 2 issues 6, 9
+and 13 and one of its § 7; placed by the owner, 2026-12-15. Dialogue
+numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
+
+### A told floor shortfall is not in the report
+
+- **What happens.** Owner: «no warnings about stops rest/meal below model
+  floor, why?». Day 2's `food_time_below_model`, 30 min against 36 (v1) and
+  42 (v3), is in `plans/plan-v3.json` day 2's `schedule.violations`; the
+  planner told it in [22] and [33], as the skill says, but no line of
+  report-v3 carries it, nor does the plan message [38].
+- **What was silent by rule** (D-14a), for the record: no day's breaks were
+  short, since the rider's visits count as rest (day 1 110 min, day 2 100,
+  day 3 40); day 1's food, Margo's 30 min against about 34 owed, is inside
+  the 5-min tolerance, and the evening meal (`after_ride`) is not counted.
+- **With it, a tool:** the review worked out each day's break and food
+  minutes by script over the plan's `stops` and `stop_additions`. Per day
+  in `validate-plan`'s `days` (§7's figures, slice 10's 0.63.1): the break
+  and food minutes held, the model's floors, and the stops each is counted
+  from. The report's line reads the same figures.
+
+### A day's stops in one form, in the chat as in the report
+
+- **What happens.** Owner: «more consisten way to show stops and
+  intermediate plans is required, it's very random right now». A day's
+  stops took a different form in almost every message: [15] bullets, then
+  a table of options; [19] a table (Arrive, Km, Stop, Minutes); [22] and
+  [25] bullets with times inline; [28] nested bullets with no km or time;
+  [36] bullets with times; [38], the message presenting the plan, bullets
+  with neither times nor km.
+- **The owner, on the review** (2026-12-15): a draft of the day should
+  show «what proposition is», and the same «applies to listing day stops»
+  (slice-11a.md, *A draft of every day before research*).
+- **Where it lands.** The content core's day rows, rendered in the chat as
+  in the report, so a draft and a plan read alike.
+
+### The report names a column it lacks, and counts in code's terms
+
+- «Your own stops are the ones with a `rider` origin in the tables» (*Why
+  the plan is what it is*, report v1 and v3): the tables mark only
+  *(estimated)*; no column says whose a stop is.
+- The header's «Stops: 13 place(s), 0 area(s), 9 position(s)» counts in the
+  code's terms, not the rider's.
 
 ## Not decided
 

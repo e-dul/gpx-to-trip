@@ -8,7 +8,9 @@ records its own state below.**
 **To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
 0.63.1 to 0.63.5 built (§7's figures, what a correction reached, what a
 stop's research was done for, the failure path, a night named by a place);
-next is the closing run, on the owner's go. Batch D is built; its cap per day and a plan reading its
+the closing run done and reviewed (2026-12-15, § E *The runs*); next are
+its four fixes (§ *From the closing run*), then the multi-day scenario
+(§ E item 7) and the close. Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2682,6 +2684,36 @@ Batches A to D come before it.
       334,293 at the largest; tool results 434.5 KB, output 86,561 tokens.
       Wall time 34:30: model 10:50, tools 2:51, idle 20:49.
     - *The largest stage proposal response:* 39.3 KB.
+  - *The closing run* (`20261215T133834Z-multi-day`, 2026-12-15, 0.63.5,
+    driven, opened with the track alone): three days, planner Sonnet 5.5 at
+    high, six workers Haiku 5.5 at medium (a sights and a services worker
+    per day, each pair run side by side). Plan v3 accepted, 22 of 23 checks
+    (`claims_verified_or_leads`: 11 findings on leads); graders 8 pass, 1
+    skip, 1 warn (no dialogue in the run: § *From the closing run*, and
+    slice-11a.md). Its review was not committed; its findings are in §
+    *From the closing run*, slice-11.md, slice-11a.md and future/v2.md.
+    - *What it showed of the slice:* pinned nights are the boundaries and
+      every hard limit met (*Done when* 1, 2); §7's figures and judgement
+      in the plan message and the report (0.63.1, *Done when* 4); a day-1
+      start change recomputed day 1 alone, «Changed since plan version 1:
+      day 1; days 2 and 3 as they were.», a pace change every day (0.63.2;
+      *Done when* 3 shown on day 1, the day-2 correction not typed); a night
+      asked by place, «Nowy Sącz», answered in 20 s (0.63.5); the opening
+      before discovery, at 22 s, with the time frame its own question;
+      `overnight` in the first pass. Not met: the days in order (D-106).
+      Partial: what a stop's research was done for (0.63.3). The failure
+      path (0.63.4) not exercised: the rider took three days.
+    - *The rider's turns:* 9 messages before plan v1, counting the request,
+      5 after. Longest waits 150 s (to the first day's message), 127 s,
+      102 s.
+    - *The session's load:* 170 turns, 49,124 tokens at the first call,
+      308,279 at the largest; tool results 243.4 KB, output 132,814 tokens,
+      cache read 29.8M. Wall time 57:55: model 18:47, tools 1:40, idle
+      37:29.
+    - *Workers:* sights 140, 191 and 168 s, 15 to 18 turns, peak context
+      43–52k; services 61, 55 and 53 s, 8 to 10 turns, peak 24–26k.
+    - *The stage proposals:* 11 versions, 2,124.7 KB; the largest response
+      56.9 KB.
 
 - **Worker trials left to the slice's end** (owner, 2026-12-14: "keep next
   trial to end of slice, decide if they are really needed"): decided after
@@ -2740,6 +2772,64 @@ stop in batch D's ranking; the village lookup in batch E.
   `day_split.py` and searched `src/` and the specification during the run to
   learn how to record «3 days I think, but also assess 2». A line in the
   skill's §1.
+
+## From the closing run (2026-12-15)
+
+Run review of `20261215T133834Z-multi-day` (0.63.5), its § 2 issues 1, 3,
+5 and 10; placed by the owner, 2026-12-15. The dialogue's numbers ([15])
+are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`, counted from 0.
+
+- **The days were not worked through in order** (D-106, built 0.63.0;
+  owner: «per day planning was still mixed, confusing experience»). After
+  the pin the planner opened with day 2: «Day 2 comes first, because that's
+  where you asked for a shortlist. I'll cover days 1 and 3 in my next
+  message» ([15]). Day 1 followed in [19], day 3 in [22]; [22] and [25] each
+  mixed one day's research with another day's questions and a third day's
+  answer. The skill's step 4 says one day per message, in order. The
+  owner, on the review: «it suggest that a lot happen in parallel and make
+  me miss some questions and info». D-106's measures (§ E item 6) start
+  here.
+- **A day's time frame is asked unclearly** (D-105's wording, batch B item
+  text; owner: «limit per day questions are not very clear, confusing what
+  are you asking about»). The opening asked the daily time frame [2]; the
+  rider gave a trip-wide 80 (then 90) km and the last day's finish [3].
+  Days 1 and 2 were then `no_deadline`, and each was asked again inside
+  another question: «Day 2 has no finish time of its own yet, so say if you
+  want one» (the tail of the Nowy Sącz question, [12]); «Finish time: you
+  gave no finish time for day 1. Sunset is 19:57 and the evening is yours,
+  off the bike. Do you want to set one, or leave day 1 as it is?» ([19],
+  again [20]). Neither says what the answer changes: the room the day has
+  for stops (next item).
+- **A day with no deadline gets no fill offer** (owner: «very sparse v1
+  plan, just main stop, not sure why, is it just model based?»). Plan v1
+  held the rule's meal on days 1 and 3, one 13-min planner break on day 2,
+  and the rider's own stops (report-v1: 3, 4 and 2 rows). The causes, read
+  from the run:
+  - Day 1 had no deadline, so no room and no fill offer: the skill asks the
+    time frame instead (`no_deadline`, «never claim no room»), the rider
+    said «leave as it is» [21], and day 1 never got a shortlist. Days 2 and
+    3 got one ([15], [22]); the rider took one stop [17] and none [24].
+  - The rule's breaks are a budget the rider's visits use up (D-14a: a
+    visit counts as rest): v1's day 1 had one rule stop, a 53-min meal,
+    beside the rider's 25 min at Falsztyn and Niedzica counted as rest;
+    day 3 one, a 38-min meal, beside 20 min in Rożnów.
+  - The opening's «I would like to focus on time outside while riding, but
+    post ride activites can be different» [3] was read as «I'll keep stops
+    during the ride light» [4]. The rider later asked «propose some other
+    stops like viewpoint and quick ones along track for all days» [32],
+    which took plan v3 and a correction round. The owner: the reading «was
+    partially ok», so the fault is the fill offer, not the reading.
+- **The research marks say a plan was replaced when it was not** (0.63.3,
+  partial). report-v3: «Zamek Dunajec … verified for the day by an official
+  source … Research done for this date; research plan 3, since replaced by
+  4.» Research plan 4 is day 1's services plan and plan 3 its sights plan
+  (`workers/research-plan-00{3,4}.json`). The planner wrote one plan per
+  topic, and a later plan of the same day spends what the earlier left (D-64,
+  D-71) rather than replacing it; the report reads any later plan of the
+  day as a replacement. The same for the Poor Clares church («research plan
+  1, since replaced by 2»). Beside it, «Research done for no stated date,
+  not this date» (Červený kláštor, Janosikowy Skok, Biała Skała) is a line
+  a rider cannot act on.
 
 ## The skill, rule by rule
 
