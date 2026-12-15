@@ -78,6 +78,7 @@ uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run python scripts/measure/run_stats.py runs/<run> ...   # what a run holds, per data layer
 uv run python scripts/measure/transcript_stats.py <session>.jsonl --run <run-id>   # what a session read and spent
+uv run python scripts/measure/session_cost.py <session>.jsonl [...]   # what a session cost in API dollars, estimated
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
 uv run python scripts/testing/replay_versions.py [--ref <commit>]   # every scenario under two versions: what differs, and the time (testing § 6)
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)

@@ -142,7 +142,7 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-10a multi-day test coverage, test fixes              placeholder
+10a multi-day test coverage, test fixes              scoped
 10b the package's structure                          placeholder
 11  the report: content core, MD, map                placeholder
 └── 11a stabilization and improvements               placeholder

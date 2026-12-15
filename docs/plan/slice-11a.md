@@ -373,6 +373,19 @@ Seen while building slice 10 and not built; placed by the owner, 2026-12-15.
   made before a re-pin is accepted (before slice 10, only where it was also
   the run's newest); D-106 leaves making it again to the planner.
 
+### From slice 10a's scope (2026-12-15)
+
+Placed by the owner, 2026-12-15, when worker set 6 was dropped (slice 10a
+§ *The scope*, E).
+
+- **The prefetch fetches one summary several times, and cuts a first line
+  at an abbreviation.** Slice 10's closing run (`20261215T133834Z-multi-day`,
+  `workers/prefetch-003.json`): Zamek w Rożnowie's Wikipedia summary fetched
+  three times in one `prefetch-references` call; a first line cut at «Kościół
+  św.» from «Kościół św. Wojciecha – …». The call made 114 fetches in 55.7 s,
+  21 failed. Whether the prefetch is worth its time at all is slice 10a's
+  item 7 (a smoke run with it off).
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

@@ -248,11 +248,9 @@ dated).
   `"mandatory_stops"` 15 times in 7 files, `"locked_decisions"` 9 in 7,
   `"attraction"` 18 in 10, `"overnight"` 11 in 7, the severities `"error"`
   113 in 37 and `"warning"` 87 in 32.
-- **`replay_versions.py`, two additions** (proposed while building slice
-  10's batch A, owner's agreement 2026-12-12): the first step that fails
-  under each version, found by hand once from step timings and missing
-  documents; and expected differences given to it (a key added to a
-  document) so only the rest is reported, filtered by eye three times.
+- *`replay_versions.py`'s two additions* moved to slice 10a, item 2 (owner,
+  2026-12-15): the replay is the check of this slice's refactor, so it is
+  finished before it.
 - **The specification's cleanup pass** (owner, 2026-12-15): 331 KB in 8
   files, 133 `R-`/`D-` entries averaging 36 lines, three over the 75-line
   budget (D-68 86, D-57 85, D-74 78), so the size is the count: entries
