@@ -599,8 +599,9 @@ def check_selection(
 
     Refused where the proposal does not hold it -- an id from an earlier
     proposal names a split that proposal no longer stands behind -- and where
-    it breaks a hard limit: a plan is built on one only on the rider's
-    decision, which is a new request version and a new proposal (D-57).
+    it breaks a hard limit without the rider's words keeping it
+    (``over_limit_accepted``): with them it is chosen, warned of, and the
+    plan built on it is a partial result (D-57).
     """
     held = {variant.variant_id: variant for variant in proposal.variants}
     chosen = held.get(selection.variant_id)
@@ -612,6 +613,7 @@ def check_selection(
             "from the newest. Nothing was saved.",
             {"stages": stages_path, "variant_ids": list(held)},
         )
+    issues: list[Issue] = []
     if not chosen.meets_hard_limits:
         violations = [
             {"day": day.day, **violation}
@@ -619,16 +621,34 @@ def check_selection(
             for violation in (day.schedule or {}).get("violations", [])
             if violation.get("severity") == "error"
         ]
-        raise Refusal(
-            "variant_breaks_hard_limits",
-            f"{selection.variant_id} breaks a hard limit, and a plan is built on one only on "
-            "the rider's decision. Take the violations to the rider; a changed limit or day "
-            "count is a new request version, and propose-stages is run again against it "
-            "(D-57). Nothing was saved.",
-            {"variant_id": selection.variant_id, "violations": violations},
+        if selection.over_limit_accepted is None:
+            raise Refusal(
+                "variant_breaks_hard_limits",
+                f"{selection.variant_id} breaks a hard limit, and a plan is built on one only "
+                "on the rider's decision. Take the violations to the rider with the ways out: "
+                "another split, or a changed limit or day count, which is a new request "
+                "version and propose-stages again. Where they keep this split, quote their "
+                "words in over_limit_accepted and select it again: the plan is then a partial "
+                "result (D-57). Nothing was saved.",
+                {"variant_id": selection.variant_id, "violations": violations},
+            )
+        issues.append(
+            Issue(
+                code="selection_over_hard_limit",
+                severity="warning",
+                message=(
+                    f"{selection.variant_id} breaks a hard limit and is kept on the rider's "
+                    "words. The plan built on it fails validate-plan's hard limits and is a "
+                    "partial result: the report names each day and limit (D-57)."
+                ),
+                detail={
+                    "variant_id": selection.variant_id,
+                    "violations": violations,
+                    "words": selection.over_limit_accepted,
+                },
+            )
         )
 
-    issues: list[Issue] = []
     unknown = sorted(set(selection.alternatives) - set(held))
     if unknown:
         issues.append(

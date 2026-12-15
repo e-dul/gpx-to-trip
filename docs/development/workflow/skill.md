@@ -185,6 +185,7 @@ flowchart TB
   K4 --> K4x
   K4x -->|"yes"| P4x --> R4
   R4 -.-> P41w
+  R4 -.->|"the split kept, in their words: over_limit_accepted"| P4s
   K4x -->|"no"| P4 --> P4s --> K4s --> K5r --> K5f
   K5r --> K41f
   K5f & K41f --> P41a --> R41a

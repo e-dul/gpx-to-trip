@@ -501,8 +501,13 @@ area-based copy. Choose between them as below.
   rest: its `stop` entry's alternatives are not put to the rider. An empty
   list says nothing to rest at was found within `within_m`.
 - **No variant meets the hard limits** — exit `3`, the closest miss named.
-  Take it to the rider; a changed limit or day count is a new request version
-  (`save-request`) and this call again. Never build on a violating variant.
+  Take it to the rider with the ways out: another split, or a changed limit or
+  day count, which is a new request version (`save-request`) and this call
+  again. `select-variant` refuses a violating variant
+  (`variant_breaks_hard_limits`) unless the rider keeps it after hearing
+  them: then quote their words in the selection's `over_limit_accepted`; it
+  is saved with `selection_over_hard_limit`, and the plan built on it is a
+  partial result (D-57). Never fill those words in yourself.
 - **Choose** by what procedure §4 has you weigh, and record why: the choice is
   a run document every later step reads (D-59). Write
   `<run>/stages/selection-draft.json` (`schema --model stage-selection
@@ -996,7 +1001,10 @@ Exit `3` means the checks ran and did not pass: fix the plan and validate
 again. A check that cannot pass without changing one of the rider's
 constraints is not fixed: put the conflict to the rider (procedure §8). A
 plan that still fails is a partial result naming its gaps, reported as one
-(step 10). Exit `1` means the call itself failed. With `--run` the verdict is
+(step 10). A plan on a split the rider kept over a hard limit
+(`over_limit_accepted`, step 4) fails `hard_limits_respected` by design: do
+not revise it back, go on to step 9, whose report header names each day and
+limit it breaks. Exit `1` means the call itself failed. With `--run` the verdict is
 recorded against that plan version (D-66). Never relax a hard limit or edit a
 check to get to `0` (R-02).
 

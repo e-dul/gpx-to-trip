@@ -153,8 +153,12 @@ setting, not a rider fact); an adjustment reuses the proposal's pacing.
   withheld: `meets_hard_limits` False with the figures, a warning where some
   break one, an error (exit 3) where none meets them — no variant, or no
   outline line — naming the closest miss. A plan is built on a violating
-  split only on the rider's decision, recorded as a new request version, and
-  `hard_limits_respected` is the backstop.
+  split only on the rider's decision: a changed limit or day count is a new
+  request version; keeping the split is the rider's words quoted in the
+  selection (`over_limit_accepted`), which `select-variant` otherwise refuses
+  and with them saves, warning. The plan built on it fails
+  `hard_limits_respected`, and the report's header names it a partial result,
+  each day and limit it breaks (0.63.4).
 
 `propose-stages` is required for `complete` on every run.
 
@@ -165,7 +169,9 @@ owns the arithmetic and the splits; the recommendation is the agent's, the
 split the rider's (D-103). An area holds one town or village because a rider
 names a night by a place (owner, 2026-12-12: "it gives clear identification
 to area"): on `example/multi-day.gpx` an uncut run held Szczawnica and
-Krościenko in 9 km.
+Krościenko in 9 km. A split the rider keeps over their own limit is theirs
+to keep (owner, 2026-12-14): the refusal left the failure path with no plan
+to report, and a partial result states the gap where a refusal hid it.
 
 Rejected: an even-split estimate of the fewest days (4 where a 3-day split
 met every limit); four distance strategies, an area looked up after (a

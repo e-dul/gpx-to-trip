@@ -184,6 +184,7 @@ flowchart TB
   C4 --> A4 --> A4c
   A4c -->|"none"| R4
   R4 -.-> A41w
+  R4 -.->|"the split kept, in their words: a partial result"| A4s
   A4c -->|"yes"| A4s --> C4s --> CF --> C41 --> A41a --> R41a
   R41a -.-> A41w
   R41b -.-> A41w

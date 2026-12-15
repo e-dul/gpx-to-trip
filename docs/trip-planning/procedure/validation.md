@@ -70,7 +70,8 @@ never researched is unknown, not unproblematic, and the review says so.
   revision is reported as carried, with the plan version it first appeared
   in. The step ends in a plan that passes
   or in a stated conflict, and a partial result names its gaps rather than
-  reading as complete.
+  reading as complete: a plan on a split the user kept over a hard limit
+  (§4) fails here, and is reported with each day and limit it breaks.
 
 What must hold is stated once, as the behavioral requirements in
 docs/specification/index.md §3: explicit start times and complete day budgets (R-03),

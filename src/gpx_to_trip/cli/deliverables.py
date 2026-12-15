@@ -27,7 +27,7 @@ from gpx_to_trip.report import (
     report_sections,
     report_template,
 )
-from gpx_to_trip.report_trip import changed_lines, trip_lines
+from gpx_to_trip.report_trip import changed_lines, partial_lines, trip_lines
 from gpx_to_trip.research_done_for import research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
@@ -76,6 +76,15 @@ def _plan_validation(run: Run, plan_relative: str) -> dict[str, Any] | None:
         "figures": {key: recorded.get(key) for key in ("days", "lines_on_no_day")}
         if recorded.get("days") is not None
         else None,
+        # A partial result's gap: the hard limits the plan breaks (D-57).
+        "over_limits": next(
+            (
+                list((check.get("detail") or {}).get("violations") or [])
+                for check in recorded.get("checks") or []
+                if check.get("check") == "hard_limits_respected" and check.get("outcome") == "fail"
+            ),
+            [],
+        ),
     }
 
 
@@ -124,6 +133,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
 
     parts = _plan_parts(run, plan_relative, failed)
     changed = _changed_since(run, plan_version, parts.parsed)
+    over_limits = (validation or {}).get("over_limits") or []
 
     version = len(run.documents("report")) + 1
     document = run.write_revision(
@@ -141,7 +151,10 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             failed,
             parts.written,
             None if parts.written is None else trip_lines((validation or {}).get("figures")),
-            changed_lines(*changed) if changed else (),
+            [
+                *(changed_lines(*changed) if changed else ()),
+                *partial_lines(over_limits, _limit_words(run)),
+            ],
         ),
         directory="",
         suffix=".md",
@@ -180,6 +193,9 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             "days_kept": None if changed[1] is None else changed[1][1],
         },
         "research_done_for": parts.done_for,
+        "over_hard_limits": [
+            {key: v.get(key) for key in ("day", "code", "detail")} for v in over_limits
+        ],
         "note": _report_note(parts.written is not None),
     }
     message = (
@@ -236,6 +252,18 @@ def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts
         merged_path,
         counts,
     )
+
+
+def _limit_words(run: Run) -> str | None:
+    """The rider's words keeping a split over a hard limit, from the newest selection (D-57)."""
+    row = run.latest_document("selection")
+    if row is None:
+        return None
+    try:
+        selection = json.loads((run.path / row["path"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return selection.get("over_limit_accepted")
 
 
 def _merged(run: Run) -> tuple[MergedCandidates | None, str | None]:

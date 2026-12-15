@@ -1,0 +1,11 @@
+{
+ "request": {
+  "limits": {
+   "max_distance_km": 50.0
+  }
+ },
+ "stated": {
+  "limits.max_distance_km": "no more than 50 km a day (authored: a maximum below the route's 64.7 km)"
+ },
+ "source": "authored for a replay: only the day's maximum changed"
+}

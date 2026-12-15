@@ -334,6 +334,43 @@ def test_select_variant_refuses_a_variant_breaking_a_hard_limit(capsys, tmp_path
     assert violation["code"] == "max_distance_exceeded"
 
 
+def test_a_split_over_a_hard_limit_kept_on_the_riders_words_is_a_partial_result(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-57: selected with the rider's words, the plan fails its hard limits, the report names it."""
+    run = _staged_run(
+        capsys, tmp_path, single_day_gpx, 82, days=1, limits={"max_distance_km": 80.0}
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    breaking = proposed["data"]["variants"][0]["variant_id"]
+    words = "Keep the one day, I'll ride the extra two kilometres."
+
+    code, selected = _select(capsys, tmp_path, run, breaking, over_limit_accepted=words)
+
+    assert code == EXIT_OK
+    issue = _issue(selected, "selection_over_hard_limit")
+    assert issue["severity"] == "warning"
+    assert issue["detail"]["words"] == words
+    assert [v["code"] for v in issue["detail"]["violations"]] == ["max_distance_exceeded"]
+
+    _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+    code, validated = _run(capsys, "validate-plan", f"{run}/plans/plan-v1.json", "--run", run)
+    assert code == EXIT_CHECKS_FAILED
+    outcomes = {c["check"]: c["outcome"] for c in validated["data"]["checks"]}
+    assert outcomes["hard_limits_respected"] == "fail"
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert [(v["day"], v["code"]) for v in report["data"]["over_hard_limits"]] == [
+        (1, "max_distance_exceeded")
+    ]
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert f"- A partial result: the plan breaks a hard limit, kept on your word: «{words}»." in (
+        written
+    )
+    assert "  - Day 1: Distance 82.0 km exceeds the hard limit of 80.0 km." in written
+
+
 def _plan_draft(run: str, tmp_path) -> str:
     record = json.loads((Path(run) / "input/request-record-v1.json").read_text())
     draft = tmp_path / "plan.json"

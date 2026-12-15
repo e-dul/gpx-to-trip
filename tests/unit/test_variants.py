@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import time
 
 import pytest
+from pydantic import ValidationError
 
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
@@ -156,6 +157,26 @@ def test_a_selection_names_a_variant_the_proposal_holds_that_breaks_no_hard_limi
         "alternative_not_in_proposal",
         "stages_stale",
     ]
+
+
+def test_a_variant_over_a_hard_limit_is_chosen_on_the_riders_words_and_warned_of():
+    violation = {"code": "max_distance_exceeded", "severity": "error", "message": "m"}
+    breaking = _variant("v2", meets=False, days=[_day(schedule={"violations": [violation]})])
+    words = "Keep it, I'll manage."
+
+    chosen, issues = check_selection(
+        _proposal(breaking),
+        StageSelection(variant_id="v2", reason="r", over_limit_accepted=words),
+        "stages/stages-v1.json",
+        None,
+    )
+
+    assert chosen.variant_id == "v2"
+    (issue,) = issues
+    assert (issue.code, issue.severity) == ("selection_over_hard_limit", "warning")
+    assert issue.detail["words"] == words and issue.detail["violations"][0]["day"] == 1
+    with pytest.raises(ValidationError):
+        StageSelection(variant_id="v2", reason="r", over_limit_accepted="  ")
 
 
 def test_an_adjustment_waits_for_its_results_merge_and_its_days_open_plan():

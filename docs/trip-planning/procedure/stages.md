@@ -102,8 +102,11 @@ proposition to refine rather than a plan that is missing something.
 
 Where no variant meets every hard limit, take the conflict to the user with the
 variants that come closest — a two-kilometre miss and a three-hundred-metre one
-ask different questions — and do not build a plan around it: a variant that
-breaks a limit is evidence for the user's decision, not a plan.
+ask different questions, and with the ways out: another split, a changed
+limit or day count. Do not build a plan around a variant that breaks a limit
+unless the user keeps it, in their own words, after hearing those ways out:
+then their words are recorded with the choice, and the plan built on it is a
+partial result naming the day and the limit it breaks (D-57).
 
 This is also where the elevation profile is read for what it means rather than
 what it measures. A claim about the profile is made against specific

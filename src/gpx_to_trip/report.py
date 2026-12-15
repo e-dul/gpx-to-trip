@@ -607,7 +607,7 @@ def report_template(
     failed: Sequence[tuple[str, str]] = (),
     written: WrittenContent | None = None,
     trip: Sequence[str] | None = None,
-    changed: Sequence[str] = (),
+    header: Sequence[str] = (),
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -638,8 +638,9 @@ def report_template(
 
     ``trip`` are ``report_trip.trip_lines``, §7's figures, written after the
     claims with a marker for the judgement (D-108). None where the plan could
-    not be read as a plan. ``changed`` are header lines naming the days the
-    plan changed since its previous version (``report_trip.changed_lines``).
+    not be read as a plan. ``header`` are lines added to the header: the days
+    the plan changed since its previous version, and a partial result's gap
+    (``report_trip.changed_lines``, ``report_trip.partial_lines``).
     """
     lines = [
         f"# Trip report — version {version}",
@@ -656,7 +657,7 @@ def report_template(
             "- That plan names no documents it was built from, so no figure in this "
             "report can be traced to one."
         )
-    lines += changed
+    lines += header
     if stops is not None:
         lines.append(
             f"- Stops: {stops.places} place(s), {stops.areas} area(s), "
@@ -752,7 +753,8 @@ def report_issues(
             message=(
                 f"The report names plan version {plan_version}, which has {found}. Its checks "
                 f"are not behind this report. Run validate-plan on {plan_relative} with --run, "
-                "and save the report again."
+                "and save the report again. A plan failing only a hard limit the rider kept "
+                "is a partial result: the report's header names its gap (D-57)."
             ),
             detail={"plan": plan_relative, "validation": dict(validation) if validation else None},
         )

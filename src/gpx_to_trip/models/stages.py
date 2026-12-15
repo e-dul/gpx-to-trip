@@ -9,6 +9,7 @@ from pydantic import (
     NonNegativeFloat,
     NonNegativeInt,
     PositiveInt,
+    field_validator,
     model_validator,
 )
 
@@ -493,6 +494,22 @@ class StageSelection(StrictModel):
             "a reader can find the variant the sentence is about."
         ),
     )
+    over_limit_accepted: BoundedText | None = Field(
+        default=None,
+        description=(
+            "Only for a variant breaking a hard limit: the rider's own words keeping it, "
+            "quoted, after the ways out (another split, a changed limit or day count) were "
+            "put to them. The plan built on it is a partial result (D-57). Leave it out "
+            "otherwise."
+        ),
+    )
+
+    @field_validator("over_limit_accepted")
+    @classmethod
+    def _words_given(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("over_limit_accepted is empty: quote the rider, or leave it out")
+        return value
 
 
 class FitStop(StrictModel):

@@ -1,6 +1,7 @@
 """The report's section *The trip as a whole*: §7's figures, laid out, with no verdict.
 
-Also the header's line naming the days a plan version changed (D-109).
+Also the header's lines naming the days a plan version changed (D-109) and
+a partial result's gap, the hard limits it breaks (D-57).
 
 The figures are those the plan's recorded validation carries
 (``day_figures.trip_figures``), never recomputed here. So the report states
@@ -76,6 +77,22 @@ def changed_lines(previous: int, compared: tuple[list[int], list[int]] | None) -
     return [
         f"- Changed since plan version {previous}: {_days(differ)}"
         + (f"; {_days(kept)} as {'it was' if len(kept) == 1 else 'they were'}." if kept else ".")
+    ]
+
+
+def partial_lines(violations: Sequence[Mapping[str, Any]], words: str | None) -> list[str]:
+    """The header's lines for a plan over a hard limit: a partial result, each day's gap (D-57).
+
+    ``violations`` are the recorded validation's hard limits broken, each with
+    its day; ``words`` the rider's, keeping the split, where the selection
+    quotes them.
+    """
+    if not violations:
+        return []
+    kept = f", kept on your word: «{words}»" if words else ""
+    return [
+        f"- A partial result: the plan breaks a hard limit{kept}.",
+        *(f"  - Day {v.get('day')}: {v.get('message')}" for v in violations),
     ]
 
 

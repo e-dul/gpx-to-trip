@@ -574,7 +574,8 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
 
     written = run.write_revision(
         "selection",
-        selection.model_dump(mode="json"),
+        # The rider's words only where a split over a hard limit is kept (D-57).
+        selection.model_dump(mode="json", exclude_none=True),
         directory="stages",
         parameters=call_parameters(args, "selection"),
         derived_from=[stages_relative],
