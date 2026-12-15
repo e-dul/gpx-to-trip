@@ -7,6 +7,7 @@ from datetime import date, time
 
 import pytest
 from helpers.place_helpers import _place
+from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day_stops import label_stops
@@ -466,6 +467,36 @@ def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
     assert (lake.minutes_origin, lake.duration_min) == ("rider", float(minutes))
     assert "it keeps" not in lake.notes
     assert day.schedule["stop_addition_minutes"] == minutes
+
+
+@pytest.mark.parametrize("minutes", [0, 10])
+def test_a_lines_stated_minutes_stand_on_day_two_of_three(minutes):
+    """D-85, D-90 on several days: the line's minutes are day 2's alone, through its meal."""
+    view = _view(240, {79: 2, 159: 2})
+    context = StopContext(_discovered(_place(120.0, "attraction", 4, name="Jezioro")))
+    line = _line("Jezioro", 120.0, 4, minutes=minutes)
+    (variant,) = [
+        v
+        for v in propose_variants(
+            view,
+            _request(days=3),
+            PACING,
+            [3],
+            [line],
+            context,
+            pins=_pins(view, {1: 80.0, 2: 160.0}),
+        )
+        if not v.area_based
+    ]
+
+    one, two, three = variant.days
+    lake = next(s for s in two.stops if s.name == "Jezioro")
+    assert "meal" in lake.purposes
+    assert (lake.minutes_origin, lake.duration_min) == ("rider", float(minutes))
+    assert two.schedule["stop_addition_minutes"] == minutes
+    for other in (one, three):
+        assert all(s.name != "Jezioro" for s in other.stops)
+        assert other.schedule["stop_addition_minutes"] == 0
 
 
 @pytest.mark.parametrize(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import time
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,7 @@ from helpers.cli_helpers import (
 from gpx_to_trip.cli import main
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN, WORKER_RESULT
-from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request import DayTerms, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
@@ -256,6 +257,37 @@ def _select(capsys, tmp_path, run, variant_id, **extra) -> tuple[int, dict]:
         json.dumps({"variant_id": variant_id, "reason": "Closest to the preferred day.", **extra})
     )
     return _run(capsys, "select-variant", str(draft), "--run", run)
+
+
+def test_a_correction_names_the_days_it_reached_and_those_it_kept(capsys, tmp_path, single_day_gpx):
+    """D-103: day 2's start moved; the response names day 2 reached and changed, day 1 kept."""
+    run, first = _proposed(capsys, tmp_path, single_day_gpx)
+    assert first["reach"] is None
+    _select(capsys, tmp_path, run, first["variants"][0]["variant_id"])
+    opened = open_run(run)
+    row = opened.latest_document("request-record")
+    record = RequestRecord.model_validate_json((Path(run) / row["path"]).read_text("utf-8"))
+    amended = record.request.model_copy(
+        update={"day_terms": {2: DayTerms(start_time=time(10, 30))}}
+    )
+    opened.write_revision(
+        "request-record",
+        RequestRecord(request=amended, source="test").model_dump(mode="json"),
+        directory="input",
+    )
+
+    _, envelope = _run(capsys, "propose-stages", "--run", run)
+
+    reach = envelope["data"]["reach"]
+    assert reach["compared_with"] == "stages/stages-v1.json"
+    assert reach["request"] == {
+        "from": "input/request-record-v1.json",
+        "to": "input/request-record-v2.json",
+    }
+    assert reach["changes"] == [{"field": "day_terms.2.start_time", "reach": "day", "days": [2]}]
+    assert (reach["days_reached"], reach["days_differ"], reach["days_kept"]) == ([2], [2], [1])
+    assert reach["other_inputs"] == []
+    assert "day_changed_outside_reach" not in {i["code"] for i in envelope["issues"]}
 
 
 def test_select_variant_records_the_choice_against_the_newest_proposal(

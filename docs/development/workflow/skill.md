@@ -358,7 +358,7 @@ flowchart TB
     K7["7 §9 · save-plan, a judgement per day"]
     K78["8 §7 code's figures across the days and the judgement · §8 validate-plan: each pin a boundary"]
     K9["9 §9 · export-days · save-report"]
-    K10["10 §10 · the days the change reaches, under the pins [G10] · close-run"]
+    K10["10 §10 · the days the change reaches, under the pins, said by propose-stages · close-run"]
   end
 
   Y1 -.-> K1
@@ -452,7 +452,7 @@ Procedure § How to read a step, *What a harness may shape*.
 
 ## What the code lacks
 
-Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12), G4 and G8 built (2026-12-13), G5, G6, G7 and G12 built (2026-12-14), G9 built (0.63.1): the rows say so. G10 is left (batch E).
+Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settled (2026-12-12), G4 and G8 built (2026-12-13), G5, G6, G7 and G12 built (2026-12-14), G9 built (0.63.1), G10 built in part (0.63.2): the rows say so. G10's research dates are left (batch E, 0.63.3).
 
 | Gap | The step | Today | Needed |
 | --- | --- | --- | --- |
@@ -465,6 +465,6 @@ Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settle
 | G7 | §5 `merge-research` | *Built (2026-12-14):* the trip's one store: each merge joins every saved result and names each day's newest plan still being answered; a dated claim merged per date; `adjust-variant` holds back only the open day | — (D-71, D-109) |
 | G8 | §6 `fit-stops`, `adjust-variant` | *Built (2026-12-13):* a stop in the area a day ends in placed as its evening, its part of the day from the rider's words, else the area, else the kilometre; the overnight detour half on each day | — (D-107, MD-8) |
 | G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108). *Built (0.63.1):* in `validate-plan`, recorded with the verdict and laid out in the report |
-| G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from |
+| G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from. *Built in part (0.63.2):* `propose-stages` returns `reach`, the fields changed, the days they reach, the days that differ and those kept; the pins keep the rest. The research dates are 0.63.3's |
 | G11 | §8 `validate-plan` | *Built (2026-12-12):* `pins_are_boundaries`, each pinned night the plan's boundary, or reported | — (MD-6's test) |
 | G12 | §5 `rank-candidates`, `save-research-plan`, the briefs | *Built (2026-12-14):* a place's day as D-107 reads it, a place in a night's area ranked on the arriving day and briefed once for both dates; a claim settled for one date asked again for another; a schedule asked for, kept with `hours` and read again for another date (worker trials run) | — (D-109) |

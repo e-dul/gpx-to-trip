@@ -520,8 +520,12 @@ position; held in every split and never moved; the days assessed in full only
 once every night is pinned; checked by `validate-plan`; the skill's §4. Not
 yet: a step whose result would move a pin put to the rider (§6 to §8),
 restaging as a correction, a change after the pin reaching what its kind
-reaches (§10), and a stated day count read by its firmness (§1).* Over more
-than one day:
+reaches (§10), and a stated day count read by its firmness (§1). Built
+(0.63.2): what a change reached, said by `propose-stages` — the request
+compared with the one the previous proposal answered by the table below,
+a stop's day read by D-107's scope, and each day compared with the
+previous proposal's, a day changed outside the reach warned of. The pins
+already keep the days the change does not reach.* Over more than one day:
 
 - **The rider pins the split before any day is filled**, by its overnight
   areas, from the outline D-104 describes. Each night they pick is recorded

@@ -1071,7 +1071,13 @@ for is §10 inside this run: a request change is a new `save-request`, then
 whatever it reaches — `resolve-stops`, `propose-stages`, `select-variant`,
 `adjust-variant` — and a new plan version, validated and reported again; the
 previous version stays. Tell the rider what changed, what was kept as it was,
-and what the change exposed (D-95). A new `stop_time_below_effort_floor` is put to the
+and what the change exposed (D-95). Over more than one day, `propose-stages`'
+`reach` says it, compared with the previous proposal: each field changed and
+the days it reaches, the days that differ and those kept (D-103); say "day 2
+changed, days 1 and 3 as they were" from it, never from your own reading. A
+`day_changed_outside_reach` is a day that moved though no change of the
+request reaches it: tell the rider what changed on it. An `outline_again`
+(the count or the track changed) is the outline, pinned again. A new `stop_time_below_effort_floor` is put to the
 rider and a new `food_time_below_model` told, as at step 4.1. Before `select-variant`, read each variant's days for
 the last saved plan's stops (D-89): `planned_place_reapplicable`,
 `planned_place_out_of_reach` and `planned_stop_minutes_changed` are asked —

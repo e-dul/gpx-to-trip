@@ -164,7 +164,7 @@ def _unanswered_lines(
     for candidate in candidates:
         if candidate.candidate_id in answered:
             continue
-        km = _line_km(candidate)
+        km = line_km(candidate)
         row = {
             "field": candidate.reading.field,
             "line": candidate.reading.line,
@@ -181,7 +181,7 @@ def _unanswered_lines(
     return on_day, unplaced
 
 
-def _line_km(candidate: StopCandidate) -> float | None:
+def line_km(candidate: StopCandidate) -> float | None:
     """Where a line resolved, else where its reading put it; None where neither says."""
     outcome = candidate.outcome
     if outcome.resolution in ("place", "position"):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from gpx_to_trip.cli.support import (
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
+from gpx_to_trip.correction_reach import reach, request_reach
 from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import TripRequest
@@ -36,18 +38,20 @@ from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import (
     AskedSplits,
     StageAdjustment,
+    StageArea,
     StageProposal,
     StageSelection,
     StageVariant,
     StopFit,
 )
-from gpx_to_trip.models.stop_candidates import StopCandidates
+from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage_outline import outline_summary
 from gpx_to_trip.stage_readings import spare_time
 from gpx_to_trip.stop_fit import price_stops
+from gpx_to_trip.types.correction import Reached
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
@@ -191,30 +195,46 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         issues.append(track_unreadable(request.track))
     variants, plan_issues = _compared_with_plan(run, proposed, inputs.candidates)
     issues.extend(plan_issues)
+    derived_from = [
+        path
+        for path in (
+            _relative(inputs.request_read),
+            _relative(inputs.places_read),
+            _relative(inputs.bins_read),
+            _relative(inputs.candidates_read),
+        )
+        if path
+    ]
+    parameters = call_parameters(
+        args, "request", "bins", "places", "candidates", "splits", "buffer_minutes"
+    )
+    # What the rider's change reached, against the previous proposal (D-103):
+    # read before this one is written, while that one is still the newest.
+    reached = _proposal_reach(
+        run,
+        _relative(inputs.request_read),
+        proposed.areas,
+        [*inputs.candidates, *inputs.pins],
+        variants,
+        _other_inputs(run, derived_from, parameters),
+    )
+    issues.extend(reached.issues() if reached else [])
 
     proposal = _proposal(inputs, proposed, variants)
     written = run.write_revision(
         "stages",
         proposal.model_dump(mode="json"),
         directory="stages",
-        parameters=call_parameters(
-            args, "request", "bins", "places", "candidates", "splits", "buffer_minutes"
-        ),
-        derived_from=[
-            path
-            for path in (
-                _relative(inputs.request_read),
-                _relative(inputs.places_read),
-                _relative(inputs.bins_read),
-                _relative(inputs.candidates_read),
-            )
-            if path
-        ],
+        parameters=parameters,
+        derived_from=derived_from,
     )
     return Result.from_issues(
         COMMAND,
         _proposed_message(proposal, written),
-        _proposed_data(inputs, proposed, variants, written),
+        {
+            **_proposed_data(inputs, proposed, variants, written),
+            "reach": reached.to_dict() if reached else None,
+        },
         [*issues, *revision_unchanged(written)],
     )
 
@@ -311,6 +331,108 @@ def _compared_with_plan(
     return [
         changes_from_plan(saved, v, proposed.view, proposed.pacing, lines) for v in variants
     ], []
+
+
+def _proposal_reach(
+    run: Run,
+    request_path: str | None,
+    areas: Sequence[StageArea],
+    candidates: Sequence[StopCandidate],
+    variants: Sequence[StageVariant],
+    other_inputs: list[str],
+) -> Reached | None:
+    """The reach of the proposal about to be written, against the run's newest one.
+
+    Called before the new proposal is written, so the newest is the previous
+    one. ``request_path`` is the request record the new proposal answers,
+    ``areas`` its overnight areas, and ``candidates`` the stops and pins it
+    reads. The previous request is the one the previous proposal names, and
+    its candidates are those it was derived from. The days are compared on
+    the variant the run last selected, where both proposals hold it, else on
+    the first variant both hold. None where the run holds no previous
+    proposal, or either request cannot be read. ``other_inputs`` are the
+    inputs besides the request that differ from the previous proposal's.
+    """
+    read = document_read(run, "stages")
+    if read.path is None or read.row is None or request_path is None:
+        return None
+    try:
+        previous = StageProposal.model_validate_json(read.path.read_text(encoding="utf-8"))
+        records = [
+            RequestRecord.model_validate_json((run.path / path).read_text(encoding="utf-8"))
+            for path in (previous.request_record, request_path)
+        ]
+    except (OSError, ValueError):
+        return None
+    variant_id = _compared_variant(run, previous.variants, variants)
+    old_days = next((v.days for v in previous.variants if v.variant_id == variant_id), None)
+    new_days = next((v.days for v in variants if v.variant_id == variant_id), None)
+    changes = request_reach(
+        records[0],
+        records[1],
+        new_days or old_days or [],
+        areas,
+        candidates,
+        _candidates_of(run, read.row),
+    )
+    return reach(
+        str(read.row["path"]),
+        previous.request_record,
+        request_path,
+        changes,
+        old_days,
+        new_days,
+        variant_id,
+        other_inputs,
+    )
+
+
+def _other_inputs(run: Run, derived_from: list[str], parameters: dict[str, Any]) -> list[str]:
+    """The inputs besides the request that differ from the newest proposal's: a day's change explained.
+
+    The documents it was derived from, the request record aside, and the
+    settings a call gives (the buffer, the splits asked).
+    """
+    row = run.latest_document("stages")
+    if row is None:
+        return []
+    records = {r.get("path") for r in run.documents("request-record")}
+    before = [p for p in row.get("derived_from") or [] if p not in records]
+    now = [p for p in derived_from if p not in records]
+    changed = sorted(set(before) ^ set(now))
+    held = row.get("parameters") or {}
+    changed += [key for key in ("buffer_minutes", "splits") if held.get(key) != parameters.get(key)]
+    return changed
+
+
+def _compared_variant(
+    run: Run, previous: Sequence[StageVariant], current: Sequence[StageVariant]
+) -> str | None:
+    both = [v.variant_id for v in current if any(p.variant_id == v.variant_id for p in previous)]
+    row = run.latest_document("selection")
+    if row is not None:
+        try:
+            chosen = json.loads((run.path / row["path"]).read_text(encoding="utf-8"))["variant_id"]
+        except (OSError, ValueError, KeyError):
+            chosen = None
+        if chosen in both:
+            return chosen
+    return both[0] if both else None
+
+
+def _candidates_of(run: Run, row: dict[str, Any]) -> list[StopCandidate]:
+    """The stops and pins the proposal of ``row`` was derived from; none where it names none."""
+    named = {r.get("path") for r in run.documents("stop-candidates")}
+    for path in row.get("derived_from") or []:
+        if path in named:
+            try:
+                document = StopCandidates.model_validate_json(
+                    (run.path / path).read_text(encoding="utf-8")
+                )
+            except (OSError, ValueError):
+                return []
+            return [*document.stops, *document.day_ends]
+    return []
 
 
 def _proposal(inputs: _ProposeInputs, proposed: Any, variants: list[StageVariant]) -> StageProposal:

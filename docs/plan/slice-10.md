@@ -6,7 +6,8 @@ second run (0.62.3, `2cf7d95`) and batch D (0.62.4–0.63.0); each batch
 records its own state below.**
 
 **To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
-0.63.1 (§7's figures) built; next is 0.63.2, what a correction reached. Batch D is built; its cap per day and a plan reading its
+0.63.1 (§7's figures) and 0.63.2 (what a correction reached) built; next
+is 0.63.3, what a stop's research was done for. Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2311,6 +2312,63 @@ Batches A to D come before it.
   run is closed) the figures end each day a minute after the stored
   schedule's end: the check rounds a day's end up (D-74), the schedule
   down.
+
+**Built** (2026-12-15, 0.63.2, what a correction reached):
+
+- *The comparison:* `correction_reach.request_reach` compares the request
+  record the previous proposal answered with the newest one, field by
+  field, and gives each change the days D-103's table names: a day's terms
+  that day (a day not in the split said so); `default_start_time` and a
+  trip-wide limit the days without their own value; the pace
+  (`rider`, `limits.buffer_minutes`) every day; `preferences` every day's
+  ranking; a stretch the days it covers in either version; `start_date`
+  every day's date; `days` and `track` the outline; `title` and `notes`
+  nothing. A field the table does not name reaches every day, its note
+  saying so.
+- *Stop lines:* a line added is placed by the current resolution, one
+  removed by the previous proposal's (the stop candidates it was derived
+  from); an edit (the record's `replaces`, D-55) is one change reaching
+  the days of both lines. A stop's day is D-107's scope through
+  `day_stops.day_part_on`, a night's area the arriving day unless the
+  rider's words say otherwise; a pin reaches the two days beside its
+  night; a line not resolved, or resolved to no place, reaches no day and
+  says why. `day_figures._line_km` became public `line_km` for it.
+- *The days:* `correction_reach.reach` compares each day of one variant
+  with the same day of the previous proposal, whole: `days_differ`,
+  `days_kept`. The variant is the one the run last selected where both
+  proposals hold it, else the first both hold. A frame change, or a
+  variant whose days no longer match in number, compares no day.
+- *The response:* `propose-stages` returns `reach` (null on a run's first
+  proposal): the proposal compared with, the two request records, the
+  changes, `days_reached`, `days_differ`, `days_kept`, and `other_inputs`,
+  the inputs besides the request that differ (the documents derived from,
+  the buffer and splits given). A day that differs outside the reach warns
+  `day_changed_outside_reach`, unless another input changed or the frame
+  did. Records in `types.correction` (`Change`, `Reached`).
+- *The skill:* step 10 says "day 2 changed, days 1 and 3 as they were"
+  from `reach`, never from the planner's reading, and what the warning and
+  a frame change mean. D-103 marked built in part; G10 built in part in
+  docs/development/workflow/skill.md, the research dates left to 0.63.3;
+  architecture.md names the module.
+- *Tests:* `tests/unit/test_correction_reach.py`, one per row of the
+  table, the days compared, the warning, a count change;
+  `tests/unit/test_types_correction.py`;
+  `test_a_correction_names_the_days_it_reached_and_those_it_kept` (day 2's
+  start moved: day 2 reached and changed, day 1 kept). The two *Not
+  verified on multi-day* items: `test_a_lines_stated_minutes_stand_on_day_two_of_three`
+  (D-85, D-90) and `test_on_several_days_each_day_is_compared_with_its_own_day`
+  (D-89, `planned_day_changed` on day 2 alone).
+- *Checked:* pytest 2421 passed, 5 deselected, 1 xfailed; ruff check and
+  format clean. Replay of the twelve scenarios against 0.63.1: no document
+  differs; `propose-stages` 7.6 s against 6.6 s over the replays, the
+  comparison's cost. The scenario baselines differ as they did before this
+  chunk (`pins_are_boundaries` added, `plan_inputs_are_current` warn to
+  pass, fit-stops and validate-plan codes): older than this chunk, none from
+  `reach`.
+- *Seen, not built:* no test asserts that every `TripRequest` field is
+  named by the table, so the `unnamed` fallback is reached only by a new
+  field; a repository test listing the fields would make an added field
+  fail until mapped.
 
 - **§7's figures** (D-108; gap G9). Per day: the load (distance, climbing,
   riding time against its own start), the interests and stops kept, where it

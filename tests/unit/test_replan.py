@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import date, time
 
 from helpers.place_helpers import _place
+from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.models.plan import Plan
-from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request import DailyLimits, DayTerms, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment
 from gpx_to_trip.models.stop_candidates import PlaceResolution, StopCandidate, StopReading
 from gpx_to_trip.models.stops import candidate_id
@@ -262,3 +263,36 @@ def test_a_planned_place_a_riders_line_now_holds_is_told_never_asked():
     assert not {"planned_place_reapplicable", "planned_place_out_of_reach"} & set(_codes(compared))
     told = _found(compared, "planned_day_changed")
     assert any("(Bistro)" in change for change in told["detail"]["changes"]), told
+
+
+def test_on_several_days_each_day_is_compared_with_its_own_day():
+    """D-89 per day: day 2 starting later is told on day 2 alone; days 1 and 3 say nothing."""
+    view = [
+        ViewBin(
+            from_km=float(km),
+            to_km=float(km + 1),
+            ascent_m=10.0,
+            counts={"overnight": 2 if km in (79, 159) else 0},
+            riding_min=3.0,
+            overnight_offset_m=200.0 if km in (79, 159) else None,
+        )
+        for km in range(240)
+    ]
+    pins = _pins(view, {1: 80.0, 2: 160.0})
+    request = _request().model_copy(update={"days": 3})
+    later = request.model_copy(update={"day_terms": {2: DayTerms(start_time=time(10, 30))}})
+
+    def shown(trip: TripRequest):
+        return next(
+            v for v in propose_variants(view, trip, PACING, [3], pins=pins) if not v.area_based
+        )
+
+    plan = Plan(title="Test", request=request, days=shown(request).days)
+    compared = changes_from_plan(plan, shown(later), view, PACING, set())
+
+    told = {
+        d.day: [i["code"] for i in (d.schedule or {}).get("violations") or []]
+        for d in compared.days
+    }
+    assert "planned_day_changed" in told[2]
+    assert "planned_day_changed" not in told[1] + told[3]
