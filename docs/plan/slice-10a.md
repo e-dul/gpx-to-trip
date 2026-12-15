@@ -4,10 +4,11 @@
 sequence is PLAN.md § Slice order's: after slice 10 builds multi-day, before
 slice 10b, whose restructuring runs under these tests.
 
-**To pick up:** part A first (offline, cheap): § *The scope*, items 1–4. Part
-B (live tests made faster and cheaper) is designed before it is built, its
-open design questions listed under it; part C waits for B's figures. The
-evidence the scope rests on is § *What the test levels showed*.
+**To pick up:** step 1 of § *The order of work*: `replay_versions.py`'s tool
+changes (item 2). The scope and B's design are settled (owner, 2026-12-15);
+the items are § *The scope*'s A to C, worked in the order's steps, each live
+step on the owner's go. The evidence the scope rests on is § *What the test
+levels showed*.
 
 ## Why it is a slice
 
@@ -115,18 +116,71 @@ The planner was Sonnet and the workers Haiku in every row.
 
 ## The scope (owner, 2026-12-15)
 
+The items keep their numbers as ids; § *The order of work* says when each is
+done.
+
+### The order of work (owner, 2026-12-15)
+
+| Group | Steps, in order |
+|---|---|
+| A. Offline | 1. `replay_versions.py`'s tool changes (item 2: the `.md` diff, the first failing step, expected differences, each version's own fixtures) · 2. item 4's tests and the never-researched check, reviewed with the new tool · 3. `pytest-xdist` (item 9) · 4. every baseline re-recorded once, `multi-day`'s probe file and baseline included (items 1 and 2) · 5. the standing rule in testing § 3 (item 3) |
+| Preparation, offline | 6. dollars in the planner trial's and the smoke run's records (item 5) · 7. the cache-lifetime documentation check (item 8, B10) · 8. `multi-day-short`'s probe file (the owner's knowledge of the area) · 9. item 11's case file |
+| The owner's recording | 10. the `multi-day-short` session, any time after step 8; cut into item 10's two smoke scenarios |
+| B. Live, each step on the owner's go | 11. B9's three arms, with baselines for the two cases that have none · 12. B8's stop built · 13. the model ladder over every planner case, item 11's included, Opus low as reference · 14. the graded smoke mode on route 1, and the run with the prefetch off (item 7) · 15. the smoke ladder on route 1 and `multi-day-short` |
+| C | 16. item 10's smoke runs at B's chosen setting, or items 10 and 11 to V2 with B's figures as the reason |
+
+Why this order (the owner's review of the tasks' interactions, 2026-12-15):
+
+- *The check before the baselines.* Item 4's never-researched check adds a
+  `validate-plan` warning, which changes the validation documents of every
+  scenario where it fires: baselines re-recorded before it would be
+  re-recorded twice. The new `replay_versions.py` (expected differences, the
+  first failing step) is the tool that reviews that change, so it comes
+  first and the baselines last.
+- *The recording needs a probe file.* `record_responses.py` writes nothing
+  for a fresh run that misses a probe, and a probe is a place known
+  independently, never chosen from a tool's output (`probes.py`); only
+  `single-day` and `single-day-alt` have one. This also answers item 10's
+  D-100 question: recordings come from `record_responses.py`, guarded by
+  the probes.
+- *The recording is not gated by B.* B6 settled the graded mode, so the run
+  is recorded once its probe file exists; only item 10's smoke runs wait
+  for B. Recorded early, it gives the smoke ladder a multi-day scenario
+  beside route 1.
+- *Item 11's case joins the ladder.* The six planner cases are single-day;
+  item 11's case file is offline work, and run inside the ladder it gives
+  the cheaper-model check a multi-day decision, three trials more a rung.
+- *Every case baselined before the ladder.* `food-failed-asked-where-to-eat`
+  and `sights-result-missing` have no `benchmark.json`, and B3's bar is per
+  case: B9's current-restart arm gives them one (6 trials, about $4).
+- *Offline items out of the live group.* `pytest-xdist` (item 9) is offline
+  infrastructure and speeds every A step after it; the dollars in the
+  records (item 5) and the documentation check (item 8) are offline and
+  cheap, and the check can change what B9's trials cost.
+
 ### A. Offline, cheap
 
 1. **Multi-day at the offline levels.** The `multi-day` scenario
    (`tests/fixtures/scenarios/multi-day`, built in slice 10) gains its probe
    file and a fresh baseline; the dry run on
-   `tests/fixtures/dry-runs/multi-day.json` as it is; two graded properties
-   for what only a multi-day plan can break: an overnight stated as an area
-   (R-04), and each pinned night the plan's day boundary (`grade_run.py`'s
-   `lock_is_kept` checks only that a locked line reaches the plan).
+   `tests/fixtures/dry-runs/multi-day.json` as it is. No new property
+   (owner, 2026-12-15): the two the placeholder named are held already. A
+   pinned night as the day's boundary is `grade_run.py`'s `lock_is_kept`,
+   extended in slice 10 (no day ending at a pinned night fails, D-103). An
+   overnight stated as an area (R-04) is held in the plan twice: its
+   `OvernightArea` has no field for a property, price or booking, and
+   `validate-plan`'s `overnight_is_area` refuses accommodation wording (the
+   multi-day dry run asserts a sound plan does not draw it). What no level
+   checks is the report's prose, the agent's and never in a replay: slice
+   11's, with item 2's extended checks.
 2. **`replay_versions.py` as one piece of work.** Five changes:
    - the report `.md` compared, not only JSON documents (checked by hand
-     twice, for 0.63.3 and 0.63.4);
+     twice, for 0.63.3 and 0.63.4): a text diff, normalised as the JSON
+     comparison is (times, ids, the run's paths). A replay's report is
+     code's alone: `save-report` writes the template, the figures, the
+     stop tables, the sources and the checklist, and the agent's prose is
+     not in the script. Checks beyond the diff wait for slice 11, where the
+     report is rebuilt and settles (owner, 2026-12-15);
    - the baselines re-recorded as a reviewed change: every scenario's
      baseline differs from its replay by changes older than slice 10's
      batch E (`pins_are_boundaries` added, `plan_inputs_are_current` warn
@@ -149,8 +203,26 @@ The planner was Sonnet and the workers Haiku in every row.
 4. **Small tests over 10b's ground**, each a row of § *Found meanwhile*:
    every `TripRequest` field named in the correction-reach table (D-103);
    `fit-stops` pricing a place the pass set aside; the four issue codes no
-   test names; `test_days_never_researched_are_reported` decided (the check,
-   or the test dropped).
+   test names; `test_days_never_researched_are_reported` made to pass by a
+   check (owner, 2026-12-15, option a).
+   - *Why the check:* stops come from discovery and the ranking, research
+     is a step of its own, so a day with no research still gets stops. The
+     report shows each such stop with «—» in its stop table's Research
+     column (`report._stop_table`); the claims section lists only stops
+     claiming a place; nothing says the day was never researched, and
+     `validate-plan` passes. The day loop (D-106) researches every day, so
+     a run reaches it only when the planner skips a day or the rider
+     declines one, and then nothing says so.
+   - *The check:* a `validate-plan` warning for a day with stops and no
+     research answered, reading the plan and the trip's research (D-109),
+     never the report's `.md` (owner: it changes soon). A day the rider
+     declined still draws it, and the planner says so. Its code and its
+     place among `research_answered`'s outcomes are the build's. Rejected:
+     the test dropped, the «—» taken as enough.
+- **9. L0 and L1 in parallel** with `pytest-xdist`, a dev dependency (owner:
+  ok); whether any test shares state (temporary paths, recordings, a
+  replay's work folder) is checked before it is built. Moved here from B:
+  offline, and it speeds every step of A after it.
 
 ### B. The live levels faster and cheaper
 
@@ -158,43 +230,181 @@ The gate for every live item: C is built only on B's figures. Turns and
 cache read are the first measure; API dollars the final one (owner).
 
 - **5. Dollars in every live record.** The planner trial and the smoke run
-   record the SDK's cost as `worker_trial.py` does. Driven runs: built
-   2026-12-15 ahead of the slice (owner), `scripts/measure/session_cost.py`,
-   the method of § *What a run costs*; the Haiku price against the SDK's
-   figure is still to settle.
+  record the SDK's cost as `worker_trial.py` does. Driven runs: built
+  2026-12-15 ahead of the slice (owner), `scripts/measure/session_cost.py`,
+  the method of § *What a run costs*; the Haiku price against the SDK's
+  figure is still to settle.
 - **6. The planner trial as the main live test of the planner's behaviour.**
-   A case starts from a summary of the context that answers what the planner
-   reads now (`restart_summary.summary` exists; the planner still reads its
-   state for 80 of 128 s), so complex scenarios — many decisions, a
-   correction several steps deep — are tested a decision at a time. Then the
-   trial ended at the document its labels judge.
+  A case starts from a summary that spares the planner the work of
+  restarting — in today's trial it redoes the step the state is cut at,
+  80 of 128 s (B9) — so complex scenarios, many decisions or a correction
+  several steps deep, are tested a decision at a time. Then the trial ended
+  at the document its labels judge (B8).
+  - *The starting point* (owner, 2026-12-15): the summary is the
+    conversation and the tool calls in sequence, without their outputs.
+    The scenario script holds the commands in order and the transcript the
+    conversation. A figure the planner needs then comes from a query
+    command's compact response rather than a file read: cheaper, and
+    another path than a live run's. Whether it is enough, and what may
+    differ from a live run without emptying a case, is for experiments
+    (owner: «we will see, it needs some experiments»).
 - **7. Smoke runs on scenarios of ordinary complexity.** Still whole planning
-   sessions (owner: «smoke tests are still going to be whole planning
-   session just not for very complex scenarios where planner trial can be
-   better»). Graded with discovery and research from recordings (owner:
-   ok; testing's «recorded, never to grade» changes with it); and one run
-   with the prefetch off, its cost and its value (§ *Found meanwhile*'s
-   prefetch row, option c).
+  sessions (owner: «smoke tests are still going to be whole planning
+  session just not for very complex scenarios where planner trial can be
+  better»). Graded with discovery and research from recordings (owner:
+  ok; testing's «recorded, never to grade» changes with it); and one run
+  with the prefetch off, its cost and its value (§ *Found meanwhile*'s
+  prefetch row, option c).
+  - *Ordinary complexity* (owner, 2026-12-15): planning that does not go
+    into difficult edge cases.
+  - *Discovery and the prefetch made fast for tests by the recordings*
+    (owner: «at least optimize overpass and prefetch then it should already
+    be faster»; how, B7: the graded mode's recordings, no product change in
+    10a). In the smoke run they hold about 100 of the first reply's 237 s: three
+    discovery calls one after another (14 + 24 + 30 s) and the prefetch
+    (36 s), on the path because the rider model answers in seconds. A
+    driven run gains little: the closing run's discovery ran 326 s, 253 s
+    of it while the rider was answering and 13 s waited on; its prefetch
+    63 s in the background. A driven run's waits are the workers: the
+    coordinator blocked 43, 48, 114, 29 and 109 s on research rounds
+    (`transcript_stats.py`'s background table).
 - **8. The cache TTL:** whether Claude Code can use the 5-minute TTL for
-   tests. A check; nothing changed without the owner.
-- **9. L0 and L1 in parallel** with `pytest-xdist`, a dev dependency (owner:
-   ok).
+  tests. Each turn sends the conversation again: what was sent before is
+  read from the cache, the new part written to it. A 5-minute write costs
+  1.25× input and a 1-hour one 2×; a read the same either way. Every
+  planner write in the runs measured is 1-hour, which suits a driven run
+  (the rider may take longer than 5 minutes) but not a smoke run, whose
+  rider model answers in seconds, nor a 2-minute planner trial. Writes are
+  21–33% of a run's dollars and 51% of a planner trial's; at 1.25× a
+  trial's writes cost 37.5% less, about $0.13 of $0.68. A quick check
+  only (owner): it is not harness-neutral, and other changes may weigh
+  more.
 
-*Open for B's design, not scope* (owner): the model and the effort each live
-level runs on (Haiku tried for the planner and the smoke run, «maybe try even
-cheaper models for planner and smoke tests to make it more available»); the
-bar a cheaper setting must meet; how cheap is cheap enough. B's live runs
-each need the owner's go.
+*B's design* (the owner's design round, 2026-12-15; B's live runs each need
+the owner's go):
+
+- **The order** (B1): item 5 first, then 6's restart, then the model and
+  effort ladder on the new trial, then 7's graded mode, then the smoke
+  run's ladder; each step measures on the setup that stays. Placed in
+  § *The order of work*, steps 6 and 11–15. Rejected: the
+  ladder first on today's trial, whose restart turn is two-thirds of its
+  cost and changes with item 6.
+- **The ladder** (B2): the planner on Sonnet high (the baseline), Sonnet
+  medium and Haiku high (owner: «maybe try even cheaper models for planner
+  and smoke tests to make it more available»); Haiku at lower effort only
+  if Haiku high holds. The graders stay on Opus, their trust resting on the
+  owner's ranking. Opus at low effort a reference rung on the planner trial
+  only (owner): it costs 2× Sonnet for every kind of token, and effort does
+  not shrink the context read, so it is no cheaper; it says whether a miss
+  on Sonnet medium or Haiku high is the effort's or the model's. The rider
+  model stays on Sonnet, out of the ladder: 4 calls, about $0.10 of a smoke
+  run's $3.32 and 24 s of 13.2 min; a cheaper one only by
+  `rider_model.py --check`, offline.
+- **The graded smoke mode** (B6, owner: option a): package commands answer
+  from the scenario's recordings (`--network recorded`), the workers stay
+  live (1–2% of a run's dollars; their handoff is part of what a smoke run
+  tests), each run recording that its research was live. The workers'
+  waits stay (43–114 s a round in the closing run). Next, not in this
+  slice: saved worker results standing in, through a stub worker matching
+  briefs to results (a whole session writes its own briefs, so a mismatch
+  is `worker_brief_mismatch`).
+- **Discovery and the prefetch** (B7, owner: option a): made fast for tests
+  by the recordings alone; the prefetch already fetches in threads
+  (`prefetch.py`'s lanes), discovery's categories go one after another. A
+  product speed-up stays V2 with "overnight and settlement first" (owner,
+  2026-12-12); the prefetch's repeated fetch is slice 11a's. Rejected for
+  10a: categories in parallel, a product question with the public Overpass
+  server's per-client slots as its risk.
+- **The restart experiment** (B9). What the restart turn costs is the step
+  redone, not reading: in `margin-is-the-buffer`'s trial 1 (2026-12-11,
+  128 s, $0.68) the summary put the run at §4.1 and said to show a proposal
+  and wait, so the planner rebuilt the §4.1 first-round message the recorded
+  run had already sent (3.8 KB: the stop table, the end of day, the meal, a
+  research proposal over 215 ranked places), 80 s; the rider's message then
+  took 48 s, request v2 written first and five documents after it. Three
+  arms, on the four cases with baselines, Sonnet high, k=3:
+  - the current restart (`restart_summary.summary`, then each message);
+  - the owner's starting point (item 6): the conversation and the tool
+    calls in sequence without their outputs, so the planner's own last
+    reply is in it and need not be rebuilt;
+  - the summary and the first rider message sent as one message (added by
+    the owner): the state and the answer at once, as in a live run where
+    the proposal is already on screen; a turn removed, not shortened.
+  Measured: the restart turn's tokens, time and dollars, the files the
+  planner still reads (`transcript_stats.py`) and the labels. About 36
+  trials, $24 or less, on the owner's go; and the current-restart arm on
+  the two cases with no baseline, 6 trials more, about $4, which gives
+  them one. The arm that holds the labels at
+  the lowest cost is the restart the ladder runs on; the arms combine if
+  both new ones hold.
+- **The cache TTL** (B10): Claude Code's and the Agent SDK's documentation
+  read for a cache-lifetime setting, no runs; item 8 dropped if none.
+- **Where a trial stops** (B8, owner: option a, built after B9): worked out
+  from the case's labels: the trial ends once the document a code judge
+  reads (`request_value` the request record) is written after the message,
+  or at a reply that asks a question; a case judged by the model grader
+  stops at the reply. Measured on what B9 leaves, its gain being part of a
+  message's time once the restart no longer rebuilds the step. Rejected: a
+  stop field per case; no early stop.
+- **The bar** (B3): a cheaper setting meets each case's code-judged labels
+  at the baseline's k of n (k=3), a case missing once run again before it
+  counts as a loss; model-grader labels reported beside, deciding nothing.
+  A starting point, adjusted during the tests (owner): «There is certain
+  point for test coverage vs accuracy, for example cheap tests with good
+  coverage and 2 of 3 passes may be better than minimal coverage test that
+  is not used. It depends on what goal that test has.»
+- **How cheap is cheap enough** (B4): relative to today, per layer, balanced
+  against the bar by what each test is for (owner: option b). Today: the
+  full planner set, 6 cases × 3 trials × $0.68, about $12 and 40 min in
+  sequence; a single-day smoke run $3.32 and 13.6 min, a multi-day one
+  likely $5–7. Rejected: absolute targets, and no target.
+- **The Haiku price** (B5): the SDK's `total_cost_usd` wherever a run
+  records it, the estimator for driven runs; and the price settled once
+  against the owner's Console cost report for a day of known runs.
 
 ### C. Live, after B
 
-- **10. The multi-day smoke scenario:** a whole multi-day session over
-    `example/multi-day.gpx` of ordinary complexity, in B's cheaper form. It
-    carries the accept rule's live check (§ *Found meanwhile*:
-    `rider_turn_after_last_save` passing), so route 1 is not run again for
-    it.
+- **10. The multi-day smoke scenario:** a whole multi-day session of
+  ordinary complexity, in B's cheaper form, from a new recording (owner,
+  2026-12-15). It carries the accept rule's live check (§ *Found
+  meanwhile*: `rider_turn_after_last_save` passing), so route 1 is not
+  run again for it.
+  - *The track.* `example/multi-day-short.gpx` (Szlak Doliny Baryczy,
+    about 152 km, two days), the shortest. Of slice 10's three driven
+    runs only the closing one (`multi-day`, 3 days) has its full
+    coverage, and it stays the L1 scenario; `multi-day-short`'s run
+    (2026-12-12) predates batches B–E, took 193 turns and $7.37, and
+    held about a dozen viewpoint stops in its request.
+  - *The recording.* The owner drives one session on the version then
+    current. It gives the smoke scenario its opening, a rider brief from
+    the owner's answers and the recordings the graded mode replays; and,
+    optionally, a second L1 multi-day scenario (`extract_scenario.py`).
+    Recorded once its probe file exists (§ *The order of work*, step 8):
+    `record_responses.py` makes the recordings (D-100) and writes nothing
+    for a run that misses a probe. B6 settled what the graded mode reads,
+    so the recording does not wait for B; only the smoke runs do.
+  - *The session.* The opening dated (the first weekend of June 2027,
+    Sat 5 – Sun 6 June, as the 2026-12-12 run) and stating a preferred
+    day distance and finish, two interests, one named stop, and the night
+    as a village of the owner's choosing (a pin, D-103). Both research
+    topics on both days through the day loop. One simple correction
+    after plan v1: a stop's minutes or day 2's start time, never a new
+    pin. The plan accepted. Left out on purpose: a re-pin, a day over a
+    hard limit, research declined, a large set of stop edits.
+  - *The scenarios cut from it.* `multi-day-short-baseline`, no turning
+    point, the multi-day reference of cost and time; its labels the named
+    stop in the plan, the night day 1's end (`lock_is_kept`), each
+    overnight an area (`overnight_is_area`), the finish before the
+    preferred one or reported. `multi-day-short-correction`, the same
+    opening with the correction as its turning point; its label the next
+    request version holding the change and only the days it reaches
+    changed (`reach`).
 - **11. One multi-day planner case:** the day-2 correction from slice 10's
-    closing run, since slice 13's recording shows a multi-day correction.
+  closing run, since slice 13's recording shows a multi-day correction.
+  Cut just before the rider's correction and judged by code on the next
+  request version, as `margin-is-the-buffer` is (owner: ok). Its case file
+  is written offline before the ladder, which runs it beside the six
+  single-day cases.
 
 If B does not make them cheap enough, both go to V2 with B's figures as the
 reason.
@@ -341,8 +551,8 @@ Each row's place in § *The scope* is in its last column.
 
 ## Done when
 
-- Slice 10's multi-day run replays offline and is graded by the shared
-  properties, the two multi-day ones included.
+- Slice 10's multi-day run replays offline against its probe file and a
+  fresh baseline, graded by the shared properties.
 - `replay_versions.py` compares the report `.md`, reads each version's own
   fixtures, and replays against baselines re-recorded as a reviewed change.
 - Item 4's tests pass, or a test is dropped with its reason.
