@@ -504,18 +504,17 @@ def research_plans(run: Run, strict: bool = False) -> list[ResearchPlan]:
 def rider_picks(run: Run) -> tuple[str, ...]:
     """The OSM references of the places the rider picked for research (D-67).
 
-    Read off the run's newest research plan of each day, the candidates marked
+    Read off each worker's newest brief of each day (D-71), the candidates marked
     ``selected_by: rider``. Stop placement counts them among the rider's
     interests (``weights.candidate_weight``): a place the rider chose to have
     researched is one they want weighed for a stop. An unreadable plan is
     skipped, as ``research_plans`` skips it.
     """
     refs: dict[str, None] = {}
-    for plan in research_merge.newest_plans(research_plans(run)):
-        for topic in plan.topics:
-            for candidate in topic.candidates:
-                if candidate.selected_by == "rider":
-                    refs.setdefault(candidate.ref(), None)
+    for _, topic in research_merge.current_topics(research_plans(run)):
+        for candidate in topic.candidates:
+            if candidate.selected_by == "rider":
+                refs.setdefault(candidate.ref(), None)
     return tuple(refs)
 
 

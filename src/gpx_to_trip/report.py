@@ -200,9 +200,11 @@ def _done_for_text(done: DoneFor, day: Any) -> str:
     """What the stop's research was done for, as one sentence (D-109)."""
     if not done.researched:
         return "No research was done for it."
-    dates = ", ".join(str(date_text(d)) for d in done.dates) or "no stated date"
+    dates = ", ".join(str(date_text(d)) for d in done.dates)
     if done.on_the_date:
         when = "for this date"
+    elif not done.dates:
+        when = "for what the place is, not for a date"
     elif done.from_schedule:
         when = f"for {dates}, its hours read for this date from their schedule"
     elif day is None:
@@ -210,7 +212,7 @@ def _done_for_text(done: DoneFor, day: Any) -> str:
     else:
         when = f"for {dates}, not this date"
     plans = [
-        f"{v}, since replaced by {done.replaced[v]}" if v in done.replaced else str(v)
+        f"{v}, briefed again in plan {done.briefed_again[v]}" if v in done.briefed_again else str(v)
         for v in done.plans
     ] + (["a result naming none"] if done.unnamed_plan else [])
     return f"Research done {when}; research plan {'; '.join(plans)}."

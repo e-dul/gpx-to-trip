@@ -6,9 +6,10 @@ placement's ``place_ref``, the join ``assemble.cite_research`` makes, D-37),
 and each finding about it says the dates its brief asked for (``on``) and the
 research plan it answered. Not the stop's ``source_ids``: a discovery source
 (one Overpass query) is cited by every place it found, so a finding citing it
-would be joined to every stop. A day's research plan is current while no later
-plan of the same day replaces it (``research_merge.newest_plans``): a place
-near a night is briefed once, in one day's plan, for both days' dates.
+would be joined to every stop. A finding's brief is current while no later
+plan of its day briefs its worker again (``research_merge.current_topics``,
+D-71); a plan for the other topic replaces nothing. A place near a night is
+briefed once, in one day's plan, for both days' dates.
 
 A stop with no finding for its day's date is still done for it where the
 place's hours are read from a schedule for that date (``hours.claim_for``).
@@ -22,7 +23,7 @@ from gpx_to_trip.hours import claim_for
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.research_plan import ResearchPlan
-from gpx_to_trip.research_merge import newest_plans
+from gpx_to_trip.research_merge import current_topics
 from gpx_to_trip.types.research import DoneFor
 
 
@@ -31,7 +32,7 @@ def research_done_for(
 ) -> list[DoneFor]:
     """One record per ``Plan.researched_stops``, in its order; none researched without a merge."""
     plan_day = {p.version: p.day for p in research_plans}
-    newest = {p.day: p.version for p in newest_plans(research_plans)}
+    current = {(p.day, t.worker): p.version for p, t in current_topics(research_plans)}
     by_ref = {
         f"{c.osm_type}/{c.osm_id}": c
         for c in (merged.candidates if merged is not None else [])
@@ -43,6 +44,7 @@ def research_done_for(
         candidate = by_ref.get(ref) if ref else None
         dates: set = set()
         plans: set[int] = set()
+        briefed_again: dict[int, int] = {}
         unnamed = False
         from_schedule = False
         if candidate is not None:
@@ -51,7 +53,11 @@ def research_done_for(
                 if finding.research_plan_version is None:
                     unnamed = True
                 else:
-                    plans.add(finding.research_plan_version)
+                    version = finding.research_plan_version
+                    plans.add(version)
+                    later = current.get((plan_day.get(version), finding.worker))
+                    if later is not None and later != version:
+                        briefed_again[version] = later
             if day.date is not None and candidate.claim_on("hours", day.date) is None:
                 from_schedule = claim_for(candidate, "hours", day.date) is not None
         on_the_date = day.date is not None and day.date in dates
@@ -61,11 +67,7 @@ def research_done_for(
                 on_the_date=on_the_date,
                 from_schedule=from_schedule and not on_the_date,
                 plans=sorted(plans),
-                replaced={
-                    v: newest[plan_day[v]]
-                    for v in sorted(plans)
-                    if v in plan_day and newest[plan_day[v]] != v
-                },
+                briefed_again=dict(sorted(briefed_again.items())),
                 unnamed_plan=unnamed,
             )
         )

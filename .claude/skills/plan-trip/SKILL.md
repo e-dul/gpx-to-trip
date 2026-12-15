@@ -531,7 +531,11 @@ every night is pinned and the selection saved:
    <n>` for each day, then `prefetch-references --day <n>` for each, in the
    background. They read only the pinned spans, so after day 1 the rider
    never waits on code.
-2. **Then each day in order through steps 4.1 to 6**: its first round; its
+2. **Then each day in order through steps 4.1 to 6**, day 1 first: the
+   message confirming the pinned nights says which day comes next. A
+   request about a later day ("make a shortlist for day 2") never reorders
+   the days: it is answered in that day's own message, and the rider is told
+   so in one line. Then: its first round; its
    sights plan, delegated in the message that asks its second round; its
    services plan and worker; each result saved as it arrives, then
    `merge-research`, which merges what is saved and names a day still being
@@ -602,9 +606,14 @@ day never shown, asked how the figure was known before any stop was set.
   says what that room could go to. `none` has no room, the limit checks
   speaking of the overrun. **`no_deadline` is not no room**: the rider
   stated no finish or duration for that day, so its room is unknown. Ask the
-  day's time frame (D-105), giving its `day_end_time` and `civil_dusk`, and
-  never say it has no time to fill; a recorded run did, of a day ending at
-  15:12 with sunset at 21:03. An entry's `agreed` is time already given:
+  day's time frame (D-105) as a question of its own, never the tail of
+  another: give the day's `day_end_time` (its buffer included) as a starting
+  figure, and say what an answer changes: «Day 1 ends about 15:03 as
+  planned, buffer included. A later finish of yours gives room for more
+  stops; without one I leave the day as it is.» Never record the starting
+  figure as the day's limit: only the rider's own finish goes into
+  `day_terms`. Never say the day has no time to fill; a recorded run did, of
+  a day ending at 15:12 with sunset at 21:03. An entry's `agreed` is time already given:
   never ask for those minutes again. `deadline_source` says whose deadline it
   is (`day` or `trip`). `stages_stale` on `fit-stops` or `adjust-variant`
   means the figures are an older request's: `propose-stages` again first.
@@ -1014,8 +1023,8 @@ check to get to `0` (R-02).
 
 - **`worker_findings_reach_the_plan`** unverifiable in a run that did research
   means the results were not where it looked (D-28).
-- **`research_answered`** fails: a topic of a day's newest research plan has
-  no saved result. Save it, or an empty result naming why the worker found
+- **`research_answered`** fails: a topic still owed (each worker's newest
+  brief of its day) has no saved result. Save it, or an empty result naming why the worker found
   nothing; never a placeholder claim (D-71).
 - **`searched_categories_answered`**: a category's query failed in the plan's
   pass. It is unknown along the route: ask it again with

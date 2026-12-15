@@ -24,7 +24,7 @@ FRIDAY, SATURDAY, SUNDAY = dt.date(2027, 6, 11), dt.date(2027, 6, 12), dt.date(2
 _REFS = {"castle": 1, "lake": 2, "inn": 3, "shop": 4}
 
 
-def _research_plan(version: int, day: int) -> ResearchPlan:
+def _research_plan(version: int, day: int, worker: str = "research-sights") -> ResearchPlan:
     return ResearchPlan(
         version=version,
         day=day,
@@ -32,8 +32,8 @@ def _research_plan(version: int, day: int) -> ResearchPlan:
         to_km=10.0,
         topics=[
             ResearchTopic(
-                name=f"sights {day}",
-                worker="research-sights",
+                name=f"{worker} {day}",
+                worker=worker,
                 depth="deep",
                 claims=["identity"],
                 candidates=[ResearchCandidate(osm_type="node", osm_id=day)],
@@ -140,7 +140,7 @@ def test_a_stop_whose_place_was_not_researched_has_none_though_it_shares_a_sourc
     assert claim_lines(plan, [done])[0].endswith("No research was done for it.")
 
 
-def test_a_research_plan_its_day_replaced_is_named_with_the_one_that_replaced_it():
+def test_a_worker_briefed_again_for_its_day_is_named_with_the_later_brief():
     plan = _plan((1, SATURDAY, ["castle"]), (2, SUNDAY, ["lake"]))
     merged = MergedCandidates(
         candidates=[_place("castle", [SATURDAY], 1), _place("lake", [SUNDAY], 2)]
@@ -149,10 +149,33 @@ def test_a_research_plan_its_day_replaced_is_named_with_the_one_that_replaced_it
 
     castle, lake = research_done_for(plan, merged, plans)
 
-    assert (castle.replaced, castle.current) == ({1: 3}, False)
-    assert (lake.replaced, lake.current) == ({}, True)
+    assert (castle.briefed_again, castle.current) == ({1: 3}, False)
+    assert (lake.briefed_again, lake.current) == ({}, True)
     assert claim_lines(plan, [castle, lake])[0].endswith(
-        "Research done for this date; research plan 1, since replaced by 3."
+        "Research done for this date; research plan 1, briefed again in plan 3."
+    )
+
+
+def test_a_later_plan_for_the_other_topic_replaces_nothing():
+    """D-71: day 1's services plan after its sights plan; the sights research stays current."""
+    plan = _plan((1, SATURDAY, ["castle"]))
+    merged = MergedCandidates(candidates=[_place("castle", [SATURDAY], 3)])
+    plans = [_research_plan(3, 1), _research_plan(4, 1, worker="research-services")]
+
+    (castle,) = research_done_for(plan, merged, plans)
+
+    assert (castle.briefed_again, castle.current) == ({}, True)
+    assert claim_lines(plan, [castle])[0].endswith("Research done for this date; research plan 3.")
+
+
+def test_research_asked_for_no_date_says_what_it_was_for():
+    plan = _plan((1, SATURDAY, ["castle"]))
+    merged = MergedCandidates(candidates=[_place("castle", [], 1)])
+
+    (castle,) = research_done_for(plan, merged, [_research_plan(1, 1)])
+
+    assert claim_lines(plan, [castle])[0].endswith(
+        "Research done for what the place is, not for a date; research plan 1."
     )
 
 

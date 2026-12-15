@@ -350,9 +350,9 @@ flowchart TB
     K4o["4 §4 · propose-stages: the outline"]
     K4p["4 §4 · save-request --amend: the pins as locked lines, quoting the rider · propose-stages: the split between the pins · select-variant"]
     K5a["5a §5 · rank-candidates --day N and prefetch-references --day N, every day"]
-    subgraph DAY["day N, in order"]
+    subgraph DAY["day N, in order: day 1 first, named after the pin; a request about a later day answered in its own turn"]
       direction TB
-      D41["4.1 §4.1 · fit-stops · save-request --amend: a trip's answer applied to later days · rank-candidates again only for the days an answer reaches"]
+      D41["4.1 §4.1 · fit-stops · save-request --amend: a trip's answer applied to later days · rank-candidates again only for the days an answer reaches · a day with no deadline: its time frame its own question, day_end_time a starting figure, never stored"]
       D5["5 §5 · save-research-plan for day N · research-sights, then research-services, briefed for what the trip's research lacks · merge-research: the trip's research, a day still being researched named · query-research --day N"]
       D6["6 §6 · adjust-variant for day N, the earlier days' adjustments kept: the evening at its area, half the overnight detour"]
     end
@@ -383,7 +383,9 @@ flowchart TB
 ## Messages: three days, one day per message
 
 The skill's form (owner, 2026-12-14: one day per message; D-106), to be
-measured on the closing run. A message is about one day: its first round,
+measured on the closing run, which broke the order (day 2 first, for the
+rider's shortlist; owner, 2026-12-15: a request about a later day is
+answered in that day's turn). A message is about one day: its first round,
 its second round with its sights worker delegated, then what its research
 found where that asks something; findings that ask nothing are one line at
 the head of the next message. A day's services worker runs while the rider
@@ -463,7 +465,7 @@ Each gap is a planned change to the code. G1, G2 and G11 are built and G3 settle
 | G4 | §1 `save-request` | *Built (2026-12-13):* every limit with a day's value overriding the trip's, in `day_terms` | — (D-105) |
 | G5 | §5a | *Built (2026-12-14):* `rank-candidates`, `prefetch-references`, `query-ranking` and `query-research` by `--day`, each day's rankings their own series; called once per day after the pin | — (a call for every day at once only if the runs show the calls cost) |
 | G6 | §5 `save-research-plan` | *Built (2026-12-14):* a plan per day, each reading its day's ranking and held to its day's cap; a result saved against the brief it names | — (MD-3, MD-4) |
-| G7 | §5 `merge-research` | *Built (2026-12-14):* the trip's one store: each merge joins every saved result and names each day's newest plan still being answered; a dated claim merged per date; `adjust-variant` holds back only the open day | — (D-71, D-109) |
+| G7 | §5 `merge-research` | *Built (2026-12-14):* the trip's one store: each merge joins every saved result and names each plan with a topic still being answered (D-71, amended 2026-12-15); a dated claim merged per date; `adjust-variant` holds back only the open day | — (D-71, D-109) |
 | G8 | §6 `fit-stops`, `adjust-variant` | *Built (2026-12-13):* a stop in the area a day ends in placed as its evening, its part of the day from the rider's words, else the area, else the kilometre; the overnight detour half on each day | — (D-107, MD-8) |
 | G9 | §7 | no figures across days; the skill excludes §7 | per day the load against its start, interests and stops kept, where it ends; on one day too (D-108). *Built (0.63.1):* in `validate-plan`, recorded with the verdict and laid out in the report |
 | G10 | §10 | a correction proposes the whole trip again | the days the change reaches recomputed under the pins, the rest kept, each stop naming the date and plan version its research was done for (D-109); a stop on a new date read again against its schedule from. *Built (0.63.2):* `propose-stages` returns `reach`, the fields changed, the days they reach, the days that differ and those kept; the pins keep the rest. *Built (0.63.3):* the report marks each researched stop with the date and research plan its research was done for, a schedule read for a new date, and names the days a revised plan changed |

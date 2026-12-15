@@ -353,9 +353,9 @@ flowchart TB
     T4p["the pins recorded: the rider's locked day ends, a request version"]
     T4d["§4 the days between the pinned ends"]
     TF["every day's cut, order and prefetch (D-106)"]
-    subgraph DAY["each day, in order (D-106)"]
+    subgraph DAY["each day, in order (D-106); a request about a later day answered in its turn"]
       direction TB
-      D41["§4.1 the rounds"]
+      D41["§4.1 the rounds; a day with no deadline asked its time frame, its planned end a starting figure"]
       D5["§5 the day's research, a cap per day, joined into the trip's research (D-109)"]
       D6["§6 the day's schedule: a stop in the area it ends in is its evening (D-107)"]
     end

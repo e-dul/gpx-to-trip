@@ -316,7 +316,7 @@ by its bare id; the table below says which file holds it, and
 | D-68 | A day with room before its deadline is put to the rider, with the buffer as the threshold | [stages.md](stages.md) |
 | D-69 | A value worked out from the rider's words is derived, not stated | [request.md](request.md) |
 | D-70 | A topic with no candidates is recorded, not delegated | [research.md](research.md) |
-| D-71 | Each day's newest research plan is answered in full before its day uses research | [research.md](research.md) |
+| D-71 | Each worker's newest brief of a day is answered before its day uses research | [research.md](research.md) |
 | D-72 | A new request version keeps every lock, or names the rider's release | [request.md](request.md) |
 | D-73 | Discovery does not query a bare bench | [places.md](places.md) |
 | D-74 | A finish the rider gives is a clock time, not a duration | [request.md](request.md) |

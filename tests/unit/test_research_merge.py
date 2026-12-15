@@ -21,6 +21,7 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.research_merge import (
     claim_issues,
+    current_topics,
     merge_claims,
     researched,
     topic_for,
@@ -295,6 +296,31 @@ def test_each_days_newest_plan_is_owed_an_answer_and_a_superseded_one_is_not():
     # Plan 1 was superseded by plan 2 of its day, unanswered, and is owed nothing.
     assert [issue.detail for issue in unanswered] == [
         {"topic": "sights", "worker": "research-sights", "research_plan": 2, "day": 1}
+    ]
+
+
+def test_a_later_plan_for_another_worker_leaves_the_earlier_topic_owed():
+    """D-71: one topic per plan; day 1's services plan supersedes nothing of its sights plan."""
+    sights = _pass(3, 1)
+    services = _pass(4, 2).model_copy(
+        update={
+            "topics": [
+                _pass(4, 2)
+                .topics[0]
+                .model_copy(update={"name": "services", "worker": "research-services"})
+            ]
+        }
+    )
+    answered = WorkerResult(worker="research-services", task="Services", research_plan_version=4)
+
+    unanswered = unanswered_topics([answered], [sights, services])
+
+    assert [issue.detail for issue in unanswered] == [
+        {"topic": "sights", "worker": "research-sights", "research_plan": 3, "day": 1}
+    ]
+    assert [(p.version, t.worker) for p, t in current_topics([sights, services])] == [
+        (3, "research-sights"),
+        (4, "research-services"),
     ]
 
 

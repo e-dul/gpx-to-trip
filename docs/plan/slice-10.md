@@ -8,9 +8,9 @@ records its own state below.**
 **To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
 0.63.1 to 0.63.5 built (§7's figures, what a correction reached, what a
 stop's research was done for, the failure path, a night named by a place);
-the closing run done and reviewed (2026-12-15, § E *The runs*); next are
-its four fixes (§ *From the closing run*), then the multi-day scenario
-(§ E item 7) and the close. Batch D is built; its cap per day and a plan reading its
+the closing run done and reviewed (2026-12-15, § E *The runs*); its four
+fixes built (0.63.6, § *From the closing run*); next is the multi-day
+scenario (§ E item 7), then the close (item 8). Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2717,7 +2717,10 @@ Batches A to D come before it.
 
 - **Worker trials left to the slice's end** (owner, 2026-12-14: "keep next
   trial to end of slice, decide if they are really needed"): decided after
-  the closing run, from what it shows. Candidates: a two-day case for a
+  the closing run, from what it shows. *Decided* (owner, 2026-12-15): no
+  trials. The closing run's research problems were of other kinds: the
+  worker-paths refusal and a result that is not JSON (slice-11a.md), not
+  what the trials measure. Candidates: a two-day case for a
   brief with two dates; `sights-constant` before and after on one day, for
   the turns and time the schedule may add; any change the closing run
   makes to research-worker.md or the briefs.
@@ -2831,6 +2834,82 @@ are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`, counted from 0.
   not this date» (Červený kláštor, Janosikowy Skok, Biała Skała) is a line
   a rider cannot act on.
 
+### The fixes, decided (owner, 2026-12-15)
+
+Built before the scenario (§ E item 7); verified offline, the skill's half
+read by slice 10a's planner case across days and the next driven run
+(owner: delaying another run to 10a is fine).
+
+1. **A plan is current per day and worker.** *Rule:* a research plan is
+   superseded only by a later plan of the same day that briefs the same
+   worker again; research is never replaced, every result stays merged
+   (D-64). *What changes:* `research_merge.newest_plans` becomes the current
+   plan per day and worker, read by its four callers: the unanswered topics
+   (`research_answered`, the merge's `open`), the rider's picks counted in
+   stop placement (`cli/support.py`), and the report's research lines. D-71
+   amended with a dated line, its sentence rewritten. Found while reading
+   the report's fault: with one topic per plan, as the skill writes them,
+   day 1's services plan made its sights plan look superseded, so a missing
+   sights result went unreported and the rider's sights picks stopped
+   counting. *Tests:* a day's sights plan then its services plan, both owed,
+   no replacement named, the picks kept; the sights worker briefed again,
+   only that named. *Then:* this run's report replayed on a scratch copy,
+   only the research lines changing. The owner: «probably V2 need to provide
+   different mechanism to control research» (future/v2.md).
+2. **The report's research line** names the plan the research answered;
+   «since replaced by» goes, «briefed again in plan N» only where the same
+   worker was; a finding with no date reads «researched for what the place
+   is, not for a date».
+3. **The days in order**, skill text: a request about one day never
+   reorders the days; day N's shortlist is answered in day N's message; the
+   message confirming the pinned nights names the day that comes next. The
+   parallel workers stay.
+4. **A day with no finish time**, skill text: the question stands alone and
+   gives the day's end as planned (`day_end_time`, buffer included) as a
+   starting figure, saying that a later finish of the rider's makes room for
+   stops. The figure is never stored as a limit: only the rider's answer is.
+   Known: a «no» still leaves the day without a fill offer (owner: «better
+   to make smaller steps to figure that out»). Rejected: civil dusk as the
+   assumed end (dusk stays informative, owner); a riding-time ratio (a
+   figure no input gives).
+
+**Built** (2026-12-15, 0.63.6, the four fixes):
+
+- *Code (1, 2):* `research_merge.current_topics` replaces `newest_plans`:
+  the newest brief per day and worker, read by `unanswered_topics` (so
+  `research_answered` and the store's `open`), `cli/support.py`'s rider
+  picks and `research_done_for`, whose `DoneFor.replaced` is now
+  `briefed_again`. `report._done_for_text`: «briefed again in plan N»;
+  no dates, «for what the place is, not for a date». `grade_run.py`'s
+  `less_evidence_never_improves_the_verdict` read the newest plan per day
+  too, and now reads per day and worker.
+- *Docs:* D-71 retitled and amended with its dated line, §9's row; D-109's
+  store and D-67's pick (research.md, stops.md); run-layout's merge row;
+  architecture's module row; assertions.md's property; the skill's
+  `research_answered` line; the store's `open` description
+  (`models/research.py`).
+- *Skill and procedure (3, 4):* SKILL.md step 4.1 item 2 (day 1 first,
+  named after the pin; a request about a later day answered in its turn)
+  and its `no_deadline` paragraph (its own question, `day_end_time` as a
+  starting figure, never stored; `civil_dusk` no longer quoted there);
+  procedure/research.md § §4.1 the same, in the procedure's terms; both
+  workflow drawings' day loop.
+- *Tests:* `test_a_later_plan_for_the_other_topic_replaces_nothing`,
+  `test_a_worker_briefed_again_for_its_day_is_named_with_the_later_brief`
+  (was «…its day replaced…»), `test_research_asked_for_no_date_says_what_it_was_for`
+  (`test_research_done_for.py`);
+  `test_a_later_plan_for_another_worker_leaves_the_earlier_topic_owed`
+  (`test_research_merge.py`); the rider-picks test gains a services plan
+  that keeps the picks. Full suite 2440 passed, 1 expected failure (moved to
+  10a); ruff clean.
+- *Replay:* this run's plan v3, merge v3 and six research plans through the
+  new code on a scratch copy: the five lines expected changed and no other
+  (Zamek Dunajec, Červený kláštor, Zbójnicki Skok, Biała Skała: «research
+  plan 3.», the last three «for what the place is, not for a date»; the
+  Poor Clares church: «research plan 1.»); the grader still passes it.
+- *Not shown offline:* fixes 3 and 4 are text; slice 10a's planner case
+  across days and the next driven run read them.
+
 ## The skill, rule by rule
 
 SKILL.md's multi-day text is written with the code it calls, so it never
@@ -2864,11 +2943,17 @@ a driven run closes with:
    put to the rider and the plan a partial result naming it;
 3. the day-2 correction recomputing day 2 alone, under the pins, days 1 and 3
    kept with their research and the new plan saying so;
+   *Done* (owner, 2026-12-15): the closing run's day-1 start correction
+   recomputed day 1 alone, «Changed since plan version 1: day 1; days 2 and
+   3 as they were.», with 0.63.2's tests for day 2;
 4. the plan presented with §7's judgement on code's figures;
 5. the eight multi-day expected failures (two passing since batch 0) in `tests/scenarios/test_dry_runs.py`
    passing, their markers off, with the three tests added as expected
    failures at the slice's start (§ Batches), and the multi-day scenario
    added;
+   `test_days_never_researched_are_reported` excepted: moved to slice
+   10a (owner, 2026-12-15), its marker kept, since the closing run
+   researched every day and showed no case of it;
 6. no `Not built yet` marker left on D-103 to D-109, and no "amended by …,
    not built yet" line on D-57, D-59, D-64, D-71, D-76.
 

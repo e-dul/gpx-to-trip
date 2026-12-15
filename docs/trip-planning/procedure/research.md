@@ -63,7 +63,9 @@ asked while sights research runs (§5). Each round opens with what it is
 about, so a question never names a stop the rider has not yet seen.
 
 **Over more than one day, the days are taken in order** (D-106): each day's
-two rounds, then its research (§5), then the next day's. An
+two rounds, then its research (§5), then the next day's. A request about a
+later day never reorders them: it is answered in that day's own turn, and
+the rider is told it will be. An
 answer worded for the trip — «leave time for historic sites», a kind of stop
 declined — covers every day it fits: a later day is told what it gave and
 asked only what it left, and a round with nothing left to ask is told in the
@@ -101,7 +103,11 @@ first:
   from §5's proposal (D-68). A day whose room is under one buffer is not asked
   about: the report says what its room could go to. A day with no finish
   and no duration has no deadline, and its room is unknown, never none: ask
-  its time frame (D-105) rather than say it has no time to fill. A buffer the rider
+  its time frame (D-105) rather than say it has no time to fill, as a
+  question of its own, giving the day's end as planned as a starting figure
+  and saying that a later finish of the rider's makes room for stops. The
+  starting figure is never recorded as the day's limit: only the rider's
+  answer is. A buffer the rider
   spends ("use 30 min of the buffer for stops") is one request version: the
   buffer lowered, and the minutes recorded as spare time the rider took
   (D-74).

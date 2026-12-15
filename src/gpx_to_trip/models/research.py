@@ -478,7 +478,7 @@ class MergedCandidate(StrictModel):
 
 
 class OpenPlan(StrictModel):
-    """A day's newest research plan with a topic no saved result answers yet (D-71, D-109).
+    """A research plan with a topic still owed that no saved result answers yet (D-71, D-109).
 
     The closest existing type is :class:`ResearchPlan`, and it cannot hold the
     invariant this exists for: **what a merge left unanswered** -- named in
@@ -505,8 +505,9 @@ class MergedCandidates(StrictModel):
     open: list[OpenPlan] = Field(
         default_factory=list,
         description=(
-            "Each day's newest research plan with a topic no saved result answers yet: its "
-            "day's research is still being answered (D-109). Empty where every plan is."
+            "Each research plan with a topic still owed (its worker not briefed again for the "
+            "day) that no saved result answers yet: its day's research is still being "
+            "answered (D-109). Empty where every plan is."
         ),
     )
     candidates: list[MergedCandidate] = Field(default_factory=list)

@@ -381,7 +381,7 @@ fails a stop holding one. A declined kind is the rider's words in
 
 **An addition reaches placement** (owner, 2026-12-03, with no new request
 field): the weight's `priority` term counts a place the rider named in the
-day's newest research plan. Where research settled the visit and no stop of
+day's research plans, by each worker's newest brief (D-71). Where research settled the visit and no stop of
 the day takes the pick, the `research_pick` reading carries it to the rider
 with its cost priced by code: the detour at the trip's pace and the
 `visit_minutes` a worker confirmed (unknown otherwise, never a default). The
@@ -432,14 +432,24 @@ Rejected: the coordinator writing the result through `save-worker-result`
 topic with no result (a topic with nothing on record reads as one never
 considered).
 
-### D-71 — Each day's newest research plan is answered in full before its day uses research
+### D-71 — Each worker's newest brief of a day is answered before its day uses research
+
+*Amended (owner, 2026-12-15, slice 10's closing run): a plan is superseded
+per worker, not per day. A later plan of the day for the other topic
+supersedes nothing; research itself is never replaced, every result stays
+merged (D-64). It read "a day's newest research plan", and with one topic
+per plan, as the skill writes them, the services plan made the sights plan
+of its day look superseded: a missing sights result would have gone
+unreported, the rider's sights picks stopped counting for placement, and the
+report said «research plan 3, since replaced by 4».*
 
 `save-worker-result` stamps each result with the version of the research plan
 it was saved against (`research_plan_version`, left out of the worker's
 contract; `save-research-plan` stamps its not-delegated results, D-70).
-A topic of a day's newest research plan with no saved result stamped with
-that plan's version is unanswered, and the plan is *open*. A plan superseded
-by a later plan of its day is owed nothing.
+A topic is owed an answer until a later plan of its day briefs the same
+worker again; a topic owed with no saved result stamped with its plan's
+version is unanswered, and its plan is *open*. A topic a later brief to its
+worker superseded is owed nothing.
 
 - **`merge-research` merges every saved result and names each open plan**
   (`open` in the store, `research_plan_open`, a warning): one day's research
@@ -1079,8 +1089,8 @@ keyed by place as the merge already is (D-37), and a day reads it through its
 span. Nothing in it is filed by day:
 
 - **The merge takes what is answered.** Each merge joins every saved result
-  into the next version of the store and names each day's newest plan still
-  being answered; one day's research is never held for another day's (D-71's
+  into the next version of the store and names each plan with a topic still
+  being answered (D-71); one day's research is never held for another day's (D-71's
   refusal, amended). A plan left unanswered still fails the plan's check.
 - **A place is researched once.** A place within reach of two days — near a
   pinned night — goes into one brief, its hours asked for both dates (the

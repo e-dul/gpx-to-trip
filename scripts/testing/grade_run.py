@@ -549,9 +549,10 @@ def less_evidence_never_improves_the_verdict(run: Run, record: str) -> Outcome:
 
     Reads the discovery passes the plan derives from (``places-<NNN>.json``,
     ``categories.<c>.status``: a failed category, an empty answer's failed
-    confirmation among them, caps the verdict at ``warn``), each day's newest
-    ``workers/research-plan-<NNN>.json`` against the ``worker-result`` rows
-    deriving from it (a topic with none caps it at ``fail``), and the newest
+    confirmation among them, caps the verdict at ``warn``), each worker's
+    newest brief of each day in ``workers/research-plan-<NNN>.json`` against
+    the ``worker-result`` rows deriving from it (a topic with none caps it at
+    ``fail``), and the newest
     validation of the plan (``status``). Known bad: a validation that passes a
     plan whose pass lost a category.
     """
@@ -580,20 +581,24 @@ def less_evidence_never_improves_the_verdict(run: Run, record: str) -> Outcome:
             if summary.get("status") == "failed":
                 floor = max(floor, "warn", key=SEVERITY.get)
                 why.append(f"{category} failed in {path}")
-    newest: dict[object, dict] = {}
+    # Each worker's newest brief of each day is owed: a plan for another
+    # worker supersedes nothing (D-71).
+    newest: dict[tuple[object, object], tuple[dict, dict]] = {}
     for row in run.of_kind("research-plan"):
-        newest[run.json(row["path"]).get("day")] = row
-    for row in newest.values():
-        reads += (row["path"],)
+        plan = run.json(row["path"])
+        for topic in plan.get("topics") or []:
+            newest[(plan.get("day"), topic.get("worker"))] = (row, topic)
+    for row, topic in newest.values():
+        if row["path"] not in reads:
+            reads += (row["path"],)
         answered = {
             r.get("discriminator")
             for r in run.of_kind("worker-result")
             if row["path"] in (r.get("derived_from") or [])
         }
-        for topic in run.json(row["path"]).get("topics") or []:
-            if topic.get("worker") not in answered:
-                floor = "fail"
-                why.append(f"{topic.get('worker')} has no result for {row['path']}")
+        if topic.get("worker") not in answered:
+            floor = "fail"
+            why.append(f"{topic.get('worker')} has no result for {row['path']}")
     verdict = validated[1].get("status")
     if SEVERITY.get(verdict, 2) < SEVERITY[floor]:
         return Outcome(

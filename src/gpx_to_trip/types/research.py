@@ -199,15 +199,16 @@ class DoneFor:
     the sources a stop cites. It cannot hold the invariant this exists for:
     **which date and which research plan the findings behind a stop were
     asked for**, so a revised plan says which stops rest on research done for
-    another date or a plan since replaced, and which on none. Worked out from
+    another date or a brief its worker was given again, and which on none. Worked out from
     the merge each time, never stored on the stop.
 
     ``dates`` are the dates the findings were asked for; ``on_the_date``
     whether one is the stop's day's date; ``from_schedule`` whether, with none
     for that date, the place's hours are read from a schedule for it
     (``hours.claim_for``). ``plans`` are the research plan versions the
-    findings answered, and ``replaced`` each of them a later plan of its day
-    replaced, with that plan's version; ``unnamed_plan`` a finding whose
+    findings answered, and ``briefed_again`` each of them whose worker a later
+    plan of its day briefed again, with that plan's version (D-71: a plan for
+    another topic replaces nothing); ``unnamed_plan`` a finding whose
     result names no plan. No findings is neither.
     """
 
@@ -215,7 +216,7 @@ class DoneFor:
     on_the_date: bool = False
     from_schedule: bool = False
     plans: list[int] = field(default_factory=list)
-    replaced: dict[int, int] = field(default_factory=dict)
+    briefed_again: dict[int, int] = field(default_factory=dict)
     unnamed_plan: bool = False
 
     @property
@@ -224,5 +225,5 @@ class DoneFor:
 
     @property
     def current(self) -> bool:
-        """Done for the day's date, by its findings or a schedule, and no plan replaced."""
-        return (self.on_the_date or self.from_schedule) and not self.replaced
+        """Done for the day's date, by its findings or a schedule, and no worker briefed again."""
+        return (self.on_the_date or self.from_schedule) and not self.briefed_again

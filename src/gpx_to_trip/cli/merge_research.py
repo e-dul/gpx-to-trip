@@ -188,7 +188,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
 
     inputs = _read_merge_inputs(run, args)
 
-    # A day's newest plan with a topic unanswered is named, never waited for:
+    # A plan with a topic still owed and unanswered is named, never waited for:
     # adjust-variant refuses that day and validate-plan fails it (D-71, D-109).
     still_open = open_plans(results, inputs.plans)
 

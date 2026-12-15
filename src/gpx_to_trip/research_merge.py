@@ -30,10 +30,10 @@ from gpx_to_trip.utils.text import extend_distinct, fold
 __all__ = [
     "claim_counts",
     "claim_issues",
+    "current_topics",
     "merge_claims",
     "merge_counts",
     "merge_worker_results",
-    "newest_plans",
     "open_plans",
     "prefetch_answers",
     "researched",
@@ -44,31 +44,36 @@ __all__ = [
 ]
 
 
-def newest_plans(plans: Sequence[ResearchPlan]) -> list[ResearchPlan]:
-    """The newest research plan of each day, in day order.
+def current_topics(plans: Sequence[ResearchPlan]) -> list[tuple[ResearchPlan, ResearchTopic]]:
+    """Each topic still owed an answer: the newest brief of each worker on each day (D-71).
 
-    Not every plan: one superseded unanswered by a later plan of its day is
-    not owed an answer, since the later one redistributed its research.
+    A plan's topic is superseded only by a later plan of the same day that
+    briefs the same worker again, since only that brief withdraws it (D-64:
+    a result for the replaced brief is refused). A plan for the other topic
+    supersedes nothing: the skill writes one topic per plan, so reading the
+    newest plan of the day would drop the topic the earlier plan held. In day
+    order, then by plan version.
     """
-    newest: dict[int, ResearchPlan] = {}
+    newest: dict[tuple[int, str], tuple[ResearchPlan, ResearchTopic]] = {}
     for plan in plans:
-        held = newest.get(plan.day)
-        if held is None or (plan.version or 0) >= (held.version or 0):
-            newest[plan.day] = plan
-    return [newest[day] for day in sorted(newest)]
+        for topic in plan.topics:
+            held = newest.get((plan.day, topic.worker))
+            if held is None or (plan.version or 0) >= (held[0].version or 0):
+                newest[(plan.day, topic.worker)] = (plan, topic)
+    return sorted(newest.values(), key=lambda pair: (pair[0].day, pair[0].version or 0))
 
 
 def unanswered_topics(
     results: Sequence[WorkerResult], plans: Sequence[ResearchPlan]
 ) -> list[Issue]:
-    """The topics of each day's newest plan no saved result answers (D-71).
+    """The topics still owed an answer that no saved result answers (D-71).
 
     A result answers a topic when it carries the topic's worker and the plan's
     version, which ``save-worker-result`` stamps. A result from an earlier plan
     by the same worker does not answer it, however its places overlap: that is
     how a refused pass-2 result went unnoticed in a recorded run, the merge
     joining pass 1's result in its place. Research across plans is still merged
-    whole (D-64); only the newest plan of each day has to be answered in full.
+    whole (D-64); only each worker's newest brief of each day has to be answered.
 
     Unanswered is no saved result, never a fact not found: a result whose
     every claim is ``not_found``, an empty one and a topic not delegated (D-70)
@@ -93,14 +98,13 @@ def unanswered_topics(
                 "day": plan.day,
             },
         )
-        for plan in newest_plans(plans)
-        for topic in plan.topics
+        for plan, topic in current_topics(plans)
         if (topic.worker, plan.version) not in answered
     ]
 
 
 def open_plans(results: Sequence[WorkerResult], plans: Sequence[ResearchPlan]) -> list[OpenPlan]:
-    """Each day's newest plan with a topic no saved result answers, as the store names it.
+    """Each plan with a topic still owed and unanswered, as the store names it.
 
     The same rule as ``unanswered_topics`` (D-71), grouped by plan: the merge
     joins what is answered and names what is not, so one day's research is

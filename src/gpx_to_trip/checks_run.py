@@ -366,7 +366,7 @@ def check_searched_categories_answered(failed: list[str] | None) -> CheckResult:
 
 
 def check_research_answered(unanswered: list[Issue] | None) -> CheckResult:
-    """Each day's newest research plan has a saved result for every topic (D-71).
+    """Each worker's newest brief of each day has a saved result (D-71).
 
     A fail, and no gate: the run can always mend it, since a worker that found
     nothing answers with an empty result, and ``abandoned`` is always open
@@ -400,5 +400,7 @@ def check_research_answered(unanswered: list[Issue] | None) -> CheckResult:
             {"unanswered": topics},
         )
     return CheckResult(
-        code, "pass", "Every topic of each day's newest research plan has a saved result."
+        code,
+        "pass",
+        "Every topic still owed (each worker's newest brief of a day) has a saved result.",
     )

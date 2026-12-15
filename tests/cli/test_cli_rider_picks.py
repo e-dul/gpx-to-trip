@@ -44,7 +44,7 @@ def _merged(**minutes: ClaimFinding) -> MergedCandidates:
     )
 
 
-def test_the_picks_are_the_newest_plans_rider_candidates_with_confirmed_minutes(capsys, tmp_path):
+def test_the_picks_are_the_newest_briefs_rider_candidates_with_confirmed_minutes(capsys, tmp_path):
     run = open_run(_new_run(capsys, tmp_path))
     rider = ResearchCandidate(osm_type="node", osm_id=1, selected_by="rider")
     planner = ResearchCandidate(osm_type="node", osm_id=2)
@@ -52,9 +52,22 @@ def test_the_picks_are_the_newest_plans_rider_candidates_with_confirmed_minutes(
     for plan in (_plan(1, rider, planner), _plan(2, later, planner)):
         run.write_document(RESEARCH_PLAN, plan.model_dump(mode="json"), directory="workers")
 
-    # The newest plan of the day holds the picks: a later plan replaces the earlier.
+    # The worker's newest brief of the day holds the picks: briefed again, the earlier goes.
     assert rider_picks(run) == ("node/3",)
     assert pick_minutes(run, None) == {"node/3": None}
+
+    # A plan for the other topic briefs no sights worker again: the picks stay.
+    services = _plan(3).model_copy(
+        update={
+            "topics": [
+                _plan(3)
+                .topics[0]
+                .model_copy(update={"name": "services", "worker": "research-services"})
+            ]
+        }
+    )
+    run.write_document(RESEARCH_PLAN, services.model_dump(mode="json"), directory="workers")
+    assert rider_picks(run) == ("node/3",)
 
     merged = _merged(
         n3=ClaimFinding(status="confirmed", source_ids=["s1"], value=30.0),
