@@ -55,11 +55,11 @@ order is not build order. *Not in V1* means V2.
 | Consolidation | 9c | tasks 1–17 as triaged 2026-12-07: the registers, the layers, the load, the text fixes of the review of the planning-rule notes, and the findings of 9d and 9b placed there | the review's structural notes, the step files split by reader (future/v2.md) | the stop and place outlook and pyreverse, deferred to 10b |
 | Run cost | 9e, closed 2026-11-30 | C-1 session load, C-2 number of calls, the report written by code, and small fixes that reduce them | other small fixes, CLI interface review; cheaper models and more delegation (future/v2.md); a worker's writing (C-3) and research spent where the day turns, slice 9b's | |
 | Discovery defaults | 9b, closed 2026-12-07 | minor kinds kept on demand, two name filters, rider told | | |
-| Multi-day stages | 10 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run | loop track, position relative to a day, time near the overnight area | how far the split fix goes |
-| Multi-day research | 10 | research for each day, cap per day: MD-3, MD-4 | | the cap's figures |
-| Overnight area | 10 | area's name and source | rest of MD-7, MD-8 | |
-| Correction | 10 | the day-2 correction, limited, known issues stated, with an example request | more stability, diff between plan versions | whether a locked day end holds (MD-6) |
-| Multi-day tests | 10 | one scenario | more scenarios | |
+| Multi-day stages | 10, closed 2026-12-15 | select a variant and plan stops over its days: MD-1, MD-2, MD-5, one driven 3-day run; the split from the overnight areas the rider pins (D-103, D-104) | loop track, position relative to a day, time near the overnight area beyond the evening (D-107) | |
+| Multi-day research | 10, closed 2026-12-15 | research for each day, cap per day (40, nothing carried between days): MD-3, MD-4; one research store for the trip (D-109) | | |
+| Overnight area | 10, closed 2026-12-15 | area's name and source | rest of MD-7, MD-8 | |
+| Correction | 10, closed 2026-12-15 | the day-2 correction, limited, known issues stated, with an example request; a locked day end holds (D-103) | more stability, diff between plan versions | |
+| Multi-day tests | 10, closed 2026-12-15; 10a | one scenario (`tests/fixtures/scenarios/multi-day`) | more scenarios | |
 | Report | 11 | complete MD report from a content core: map, timeline, short catalogue, source register, checklist, provenance classes as a legend plus exceptions; the agent's cuts and reasoning applied before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF | |
 | HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
@@ -134,13 +134,12 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-10  multi-day, the overnight area                    rules decided, not designed
-├── 10a multi-day test coverage, test fixes          placeholder
-├── 10b the package's structure                      placeholder
-└── 11  the report: content core, MD, map            placeholder
-    └── 11a stabilization and improvements           placeholder
-        └── 12  HTML views                           placeholder
-            └── 13  the recording                    placeholder
+10a multi-day test coverage, test fixes              placeholder
+10b the package's structure                          placeholder
+11  the report: content core, MD, map                placeholder
+└── 11a stabilization and improvements               placeholder
+    └── 12  HTML views                               placeholder
+        └── 13  the recording                        placeholder
 ```
 
 - **One after another to 10** (owner, 2026-11-27): the cost first (9e,
@@ -529,23 +528,17 @@ own credentials, and recognise its limitations.
 
 ## Next action
 
-**Slice 9c closed on 2026-12-09** (package 0.57.0), the third
-consolidation with 9b's findings: the registers triaged, the layers enforced
-and the large modules split, short responses by default, the buffer stated
-as the rider's to change, the room's question with priced places. It closed
-on the owner's driven run on route 1 (`20261209T160114Z-single-day`), and
-its review's findings went to slices 10, 11, 11a and docs/plan/future/
-(docs/plan/history.md).
+**Slice 10 closed on 2026-12-15** (package 0.64.0): multi-day stages and
+the overnight area, built on D-103 to D-109 — the split pinned by its
+overnight areas, a day's own limits and time frame, the days worked in order,
+the evening at an area, §7's figures from code, one research store for the
+trip. It closed on the owner's driven run over the example multi-day track
+(`20261215T133834Z-multi-day`): its four fixes (0.63.6), the multi-day L1
+scenario extracted from it, and its review's findings placed in slices 10a,
+11, 11a and docs/plan/future/v2.md (docs/plan/history.md).
 
-**Slice 9f closed on 2026-12-11** (procedure 1.10v, no code): the procedure
-and the skill drawn and aligned on one day (docs/development/workflow/), the
-multi-day flow walked through the procedure and written as its rules (D-103
-to D-109: the rider pins the split by its overnight areas, the outline, a
-day's own limits, the days in order, the evening at an area, §7 on code's
-figures, research as one store for the trip), and the skill's multi-day
-target drawn with the code's gaps. **Next: slice 10** (docs/plan/slice-10.md),
-multi-day and the overnight area, restated to stand alone, its *Done when*
-and V1 scope agreed.
+**Next: slice 10a** (docs/plan/slice-10a.md), multi-day test coverage and
+the test fixes.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

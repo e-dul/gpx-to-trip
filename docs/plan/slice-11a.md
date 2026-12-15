@@ -358,6 +358,21 @@ Dialogue numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
   response and read it by python per day, where `query-ranking` answers it:
   a line in the skill's step 5.
 
+### From slice 10's close (2026-12-15)
+
+Seen while building slice 10 and not built; placed by the owner, 2026-12-15.
+
+- **The stage selection does not cite the request version holding the
+  pins** (slice 10's gap G3, its *Done when* partly met). `StageSelection`
+  has no field for it; its row derives from the proposal, which derives from
+  the candidates and their request version. Slice 10's first multi-day run
+  (`20261212T153038Z-multi-day-short`) wrote 13 selections of one pinned
+  split, each with a free-text reason; selection-v13's read «proposed again
+  after the rider's round-1 answers (request v4)» under request v13.
+- **Nothing checks that a day's ranking covers the plan's span.** A ranking
+  made before a re-pin is accepted (before slice 10, only where it was also
+  the run's newest); D-106 leaves making it again to the planner.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that
