@@ -8,12 +8,12 @@ trip planner.
 These instructions are for agents developing the repository, not agents
 executing trip planning.
 
-Every session reads PLAN.md § Orientation and § Next action, for the state of
-the code and the active slice, and the head of the active slice's file under
+Every session reads PLAN.md § Orientation, for where V1 stands and which
+slice is active, and the head of the active slice's file under
 docs/plan/: its status and *To pick up*, the lines before its first `##`
 heading (engineering.md holds design notes awaiting the slice that needs them,
 future/ V2 and beyond, by version). That is the whole default; the rest of PLAN.md is
-the milestone checklists, read when a task reaches them. The slice file's
+the scope, the planning rules and the milestone checklists, read when a task reaches them. The slice file's
 other sections are read when the task names them, found by heading (`grep -n
 '^##' docs/plan/slice-<n>.md`), never the whole file: a slice's records grow
 with it, slice 10's to 187 KB (2026-12-15). A slice file is

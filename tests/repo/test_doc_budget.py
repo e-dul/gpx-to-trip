@@ -25,7 +25,7 @@ from helpers.paths import REPO_ROOT as ROOT
 # remove what another layer already states, not a cut (owner, 2026-11-14).
 DECISION_LINES = 75
 SLICE_LINES = 2000  # one docs/plan/slice-*.md file
-PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation and § Next action together
+PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation, read by every session
 MODULE_LINES = 800  # one src/gpx_to_trip/*.py module
 HANDLER_LINES = 120  # one top-level function in a src/gpx_to_trip/cli/ module
 SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
@@ -173,10 +173,10 @@ def overruns() -> list[str]:
                 f"({', '.join(sorted(cited))}), budget {SLICE_CITATIONS}: its predecessor"
             )
     plan = (ROOT / "PLAN.md").read_text(encoding="utf-8")
-    active = section_lines(plan, "Orientation") + section_lines(plan, "Next action")
+    active = section_lines(plan, "Orientation")
     if active > PLAN_ACTIVE_LINES:
         messages.append(
-            f"PLAN.md § Orientation and § Next action: {active} lines, budget {PLAN_ACTIVE_LINES}"
+            f"PLAN.md § Orientation: {active} lines, budget {PLAN_ACTIVE_LINES}"
         )
     package = ROOT / "src" / "gpx_to_trip"
     for path in sorted(package.rglob("*.py")):

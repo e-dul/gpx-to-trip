@@ -22,6 +22,21 @@ V1 is PLAN.md § V1 scope. An item V1 takes leaves this folder for the slice
 that builds it, or for docs/plan/engineering.md with a note naming its V1 row;
 it is never kept here.
 
+## Deferred past every version so far
+
+Moved from PLAN.md § Explicitly deferred, 2026-12-15. Not planned for any
+version; the rest of that list is in the files above (rest days and
+preference memory in v2.md; weather, transport, information refresh,
+accommodation, rideability and booking, reliability in v3.md; several tracks
+and groups in v4.md; a polished UI is v2.md's *Planner dynamic UI*, provider
+portability its *A harness-neutral planner*).
+
+- Global optimisation and sophisticated stage selection.
+- Advanced opening-hour and arrival-window checks.
+- Production-grade deployment and observability.
+- A formal architecture model beyond docs/development/architecture.md, and a
+  large evaluation framework.
+
 ## Marks
 
 - **The owner's placement is the file.** A version tag the owner wrote on an
@@ -51,6 +66,7 @@ it is never kept here.
 | Better scheduling and fallback options | the rider's own place names, untrusted input, A-12 refined, fallbacks | |
 | A rider narrowing what is researched | a request field excluding a research topic, which a check reads | |
 | The audit agent | a separate context auditing the plan and the report | NOTE |
+| The report's wording | provenance in a rider's words, rewording an entry, PDF | |
 | Planner dynamic UI | the plan through a simple, dynamic UI; richer interfaces | NOTE |
 
 **Engineering**
@@ -60,20 +76,20 @@ it is never kept here.
 | Multi-day: not in the basic version | a loop track, a position relative to a day, time near the overnight area | |
 | Discovery: one query for several categories | a faster discovery pass: five query forms, a bench and its pass criteria | |
 | Observability and reuse | reusing worker results, profiling tokens, reviewing the geosearch | |
-| Tooling gaps and run findings | what past runs needed by hand, by run | |
+| Tooling gaps and run findings | a derived cache and run inventory; what past runs needed by hand, by run | |
 | Systematic candidate selection | spread, clusters as areas, a cluster's most notable member | |
 | A settlement: what slice 8b left out | radius per rank, administrative boundaries, labels, minor kinds | |
 | Services research for small shops | whether a chain's standard hours settle a shop's hours | |
 | What a day's stop time may contain | meals, break rhythm, the model's minutes rounded, a stop serving several needs, the final hour | |
 | Stops and days | the two-minute stop, a meal's place preference | NOTE, V2? |
-| The interface | options declared more than once | NOTE |
+| The interface | the tool surface reviewed as a pass, options declared more than once | NOTE |
 | Runtime and integration | the CLI's cost, a worker bound to its run, a chat viewer | NOTE |
 | A whole-run judge | one model grader of a whole run | |
-| Cheaper models and further delegation | the coordinator's model, the report delegated | |
+| Cheaper models and further delegation | the coordinator's model, a worker's writing turn, the report delegated | |
 | The planning workflow's structure | the step files split by reader, the skill's structure, asking the rider while the workers run, a pipeline building its tools | |
 | Research as a list of small tasks | research issued by code as small tasks; one worker or two | |
 | Research: evidence and the prefetch | what a research cache may hold; the prefetch's timeout | NOTE, V2? |
-| A harness-neutral planner | preparing for another harness; the deferred reading | NOTE, V2? |
+| A harness-neutral planner | preparing for another harness; references and the deferred reading | NOTE, V2? |
 | Continuous integration | none yet | V2? |
 
 ### V3 — [v3.md](v3.md)

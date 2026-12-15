@@ -194,6 +194,8 @@ this slice's items 2–5 is the first entry below (moved from 9c's § *For slice
    - docs/specification/index.md §6, and the `D-` entries amended so often
      that the entry no longer reads as one decision.
    - PLAN.md's milestone checklists (43 unticked on 2026-12-07), as 8c 1.2 did.
+     Done 2026-12-15 at the owner's request: completed items cleared, V2
+     items moved to docs/plan/future/, § Next action removed.
 
 ## From the owner (2026-12-09)
 
