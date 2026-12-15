@@ -305,13 +305,11 @@ def reach(
     reached = sorted({day for c in changes for day in c.days})
     differ = kept = None
     if previous_days is not None and current_days is not None and not frame:
-        old = {d.day: d.model_dump(mode="json") for d in previous_days}
-        new = {d.day: d.model_dump(mode="json") for d in current_days}
-        if set(old) == set(new):
-            differ = sorted(d for d in new if new[d] != old[d])
-            kept = sorted(d for d in new if new[d] == old[d])
-        else:
+        compared = days_compared(previous_days, current_days)
+        if compared is None:
             frame = True
+        else:
+            differ, kept = compared
     return Reached(
         compared_with,
         request_from,
@@ -324,3 +322,17 @@ def reach(
         kept,
         list(other_inputs),
     )
+
+
+def days_compared(
+    previous: Sequence[DayPlan], current: Sequence[DayPlan]
+) -> tuple[list[int], list[int]] | None:
+    """The days that differ and those kept, each compared whole with the same day before.
+
+    None where the two hold different days: no day is the same day of both.
+    """
+    old = {d.day: d.model_dump(mode="json") for d in previous}
+    new = {d.day: d.model_dump(mode="json") for d in current}
+    if set(old) != set(new):
+        return None
+    return sorted(d for d in new if new[d] != old[d]), sorted(d for d in new if new[d] == old[d])

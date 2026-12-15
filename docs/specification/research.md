@@ -1069,10 +1069,12 @@ the last day's answers; every day asking its own questions.
 
 ### D-109 — Research belongs to the place, for the whole trip
 
-*Built in part (2026-12-14): the merge and the dates findings are kept for
+*Built (2026-12-14, 0.63.3): the merge and the dates findings are kept for
 (D-71, D-76); a place's day as D-107 reads it, in the ranking, the brief and
 the query, a place in a night's area briefed once with both dates; the
-schedule. Not built yet: a stop naming what its research was done for.* A run's research is one store for the trip,
+schedule; a stop naming what its research was done for, worked out by
+`save-report` from the newest merge, and the days a revised plan changed
+(0.63.3).* A run's research is one store for the trip,
 keyed by place as the merge already is (D-37), and a day reads it through its
 span. Nothing in it is filed by day:
 

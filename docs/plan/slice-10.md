@@ -6,8 +6,9 @@ second run (0.62.3, `2cf7d95`) and batch D (0.62.4–0.63.0); each batch
 records its own state below.**
 
 **To pick up:** batch E designed and decided (2026-12-14, § E *Design*);
-0.63.1 (§7's figures) and 0.63.2 (what a correction reached) built; next
-is 0.63.3, what a stop's research was done for. Batch D is built; its cap per day and a plan reading its
+0.63.1 (§7's figures), 0.63.2 (what a correction reached) and 0.63.3
+(what a stop's research was done for) built; next is 0.63.4, the failure
+path. Batch D is built; its cap per day and a plan reading its
 own day's ranking (0.62.4), the one store (0.62.5), scope (0.62.6),
 schedules (0.62.7 to 0.62.9, the worker trials run) and the skill's day
 loop (0.63.0) are built: batch D is done but for what the closing run
@@ -2369,6 +2370,57 @@ Batches A to D come before it.
   named by the table, so the `unnamed` fallback is reached only by a new
   field; a repository test listing the fields would make an added field
   fail until mapped.
+
+**Built** (2026-12-15, 0.63.3, what a stop's research was done for; owner:
+"start 0.63.3"):
+
+- *The record:* `research_done_for.research_done_for` gives, per
+  `Plan.researched_stops`, a `types.research.DoneFor`: the dates the
+  findings about the stop's place were asked for (`on`), whether one is the
+  day's date, whether with none the place's hours are read for it from a
+  schedule (`hours.claim_for`), the research plans the findings answered,
+  and each one a later plan of its day replaced (`newest_plans`). Done for
+  the date and the plan: on the date or by a schedule, and no plan
+  replaced. Worked out from the run's newest merge on each report, never
+  stored.
+- *Decided while building:* a stop is joined to its place by the
+  placement's `place_ref`, the join `cite_research` makes, not by the
+  findings citing its `source_ids` as the item said. On
+  `route-1-discovery-faults` the source join marked Pawilon parkowy and
+  Ruiny Fortu Witoszowskiego as researched: every place discovery found
+  cites `osm-attraction-1`, and so did a finding about another place. A
+  plan's research is current while no later plan of *its* day replaces it,
+  not the stop's day: a place near a night is briefed once, in one day's
+  plan, for both dates (D-109).
+- *The report:* each line under the verified-or-lead marks ends with what
+  the research was done for: "Research done for this date; research plan
+  1.", "for Saturday 12 June 2027, not this date", "its hours read for this
+  date from their schedule", "research plan 1, since replaced by 3", or "No
+  research was done for it." On a plan version after the first, the header
+  names the days changed since the previous one, each compared whole
+  (`correction_reach.days_compared`, which `reach` now calls too):
+  "Changed since plan version 1: day 2; days 1 and 3 as they were."
+  `save-report` returns `changed_since` and `research_done_for` (counts:
+  this date and plan, another, none), and its report names the merge in
+  `derived_from`. `report._date_text` moved to `utils.clock.date_text`
+  (report.py at 779 of its 800 lines).
+- *Docs:* D-109 built; G10 built; the skill's §9 and run-layout's report row
+  (which said two markers; three since 0.63.1); architecture.md names the
+  module.
+- *Tests:* `tests/unit/test_research_done_for.py` (a stop researched for
+  day 2's old date after a date change; one read from a schedule; a place
+  not researched though it shares the discovery source; a plan replaced; a
+  place near a night current on both days; the days changed),
+  `test_a_revised_plan_names_the_days_it_changed`.
+- *Checked:* pytest 2428 passed, 5 deselected, 1 xfailed; ruff clean.
+  Replay against HEAD: no JSON document differs (the replay
+  compares no report). `route-1-discovery-faults` replayed to scratch and
+  its report read: eight stops marked, four researched for the ride date
+  by research plan 1 and four with none, as its merge holds; its plan v2
+  against v1 "day 1".
+- *Only a driven run shows:* a date moved by a correction, and a research
+  plan replaced, on a real run; the closing run's day-2 correction moves no
+  date.
 
 - **§7's figures** (D-108; gap G9). Per day: the load (distance, climbing,
   riding time against its own start), the interests and stops kept, where it

@@ -10,6 +10,7 @@ plan, a worker's result and the join of the results come to, each with the
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -188,3 +189,40 @@ class WorkerReview:
             if issue.severity == "error"
         ]
         return "; ".join(dict.fromkeys(reasons))
+
+
+@dataclass(frozen=True)
+class DoneFor:
+    """What a researched stop's research was done for: its dates and research plans (D-109).
+
+    The closest existing type is ``models.plan.StopVerdict``, D-29's verdict on
+    the sources a stop cites. It cannot hold the invariant this exists for:
+    **which date and which research plan the findings behind a stop were
+    asked for**, so a revised plan says which stops rest on research done for
+    another date or a plan since replaced, and which on none. Worked out from
+    the merge each time, never stored on the stop.
+
+    ``dates`` are the dates the findings were asked for; ``on_the_date``
+    whether one is the stop's day's date; ``from_schedule`` whether, with none
+    for that date, the place's hours are read from a schedule for it
+    (``hours.claim_for``). ``plans`` are the research plan versions the
+    findings answered, and ``replaced`` each of them a later plan of its day
+    replaced, with that plan's version; ``unnamed_plan`` a finding whose
+    result names no plan. No findings is neither.
+    """
+
+    dates: list[date] = field(default_factory=list)
+    on_the_date: bool = False
+    from_schedule: bool = False
+    plans: list[int] = field(default_factory=list)
+    replaced: dict[int, int] = field(default_factory=dict)
+    unnamed_plan: bool = False
+
+    @property
+    def researched(self) -> bool:
+        return bool(self.plans) or self.unnamed_plan
+
+    @property
+    def current(self) -> bool:
+        """Done for the day's date, by its findings or a schedule, and no plan replaced."""
+        return (self.on_the_date or self.from_schedule) and not self.replaced

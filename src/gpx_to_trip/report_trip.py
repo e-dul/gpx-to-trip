@@ -1,5 +1,7 @@
 """The report's section *The trip as a whole*: §7's figures, laid out, with no verdict.
 
+Also the header's line naming the days a plan version changed (D-109).
+
 The figures are those the plan's recorded validation carries
 (``day_figures.trip_figures``), never recomputed here. So the report states
 what the checks read, and a figure in it is the verdict's own (D-13, D-108).
@@ -58,6 +60,30 @@ def trip_lines(figures: Mapping[str, Any] | None) -> list[str]:
             "Your stops on no day: " + "; ".join(_unanswered(row) for row in unplaced) + ".",
         ]
     return lines
+
+
+def changed_lines(previous: int, compared: tuple[list[int], list[int]] | None) -> list[str]:
+    """The header's line naming the days changed since plan version ``previous`` (D-109).
+
+    ``compared`` is ``correction_reach.days_compared``'s, each day compared
+    whole; None where the two versions hold different days.
+    """
+    if compared is None:
+        return [f"- Changed since plan version {previous}: the days themselves, every day."]
+    differ, kept = compared
+    if not differ:
+        return [f"- Changed since plan version {previous}: no day."]
+    return [
+        f"- Changed since plan version {previous}: {_days(differ)}"
+        + (f"; {_days(kept)} as {'it was' if len(kept) == 1 else 'they were'}." if kept else ".")
+    ]
+
+
+def _days(days: Sequence[int]) -> str:
+    """``day 2``, ``days 1 and 3``, ``days 1, 2 and 3``."""
+    if len(days) == 1:
+        return f"day {days[0]}"
+    return "days " + ", ".join(str(d) for d in days[:-1]) + f" and {days[-1]}"
 
 
 def _clock(load: Mapping[str, Any]) -> str:

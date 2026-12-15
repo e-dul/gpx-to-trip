@@ -45,8 +45,9 @@ from gpx_to_trip.constants.result import (
 )
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits
+from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.result import DayContent, Issue, StopCounts, StopRow
-from gpx_to_trip.utils.clock import duration_text
+from gpx_to_trip.utils.clock import date_text, duration_text
 
 # The section an area-level plan adds: its choices put to the rider rather
 # than left out of a plan that reads as specific (procedure § Completion, D-16).
@@ -172,46 +173,53 @@ _VERDICT_TEXT = {
 }
 
 
-def claim_lines(plan: Plan) -> list[str]:
+def claim_lines(plan: Plan, done_for: Sequence[DoneFor] | None = None) -> list[str]:
     """One line per researched stop, marked by D-29's verdict on its sources.
 
     The verdict is ``Plan.researched_stops``', the one ``claims_verified_or_leads``
     reads, so the report marks a lead exactly where the check finds one rather
-    than leaving the marking to the prose.
+    than leaving the marking to the prose. ``done_for`` is
+    ``research_done_for``'s record per stop, in the same order: what its
+    research was done for (D-109). None leaves it out.
     """
     tiers = {source.id: source.tier for source in plan.sources}
     lines = []
-    for day, stop, verdict in plan.researched_stops():
+    for index, (day, stop, verdict) in enumerate(plan.researched_stops()):
         cited = sorted({tiers[i] for i in stop.source_ids if i in tiers})
         at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
         lines.append(
             f"- Day {day.day}, {stop.name}{at}: {_VERDICT_TEXT[verdict]}"
             + (f"; cites {', '.join(cited)}" if cited else "")
             + "."
+            + (f" {_done_for_text(done_for[index], day.date)}" if done_for else "")
         )
     return lines
+
+
+def _done_for_text(done: DoneFor, day: Any) -> str:
+    """What the stop's research was done for, as one sentence (D-109)."""
+    if not done.researched:
+        return "No research was done for it."
+    dates = ", ".join(str(date_text(d)) for d in done.dates) or "no stated date"
+    if done.on_the_date:
+        when = "for this date"
+    elif done.from_schedule:
+        when = f"for {dates}, its hours read for this date from their schedule"
+    elif day is None:
+        when = f"for {dates}; the day has no date"
+    else:
+        when = f"for {dates}, not this date"
+    plans = [
+        f"{v}, since replaced by {done.replaced[v]}" if v in done.replaced else str(v)
+        for v in done.plans
+    ] + (["a result naming none"] if done.unnamed_plan else [])
+    return f"Research done {when}; research plan {'; '.join(plans)}."
 
 
 # The plan's figures, written by code (D-16) so none is retyped: the data a
 # day holds first, then its layout. A figure's provenance class (procedure §9)
 # is a legend for the kinds of figure that have one class, and a mark only on
 # a value whose class varies, a stop's minutes.
-
-_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-_MONTHS = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
 
 # A stop's minutes by where they came from (``minutes_origin``): the rider's
 # carry no mark, which the legend says.
@@ -249,12 +257,6 @@ _POSITION_PURPOSE = {
     "attraction": "Time",
     "other": "Stop",
 }
-
-
-def _date_text(date: Any) -> str | None:
-    if date is None:
-        return None
-    return f"{_WEEKDAYS[date.weekday()]} {date.day} {_MONTHS[date.month - 1]} {date.year}"
 
 
 def _off_ride(schedule: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -307,7 +309,7 @@ def day_contents(plan: Plan) -> list[DayContent]:
         days.append(
             DayContent(
                 day=day.day,
-                date=_date_text(day.date),
+                date=date_text(day.date),
                 start_time=_text(schedule.get("start_time")),
                 riding_start_time=_text(schedule.get("riding_start_time")),
                 distance_km=day.distance_km,
@@ -605,6 +607,7 @@ def report_template(
     failed: Sequence[tuple[str, str]] = (),
     written: WrittenContent | None = None,
     trip: Sequence[str] | None = None,
+    changed: Sequence[str] = (),
 ) -> str:
     """The report as the tool writes it, with the prose left to the agent.
 
@@ -635,7 +638,8 @@ def report_template(
 
     ``trip`` are ``report_trip.trip_lines``, §7's figures, written after the
     claims with a marker for the judgement (D-108). None where the plan could
-    not be read as a plan.
+    not be read as a plan. ``changed`` are header lines naming the days the
+    plan changed since its previous version (``report_trip.changed_lines``).
     """
     lines = [
         f"# Trip report — version {version}",
@@ -652,6 +656,7 @@ def report_template(
             "- That plan names no documents it was built from, so no figure in this "
             "report can be traced to one."
         )
+    lines += changed
     if stops is not None:
         lines.append(
             f"- Stops: {stops.places} place(s), {stops.areas} area(s), "

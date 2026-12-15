@@ -55,6 +55,30 @@ def add_hours(start: time, hours: float) -> tuple[time, int]:
     return finished.time(), (finished.date() - base.date()).days
 
 
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def date_text(day: date | None) -> str | None:
+    """A date as a rider reads it: ``Saturday 12 June 2027``; None for None."""
+    if day is None:
+        return None
+    return f"{_WEEKDAYS[day.weekday()]} {day.day} {_MONTHS[day.month - 1]} {day.year}"
+
+
 def duration_text(minutes: int) -> str:
     """Whole minutes as they are quoted to a rider: ``4 h 22 min`` (D-34)."""
     whole, rest = divmod(minutes, 60)

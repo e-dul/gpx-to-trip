@@ -1,0 +1,182 @@
+"""What each researched stop's research was done for: its date and research plan (D-109)."""
+
+from __future__ import annotations
+
+import datetime as dt
+
+from gpx_to_trip.correction_reach import days_compared
+from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.research import (
+    CandidateFinding,
+    ClaimFinding,
+    MergedCandidate,
+    MergedCandidates,
+)
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import PlannedStop, StopPlacement
+from gpx_to_trip.report import claim_lines
+from gpx_to_trip.report_trip import changed_lines
+from gpx_to_trip.research_done_for import research_done_for
+
+FRIDAY, SATURDAY, SUNDAY = dt.date(2027, 6, 11), dt.date(2027, 6, 12), dt.date(2027, 6, 13)
+# Each place by its name: the OSM reference its stop's placement took.
+_REFS = {"castle": 1, "lake": 2, "inn": 3, "shop": 4}
+
+
+def _research_plan(version: int, day: int) -> ResearchPlan:
+    return ResearchPlan(
+        version=version,
+        day=day,
+        from_km=0.0,
+        to_km=10.0,
+        topics=[
+            ResearchTopic(
+                name=f"sights {day}",
+                worker="research-sights",
+                depth="deep",
+                claims=["identity"],
+                candidates=[ResearchCandidate(osm_type="node", osm_id=day)],
+            )
+        ],
+    )
+
+
+def _place(source: str, on: list[dt.date], plan: int | None, schedule=None):
+    """A place whose one finding cites ``source`` and the discovery source, asked for ``on``."""
+    hours = ClaimFinding(
+        status="lead", source_ids=[source], value="Tu-Su 10:00-17:00", schedule=schedule
+    )
+    return MergedCandidate(
+        osm_type="node",
+        osm_id=_REFS[source],
+        name=source,
+        claims_on={date: {"hours": hours} for date in on},
+        findings=[
+            CandidateFinding(
+                worker="research-sights",
+                task="sights",
+                research_plan_version=plan,
+                claims={"hours": hours},
+                name_as_returned=source,
+                source_ids=["osm-1", source],
+                on=on,
+            )
+        ],
+    )
+
+
+def _plan(*days: tuple[int, dt.date | None, list[str]]) -> Plan:
+    """Each stop on its place by reference, citing the run's one discovery source as well."""
+    return Plan.model_validate(
+        {
+            "title": "t",
+            "request": {"title": "t", "track": "t.gpx", "default_start_time": "09:00"},
+            "days": [
+                DayPlan(
+                    day=day,
+                    date=date,
+                    start_km=0.0,
+                    end_km=60.0,
+                    distance_km=60.0,
+                    stops=[
+                        PlannedStop(
+                            name=s,
+                            kind="attraction",
+                            at_km=12.0,
+                            source_ids=["osm-1", s],
+                            placement=StopPlacement(
+                                placed_by="decision", place_ref=f"node/{_REFS[s]}"
+                            ),
+                        )
+                        for s in sources
+                    ],
+                ).model_dump()
+                for day, date, sources in days
+            ],
+            "sources": [
+                Source(id=s, title=s, tier="crowd_sourced").model_dump()
+                for s in {"osm-1", *(s for _, _, sources in days for s in sources)}
+            ],
+        }
+    )
+
+
+def test_research_for_the_old_date_after_a_date_change_is_named_as_another_date():
+    """Day 2 moved from Saturday to Sunday: the castle's research was done for Saturday."""
+    plan = _plan((2, SUNDAY, ["castle"]))
+    merged = MergedCandidates(candidates=[_place("castle", [SATURDAY], 2)])
+
+    (done,) = research_done_for(plan, merged, [_research_plan(2, 2)])
+
+    assert (done.dates, done.on_the_date, done.from_schedule) == ([SATURDAY], False, False)
+    assert not done.current
+    assert claim_lines(plan, [done])[0].endswith(
+        "Research done for Saturday 12 June 2027, not this date; research plan 2."
+    )
+
+
+def test_a_date_its_schedule_answers_is_done_for_that_date():
+    plan = _plan((2, SUNDAY, ["castle"]))
+    merged = MergedCandidates(
+        candidates=[_place("castle", [SATURDAY], 2, schedule="Tu-Su 10:00-17:00")]
+    )
+
+    (done,) = research_done_for(plan, merged, [_research_plan(2, 2)])
+
+    assert (done.on_the_date, done.from_schedule, done.current) == (False, True, True)
+    assert "its hours read for this date from their schedule" in claim_lines(plan, [done])[0]
+
+
+def test_a_stop_whose_place_was_not_researched_has_none_though_it_shares_a_source():
+    """The discovery source both cite joins nothing: a stop is joined by its place."""
+    plan = _plan((1, SATURDAY, ["shop"]))
+    merged = MergedCandidates(candidates=[_place("castle", [SATURDAY], 1)])
+
+    (done,) = research_done_for(plan, merged, [_research_plan(1, 1)])
+    (without_merge,) = research_done_for(plan, None, [])
+
+    assert not done.researched and not without_merge.researched
+    assert claim_lines(plan, [done])[0].endswith("No research was done for it.")
+
+
+def test_a_research_plan_its_day_replaced_is_named_with_the_one_that_replaced_it():
+    plan = _plan((1, SATURDAY, ["castle"]), (2, SUNDAY, ["lake"]))
+    merged = MergedCandidates(
+        candidates=[_place("castle", [SATURDAY], 1), _place("lake", [SUNDAY], 2)]
+    )
+    plans = [_research_plan(1, 1), _research_plan(2, 2), _research_plan(3, 1)]
+
+    castle, lake = research_done_for(plan, merged, plans)
+
+    assert (castle.replaced, castle.current) == ({1: 3}, False)
+    assert (lake.replaced, lake.current) == ({}, True)
+    assert claim_lines(plan, [castle, lake])[0].endswith(
+        "Research done for this date; research plan 1, since replaced by 3."
+    )
+
+
+def test_a_place_near_a_night_briefed_once_is_current_on_both_days():
+    """D-109: one brief, in day 1's plan, asks both dates; neither day's stop is out of date."""
+    plan = _plan((1, SATURDAY, ["inn"]), (2, SUNDAY, ["inn"]))
+    merged = MergedCandidates(candidates=[_place("inn", [SATURDAY, SUNDAY], 1)])
+
+    evening, morning = research_done_for(plan, merged, [_research_plan(1, 1)])
+
+    assert evening.current and morning.current
+
+
+def test_the_days_changed_since_the_previous_plan_are_named():
+    before = _plan((1, SATURDAY, []), (2, SUNDAY, ["castle"]), (3, None, []))
+    after = _plan((1, SATURDAY, []), (2, FRIDAY, ["castle"]), (3, None, []))
+
+    compared = days_compared(before.days, after.days)
+
+    assert compared == ([2], [1, 3])
+    assert changed_lines(1, compared) == [
+        "- Changed since plan version 1: day 2; days 1 and 3 as they were."
+    ]
+    assert changed_lines(1, days_compared(before.days, before.days)) == [
+        "- Changed since plan version 1: no day."
+    ]
+    assert days_compared(before.days, after.days[:2]) is None

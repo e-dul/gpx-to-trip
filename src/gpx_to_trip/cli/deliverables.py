@@ -10,10 +10,13 @@ from typing import Any
 
 from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import call_parameters, plan_pass, plan_versions
+from gpx_to_trip.cli.support import call_parameters, plan_pass, plan_versions, research_plans
+from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
+from gpx_to_trip.correction_reach import days_compared
 from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
 from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.report import (
     WrittenContent,
     backup_lines,
@@ -24,7 +27,9 @@ from gpx_to_trip.report import (
     report_sections,
     report_template,
 )
-from gpx_to_trip.report_trip import trip_lines
+from gpx_to_trip.report_trip import changed_lines, trip_lines
+from gpx_to_trip.research_done_for import research_done_for
+from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.result import Result, StopCounts
 from gpx_to_trip.utils.geo import path_length_m
@@ -80,9 +85,9 @@ def _add_save_report(subparsers: Any) -> None:
         "save-report",
         "Write the next version of the run's report: the notice, the headings, and the "
         "plan it is about.",
-        reads="the newest plan, its verdict and its discovery pass",
+        reads="the newest plan, the one before it, its verdict, its discovery pass and the newest merge",
         writes="report-v<N>.md",
-        decisions="D-16, D-35, D-66, D-84",
+        decisions="D-16, D-35, D-66, D-84, D-109",
     )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_save_report)
@@ -118,6 +123,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     failed = [] if discovery is None else failed_searches(discovery)
 
     parts = _plan_parts(run, plan_relative, failed)
+    changed = _changed_since(run, plan_version, parts.parsed)
 
     version = len(run.documents("report")) + 1
     document = run.write_revision(
@@ -135,10 +141,15 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             failed,
             parts.written,
             None if parts.written is None else trip_lines((validation or {}).get("figures")),
+            changed_lines(*changed) if changed else (),
         ),
         directory="",
         suffix=".md",
-        derived_from=[plan_relative, *([validation["path"]] if validation else [])]
+        derived_from=[
+            plan_relative,
+            *([validation["path"]] if validation else []),
+            *([parts.merged] if parts.merged else []),
+        ]
         if plan_relative
         else [],
     )
@@ -161,6 +172,14 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "sections": sections,
         "markers": markers,
         "stops": _stop_counts(parts.stops),
+        "changed_since": None
+        if changed is None
+        else {
+            "plan_version": changed[0],
+            "days_differ": None if changed[1] is None else changed[1][0],
+            "days_kept": None if changed[1] is None else changed[1][1],
+        },
+        "research_done_for": parts.done_for,
         "note": _report_note(parts.written is not None),
     }
     message = (
@@ -183,6 +202,9 @@ class _PlanParts:
     backups: Any = None
     claims: Any = None
     written: WrittenContent | None = None
+    parsed: Plan | None = None
+    merged: str | None = None
+    done_for: dict[str, int] | None = None
 
 
 def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts:
@@ -198,7 +220,50 @@ def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts
         # The header then states no granularity rather than a wrong one.
         return _PlanParts()
     parsed = Plan.model_validate(plan_document)
-    return _PlanParts(stops, backups, claim_lines(parsed), WrittenContent.of(parsed))
+    merged, merged_path = _merged(run)
+    done = research_done_for(parsed, merged, research_plans(run))
+    counts = {
+        "this_date_and_plan": sum(d.current for d in done),
+        "another_date_or_plan": sum(d.researched and not d.current for d in done),
+        "none": sum(not d.researched for d in done),
+    }
+    return _PlanParts(
+        stops,
+        backups,
+        claim_lines(parsed, done),
+        WrittenContent.of(parsed),
+        parsed,
+        merged_path,
+        counts,
+    )
+
+
+def _merged(run: Run) -> tuple[MergedCandidates | None, str | None]:
+    """The run's newest merge and its path; none where it has none or it cannot be read."""
+    read = document_read(run, MERGED_CANDIDATES)
+    if read.path is None or read.row is None:
+        return None, None
+    try:
+        merged = MergedCandidates.model_validate_json(read.path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, None
+    return merged, str(read.row["path"])
+
+
+def _changed_since(
+    run: Run, plan_version: int | None, plan: Plan | None
+) -> tuple[int, tuple[list[int], list[int]] | None] | None:
+    """The previous plan version and the days compared with it; None without one to compare."""
+    if plan is None or plan_version is None or plan_version < 2:
+        return None
+    previous = plan_version - 1
+    try:
+        before = Plan.model_validate_json(
+            (run.path / f"plans/plan-v{previous}.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+    return previous, days_compared(before.days, plan.days)
 
 
 def _stop_counts(stops: StopCounts | None) -> dict[str, Any] | None:

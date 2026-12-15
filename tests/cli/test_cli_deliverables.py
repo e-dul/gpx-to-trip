@@ -284,6 +284,29 @@ def test_a_verdict_on_an_earlier_version_does_not_cover_the_newest(capsys, tmp_p
     assert _issue(report, "report_plan_unvalidated")["detail"]["validation"] is None
 
 
+def test_a_revised_plan_names_the_days_it_changed(capsys, tmp_path):
+    """D-109: a day compared whole with the same day of the previous plan version."""
+    run, _ = _validated_run(capsys, tmp_path)
+    revised = json.loads(Path(_three_day_plan(tmp_path)).read_text("utf-8"))
+    revised["days"][1]["start_time"] = "10:30:00"
+    _run(capsys, "save-plan", _write(tmp_path / "revised.json", revised), "--run", run)
+
+    _, report = _run(capsys, "save-report", "--run", run)
+
+    assert report["data"]["changed_since"] == {
+        "plan_version": 1,
+        "days_differ": [2],
+        "days_kept": [1],
+    }
+    assert report["data"]["research_done_for"] == {
+        "this_date_and_plan": 0,
+        "another_date_or_plan": 0,
+        "none": 0,
+    }
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "- Changed since plan version 1: day 2; day 1 as it was." in written
+
+
 def test_the_report_lays_out_the_figures_its_validation_recorded(capsys, tmp_path):
     """D-108: §7's figures are the verdict's, recorded with it and written from it."""
     run, validated = _validated_run(capsys, tmp_path)

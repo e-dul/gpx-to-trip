@@ -1045,9 +1045,12 @@ uv run gpx-to-trip save-report --run <run>
 (D-93). Exported distances differ slightly from those requested (D-07).
 
 `save-report` assigns `report-v<N>.md` and writes it from the saved plan:
-the experimental-use notice, a header naming the plan version, each day's
+the experimental-use notice, a header naming the plan version and, on a
+revised plan, the days it changed since the previous version, each day's
 figures and stop table (arrivals buffer-free, the buffer stated once, sun
-times, the provenance legend), the backups, the verified-or-lead marks, the
+times, the provenance legend), the backups, the verified-or-lead marks with
+what each stop's research was done for (this date and research plan,
+another, or none: D-109), the
 plan's assumptions, open questions and uncertainties, the sources it cites,
 and the checklist from its `verification_tasks`. **None of it is yours to
 retype, reword or recompute** (D-13): a figure in it that is wrong is a plan
