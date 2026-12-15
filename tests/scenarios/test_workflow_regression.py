@@ -5,7 +5,8 @@ with authored steps after them, replayed through ``gpx_to_trip.cli.main``
 from its own inputs and recordings (D-100), with no network and no ``runs/``.
 A step whose status is not the recorded one, or that breaks its authored
 expectation, fails; so does any of the shared graders' properties (testing
-§ 4). A difference from the scenario's ``baseline.json`` is reported as a
+§ 4), and, for a recorded run's own script, a probe of its track the replayed
+pass misses (testing § 13). A difference from the scenario's ``baseline.json`` is reported as a
 warning and fails nothing.
 """
 
@@ -29,6 +30,12 @@ replay_scenario = importlib.util.module_from_spec(_spec)
 sys.modules["replay_scenario"] = replay_scenario
 _spec.loader.exec_module(replay_scenario)
 grade_run = replay_scenario.grade_run
+_probes_spec = importlib.util.spec_from_file_location(
+    "probes", REPO_ROOT / "scripts" / "testing" / "probes.py"
+)
+probes = importlib.util.module_from_spec(_probes_spec)
+sys.modules.setdefault("probes", probes)
+_probes_spec.loader.exec_module(probes)
 
 SCENARIOS = sorted(path.parent for path in (FIXTURES / "scenarios").glob("*/scenario.json"))
 
@@ -64,6 +71,10 @@ def test_the_scenario_replays_as_recorded_and_its_properties_hold(
         if o.outcome == "fail"
     ]
     assert not failed, "\n".join(failed)
+    if _answers_as_recorded(scenario):
+        rows = probes.check_run(replayed.run) or []
+        missed = [row for row in rows if not row["held"]]
+        assert not missed, "; ".join(probes.report(missed))
     baseline = scenario / "baseline.json"
     if baseline.is_file():
         found = replay_scenario.differences(
@@ -75,6 +86,16 @@ def test_the_scenario_replays_as_recorded_and_its_properties_hold(
                 BaselineDifference,
                 stacklevel=1,
             )
+
+
+def _answers_as_recorded(scenario) -> bool:
+    """A recorded run's own script: no base it extends and no fault put into a call.
+
+    Its discovery is answered as recorded, so its track's probes (testing
+    § 13) must hold in the replayed pass, as they held when it was recorded.
+    """
+    script = json.loads((scenario / "script.json").read_text(encoding="utf-8"))
+    return not script.get("base") and not any(step.get("faults") for step in script["steps"])
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=[path.name for path in SCENARIOS])

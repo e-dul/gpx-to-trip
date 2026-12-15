@@ -22,7 +22,9 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
 
 - **What fails.** A step whose status is not the recorded one, a step that
   breaks its authored expectation (`must`: codes it returns or not, a value its
-  data holds, the decision it cites), and any property of § 4. A failure means
+  data holds, the decision it cites), any property of § 4, and, in a recorded
+  run's own script (no `base`, no `faults`), a probe of its track (§ 13) the
+  replayed pass misses. A failure means
   the tools no longer compose as the run had them: read the step's message
   first.
 - **What is reported.** The difference from the scenario's `baseline.json`,

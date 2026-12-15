@@ -4,11 +4,11 @@
 sequence is PLAN.md § Slice order's: after slice 10 builds multi-day, before
 slice 10b, whose restructuring runs under these tests.
 
-**To pick up:** step 4 of § *The order of work*: every baseline re-recorded
-once, `multi-day`'s probe file and baseline included; first the date-only
-`retrieved_at` in `multi-day`'s fixtures (item 2's *Found*). Steps 1 to 3
-are built (item 2's tool changes, item 4's tests and check, item 9's
-`pytest-xdist`); their records are under each item. The scope and B's design are settled (owner, 2026-12-15);
+**To pick up:** step 5 of § *The order of work*: the standing rule in
+testing § 3 (item 3). Steps 1 to 4 are built (item 2's tool changes, item
+4's tests and check, item 9's `pytest-xdist`, item 1's probe file and every
+baseline); their records are under each item. Open from step 4: the multi-day
+probe file's ends and its map check (item 1). The scope and B's design are settled (owner, 2026-12-15);
 the items are § *The scope*'s A to C, worked in the order's steps, each live
 step on the owner's go. The evidence the scope rests on is § *What the test
 levels showed*.
@@ -176,6 +176,39 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
    multi-day dry run asserts a sound plan does not draw it). What no level
    checks is the report's prose, the agent's and never in a replay: slice
    11's, with item 2's extended checks.
+   - *Built* (2026-12-15, step 4, with item 2's baselines):
+     - *`multi-day`'s worker results given a time* (owner, 2026-12-15,
+       option a): the 29 date-only `retrieved_at` in eight inputs take the
+       time `save-worker-result` stamped on each in the recorded run
+       (`2026-12-15T14:02:23.733255Z` and on; a refused input the stamp of
+       the repair saved after it). The replay holds and its baseline did not
+       move; from 2026-12-16 it draws no `worker_retrieved_at_outside_the_run`.
+     - *The probe file* `tests/fixtures/probes/multi-day.json`: seven places
+       the rider named in their own words in the closing run (the nights
+       Szczawnica and Gródek nad Dunajcem, Nowy Sącz, Stary Sącz, Rożnów,
+       Falsztyn, Zamek Dunajec for «Niedzica castle»), none from a tool's
+       shortlist («try all of them» lines left out); Falsztyn the village,
+       since its viewpoint is one of seven unnamed ones. Positions from the
+       run's 0.63.5 register, all seven held. *Open:* they span km 33–139
+       of 181, so a query cut at either end is not seen; and the positions
+       are not checked against the map, as route 1's were. The owner's to
+       add an end place and check.
+     - *Replayed against it*: the workflow regression checks a recorded
+       run's own script (no `base`, no step `faults`: route 1, route 2 and
+       `multi-day`) for every probe of its track in the replayed pass. The
+       contact-tag test now covers `multi-day`'s recordings too, which it
+       had left out. `tests/network/test_live_probes.py`, run by hand,
+       now passes over the multi-day track as well.
+     - *Every baseline re-recorded* after the review: 11 of 14 moved, and
+       every difference is one slice 10's close named: `pins_are_boundaries`
+       added to each validation; `plan_inputs_are_current` warn → pass, the
+       verdicts with it; `day_end_after_dusk` added at route 1's
+       `propose-stages` steps 49 and 77 (0.61.5's dusk info); `stages_stale`
+       at route 2's `fit-stops` step 63, ok → warning (the recorded run
+       fitted stops after saving a newer request). `multi-day`,
+       `route-1-over-limit` and `route-1-nothing-retrieved` did not move. No
+       step mismatched, no property failed. `uv run pytest`: 2471 passed, no
+       baseline difference reported.
 2. **`replay_versions.py` as one piece of work.** Five changes:
    - the report `.md` compared, not only JSON documents (checked by hand
      twice, for 0.63.3 and 0.63.4): a text diff, normalised as the JSON
