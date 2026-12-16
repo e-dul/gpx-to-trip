@@ -311,3 +311,45 @@ def test_the_session_cost_is_the_last_results_running_total():
         "complete": True,
     }
     assert smoke_run.MEASURES["cost_usd"] == ("dollars", "total_usd")
+
+
+# --- the graded recorded mode ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("network", ["live", "recorded"])
+def test_the_workers_are_live_in_both_modes_and_only_live_has_a_network(
+    tmp_path, monkeypatch, network
+):
+    import types
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeAgentOptions = lambda **kwargs: kwargs
+    fake.HookMatcher = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    options = smoke_run.session_options(
+        smoke_run.Recorder(), tmp_path, tmp_path / "results", tmp_path / "source", network, {}
+    )
+    assert {"Agent", "WebSearch", "WebFetch"} <= set(options["tools"])
+    assert not {"Agent", "WebSearch", "WebFetch"} & set(options["disallowed_tools"])
+    recorded = network == "recorded"
+    assert ("GPX_TO_TRIP_RECORDINGS" in options["env"]) is recorded
+    domains = json.loads(options["settings"])["sandbox"]["network"]["allowedDomains"]
+    assert domains == ([] if recorded else smoke_run.DOMAINS)
+
+
+def test_a_call_no_recording_answered_is_named(tmp_path):
+    events = [
+        {"command": "find-places-along-route", "issue_codes": ["places_outside_radius"]},
+        {"command": "prefetch-references", "issue_codes": ["recording_missing"]},
+        {"kind": "overpass_query"},
+    ]
+    (tmp_path / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    assert smoke_run.recording_misses(tmp_path) == ["prefetch-references"]
+    assert smoke_run.recording_misses(None) == []
+
+
+def test_the_pages_are_the_trials_own_and_discoverys_answers_the_repositorys(tmp_path):
+    scenario = {"track": "example/single-day.gpx"}
+    discovery, pages = smoke_run.recording_sources(scenario, tmp_path / "repo")
+    assert discovery == tmp_path / "repo" / "tests" / "fixtures" / "recordings" / "single-day"
+    assert pages == tmp_path / "recordings" / "single-day"

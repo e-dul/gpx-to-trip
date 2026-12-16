@@ -238,3 +238,65 @@ def test_a_run_holding_every_probe_is_recorded(tmp_path):
         [_place(p) for p in ROUTE_1],
     )
     assert record.main([str(run), "--out", str(tmp_path / "out")]) == 0
+
+
+# --- the prefetch's pages -------------------------------------------------------------
+
+
+def _prefetched(tmp_path: Path) -> Path:
+    run = tmp_path / "prefetched"
+    (run / "workers").mkdir(parents=True)
+    document = {
+        "fetched": [
+            {"url": "https://pl.example/summary/Zamek"},
+            {
+                "url": "https://pl.example/summary/Fort",
+                "requested": "wikidata:pl:https://data.example/Q1.json",
+            },
+            {"url": "https://gone.example/"},
+        ],
+        "geosearches": [{"url": "https://pl.example/api?gscoord=1"}, {"url": None}],
+    }
+    (run / "workers" / "prefetch-001.json").write_text(json.dumps(document))
+    return run
+
+
+def test_every_url_a_runs_prefetches_sent_is_found(tmp_path):
+    assert record.requested_urls(_prefetched(tmp_path)) == {
+        "https://pl.example/summary/Zamek",
+        "https://pl.example/summary/Fort",
+        "https://data.example/Q1.json",
+        "https://gone.example/",
+        "https://pl.example/api?gscoord=1",
+    }
+
+
+def test_pages_are_recorded_as_answered_and_not_fetched_twice(tmp_path):
+    import urllib.error
+
+    asked: list[str] = []
+
+    def get(url: str) -> tuple[int, str, str]:
+        asked.append(url)
+        if "gone" in url:
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        return 200, "application/json", url
+
+    run, out = _prefetched(tmp_path), tmp_path / "pages"
+    assert record.pages([run], out, "", get, pause_s=0) == (5, 1, 0)
+
+    replay = Replay(out)
+    assert replay.prefetch("https://data.example/Q1.json", 1.0)[2] == "https://data.example/Q1.json"
+    with pytest.raises(urllib.error.HTTPError):
+        replay.prefetch("https://gone.example/", 1.0)
+
+    asked.clear()
+    assert record.pages([run], out, "", get, pause_s=0) == (0, 0, 5)
+    assert asked == []
+
+
+def test_pages_are_refused_inside_the_repository(capsys):
+    out = REPO_ROOT / "tests" / "fixtures" / "no-such-pages"
+    assert record.main(["a-run", "--pages", "--out", str(out)]) == 1
+    assert "outside the repository" in capsys.readouterr().err
+    assert not out.exists()

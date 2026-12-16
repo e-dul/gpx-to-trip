@@ -1,6 +1,7 @@
 """A run's discovery answers as recordings a test replays (D-100).
 
     uv run python scripts/testing/record_responses.py RUN --out DIR [--note TEXT]
+    uv run python scripts/testing/record_responses.py RUN... --pages --out DIR
 
 Reads a run's Overpass queries (`places/query-*.overpassql`), its raw answers
 (`places/raw-*.json`), each query's attempts from its `overpass_query` event
@@ -18,8 +19,12 @@ as `gpx_to_trip.recorded` reads it:
   Overpass's OpenStreetMap attribution, and each recording says where it came
   from.
 
-The prefetch is not recorded from a run: its answers are third parties' pages,
-and a test's are authored stand-ins.
+**The prefetch's pages** (`--pages`), for a graded smoke run (testing § 13):
+every URL the named runs' prefetches requested is fetched now, live, and its
+answer written as a recording into DIR. They are third parties' pages, so DIR
+is outside the repository and is never committed; a committed test's are
+authored stand-ins. A URL DIR already holds is not fetched again, so naming a
+later run tops the set up.
 
 **Re-recording**, by hand and live: a fresh run over the track with the cache
 off (`find-places-along-route --no-cache`), then this script into a scratch
@@ -43,9 +48,14 @@ import importlib.util
 import json
 import re
 import sys
+import time
+import urllib.error
+from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip import prefetch
 from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.recorded import recording, recording_name
 
@@ -157,6 +167,61 @@ def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
     return out, scrubbed
 
 
+def requested_urls(run: Path) -> set[str]:
+    """Every URL the run's prefetches sent: pages, geosearches, a Wikidata entity."""
+    urls: set[str] = set()
+    for path in sorted((run / "workers").glob("prefetch-*.json")):
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for row in document.get("fetched") or []:
+            if row.get("url"):
+                urls.add(row["url"])
+            asked = row.get("requested") or ""
+            if asked.startswith("wikidata:"):
+                urls.add(asked.split(":", 2)[2])
+        urls |= {row["url"] for row in document.get("geosearches") or [] if row.get("url")}
+    return urls
+
+
+def _page(url: str, get: Callable[[str], tuple[int, str, str]]) -> dict[str, Any]:
+    """One URL's answer as a recorded attempt, a failure kept as the failure it was."""
+    try:
+        status, content_type, body = get(url)
+    except urllib.error.HTTPError as error:
+        return {"status": error.code}
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        return {"error": str(getattr(error, "reason", error)) or type(error).__name__}
+    return {"status": status, "content_type": content_type, "body": body}
+
+
+def pages(
+    runs: Iterable[Path],
+    out: Path,
+    note: str,
+    get: Callable[[str], tuple[int, str, str]] = prefetch.http_get,
+    pause_s: float = 0.5,
+) -> tuple[int, int, int]:
+    """The runs' prefetch URLs recorded into ``out``: written, of them failed, already held."""
+    urls = set().union(*(requested_urls(run) for run in runs))
+    if not urls:
+        raise ValueError("the runs hold no prefetch request")
+    out.mkdir(parents=True, exist_ok=True)
+    written = failed = held = 0
+    for url in sorted(urls):
+        path = out / recording_name("prefetch", url)
+        if path.exists():
+            held += 1
+            continue
+        attempt = _page(url, get)
+        time.sleep(pause_s)
+        item = recording(
+            "prefetch", url, [attempt], recorded_at=datetime.now(UTC).isoformat(), note=note
+        )
+        path.write_text(json.dumps(item, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        written += 1
+        failed += "body" not in attempt
+    return written, failed, held
+
+
 def _probes():
     file = Path(__file__).resolve().parent / "probes.py"
     spec = importlib.util.spec_from_file_location("probes", file)
@@ -183,7 +248,12 @@ def guard(run: Path) -> str | None:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("run", type=Path, help="The run directory.")
+    parser.add_argument(
+        "run", type=Path, nargs="+", help="The run directory; several with --pages."
+    )
+    parser.add_argument(
+        "--pages", action="store_true", help="Record the runs' prefetch pages, fetched now."
+    )
     parser.add_argument("--out", type=Path, required=True, help="The recordings directory.")
     parser.add_argument("--note", default="", help="Where the recordings came from, for a reader.")
     parser.add_argument(
@@ -191,8 +261,17 @@ def main(argv: list[str]) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        made, scrubbed = recordings(args.run, args.note.strip())
-        refused = None if args.skip_probes else guard(args.run)
+        if args.pages:
+            if args.out.resolve().is_relative_to(Path(__file__).resolve().parents[2]):
+                raise ValueError("third parties' pages are kept outside the repository")
+            written, failed, held = pages(args.run, args.out, args.note.strip())
+            print(f"wrote {written} pages to {args.out}, {failed} of them failures, {held} held")
+            return 0
+        if len(args.run) != 1:
+            raise ValueError("one run at a time without --pages")
+        (run,) = args.run
+        made, scrubbed = recordings(run, args.note.strip())
+        refused = None if args.skip_probes else guard(run)
         if refused:
             print(f"record_responses: {refused}", file=sys.stderr)
             return 1

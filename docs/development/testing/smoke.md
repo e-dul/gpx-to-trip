@@ -6,8 +6,9 @@ number.
 
 ## 13. The smoke run
 
-L3 (§ 2): the planner on a real model, the tools, discovery and research
-live; the rider's side is a model given a brief. It is not regression, which
+L3 (§ 2): the planner on a real model, the tools and the research workers,
+with discovery and the prefetch live or from recordings; the rider's side is
+a model given a brief. It is not regression, which
 stays offline on recordings (§ 6), and it blocks no change (owner,
 2026-11-24). What it finds is what no lower level can: a handoff or a service
 broken, a fault that needs the conversation's own memory, or something wrong
@@ -18,6 +19,7 @@ cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py 
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
 uv run --with claude-agent-sdk python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
+uv run python scripts/testing/record_responses.py <past run>... --pages --out T/recordings/<track stem>
 uv run python scripts/testing/probes.py runs/<run> | --live example/<track>.gpx
 uv run pytest -m network tests/network
 ```
@@ -141,9 +143,15 @@ callers:
    launcher's interactive session, which has no such filter, still lists
    them); Bash in the sandbox with the Overpass endpoints, Wikidata and
    Wikipedia allowed. A prefetch of a place's own website is refused there
-   and left to research. `--network recorded` serves the track's committed
-   recordings (`tests/fixtures/recordings/<track stem>`, D-100) instead, with no domain and no worker tools: to build and debug, never to
-   grade.
+   and left to research. `--network recorded` is graded too (owner,
+   2026-12-15): the same session with no domain for Bash, discovery answering
+   from the track's committed recordings (`tests/fixtures/recordings/<track
+   stem>`, D-100) and the prefetch from pages kept in `T/recordings/<track
+   stem>`, never committed since they are third parties'. `--pages` records
+   them from the URLs earlier live runs of the scenario requested. The
+   workers stay live, since their handoff is part of what the run tests. A
+   call no recording answered marks the run `unreliable`
+   (`recording_misses`); naming that run to `--pages` tops the set up.
 4. The opening, then a rider message per reply. A reply that asks nothing
    while a background task runs waits for that task's own turn; every 5 min
    with none, the rider asks for a very short progress update (owner,

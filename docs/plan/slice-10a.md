@@ -78,8 +78,7 @@ and 4).
    are unstopped), no `--write-baseline` (they stay the reference). The
    owner runs each stage and pastes the result; each stage is its own go.
    Costs estimated from the baselines' medians; Haiku's range is wide for
-   its higher price past a 100k prompt (peaks here 70–106k) and its
-   unsettled price (B5).
+   its higher price past a 100k prompt (peaks here 70–106k).
 
    | Stage | Run | Trials | Estimate | Then |
    |---|---|---|---|---|
@@ -266,7 +265,7 @@ done.
 | A. Offline | 1. `replay_versions.py`'s tool changes (item 2: the `.md` diff, the first failing step, expected differences, each version's own fixtures) · 2. item 4's tests and the never-researched check, reviewed with the new tool · 3. `pytest-xdist` (item 9) · 4. every baseline re-recorded once, `multi-day`'s probe file and baseline included (items 1 and 2) · 5. the standing rule in testing § 3 (item 3) |
 | Preparation, offline | 6. dollars in the planner trial's and the smoke run's records (item 5) · 7. the cache-lifetime documentation check (item 8, B10) · 8. `multi-day-short`'s probe file (the owner's knowledge of the area) · 9. item 11's case file |
 | The owner's recording | 10. the `multi-day-short` session, any time after step 8; cut into item 10's two smoke scenarios |
-| B. Live, each step on the owner's go | 11. B9's three arms, with baselines for the two cases that have none · 12. B8's stop built · 13. the model ladder over every planner case a rung reaches, item 11's included · 14. the graded smoke mode on route 1, and the run with the prefetch off (item 7) · 15. the smoke ladder on route 1 and `multi-day-short` |
+| B. Live, each step on the owner's go | 11. B9's three arms, with baselines for the two cases that have none · 12. B8's stop built · 13. the model ladder over every planner case a rung reaches, item 11's included · 14. the graded smoke mode on route 1, and the run with the prefetch off (item 7). 15, the smoke ladder, dropped (owner, 2026-12-16): the cheaper settings lost on single decisions in step 13, and a full session is harder |
 | C | 16. item 10's smoke runs at B's chosen setting, or items 10 and 11 to V2 with B's figures as the reason |
 
 Why this order (the owner's review of the tasks' interactions, 2026-12-15):
@@ -285,8 +284,7 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
   the probes.
 - *The recording is not gated by B.* B6 settled the graded mode, so the run
   is recorded once its probe file exists; only item 10's smoke runs wait
-  for B. Recorded early, it gives the smoke ladder a multi-day scenario
-  beside route 1.
+  for B.
 - *Item 11's case joins the ladder.* The six planner cases are single-day;
   item 11's case file is offline work, and run inside the ladder it gives
   the cheaper-model check a multi-day decision, three trials more a rung.
@@ -578,14 +576,13 @@ cache read are the first measure; API dollars the final one (owner).
 - **5. Dollars in every live record.** The planner trial and the smoke run
   record the SDK's cost as `worker_trial.py` does. Driven runs: built
   2026-12-15 ahead of the slice (owner), `scripts/measure/session_cost.py`,
-  the method of § *What a run costs*; the Haiku price against the SDK's
-  figure is still to settle.
+  the method of § *What a run costs*.
   - *Built* (2026-12-16, step 6). Both records gain `dollars`, read by
     `planner_trial.dollars`: `session_usd`, the session's last
     `ResultMessage.total_cost_usd` (the SDK keeps it as a running total over
     a client's messages, its `ConversationResetMessage` docstring says; the
     last is the session's, workers included); `by_model`, its `model_usage`
-    `costUSD` per model, which B5's Haiku check reads; `calls_usd`, the
+    `costUSD` per model; `calls_usd`, the
     one-call sessions beside it (the planner trial's model grader, the smoke
     run's rider model, each now keeping its call's `cost_usd`); `total_usd`;
     and `complete`, false for a session cut by an error, whose figure is then
@@ -810,9 +807,9 @@ cache read are the first measure; API dollars the final one (owner).
 the owner's go):
 
 - **The order** (B1): item 5 first, then 6's restart, then the model and
-  effort ladder on the new trial, then 7's graded mode, then the smoke
-  run's ladder; each step measures on the setup that stays. Placed in
-  § *The order of work*, steps 6 and 11–15. Rejected: the
+  effort ladder on the new trial, then 7's graded mode; each step measures
+  on the setup that stays. Placed in § *The order of work*, steps 6 and
+  11–14. Rejected: the
   ladder first on today's trial, whose restart turn is two-thirds of its
   cost and changes with item 6.
 - **The ladder** (B2): the planner on Sonnet high (the baseline), Sonnet
@@ -885,8 +882,8 @@ the owner's go):
   sequence; a single-day smoke run $3.32 and 13.6 min, a multi-day one
   likely $5–7. Rejected: absolute targets, and no target.
 - **The Haiku price** (B5): the SDK's `total_cost_usd` wherever a run
-  records it, the estimator for driven runs; and the price settled once
-  against the owner's Console cost report for a day of known runs.
+  records it, the estimator for driven runs. Settling the price against
+  the owner's Console cost report: dropped (owner, 2026-12-16).
 
 ### C. Live, after B
 

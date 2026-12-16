@@ -24,8 +24,9 @@ brief, its turning points, its caps and its track's probe file. Each run:
 3. **The session** (the Agent SDK, testing § 11), the planner on Sonnet at
    high unless `--planner-model` and `--planner-effort` say otherwise: the planning tools with
    `Agent`, `WebSearch` and `WebFetch`; Bash in the sandbox with any host
-   allowed (`live`, the prefetch's websites included), or none and task 2's
-   recordings (`recorded`, to build and debug, never to grade). The opening
+   allowed (`live`, the prefetch's websites included), or none, discovery and
+   the prefetch answering from recordings (`recorded`); the workers are live
+   in both. The opening
    is sent as written; after each reply the rider model (`rider_model.py`)
    writes the next message from the brief, the dialogue as the rider sees it,
    and a turning point fired on the run's documents. A reply that asks nothing
@@ -450,7 +451,7 @@ def session_options(
             env[name] = str(planner[key])
     if network == "recorded":
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
-    tools = TOOLS if network == "live" else planner_trial.PLANNING_TOOLS
+    tools = TOOLS
     return ClaudeAgentOptions(
         cwd=str(work),
         cli_path=shutil.which("claude"),
@@ -460,10 +461,7 @@ def session_options(
         tools=tools,
         allowed_tools=planner_trial.planner_session.allowed(tools),
         skills=planner_trial.planner_session.SKILLS,
-        disallowed_tools=[
-            *([] if network == "live" else ["Agent", "WebFetch", "WebSearch"]),
-            *(f"Read(/{p}/**)" for p in denied),
-        ],
+        disallowed_tools=[f"Read(/{p}/**)" for p in denied],
         settings=sandbox_settings(denied, network),
         permission_mode="acceptEdits",
         max_turns=MAX_TURNS,
@@ -475,8 +473,26 @@ def session_options(
 
 
 def recordings_of(work: Path) -> Path:
-    """Task 2's recordings for the track, copied into the working directory under test."""
+    """Where a recorded run's answers are, in its working directory."""
     return work / "recordings"
+
+
+def recording_sources(scenario: dict, repo: Path = REPO) -> tuple[Path, Path]:
+    """The track's recordings: discovery's, committed, and the prefetch's pages, the trial's own."""
+    stem = Path(scenario["track"]).stem
+    return repo / "tests" / "fixtures" / "recordings" / stem, repo.parent / "recordings" / stem
+
+
+def recording_misses(run: Path | None) -> list[str]:
+    """The run's calls a recording had no answer for, by command: holes, not findings (D-100)."""
+    if run is None or not (run / "events.jsonl").is_file():
+        return []
+    out = []
+    for line in (run / "events.jsonl").read_text(encoding="utf-8").splitlines():
+        event = json.loads(line) if line.strip() else {}
+        if "recording_missing" in (event.get("issue_codes") or []):
+            out.append(str(event.get("command")))
+    return out
 
 
 def caps_reached(scenario: dict, recorder: Recorder, wall_s: float, share: float) -> list[str]:
@@ -693,8 +709,8 @@ async def run_once(
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     work, copied = fresh_worktree(REPO.parent, stamp)
     if network == "recorded":
-        recorded = REPO / "tests" / "fixtures" / "recordings" / Path(scenario["track"]).stem
-        shutil.copytree(recorded, recordings_of(work))
+        for folder in recording_sources(scenario):
+            shutil.copytree(folder, recordings_of(work), dirs_exist_ok=True)
     rider_cwd = results / "rider"
     rider_cwd.mkdir(parents=True, exist_ok=True)
     (PROJECTS / worker_trial._project_folder(rider_cwd)).mkdir(parents=True, exist_ok=True)
@@ -712,14 +728,19 @@ async def run_once(
     transcript = PROJECTS / worker_trial._project_folder(work) / f"{session}.jsonl"
     graded = grade(scenario, run, recorder)
     register = graded["register_probes"]
+    misses = recording_misses(run)
     reliability = (
-        "unreliable" if register is None or not all(r["held"] for r in register) else probes_state
+        "unreliable"
+        if misses or register is None or not all(r["held"] for r in register)
+        else probes_state
     )
     record = {
         "run_number": number,
         "started": started,
         "session": session,
         "network": network,
+        "research": "live",
+        "recording_misses": misses,
         "error": error,
         "run": run.name if run else None,
         "stop": talk["stop"],
@@ -727,6 +748,7 @@ async def run_once(
         "reliability": reliability,
         "versions": {
             **versions(scenario, work, rider_name),
+            "network": network,
             "model": recorder.init.get("model"),
             "effort": planner.get("effort"),
             "claude_code": recorder.init.get("claude_code_version"),
@@ -852,6 +874,7 @@ def compare(baseline: dict | None, current: dict, caps: dict | None = None) -> l
             "instructions",
             "rider",
             "scenario",
+            "network",
             "model",
             "effort",
             "claude_code",
@@ -972,8 +995,17 @@ def main(argv: list[str]) -> int:
                     print("A probe missed: the smoke run is not started.", file=sys.stderr)
                     return 3
                 probes_state = "probes_skipped"
-        elif args.skip_probes:
-            probes_state = "probes_skipped"
+        else:
+            if args.skip_probes:
+                probes_state = "probes_skipped"
+            absent = [p for p in recording_sources(scenario) if not p.is_dir()]
+            if absent:
+                print(
+                    f"No recordings in {', '.join(map(str, absent))}; the prefetch's pages are "
+                    "made with record_responses.py --pages (testing § 13)",
+                    file=sys.stderr,
+                )
+                return 1
         import anyio
 
         rows = anyio.run(planner_trial.run_probe, results, source)
