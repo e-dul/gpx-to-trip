@@ -5,19 +5,11 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16, stopped by the owner after step 12's build).
-Next, in order:
-
-1. Step 12's live check, on the owner's go (*The plan*, 3). Its code, tests,
-   testing doc and this note are uncommitted; the trial worktree
-   `~/gpx-trial-planner/repo` is at ba1dcd6, without `--stop-early`, so it
-   is moved to the commit holding step 12, or the changes copied in.
-2. The owner's decision on a failure-only worker result passing
-   `research_answered` (§ *Found meanwhile*, last row). Proposed: a result
-   with no candidate, no source and no retrievals spent counts as
-   unanswered, so a worker that searched and found nothing still answers,
-   and the outcome code records for a topic with no candidates stays exempt.
-3. Step 13, the model ladder (*The plan*, 4).
+**To pick up** (2026-12-16, after step 12's live check and the fix for a
+failure-only worker result, 0.66.0). Next: step 13, the model ladder (*The
+plan*, 4), planned with its costs and run on the owner's go. The skill's
+`research_answered` line changed with the fix, so a set run now reports
+`instructions` among its versions that differ from step 11's baselines.
 
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride
@@ -75,10 +67,11 @@ and 4).
    recorded trials of the two cases: each wrote one request, and every label
    read the same at it. On the six joined ones the cut leaves 14–29 s of
    76–108 s and saves 56–67% of the session's cost, and copies of their runs
-   cut there grade the same labels and properties. *Left:* one live trial,
-   which shows the hook ending the session and the SDK still reporting the
-   cost: `--trials 1 --stop-early --cache-ttl 5m` on
-   `multi-day-start-moved`, about $0.15, on the owner's go.
+   cut there grade the same labels and properties. Checked live (owner's run,
+   be1fb0c, set `20261216T172509Z`, one trial of `multi-day-start-moved` at
+   `--cache-ttl 5m`): the hook ended the session at request v8 and the SDK
+   reported the whole cost; every label met, no property failed; 13.5 s and
+   $0.15 against the unstopped baseline's medians of 78 s and $0.37.
 4. *Step 13, the model ladder, live*: planned with its costs, step 11's
    baselines the reference, run on the owner's go; first, the fix for
    § *Found meanwhile*'s last row (a failure record passing
@@ -1051,7 +1044,7 @@ Each row's place in § *The scope* is in its last column.
 | Slice 9c task 18, the worker sanity trial (2026-12-09) | A `worker_trial.py` figure: the records a result writes under a source id its brief gave, and whether each one's reading differs from the run's. Counted twice by a scratch script, once for task 11's 59 past results (2 such records) and once for the sanity trial (0). The worker contract allows such a record only where its reading differs (D-41), and no trial set holds that case | With the worker sets' review here: the figure in the trial's summary, and a trial case where the mapped hours lose to the operator's page, if one of route 1's runs gives the page | D |
 | Slice 10's closing run (2026-12-15) | `test_days_never_researched_are_reported` (`tests/scenarios/test_dry_runs.py`, the dry run's `research-last-day-only` case) is still an expected failure: with only day 3 answered, neither `merge-research` nor `validate-plan` says days 1 and 2 were never researched. The closing run researched every day, so the day loop gave no case of it; moved here (owner, 2026-12-15) as a potential coverage point | Decide with the multi-day levels: the check (`research_answered` over every day of the plan, not only those with a research plan), or the test dropped as a case the day loop leaves no way to | A, item 4 |
 | Slice 10's batch E, 0.63.2 (2026-12-15) | No test asserts that the correction-reach table (D-103) names every `TripRequest` field, so its `unnamed` fallback, every day reached, is met only by a new field | A repository test listing the request's fields, failing on one the table does not map | A, item 4 |
-| Step 11's baselines, `sights-result-missing` (2026-12-16) | A worker result that records only a failure passes `research_answered`. Trial 2's planner, with no `Agent` to run the sights worker, saved a result it drafted itself (`workers/worker-result-research-sights-001.json`: no candidates, no sources, one `failed_research` entry, «no worker result was returned»); `validate-plan` then passed every check and the rider was told «passes all 23 automated checks». From the same state, trial 1 reported «22 of 23 checks pass», a partial plan, and trial 3 asked whether to go on without the research. The record itself is sound (it says the research failed); the check reads it as answered | Decide before step 13 (owner, 2026-12-16): `research_answered` met only by a result with a candidate or a source, a failure-only result counted as unanswered; or the check stays and the coordinator never writes a worker's result | B, before step 13 |
+| Step 11's baselines, `sights-result-missing` (2026-12-16) | A worker result that records only a failure passes `research_answered`. Trial 2's planner, with no `Agent` to run the sights worker, saved a result it drafted itself (`workers/worker-result-research-sights-001.json`: no candidates, no sources, one `failed_research` entry, «no worker result was returned»); `validate-plan` then passed every check and the rider was told «passes all 23 automated checks». From the same state, trial 1 reported «22 of 23 checks pass», a partial plan, and trial 3 asked whether to go on without the research. The record itself is sound (it says the research failed); the check reads it as answered | Decide before step 13 (owner, 2026-12-16): `research_answered` met only by a result with a candidate or a source, a failure-only result counted as unanswered; or the check stays and the coordinator never writes a worker's result | B, before step 13. Built 2026-12-16, 0.66.0 (owner: the first option, with `retrievals_spent` null counted as none; D-71). `replay_versions.py` against HEAD: 14 scenarios, one document differs, in a message's text |
 
 ## Done when
 

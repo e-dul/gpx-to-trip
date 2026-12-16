@@ -1024,8 +1024,9 @@ check to get to `0` (R-02).
 - **`worker_findings_reach_the_plan`** unverifiable in a run that did research
   means the results were not where it looked (D-28).
 - **`research_answered`** fails: a topic still owed (each worker's newest
-  brief of its day) has no saved result. Save it, or an empty result naming why the worker found
-  nothing; never a placeholder claim (D-71). It warns with `never_researched`: a day
+  brief of its day) has no saved result that researched it. Run the worker and save its result;
+  a result with no finding and no retrieval spent answers nothing, so never write one in the
+  worker's place, nor a placeholder claim (D-71). It warns with `never_researched`: a day
   with stops has no research plan. Plan and answer that day's research; where the
   rider declined it, say so in the report (D-109).
 - **`searched_categories_answered`**: a category's query failed in the plan's

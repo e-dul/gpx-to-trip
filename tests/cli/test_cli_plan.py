@@ -450,7 +450,10 @@ def test_a_research_plan_no_result_answers_fails_naming_each_topic(capsys, tmp_p
 
 
 def test_every_kind_of_answer_passes_the_research_check(capsys, tmp_path):
-    """A result, an empty result saying why, and a topic not delegated (D-70)."""
+    """A result, an empty result of a worker that searched, and a topic not delegated (D-70).
+
+    A result recording only that no worker returned is none of them (D-71).
+    """
     run = _researched_run(capsys, tmp_path)
     assert _research_check(capsys, tmp_path, run)["outcome"] == "pass"
 
@@ -460,7 +463,17 @@ def test_every_kind_of_answer_passes_the_research_check(capsys, tmp_path):
         capsys,
         tmp_path,
         run,
-        _worker_result(uncertainties=["Nothing on the castle could be confirmed."]),
+        _worker_result(failed_research=[{"what": "The worker returned no result."}]),
+        name="failure.json",
+    )
+    assert _research_check(capsys, tmp_path, run)["outcome"] == "fail"
+    _save_result(
+        capsys,
+        tmp_path,
+        run,
+        _worker_result(
+            uncertainties=["Nothing on the castle could be confirmed."], retrievals_spent=3
+        ),
         name="empty.json",
     )
     assert _research_check(capsys, tmp_path, run)["outcome"] == "pass"

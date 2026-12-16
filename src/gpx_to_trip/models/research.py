@@ -638,6 +638,15 @@ class WorkerResult(StrictModel):
             "budget_note, so no worker was spent on a brief with nothing to research."
         ),
     )
+
+    def answers_topic(self) -> bool:
+        """Whether this result answers the topic it was saved for (D-71).
+
+        A delegated result with no candidate, no source and no retrieval spent
+        records that no research happened. A spend left unknown counts as none.
+        """
+        return not self.delegated or bool(self.candidates or self.sources or self.retrievals_spent)
+
     brief: str | None = Field(
         default=None,
         description=(

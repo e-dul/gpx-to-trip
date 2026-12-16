@@ -368,11 +368,11 @@ def check_searched_categories_answered(failed: list[str] | None) -> CheckResult:
 def check_research_answered(
     unanswered: list[Issue] | None, plan: Plan, research_days: set[int] | None = None
 ) -> CheckResult:
-    """Each worker's newest brief of each day has a saved result, and no day went unresearched.
+    """Each worker's newest brief of each day is answered, and no day went unresearched.
 
     A fail, and no gate, where a topic is unanswered (D-71): the run can
-    always mend it, since a worker that found nothing answers with an empty
-    result, and ``abandoned`` is always open (D-06b). Less evidence must not
+    always mend it, since a worker that searched and found nothing answers
+    with an empty result, and ``abandoned`` is always open (D-06b). Less evidence must not
     give a cleaner verdict. A warn where a day with stops has no research
     plan at all, ``research_days`` being the days the run's plans name: its
     stops come from discovery and the ranking, so the day is planned with
@@ -406,8 +406,9 @@ def check_research_answered(
             code,
             "fail",
             (
-                f"No saved result answers {named}. Save each with save-worker-result; a "
-                "worker that found nothing saves an empty result naming why."
+                f"No saved result answers {named}. Run each worker and save its result with "
+                "save-worker-result; a worker that searched and found nothing saves an empty "
+                "result naming why, with its retrievals_spent."
                 + (f" {_never_researched(never)}" if never else "")
             ),
             {"unanswered": topics, "never_researched": never},

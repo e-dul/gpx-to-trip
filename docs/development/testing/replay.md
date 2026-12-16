@@ -134,7 +134,7 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
 - **What it decides for the run.** The request file is the rider's words, every
   field stated; the first variant that meets every hard limit; nothing
   adjusted; each research topic the ranking's first three candidates, each
-  worker an empty result naming its brief; one assumption in the plan saying
+  worker an empty result naming its brief, one retrieval spent; one assumption in the plan saying
   all this. A refusal stops the case, except in research, which the plan goes
   on without.
 - **What is reported.** Per case, each figure's value and whether the run

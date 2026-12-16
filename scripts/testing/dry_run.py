@@ -26,7 +26,7 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `day-loop` (every day ranked first, then per day its plan, its results and
   a merge: the skill's loop, D-106);
   each topic takes the ranking's first candidates and every worker returns an
-  empty result naming its brief: the order of the calls is what is tried,
+  empty result naming its brief, one retrieval spent: the order of the calls is what is tried,
   never what research finds;
 - the figures (`figures`): per figure, its value on this run and whether the
   run exercised it. Whether it *held* is the owner's;
@@ -490,7 +490,7 @@ def _answer(chain: Chain, day: int, saved: dict | None) -> None:
                 "worker": worker,
                 "task": "Dry run: no worker ran, so nothing was researched.",
                 "candidates": [],
-                "retrievals_spent": 0,
+                "retrievals_spent": 1,
                 "brief": path,
                 "uncertainties": ["Dry run: no worker ran."],
             },

@@ -319,7 +319,9 @@ def test_an_empty_researched_counts_nothing():
 def test_each_days_newest_plan_is_owed_an_answer_and_a_superseded_one_is_not():
     """D-71 per day: a multi-day run's day 1 unanswered is refused, whatever day 2 holds."""
     day_2 = _pass(3, 4).model_copy(update={"day": 2})
-    answered_day_2 = WorkerResult(worker="research-sights", task="Sights", research_plan_version=3)
+    answered_day_2 = WorkerResult(
+        worker="research-sights", task="Sights", research_plan_version=3, retrievals_spent=2
+    )
 
     unanswered = unanswered_topics([answered_day_2], [_pass(1, 1), _pass(2, 2), day_2])
 
@@ -341,7 +343,9 @@ def test_a_later_plan_for_another_worker_leaves_the_earlier_topic_owed():
             ]
         }
     )
-    answered = WorkerResult(worker="research-services", task="Services", research_plan_version=4)
+    answered = WorkerResult(
+        worker="research-services", task="Services", research_plan_version=4, retrievals_spent=2
+    )
 
     unanswered = unanswered_topics([answered], [sights, services])
 
@@ -355,7 +359,7 @@ def test_a_later_plan_for_another_worker_leaves_the_earlier_topic_owed():
 
 
 def test_a_result_that_found_nothing_answers_its_topic():
-    """Unanswered is no saved result, never a fact not found."""
+    """A fact not found is not unanswered: the worker searched."""
     not_found = WorkerResult(
         worker="research-sights",
         task="Sights",
@@ -373,6 +377,7 @@ def test_a_result_that_found_nothing_answers_its_topic():
         worker="research-sights",
         task="Sights",
         research_plan_version=1,
+        retrievals_spent=5,
         uncertainties=["No page for the castle answered; nothing to cite."],
     )
 
@@ -381,6 +386,34 @@ def test_a_result_that_found_nothing_answers_its_topic():
     assert [issue.code for issue in unanswered_topics([], [_pass(1, 1)])] == [
         "research_topic_unanswered"
     ]
+
+
+@pytest.mark.parametrize("spent", [None, 0])
+def test_a_delegated_result_with_nothing_found_and_nothing_spent_answers_nothing(spent):
+    """D-71: a record that the worker returned nothing is the missing file again."""
+    failure = WorkerResult(
+        worker="research-sights",
+        task="Sights",
+        research_plan_version=1,
+        failed_research=[{"what": "The worker returned no result.", "candidate_refs": ["node/1"]}],
+        retrievals_spent=spent,
+    )
+
+    assert [issue.code for issue in unanswered_topics([failure], [_pass(1, 1)])] == [
+        "research_topic_unanswered"
+    ]
+
+
+def test_a_topic_not_delegated_is_answered_with_nothing_spent():
+    recorded = WorkerResult(
+        worker="research-sights",
+        task="Sights",
+        research_plan_version=1,
+        delegated=False,
+        retrievals_spent=0,
+    )
+
+    assert unanswered_topics([recorded], [_pass(1, 1)]) == []
 
 
 def test_a_stamped_result_joins_the_topic_of_its_own_plan():

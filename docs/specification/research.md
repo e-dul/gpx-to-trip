@@ -448,7 +448,7 @@ it was saved against (`research_plan_version`, left out of the worker's
 contract; `save-research-plan` stamps its not-delegated results, D-70).
 A topic is owed an answer until a later plan of its day briefs the same
 worker again; a topic owed with no saved result stamped with its plan's
-version is unanswered, and its plan is *open*. A topic a later brief to its
+version that answers it is unanswered, and its plan is *open*. A topic a later brief to its
 worker superseded is owed nothing.
 
 - **`merge-research` merges every saved result and names each open plan**
@@ -470,10 +470,15 @@ worker superseded is owed nothing.
   declined to research draws it too, and the report says so (owner,
   2026-12-15).
 
-A topic a worker found nothing for is answered by an empty result naming why,
-so the refusal never traps a run. **Unanswered is no saved result, never a fact not found:**
-a result whose every claim is `not_found`, an empty result and a topic not
-delegated (D-70) each answer a topic, and no claim's status is read for it.
+**Unanswered is no research, never a fact not found.** A result whose every
+claim is `not_found`, an empty result of a worker that spent retrievals and a
+topic not delegated (D-70) each answer a topic, and no claim's status is read
+for it. A delegated result with no candidate, no source and `retrievals_spent`
+0 or unknown answers nothing and reads as no saved result, for the day's
+quota (D-64) too: a planner with no way to run its worker saved "no result
+was returned" as that worker's result, and the plan passed every check
+(owner, 2026-12-16). A run is not trapped: the worker is run again, or a new
+plan records the topic as not delegated.
 
 Reason: in a recorded run's second pass `save-worker-result` refused the sights result,
 and `merge-research` and `adjust-variant`, chained on the same shell line, ran

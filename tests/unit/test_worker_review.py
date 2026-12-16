@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 from gpx_to_trip.models.research import (
     Candidate,
     CandidateFinding,
@@ -335,6 +337,27 @@ def test_a_merge_is_counted_and_a_missing_result_named():
     ]
     assert results_missing_issue({"a.json"}, 1) == []
     assert allocated_by([]) == 0
+
+
+@pytest.mark.parametrize(
+    ("result", "allocated"),
+    [
+        ({"retrievals_spent": None}, 12),
+        ({"retrievals_spent": 3}, 24),
+        ({"retrievals_spent": 0, "delegated": False}, 12),
+    ],
+)
+def test_a_rebrief_gets_back_the_quota_only_of_a_topic_left_unanswered(result, allocated):
+    """D-64 by D-71's rule: the second plan of the day briefs the same worker again."""
+    from gpx_to_trip.worker_review import allocated_by
+
+    topic = _topic_of(1).model_copy(update={"retrieval_quota": 12})
+    plans = [
+        ResearchPlan(version=v, day=1, from_km=0.0, to_km=10.0, retrieval_cap=40, topics=[topic])
+        for v in (1, 2)
+    ]
+
+    assert allocated_by(plans, [_spent(research_plan_version=1, **result)]) == allocated
 
 
 def _standing(named, *briefs, days):

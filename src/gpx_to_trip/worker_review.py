@@ -594,7 +594,7 @@ def allocated_by(
     """
     answered: dict[tuple[str, int], bool] = {}
     for result in results:
-        if result.research_plan_version is not None:
+        if result.research_plan_version is not None and result.answers_topic():
             key = (result.worker, result.research_plan_version)
             answered[key] = answered.get(key, False) or result.delegated
     total = 0

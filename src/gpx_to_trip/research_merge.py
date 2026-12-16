@@ -75,21 +75,23 @@ def unanswered_topics(
     joining pass 1's result in its place. Research across plans is still merged
     whole (D-64); only each worker's newest brief of each day has to be answered.
 
-    Unanswered is no saved result, never a fact not found: a result whose
-    every claim is ``not_found``, an empty one and a topic not delegated (D-70)
-    each answer it, so what is unavailable never fails and the run can always
-    mend a refusal. No claim's status is read here.
+    Unanswered is no saved result, or one recording that no research happened
+    (``WorkerResult.answers_topic``), never a fact not found: a result whose
+    every claim is ``not_found``, an empty one that spent retrievals and a topic
+    not delegated (D-70) each answer it, so what is unavailable never fails.
+    No claim's status is read here.
     """
-    answered = {(result.worker, result.research_plan_version) for result in results}
+    answered = {(r.worker, r.research_plan_version) for r in results if r.answers_topic()}
     return [
         Issue(
             code="research_topic_unanswered",
             severity="error",
             message=(
                 f"The {topic.name} topic of research plan {plan.version} (day {plan.day}) has "
-                f"no saved result from {topic.worker}. Save its result with "
-                "save-worker-result; a refused result is repaired and saved again, a worker "
-                "that found nothing saves an empty result naming why."
+                f"no saved result from {topic.worker} that researched it. Run the worker and "
+                "save its result with save-worker-result; a refused result is repaired and "
+                "saved again, a worker that searched and found nothing saves an empty result "
+                "naming why, with its retrievals_spent."
             ),
             detail={
                 "topic": topic.name,

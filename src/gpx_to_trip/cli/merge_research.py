@@ -109,7 +109,7 @@ def _open_issue(open_plans: list[OpenPlan]) -> list[Issue]:
             message=(
                 f"Still being answered: {named}. Every saved result is merged; those days' "
                 "research is open, so adjust-variant refuses to adjust them and validate-plan "
-                "fails research_answered until each topic has a saved result."
+                "fails research_answered until each topic has a saved result that researched it."
             ),
             detail={"open": [plan.model_dump() for plan in open_plans]},
         )
