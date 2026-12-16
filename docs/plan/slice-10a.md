@@ -5,8 +5,7 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16): step 11 is done but for one case; its offline
-decisions are made (*The plan*, 1).
+**To pick up** (2026-12-16): step 11 is run; step 12 is next (*The plan*, 3).
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride
 date, the summary's stop rows and the read-through sentence, `plan-trip` the
@@ -23,14 +22,14 @@ last case to save the owner's usage limit:
 | `multi-day-start-moved` | 78 | 0.37 | 74k | 0 of 3 | all four 3 of 3 |
 | `food-failed-asked-where-to-eat` | 44 | 0.26 | 70k | 2 of 3 | 3a-food-unknown 3 of 3 |
 | `sights-result-missing` | 96 | 0.45 | 89k | 0 of 3 | 3a-sights-unresearched 1 of 3 |
-| `speed-replan-keeps-answers` | not run | | | | |
+| `speed-replan-keeps-answers` | 76 | 0.41 | 79k | 0 of 3 | all three 3 of 3 |
 
 - *Cost.* 18 trials $6.96, about $0.39 a trial, half the pilot's; margin's
   peak context 98k against the pilot (a)'s 163k: the stop rows and the
   read-through sentence hold. No property failed in any trial.
-- *Baselines written* for the six cases run, from these sets, uncommitted
-  for the owner's review; `speed-replan-keeps-answers` keeps its Opus one
-  (0.33.3) until its run.
+- *Baselines written* for all seven cases, from these sets;
+  `speed-replan-keeps-answers` ran last, at ba1dcd6 (stamp
+  `20261216T133221Z`, 3 trials $1.17).
 - *Found.* (1) Historic's S-10 missed on Sonnet in all 6 trials (pilot and
   baselines): the ladder's to weigh. (2) Sights' label 1 of 3: two replies
   say the research cannot run in this session and offer no retry. (3) The
@@ -54,11 +53,8 @@ and 4).
    (historic 0 → 3 of 3). Food's and sights' labels have model judges (food:
    a reply answering from a re-run need not mention the failure, owner),
    both sets regraded, not yet checked against replies the owner ranked.
-2. *`speed-replan-keeps-answers`, live, in a new usage window*: k=3, about
-   $1.50 to $3, from `~/gpx-trial-planner/repo` moved to the commit holding
-   step 1 (at 3b2834e it counts `merged-candidates` as a decision):
-   `uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/speed-replan-keeps-answers --trials 3 --cache-ttl 5m`.
-   That closes step 11.
+2. *`speed-replan-keeps-answers`, live.* Done (2026-12-16): every label
+   3 of 3, no property failed.
 3. *Step 12, B8's stop, built offline*: a trial ends once the document
    its labels read is written. No live run.
 4. *Step 13, the model ladder, live*: planned with its costs, step 11's
