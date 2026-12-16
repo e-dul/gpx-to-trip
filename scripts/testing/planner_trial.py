@@ -4,6 +4,7 @@
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
         [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] \\
         [--restart summary|conversation|joined]   # default sonnet, high, joined
+        [--stop-early]   # a case judged on the request alone ends once it is written
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --grade-reply REPLY.md
@@ -85,7 +86,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -418,6 +419,28 @@ def judge_code(
     return out, how
 
 
+def stops_early(case: dict) -> bool:
+    """Whether the next request alone decides the case's labels, so a trial may end at it.
+
+    Every label judged by `request_value`. `stop_line_minutes` also reads the
+    stop readings resolved after the request, and a model label reads the reply.
+    """
+    labels = case.get("labels") or []
+    return bool(labels) and all(
+        (label.get("judge") or {}).get("kind") == "request_value" for label in labels
+    )
+
+
+def request_written(run: Path, state: list[dict]) -> Callable[[], str | None]:
+    """A check for `Recorder.stop_when`: the path of the trial's first request, once written."""
+
+    def check() -> str | None:
+        requests = _written(run, state, "request-record")
+        return requests[0]["path"] if requests else None
+
+    return check
+
+
 # --- the model grader -----------------------------------------------------------------
 
 GRADER_SYSTEM = (
@@ -653,6 +676,10 @@ class Recorder:
         # The last result's cost figures: the SDK keeps them as running totals
         # for the session, so the last is the session's to its last finished message.
         self.result: dict[str, Any] = {}
+        # Asked after each tool call while armed; a path ends the session there.
+        self.stop_when: Callable[[], str | None] | None = None
+        self.armed = False
+        self.stopped_at: str | None = None
 
     def start(self, text: str, kind: str) -> None:
         self.messages.append(
@@ -671,6 +698,10 @@ class Recorder:
                     "tool": input_data.get("tool_name"),
                 }
             )
+            if kind != "pre" and self.armed and self.stop_when is not None:
+                self.stopped_at = self.stop_when()
+                if self.stopped_at:
+                    return {"continue_": False, "stopReason": "The judged document is written."}
             return {}
 
         return callback
@@ -766,13 +797,17 @@ def session_options(
 
 
 async def converse(options, recorder: Recorder, messages: list[tuple[str, str]]) -> None:
-    """Each message sent and its reply read to the end: the reply that waits for the rider."""
+    """Each message sent and its reply read to the end: the reply that waits for the rider.
+
+    The recorder's early stop is armed for the last message only.
+    """
     import anyio
     from claude_agent_sdk import ClaudeSDKClient
 
     async with ClaudeSDKClient(options=options) as client:
         recorder.sent = time.monotonic()
-        for kind, text in messages:
+        for number, (kind, text) in enumerate(messages, 1):
+            recorder.armed = number == len(messages)
             recorder.start(text, kind)
             with anyio.fail_after(MESSAGE_LIMIT_S):
                 await client.query(text)
@@ -976,6 +1011,9 @@ async def run_trial(
     request = state_request(run, state)
     messages = restart_messages(case, run, removed, planner.get("restart", RESTART))
     recorder = Recorder()
+    early = bool(planner.get("stop_early")) and stops_early(case)
+    if early:
+        recorder.stop_when = request_written(run, state)
     options = session_options(
         recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
     )
@@ -996,6 +1034,7 @@ async def run_trial(
         "started": started,
         "session": session,
         "error": error,
+        "stopped_at": recorder.stopped_at,
         "run": run.name,
         "versions": {
             **versions(),
@@ -1003,6 +1042,7 @@ async def run_trial(
             "effort": planner["effort"],
             "cache_ttl": planner.get("cache_ttl"),
             "restart": planner.get("restart", RESTART),
+            "stop_early": early,
             "claude_code": recorder.init.get("claude_code_version"),
             "sdk": importlib.metadata.version("claude-agent-sdk"),
         },
@@ -1185,11 +1225,14 @@ def compare(baseline: dict | None, current: dict) -> list[str]:
             "effort",
             "cache_ttl",
             "restart",
+            "stop_early",
             "claude_code",
         )
 
         def seen(record: dict, key: str) -> set[str]:
-            return {json.dumps(v.get(key)) for v in record.get("versions") or []}
+            # A set from before the early stop existed ran to the reply.
+            default = False if key == "stop_early" else None
+            return {json.dumps(v.get(key, default)) for v in record.get("versions") or []}
 
         moved = [k for k in keys if seen(baseline, k) != seen(current, k)]
         lines.append("Versions that differ: " + (", ".join(moved) if moved else "none"))
@@ -1271,12 +1314,19 @@ def main(argv: list[str]) -> int:
         help="The first message: the summary and the rider's joined (default), the summary "
         "alone, or the conversation.",
     )
+    parser.add_argument(
+        "--stop-early",
+        action="store_true",
+        help="End a trial once its next request is written, where the case's labels read "
+        "nothing else; other cases run to the reply.",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     planner = {"model": args.planner_model, "effort": args.planner_effort}
     if args.cache_ttl:
         planner["cache_ttl"] = args.cache_ttl
     planner["restart"] = args.restart
+    planner["stop_early"] = args.stop_early
     if args.probe:
         live = _live()
         if live is None:

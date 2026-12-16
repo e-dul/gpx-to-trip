@@ -5,7 +5,20 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16): step 11 is run; step 12 is next (*The plan*, 3).
+**To pick up** (2026-12-16, stopped by the owner after step 12's build).
+Next, in order:
+
+1. Step 12's live check, on the owner's go (*The plan*, 3). Its code, tests,
+   testing doc and this note are uncommitted; the trial worktree
+   `~/gpx-trial-planner/repo` is at ba1dcd6, without `--stop-early`, so it
+   is moved to the commit holding step 12, or the changes copied in.
+2. The owner's decision on a failure-only worker result passing
+   `research_answered` (§ *Found meanwhile*, last row). Proposed: a result
+   with no candidate, no source and no retrievals spent counts as
+   unanswered, so a worker that searched and found nothing still answers,
+   and the outcome code records for a topic with no candidates stays exempt.
+3. Step 13, the model ladder (*The plan*, 4).
+
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride
 date, the summary's stop rows and the read-through sentence, `plan-trip` the
@@ -55,8 +68,17 @@ and 4).
    both sets regraded, not yet checked against replies the owner ranked.
 2. *`speed-replan-keeps-answers`, live.* Done (2026-12-16): every label
    3 of 3, no property failed.
-3. *Step 12, B8's stop, built offline*: a trial ends once the document
-   its labels read is written. No live run.
+3. *Step 12, B8's stop.* Built (2026-12-16; no live run): `--stop-early`,
+   off by default. A case stops after its first request is written where
+   every label is `request_value`: margin and multi-day. Lake runs to the
+   reply, its label reading later stop readings. Premise, on the ten
+   recorded trials of the two cases: each wrote one request, and every label
+   read the same at it. On the six joined ones the cut leaves 14–29 s of
+   76–108 s and saves 56–67% of the session's cost, and copies of their runs
+   cut there grade the same labels and properties. *Left:* one live trial,
+   which shows the hook ending the session and the SDK still reporting the
+   cost: `--trials 1 --stop-early --cache-ttl 5m` on
+   `multi-day-start-moved`, about $0.15, on the owner's go.
 4. *Step 13, the model ladder, live*: planned with its costs, step 11's
    baselines the reference, run on the owner's go; first, the fix for
    § *Found meanwhile*'s last row (a failure record passing

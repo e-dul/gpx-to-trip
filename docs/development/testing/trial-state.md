@@ -158,6 +158,15 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   the merged research list is derived from saved results and does not
   count. A reply that acts and then asks what is still open has
   acted.
+- **The early stop** (`--stop-early`, off by default). Where every label of
+  a case is judged by `request_value`, the trial ends after the tool call
+  that writes its first request: a hook on the last message answers that the
+  session does not continue. A case with a `stop_line_minutes` label, which
+  also reads later stop readings, or a model label, which reads the reply,
+  runs to the reply. A stopped trial has no reply, does not see a later
+  request version, and grades § 4's properties on fewer documents; its time
+  and cost compare only with other stopped sets (`stop_early` among the
+  versions). The record names the request it stopped at (`stopped_at`).
 - **The sandbox probe** runs before every set, one short session of fixed
   calls graded from their results (§ 12, *The sandbox probe*), now with the worktree's
   cases and plan file among what must show nothing, and the recordings

@@ -10,10 +10,13 @@ on records written by hand.
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
@@ -387,8 +390,6 @@ def test_the_planners_effort_is_a_version_compared():
 
 
 def test_no_reply_is_not_sent_to_the_grader():
-    import asyncio
-
     verdicts = asyncio.run(planner_trial.judge_model(_case(CASES[1]), None, "  ", Path("/nowhere")))
     assert verdicts == {"S-10": {"met": None, "reason": "no reply to grade", "usage": None}}
 
@@ -436,6 +437,94 @@ def test_merging_saved_research_after_the_message_is_not_acting(lake_state, monk
     assert measured["asked_before_acting"] is True
 
 
+# --- the early stop ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("case_id", "early"),
+    [
+        ("margin-is-the-buffer", True),
+        ("multi-day-start-moved", True),
+        ("lake-stop-terse-correction", False),  # reads the stop readings after the request
+        ("speed-replan-keeps-answers", False),  # one label reads the reply
+        ("historic-short-stops-offered", False),
+        ("food-failed-asked-where-to-eat", False),
+        ("sights-result-missing", False),
+    ],
+)
+def test_only_a_case_judged_on_the_request_alone_stops_early(case_id, early):
+    assert planner_trial.stops_early(_case(case_id)) is early
+
+
+def test_a_case_with_no_labels_does_not_stop_early():
+    assert planner_trial.stops_early({"labels": []}) is False
+
+
+def test_the_stop_waits_for_a_request_the_trial_wrote(monkeypatch):
+    state = [{"kind": "request-record", "path": "input/request-record-v1.json", "number": 1}]
+    rows = [*state, {"kind": "stages", "path": "stages/stages-v2.json", "number": 2}]
+    monkeypatch.setattr(planner_trial, "documents", lambda _: rows)
+    check = planner_trial.request_written(Path("run"), state)
+    assert check() is None
+    rows.append({"kind": "request-record", "path": "input/request-record-v2.json", "number": 2})
+    assert check() == "input/request-record-v2.json"
+
+
+@pytest.mark.parametrize(
+    ("kind", "armed", "written", "stops"),
+    [
+        ("post", True, "input/request-record-v2.json", True),
+        ("failed", True, "input/request-record-v2.json", True),
+        ("post", True, None, False),
+        ("post", False, "input/request-record-v2.json", False),
+        ("pre", True, "input/request-record-v2.json", False),
+    ],
+)
+def test_the_session_ends_after_the_call_that_wrote_the_request(kind, armed, written, stops):
+    recorder = planner_trial.Recorder()
+    recorder.armed = armed
+    recorder.stop_when = lambda: written
+    out = asyncio.run(recorder.hook(kind)({"tool_name": "Bash"}, "id", None))
+    assert (out.get("continue_") is False) is stops
+    assert recorder.stopped_at == (written if stops else None)
+
+
+def test_only_the_last_message_is_armed(monkeypatch):
+    armed = []
+
+    class Client:
+        def __init__(self, options): ...
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc): ...
+
+        async def query(self, text):
+            armed.append(recorder.armed)
+
+        async def receive_response(self):
+            for message in ():
+                yield message
+
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", SimpleNamespace(ClaudeSDKClient=Client))
+    anyio = SimpleNamespace(fail_after=lambda _: nullcontext())
+    monkeypatch.setitem(sys.modules, "anyio", anyio)
+    recorder = planner_trial.Recorder()
+    messages = [("summary", "state"), ("rider", "one"), ("rider", "two")]
+    asyncio.run(planner_trial.converse(None, recorder, messages))
+    assert armed == [False, False, True]
+
+
+def test_a_set_that_stopped_early_is_named_against_one_that_did_not():
+    def set_of(**versions):
+        return {"versions": [versions], "spread": {}, "labels": {}}
+
+    lines = planner_trial.compare(set_of(), set_of(stop_early=True))
+    assert lines[0] == "Versions that differ: stop_early"
+    assert planner_trial.compare(set_of(), set_of(stop_early=False))[0].endswith(": none")
+
+
 # --- the grader's trust set and the regrade ---------------------------------------------
 
 
@@ -466,8 +555,6 @@ def _stub_grader(monkeypatch, verdict):
 
 
 def test_trust_reports_where_the_grader_agrees(tmp_path, monkeypatch):
-    import asyncio
-
     # A stub that meets every reply: it agrees on the known-good one only.
     calls = _stub_grader(monkeypatch, lambda prompt: True)
     rows = asyncio.run(planner_trial.trust(_case(CASES[2]), tmp_path))
@@ -481,8 +568,6 @@ def test_trust_reports_where_the_grader_agrees(tmp_path, monkeypatch):
 
 
 def test_regrade_judges_the_recorded_replies_again(tmp_path, monkeypatch):
-    import asyncio
-
     case = _case(CASES[2])
     names = []
     for number, reply in ((1, "the meal is now at Ostroszowice"), (2, "where would you eat?")):
