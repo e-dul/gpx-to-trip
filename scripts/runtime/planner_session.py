@@ -8,6 +8,8 @@ run measures the session a rider gets:
 
 - **the tools**: the 7 planning tools, `Agent` and the web (`TOOLS`); a
   planner trial takes the first 7 only (`PLANNING_TOOLS`);
+- **the skills**: `plan-trip` alone (`SKILLS`), in the sessions the trial
+  runners start;
 - **the sandbox**: Bash in it, no unsandboxed command, uv's cache writable
   (testing § 12), and the network open to any host (`DOMAINS`): the
   prefetch opens each candidate's own website (D-80), whose domain no list
@@ -38,6 +40,11 @@ PROJECTS = Path.home() / ".claude" / "projects"
 SCRATCH = Path(f"/tmp/claude-{os.getuid()}")
 PLANNING_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 TOOLS = [*PLANNING_TOOLS, "Agent", "WebSearch", "WebFetch"]
+# The one skill a planning session lists: the project's development skills and Claude
+# Code's own would otherwise sit beside it (23 in a trial's listing, 2026-12-16). The
+# Agent SDK's `skills` filter only; the CLI has no flag for it, so the launcher's
+# interactive session still lists them all.
+SKILLS = ["plan-trip"]
 # Any host: a bare "*" allows every host and leaves `deniedDomains` in force (checked
 # on Claude Code 2.1.332, 2026-11-30); the sandbox's filesystem rules are unchanged.
 DOMAINS = ["*"]

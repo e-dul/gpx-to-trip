@@ -3,7 +3,7 @@
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
         [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] \\
-        [--restart summary|conversation|joined]   # default sonnet, high, summary
+        [--restart summary|conversation|joined]   # default sonnet, high, joined
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --grade-reply REPLY.md
@@ -35,13 +35,13 @@ probe fails. Each trial:
    `WebFetch`: research is the state's saved results. Bash runs in the
    sandbox with no network; the commands answer from the replay's recordings
    (`GPX_TO_TRIP_RECORDINGS`, D-100). The first message is
-   by `--restart`: `summary` (the default), `restart_summary.summary(run,
-   removed)`, then each scripted message; `conversation`, the recorded
+   by `--restart`: `joined` (the default), the summary and the first message
+   sent as one; `summary`, `restart_summary.summary(run, removed)`, then
+   each scripted message; `conversation`, the recorded
    conversation and the commands in sequence without their outputs
    (`restart_summary.conversation`, from the scenario's `conversation.json`,
    cut at the state's step, or before the rider message the case's
-   `state.conversation_before` opens with), then each message; `joined`, the
-   summary and the first message sent as one. Recorded among the versions as
+   `state.conversation_before` opens with), then each message. Recorded among the versions as
    `restart`. A message ends
    at the planner's reply that waits for the rider, so the trial ends at the
    reply to the last one, and a question sent back is the outcome.
@@ -252,12 +252,15 @@ def trial_state(case: dict, work: Path = REPO) -> tuple[Path, Path, list[str]]:
 
 
 RESTARTS = ("summary", "conversation", "joined")
+# The restart a trial runs unless told otherwise: the pilot's fastest and cheapest, its
+# labels as the summary's (owner, 2026-12-16).
+RESTART = "joined"
 # How the joined restart puts the rider's message after the summary, in one message.
 JOINED = "\n\nThe rider's next message:\n\n"
 
 
 def restart_messages(
-    case: dict, run: Path, removed: list[str], restart: str = "summary"
+    case: dict, run: Path, removed: list[str], restart: str = RESTART
 ) -> list[tuple[str, str]]:
     """The messages a trial sends, by its restart: the first message's kind and text, then the rider's.
 
@@ -471,6 +474,7 @@ async def ask_grader(prompt: str, cwd: Path) -> dict[str, Any]:
         setting_sources=[],
         strict_mcp_config=True,
         tools=[],
+        skills=[],  # no skill listed: a call, not a session
         max_turns=1,
         model=GRADER_MODEL,
     )
@@ -734,6 +738,7 @@ def session_options(
         strict_mcp_config=True,
         tools=PLANNING_TOOLS,
         allowed_tools=PLANNING_TOOLS,
+        skills=planner_session.SKILLS,
         disallowed_tools=[
             "Agent",
             "WebFetch",
@@ -968,7 +973,7 @@ async def run_trial(
     run, recordings, removed = trial_state(case)
     state = documents(run)
     request = state_request(run, state)
-    messages = restart_messages(case, run, removed, planner.get("restart", "summary"))
+    messages = restart_messages(case, run, removed, planner.get("restart", RESTART))
     recorder = Recorder()
     options = session_options(
         recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
@@ -996,7 +1001,7 @@ async def run_trial(
             "model": recorder.init.get("model"),
             "effort": planner["effort"],
             "cache_ttl": planner.get("cache_ttl"),
-            "restart": planner.get("restart", "summary"),
+            "restart": planner.get("restart", RESTART),
             "claude_code": recorder.init.get("claude_code_version"),
             "sdk": importlib.metadata.version("claude-agent-sdk"),
         },
@@ -1261,8 +1266,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--restart",
         choices=RESTARTS,
-        default="summary",
-        help="The first message: the summary (default), the conversation, or both joined.",
+        default=RESTART,
+        help="The first message: the summary and the rider's joined (default), the summary "
+        "alone, or the conversation.",
     )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)

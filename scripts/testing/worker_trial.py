@@ -886,6 +886,7 @@ async def run_trial(
         strict_mcp_config=True,
         tools=WORKER_TOOLS,
         allowed_tools=WORKER_TOOLS,
+        skills=[],  # the main session delegates only: no skill listed
         disallowed_tools=denied_reads(results, source),
         permission_mode="acceptEdits",
         max_turns=MAX_TURNS,

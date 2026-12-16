@@ -107,17 +107,26 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   last call that moved the run, the request with each day's own terms, the
   locked decisions, the rider's interests, stop preferences, declined places
   and notes, the last call, the last
-  proposal with its issues, what the documents leave open, the research and
+  proposal with its issues and the selected variant's stops (arrival, km,
+  minutes and their origin, detour), what the documents leave open, the research and
   plans saved, the files the cut removed (so none is written again), and to
   wait for the rider rather than close. Every restart also says to take the
   ride dates as still ahead: a trial runs after the recorded run, often after
   its ride date, and the planner otherwise raises the passed date, a question
-  the recorded rider never had. What the planner
+  the recorded rider never had. And to read the run through the commands'
+  responses, not its documents as whole files: the pilot's planner read the
+  stages and prefetch documents whole (64k and 45k characters) for the stop
+  table the summary now gives. What the planner
   said before the cut is in no document. The summary is the harness, not the
   test: its file's digest is recorded, and a change to it starts a new
   baseline, as a model change does.
-- **Two other restarts** (`--restart`, recorded as the versions' `restart`).
-  `conversation`: the recorded conversation and the commands in sequence,
+- **Three restarts** (`--restart`, recorded as the versions' `restart`).
+  `joined`, the default (owner, 2026-12-16, on the pilot: the fastest and
+  cheapest, its code-judged labels as `summary`'s): the summary and the
+  first rider message sent as one, so the rider's message answers the
+  proposal the recorded run showed, as in a live run, and the planner does
+  not rebuild it first. `summary`: the summary alone, then each message; its
+  first reply rebuilds the last proposal. `conversation`: the recorded conversation and the commands in sequence,
   without the commands' outputs, so the planner's own last reply is in it
   and is not rebuilt (`restart_summary.conversation`). The conversation is
   the scenario's `conversation.json` beside its script, the rider's words
@@ -127,13 +136,13 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   replaced; the owner approves it before its first commit, as any fixture
   holding the rider's words). It is cut at the planner's last words by the
   state's step, or before the rider message `state.conversation_before`
-  opens with, where a case withholds one. `joined`: the summary and the
-  first rider message sent as one, a turn removed. Only route 1 holds a
+  opens with, where a case withholds one. Only route 1 holds a
   conversation (2026-12-16), so the `conversation` restart runs on its
   four cases.
 - **The session.** The Agent SDK (§ 11) in `T/repo`, project settings only,
   the planning tools without `Agent`, `WebSearch` and `WebFetch`: research
-  is the state's saved results. Bash runs in § 12's sandbox, with no network
+  is the state's saved results. `plan-trip` is the one skill listed, as in
+  the smoke run (§ 13); the grader's call lists none. Bash runs in § 12's sandbox, with no network
   and the commands answering from the replay's recordings
   (`GPX_TO_TRIP_RECORDINGS`, D-100). Denied, to the sandbox and as Read
   rules: every transcript folder (no trial closes, so none needs its own),

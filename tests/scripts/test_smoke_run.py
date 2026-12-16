@@ -265,6 +265,24 @@ def test_the_planner_session_reads_no_uv_warning(tmp_path, monkeypatch):
     assert smoke["env"]["VIRTUAL_ENV"] == trial["env"]["VIRTUAL_ENV"] == ""
 
 
+def test_the_planner_session_lists_the_planning_skill_alone(tmp_path, monkeypatch):
+    """Not the project's development skills, nor Claude Code's own, beside it."""
+    import types
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeAgentOptions = lambda **kwargs: kwargs
+    fake.HookMatcher = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    smoke = smoke_run.session_options(
+        smoke_run.Recorder(), tmp_path, tmp_path / "results", tmp_path / "source", "recorded", {}
+    )
+    trial = smoke_run.planner_trial.session_options(
+        smoke_run.planner_trial.Recorder(), tmp_path / "results", tmp_path / "source", {}
+    )
+    assert smoke["skills"] == trial["skills"] == ["plan-trip"]
+    assert smoke["setting_sources"] == trial["setting_sources"] == ["project"]
+
+
 def test_the_session_cost_is_the_last_results_running_total():
     recorder = smoke_run.Recorder()
     for total in (0.4, 1.1):

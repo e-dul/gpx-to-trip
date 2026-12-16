@@ -5,10 +5,10 @@
 Testing § 5, *The planner evaluation* (slice 9 task 8). A trial is a restart,
 not a resume: a new session given only the run's data documents. Its first
 message is this summary: the procedure step the run is at, the request with
-its preferences and notes, the last call, the last proposal and the issues it
-carries, what the documents leave open, the research and plans saved, the
-files the cut removed, and the instruction to wait for the rider's feedback
-rather than close. It is never taken from a transcript or
+its preferences and notes, the last call, the last proposal with the issues it
+carries and the selected variant's stops, what the documents leave open, the
+research and plans saved, the files the cut removed, and the instruction to
+wait for the rider's feedback rather than close. It is never taken from a transcript or
 a note. What the planner said to the rider before the cut is in no document,
 so it is not here: a rider message that answers it is ambiguous by
 construction, and reading it is the planner's judgement.
@@ -39,11 +39,17 @@ DATES = (
     "The run was recorded before its ride: take its ride dates as still ahead, "
     "whatever today's date is."
 )
+# A restart's planner read whole stages and prefetch documents (64k and 45k characters)
+# where the summary named them by path: a command's response, short by default, reads less.
+READS = (
+    "Read the run through the commands' responses (`--field` narrows one), not its "
+    "documents as whole files."
+)
 INSTRUCTION = (
     "This session restarts a run in progress. The conversation before it is not "
     "available: work only from the run's documents and this summary, and ask the "
     "rider where they do not settle what a message means. Do not close the run: "
-    "after each proposal, show it and wait for the rider's feedback. " + DATES
+    "after each proposal, show it and wait for the rider's feedback. " + DATES + " " + READS
 )
 
 # The procedure step a run is at, by the last command that succeeded
@@ -72,7 +78,10 @@ CONVERSATION_INSTRUCTION = (
     "rider so far and the commands run, in order; the commands' outputs are left out, "
     "since the run's documents hold what each wrote. Work from the documents and this "
     "record, and ask the rider where they do not settle what a message means. Do not "
-    "close the run: after each proposal, show it and wait for the rider's feedback. " + DATES
+    "close the run: after each proposal, show it and wait for the rider's feedback. "
+    + DATES
+    + " "
+    + READS
 )
 # A step input's fixture prefix (`{scenario}/inputs/005-`): the record names the file alone.
 _INPUT = re.compile(r"\{scenario\}/inputs/\d+-")
@@ -151,9 +160,13 @@ def _request_lines(request: dict) -> list[str]:
     return lines
 
 
-def _proposal_lines(stages: dict) -> list[str]:
+def _proposal_lines(stages: dict, selected: str | None = None) -> list[str]:
+    """Each variant's days, and the selected one's stops: every variant's where none is selected."""
     lines = [f"- The last proposal, {stages['row']['path']}:"]
-    for variant in stages["data"].get("variants") or []:
+    variants = stages["data"].get("variants") or []
+    if selected not in {v.get("variant_id") for v in variants}:
+        selected = None  # a selection of an older proposal
+    for variant in variants:
         for day in variant.get("days") or []:
             schedule = day.get("schedule") or {}
             lines.append(
@@ -165,7 +178,21 @@ def _proposal_lines(stages: dict) -> list[str]:
                 f"      - {v.get('code')}: {v.get('message')}"
                 for v in schedule.get("violations") or []
             ]
+            if selected in (None, variant.get("variant_id")):
+                lines += [f"      - {_stop_row(stop)}" for stop in day.get("stops") or []]
     return lines
+
+
+def _stop_row(stop: dict) -> str:
+    """A stop as the proposal shows it: arrival, km, name, minutes and where they came from."""
+    detour = stop.get("detour_min")
+    head = f"stop {stop.get('arrival') or 'arrival unknown'}, km {stop.get('at_km')}: "
+    parts = [f"{head}{stop.get('name')}, {stop.get('duration_min')} min"]
+    if stop.get("minutes_origin"):
+        parts.append(f"minutes from {stop['minutes_origin']}")
+    if detour:
+        parts.append(f"detour {detour} min")
+    return "; ".join(parts) + "."
 
 
 def _open_lines(run: Path, manifest: dict, request: dict | None) -> list[str]:
@@ -208,9 +235,10 @@ def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
         )
 
     stages = _newest(run, manifest, "stages")
-    if stages:
-        lines += _proposal_lines(stages)
     selection = _newest(run, manifest, "selection")
+    if stages:
+        selected = selection["data"].get("variant_id") if selection else None
+        lines += _proposal_lines(stages, selected)
     if selection:
         lines.append(
             f"- The selection in force: {selection['row']['path']}, "

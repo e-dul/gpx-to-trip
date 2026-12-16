@@ -125,6 +125,25 @@ def test_the_summary_gives_the_step_and_the_proposals_issues_and_no_later_word(l
     # The rider's opening preferences are in the state, so the summary gives them.
     assert "Stop preferences, in the rider's words: «If there are interesting historic" in text
     assert "Declined places: node/2931594555" in text
+    # The selected variant's stops, so the planner need not read the stages file whole.
+    assert "      - stop 12:24, km 40.658: Jezioro Bielawskie, 20.0 min; minutes from rider" in text
+    assert restart_summary.READS in text
+
+
+def test_the_summary_lists_the_stops_of_the_selected_variant_or_of_each():
+    stop = {"arrival": "10:00", "at_km": 5.0, "name": "A", "duration_min": 15.0}
+    stages = {
+        "row": {"path": "stages/stages-v1.json"},
+        "data": {
+            "variants": [{"variant_id": v, "days": [{"day": 1, "stops": [stop]}]} for v in "xy"]
+        },
+    }
+    rows = [line for line in restart_summary._proposal_lines(stages, "x") if "stop 10:00" in line]
+    assert len(rows) == 1
+    # A selection of an older proposal names no variant here: every variant's stops.
+    for selected in (None, "gone"):
+        lines = restart_summary._proposal_lines(stages, selected)
+        assert sum("stop 10:00, km 5.0: A, 15.0 min." in line for line in lines) == 2
 
 
 def test_the_step_is_the_last_call_that_moved_the_run():
@@ -666,6 +685,7 @@ def test_each_restart_sends_its_own_first_message(lake_state):
     joined = planner_trial.restart_messages(case, run, removed, "joined")
     assert [kind for kind, _ in joined] == ["joined"]
     assert joined[0][1].endswith(planner_trial.JOINED + case["messages"][0])
+    assert planner_trial.restart_messages(case, run, removed) == joined
     talk = planner_trial.restart_messages(case, run, removed, "conversation")
     assert [kind for kind, _ in talk] == ["conversation", "rider"]
     text = talk[0][1]
@@ -675,9 +695,10 @@ def test_each_restart_sends_its_own_first_message(lake_state):
     assert text.rstrip().endswith(
         "[command] gpx-to-trip save-worker-result workers/inbox/research-sights-plan-1.json"
     )
-    # A trial runs after the ride date: every first message says to take it as ahead.
+    # Every first message: the ride date as ahead, and the run read through responses.
     for first in (summary[0][1], joined[0][1], text):
         assert restart_summary.DATES in first
+        assert restart_summary.READS in first
 
 
 def test_a_case_without_a_conversation_is_refused_its_restart(lake_state, tmp_path):

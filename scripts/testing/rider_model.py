@@ -195,6 +195,7 @@ async def ask(
         setting_sources=[],
         strict_mcp_config=True,
         tools=[],
+        skills=[],  # no skill listed: a call, not a session
         # The structured output is a tool call of its own, then the closing turn.
         max_turns=3 if schema else 1,
         model=model,

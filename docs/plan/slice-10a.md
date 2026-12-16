@@ -5,15 +5,48 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up:** step 10, the owner's `multi-day-short` session (its probe
-file is in, item 10), and step 11, B's first live step: its pilot (item 6, *Step 11's runs*:
-B9's arms and the 5-minute cache, 7 trials), then the arm and the baselines
-on the owner's decision. Steps 1 to 9 are built; their records
-are under items 1 to 5 and 8 to 11. Open from step 4, the owner's:
-the multi-day probe file's ends and its map check (item 1). The scope and B's design are settled (owner, 2026-12-15);
-the items are § *The scope*'s A to C, worked in the order's steps, each live
-step on the owner's go. The evidence the scope rests on is § *What the test
-levels showed*.
+**To pick up** (2026-12-16): step 11 is half done. Its pilot ran (item 6,
+*The pilot's results*: 7 trials, $5.33): the joined restart (c) was the
+fastest and cheapest in both cases with (a)'s labels, the conversation (b)
+no gain, the 5-minute cache in effect (22% of a trial). Built after it: the
+ride-date sentence in every restart (item 6, *The ride date*). Next, in
+order:
+
+1. Committed (65ef11d), `route-1/conversation.json` among it.
+2. Decided (item 6, *Decided on the pilot*): (c), now the default; (b)
+   kept, no trials; the 5-minute cache in the baselines; smoke's cache
+   after them.
+3. Built (2026-12-16; no live run): the restart summary gives the
+   selected variant's stops (arrival, km, minutes and their origin,
+   detour), the rows the pilot's planner read `stages-v1.json` whole for,
+   and every restart says to read the run through the commands' responses
+   (`--field`), not its documents as whole files
+   (`restart_summary.READS`). No read-only command shows a stages
+   document, and running `propose-stages` again writes a new version, a
+   decision in a trial's count, so the summary carries the rows itself.
+   The skill is unchanged: a restart is the harness's, not the skill's.
+4. Built: the trial runners' sessions list `plan-trip` alone
+   (`planner_session.SKILLS`, the Agent SDK's `skills` filter): the planner
+   trial and the smoke run; the worker trial's delegating session, the
+   grader and the rider model none. Setting sources stay `project`.
+   Checked live by the baselines' first probe (its `init` lists the
+   skills). Open: the launcher (`plan_trip.sh`) has no such filter, since
+   the CLI has no flag for it (`--disable-slash-commands` drops
+   `/plan-trip` too), so a rider's session still lists the 23; the smoke
+   run now differs from it by that listing.
+5. The baselines on (c) with `--cache-ttl 5m`, from a fresh worktree of
+   the commit: the seven cases at k=3, 21 trials, about $12 to $18 and 50
+   minutes, on the owner's go. Then step 12 (B8's stop), step 13 (the
+   model ladder).
+
+Also open: step 10, the owner's `multi-day-short` session (its probe file is
+in, item 10); from step 4, the multi-day probe file's ends and its map
+check (item 1). Historic's S-10 missed in all three Sonnet pilot trials:
+the ladder's to read. Steps 1 to 9 are built; their records are under
+items 1 to 5 and 8 to 11. The scope and B's design are settled (owner,
+2026-12-15); the items are § *The scope*'s A to C, worked in the order's
+steps, each live step on the owner's go. The evidence the scope rests on is
+§ *What the test levels showed*.
 
 ## Why it is a slice
 
@@ -567,6 +600,23 @@ cache read are the first measure; API dollars the final one (owner).
     the planner reads it from the session. The summary's digest changes, so
     the baselines are on the new one. Test: each restart's first message
     carries it. testing § 5 updated.
+  - *Decided on the pilot* (owner, 2026-12-16):
+    1. *(c) the restart trials run on*, now `--restart`'s default
+       (`planner_trial.RESTART`; testing § 5). Its risks, which (c) may
+       mitigate artificially (owner): a terse reply to a numbered list
+       (the lake case's «1. 30min») is ambiguous in a live run, but under
+       (c) the planner has no list of its own to misread, so the trial can
+       pass where a live run would not; and historic's planner wrote a
+       draft before its reply, so `asked_before_acting` reads otherwise
+       than under (a). Read on the baselines' lake and historic trials.
+    2. *(b) kept as code, no more trials*; removed at the slice's close
+       unless the baselines on (c) give it a use.
+    3. *The 5-minute cache in the baselines* (`--cache-ttl 5m`): the price
+       of writes only; the 21 trials give its measure beside the pilot's.
+    4. *Smoke's cache after the baselines.* With discovery fast from the
+       recordings, only the research workers can pause a smoke run near the
+       5 minutes (owner): the offline check is what the 247 s pause was and
+       how a research round grows with the route.
 - **7. Smoke runs on scenarios of ordinary complexity.** Still whole planning
   sessions (owner: «smoke tests are still going to be whole planning
   session just not for very complex scenarios where planner trial can be

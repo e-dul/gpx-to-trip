@@ -459,6 +459,7 @@ def session_options(
         strict_mcp_config=True,
         tools=tools,
         allowed_tools=tools,
+        skills=planner_trial.planner_session.SKILLS,
         disallowed_tools=[
             *([] if network == "live" else ["Agent", "WebFetch", "WebSearch"]),
             *(f"Read(/{p}/**)" for p in denied),

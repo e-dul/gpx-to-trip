@@ -109,7 +109,7 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
   candidates and a quota of zero, and listed in the manifest so the path hook
   allows its write.
 - **The session.** The Agent SDK (§ 11), project settings only, the
-  worker's tools and `Agent`. The main session is told to delegate the brief
+  worker's tools and `Agent`, no skill listed. The main session is told to delegate the brief
   and nothing else, as the skill delegates; it runs on Sonnet at high, the
   smoke run's planner setting (owner, 2026-12-07), since on the default Opus
   its handover was 20–45% of a constant trial's cost and over 90% of an

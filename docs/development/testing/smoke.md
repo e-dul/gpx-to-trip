@@ -136,7 +136,10 @@ callers:
    session's scratch, the source checkout, `T/repo`, `T/results`, and the
    fresh worktree's `tests/` and `docs/plan/`.
 3. The session (§ 11): the planning tools with `Agent`, `WebSearch` and
-   `WebFetch`; Bash in the sandbox with the Overpass endpoints, Wikidata and
+   `WebFetch`, and `plan-trip` the one skill listed (`planner_session.SKILLS`:
+   the project's development skills and Claude Code's own hidden; the
+   launcher's interactive session, which has no such filter, still lists
+   them); Bash in the sandbox with the Overpass endpoints, Wikidata and
    Wikipedia allowed. A prefetch of a place's own website is refused there
    and left to research. `--network recorded` serves the track's committed
    recordings (`tests/fixtures/recordings/<track stem>`, D-100) instead, with no domain and no worker tools: to build and debug, never to
