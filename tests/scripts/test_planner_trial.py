@@ -614,3 +614,74 @@ def test_a_cache_lifetime_is_set_in_the_session_and_compared(tmp_path):
     before = {"versions": [{"cache_ttl": None}], "spread": {}, "labels": {}}
     after = {"versions": [{"cache_ttl": "5m"}], "spread": {}, "labels": {}}
     assert "Versions that differ: cache_ttl" in planner_trial.compare(before, after)
+
+
+# --- the restarts: the summary, the conversation, both joined --------------------------
+
+
+def test_a_command_is_shown_as_typed_without_the_run():
+    argv = ["save-request", "{scenario}/inputs/029-amend-v2.json", "--amend", "--run", "{run}"]
+    assert restart_summary.command_line(argv) == "gpx-to-trip save-request amend-v2.json --amend"
+    argv = ["propose-stages", "--splits", "{run}/stages/splits.json", "--run", "{run}"]
+    assert (
+        restart_summary.command_line(argv)
+        == "gpx-to-trip propose-stages --splits stages/splits.json"
+    )
+
+
+def test_the_conversation_ends_with_the_planners_last_words_by_the_cut():
+    entries = [
+        {"role": "rider", "after_step": 0, "text": "plan my day"},
+        {"role": "planner", "after_step": 10, "text": "here is the proposal"},
+        {"role": "rider", "after_step": 10, "text": "1. 30min"},
+        {"role": "planner", "after_step": 14, "text": "saved"},
+    ]
+    assert [e["text"] for e in restart_summary.conversation_cut(entries, 12)] == [
+        "plan my day",
+        "here is the proposal",
+    ]
+    assert len(restart_summary.conversation_cut(entries, 14)) == 4
+    held = restart_summary.conversation_cut(entries, 14, before="1. 30")
+    assert [e["text"] for e in held] == ["plan my day", "here is the proposal"]
+    with pytest.raises(ValueError):
+        restart_summary.conversation_cut(entries, 14, before="no such words")
+
+
+@pytest.mark.parametrize("case_id", sorted(p.parent.name for p in TRIALS.glob("*/scenario.json")))
+def test_a_withheld_rider_message_is_in_its_conversation(case_id):
+    case = planner_trial.load_case(TRIALS / case_id)
+    before = case["state"].get("conversation_before")
+    if before is None:
+        return
+    path = case["script_dir"] / "conversation.json"
+    entries = json.loads(path.read_text(encoding="utf-8"))["entries"]
+    assert any(e["role"] == "rider" and e["text"].startswith(before) for e in entries)
+
+
+def test_each_restart_sends_its_own_first_message(lake_state):
+    run, _, removed = lake_state
+    case = planner_trial.load_case(TRIALS / "historic-short-stops-offered")
+    summary = planner_trial.restart_messages(case, run, removed, "summary")
+    assert [kind for kind, _ in summary] == ["summary", "rider"]
+    joined = planner_trial.restart_messages(case, run, removed, "joined")
+    assert [kind for kind, _ in joined] == ["joined"]
+    assert joined[0][1].endswith(planner_trial.JOINED + case["messages"][0])
+    talk = planner_trial.restart_messages(case, run, removed, "conversation")
+    assert [kind for kind, _ in talk] == ["conversation", "rider"]
+    text = talk[0][1]
+    # The withheld correction and every reply to it stay out; the commands to the cut are in.
+    assert "lets distribute extra times" not in text
+    assert "The food research is back" in text
+    assert text.rstrip().endswith(
+        "[command] gpx-to-trip save-worker-result workers/inbox/research-sights-plan-1.json"
+    )
+    # A trial runs after the ride date: every first message says to take it as ahead.
+    for first in (summary[0][1], joined[0][1], text):
+        assert restart_summary.DATES in first
+
+
+def test_a_case_without_a_conversation_is_refused_its_restart(lake_state, tmp_path):
+    run, _, removed = lake_state
+    case = {**planner_trial.load_case(TRIALS / CASES[0]), "script_dir": tmp_path}
+    with pytest.raises(ValueError, match="no conversation.json"):
+        planner_trial.restart_messages(case, run, removed, "conversation")

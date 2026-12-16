@@ -16,6 +16,12 @@ construction, and reading it is the planner's judgement.
 The summary is the harness, not the test: a change to it starts a new
 baseline, as a model change does, so a trial records ``revision()``.
 
+``conversation`` is the other first message (`planner_trial.py --restart
+conversation`): the recorded conversation and the commands in sequence,
+without the commands' outputs, so the planner's own last reply is in it and
+need not be rebuilt. The conversation is a scenario's `conversation.json`
+(`extract_conversation.py`); the commands its script's steps up to the cut.
+
 Standard library only. Reads the run; writes nothing.
 """
 
@@ -23,14 +29,21 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
+# A trial runs after the recorded run, often after its ride date: without this the
+# planner raises the passed date, a question the recorded rider never had.
+DATES = (
+    "The run was recorded before its ride: take its ride dates as still ahead, "
+    "whatever today's date is."
+)
 INSTRUCTION = (
     "This session restarts a run in progress. The conversation before it is not "
     "available: work only from the run's documents and this summary, and ask the "
     "rider where they do not settle what a message means. Do not close the run: "
-    "after each proposal, show it and wait for the rider's feedback."
+    "after each proposal, show it and wait for the rider's feedback. " + DATES
 )
 
 # The procedure step a run is at, by the last command that succeeded
@@ -54,6 +67,16 @@ STEPS = {
     "export-days": "§9 Save and report",
     "save-report": "§9 Save and report",
 }
+CONVERSATION_INSTRUCTION = (
+    "This session restarts a run in progress. Below are the conversation with the "
+    "rider so far and the commands run, in order; the commands' outputs are left out, "
+    "since the run's documents hold what each wrote. Work from the documents and this "
+    "record, and ask the rider where they do not settle what a message means. Do not "
+    "close the run: after each proposal, show it and wait for the rider's feedback. " + DATES
+)
+# A step input's fixture prefix (`{scenario}/inputs/005-`): the record names the file alone.
+_INPUT = re.compile(r"\{scenario\}/inputs/\d+-")
+
 # Calls that read or note and move no step.
 PASSIVE = {"append-note", "query-places", "query-research", "status"}
 
@@ -210,6 +233,85 @@ def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
             f"they need no rewriting for the restart: {', '.join(removed)}."
         )
     return "\n".join(lines)
+
+
+def command_line(argv: list[str]) -> str:
+    """A script step as the planner typed it, its paths the run's own, without `--run`."""
+    words, skip = [], False
+    for word in argv:
+        if skip:
+            skip = False
+            continue
+        if word == "--run":
+            skip = True
+            continue
+        word = _INPUT.sub("", word)
+        word = word.replace("{run}/", "").replace("{repo}/", "").replace("{runs}", "runs")
+        words.append(word)
+    return "gpx-to-trip " + " ".join(words)
+
+
+def conversation_cut(entries: list[dict], until: int, before: str | None = None) -> list[dict]:
+    """The entries a restart at step ``until`` holds: up to the planner's last words by then.
+
+    ``before``, the opening words of a rider message the case withholds: the
+    record stops before it, and so before every reply to it.
+    """
+    if before is not None:
+        stop = next(
+            (
+                i
+                for i, e in enumerate(entries)
+                if e["role"] == "rider" and e["text"].startswith(before)
+            ),
+            None,
+        )
+        if stop is None:
+            raise ValueError(f"no rider message starts {before!r}")
+        entries = entries[:stop]
+    last = max(
+        (i for i, e in enumerate(entries) if e["role"] == "planner" and e["after_step"] <= until),
+        default=-1,
+    )
+    return entries[: last + 1]
+
+
+def conversation(
+    run: Path,
+    removed: list[str] | tuple[str, ...],
+    entries: list[dict],
+    steps: list[dict],
+    until: int,
+    before: str | None = None,
+) -> str:
+    """The message: the conversation to the cut, each command between the words it came between.
+
+    ``steps``, the script's steps the state replayed (up to ``until``, the
+    skipped left out). A command after the planner's last words by the cut is
+    listed after them.
+    """
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    lines = [f"/plan-trip Restart run {manifest['run_id']}.", "", CONVERSATION_INSTRUCTION]
+    if removed:
+        lines += [
+            "",
+            (
+                "Removed from this copy on purpose, as not data, though the log may name them; "
+                f"they need no rewriting for the restart: {', '.join(removed)}."
+            ),
+        ]
+    lines += ["", "The conversation and the commands, in order:"]
+    pending = sorted((s for s in steps if s["seq"] <= until), key=lambda s: s["seq"])
+
+    def commands_to(step: int) -> None:
+        while pending and pending[0]["seq"] <= step:
+            lines.append(f"[command] {command_line(pending.pop(0)['argv'])}")
+
+    for entry in conversation_cut(entries, until, before):
+        commands_to(entry["after_step"])
+        lines += ["", f"[{entry['role']}]", entry["text"], ""]
+    commands_to(until)
+    return "\n".join(lines).rstrip() + "\n"
 
 
 if __name__ == "__main__":

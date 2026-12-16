@@ -2,7 +2,8 @@
 
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
-        [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h]   # default sonnet, high
+        [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] \\
+        [--restart summary|conversation|joined]   # default sonnet, high, summary
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --grade-reply REPLY.md
@@ -34,7 +35,14 @@ probe fails. Each trial:
    `WebFetch`: research is the state's saved results. Bash runs in the
    sandbox with no network; the commands answer from the replay's recordings
    (`GPX_TO_TRIP_RECORDINGS`, D-100). The first message is
-   `restart_summary.summary(run, removed)`; then each scripted message. A message ends
+   by `--restart`: `summary` (the default), `restart_summary.summary(run,
+   removed)`, then each scripted message; `conversation`, the recorded
+   conversation and the commands in sequence without their outputs
+   (`restart_summary.conversation`, from the scenario's `conversation.json`,
+   cut at the state's step, or before the rider message the case's
+   `state.conversation_before` opens with), then each message; `joined`, the
+   summary and the first message sent as one. Recorded among the versions as
+   `restart`. A message ends
    at the planner's reply that waits for the rider, so the trial ends at the
    reply to the last one, and a question sent back is the outcome.
 3. **The grading.** The case's labels by their judges: code on the run's
@@ -151,6 +159,9 @@ def load_case(case_dir: Path) -> dict:
         problems.append("state.documents_only is not true: a trial starts from data only")
     if not script.is_file():
         problems.append(f"state.script {state.get('script')} is no file")
+    before = state.get("conversation_before")
+    if before is not None and not (isinstance(before, str) and before.strip()):
+        problems.append("state.conversation_before is not a rider message's opening words")
     if not (messages and all(isinstance(m, str) and m.strip() for m in messages)):
         problems.append("messages is not a list of the rider's messages")
     for label in case.get("labels") or []:
@@ -238,6 +249,37 @@ def trial_state(case: dict, work: Path = REPO) -> tuple[Path, Path, list[str]]:
         raise ValueError(f"the state's replay did not hold at step {steps}")
     removed = to_documents(replayed.run, (REPO, work.resolve()))
     return replayed.run, (work / "recordings").resolve(), removed
+
+
+RESTARTS = ("summary", "conversation", "joined")
+# How the joined restart puts the rider's message after the summary, in one message.
+JOINED = "\n\nThe rider's next message:\n\n"
+
+
+def restart_messages(
+    case: dict, run: Path, removed: list[str], restart: str = "summary"
+) -> list[tuple[str, str]]:
+    """The messages a trial sends, by its restart: the first message's kind and text, then the rider's.
+
+    A ValueError where the conversation restart has no conversation to read.
+    """
+    rider = list(case["messages"])
+    if restart == "joined":
+        first = restart_summary.summary(run, removed) + JOINED + rider[0]
+        return [("joined", first)] + [("rider", m) for m in rider[1:]]
+    if restart == "conversation":
+        path = case["script_dir"] / "conversation.json"
+        if not path.is_file():
+            raise ValueError(f"{case['id']}: no conversation.json beside its script")
+        entries = json.loads(path.read_text(encoding="utf-8"))["entries"]
+        script = json.loads((case["script_dir"] / "script.json").read_text(encoding="utf-8"))
+        steps = [s for s in script["steps"] if s["seq"] not in case["skip"]]
+        state = case["state"]
+        first = restart_summary.conversation(
+            run, removed, entries, steps, state["until"], state.get("conversation_before")
+        )
+        return [("conversation", first)] + [("rider", m) for m in rider]
+    return [("summary", restart_summary.summary(run, removed))] + [("rider", m) for m in rider]
 
 
 def documents(run: Path) -> list[dict]:
@@ -926,8 +968,7 @@ async def run_trial(
     run, recordings, removed = trial_state(case)
     state = documents(run)
     request = state_request(run, state)
-    messages = [("summary", restart_summary.summary(run, removed))]
-    messages += [("rider", m) for m in case["messages"]]
+    messages = restart_messages(case, run, removed, planner.get("restart", "summary"))
     recorder = Recorder()
     options = session_options(
         recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
@@ -955,6 +996,7 @@ async def run_trial(
             "model": recorder.init.get("model"),
             "effort": planner["effort"],
             "cache_ttl": planner.get("cache_ttl"),
+            "restart": planner.get("restart", "summary"),
             "claude_code": recorder.init.get("claude_code_version"),
             "sdk": importlib.metadata.version("claude-agent-sdk"),
         },
@@ -1136,6 +1178,7 @@ def compare(baseline: dict | None, current: dict) -> list[str]:
             "model",
             "effort",
             "cache_ttl",
+            "restart",
             "claude_code",
         )
 
@@ -1215,11 +1258,18 @@ def main(argv: list[str]) -> int:
         default=None,
         help="The planner's prompt cache lifetime (default: Claude Code's automatic one).",
     )
+    parser.add_argument(
+        "--restart",
+        choices=RESTARTS,
+        default="summary",
+        help="The first message: the summary (default), the conversation, or both joined.",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     planner = {"model": args.planner_model, "effort": args.planner_effort}
     if args.cache_ttl:
         planner["cache_ttl"] = args.cache_ttl
+    planner["restart"] = args.restart
     if args.probe:
         live = _live()
         if live is None:

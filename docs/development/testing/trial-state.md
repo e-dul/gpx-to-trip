@@ -109,10 +109,28 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   and notes, the last call, the last
   proposal with its issues, what the documents leave open, the research and
   plans saved, the files the cut removed (so none is written again), and to
-  wait for the rider rather than close. What the planner
+  wait for the rider rather than close. Every restart also says to take the
+  ride dates as still ahead: a trial runs after the recorded run, often after
+  its ride date, and the planner otherwise raises the passed date, a question
+  the recorded rider never had. What the planner
   said before the cut is in no document. The summary is the harness, not the
   test: its file's digest is recorded, and a change to it starts a new
   baseline, as a model change does.
+- **Two other restarts** (`--restart`, recorded as the versions' `restart`).
+  `conversation`: the recorded conversation and the commands in sequence,
+  without the commands' outputs, so the planner's own last reply is in it
+  and is not rebuilt (`restart_summary.conversation`). The conversation is
+  the scenario's `conversation.json` beside its script, the rider's words
+  and the planner's text, each entry after the step logged before it
+  (`scripts/testing/extract_conversation.py SESSION.jsonl runs/RUN --out
+  …`, from the recorded session's transcript, emails and phone numbers
+  replaced; the owner approves it before its first commit, as any fixture
+  holding the rider's words). It is cut at the planner's last words by the
+  state's step, or before the rider message `state.conversation_before`
+  opens with, where a case withholds one. `joined`: the summary and the
+  first rider message sent as one, a turn removed. Only route 1 holds a
+  conversation (2026-12-16), so the `conversation` restart runs on its
+  four cases.
 - **The session.** The Agent SDK (§ 11) in `T/repo`, project settings only,
   the planning tools without `Agent`, `WebSearch` and `WebFetch`: research
   is the state's saved results. Bash runs in § 12's sandbox, with no network

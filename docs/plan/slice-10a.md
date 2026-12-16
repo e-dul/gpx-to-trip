@@ -6,9 +6,9 @@ slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
 **To pick up:** step 10, the owner's `multi-day-short` session (its probe
-file is in, item 10), and step 11, B's first live step, on the owner's go:
-B9's arms, the new baselines (item 11's case among them) and the 5-minute
-cache on a subset (item 8, *Decided*). Steps 1 to 9 are built; their records
+file is in, item 10), and step 11, B's first live step: its pilot (item 6, *Step 11's runs*:
+B9's arms and the 5-minute cache, 7 trials), then the arm and the baselines
+on the owner's decision. Steps 1 to 9 are built; their records
 are under items 1 to 5 and 8 to 11. Open from step 4, the owner's:
 the multi-day probe file's ends and its map check (item 1). The scope and B's design are settled (owner, 2026-12-15);
 the items are § *The scope*'s A to C, worked in the order's steps, each live
@@ -475,6 +475,98 @@ cache read are the first measure; API dollars the final one (owner).
     another path than a live run's. Whether it is enough, and what may
     differ from a live run without emptying a case, is for experiments
     (owner: «we will see, it needs some experiments»).
+  - *Built for step 11* (2026-12-16; no live run). `planner_trial.py
+    --restart summary|conversation|joined`, B9's arms (a), (b) and (c),
+    recorded as the versions' `restart`, so a set against another names it.
+    (b) reads `conversation.json` beside the case's script: written for
+    route 1 by the new `scripts/testing/extract_conversation.py` from the
+    recorded session's transcript (`9b121df2…`, 29 entries: the rider's
+    words and the planner's text, the harness's notices, the injected skill
+    text, worker hand-backs and everything after the close left out; no
+    email or phone found). The fixture holds the owner's words and the
+    planner's replies: the owner approves it before it is committed. The
+    record cuts at the planner's last words by the state's step;
+    `historic-short-stops-offered` withholds the rider's 20:59 correction,
+    which the log places before its step, so the case gains
+    `state.conversation_before` («lets distribute extra times on shorter
+    stops») and its record stops before that message and every reply to
+    it. First message lengths, (a) / (b) / (c), in characters:
+    `margin-is-the-buffer` 2489 / 8217 / 2656, `lake-stop-terse-correction`
+    3249 / 11250 / 3286, `historic-short-stops-offered` 4143 / 13652 /
+    4216, `speed-replan-keeps-answers` 5032 / 20736 / 5084. Seen: the speed
+    case's record ends at «I'm writing the report prose now» (step 89):
+    the plan's presentation came at step 91, after the cut, so (b) gives
+    the planner no shown plan there either. Tests: the cut and its
+    withheld message, a command as typed, each restart's messages, the
+    extraction's filters (`test_extract_conversation.py`). testing § 5
+    updated.
+  - *Step 11's runs* (owner, 2026-12-16: a pilot before the full set),
+    each from a trial worktree (testing § 12), Sonnet high. The pilot, k=1:
+
+    | Case | Arms | Trials | Why |
+    |---|---|---|---|
+    | `margin-is-the-buffer` | (a) with `--cache-ttl 5m`, (b), (c) | 3 | the 80 s rebuild was measured here; a Sonnet baseline to compare |
+    | `historic-short-stops-offered` | (a), (b), (c) | 3 | the one label missed (1 of 2); (b)'s withheld correction checked live |
+    | `multi-day-start-moved` | (a) | 1 | a new case's first live run |
+
+    One trial shows the effect measured, the 80 of 128 s the restart spends
+    rebuilding the last reply; the labels are judged at k=3 later. The cache
+    rides on margin's (a): the transcript's writes are the 5-minute kind and
+    no read misses, the saving priced from its own tokens. Left out:
+    `lake-stop-terse-correction` (short, asked in both trials) and
+    `speed-replan-keeps-answers` (the slowest; (b) ends before its plan was
+    shown). Proposed after it, each on the owner's decision: an arm is
+    chosen if it removes the rebuild in both cases with the code-judged
+    labels as (a)'s, the cheaper if two do, else two more trials for each
+    close arm on the two cases (up to 8); then the seven cases' baselines,
+    k=3, on the chosen arm (21 trials, about $15), in place of the 48-trial
+    set first planned (three arms at k=3 and the baselines on (a)).
+  - *The pilot's results* (2026-12-16, 7 trials, $5.33 with the grader, no errors; sets in
+    `~/gpx-trial-planner/results/`, the stamps `20261216T10*`; the worktree
+    is 6898de3 with the uncommitted step-11 files copied in). Seconds per
+    message (restart turn + rider message), session dollars:
+
+    | Case | (a) summary | (b) conversation | (c) joined |
+    |---|---|---|---|
+    | `margin-is-the-buffer` | 94 + 44 = 138 s, $0.82 at 5m ($1.06 at 1h) | 72 + 43 = 115 s, $0.92 | 107 s, $0.71 |
+    | `historic-short-stops-offered` | 61 + 22 = 84 s, $0.59 | 90 + 24 = 114 s, $0.73 | 71 s, $0.51 |
+
+    Code-judged labels as (a)'s in every arm (margin's two met; historic's
+    S-10, model-judged, missed in all three, the stops past the fortress
+    listed as «pass by» with no cost against 16:40). (b) did not spare the
+    rebuild: its first reply shows the day again from the documents.
+    Against (a) at the same cache lifetime it is mixed: cheaper and faster in margin
+    ($0.92 against $1.06, 115 against 138 s), dearer and slower in historic
+    ($0.73 against $0.59, 114 against 84 s). (c) is the cheapest and fastest in
+    both, and answered the message directly. Seen: the trials run after
+    the cases' ride date (28 November), and four of the six replies
+    raise it (one asks before anything else); historic (c) wrote a
+    stop-length adjustment (a draft, nothing saved). The cache: every write
+    of margin (a) was 5-minute (156.5k tokens), the longest pause 25 s, no
+    miss; at 1 h the same writes cost $0.23 more, 22% of the trial.
+    `multi-day-start-moved` (a): every label met, 129 s, $0.96, its restart
+    turn 69 s re-presenting the three days.
+    Against the trials before 10a, priced from their tokens at the 1-hour
+    cache: margin's Sonnet baseline (0.60.0, 2026-12-11) 128 / 137 / 167 s,
+    $0.66 / $0.68 / $0.82, its restart turn 80 to 103 s; (a) now 138 s and
+    $1.06, its peak context 163k against 92k; (c) 107 s and $0.71.
+    Historic's baseline was Opus (0.33.3): 80 and 84 s, $0.54 and $0.61;
+    Sonnet now spends about twice the tokens for the same price.
+    Margin's growth is the planner reading run documents whole, not the
+    slice's changes: (a) read `stages/stages-v1.json` (64k characters, the
+    same file as on 12-11) and `workers/prefetch-001.json` (45k), (b) the
+    first; (c) and the three trials before 10a neither, (c)'s peak 107k
+    against their 92k to 104k. The summary names the stages file by path;
+    the skill's rule reads a response with `--field`, and no rule covers a
+    run document. One trial each: the baselines give the rate.
+  - *The ride date* (owner: fix it, 2026-12-16). Every restart's first
+    message now says to take the ride dates as still ahead whatever today's
+    date is (`restart_summary.DATES`, in both instructions): the pilot ran
+    18 days after the single-day cases' 28 November, and four of six
+    replies raised it. No product command compares the date with today's;
+    the planner reads it from the session. The summary's digest changes, so
+    the baselines are on the new one. Test: each restart's first message
+    carries it. testing § 5 updated.
 - **7. Smoke runs on scenarios of ordinary complexity.** Still whole planning
   sessions (owner: «smoke tests are still going to be whole planning
   session just not for very complex scenarios where planner trial can be
