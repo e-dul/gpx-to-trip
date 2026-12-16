@@ -5,12 +5,44 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16, after step 13). Next: step 14, the graded smoke
-mode, on the owner's go for its live runs. Step 13 is closed with the planner
-on Sonnet high (*The plan*, 4). Open from it, neither started: a skill line
-for research that cannot run, offering the rider a retry or a partial plan
-(stage 0); and a model label on the lake case, that the question offers the
-lake at 30, since `or_asked` passes any question (stage 1).
+**To pick up** (2026-12-16, in step 14). Next: repeat the graded smoke run
+on route 1, then the run with the prefetch off; each is about 10 min and $3
+and needs the owner's go.
+
+Built, uncommitted when this was written:
+
+- The graded smoke mode: `smoke_run.py --network recorded` answers discovery
+  and the prefetch from recordings, the workers live
+  (testing § 13). The route 1 prefetch pages are outside
+  the repository, in `~/gpx-trial-smoke-14/recordings/single-day/`; a
+  `recording_missing` marks a run unreliable, and
+  `record_responses.py <run> --pages --out <that directory>` tops them up
+  from a run whose documents name the missing URL.
+- 0.67.0: a brief names its `example`, `contract` and prefetched `text` by
+  absolute paths, as `output_path`. Unit-tested, not yet seen with a live
+  worker.
+
+The first graded run (0.66.0, stamp `20261216T191448Z`, in
+`~/gpx-trial-smoke-14/results/`): 9.8 min and $3.21 against 13.2 min for the
+live run of 11 Dec, discovery 0.2 s, first reply 142 s against 238 s, all 8
+labels met. Not a baseline: one page was missing from the recordings (a bug
+in `--pages`, fixed, the page since recorded), and all three workers were
+refused their run-relative paths by the worker-paths hook, so no research was
+saved (fixed in 0.67.0).
+
+How to continue: the repeat runs from a trial worktree
+(`~/gpx-trial-smoke-14/repo`, at 6aecba5 plus files copied from the working
+tree at the time), which must first be brought to the current code, 0.67.0
+included. Then check, in this order: no `recording_misses`; no
+`worker-paths.py` refusal in the workers' transcripts; research saved and the
+run closed `complete`; the labels and figures against the two runs above. A
+clean run is the baseline. The prefetch-off run follows, after the owner has
+seen the repeat.
+
+Open from step 13, neither started: a skill line for research that cannot
+run, offering the rider a retry or a partial plan (stage 0); and a model
+label on the lake case, that the question offers the lake at 30, since
+`or_asked` passes any question (stage 1).
 
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride

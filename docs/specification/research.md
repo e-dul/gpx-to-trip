@@ -983,7 +983,8 @@ villages and parishes); geosearch reaching as far as the limit's last pick
 A hook on each research worker's definition (`.claude/hooks/worker-paths.py`)
 narrows the Read, Write and Edit the definition grants to paths. A worker reads
 its own brief, the contract the brief names and its example, the prefetched
-pages' text (D-80), `research-worker.md`, `source-records.md` and the agent
+pages' text (D-80), each named in the brief by an absolute path as
+`output_path` is, since a worker reads a relative path against the project; `research-worker.md`, `source-records.md` and the agent
 definitions. It writes only at the `output_path` of one of its own briefs that
 the run's manifest lists, in the run's inbox, which `save-worker-result`
 brings in (D-17); it reads its result there too. Every path is anchored to the

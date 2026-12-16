@@ -518,7 +518,11 @@ def _digest(paths: list[Path]) -> str:
 def _brief_digest(brief: dict) -> str:
     """The brief less what differs by run: its id, time and paths."""
     kept = {k: v for k, v in brief.items() if k not in ("run_id", "created_at", "output_path")}
-    return hashlib.sha256(json.dumps(kept, sort_keys=True).encode()).hexdigest()[:12]
+    text = json.dumps(kept, sort_keys=True)
+    output = brief.get("output_path")
+    if output and Path(output).is_absolute():
+        text = text.replace(f"{Path(output).parents[2]}/", "")
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
 def commit_state(repo: Path = REPO) -> tuple[str | None, bool | None]:

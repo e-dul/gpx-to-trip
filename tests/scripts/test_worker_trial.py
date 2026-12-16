@@ -509,3 +509,16 @@ def test_the_main_sessions_model_is_a_version_compared():
     after = copy.deepcopy(before)
     after["versions"][0]["coordinator"] = "sonnet high"
     assert worker_trial.compare(before, after)[0] == "Versions that differ: coordinator"
+
+
+def test_a_briefs_digest_does_not_depend_on_where_its_run_is():
+    def brief(root: str) -> dict:
+        return {
+            "example": f"{root}/workers/contract/worker-result.example.json",
+            "candidates": [{"prefetched": [{"text": f"{root}/workers/prefetch/p.md"}]}],
+            "output_path": f"{root}/workers/inbox/research-sights-plan-1.json",
+        }
+
+    assert worker_trial._brief_digest(brief("/a/runs/one")) == worker_trial._brief_digest(
+        brief("/b/runs/two")
+    )

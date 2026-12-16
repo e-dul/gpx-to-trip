@@ -155,6 +155,8 @@ slice's triage.
   - **Proposal.** One name in both responses.
 - **A brief's paths all absolute, or all run-relative** (review § 2 issue
   13).
+  - **Taken by slice 10a, step 14** (2026-12-16, 0.67.0): all absolute. The
+    hook's refusal message naming the allowed path is not built.
   - **The problem.** Services brief v2 gives `example` and `contract` as
     `workers/contract/…`, relative to the run, but `output_path` as an
     absolute path. The worker read the contract against the project root,

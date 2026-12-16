@@ -254,6 +254,7 @@ def _prefetched(tmp_path: Path) -> Path:
                 "requested": "wikidata:pl:https://data.example/Q1.json",
             },
             {"url": "https://gone.example/"},
+            {"url": "wikidata:pl:https://data.example/Q1.json", "ok": False},
         ],
         "geosearches": [{"url": "https://pl.example/api?gscoord=1"}, {"url": None}],
     }

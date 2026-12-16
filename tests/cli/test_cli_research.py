@@ -158,8 +158,12 @@ def test_save_research_plan_emits_one_brief_per_delegated_topic(capsys, tmp_path
     assert (Path(run) / "workers/contract/worker-result.example.json").exists()
     # The example is what the worker writes from, named ahead of the schema: the
     # second 8a run's workers opened the schema the brief named as the contract.
-    assert brief.example == "workers/contract/worker-result.example.json"
-    assert (Path(run) / brief.example).exists()
+    # Absolute, as output_path is: a worker reads a relative path against the
+    # project, where its hook refuses it.
+    contract_dir = (Path(run) / "workers/contract").resolve()
+    assert brief.example == str(contract_dir / "worker-result.example.json")
+    assert brief.contract == str(contract_dir / "worker-result.schema.json")
+    assert Path(brief.example).exists() and Path(brief.contract).exists()
     keys = list(json.loads(Path(briefs[0]["path"]).read_text("utf-8")))
     assert keys.index("example") < keys.index("contract")
     # A prefetched page is no turn: every candidate has one in the first round (D-80).
@@ -519,7 +523,8 @@ def test_a_prefetched_website_reaches_the_brief_as_its_readable_text(capsys, tmp
         Path(envelope["data"]["briefs"][0]["path"]).read_text("utf-8")
     )
     text = brief.candidates[0].prefetched[0].text
-    assert text is not None and text.startswith("workers/prefetch/prefetch-text-website-")
+    prefetch_dir = (Path(run) / "workers/prefetch").resolve()
+    assert text is not None and text.startswith(f"{prefetch_dir}/prefetch-text-website-")
     assert (Path(run) / text).read_text("utf-8") == "Sobota 10-16"
     assert brief.order[0].startswith(brief.candidates[0].ref)
 

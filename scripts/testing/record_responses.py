@@ -167,17 +167,22 @@ def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
     return out, scrubbed
 
 
+def _address(key: str) -> str:
+    """The URL a fetch key names: a Wikidata entity's is prefixed ``wikidata:<lang>:``."""
+    return key.split(":", 2)[2] if key.startswith("wikidata:") else key
+
+
 def requested_urls(run: Path) -> set[str]:
     """Every URL the run's prefetches sent: pages, geosearches, a Wikidata entity."""
     urls: set[str] = set()
     for path in sorted((run / "workers").glob("prefetch-*.json")):
         document = json.loads(path.read_text(encoding="utf-8"))
         for row in document.get("fetched") or []:
-            if row.get("url"):
-                urls.add(row["url"])
             asked = row.get("requested") or ""
             if asked.startswith("wikidata:"):
-                urls.add(asked.split(":", 2)[2])
+                urls.add(_address(asked))
+            if row.get("url"):
+                urls.add(_address(row["url"]))
         urls |= {row["url"] for row in document.get("geosearches") or [] if row.get("url")}
     return urls
 

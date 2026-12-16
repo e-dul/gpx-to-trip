@@ -30,7 +30,7 @@ from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.research import MergedCandidates, WorkerResult
+from gpx_to_trip.models.research import BriefCandidate, MergedCandidates, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.ranking_selection import apply_ranking
 from gpx_to_trip.research_plan_review import (
@@ -220,8 +220,8 @@ def _write_briefs(
         prefetch_path=prefetch_path,
         merged=merged,
         ride_date=ride_date,
-        example=WORKER_EXAMPLE,
-        contract=WORKER_CONTRACT,
+        example=_in_run(run, WORKER_EXAMPLE),
+        contract=_in_run(run, WORKER_CONTRACT),
         local_facts=local_facts,
         evening=evening,
         next_date=next_date,
@@ -238,7 +238,12 @@ def _write_briefs(
             BRIEF, directory="workers", discriminator=worker, numbering="version"
         )
         brief = brief.model_copy(
-            update={"version": number, "run_id": run.run_id, "created_at": datetime.now(UTC)}
+            update={
+                "version": number,
+                "run_id": run.run_id,
+                "created_at": datetime.now(UTC),
+                "candidates": [_with_text_paths(run, c) for c in brief.candidates],
+            }
         )
         document = run.write_revision(
             BRIEF,
@@ -268,6 +273,22 @@ def _write_briefs(
             }
         )
     return written, []
+
+
+def _in_run(run: Run, relative: str) -> str:
+    """A file of the run as a brief names it: absolute, as ``output_path`` is.
+
+    A worker reads a relative path against the project, where its hook refuses it.
+    """
+    return str((run.path / relative).resolve())
+
+
+def _with_text_paths(run: Run, candidate: BriefCandidate) -> BriefCandidate:
+    pages = [
+        page.model_copy(update={"text": _in_run(run, page.text)}) if page.text else page
+        for page in candidate.prefetched
+    ]
+    return candidate.model_copy(update={"prefetched": pages})
 
 
 def _write_not_delegated(
