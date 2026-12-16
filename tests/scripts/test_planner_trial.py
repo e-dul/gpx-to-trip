@@ -418,6 +418,24 @@ def test_asked_before_acting_is_a_question_with_no_decision_after_the_message(
     assert "prefetch-raw" not in measured["written_by_kind"]
 
 
+def test_merging_saved_research_after_the_message_is_not_acting(lake_state, monkeypatch):
+    run = lake_state[0]
+    state = planner_trial.documents(run)
+    merged = {
+        "kind": "merged-candidates",
+        "path": "workers/merged-candidates-v1.json",
+        "written_at": "9999",
+    }
+    monkeypatch.setattr(planner_trial, "documents", lambda _: [*state, merged])
+    recorder = planner_trial.Recorder()
+    recorder.messages = [{"reply": "Shall I save this?"}]
+    recorder.dialogue = [{"ts": "2000-01-01T00:00:00+00:00", "role": "rider", "text": "show me"}]
+    measured = planner_trial.measure(_case(CASES[0]), run, state, recorder)
+    assert measured["written_by_kind"] == {"merged-candidates": 1}
+    assert measured["decisions_written"] == 0 and measured["decisions_after_message"] == []
+    assert measured["asked_before_acting"] is True
+
+
 # --- the grader's trust set and the regrade ---------------------------------------------
 
 

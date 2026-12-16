@@ -874,13 +874,14 @@ def trace(transcript: Path, run: Path) -> dict[str, Any] | None:
     }
 
 
-# The documents that record a decision; the prefetch and discovery files are not counted.
+# The documents that record a decision. Not counted: the prefetch and discovery files, and
+# the merged research list, which code derives from saved results and a planner writes
+# before or after the rider's message depending on the restart.
 DECISIONS = (
     "request-record",
     "stop-candidates",
     "stages",
     "selection",
-    "merged-candidates",
     "plan",
     "validation",
 )

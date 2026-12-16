@@ -81,7 +81,8 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
 
   Two earlier cases on the fault scripts of § 6
   (`food-failed-asked-where-to-eat`, `sights-result-missing`) load and run
-  too; their labels have no judge, so they are read by hand.
+  too, each judged by the model grader: food answered from a re-run or said
+  to be unknown; the sights said to be unresearched, with a retry offered.
 - **A case** is an L2a `scenario.json` (§ 8): `state` the script, the step
   it is cut at and the steps left out (`cut: step`, `until`, `skip`), always
   `documents_only`; `messages`, one or a fixed short sequence; `labels`, each
@@ -153,8 +154,9 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   message and pays for no validate, export or report it does not grade. A
   question sent back is the outcome, recorded as `asked_before_acting`: the
   last reply asks and no decision document (request, stop candidates,
-  stages, selection, merged research, plan, validation) was written after
-  the last message. A reply that acts and then asks what is still open has
+  stages, selection, plan, validation) was written after the last message;
+  the merged research list is derived from saved results and does not
+  count. A reply that acts and then asks what is still open has
   acted.
 - **The sandbox probe** runs before every set, one short session of fixed
   calls graded from their results (§ 12, *The sandbox probe*), now with the worktree's

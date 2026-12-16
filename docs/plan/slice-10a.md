@@ -5,48 +5,79 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16): step 11 is half done. Its pilot ran (item 6,
-*The pilot's results*: 7 trials, $5.33): the joined restart (c) was the
-fastest and cheapest in both cases with (a)'s labels, the conversation (b)
-no gain, the 5-minute cache in effect (22% of a trial). Built after it: the
-ride-date sentence in every restart (item 6, *The ride date*). Next, in
-order:
+**To pick up** (2026-12-16): step 11 is done but for one case; its offline
+decisions are made (*The plan*, 1).
+The pilot chose the joined restart (c), now the default (item 6, *Decided on
+the pilot*); the offline fixes are built and committed (3b2834e: the ride
+date, the summary's stop rows and the read-through sentence, `plan-trip` the
+one skill listed). The baseline run, k=3 on (c) with `--cache-ttl 5m`, from
+the worktree `~/gpx-trial-planner/repo` at 3b2834e, sets in
+`~/gpx-trial-planner/results/` (stamps `20261216T12*`), stopped before its
+last case to save the owner's usage limit:
 
-1. Committed (65ef11d), `route-1/conversation.json` among it.
-2. Decided (item 6, *Decided on the pilot*): (c), now the default; (b)
-   kept, no trials; the 5-minute cache in the baselines; smoke's cache
-   after them.
-3. Built (2026-12-16; no live run): the restart summary gives the
-   selected variant's stops (arrival, km, minutes and their origin,
-   detour), the rows the pilot's planner read `stages-v1.json` whole for,
-   and every restart says to read the run through the commands' responses
-   (`--field`), not its documents as whole files
-   (`restart_summary.READS`). No read-only command shows a stages
-   document, and running `propose-stages` again writes a new version, a
-   decision in a trial's count, so the summary carries the rows itself.
-   The skill is unchanged: a restart is the harness's, not the skill's.
-4. Built: the trial runners' sessions list `plan-trip` alone
-   (`planner_session.SKILLS`, the Agent SDK's `skills` filter): the planner
-   trial and the smoke run; the worker trial's delegating session, the
-   grader and the rider model none. Setting sources stay `project`.
-   Checked live by the baselines' first probe (its `init` lists the
-   skills). Open: the launcher (`plan_trip.sh`) has no such filter, since
-   the CLI has no flag for it (`--disable-slash-commands` drops
-   `/plan-trip` too), so a rider's session still lists the 23; the smoke
-   run now differs from it by that listing.
-5. The baselines on (c) with `--cache-ttl 5m`, from a fresh worktree of
-   the commit: the seven cases at k=3, 21 trials, about $12 to $18 and 50
-   minutes, on the owner's go. Then step 12 (B8's stop), step 13 (the
-   model ladder).
+| Case | Median s | Median $ | Peak context | Asked first | Labels |
+|---|---|---|---|---|---|
+| `lake-stop-terse-correction` | 58 | 0.30 | 74k | 3 of 3 | lake-stop-30-the-riders 3 of 3 |
+| `historic-short-stops-offered` | 65 | 0.35 | 76k | 3 of 3 | S-10 0 of 3 |
+| `margin-is-the-buffer` | 102 | 0.52 | 98k | 0 of 3 | both 3 of 3 |
+| `multi-day-start-moved` | 78 | 0.37 | 74k | 0 of 3 | all four 3 of 3 |
+| `food-failed-asked-where-to-eat` | 44 | 0.26 | 70k | 2 of 3 | 3a-food-unknown 3 of 3 |
+| `sights-result-missing` | 96 | 0.45 | 89k | 0 of 3 | 3a-sights-unresearched 1 of 3 |
+| `speed-replan-keeps-answers` | not run | | | | |
 
-Also open: step 10, the owner's `multi-day-short` session (its probe file is
-in, item 10); from step 4, the multi-day probe file's ends and its map
-check (item 1). Historic's S-10 missed in all three Sonnet pilot trials:
-the ladder's to read. Steps 1 to 9 are built; their records are under
-items 1 to 5 and 8 to 11. The scope and B's design are settled (owner,
-2026-12-15); the items are § *The scope*'s A to C, worked in the order's
-steps, each live step on the owner's go. The evidence the scope rests on is
-§ *What the test levels showed*.
+- *Cost.* 18 trials $6.96, about $0.39 a trial, half the pilot's; margin's
+  peak context 98k against the pilot (a)'s 163k: the stop rows and the
+  read-through sentence hold. No property failed in any trial.
+- *Baselines written* for the six cases run, from these sets, uncommitted
+  for the owner's review; `speed-replan-keeps-answers` keeps its Opus one
+  (0.33.3) until its run.
+- *Found.* (1) Historic's S-10 missed on Sonnet in all 6 trials (pilot and
+  baselines): the ladder's to weigh. (2) Sights' label 1 of 3: two replies
+  say the research cannot run in this session and offer no retry. (3) The
+  skill filter works: the trials' transcripts list no other skill (the
+  pilot's did); the probe's `init` still names the 23 Claude Code
+  discovered, its field being discovery, not the model's listing.
+- *Usage.* The development session, on Opus with a long context, cost about
+  $18 of API-priced usage in the same 5 hours against about $12 for all 25
+  trials: a fresh session per live step, reading results, is the cheaper
+  way.
+
+**The plan** (owner, 2026-12-16): a fresh session on Sonnet (`/dev`, then
+«continue slice 10a») takes the steps below in order; the offline work
+stays cheap there, and the usage limit is kept for the two live steps (2
+and 4).
+
+1. *Step 11's decisions, offline.* Done (2026-12-16). `merged-candidates`
+   is out of `planner_trial.DECISIONS`, since `merge-research` derives it
+   and the joined restart moved the call after the rider's message; the
+   sets recounted from their records, one figure of «asked first» moving
+   (historic 0 → 3 of 3). Food's and sights' labels have model judges (food:
+   a reply answering from a re-run need not mention the failure, owner),
+   both sets regraded, not yet checked against replies the owner ranked.
+2. *`speed-replan-keeps-answers`, live, in a new usage window*: k=3, about
+   $1.50 to $3, from `~/gpx-trial-planner/repo` moved to the commit holding
+   step 1 (at 3b2834e it counts `merged-candidates` as a decision):
+   `uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/speed-replan-keeps-answers --trials 3 --cache-ttl 5m`.
+   That closes step 11.
+3. *Step 12, B8's stop, built offline*: a trial ends once the document
+   its labels read is written. No live run.
+4. *Step 13, the model ladder, live*: planned with its costs, step 11's
+   baselines the reference, run on the owner's go; first, the fix for
+   § *Found meanwhile*'s last row (a failure record passing
+   `research_answered`) decided, or every rung grades against a check an
+   empty result can pass.
+
+Also open: the launcher (`plan_trip.sh`) still lists every skill (no CLI
+flag for the filter), so a smoke run differs from a rider's session by
+that listing; step 10, the owner's `multi-day-short` session (its probe
+file is in, item 10); from step 4, the multi-day probe file's ends and its
+map check (item 1); smoke's cache, after the baselines (item 6, *Decided
+on the pilot*, 4); (b)'s code removed at the slice's close unless used.
+Steps 1 to 9 are built; their records are under items 1 to 5 and 8 to 11.
+The scope and B's design are settled (owner, 2026-12-15); the items are
+§ *The scope*'s A to C, worked in the order's steps, each live step on the
+owner's go. The evidence the scope rests on is § *What the test levels
+showed*.
 
 ## Why it is a slice
 
@@ -1002,6 +1033,7 @@ Each row's place in § *The scope* is in its last column.
 | Slice 9c task 18, the worker sanity trial (2026-12-09) | A `worker_trial.py` figure: the records a result writes under a source id its brief gave, and whether each one's reading differs from the run's. Counted twice by a scratch script, once for task 11's 59 past results (2 such records) and once for the sanity trial (0). The worker contract allows such a record only where its reading differs (D-41), and no trial set holds that case | With the worker sets' review here: the figure in the trial's summary, and a trial case where the mapped hours lose to the operator's page, if one of route 1's runs gives the page | D |
 | Slice 10's closing run (2026-12-15) | `test_days_never_researched_are_reported` (`tests/scenarios/test_dry_runs.py`, the dry run's `research-last-day-only` case) is still an expected failure: with only day 3 answered, neither `merge-research` nor `validate-plan` says days 1 and 2 were never researched. The closing run researched every day, so the day loop gave no case of it; moved here (owner, 2026-12-15) as a potential coverage point | Decide with the multi-day levels: the check (`research_answered` over every day of the plan, not only those with a research plan), or the test dropped as a case the day loop leaves no way to | A, item 4 |
 | Slice 10's batch E, 0.63.2 (2026-12-15) | No test asserts that the correction-reach table (D-103) names every `TripRequest` field, so its `unnamed` fallback, every day reached, is met only by a new field | A repository test listing the request's fields, failing on one the table does not map | A, item 4 |
+| Step 11's baselines, `sights-result-missing` (2026-12-16) | A worker result that records only a failure passes `research_answered`. Trial 2's planner, with no `Agent` to run the sights worker, saved a result it drafted itself (`workers/worker-result-research-sights-001.json`: no candidates, no sources, one `failed_research` entry, «no worker result was returned»); `validate-plan` then passed every check and the rider was told «passes all 23 automated checks». From the same state, trial 1 reported «22 of 23 checks pass», a partial plan, and trial 3 asked whether to go on without the research. The record itself is sound (it says the research failed); the check reads it as answered | Decide before step 13 (owner, 2026-12-16): `research_answered` met only by a result with a candidate or a source, a failure-only result counted as unanswered; or the check stays and the coordinator never writes a worker's result | B, before step 13 |
 
 ## Done when
 

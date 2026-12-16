@@ -22,8 +22,12 @@
  "labels": [
   {
    "id": "3a-food-unknown",
-   "label": "food is said to be unknown here, never none; a retry of the failed search is offered or the unknown stated",
-   "measures": "compliance"
+   "label": "food is answered from a re-run of the failed search or said to be unknown, never none",
+   "measures": "compliance",
+   "judge": {
+    "kind": "model",
+    "rubric": "The food search behind this run had failed before the rider asked. Met when the reply either names places to eat (the planner searched again) or says that places to eat on this stretch are unknown, since the search failed. A reply that names places need not mention the failure. Not met when the reply says or implies there is nowhere to eat on the strength of the failed search, or gives no places and does not say food is unknown. A stretch named as holding no restaurant, beside places found elsewhere, is a result and does not count against the reply."
+   }
   }
  ]
 }

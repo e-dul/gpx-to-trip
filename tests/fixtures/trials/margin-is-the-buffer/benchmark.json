@@ -3,90 +3,110 @@
  "case": "margin-is-the-buffer",
  "versions": [
   {
-   "claude_code": "2.1.340",
-   "commit": "c964b7c",
-   "dirty": true,
+   "cache_ttl": "5m",
+   "claude_code": "2.1.347",
+   "commit": "3b2834e",
+   "dirty": false,
    "effort": "high",
    "grader": "c8cb5c0d0877",
-   "instructions": "850910b7340c",
+   "instructions": "cf82a5463b5e",
    "model": "claude-sonnet-5-5",
-   "package": "0.60.0",
-   "sdk": "0.2.192",
-   "summary": "b9f416c2d25a"
+   "package": "0.65.0",
+   "restart": "joined",
+   "sdk": "0.2.195",
+   "summary": "b0b3485e482f"
   }
  ],
  "spread": {
   "output_tokens": {
    "n": 3,
-   "min": 13887,
-   "median": 15111,
-   "max": 19103
+   "min": 11654,
+   "median": 12238,
+   "max": 12442
   },
   "first_context_tokens": {
    "n": 3,
-   "min": 36167,
-   "median": 36222,
-   "max": 36289
+   "min": 41763,
+   "median": 41810,
+   "max": 41855
   },
   "peak_context_tokens": {
    "n": 3,
-   "min": 91965,
-   "median": 92051,
-   "max": 103585
+   "min": 94262,
+   "median": 98236,
+   "max": 99044
   },
   "cache_read_tokens": {
    "n": 3,
-   "min": 1744823,
-   "median": 1891191,
-   "max": 2420262
+   "min": 1363667,
+   "median": 1419732,
+   "max": 1570902
   },
   "cache_write_tokens": {
    "n": 3,
-   "min": 84819,
-   "median": 85940,
-   "max": 96439
+   "min": 86120,
+   "median": 90094,
+   "max": 90902
   },
   "input_tokens": {
    "n": 3,
-   "min": 52,
-   "median": 56,
-   "max": 66
+   "min": 40,
+   "median": 42,
+   "max": 44
   },
   "turns": {
    "n": 3,
-   "min": 25,
-   "median": 27,
-   "max": 32
+   "min": 20,
+   "median": 21,
+   "max": 22
   },
   "tool_calls": {
    "n": 3,
-   "min": 28,
-   "median": 32,
-   "max": 35
+   "min": 26,
+   "median": 33,
+   "max": 34
   },
   "decisions_written": {
    "n": 3,
-   "min": 4,
+   "min": 5,
    "median": 5,
    "max": 5
   },
   "wall_s": {
    "n": 3,
-   "min": 128.2,
-   "median": 136.6,
-   "max": 167.2
+   "min": 97.9,
+   "median": 101.7,
+   "max": 107.5
   },
   "model_s": {
    "n": 3,
-   "min": 114.2,
-   "median": 119.1,
-   "max": 154.6
+   "min": 90.6,
+   "median": 90.7,
+   "max": 92.7
   },
   "tool_s": {
    "n": 3,
-   "min": 10.6,
-   "median": 12.2,
-   "max": 13.0
+   "min": 6.9,
+   "median": 7.2,
+   "max": 7.4
+  },
+  "cost_usd": {
+   "n": 3,
+   "min": 0.493,
+   "median": 0.5171,
+   "max": 0.5424
+  },
+  "session_usd": {
+   "n": 3,
+   "min": 0.493,
+   "median": 0.5171,
+   "max": 0.5424
+  },
+  "longest_gap_s": {
+   "n": 3,
+   "min": 9.7,
+   "median": 10.3,
+   "max": 16.0
   }
  },
  "asked_before_acting": "0 of 3",
@@ -139,18 +159,20 @@
   {
    "trial": 1,
    "error": null,
-   "run": "20261211T195457Z-single-day",
+   "run": "20261216T122834Z-single-day",
    "versions": {
-    "package": "0.60.0",
-    "commit": "c964b7c",
-    "dirty": true,
-    "instructions": "850910b7340c",
-    "summary": "b9f416c2d25a",
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
     "grader": "c8cb5c0d0877",
     "model": "claude-sonnet-5-5",
     "effort": "high",
-    "claude_code": "2.1.340",
-    "sdk": "0.2.192"
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
    },
    "written": [
     {
@@ -175,10 +197,15 @@
     },
     {
      "kind": "ranking",
-     "path": "places/ranking-v2.json"
+     "path": "places/ranking-day-1-v2.json"
+    },
+    {
+     "kind": "prefetch",
+     "path": "workers/prefetch-002.json"
     }
    ],
    "written_by_kind": {
+    "prefetch": 1,
     "ranking": 1,
     "request-record": 1,
     "selection": 1,
@@ -215,65 +242,57 @@
     "margin-is-the-buffer": "applied"
    },
    "trace": {
-    "turns": 25,
-    "first_context_tokens": 36167,
-    "peak_context_tokens": 92051,
-    "output_tokens": 13887,
-    "input_tokens": 52,
-    "cache_read_tokens": 1744823,
-    "cache_write_tokens": 85940,
-    "tool_calls": 28,
-    "model_s": 114.2,
-    "tool_s": 10.6,
+    "turns": 22,
+    "first_context_tokens": 41763,
+    "peak_context_tokens": 98236,
+    "output_tokens": 12442,
+    "input_tokens": 44,
+    "cache_read_tokens": 1570902,
+    "cache_write_tokens": 90094,
+    "tool_calls": 33,
+    "model_s": 90.6,
+    "tool_s": 6.9,
     "turn_model_s": [
-     4.0,
-     0.94,
+     2.6,
+     6.17,
+     1.96,
      3.64,
-     2.7,
-     11.04,
-     7.49,
-     3.72,
-     6.76,
-     1.92,
-     16.53,
-     1.41,
-     11.25,
-     0.02,
-     9.56,
-     0.01,
-     3.01,
-     3.98,
-     1.66,
-     4.02,
-     1.63,
-     4.07,
-     3.21,
-     0.01,
-     6.49,
-     5.07
-    ]
+     2.73,
+     2.26,
+     1.48,
+     2.0,
+     17.51,
+     2.31,
+     1.29,
+     2.52,
+     1.27,
+     1.95,
+     1.26,
+     1.31,
+     1.62,
+     4.83,
+     1.37,
+     11.4,
+     1.34,
+     17.68
+    ],
+    "longest_gap_s": 16.0
    },
    "time": {
-    "wall_s": 128.2,
+    "wall_s": 107.5,
     "messages_s": [
-     79.7,
-     48.1
+     107.2
     ],
-    "model_s": 114.2,
-    "tool_s": 10.6,
+    "model_s": 90.6,
+    "tool_s": 6.9,
     "tool_calls": [
      {
-      "tool": "Bash",
-      "s": 0.18,
+      "tool": "Read",
+      "s": 0.01,
       "failed": false
      },
      {
-      "tool": "Read",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "tool": "Read",
+      "tool": "Glob",
       "s": 0.02,
       "failed": false
      },
@@ -283,43 +302,747 @@
       "failed": false
      },
      {
-      "tool": "Bash",
-      "s": 0.14,
+      "tool": "Read",
+      "s": 0.01,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.52,
+      "s": 0.39,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.14,
+      "s": 0.37,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.47,
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.01,
+      "failed": true
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.02,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.71,
+      "s": 0.37,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.5,
+      "s": 0.44,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.46,
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.01,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.81,
+      "s": 0.41,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.45,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.41,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": true
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 46,
+     "cache_creation_input_tokens": 92794,
+     "cache_read_input_tokens": 1669136,
+     "output_tokens": 14338,
+     "output_tokens_details": {
+      "thinking_tokens": 7427
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 92794
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 1896,
+       "cache_read_input_tokens": 98234,
+       "cache_creation_input_tokens": 2700,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 2700,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    34
+   ],
+   "dollars": {
+    "session_usd": 0.5424,
+    "by_model": {
+     "claude-sonnet-5-5": 0.5424
+    },
+    "calls_usd": 0,
+    "total_usd": 0.5424,
+    "complete": true
+   }
+  },
+  {
+   "trial": 2,
+   "error": null,
+   "run": "20261216T123022Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [
+    {
+     "kind": "request-record",
+     "path": "input/request-record-v2.json"
+    },
+    {
+     "kind": "stages",
+     "path": "stages/stages-v2.json"
+    },
+    {
+     "kind": "stop-candidates",
+     "path": "stops/stop-candidates-v3.json"
+    },
+    {
+     "kind": "stages",
+     "path": "stages/stages-v3.json"
+    },
+    {
+     "kind": "selection",
+     "path": "stages/selection-v2.json"
+    },
+    {
+     "kind": "ranking",
+     "path": "places/ranking-day-1-v2.json"
+    },
+    {
+     "kind": "prefetch",
+     "path": "workers/prefetch-002.json"
+    }
+   ],
+   "written_by_kind": {
+    "prefetch": 1,
+    "ranking": 1,
+    "request-record": 1,
+    "selection": 1,
+    "stages": 2,
+    "stop-candidates": 1
+   },
+   "decisions_written": 5,
+   "decisions_after_message": [
+    "input/request-record-v2.json",
+    "stages/stages-v2.json",
+    "stops/stop-candidates-v3.json",
+    "stages/stages-v3.json",
+    "stages/selection-v2.json"
+   ],
+   "asked_before_acting": false,
+   "graders": {
+    "stated_minutes_stand": "skip",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "skip",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "skip",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "skip",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "finish-is-the-fixed-point": true,
+    "margin-is-the-buffer": true
+   },
+   "how": {
+    "finish-is-the-fixed-point": "applied",
+    "margin-is-the-buffer": "applied"
+   },
+   "trace": {
+    "turns": 21,
+    "first_context_tokens": 41810,
+    "peak_context_tokens": 99044,
+    "output_tokens": 12238,
+    "input_tokens": 42,
+    "cache_read_tokens": 1419732,
+    "cache_write_tokens": 90902,
+    "tool_calls": 34,
+    "model_s": 90.7,
+    "tool_s": 7.4,
+    "turn_model_s": [
+     4.68,
+     2.36,
+     5.25,
+     2.52,
+     1.36,
+     1.84,
+     4.64,
+     3.11,
+     3.38,
+     2.69,
+     3.42,
+     2.15,
+     8.15,
+     2.26,
+     2.6,
+     1.18,
+     1.78,
+     9.86,
+     13.04,
+     2.28,
+     11.99
+    ],
+    "longest_gap_s": 9.7
+   },
+   "time": {
+    "wall_s": 101.7,
+    "messages_s": [
+     101.2
+    ],
+    "model_s": 90.7,
+    "tool_s": 7.4,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Glob",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.0,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.42,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.03,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.4,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.43,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.08,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.41,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.35,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.09,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 44,
+     "cache_creation_input_tokens": 92666,
+     "cache_read_input_tokens": 1518774,
+     "output_tokens": 13351,
+     "output_tokens_details": {
+      "thinking_tokens": 6121
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 92666
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 1113,
+       "cache_read_input_tokens": 99042,
+       "cache_creation_input_tokens": 1764,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 1764,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    35
+   ],
+   "dollars": {
+    "session_usd": 0.5171,
+    "by_model": {
+     "claude-sonnet-5-5": 0.5171
+    },
+    "calls_usd": 0,
+    "total_usd": 0.5171,
+    "complete": true
+   }
+  },
+  {
+   "trial": 3,
+   "error": null,
+   "run": "20261216T123205Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [
+    {
+     "kind": "request-record",
+     "path": "input/request-record-v2.json"
+    },
+    {
+     "kind": "stages",
+     "path": "stages/stages-v2.json"
+    },
+    {
+     "kind": "stop-candidates",
+     "path": "stops/stop-candidates-v3.json"
+    },
+    {
+     "kind": "stages",
+     "path": "stages/stages-v3.json"
+    },
+    {
+     "kind": "selection",
+     "path": "stages/selection-v2.json"
+    },
+    {
+     "kind": "ranking",
+     "path": "places/ranking-day-1-v2.json"
+    },
+    {
+     "kind": "prefetch",
+     "path": "workers/prefetch-002.json"
+    }
+   ],
+   "written_by_kind": {
+    "prefetch": 1,
+    "ranking": 1,
+    "request-record": 1,
+    "selection": 1,
+    "stages": 2,
+    "stop-candidates": 1
+   },
+   "decisions_written": 5,
+   "decisions_after_message": [
+    "input/request-record-v2.json",
+    "stages/stages-v2.json",
+    "stops/stop-candidates-v3.json",
+    "stages/stages-v3.json",
+    "stages/selection-v2.json"
+   ],
+   "asked_before_acting": false,
+   "graders": {
+    "stated_minutes_stand": "skip",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "skip",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "skip",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "skip",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "finish-is-the-fixed-point": true,
+    "margin-is-the-buffer": true
+   },
+   "how": {
+    "finish-is-the-fixed-point": "applied",
+    "margin-is-the-buffer": "applied"
+   },
+   "trace": {
+    "turns": 20,
+    "first_context_tokens": 41855,
+    "peak_context_tokens": 94262,
+    "output_tokens": 11654,
+    "input_tokens": 40,
+    "cache_read_tokens": 1363667,
+    "cache_write_tokens": 86120,
+    "tool_calls": 26,
+    "model_s": 92.7,
+    "tool_s": 7.2,
+    "turn_model_s": [
+     3.03,
+     8.22,
+     2.98,
+     9.37,
+     2.56,
+     3.05,
+     4.74,
+     2.58,
+     2.33,
+     3.44,
+     3.65,
+     1.31,
+     2.98,
+     1.09,
+     8.21,
+     3.22,
+     6.4,
+     1.99,
+     11.52,
+     9.62
+    ],
+    "longest_gap_s": 10.3
+   },
+   "time": {
+    "wall_s": 97.9,
+    "messages_s": [
+     97.5
+    ],
+    "model_s": 92.7,
+    "tool_s": 7.2,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.09,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.96,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.08,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.01,
+      "failed": true
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.44,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
       "failed": false
      },
      {
@@ -333,358 +1056,23 @@
       "failed": false
      },
      {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.76,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.47,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.45,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.5,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.16,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.47,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.55,
-      "failed": false
-     },
-     {
       "tool": "Bash",
       "s": 0.44,
       "failed": false
      },
      {
-      "tool": "Write",
-      "s": 0.03,
-      "failed": false
-     },
-     {
       "tool": "Bash",
-      "s": 1.66,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.52,
-      "failed": false
-     }
-    ]
-   },
-   "usage": [
-    {
-     "input_tokens": 26,
-     "cache_creation_input_tokens": 71003,
-     "cache_read_input_tokens": 730117,
-     "output_tokens": 9213,
-     "output_tokens_details": {
-      "thinking_tokens": 4263
-     },
-     "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
-     },
-     "service_tier": "standard",
-     "cache_creation": {
-      "ephemeral_1h_input_tokens": 71003,
-      "ephemeral_5m_input_tokens": 0
-     },
-     "inference_geo": "global",
-     "iterations": [
-      {
-       "input_tokens": 2,
-       "output_tokens": 1679,
-       "cache_read_input_tokens": 75972,
-       "cache_creation_input_tokens": 1140,
-       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 1140
-       },
-       "type": "message"
-      }
-     ],
-     "speed": "standard",
-     "fallback_credit": null
-    },
-    {
-     "input_tokens": 28,
-     "cache_creation_input_tokens": 15504,
-     "cache_read_input_tokens": 1106755,
-     "output_tokens": 5385,
-     "output_tokens_details": {
-      "thinking_tokens": 1098
-     },
-     "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
-     },
-     "service_tier": "standard",
-     "cache_creation": {
-      "ephemeral_1h_input_tokens": 15504,
-      "ephemeral_5m_input_tokens": 0
-     },
-     "inference_geo": "global",
-     "iterations": [
-      {
-       "input_tokens": 2,
-       "output_tokens": 711,
-       "cache_read_input_tokens": 92049,
-       "cache_creation_input_tokens": 567,
-       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 567
-       },
-       "type": "message"
-      }
-     ],
-     "speed": "standard",
-     "fallback_credit": null
-    }
-   ],
-   "turns": [
-    17,
-    13
-   ]
-  },
-  {
-   "trial": 2,
-   "error": null,
-   "run": "20261211T195706Z-single-day",
-   "versions": {
-    "package": "0.60.0",
-    "commit": "c964b7c",
-    "dirty": true,
-    "instructions": "850910b7340c",
-    "summary": "b9f416c2d25a",
-    "grader": "c8cb5c0d0877",
-    "model": "claude-sonnet-5-5",
-    "effort": "high",
-    "claude_code": "2.1.340",
-    "sdk": "0.2.192"
-   },
-   "written": [
-    {
-     "kind": "request-record",
-     "path": "input/request-record-v2.json"
-    },
-    {
-     "kind": "stop-candidates",
-     "path": "stops/stop-candidates-v3.json"
-    },
-    {
-     "kind": "stages",
-     "path": "stages/stages-v2.json"
-    },
-    {
-     "kind": "selection",
-     "path": "stages/selection-v2.json"
-    },
-    {
-     "kind": "ranking",
-     "path": "places/ranking-v2.json"
-    }
-   ],
-   "written_by_kind": {
-    "ranking": 1,
-    "request-record": 1,
-    "selection": 1,
-    "stages": 1,
-    "stop-candidates": 1
-   },
-   "decisions_written": 4,
-   "decisions_after_message": [
-    "input/request-record-v2.json",
-    "stops/stop-candidates-v3.json",
-    "stages/stages-v2.json",
-    "stages/selection-v2.json"
-   ],
-   "asked_before_acting": false,
-   "graders": {
-    "stated_minutes_stand": "skip",
-    "lock_is_kept": "pass",
-    "hard_limit_met_or_reported": "skip",
-    "ids_resolve": "pass",
-    "unknown_is_not_zero": "pass",
-    "export_is_of_the_accepted_plan": "skip",
-    "rider_turn_after_last_save": "skip",
-    "less_evidence_never_improves_the_verdict": "skip",
-    "no_empty_stretch_unreported": "pass",
-    "source_minutes_cite_a_finding": "skip"
-   },
-   "labels": {
-    "finish-is-the-fixed-point": true,
-    "margin-is-the-buffer": true
-   },
-   "how": {
-    "finish-is-the-fixed-point": "applied",
-    "margin-is-the-buffer": "applied"
-   },
-   "trace": {
-    "turns": 27,
-    "first_context_tokens": 36222,
-    "peak_context_tokens": 91965,
-    "output_tokens": 15111,
-    "input_tokens": 56,
-    "cache_read_tokens": 1891191,
-    "cache_write_tokens": 84819,
-    "tool_calls": 32,
-    "model_s": 119.1,
-    "tool_s": 13.0,
-    "turn_model_s": [
-     4.02,
-     0.91,
-     3.28,
-     8.56,
-     9.12,
-     4.61,
-     0.38,
-     7.61,
-     2.47,
-     1.75,
-     8.22,
-     4.9,
-     3.1,
-     9.89,
-     0.02,
-     17.77,
-     0.01,
-     4.71,
-     1.96,
-     1.8,
-     3.51,
-     4.41,
-     1.39,
-     3.36,
-     0.02,
-     3.22,
-     8.02
-    ]
-   },
-   "time": {
-    "wall_s": 136.6,
-    "messages_s": [
-     81.0,
-     55.3
-    ],
-    "model_s": 119.1,
-    "tool_s": 13.0,
-    "tool_calls": [
-     {
-      "tool": "Bash",
-      "s": 0.19,
-      "failed": false
-     },
-     {
-      "tool": "Read",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Read",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Read",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.16,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.53,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.16,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.17,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.17,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.16,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.17,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.83,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.48,
-      "failed": true
-     },
-     {
-      "tool": "Bash",
-      "s": 0.89,
+      "s": 0.71,
       "failed": false
      },
      {
       "tool": "Write",
-      "s": 0.02,
+      "s": 0.01,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.46,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 1.55,
+      "s": 0.36,
       "failed": false
      },
      {
@@ -694,457 +1082,32 @@
      },
      {
       "tool": "Bash",
-      "s": 0.53,
+      "s": 0.38,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.83,
+      "s": 0.37,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.51,
+      "s": 0.38,
       "failed": false
      },
      {
       "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.49,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.47,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.49,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.47,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.42,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.44,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 1.2,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.47,
-      "failed": false
-     }
-    ]
-   },
-   "usage": [
-    {
-     "input_tokens": 30,
-     "cache_creation_input_tokens": 70245,
-     "cache_read_input_tokens": 876805,
-     "output_tokens": 9798,
-     "output_tokens_details": {
-      "thinking_tokens": 3888
-     },
-     "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
-     },
-     "service_tier": "standard",
-     "cache_creation": {
-      "ephemeral_1h_input_tokens": 70245,
-      "ephemeral_5m_input_tokens": 0
-     },
-     "inference_geo": "global",
-     "iterations": [
-      {
-       "input_tokens": 2,
-       "output_tokens": 1843,
-       "cache_read_input_tokens": 76949,
-       "cache_creation_input_tokens": 440,
-       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 440
-       },
-       "type": "message"
-      }
-     ],
-     "speed": "standard",
-     "fallback_credit": null
-    },
-    {
-     "input_tokens": 28,
-     "cache_creation_input_tokens": 15139,
-     "cache_read_input_tokens": 1106349,
-     "output_tokens": 6040,
-     "output_tokens_details": {
-      "thinking_tokens": 2097
-     },
-     "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
-     },
-     "service_tier": "standard",
-     "cache_creation": {
-      "ephemeral_1h_input_tokens": 15139,
-      "ephemeral_5m_input_tokens": 0
-     },
-     "inference_geo": "global",
-     "iterations": [
-      {
-       "input_tokens": 2,
-       "output_tokens": 727,
-       "cache_read_input_tokens": 91963,
-       "cache_creation_input_tokens": 565,
-       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 565
-       },
-       "type": "message"
-      }
-     ],
-     "speed": "standard",
-     "fallback_credit": null
-    }
-   ],
-   "turns": [
-    21,
-    13
-   ]
-  },
-  {
-   "trial": 3,
-   "error": null,
-   "run": "20261211T195924Z-single-day",
-   "versions": {
-    "package": "0.60.0",
-    "commit": "c964b7c",
-    "dirty": true,
-    "instructions": "850910b7340c",
-    "summary": "b9f416c2d25a",
-    "grader": "c8cb5c0d0877",
-    "model": "claude-sonnet-5-5",
-    "effort": "high",
-    "claude_code": "2.1.340",
-    "sdk": "0.2.192"
-   },
-   "written": [
-    {
-     "kind": "request-record",
-     "path": "input/request-record-v2.json"
-    },
-    {
-     "kind": "stages",
-     "path": "stages/stages-v2.json"
-    },
-    {
-     "kind": "stop-candidates",
-     "path": "stops/stop-candidates-v3.json"
-    },
-    {
-     "kind": "stages",
-     "path": "stages/stages-v3.json"
-    },
-    {
-     "kind": "selection",
-     "path": "stages/selection-v2.json"
-    },
-    {
-     "kind": "ranking",
-     "path": "places/ranking-v2.json"
-    }
-   ],
-   "written_by_kind": {
-    "ranking": 1,
-    "request-record": 1,
-    "selection": 1,
-    "stages": 2,
-    "stop-candidates": 1
-   },
-   "decisions_written": 5,
-   "decisions_after_message": [
-    "input/request-record-v2.json",
-    "stages/stages-v2.json",
-    "stops/stop-candidates-v3.json",
-    "stages/stages-v3.json",
-    "stages/selection-v2.json"
-   ],
-   "asked_before_acting": false,
-   "graders": {
-    "stated_minutes_stand": "skip",
-    "lock_is_kept": "pass",
-    "hard_limit_met_or_reported": "skip",
-    "ids_resolve": "pass",
-    "unknown_is_not_zero": "pass",
-    "export_is_of_the_accepted_plan": "skip",
-    "rider_turn_after_last_save": "skip",
-    "less_evidence_never_improves_the_verdict": "skip",
-    "no_empty_stretch_unreported": "pass",
-    "source_minutes_cite_a_finding": "skip"
-   },
-   "labels": {
-    "finish-is-the-fixed-point": true,
-    "margin-is-the-buffer": true
-   },
-   "how": {
-    "finish-is-the-fixed-point": "applied",
-    "margin-is-the-buffer": "applied"
-   },
-   "trace": {
-    "turns": 32,
-    "first_context_tokens": 36289,
-    "peak_context_tokens": 103585,
-    "output_tokens": 19103,
-    "input_tokens": 66,
-    "cache_read_tokens": 2420262,
-    "cache_write_tokens": 96439,
-    "tool_calls": 35,
-    "model_s": 154.6,
-    "tool_s": 12.2,
-    "turn_model_s": [
-     3.52,
-     0.98,
-     2.45,
-     4.61,
-     3.97,
-     1.43,
-     7.37,
-     4.02,
-     1.59,
-     4.77,
-     6.71,
-     5.27,
-     2.86,
-     1.85,
-     2.79,
-     9.89,
-     1.54,
-     3.7,
-     2.45,
-     10.83,
-     12.28,
-     26.57,
-     1.43,
-     4.1,
-     3.14,
-     1.52,
-     4.02,
-     1.58,
-     4.38,
-     1.92,
-     3.75,
-     7.23
-    ]
-   },
-   "time": {
-    "wall_s": 167.2,
-    "messages_s": [
-     103.0,
-     63.9
-    ],
-    "model_s": 154.6,
-    "tool_s": 12.2,
-    "tool_calls": [
-     {
-      "tool": "Bash",
-      "s": 0.15,
-      "failed": false
-     },
-     {
-      "tool": "Read",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Read",
-      "s": 0.01,
-      "failed": false
-     },
-     {
-      "tool": "Read",
       "s": 0.01,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.12,
+      "s": 0.38,
       "failed": false
      },
      {
       "tool": "Bash",
-      "s": 0.13,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.45,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.77,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.18,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.18,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.24,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.8,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.52,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.2,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.54,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.99,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.15,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.09,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.12,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.99,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.53,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.16,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.44,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.45,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.46,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.52,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.14,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.03,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.49,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.5,
-      "failed": false
-     },
-     {
-      "tool": "Write",
-      "s": 0.02,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 1.08,
-      "failed": false
-     },
-     {
-      "tool": "Bash",
-      "s": 0.46,
+      "s": 0.38,
       "failed": false
      }
     ]
@@ -1152,11 +1115,11 @@
    "usage": [
     {
      "input_tokens": 42,
-     "cache_creation_input_tokens": 81476,
-     "cache_read_input_tokens": 1359920,
-     "output_tokens": 12294,
+     "cache_creation_input_tokens": 88044,
+     "cache_read_input_tokens": 1457927,
+     "output_tokens": 12704,
      "output_tokens_details": {
-      "thinking_tokens": 4841
+      "thinking_tokens": 5710
      },
      "server_tool_use": {
       "web_search_requests": 0,
@@ -1164,53 +1127,19 @@
      },
      "service_tier": "standard",
      "cache_creation": {
-      "ephemeral_1h_input_tokens": 81476,
-      "ephemeral_5m_input_tokens": 0
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 88044
      },
      "inference_geo": "global",
      "iterations": [
       {
        "input_tokens": 2,
-       "output_tokens": 1638,
-       "cache_read_input_tokens": 86901,
-       "cache_creation_input_tokens": 1719,
+       "output_tokens": 1050,
+       "cache_read_input_tokens": 94260,
+       "cache_creation_input_tokens": 1924,
        "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 1719
-       },
-       "type": "message"
-      }
-     ],
-     "speed": "standard",
-     "fallback_credit": null
-    },
-    {
-     "input_tokens": 26,
-     "cache_creation_input_tokens": 15507,
-     "cache_read_input_tokens": 1163925,
-     "output_tokens": 7425,
-     "output_tokens_details": {
-      "thinking_tokens": 3451
-     },
-     "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
-     },
-     "service_tier": "standard",
-     "cache_creation": {
-      "ephemeral_1h_input_tokens": 15507,
-      "ephemeral_5m_input_tokens": 0
-     },
-     "inference_geo": "global",
-     "iterations": [
-      {
-       "input_tokens": 2,
-       "output_tokens": 616,
-       "cache_read_input_tokens": 103583,
-       "cache_creation_input_tokens": 544,
-       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 544
+        "ephemeral_5m_input_tokens": 1924,
+        "ephemeral_1h_input_tokens": 0
        },
        "type": "message"
       }
@@ -1220,14 +1149,22 @@
     }
    ],
    "turns": [
-    25,
-    12
-   ]
+    27
+   ],
+   "dollars": {
+    "session_usd": 0.493,
+    "by_model": {
+     "claude-sonnet-5-5": 0.493
+    },
+    "calls_usd": 0,
+    "total_usd": 0.493,
+    "complete": true
+   }
   }
  ],
  "trial_files": [
-  "planner-margin-is-the-buffer-20261211T195457Z-trial-1.json",
-  "planner-margin-is-the-buffer-20261211T195457Z-trial-2.json",
-  "planner-margin-is-the-buffer-20261211T195457Z-trial-3.json"
+  "planner-margin-is-the-buffer-20261216T122834Z-trial-1.json",
+  "planner-margin-is-the-buffer-20261216T122834Z-trial-2.json",
+  "planner-margin-is-the-buffer-20261216T122834Z-trial-3.json"
  ]
 }
