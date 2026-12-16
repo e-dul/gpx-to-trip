@@ -263,3 +263,30 @@ def test_the_planner_session_reads_no_uv_warning(tmp_path, monkeypatch):
         smoke_run.planner_trial.Recorder(), tmp_path / "results", tmp_path / "source", {}
     )
     assert smoke["env"]["VIRTUAL_ENV"] == trial["env"]["VIRTUAL_ENV"] == ""
+
+
+def test_the_session_cost_is_the_last_results_running_total():
+    recorder = smoke_run.Recorder()
+    for total in (0.4, 1.1):
+        recorder.start("…", "rider")
+        recorder.take(
+            _message(
+                "ResultMessage",
+                result="ok",
+                usage={},
+                total_cost_usd=total,
+                model_usage={"claude-sonnet-5-5": {"costUSD": total}},
+            )
+        )
+    rider = [{"cost_usd": 0.02}, {"cost_usd": 0.03}]
+    dollars = smoke_run.planner_trial.dollars(
+        recorder.result, [c["cost_usd"] for c in rider], complete=True
+    )
+    assert dollars == {
+        "session_usd": 1.1,
+        "by_model": {"claude-sonnet-5-5": 1.1},
+        "calls_usd": 0.05,
+        "total_usd": 1.15,
+        "complete": True,
+    }
+    assert smoke_run.MEASURES["cost_usd"] == ("dollars", "total_usd")

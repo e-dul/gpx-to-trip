@@ -506,3 +506,111 @@ def test_grading_builds_its_state_outside_the_checkout():
     request = planner_trial.request_of(_case(CASES[1]))
     assert request["rider"]["avg_speed_kmh"] == 19.0
     assert {p.name for p in REPO_ROOT.iterdir()} == before
+
+
+def test_a_cost_the_sdk_did_not_give_is_unknown_never_zero():
+    dollars = planner_trial.dollars({"total_cost_usd": 0.68}, [0.05, None], complete=True)
+    assert dollars["session_usd"] == 0.68
+    assert dollars["calls_usd"] is None and dollars["total_usd"] is None
+    nothing = planner_trial.dollars({}, [], complete=False)
+    assert nothing["session_usd"] is None and nothing["total_usd"] is None
+    assert nothing["calls_usd"] == 0 and nothing["complete"] is False
+    assert planner_trial.MEASURES["cost_usd"] == ("dollars", "total_usd")
+
+
+@pytest.fixture(scope="module")
+def start_moved(tmp_path_factory):
+    """The closing multi-day run one step past the case's cut: request v8, as the recorded planner wrote it.
+
+    The state is every document but that request, which is what step 127 added.
+    """
+    run = _replayed(tmp_path_factory.mktemp("start-moved"), "multi-day", until=127)
+    state = [d for d in planner_trial.documents(run) if d["path"] != "input/request-record-v8.json"]
+    return run, state
+
+
+def test_the_multi_day_judges_meet_the_recorded_correction(start_moved):
+    run, state = start_moved
+    met, how = planner_trial.judge_code(_case("multi-day-start-moved"), run, state)
+    assert met == {
+        "day-1-start-moved": True,
+        "day-2-finish-kept": True,
+        "day-3-finish-kept": True,
+        "nights-kept": True,
+    }
+    assert set(how.values()) == {"applied"}
+
+
+def test_a_correction_that_reaches_another_day_fails_its_label(tmp_path, start_moved):
+    source, state = start_moved
+    import shutil
+
+    run = tmp_path / source.name
+    shutil.copytree(source, run)
+
+    def change(d):
+        d["request"]["day_terms"]["2"]["limits"]["preferred_finish_time"] = None
+        d["request"]["locked_decisions"] = ["Day 1 ends in Szczawnica"]
+
+    _edit(run / "input" / "request-record-v8.json", change)
+    met, _ = planner_trial.judge_code(_case("multi-day-start-moved"), run, state)
+    assert met == {
+        "day-1-start-moved": True,
+        "day-2-finish-kept": False,
+        "day-3-finish-kept": True,
+        "nights-kept": False,
+    }
+
+
+def test_a_path_through_a_map_resolves_by_its_values_schema():
+    assert planner_trial.request_path_problem("request.day_terms.2.limits.max_finish_time") is None
+    problem = planner_trial.request_path_problem("request.day_terms.2.limits.finish")
+    assert problem == "'request.day_terms.2.limits.finish' is not a field of the request record"
+
+
+def test_the_summary_gives_each_days_own_terms_and_the_locked_nights(tmp_path):
+    run, _, removed = planner_trial.trial_state(_case("multi-day-start-moved"), tmp_path)
+    text = restart_summary.summary(run, removed)
+    assert 'Day 1\'s own terms: {"start_time": "10:00:00"}' in text
+    assert 'Day 2\'s own terms: {"preferred_finish_time": "18:00:00"}' in text
+    assert 'Day 3\'s own terms: {"max_finish_time": "14:00:00", "buffer_minutes": 20.0}' in text
+    assert "Locked decisions, in the rider's words:\n    - Day 1 ends in Szczawnica" in text
+
+
+def test_the_longest_gap_is_between_the_sessions_own_calls(tmp_path):
+    def record(message_id: str, at: str, sidechain: bool = False) -> str:
+        return json.dumps(
+            {
+                "type": "assistant",
+                "isSidechain": sidechain,
+                "timestamp": f"2026-12-16T10:{at}Z",
+                "message": {"id": message_id},
+            }
+        )
+
+    transcript = tmp_path / "s.jsonl"
+    rows = [
+        record("a", "00:00"),
+        record("a", "00:10"),  # one call's records: its span ends here
+        record("w", "03:00", sidechain=True),  # a worker's call, left out
+        record("b", "04:00"),  # 230 s after a's last record
+        record("c", "04:30"),
+    ]
+    transcript.write_text("\n".join(rows), encoding="utf-8")
+    assert planner_trial.longest_gap_s(transcript) == 230.0
+    transcript.write_text(rows[0], encoding="utf-8")
+    assert planner_trial.longest_gap_s(transcript) is None
+
+
+def test_a_cache_lifetime_is_set_in_the_session_and_compared(tmp_path):
+    pytest.importorskip("claude_agent_sdk")
+    recorder = planner_trial.Recorder()
+    options = planner_trial.session_options(
+        recorder, tmp_path, tmp_path, {}, {"model": "sonnet", "effort": "high", "cache_ttl": "5m"}
+    )
+    assert options.env["CLAUDE_CODE_PROMPT_CACHE_TTL"] == "5m"
+    automatic = planner_trial.session_options(recorder, tmp_path, tmp_path, {})
+    assert "CLAUDE_CODE_PROMPT_CACHE_TTL" not in automatic.env
+    before = {"versions": [{"cache_ttl": None}], "spread": {}, "labels": {}}
+    after = {"versions": [{"cache_ttl": "5m"}], "spread": {}, "labels": {}}
+    assert "Versions that differ: cache_ttl" in planner_trial.compare(before, after)

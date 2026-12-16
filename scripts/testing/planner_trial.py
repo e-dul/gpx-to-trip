@@ -2,7 +2,7 @@
 
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
-        [--planner-model M] [--planner-effort E]   # default sonnet, high
+        [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h]   # default sonnet, high
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --grade-reply REPLY.md
@@ -27,8 +27,10 @@ probe fails. Each trial:
    names it.
 2. **The restart.** A new session (the Agent SDK, testing § 11) in `T/repo`,
    the planner on Sonnet at high unless `--planner-model` and
-   `--planner-effort` say otherwise, as the smoke run's,
-   project settings only, the planning tools but `Agent`, `WebSearch` and
+   `--planner-effort` say otherwise, as the smoke run's; its prompt cache's
+   lifetime Claude Code's automatic one (an hour on a subscription) unless
+   `--cache-ttl` sets it (`CLAUDE_CODE_PROMPT_CACHE_TTL`), recorded among the
+   versions; project settings only, the planning tools but `Agent`, `WebSearch` and
    `WebFetch`: research is the state's saved results. Bash runs in the
    sandbox with no network; the commands answer from the replay's recordings
    (`GPX_TO_TRIP_RECORDINGS`, D-100). The first message is
@@ -67,6 +69,7 @@ import fnmatch
 import hashlib
 import importlib.metadata
 import importlib.util
+import itertools
 import json
 import re
 import shutil
@@ -74,6 +77,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -330,9 +334,14 @@ def request_path_problem(path: str) -> str | None:
                 node = next((o for o in options if o.get("type") != "null"), {})
         walked.append(step)
         properties = node.get("properties") or {}
-        if step not in properties:
+        keyed = node.get("additionalProperties")
+        if step in properties:
+            node = properties[step]
+        elif isinstance(keyed, dict):
+            # A map's key, as `day_terms`' day number: any key reads its value's schema.
+            node = keyed
+        else:
             return f"{'.'.join(walked)!r} is not a field of the request record"
-        node = properties[step]
     return None
 
 
@@ -423,11 +432,12 @@ async def ask_grader(prompt: str, cwd: Path) -> dict[str, Any]:
         max_turns=1,
         model=GRADER_MODEL,
     )
-    text, usage = "", None
+    text, usage, cost = "", None, None
     async for message in query(prompt=prompt, options=options):
         if type(message).__name__ == "ResultMessage":
             text, usage = getattr(message, "result", "") or "", getattr(message, "usage", None)
-    return {**parse_verdict(text), "usage": usage}
+            cost = getattr(message, "total_cost_usd", None)
+    return {**parse_verdict(text), "usage": usage, "cost_usd": cost}
 
 
 async def judge_model(
@@ -594,6 +604,9 @@ class Recorder:
         self.calls: dict[str, dict] = {}
         self.messages: list[dict] = []
         self.dialogue: list[dict] = []
+        # The last result's cost figures: the SDK keeps them as running totals
+        # for the session, so the last is the session's to its last finished message.
+        self.result: dict[str, Any] = {}
 
     def start(self, text: str, kind: str) -> None:
         self.messages.append(
@@ -646,6 +659,10 @@ class Recorder:
                 subtype=getattr(message, "subtype", None),
                 is_error=getattr(message, "is_error", None),
             )
+            self.result = {
+                "total_cost_usd": getattr(message, "total_cost_usd", None),
+                "model_usage": getattr(message, "model_usage", None),
+            }
             self.dialogue.append({"ts": _now(), "role": "planner", "text": reply})
 
 
@@ -685,7 +702,16 @@ def session_options(
         permission_mode="acceptEdits",
         max_turns=MAX_TURNS,
         # VIRTUAL_ENV empty: no uv warning heads a response (smoke_run.session_options).
-        env={"UV_OFFLINE": "1", "VIRTUAL_ENV": "", **env},
+        env={
+            "UV_OFFLINE": "1",
+            "VIRTUAL_ENV": "",
+            **env,
+            **(
+                {"CLAUDE_CODE_PROMPT_CACHE_TTL": planner["cache_ttl"]}
+                if planner.get("cache_ttl")
+                else {}
+            ),
+        },
         hooks=hooks,
         model=planner["model"],
         effort=planner["effort"],
@@ -755,6 +781,30 @@ def versions(repo: Path = REPO) -> dict[str, Any]:
     }
 
 
+def longest_gap_s(transcript: Path) -> float | None:
+    """The longest pause between two of the session's own model calls, in seconds.
+
+    From one call's last transcript record to the next call's first, which
+    includes the next call's wait for its first token, so it errs long. A
+    5-minute prompt cache is refreshed by each call, so it lapses only past a
+    pause of 300 s, and then the next call writes the whole context again.
+    Workers' calls (sidechains) are left out. None with fewer than two calls.
+    """
+    spans: dict[str, list[float]] = {}
+    for line in transcript.read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        message = record.get("message") or {}
+        if record.get("type") != "assistant" or record.get("isSidechain") or not message.get("id"):
+            continue
+        at = datetime.fromisoformat(str(record["timestamp"])).timestamp()
+        span = spans.setdefault(message["id"], [at, at])
+        span[1] = at
+    ordered = sorted(spans.values())
+    if len(ordered) < 2:
+        return None
+    return round(max(b[0] - a[1] for a, b in itertools.pairwise(ordered)), 1)
+
+
 def trace(transcript: Path, run: Path) -> dict[str, Any] | None:
     """The session's figures from its transcript (testing § 11), the planner's own."""
     if not transcript.is_file():
@@ -773,6 +823,7 @@ def trace(transcript: Path, run: Path) -> dict[str, Any] | None:
         "model_s": round(main.model_s, 1),
         "tool_s": round(main.tool_s, 1),
         "turn_model_s": list(main.turn_model_s),
+        "longest_gap_s": longest_gap_s(transcript),
     }
 
 
@@ -825,6 +876,35 @@ def measure(case: dict, run: Path, state: list[dict], recorder: Recorder) -> dic
     }
 
 
+def dollars(result: dict, calls: Sequence[Any], complete: bool) -> dict[str, Any]:
+    """What a live record cost, as the SDK billed it: the session, the one-call sessions beside it.
+
+    ``result`` is the session's last result (``Recorder.result``): its total
+    covers the messages that finished, so an interrupted session's is a lower
+    bound, marked by ``complete``. ``calls`` are the costs of the separate
+    one-call sessions made for it (a model grader, the rider model), each
+    made call once. Unknown, never zero, where the SDK gave no figure.
+    """
+    session = result.get("total_cost_usd")
+    session = round(session, 4) if isinstance(session, int | float) else None
+    by_model = {
+        model: round(u["costUSD"], 4)
+        for model, u in (result.get("model_usage") or {}).items()
+        if isinstance(u, dict) and isinstance(u.get("costUSD"), int | float)
+    }
+    known = all(isinstance(c, int | float) for c in calls)
+    beside = round(sum(calls), 4) if known else None
+    return {
+        "session_usd": session,
+        "by_model": by_model,
+        "calls_usd": beside,
+        "total_usd": round(session + beside, 4)
+        if session is not None and beside is not None
+        else None,
+        "complete": complete,
+    }
+
+
 def timing(recorder: Recorder, wall_s: float, traced: dict | None) -> dict[str, Any]:
     """The clock: the SDK's wall per message, the hooks' per tool call, the transcript's per turn."""
     calls = worker_trial.timing(recorder.events, wall_s)["tool_calls"]
@@ -874,6 +954,7 @@ async def run_trial(
             **versions(),
             "model": recorder.init.get("model"),
             "effort": planner["effort"],
+            "cache_ttl": planner.get("cache_ttl"),
             "claude_code": recorder.init.get("claude_code_version"),
             "sdk": importlib.metadata.version("claude-agent-sdk"),
         },
@@ -888,6 +969,8 @@ async def run_trial(
     reply = record["replies"][-1] if record["replies"] else ""
     model = await judge_model(case, request, reply or "", results / "grader")
     record["model_grader"] = model
+    made = [v.get("cost_usd") for v in model.values() if "cost_usd" in v]
+    record["dollars"] = dollars(recorder.result, made, complete=error is None)
     record["labels"].update({k: v["met"] for k, v in model.items()})
     kept = results / "runs" / f"{case['id']}-{number}-{run.name}"
     kept.parent.mkdir(parents=True, exist_ok=True)
@@ -938,6 +1021,9 @@ MEASURES = {
     "wall_s": ("time", "wall_s"),
     "model_s": ("time", "model_s"),
     "tool_s": ("time", "tool_s"),
+    "cost_usd": ("dollars", "total_usd"),
+    "session_usd": ("dollars", "session_usd"),
+    "longest_gap_s": ("trace", "longest_gap_s"),
 }
 
 
@@ -1049,6 +1135,7 @@ def compare(baseline: dict | None, current: dict) -> list[str]:
             "grader",
             "model",
             "effort",
+            "cache_ttl",
             "claude_code",
         )
 
@@ -1122,9 +1209,17 @@ def main(argv: list[str]) -> int:
         default=PLANNER["effort"],
         help=f"The planner's effort (default: {PLANNER['effort']}).",
     )
+    parser.add_argument(
+        "--cache-ttl",
+        choices=("5m", "1h"),
+        default=None,
+        help="The planner's prompt cache lifetime (default: Claude Code's automatic one).",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     planner = {"model": args.planner_model, "effort": args.planner_effort}
+    if args.cache_ttl:
+        planner["cache_ttl"] = args.cache_ttl
     if args.probe:
         live = _live()
         if live is None:

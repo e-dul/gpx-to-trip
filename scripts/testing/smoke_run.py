@@ -529,7 +529,7 @@ async def converse(
             )
             if answer["reply"] is not None:
                 break
-        keys = ("reply", "off_brief", "complaints", "accept", "usage", "wall_s")
+        keys = ("reply", "off_brief", "complaints", "accept", "usage", "cost_usd", "wall_s")
         rider_calls.append(
             {k: answer.get(k) for k in keys}
             | {
@@ -742,6 +742,11 @@ async def run_once(
         "progress_asks": sum(1 for m in recorder.messages if m["kind"] == "progress"),
         "cost": cost(transcript, run),
         "rider_cost": rider_cost(talk["rider_calls"]),
+        "dollars": planner_trial.dollars(
+            recorder.result,
+            [call.get("cost_usd") for call in talk["rider_calls"]],
+            complete=error is None,
+        ),
         "time": {
             "wall_s": round(wall, 1),
             "rider_s": rider_cost(talk["rider_calls"])["wall_s"],
@@ -775,6 +780,8 @@ MEASURES = {
     "stages_opened": ("stages_opened",),
     "wall_s": ("time", "wall_s"),
     "rider_s": ("time", "rider_s"),
+    "cost_usd": ("dollars", "total_usd"),
+    "session_usd": ("dollars", "session_usd"),
 }
 
 

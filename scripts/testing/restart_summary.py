@@ -104,6 +104,18 @@ def _request_lines(request: dict) -> list[str]:
         f"  Its {len(r.get('mandatory_stops') or [])} stop lines, in the rider's words:",
     ]
     lines += [f"    - {line}" for line in r.get("mandatory_stops") or []]
+    for day, terms in sorted((r.get("day_terms") or {}).items(), key=lambda item: int(item[0])):
+        # A day's own terms override the trip's (D-105): a correction must keep them.
+        own = {k: v for k, v in (terms.get("limits") or {}).items() if v is not None}
+        if terms.get("start_time"):
+            own = {"start_time": terms["start_time"], **own}
+        if terms.get("spare_time_taken"):
+            own["spare_time_taken"] = terms["spare_time_taken"]
+        if own:
+            lines.append(f"  Day {day}'s own terms: {json.dumps(own, ensure_ascii=False)}")
+    if r.get("locked_decisions"):
+        lines.append("  Locked decisions, in the rider's words:")
+        lines += [f"    - {line}" for line in r["locked_decisions"]]
     preferences = r.get("preferences") or {}
     for key, label in (("interests", "Interests"), ("stop_preferences", "Stop preferences")):
         if preferences.get(key):

@@ -55,7 +55,7 @@ once reviewed.
 
 ```bash
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline] [--planner-model M] [--planner-effort E]
+cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline] [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h]
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --grade-reply <reply.md>
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --trust
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --regrade T/results/planner-<case>-<stamp>.json
@@ -68,7 +68,8 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   transcript names, and a summary written by code. Every trial is a restart,
   so a fault that needs the conversation's memory shows only at L3.
 - **The cases** (`tests/fixtures/trials/`), each a decision that takes
-  judgement, on route 1's 0.31.0 run:
+  judgement, on route 1's 0.31.0 run but the last, on the `multi-day`
+  scenario's 0.63.5 run:
 
   | Case | The state | The message | Graded by |
   |---|---|---|---|
@@ -76,6 +77,7 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   | `historic-short-stops-offered` | step 61: request v3, both worker results saved, the rider's correction withheld | «before saving plan, show me plan proposition» | the model grader: S-10 |
   | `speed-replan-keeps-answers` | step 89: plan v1 saved, before the close | «change speed to 16 km/h» | code: 16 km/h and the lake's 30 kept; the model grader: the reply tells where the meal moved |
   | `margin-is-the-buffer` | step 38: request v1, finish 16:40 from the train at 17:00 less 20 min to the station, no buffer | «… I want to be at the station 20 min before the train, as my buffer» | code: the next request keeps 16:40 and holds a buffer of 20 (D-74) |
+  | `multi-day-start-moved` | step 126: request v7 and plan v1 reported, three days, both nights pinned, day 2's preferred finish 18:00, day 3's finish by 14:00 | «move day 1 start to 11:00» | code: the next request starts day 1 at 11:00 and keeps day 2's and day 3's terms and both nights (D-103) |
 
   Two earlier cases on the fault scripts of § 6
   (`food-failed-asked-where-to-eat`, `sights-result-missing`) load and run
@@ -102,8 +104,9 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   yet.
 - **The restart summary** (`scripts/testing/restart_summary.py`) is the
   first message, composed from the documents only: the procedure step of the
-  last call that moved the run, the request with the rider's interests,
-  stop preferences, declined places and notes, the last call, the last
+  last call that moved the run, the request with each day's own terms, the
+  locked decisions, the rider's interests, stop preferences, declined places
+  and notes, the last call, the last
   proposal with its issues, what the documents leave open, the research and
   plans saved, the files the cut removed (so none is written again), and to
   wait for the rider rather than close. What the planner
@@ -138,9 +141,15 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   properties on the run, given the runner's dialogue; the session's figures
   from its transcript (turns, first and peak context, input, cache read,
   cache write and output tokens, tool calls, model and tool seconds, each
-  turn's model time); the time (the SDK's wall per message, the hooks' per
-  tool call); each reply and the dialogue; and the versions: the package,
-  the commit, the model and its effort, Claude Code, the SDK, and digests of the
+  turn's model time, and the longest pause between two of the planner's
+  calls, which says whether a 5-minute cache could lapse); the time (the SDK's wall per message, the hooks' per
+  tool call); the dollars as the SDK billed them (`dollars`: the session's,
+  per model, and the model grader's calls beside it, unknown where the SDK
+  gave no figure, `complete` false for a session cut short); each reply and
+  the dialogue; and the versions: the package,
+  the commit, the model and its effort, the cache lifetime set by
+  `--cache-ttl` (none: Claude Code's automatic one, an hour on a
+  subscription), Claude Code, the SDK, and digests of the
   instructions (the plan-trip skill and `docs/trip-planning/`), the restart
   summary and the grader. Each trial's run moves to `T/results/runs/`.
 - **The model grader: draft, trusted only so far.** One model call, no

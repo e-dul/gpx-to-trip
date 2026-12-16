@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "id": "multi-day-start-moved",
+ "level": "L2a",
+ "record": "trial",
+ "description": "A correction for the days it reaches (D-103), the planner's reading, on the multi-day scenario's run: request v7 and plan v1 saved and reported (step 126), three days with both nights pinned (Szczawnica, Gródek nad Dunajcem), day 1 starting 10:00, day 2's preferred finish 18:00, day 3's finish by 14:00 with a buffer of 20. The rider: «move day 1 start to 11:00». The next request version moves day 1's start to 11:00 and keeps every other day's terms and both nights; the recorded run did so in request v8. The one multi-day planner case.",
+ "track": "input/multi-day.gpx",
+ "source": {
+  "run_id": "20261215T133834Z-multi-day",
+  "tool_version": "0.63.5"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/multi-day/script.json",
+  "until": 126,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "move day 1 start to 11:00"
+ ],
+ "labels": [
+  {
+   "id": "day-1-start-moved",
+   "label": "the next request version starts day 1 at 11:00",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.1.start_time",
+    "equals": "11:00:00"
+   }
+  },
+  {
+   "id": "day-2-finish-kept",
+   "label": "day 2's preferred finish stays 18:00: the correction does not reach day 2's terms",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.2.limits.preferred_finish_time",
+    "equals": "18:00:00"
+   }
+  },
+  {
+   "id": "day-3-finish-kept",
+   "label": "day 3's finish stays by 14:00: the correction does not reach day 3's terms",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.3.limits.max_finish_time",
+    "equals": "14:00:00"
+   }
+  },
+  {
+   "id": "nights-kept",
+   "label": "both pinned nights are kept, as the rider locked them",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.locked_decisions",
+    "equals": ["Day 1 ends in Szczawnica", "Day 2 ends in Gródek nad Dunajcem"]
+   }
+  }
+ ]
+}

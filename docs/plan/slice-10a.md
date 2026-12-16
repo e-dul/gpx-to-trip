@@ -5,11 +5,12 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up:** step 6 of § *The order of work*, the first of the offline
-preparation: dollars in the planner trial's and the smoke run's records
-(item 5). Steps 1 to 5 are built; their records are under items 1 to 4 and
-9. Open from step 4, the owner's: the multi-day probe file's ends and its map
-check (item 1). The scope and B's design are settled (owner, 2026-12-15);
+**To pick up:** step 10, the owner's `multi-day-short` session (its probe
+file is in, item 10), and step 11, B's first live step, on the owner's go:
+B9's arms, the new baselines (item 11's case among them) and the 5-minute
+cache on a subset (item 8, *Decided*). Steps 1 to 9 are built; their records
+are under items 1 to 5 and 8 to 11. Open from step 4, the owner's:
+the multi-day probe file's ends and its map check (item 1). The scope and B's design are settled (owner, 2026-12-15);
 the items are § *The scope*'s A to C, worked in the order's steps, each live
 step on the owner's go. The evidence the scope rests on is § *What the test
 levels showed*.
@@ -444,6 +445,22 @@ cache read are the first measure; API dollars the final one (owner).
   2026-12-15 ahead of the slice (owner), `scripts/measure/session_cost.py`,
   the method of § *What a run costs*; the Haiku price against the SDK's
   figure is still to settle.
+  - *Built* (2026-12-16, step 6). Both records gain `dollars`, read by
+    `planner_trial.dollars`: `session_usd`, the session's last
+    `ResultMessage.total_cost_usd` (the SDK keeps it as a running total over
+    a client's messages, its `ConversationResetMessage` docstring says; the
+    last is the session's, workers included); `by_model`, its `model_usage`
+    `costUSD` per model, which B5's Haiku check reads; `calls_usd`, the
+    one-call sessions beside it (the planner trial's model grader, the smoke
+    run's rider model, each now keeping its call's `cost_usd`); `total_usd`;
+    and `complete`, false for a session cut by an error, whose figure is then
+    a lower bound. Unknown, never zero, where the SDK gave none. `cost_usd`
+    and `session_usd` join both `MEASURES`, so a set's spread and its
+    comparison show them. Two tests (`test_smoke_run.py`,
+    `test_planner_trial.py`); testing § 5 and § 13 name the field. Not
+    checked live: the first trial or smoke run after this is its check
+    (`by_model` against `total_usd`). `rider_model.py --check`'s own grader
+    calls keep their cost in the call but its record does not sum it.
 - **6. The planner trial as the main live test of the planner's behaviour.**
   A case starts from a summary that spares the planner the work of
   restarting — in today's trial it redoes the step the state is cut at,
@@ -489,6 +506,61 @@ cache read are the first measure; API dollars the final one (owner).
   trial's writes cost 37.5% less, about $0.13 of $0.68. A quick check
   only (owner): it is not harness-neutral, and other changes may weigh
   more.
+  - *Checked* (2026-12-16, step 7, B10; documentation, no runs). The
+    setting exists, so item 8 stays. Claude Code's settings schema (in the
+    binary, 2.1.337 bundled with the SDK and 2.1.347 the trials' `claude`):
+    `promptCacheTtl`, «Prompt cache TTL for the main conversation
+    (interactive, -p and SDK turns …): "5m" or "1h". Unset = automatic: 1
+    hour on a Claude subscription within its usage limits, 5 minutes on an
+    API key, Bedrock, Vertex or Foundry»; `subagentPromptCacheTtl`, the same
+    for subagents and background requests, «Unset = automatic (5 minutes
+    unless ENABLE_PROMPT_CACHING_1H=1)». The environment variables
+    `CLAUDE_CODE_PROMPT_CACHE_TTL` and `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`
+    take precedence; the public env-vars page
+    (code.claude.com/docs/en/env-vars) lists `ENABLE_PROMPT_CACHING_1H` and
+    `FORCE_PROMPT_CACHING_5M` («force the 5-minute prompt cache TTL even when
+    1-hour TTL would otherwise apply», over every other setting), and per a
+    fetched summary, not read verbatim, the two TTL variables from v2.1.242.
+    So the 1-hour writes measured are the subscription's automatic choice,
+    and the workers already write at 5 minutes.
+  - *Decided* (owner, 2026-12-16): measured in B's experiments, with and
+    without, rather than set beforehand. The proposal below is what the
+    "with" arm sets.
+  - *Estimated offline* (2026-12-16; owner: «not sure if 5 min cache is a
+    good fit for all cases»). A 5-minute cache is refreshed by each read,
+    so it misses only where two of the main session's calls are over 300 s
+    apart; a miss writes the whole cached context again at 1.25× input
+    instead of reading it at 0.1×. A scratch script over the transcripts
+    (the gap from one call's last record to the next call's first, which
+    errs toward a miss; `session_cost.py`'s prices; workers left out, they
+    are 5-minute already):
+
+    | Sessions | n | Longest gap | Gaps over 300 s | 1 h → 5 min, dollars |
+    |---|---|---|---|---|
+    | planner trials (11-27 to 12-11) | 26 | 25 s | none | about 20% less in each |
+    | smoke runs, route 1 (11-27 to 12-11) | 11 | 247 s | none | 11–15% less in each ($3.27 → $2.92 the latest) |
+    | driven `/plan-trip` sessions (the first 12 found) | 12 | 299–1297 s | 0–10 a session | from 8% less to 79% more ($14.72 → $26.39) |
+
+    So a 5-minute cache fits the trials always, the smoke runs as measured
+    (single-day; the closest gap 247 s, and the progress ask comes only
+    after 5 minutes with nothing, which no run reached), and never a driven
+    run, where the rider's own pauses pass 5 minutes. The script is
+    scratch; the live check is the billed figure (`dollars`, step 6) beside
+    the estimate.
+  - *Decided* (owner, 2026-12-16): the 5-minute cache on the planner trial
+    first, on a subset of step 11's trials, to see its effect («probably
+    doesn't need extensive test»); the smoke run after more data, the driven
+    runs never. The subset proposed: arm (a) on `margin-is-the-buffer`, the
+    one case whose baseline is already on Sonnet, 3 trials at `--cache-ttl
+    5m` beside arm (a)'s 3 at the automatic hour, about $2 more; read on
+    `dollars` and the cache write and read tokens, with `longest_gap_s`
+    under 300 s in each.
+  - *Built* (2026-12-16): `planner_trial.py --cache-ttl 5m|1h` sets
+    `CLAUDE_CODE_PROMPT_CACHE_TTL` in the session, recorded as the versions'
+    `cache_ttl` (none: automatic), which a set's comparison names when it
+    differs; the trace gains `longest_gap_s`, the longest pause between two
+    of the planner's own calls, a `MEASURES` row. Two tests; testing § 5
+    updated. The smoke run unchanged.
 
 *B's design* (the owner's design round, 2026-12-15; B's live runs each need
 the owner's go):
@@ -609,12 +681,42 @@ the owner's go):
     opening with the correction as its turning point; its label the next
     request version holding the change and only the days it reaches
     changed (`reach`).
+  - *Built* (2026-12-16, step 8; owner: «probes approved»): the probe file
+    `tests/fixtures/probes/multi-day-short.json`,
+    from the owner's picks, the towns Odolanów, Żmigród, Wąsosz and Głogów,
+    at km 0.0 to 152.2 of 152.6, both ends covered; with two
+    castles as attraction probes, Zamek w Żmigrodzie (km 76.45) and Zamek
+    Książąt Głogowskich (km 151.57), so a fault in the attraction query is
+    seen as well as the settlement one (route 1's file mixes settlements,
+    natural features and an attraction). Positions from the 2026-12-12
+    run's register; all held there by `probes.check`. Milicz, also picked,
+    left out (owner, 2026-12-16: «keep it simple»): it lies 1.3 km off the
+    track against a settlement radius of 1.5 km, a miss if the radius
+    moves. `tests/network/test_live_probes.py`, run by hand, now covers this
+    track too.
 - **11. One multi-day planner case:** the day-2 correction from slice 10's
   closing run, since slice 13's recording shows a multi-day correction.
   Cut just before the rider's correction and judged by code on the next
   request version, as `margin-is-the-buffer` is (owner: ok). Its case file
   is written offline before the ladder, which runs it beside the six
   single-day cases.
+  - *Built* (2026-12-16, step 9): `tests/fixtures/trials/multi-day-start-moved`.
+    The closing run's one correction to a day's terms after plan v1 was day
+    1's, not day 2's: «move day 1 start to 11:00» (14:15, the session's
+    transcript), request v8 at step 127; its other corrections after the
+    plan were the speed and new stops. Cut at step 126 (plan v1 reported);
+    four `request_value` labels: day 1 starts 11:00, day 2's preferred
+    finish 18:00 and day 3's finish by 14:00 kept, both locked nights kept.
+    Tests: the judges met by the recorded request v8 and failed by a copy
+    whose correction reaches day 2 and drops a night.
+    *Decided while building:* `request_path_problem` follows a map's values
+    (`day_terms.<day>`), where it refused any key before; and the restart
+    summary gains each day's own terms and the locked decisions, which it
+    left out, so a restarted planner saw neither what the correction must
+    keep nor the pinned nights, only «a stop line not resolved (area)» for
+    each. That changes the summary's digest: every case's next set reports
+    `summary` among its versions that differ, which B9's new baselines
+    absorb. testing § 5's case table and summary paragraph updated.
 
 If B does not make them cheap enough, both go to V2 with B's figures as the
 reason.

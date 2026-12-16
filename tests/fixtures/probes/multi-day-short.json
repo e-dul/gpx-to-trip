@@ -1,0 +1,14 @@
+{
+ "format": 1,
+ "track": "example/multi-day-short.gpx",
+ "note": "Places the owner named from their own knowledge of the Barycz valley (2026-12-16), not from a tool's shortlist: four towns along the track, from its start to its end, and two castles. Positions from the 2026-12-12 run's register (20261212T153038Z-multi-day-short, places-002), to be checked against the map.",
+ "tolerance_km": 0.5,
+ "probes": [
+  {"name": "Odolanów", "category": "settlement", "tag": {"place": "town"}, "at_km": 0.01},
+  {"name": "Zamek w Żmigrodzie", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 76.45},
+  {"name": "Żmigród", "category": "settlement", "tag": {"place": "town"}, "at_km": 77.42},
+  {"name": "Wąsosz", "category": "settlement", "tag": {"place": "town"}, "at_km": 99.05},
+  {"name": "Zamek Książąt Głogowskich", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 151.57},
+  {"name": "Głogów", "category": "settlement", "tag": {"place": "town"}, "at_km": 152.24}
+ ]
+}

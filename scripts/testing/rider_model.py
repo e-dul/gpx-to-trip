@@ -181,7 +181,7 @@ GRADER_SCHEMA = {
 async def ask(
     system: str, prompt: str, cwd: Path, model: str, schema: dict | None = None
 ) -> dict[str, Any]:
-    """One model answer, no tools, no project settings: its text, usage and wall seconds.
+    """One model answer, no tools, no project settings: its text, usage, cost and wall seconds.
 
     With a schema the answer is the SDK's structured output, given as its JSON text.
     """
@@ -200,14 +200,20 @@ async def ask(
         model=model,
         output_format={"type": "json_schema", "schema": schema} if schema else None,
     )
-    text, usage, started = "", None, time.monotonic()
+    text, usage, cost, started = "", None, None, time.monotonic()
     async for message in query(prompt=prompt, options=options):
         if type(message).__name__ == "ResultMessage":
             text, usage = getattr(message, "result", "") or "", getattr(message, "usage", None)
+            cost = getattr(message, "total_cost_usd", None)
             structured = getattr(message, "structured_output", None)
             if isinstance(structured, dict):
                 text = json.dumps(structured, ensure_ascii=False)
-    return {"text": text, "usage": usage, "wall_s": round(time.monotonic() - started, 1)}
+    return {
+        "text": text,
+        "usage": usage,
+        "cost_usd": cost,
+        "wall_s": round(time.monotonic() - started, 1),
+    }
 
 
 async def rider_turn(
@@ -221,7 +227,12 @@ async def rider_turn(
     """The rider's next message: the parsed reply, with the call's usage and time."""
     prompt = rider_prompt(brief, dialogue, due, wrap_up)
     answer = await ask(rider_system(), prompt, cwd, model, RIDER_SCHEMA)
-    return {**parse_reply(answer["text"]), "usage": answer["usage"], "wall_s": answer["wall_s"]}
+    return {
+        **parse_reply(answer["text"]),
+        "usage": answer["usage"],
+        "cost_usd": answer["cost_usd"],
+        "wall_s": answer["wall_s"],
+    }
 
 
 # --- the offline check ------------------------------------------------------------------

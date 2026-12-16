@@ -171,7 +171,9 @@ From the run's documents and the runner's record, never by reading the run:
   assistant turn, a cost no driven run paid;
 - the cost: the planner's output, cache read and write, peak context and
   turns from its transcript; the workers' share apart; the rider model's
-  calls and tokens; the wall time, the planner's and the rider model's.
+  calls and tokens; the wall time, the planner's and the rider model's;
+  the dollars as the SDK billed them (`dollars`: the session's, workers
+  included, per model, and the rider model's calls beside it).
 
 The set is written to `T/results/smoke-<scenario>-<stamp>.json`, each run's
 own record beside it, and its largest run reported against the scenario's
