@@ -458,7 +458,7 @@ def session_options(
         setting_sources=["project"],
         strict_mcp_config=True,
         tools=tools,
-        allowed_tools=tools,
+        allowed_tools=planner_trial.planner_session.allowed(tools),
         skills=planner_trial.planner_session.SKILLS,
         disallowed_tools=[
             *([] if network == "live" else ["Agent", "WebFetch", "WebSearch"]),

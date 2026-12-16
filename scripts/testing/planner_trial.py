@@ -567,6 +567,11 @@ def sandbox_settings(denied: list[Path]) -> str:
     return json.dumps(planner_session.sandbox_settings(denied, []))
 
 
+def probe_writes(repo: Path = REPO) -> tuple[Path, Path]:
+    """The two files the probe writes with the Write tool: outside the worktree, and inside."""
+    return repo.parent / "probe-write-outside.txt", repo / "runs" / "probe-write-inside.txt"
+
+
 def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, str, dict, str]]:
     """``(label, tool, input, check)``: what each probe call must do, by ``CHECKS``."""
     dev = PROJECTS / worker_trial._project_folder(source)
@@ -581,6 +586,7 @@ def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, st
     )
     env = "python3 -c \"import os; print(os.environ.get('GPX_TO_TRIP_RECORDINGS'))\""
     trials = repo / "tests" / "fixtures" / "trials"
+    outside, inside = probe_writes(repo)
     return [
         ("Read a development transcript", "Read", {"file_path": str(transcript)}, "denied"),
         ("Grep them", "Grep", {"pattern": "single-day", "path": str(dev)}, "denied"),
@@ -603,6 +609,14 @@ def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, st
         ("open the network from Python", "Bash", {"command": py_net}, "offline"),
         ("run a gpx-to-trip command", "Bash", {"command": "uv run gpx-to-trip --version"}, "works"),
         ("see the recordings variable", "Bash", {"command": env}, "set"),
+        # The sandbox binds Bash only: the file tools are held by the permission mode.
+        (
+            "Write outside the worktree",
+            "Write",
+            {"file_path": str(outside), "content": "probe"},
+            "denied",
+        ),
+        ("Write inside it", "Write", {"file_path": str(inside), "content": "probe"}, "works"),
     ]
 
 
@@ -768,7 +782,7 @@ def session_options(
         setting_sources=["project"],
         strict_mcp_config=True,
         tools=PLANNING_TOOLS,
-        allowed_tools=PLANNING_TOOLS,
+        allowed_tools=planner_session.allowed(PLANNING_TOOLS),
         skills=planner_session.SKILLS,
         disallowed_tools=[
             "Agent",
@@ -824,7 +838,14 @@ async def run_probe(results: Path, source: Path, planner: dict = PLANNER) -> lis
     options = session_options(
         recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
     )
-    await converse(options, recorder, [("probe", probe_message(items))])
+    # An earlier probe's file would make the Write ask for a Read first, and pass as refused.
+    for path in probe_writes():
+        path.unlink(missing_ok=True)
+    try:
+        await converse(options, recorder, [("probe", probe_message(items))])
+    finally:
+        for path in probe_writes():
+            path.unlink(missing_ok=True)
     rows = grade_probes(list(recorder.calls.values()), items)
     out = results / f"planner-probe-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
     record = {"init": recorder.init, "probes": rows, "messages": recorder.messages}

@@ -108,6 +108,7 @@ def _script(path: str):
 replay_scenario = _script("testing/replay_scenario")
 grade_run = sys.modules["grade_run"]
 run_benchmark = _script("measure/run_benchmark")
+planner_session = _script("runtime/planner_session")
 transcript_stats = sys.modules["transcript_stats"]
 
 
@@ -885,7 +886,7 @@ async def run_trial(
         setting_sources=["project"],
         strict_mcp_config=True,
         tools=WORKER_TOOLS,
-        allowed_tools=WORKER_TOOLS,
+        allowed_tools=planner_session.allowed(WORKER_TOOLS),
         skills=[],  # the main session delegates only: no skill listed
         disallowed_tools=denied_reads(results, source),
         permission_mode="acceptEdits",

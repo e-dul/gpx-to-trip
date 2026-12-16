@@ -1,6 +1,6 @@
 """The environment a planning session runs in: its tools, its sandbox, what it may not read.
 
-    uv run python scripts/runtime/planner_session.py tools|settings
+    uv run python scripts/runtime/planner_session.py tools|allowed|settings
 
 One source for the launcher a rider starts (`plan_trip.sh`) and the trial
 runners that start the same session headless (testing § 5, § 13), so a smoke
@@ -24,8 +24,9 @@ run measures the session a rider gets:
   readable: the skill's close exports the dialogue from it. Each is denied to
   Bash by the sandbox and to Read, Grep and Glob by a permission rule.
 
-`tools` prints the tools comma-separated; `settings`, the settings for the
-repository root as JSON, for `claude --settings`.
+`tools` prints the tools comma-separated; `allowed`, those approved without
+asking; `settings`, the settings for the repository root as JSON, for
+`claude --settings`.
 """
 
 from __future__ import annotations
@@ -40,6 +41,17 @@ PROJECTS = Path.home() / ".claude" / "projects"
 SCRATCH = Path(f"/tmp/claude-{os.getuid()}")
 PLANNING_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 TOOLS = [*PLANNING_TOOLS, "Agent", "WebSearch", "WebFetch"]
+# The file tools that write. Never pre-approved: an allowed tool is approved for any
+# path, and the sandbox binds Bash only. Left to `acceptEdits`, they are approved in
+# the working directory, and elsewhere asked for, which a headless session refuses.
+WRITING_TOOLS = ("Write", "Edit")
+
+
+def allowed(tools: list[str]) -> list[str]:
+    """Which of a session's ``tools`` are approved without asking (testing § 12)."""
+    return [tool for tool in tools if tool not in WRITING_TOOLS]
+
+
 # The one skill a planning session lists: the project's development skills and Claude
 # Code's own would otherwise sit beside it (23 in a trial's listing, 2026-12-16). The
 # Agent SDK's `skills` filter only; the CLI has no flag for it, so the launcher's
@@ -121,10 +133,12 @@ def launch_settings(cwd: Path = REPO) -> dict:
 def main(argv: list[str]) -> int:
     if argv == ["tools"]:
         print(",".join(TOOLS))
+    elif argv == ["allowed"]:
+        print(",".join(allowed(TOOLS)))
     elif argv == ["settings"]:
         print(json.dumps(launch_settings()))
     else:
-        print("usage: planner_session.py tools|settings", file=sys.stderr)
+        print("usage: planner_session.py tools|allowed|settings", file=sys.stderr)
         return 1
     return 0
 

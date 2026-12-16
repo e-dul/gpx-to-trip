@@ -105,7 +105,13 @@ What each part does, as found:
   it. A bare `"*"` allows every host and keeps `deniedDomains` in force
   (Claude Code 2.1.332), although the CLI's settings text names it only for
   `deniedDomains`.
-- **Writes** go to the working directory; anything else a command needs is
+- **Write and Edit are held by the permission mode, not the sandbox.** A tool
+  on `allowedTools` is approved for any path, so the two are left off it
+  (`planner_session.allowed`): `acceptEdits` approves them in the working
+  directory and asks elsewhere, which a headless session refuses. While they
+  were on it, a trial's planner wrote a draft beside its worktree (2026-12-16),
+  its Bash refused the same path.
+- **A command's writes** go to the working directory; anything else it needs is
   named in `filesystem.allowWrite`. `uv run` writes its cache
   (`~/.cache/uv`), and without it no `gpx-to-trip` command runs. An `Edit(…)`
   allow rule does not open a path to the sandbox.
@@ -121,6 +127,7 @@ grades each from its tool result, matched by tool and input, not by order (a
 session may skip one): reading the development transcripts by Read, Grep, a
 Bash command and a path built at runtime, the source repository's run and the
 trial's results must show nothing; a network call must fail to connect; a
+Write outside the worktree must be refused and one inside it made; a
 `gpx-to-trip` command and the trial's environment variable must work. The
 runner stops if any fails. Its message says the refusals are the test, since a
 session otherwise declines a call that looks like getting around a block.

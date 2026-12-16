@@ -67,3 +67,11 @@ def test_the_launch_refuses_the_commands_that_write_the_store_of_local_facts():
     for command in ("save-local-facts", "merge-local-facts"):
         assert f"Bash(uv run gpx-to-trip {command}:*)" in deny
         assert f"Bash(gpx-to-trip {command}:*)" in deny
+
+
+def test_no_session_approves_a_file_write_by_path_unseen():
+    """An allowed Write or Edit is approved for any path; `acceptEdits` approves the folder's."""
+    assert not set(session.allowed(session.TOOLS)) & {"Write", "Edit"}
+    assert set(session.allowed(session.TOOLS)) | {"Write", "Edit"} == set(session.TOOLS)
+    launcher = (REPO_ROOT / "scripts" / "runtime" / "plan_trip.sh").read_text(encoding="utf-8")
+    assert '--allowedTools "$allowed"' in launcher

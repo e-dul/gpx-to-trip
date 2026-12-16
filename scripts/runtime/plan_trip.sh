@@ -25,6 +25,7 @@ done
 
 cd "$(dirname "$0")/../.."
 tools="$(uv run python scripts/runtime/planner_session.py tools)"
+allowed="$(uv run python scripts/runtime/planner_session.py allowed)"
 settings="$(uv run python scripts/runtime/planner_session.py settings)"
 
 export GPX_TO_TRIP_PLANNER_MODEL="$model"
@@ -33,7 +34,7 @@ exec claude \
     --setting-sources project \
     --strict-mcp-config \
     --tools "$tools" \
-    --allowedTools "$tools" \
+    --allowedTools "$allowed" \
     --permission-mode acceptEdits \
     --model "$model" \
     --effort "$effort" \

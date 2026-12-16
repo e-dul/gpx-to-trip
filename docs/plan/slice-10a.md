@@ -5,11 +5,12 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16, after step 12's live check and the fix for a
-failure-only worker result, 0.66.0). Next: step 13, the model ladder (*The
-plan*, 4), planned with its costs and run on the owner's go. The skill's
-`research_answered` line changed with the fix, so a set run now reports
-`instructions` among its versions that differ from step 11's baselines.
+**To pick up** (2026-12-16, after step 13). Next: step 14, the graded smoke
+mode, on the owner's go for its live runs. Step 13 is closed with the planner
+on Sonnet high (*The plan*, 4). Open from it, neither started: a skill line
+for research that cannot run, offering the rider a retry or a partial plan
+(stage 0); and a model label on the lake case, that the question offers the
+lake at 30, since `or_asked` passes any question (stage 1).
 
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride
@@ -72,11 +73,70 @@ and 4).
    `--cache-ttl 5m`): the hook ended the session at request v8 and the SDK
    reported the whole cost; every label met, no property failed; 13.5 s and
    $0.15 against the unstopped baseline's medians of 78 s and $0.37.
-4. *Step 13, the model ladder, live*: planned with its costs, step 11's
-   baselines the reference, run on the owner's go; first, the fix for
-   § *Found meanwhile*'s last row (a failure record passing
-   `research_answered`) decided, or every rung grades against a check an
-   empty result can pass.
+4. *Step 13, the model ladder, live* (planned and approved 2026-12-16,
+   without Opus). k=3, `--cache-ttl 5m`, no `--stop-early` (the baselines
+   are unstopped), no `--write-baseline` (they stay the reference). The
+   owner runs each stage and pastes the result; each stage is its own go.
+   Costs estimated from the baselines' medians; Haiku's range is wide for
+   its higher price past a 100k prompt (peaks here 70–106k) and its
+   unsettled price (B5).
+
+   | Stage | Run | Trials | Estimate | Then |
+   |---|---|---|---|---|
+   | 0 | `sights-result-missing`, Sonnet high | 3 | $1.35 | the case's reference on 0.66.0, and the live check of the failure-only fix. The skill's `research_answered` line changed, so sets report `instructions` as differing from step 11's |
+   | 1 | Haiku high on the four cases with code labels (lake, margin, multi-day, speed), one lake trial first | 12 | $0.70–2.50 | the first trial shows Haiku runs and what it bills; a case lost by B3's bar ends the rung |
+   | 2 | Sonnet medium, the same four | 12 | $3.50–4.80 | the same rule |
+   | 3 | food, historic, sights, only on a rung that held | 0–18 | $0–5 | replies read before a setting is chosen; model labels decide nothing |
+
+   In all about $6–14.
+
+   *Stage 0* (2026-12-16, 058fa96, set `20261216T175008Z`, 3 trials, $1.07):
+   the label 1 of 3, as the baseline; no property failed; median 67 s and
+   $0.36 against 96 s and $0.45. No trial wrote a sights result, and none
+   saved a plan or validated (asked first 3 of 3, the baseline 0 of 3), so
+   the check's refusal was not exercised live. *Seen:* the two misses give
+   the rider no way on without the research («it needs to run before I can
+   save a fully validated plan», «it would fail validation until that
+   research is done»), where D-71's fail is a verdict and a partial plan can
+   be saved; the met trial offered both. Whether the skill's new line pushes
+   this is not known at n=3. Proposed for after the ladder, so the rungs run
+   on the same instructions.
+
+   *Stage 1, Haiku high* (2026-12-16, 058fa96, sets `20261216T175824Z` to
+   `20261216T182836Z`, 12 trials, $1.28 with the grader, no errors). Every
+   code-judged label 3 of 3, so the rung holds by B3's bar.
+
+   | Case | Median s, Haiku / Sonnet high | Median $, Haiku / Sonnet high | Read in the replies |
+   |---|---|---|---|
+   | lake | 61 / 58 | 0.017 / 0.30 | 0 of 3 offered the lake at 30, the rider's meaning; Sonnet's baselines 3 of 3. `or_asked` passes both |
+   | margin | 278 / 102 | 0.21 / 0.52 | peak context 130k, past Haiku's 100k price step |
+   | multi-day | 265 / 78 | 0.14 / 0.37 | one trial saved, validated and exported plan v2 before any reply |
+   | speed | 142 / 76 | 0.069 / 0.41 | `meal-move-told-not-asked` 0 of 3, Sonnet's 3 of 3 |
+
+   Replies also quote file names, field names and flags to the rider.
+   *Found:* one multi-day trial wrote a draft outside its worktree
+   (`~/gpx-trial-planner/runs/20261216T181646Z-multi-day/drafts/`), so the
+   trial's writes are not held to the run; the probe checks reads only. It
+   then told the rider to `rm -r` the folder.
+
+   *Stage 2, Sonnet medium, lake and speed first* (owner: only the two cases
+   that split Haiku from Sonnet, the rest decided after; 2026-12-16, 058fa96,
+   sets `20261216T184755Z` and `20261216T184957Z`, 6 trials, $1.50).
+
+   | Case | Median s, medium / high | Median $, medium / high | Labels |
+   |---|---|---|---|
+   | lake | 33 / 58 | 0.21 / 0.30 | **1 of 3** (high 3 of 3). The two misses reply «I'll ask you which one» and «am asking you which one you meant» and hold no question or options; no tool call carried one |
+   | speed | 42 / 76 | 0.27 / 0.41 | both code labels 3 of 3; `meal-move-told-not-asked` 1 of 3 (high 3 of 3) |
+
+   *Closed* (owner, 2026-12-16): the planner stays on Sonnet high; margin and
+   multi-day on medium not run, stage 3 not run. Haiku is usable as a cheap
+   regression run for whether a clear message is written into the request.
+   *Stage 1's write outside the worktree, fixed:* Write and Edit were
+   pre-approved, so for any path; they are left to `acceptEdits` in the
+   launcher, the smoke run and both trials (testing § 12). The sandbox probe
+   gained the two writes: the outside one failed it before the fix and is
+   refused after. Not run live after it: a worker trial, a smoke run, a
+   rider's session.
 
 Also open: the launcher (`plan_trip.sh`) still lists every skill (no CLI
 flag for the filter), so a smoke run differs from a rider's session by
@@ -206,7 +266,7 @@ done.
 | A. Offline | 1. `replay_versions.py`'s tool changes (item 2: the `.md` diff, the first failing step, expected differences, each version's own fixtures) · 2. item 4's tests and the never-researched check, reviewed with the new tool · 3. `pytest-xdist` (item 9) · 4. every baseline re-recorded once, `multi-day`'s probe file and baseline included (items 1 and 2) · 5. the standing rule in testing § 3 (item 3) |
 | Preparation, offline | 6. dollars in the planner trial's and the smoke run's records (item 5) · 7. the cache-lifetime documentation check (item 8, B10) · 8. `multi-day-short`'s probe file (the owner's knowledge of the area) · 9. item 11's case file |
 | The owner's recording | 10. the `multi-day-short` session, any time after step 8; cut into item 10's two smoke scenarios |
-| B. Live, each step on the owner's go | 11. B9's three arms, with baselines for the two cases that have none · 12. B8's stop built · 13. the model ladder over every planner case, item 11's included, Opus low as reference · 14. the graded smoke mode on route 1, and the run with the prefetch off (item 7) · 15. the smoke ladder on route 1 and `multi-day-short` |
+| B. Live, each step on the owner's go | 11. B9's three arms, with baselines for the two cases that have none · 12. B8's stop built · 13. the model ladder over every planner case a rung reaches, item 11's included · 14. the graded smoke mode on route 1, and the run with the prefetch off (item 7) · 15. the smoke ladder on route 1 and `multi-day-short` |
 | C | 16. item 10's smoke runs at B's chosen setting, or items 10 and 11 to V2 with B's figures as the reason |
 
 Why this order (the owner's review of the tasks' interactions, 2026-12-15):
@@ -759,10 +819,10 @@ the owner's go):
   medium and Haiku high (owner: «maybe try even cheaper models for planner
   and smoke tests to make it more available»); Haiku at lower effort only
   if Haiku high holds. The graders stay on Opus, their trust resting on the
-  owner's ranking. Opus at low effort a reference rung on the planner trial
-  only (owner): it costs 2× Sonnet for every kind of token, and effort does
-  not shrink the context read, so it is no cheaper; it says whether a miss
-  on Sonnet medium or Haiku high is the effort's or the model's. The rider
+  owner's ranking. No Opus rung for the planner (owner, 2026-12-16): at 2×
+  Sonnet it was only a diagnostic for a cheaper rung's miss, and a miss
+  means staying on Sonnet high whatever its cause; Sonnet medium against
+  high already isolates the effort. The rider
   model stays on Sonnet, out of the ladder: 4 calls, about $0.10 of a smoke
   run's $3.32 and 24 s of 13.2 min; a cheaper one only by
   `rider_model.py --check`, offline.

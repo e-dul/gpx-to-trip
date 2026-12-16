@@ -280,6 +280,9 @@ def test_the_planner_session_lists_the_planning_skill_alone(tmp_path, monkeypatc
         smoke_run.planner_trial.Recorder(), tmp_path / "results", tmp_path / "source", {}
     )
     assert smoke["skills"] == trial["skills"] == ["plan-trip"]
+    for options in (smoke, trial):
+        assert not set(options["allowed_tools"]) & {"Write", "Edit"}
+        assert {"Write", "Edit"} <= set(options["tools"])
     assert smoke["setting_sources"] == trial["setting_sources"] == ["project"]
 
 
