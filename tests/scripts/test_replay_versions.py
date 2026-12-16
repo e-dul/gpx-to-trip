@@ -190,3 +190,62 @@ def test_a_ref_is_its_package_its_fixtures_and_its_tracks(tmp_path):
     assert (root / "tests" / "fixtures" / "scenarios" / "route-1" / "scenario.json").is_file()
     assert (root / "example" / "single-day.gpx").is_file()
     assert replay_versions._source(replay_versions.WORKTREE, tmp_path) == REPO_ROOT
+
+
+def _run_with(tmp_path: Path, name: str, ms: float) -> str:
+    """A run folder with no document, whose one call to `propose-stages` took ``ms``."""
+    run = tmp_path / name
+    run.mkdir()
+    event = {"kind": "tool_call", "command": "propose-stages", "duration_ms": ms}
+    (run / "events.jsonl").write_text(json.dumps(event) + "\n", encoding="utf-8")
+    (run / "manifest.json").write_text('{"documents": []}', encoding="utf-8")
+    return str(run)
+
+
+def test_repeated_times_are_the_medians_of_the_rounds(tmp_path):
+    def row(name: str, ms: float) -> dict:
+        return {"s": {"run": _run_with(tmp_path, name, ms), "held": True, "error": None}}
+
+    repeated = [
+        {
+            "HEAD": (row(f"a{i}", a), {"wall_s": wall, "cpu_s": wall - 1}),
+            "worktree": (row(f"b{i}", b), {"wall_s": wall - 2, "cpu_s": wall - 3}),
+        }
+        for i, (a, b, wall) in enumerate(
+            [(100.0, 90.0, 10.0), (300.0, 80.0, 12.0), (200.0, 70.0, 20.0)]
+        )
+    ]
+    first = repeated[0]
+    result = replay_versions.report(
+        "HEAD", first["HEAD"][0], first["worktree"][0], repeated=repeated
+    )
+    assert result["repeat"] == 3
+    assert result["time_ms"]["propose-stages"] == {"HEAD": 200.0, "worktree": 80.0}
+    assert result["process_s"]["HEAD"]["wall_s"] == [10.0, 12.0, 20.0]
+    text = replay_versions.render(result)
+    assert "median of 3 replays each" in text
+    assert "The whole replay, wall: HEAD 12.0 s (10.0–20.0); worktree 10.0 s (8.0–18.0)" in text
+    assert "The whole replay, CPU: HEAD 11.0 s (9.0–19.0); worktree 9.0 s (7.0–17.0)" in text
+
+
+def test_a_single_replay_reports_its_own_times(tmp_path):
+    before = {"s": {"run": _run_with(tmp_path, "a", 120.0), "held": True, "error": None}}
+    after = {"s": {"run": _run_with(tmp_path, "b", 60.0), "held": True, "error": None}}
+    result = replay_versions.report("HEAD", before, after)
+    assert result["repeat"] == 1 and result["process_s"] == {}
+    assert result["time_ms"]["propose-stages"] == {"HEAD": 120.0, "worktree": 60.0}
+    assert "median" not in replay_versions.render(result)
+
+
+def test_the_versions_alternate_which_goes_first(tmp_path, monkeypatch):
+    order = []
+
+    def replayed(root, names, work):
+        order.append(work.parent.name)
+        return {}, {"wall_s": 1.0, "cpu_s": 1.0}
+
+    monkeypatch.setattr(replay_versions, "_source", lambda ref, folder: folder)
+    monkeypatch.setattr(replay_versions, "run_version", replayed)
+    done = replay_versions.rounds("HEAD", ["s"], tmp_path, 3)
+    assert order == ["a", "b", "b", "a", "a", "b"]
+    assert [list(r) for r in done] == [["HEAD", "worktree"]] * 3

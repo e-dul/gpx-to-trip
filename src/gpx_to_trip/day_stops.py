@@ -39,6 +39,7 @@ from gpx_to_trip.stop_backups import day_backups, only_service_removed
 from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
 from gpx_to_trip.stops import place_day_stops
+from gpx_to_trip.types.pacing import DaySchedule
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Span
@@ -265,7 +266,7 @@ def _line_length(reading: StopReading, pacing: TripPacing) -> tuple[float, str, 
     return 0.0, "none", "; no length was given, so it counts as 0"
 
 
-def assess_day(
+def evaluate(
     span: Span,
     area: StageArea | None,
     request: TripRequest,
@@ -276,17 +277,14 @@ def assess_day(
     detour_minutes: float = 0.0,
     places: Places | None = None,
     start_area: StageArea | None = None,
-) -> tuple[dict, list[Issue]]:
-    """One day's schedule, as ``evaluate_day`` records it, and its violations.
-
-    The same record a plan day has always carried -- the clock times the report
-    reads, the stop budget's derivation, the additions and what placed them,
-    time off the bike at either end (D-38, D-39) -- so a variant's day becomes
-    the plan's with nothing left to compute (D-61).
+) -> tuple[DaySchedule, float, list[Issue]]:
+    """One day as ``evaluate_day`` computes it, its overnight detour, its violations.
 
     The overnight detours the day borders are folded into it as a costed
     distance (D-49): the ride back from ``start_area``, the night it starts at,
     and the ride out to ``area``, the night it ends at, half of each (D-103).
+    The record is ``schedule_record``'s, built apart because the split's search
+    reads only the violations.
     """
     detour_m = overnight_legs_m(start_area, area)
     terms = request.for_day(number)
@@ -308,13 +306,41 @@ def assess_day(
         ride_to_km=span.to_km,
         detour_minutes=detour_minutes,
     )
-    violations = list(day.violations)
-    schedule = {
+    return day, detour_m, list(day.violations)
+
+
+def schedule_record(day: DaySchedule, detour_m: float, violations: Sequence[Issue]) -> dict:
+    """The day's record, as a plan day has always carried it.
+
+    The clock times the report reads, the stop budget's derivation, the
+    additions and what placed them, time off the bike at either end (D-38,
+    D-39), so a variant's day becomes the plan's with nothing left to compute
+    (D-61).
+    """
+    return {
         **day.to_dict(),
         "detour_m": round(detour_m, 1),
         "violations": [v.to_dict() for v in violations],
     }
-    return schedule, violations
+
+
+def assess_day(
+    span: Span,
+    area: StageArea | None,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    last: bool,
+    number: int = 1,
+    detour_minutes: float = 0.0,
+    places: Places | None = None,
+    start_area: StageArea | None = None,
+) -> tuple[dict, list[Issue]]:
+    """One day's record (``schedule_record``) and its violations (``evaluate``)."""
+    day, detour_m, violations = evaluate(
+        span, area, request, pacing, candidates, last, number, detour_minutes, places, start_area
+    )
+    return schedule_record(day, detour_m, violations), violations
 
 
 def _decided(

@@ -91,6 +91,7 @@ portability its *A harness-neutral planner*).
 | Research: evidence and the prefetch | what a research cache may hold; the prefetch's timeout | NOTE, V2? |
 | A harness-neutral planner | preparing for another harness; references and the deferred reading | NOTE, V2? |
 | Continuous integration | none yet | V2? |
+| Testing below the command line | a replay on the core functions; a typed entry per command | |
 
 ### V3 — [v3.md](v3.md)
 

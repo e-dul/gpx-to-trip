@@ -1,7 +1,7 @@
 """Every scenario replayed under two versions of the package: what differs, and how long each took.
 
     uv run python scripts/testing/replay_versions.py [--ref REF] [--scenario ID ...]
-        [--expect [DOC::]LINE ...] [--read-through KIND=MODULE:CLASS ...] [--json]
+        [--expect [DOC::]LINE ...] [--read-through KIND=MODULE:CLASS ...] [--repeat N] [--json]
 
 For a change that must alter no output, such as a faster algorithm, or one
 whose every difference is named in advance (testing § 6, *Two versions*).
@@ -32,8 +32,14 @@ never tells the two apart. Then, per scenario:
   passing, and where it was not, the first step that failed: its command,
   the status recorded and the one returned, and the message;
 - **time**: per command, the summed `duration_ms` in each version, the code's
-  own time with no network. One replay each, so a small change is noise; a
-  speed-up the change was for shows.
+  own time with no network; and each version's whole replay, its process's
+  wall and CPU time. With `--repeat N` each version is replayed N times, the
+  two alternating and the first to go swapped each round, so the machine's
+  drift (its clock under one power limit) falls on both; every figure is the
+  median of the N, the whole replay's with its range. The documents and
+  whether each version held are the first round's: two replays of one
+  version differ in none. One replay each (the default) is noise for a small
+  change; a speed-up the change was for shows.
 
 A scenario `--ref` does not hold is reported as new and compared with
 nothing.
@@ -51,10 +57,13 @@ import importlib
 import importlib.util
 import io
 import json
+import resource
+import statistics
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -147,11 +156,15 @@ def worker(scenarios: list[Path], work: Path, root: Path = REPO) -> dict[str, An
     return out
 
 
-def run_version(ref: str, names: list[str], scratch: Path) -> dict[str, Any]:
-    """``worker`` in a process importing ``ref``'s package and no other, on ``ref``'s fixtures."""
-    folder = scratch / ("b" if ref == WORKTREE else "a")
-    folder.mkdir()
-    root = _source(ref, folder)
+def run_version(
+    root: Path, names: list[str], work: Path
+) -> tuple[dict[str, Any], dict[str, float]]:
+    """``worker`` in a process importing ``root``'s package and no other, on ``root``'s fixtures.
+
+    With the process's wall and CPU time (user and system), in seconds.
+    """
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    started = time.perf_counter()
     done = subprocess.run(
         [
             sys.executable,
@@ -160,16 +173,40 @@ def run_version(ref: str, names: list[str], scratch: Path) -> dict[str, Any]:
             "--worker",
             str(root),
             "--work",
-            str(folder / "w"),
+            str(work),
             *[arg for name in names for arg in ("--scenario", name)],
         ],
         check=False,
         capture_output=True,
         text=True,
     )
+    wall = time.perf_counter() - started
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    cpu = (after.ru_utime - usage.ru_utime) + (after.ru_stime - usage.ru_stime)
     if done.returncode != 0:
-        raise ValueError(f"{ref}: the worker failed: {done.stderr.strip()[-500:]}")
-    return json.loads(done.stdout.strip().splitlines()[-1])
+        raise ValueError(f"{root}: the worker failed: {done.stderr.strip()[-500:]}")
+    return json.loads(done.stdout.strip().splitlines()[-1]), {"wall_s": wall, "cpu_s": cpu}
+
+
+def rounds(ref: str, names: list[str], scratch: Path, repeat: int) -> list[dict[str, Any]]:
+    """``repeat`` rounds, each version replayed once a round, the first to go swapped each round.
+
+    A round is ``{side: (worker rows, process times)}``; each replay writes
+    into a folder of its own, so the first round's runs stay to be compared.
+    """
+    folders = {ref: scratch / "a", WORKTREE: scratch / "b"}
+    roots = {}
+    for side, folder in folders.items():
+        folder.mkdir()
+        roots[side] = _source(side, folder)
+    out = []
+    for index in range(repeat):
+        order = (ref, WORKTREE) if index % 2 == 0 else (WORKTREE, ref)
+        done = {
+            side: run_version(roots[side], names, folders[side] / f"w{index}") for side in order
+        }
+        out.append({side: done[side] for side in (ref, WORKTREE)})
+    return out
 
 
 # --- the comparison -------------------------------------------------------------------
@@ -307,10 +344,15 @@ def report(
     after: dict[str, Any],
     expected: Sequence[str] = (),
     through: Mapping[str, Any] | None = None,
+    repeated: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Per scenario what differs and whether each version held; per command the time in each."""
+    """Per scenario what differs and whether each version held; per command the time in each.
+
+    ``before`` and ``after`` are the first round's rows; ``repeated``, every
+    round as ``rounds`` returns them, gives the times their medians and the
+    whole replays' times. Without it the times are ``before``'s and ``after``'s.
+    """
     scenarios: dict[str, Any] = {}
-    totals: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
     hits = {pattern: 0 for pattern in expected}
     for name in sorted(set(before) | set(after)):
         a, b = before.get(name) or {}, after.get(name) or {}
@@ -331,20 +373,51 @@ def report(
         if a.get("run") and b.get("run"):
             found = compare(Path(a["run"]), Path(b["run"]), through)
             row["documents"], row["expected"] = sift(found, expected, hits)
-            for side, run in ((0, a["run"]), (1, b["run"])):
-                for command, ms in times(Path(run)).items():
-                    totals[command][side] += ms
         scenarios[name] = row
+    sides = (ref, WORKTREE)
+    each = [(r[ref][0], r[WORKTREE][0]) for r in repeated] or [(before, after)]
+    per_round = [_command_times(a, b) for a, b in each]
+    commands = {command for totals in per_round for command in totals}
+    medians = {
+        command: [
+            statistics.median(totals.get(command, (0.0, 0.0))[side] for totals in per_round)
+            for side in (0, 1)
+        ]
+        for command in commands
+    }
     return {
         "ref": ref,
         "scenarios": scenarios,
         "expected": hits,
         "read_through": {kind: model.__name__ for kind, model in (through or {}).items()},
+        "repeat": len(each),
         "time_ms": {
             command: {ref: round(a, 1), WORKTREE: round(b, 1)}
-            for command, (a, b) in sorted(totals.items(), key=lambda item: -item[1][0])
+            for command, (a, b) in sorted(medians.items(), key=lambda item: -item[1][0])
         },
+        "process_s": {
+            side: {
+                measure: [round(r[side][1][measure], 2) for r in repeated]
+                for measure in ("wall_s", "cpu_s")
+            }
+            for side in sides
+        }
+        if repeated
+        else {},
     }
+
+
+def _command_times(before: Mapping[str, Any], after: Mapping[str, Any]) -> dict[str, list[float]]:
+    """Per command the summed time in each version, over the scenarios both replayed."""
+    totals: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for name in set(before) & set(after):
+        runs = ((before[name] or {}).get("run"), (after[name] or {}).get("run"))
+        if not all(runs):
+            continue
+        for side, run in enumerate(runs):
+            for command, ms in times(Path(run)).items():
+                totals[command][side] += ms
+    return totals
 
 
 def passed(result: dict[str, Any]) -> bool:
@@ -399,6 +472,17 @@ def render(result: dict[str, Any]) -> str:
     if result["read_through"]:
         read = ", ".join(f"{kind} as {model}" for kind, model in result["read_through"].items())
         lines += ["", f"Read through the working tree's models: {read}."]
+    n = result.get("repeat", 1)
+    if n > 1:
+        lines += ["", f"Times are the median of {n} replays each, the two versions alternating."]
+    for measure, label in (("wall_s", "wall"), ("cpu_s", "CPU")):
+        if result.get("process_s"):
+            shown = []
+            for side, row in result["process_s"].items():
+                values = row[measure]
+                spread = f" ({min(values):.1f}–{max(values):.1f})" if len(values) > 1 else ""
+                shown.append(f"{side} {statistics.median(values):.1f} s{spread}")
+            lines.append(f"- The whole replay, {label}: {'; '.join(shown)}")
     lines += ["", f"| Command | {ref} s | {WORKTREE} s |", "|---|---|---|"]
     for command, row in list(result["time_ms"].items())[:10]:
         lines.append(f"| {command} | {row[ref] / 1000:.2f} | {row[WORKTREE] / 1000:.2f} |")
@@ -425,6 +509,13 @@ def main(argv: list[str]) -> int:
         metavar="KIND=MODULE:CLASS",
         help="Read both sides' documents of KIND through the working tree's model first.",
     )
+    parser.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        metavar="N",
+        help="Replay each version N times, alternating; times are the medians (default: 1).",
+    )
     parser.add_argument("--json", action="store_true", help="The whole report as JSON.")
     parser.add_argument("--worker", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--work", type=Path, default=None, help=argparse.SUPPRESS)
@@ -439,6 +530,9 @@ def main(argv: list[str]) -> int:
     names = args.scenario or sorted(
         p.parent.name for p in (REPO / SCENARIOS).glob("*/scenario.json")
     )
+    if args.repeat < 1:
+        print("replay_versions: --repeat must be at least 1", file=sys.stderr)
+        return 1
     missing = [name for name in names if not (REPO / SCENARIOS / name / "scenario.json").is_file()]
     if missing:
         print(f"replay_versions: no such scenario: {', '.join(missing)}", file=sys.stderr)
@@ -446,9 +540,11 @@ def main(argv: list[str]) -> int:
     try:
         through = dict(read_through(spec) for spec in args.read_through)
         with tempfile.TemporaryDirectory(prefix="replay-versions-") as scratch:
-            before = run_version(args.ref, names, Path(scratch))
-            after = run_version(WORKTREE, names, Path(scratch))
-            result = report(args.ref, before, after, args.expect, through)
+            done = rounds(args.ref, names, Path(scratch), args.repeat)
+            first = done[0]
+            result = report(
+                args.ref, first[args.ref][0], first[WORKTREE][0], args.expect, through, done
+            )
     except (
         OSError,
         ValueError,

@@ -1,14 +1,15 @@
 # Slice 10a — multi-day test coverage, and the test levels stabilised
 
-**Status: scoped (owner, 2026-12-15), not started.** Its place in the
-sequence is PLAN.md § Slice order's: after slice 10 builds multi-day, before
-slice 10b, whose restructuring runs under these tests.
+**Status: in progress.** Group A (offline, steps 1 to 5) is built
+(2026-12-16); its place in the sequence is PLAN.md § Slice order's: after
+slice 10 builds multi-day, before slice 10b, whose restructuring runs under
+these tests.
 
-**To pick up:** step 5 of § *The order of work*: the standing rule in
-testing § 3 (item 3). Steps 1 to 4 are built (item 2's tool changes, item
-4's tests and check, item 9's `pytest-xdist`, item 1's probe file and every
-baseline); their records are under each item. Open from step 4: the multi-day
-probe file's ends and its map check (item 1). The scope and B's design are settled (owner, 2026-12-15);
+**To pick up:** step 6 of § *The order of work*, the first of the offline
+preparation: dollars in the planner trial's and the smoke run's records
+(item 5). Steps 1 to 5 are built; their records are under items 1 to 4 and
+9. Open from step 4, the owner's: the multi-day probe file's ends and its map
+check (item 1). The scope and B's design are settled (owner, 2026-12-15);
 the items are § *The scope*'s A to C, worked in the order's steps, each live
 step on the owner's go. The evidence the scope rests on is § *What the test
 levels showed*.
@@ -283,6 +284,16 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
    a strict expected failure first, as slice 10 did with the dry run. A
    planner fault gets a planner case once part B makes trials cheap enough
    to run.
+   - *Built* (2026-12-16, step 5): testing § 3, *A fault a live run finds*.
+     A code fault: a strict expected failure at the lowest level that
+     reproduces it (`xfail(strict=True)` at L0 or in a dry run, a property's
+     `expect` in a scenario), added failing, named by the fix's *Done when*,
+     its marker off with the fix. A planner fault: a planner case from the
+     state before the decision, marked not yet standing; until B's trials are
+     cheap enough it is a finding in the slice that fixes it, with its run and
+     message. *Decided while building:* which fault is which is read from the
+     responses: wrong for its inputs is the code's, a wrong decision on right
+     responses the planner's. Documentation only, no version bump.
 4. **Small tests over 10b's ground**, each a row of § *Found meanwhile*:
    every `TripRequest` field named in the correction-reach table (D-103);
    `fit-stops` pricing a place the pass set aside; the four issue codes no
@@ -394,6 +405,34 @@ Why this order (the owner's review of the tasks' interactions, 2026-12-15):
     about 11%, the GPX parsed again by each command about 10%, JSON decoding
     about 4%. The first two are slice 10b's § *From slice 10a* rows (owner,
     2026-12-15), and neither is a real run's cost.
+  - *Built* (owner, 2026-12-16): the day's record built only when read.
+    `stage_proposal.DaySchedules`, a class in place of the `day_schedules`
+    closure and its `Callable` alias, caches each day's `day_stops.evaluate`
+    (the day, its overnight detour, its violations); `day_fit`'s search reads
+    `violations`, the outline `record`, which builds `schedule_record` once.
+    `assess_day` is the two in turn for its other callers. On the `multi-day`
+    replay the records built fall from 27,985 to 409 and `asdict` from 3.6 s
+    to 0.06 s under `cProfile` (37.3 → 31.5 s profiled, the split search 13.3
+    → 8.5 s); unprofiled, five interleaved pairs against HEAD, medians: wall
+    16.3 s against 17.2 s, CPU 15.9 s against 16.7 s, about 5%, a single pair
+    within noise. The profiler inflates the many small calls; the rest of a
+    day's evaluation (`derive_stop_plan` 4.3 s profiled) is the real work.
+    *Verified:* `replay_versions.py` against HEAD, 14 scenarios, no document
+    differs; `uv run pytest` 2471 passed; ruff clean. No version bump: no
+    command or document changed.
+  - *Built* (owner, 2026-12-16): `replay_versions.py --repeat N`. Its single
+    pass had shown `propose-stages` 15.9 s against 16.2 s above, the
+    machine's drift larger than the change. Each version is now replayed N
+    times, alternating, the first to go swapped each round; per command the
+    median of the summed `duration_ms`, and the whole replay's process wall
+    and CPU time (`RUSAGE_CHILDREN`) as median and range; documents and
+    whether each held from the first round. `--scenario multi-day --scenario
+    route-1 --repeat 3`: `propose-stages` 9.21 s against 8.35 s, the whole
+    replay 18.2 s (15.0–20.1) against 17.8 s (16.0–18.5), 108 s in all; wall
+    and CPU agree to 0.1 s, the replay being CPU-bound (a sleeping child
+    checked to separate them). Three tests in
+    `tests/scripts/test_replay_versions.py`: the medians and the rendered
+    lines, a single replay's own times, the alternating order.
 
 ### B. The live levels faster and cheaper
 

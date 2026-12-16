@@ -302,6 +302,48 @@ dated).
   multi-day 12-12, 12-14, 12-15), where `find-places-along-route` and
   `prefetch-references` hold most of it. A speed-up serves the test suite
   only; recorded, not proposed.
+  *Partly done in slice 10a (2026-12-16):* the discarded record is no
+  longer built (below, and slice 10a item 9's *Built*); the days' evaluation
+  itself, `derive_stop_plan` foremost, is unchanged.
+- **Patterns from `DaySchedules`, for performance and readability together**
+  (owner, 2026-12-16: «consider what kind of patterns can be used to improve
+  performance and code quality based on the `DaySchedules` example»). Slice
+  10a replaced `stage_proposal.day_schedules`, a closure behind a `Callable`
+  alias returning a `(record, violations)` tuple, with the class
+  `DaySchedules`: the cache its state, `violations(...)` for the split's
+  search and `record(...)` for the outline, the record (`schedule_record`)
+  built only when read. Same documents in every scenario; on the `multi-day`
+  replay 409 records built instead of 27,985, `propose-stages` 9.2 → 8.4 s
+  (median of three, `replay_versions.py --repeat 3`, with `route-1`). The
+  patterns it shows, each a question for this slice's reading of the
+  modules (item 1's table):
+  - *A closure behind a `Callable` alias* becomes a small class whose
+    methods name what each caller reads. Left on 2026-12-16: `Assess`
+    (`types/route.py`), which `day_fit` returns as a closure over the same
+    keys as `DaySchedules` and could be its third method; `Locate`
+    (`stage_readings.py`). `Transport` (`overpass.py`,
+    `prefetch_geosearch.py`) is an injection point for tests and recordings,
+    not this case.
+  - *A tuple whose callers discard half* (`x, _ = …`): two callers wanting
+    different halves suggest two named functions or accessors, and the half
+    nobody wants in a loop is work done for nothing. 12 such unpackings in
+    `src/` on 2026-12-16 (`day_split.py`, `correction_reach.py`,
+    `discovery.py`, `variants.py`, `stop_marks.py`, two in `cli/`); each read
+    for whether the discarded half costs anything.
+  - *Serialise at the edge.* A record (`to_dict`, `asdict`, 5 `asdict` calls
+    in `src/`) is built where it is written or shown, not inside a search
+    that keeps only a figure. Its search: a `to_dict` inside a loop or a
+    cached function whose caller reads one field.
+  - *Memoised by its inputs, as state.* A cache keyed on a function's
+    arguments held by an object with the inputs it was built from, not in a
+    closure's dict, so its lifetime and its key are visible.
+  How it is judged: a change of this kind alters no document, which
+  `replay_versions.py` shows, and a gain is read as `--repeat`'s medians,
+  never one pass (one pass showed this one as 15.9 s against 16.2 s, the
+  machine's drift larger than the change), nor the profiler alone, which
+  inflates many small calls (it showed `asdict` at 3.6 s for what was about
+  1 s). Performance work starts from the profile, as before; readability
+  alone is reason enough for the first two patterns.
 
 ## What it deliberately leaves out
 

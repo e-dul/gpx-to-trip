@@ -43,7 +43,7 @@ uv run python scripts/measure/run_stats.py runs/<run> [runs/<run> ...]   # a run
 uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
 uv run python scripts/measure/session_cost.py ~/.claude/projects/<project>/<session>.jsonl [...]   # what a session cost in API dollars, estimated from its transcript
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
-uv run python scripts/testing/replay_versions.py [--ref <commit>] [--expect '<pattern>'] [--read-through <kind>=<module>:<class>]   # every scenario under two versions, each on its own fixtures: what differs, the first failing step, and the time (testing § 6)
+uv run python scripts/testing/replay_versions.py [--ref <commit>] [--expect '<pattern>'] [--read-through <kind>=<module>:<class>] [--repeat N]   # every scenario under two versions, each on its own fixtures: what differs, the first failing step, and the time (testing § 6)
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 uv run --with claude-agent-sdk python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N]   # from a trial worktree: one worker, k live trials, against its last set (testing § 7)
 uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N]   # from a trial worktree: the sandbox probe, then one planner decision restarted from documents, k live trials (testing § 5)

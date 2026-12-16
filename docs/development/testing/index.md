@@ -35,7 +35,7 @@ variable research (§ 7) and continuous integration, so "every change" means
 |---|---|---|
 | `scripts/measure/run_benchmark.py` | a scenario's replay, its recorded run and session, and its workers, against the last record | § 4, *The run benchmark* |
 | the slowest-commands summary of `uv run pytest` | each command's time over every replay and dry run | § 6, *The workflow regression* |
-| `scripts/testing/replay_versions.py` | every scenario under two versions, each on its own fixtures: what differs beyond the expected, and each command's time | § 6, *Two versions* |
+| `scripts/testing/replay_versions.py` | every scenario under two versions, each on its own fixtures: what differs beyond the expected, and each command's time, as medians of repeated alternating replays with `--repeat` | § 6, *Two versions* |
 | `scripts/testing/worker_trial.py` | one worker on a fixed brief over k live trials: its spread of tokens and time against the last set | § 7, *The worker benchmark, live* |
 | `scripts/testing/planner_trial.py` | one planner decision restarted from a run's documents over k live trials: its labels, tokens and time against the last set | § 5, *The planner evaluation* |
 | `scripts/testing/sweep.py` | a rule over its whole input range, per version | § 4, *A sweep over a rule's inputs* |
@@ -108,6 +108,26 @@ decision; L3 short representative routes, not the hardest trip available.
 
 Cases start from specific unacceptable behaviour that has been observed, not
 from an attempt to define a good plan in full.
+
+**A fault a live run finds** (the standing rule, owner, 2026-12-15). A driven
+or smoke run is not repeated, so what it found is kept as a case before
+anything is fixed:
+
+- *A code fault*, a command's response wrong for the inputs it was given,
+  gets a strict expected failure first, at the lowest level that reproduces
+  it: `@pytest.mark.xfail(strict=True, reason="<finding>: …")` on an L0 or dry
+  run test, or a property's `expect` `{"fails": "<finding>"}` in a scenario
+  (§ 8). It is added failing, which shows it reproduces the fault; the fix's
+  *Done when* names it, and its marker comes off with the fix, since a strict
+  marker fails the suite once the test passes. Until then every `uv run
+  pytest` counts it among the expected failures. Slice 10 held its eight
+  multi-day faults so in `tests/scenarios/test_dry_runs.py`, the last marker
+  removed at 0.65.0.
+- *A planner fault*, the planner's decision wrong on responses that were
+  right, gets a planner case (L2a, § 5) started from the state before that
+  decision. Not yet standing: until the planner trials are made cheap enough
+  to run on each such fault (PLAN.md), it is a finding in the slice that fixes
+  it, naming the run and the message.
 
 **A worked example: one fault through the levels.** The rider wrote «Allocate
 10min for Twierdza and Fort each». The proposal gave Fort Ostróg 18 minutes,

@@ -68,7 +68,7 @@ under a commit's version and under the working tree's, each in its own
 process, and every document compared:
 
 ```bash
-uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...] [--expect '[<doc>::]<line>' ...] [--read-through <kind>=<module>:<class> ...]   # default: HEAD against the working tree
+uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...] [--expect '[<doc>::]<line>' ...] [--read-through <kind>=<module>:<class> ...] [--repeat N]   # default: HEAD against the working tree
 ```
 
 - **A version is its package and its fixtures.** `--ref`'s `src/`,
@@ -99,8 +99,15 @@ uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <i
   (a text document's changed lines by number); where a version did not hold,
   its first failing step: the command, the status recorded and the one
   returned, and the message; per pattern the lines it left out; per command
-  the time in each version, one replay each: noise for a small change, a
-  speed-up for the change it was made for.
+  the time in each version, and each version's whole replay, its process's
+  wall and CPU time. One replay each is noise for a small change: the
+  machine's clock drifts under its power limit by more than a 5% gain.
+  `--repeat N` replays each version N times, alternating and swapping which
+  goes first each round, and reports the medians, the whole replay's with its
+  range; the documents compared are the first round's. On 2026-12-16 the
+  day records built only when read (`DaySchedules`) showed `propose-stages`
+  15.9 s against 16.2 s in one pass, and 9.2 s against 8.4 s as the median of
+  three over `multi-day` and `route-1`.
 - **When it is run.** By hand, before a change that must alter nothing, or
   alter only what it names, is accepted; about 2 × 50 s. Checked on slice
   10's own cases (2026-12-15): 0.61.5 against 0.61.4 with

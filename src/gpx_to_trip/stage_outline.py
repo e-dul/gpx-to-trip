@@ -30,7 +30,7 @@ from gpx_to_trip.models.stages import (
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.pins import night_by_place
-from gpx_to_trip.stage_proposal import DaySchedules, day_fit, day_schedules, pinned_nights
+from gpx_to_trip.stage_proposal import DaySchedules, day_fit, pinned_nights
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
@@ -183,7 +183,7 @@ class _Weigher:
     ) -> None:
         self.view = view
         self.ends, self.fixed = pinned_nights(view, context, pins)
-        self.schedules = day_schedules(view, self.ends, request, pacing, candidates, context)
+        self.schedules = DaySchedules(view, self.ends, request, pacing, candidates, context)
         self.assess = day_fit(view, self.ends, request, pacing, candidates, context, self.schedules)
         self.total = view[-1].to_km - view[0].from_km
         self.request = request
@@ -238,7 +238,7 @@ def _days(
     for offset, (before, end) in enumerate(itertools.pairwise(bounds)):
         number = first_day + offset
         last = end == last_index
-        schedule, _ = schedules(before, end, number, last)
+        schedule = schedules.record(before, end, number, last)
         days.append(
             OutlineDay(
                 day=number,

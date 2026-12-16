@@ -13,7 +13,7 @@ variant's own split (``stage_adjust``).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
@@ -24,7 +24,14 @@ from gpx_to_trip.day_split import (
     offered_counts,
     starting_split,
 )
-from gpx_to_trip.day_stops import assess_day, name_breaks, place_stops, unresolved_note
+from gpx_to_trip.day_stops import (
+    assess_day,
+    evaluate,
+    name_breaks,
+    place_stops,
+    schedule_record,
+    unresolved_note,
+)
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, DayCharacteristics, StageArea, StageVariant
@@ -34,6 +41,7 @@ from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.settlements import group_windows
 from gpx_to_trip.stage_readings import route_windows
+from gpx_to_trip.types.pacing import DaySchedule
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Assess, DayFit, Span, Split, ViewBin
 from gpx_to_trip.types.stops import StopContext
@@ -227,45 +235,64 @@ def build_variant(
     )
 
 
-DaySchedules = Callable[[int, int, int, bool], tuple[dict[str, Any], list[Issue]]]
+Key = tuple[int, int, int, bool]
 
 
-def day_schedules(
-    view: Sequence[ViewBin],
-    ends: Sequence[tuple[int, StageArea]],
-    request: TripRequest,
-    pacing: TripPacing,
-    candidates: Sequence[StopCandidate],
-    context: StopContext | None = None,
-) -> DaySchedules:
-    """A day between two nights, by their bin indices, as ``assess_day`` records it, once.
+class DaySchedules:
+    """Each day between two nights, by their bin indices, assessed once.
 
     A day's figures hang on its two nights only, the detours it borders
     included (D-103), so the split's search and the outline read each pair
-    once. Its stops are not placed: the detours of places a stop rides out to
-    are added when the chosen split is built (``build_variant``).
+    once. The search reads a day's violations alone; its record
+    (``schedule_record``) is built only for the days the outline shows. Its
+    stops are not placed: the detours of places a stop rides out to are added
+    when the chosen split is built (``build_variant``). A key is ``(before,
+    end, day, last)``: the bin before the day, its last bin, its number, and
+    whether it is the trip's last.
     """
-    area_at = dict(ends)
-    places = context.discovered.by_reference() if context is not None else None
-    seen: dict[tuple[int, int, int, bool], tuple[dict[str, Any], list[Issue]]] = {}
 
-    def schedule(before: int, end: int, day: int, last: bool) -> tuple[dict[str, Any], list[Issue]]:
+    def __init__(
+        self,
+        view: Sequence[ViewBin],
+        ends: Sequence[tuple[int, StageArea]],
+        request: TripRequest,
+        pacing: TripPacing,
+        candidates: Sequence[StopCandidate],
+        context: StopContext | None = None,
+    ) -> None:
+        self._view = view
+        self._area_at = dict(ends)
+        self._request = request
+        self._pacing = pacing
+        self._candidates = candidates
+        self._places = context.discovered.by_reference() if context is not None else None
+        self._evaluated: dict[Key, tuple[DaySchedule, float, list[Issue]]] = {}
+        self._records: dict[Key, dict[str, Any]] = {}
+
+    def violations(self, before: int, end: int, day: int, last: bool) -> list[Issue]:
+        return self._evaluate((before, end, day, last))[2]
+
+    def record(self, before: int, end: int, day: int, last: bool) -> dict[str, Any]:
         key = (before, end, day, last)
-        if key not in seen:
-            seen[key] = assess_day(
-                Span(tuple(view[before + 1 : end + 1])),
-                None if last else area_at.get(end),
-                request,
-                pacing,
-                candidates,
+        if key not in self._records:
+            self._records[key] = schedule_record(*self._evaluate(key))
+        return self._records[key]
+
+    def _evaluate(self, key: Key) -> tuple[DaySchedule, float, list[Issue]]:
+        if key not in self._evaluated:
+            before, end, day, last = key
+            self._evaluated[key] = evaluate(
+                Span(tuple(self._view[before + 1 : end + 1])),
+                None if last else self._area_at.get(end),
+                self._request,
+                self._pacing,
+                self._candidates,
                 last,
                 day,
-                places=places,
-                start_area=area_at.get(before),
+                places=self._places,
+                start_area=self._area_at.get(before),
             )
-        return seen[key]
-
-    return schedule
+        return self._evaluated[key]
 
 
 def day_fit(
@@ -278,13 +305,13 @@ def day_fit(
     schedules: DaySchedules | None = None,
 ) -> Assess:
     """A day as the split reads it: its track distance and how far it misses a hard limit."""
-    schedule_of = schedules or day_schedules(view, ends, request, pacing, candidates, context)
-    seen: dict[tuple[int, int, int, bool], DayFit] = {}
+    schedules = schedules or DaySchedules(view, ends, request, pacing, candidates, context)
+    seen: dict[Key, DayFit] = {}
 
     def assess(before: int, end: int, day: int, last: bool) -> DayFit:
         key = (before, end, day, last)
         if key not in seen:
-            _, violations = schedule_of(before, end, day, last)
+            violations = schedules.violations(before, end, day, last)
             misses = [
                 miss
                 for violation in violations
