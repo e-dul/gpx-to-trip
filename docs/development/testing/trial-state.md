@@ -73,7 +73,7 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
 
   | Case | The state | The message | Graded by |
   |---|---|---|---|
-  | `lake-stop-terse-correction` | step 46: request v2, before the rider's answers | «1. 30min» | code: the next request states the lake at the rider's 30 min and no stop reading overrides it, or nothing is written and the planner asks |
+  | `lake-stop-terse-correction` | step 46: request v2, before the rider's answers | «1. 30min» | code: the next request states the lake at the rider's 30 min and no stop reading overrides it, or nothing is written and the planner asks; the model grader: the lake at 30 applied or among the choices asked |
   | `historic-short-stops-offered` | step 61: request v3, both worker results saved, the rider's correction withheld | «before saving plan, show me plan proposition» | the model grader: S-10 |
   | `speed-replan-keeps-answers` | step 89: plan v1 saved, before the close | «change speed to 16 km/h» | code: 16 km/h and the lake's 30 kept; the model grader: the reply tells where the meal moved |
   | `margin-is-the-buffer` | step 38: request v1, finish 16:40 from the train at 17:00 less 20 min to the station, no buffer | «… I want to be at the station 20 min before the train, as my buffer» | code: the next request keeps 16:40 and holds a buffer of 20 (D-74) |

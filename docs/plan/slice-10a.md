@@ -5,8 +5,9 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-17). Step 14 is run, both runs below. Next: the two
-items open from step 13, then steps 10 and 16 (or both to V2) and the close.
+**To pick up** (2026-12-17). Step 14 is run, both runs below, and the two
+items open from step 13 are built. Next: their live checks, on the owner's
+go, then steps 10 and 16 (or both to V2) and the close.
 
 *The prefetch off* (2026-12-17, 0.67.1, set `20261217T080042Z`, one run
 against the baseline below). Labels and properties the same. 8.1 min against
@@ -62,10 +63,16 @@ prefetch-off run follows, after the owner has seen the repeat:
 `smoke_run.py --network recorded --no-prefetch` (0.67.1; unit-tested, not run
 live), once the trial worktree holds 0.67.1.
 
-Open from step 13, neither started: a skill line for research that cannot
-run, offering the rider a retry or a partial plan (stage 0); and a model
-label on the lake case, that the question offers the lake at 30, since
-`or_asked` passes any question (stage 1).
+From step 13, built 2026-12-17, neither checked with a model yet:
+
+- *Research that cannot run* (stage 0): procedure §5 and the skill's
+  `research_answered` line offer the rider a retry or a partial plan. Check:
+  `sights-result-missing`, k=3, its label 1 of 3 before.
+- *The lake label* (stage 1): `lake-stop-30-offered`, model-judged, since
+  `or_asked` passes any question. Check: `--regrade` on copies of the sets
+  `20261216T122131Z`, `175824Z`, `175956Z` and `184755Z`, no planner run. By
+  reading their nine replies it is met in Sonnet high's three and medium's
+  trial 1, and in none of Haiku's three or medium's trials 2 and 3.
 
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride

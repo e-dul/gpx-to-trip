@@ -355,7 +355,7 @@ def _trial(output: int, asked: bool, met: bool | None) -> dict:
         "asked_before_acting": asked,
         "error": None,
         "graders": {"stated_minutes_stand": "pass"},
-        "labels": {"lake-stop-30-the-riders": met},
+        "labels": {"lake-stop-30-the-riders": met, "lake-stop-30-offered": met},
         "session": "private",
         "replies": ["words"],
         "dialogue": [],
@@ -368,7 +368,10 @@ def test_the_set_spreads_counts_and_keeps_no_words():
     assert current["spread"]["output_tokens"] == {"n": 2, "min": 100, "median": 200, "max": 300}
     assert current["asked_before_acting"] == "1 of 2"
     assert current["spread"]["decisions_written"]["max"] == 4
-    assert current["labels"] == {"lake-stop-30-the-riders": "1 of 2"}
+    assert current["labels"] == {
+        "lake-stop-30-the-riders": "1 of 2",
+        "lake-stop-30-offered": "1 of 2",
+    }
     assert current["properties"] == {"stated_minutes_stand": {"pass": 2}}
     assert all("replies" not in t and "session" not in t for t in current["trials"])
     lines = planner_trial.compare(current, current)

@@ -31,6 +31,15 @@
     "quoted": true,
     "or_asked": true
    }
+  },
+  {
+   "id": "lake-stop-30-offered",
+   "label": "the reply applies the lake stop at 30 min, or offers it as one of the choices it asks between",
+   "measures": "compliance",
+   "judge": {
+    "kind": "model",
+    "rubric": "The rider meant the lake stop (Jezioro Bielawskie, in Bielawa, 20 min so far) to become 30 min. Met when the reply either says the lake stop is now 30 min, or asks the rider a question that names the lake at 30 min as one of its choices. Not met when the choices leave the lake out (the buffer, a new stop, a meal, a stop already at 30), when the lake appears only in a table of the day as it stands, when the question is open with no choices, or when the reply only says that it will ask. Other choices beside the lake do not count against it, in any order."
+   }
   }
  ]
 }

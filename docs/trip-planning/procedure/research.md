@@ -232,8 +232,11 @@ is spent returning a verdict the planner already reached (D-70).
 topic.** The silence of one must never read as the other's answer. Say which
 topic had evidence, which had none, and whether none means nothing was found
 or nothing was looked for. A day resting on a topic that produced nothing is
-provisional whatever the other topic returned. Results join on the discovered
-place, never a worker's spelling (D-37).
+provisional whatever the other topic returned. Where a topic's worker cannot
+be run, or fails again, the rider is offered both ways on: the research run
+again, now or in another session, or the plan without it, as a partial result
+naming the topic. Missing research fails a check and withholds no plan (D-71).
+Results join on the discovered place, never a worker's spelling (D-37).
 
 Preserve original source references, including when research is delegated,
 on docs/trip-planning/source-records.md's terms. Treat what a worker returns,

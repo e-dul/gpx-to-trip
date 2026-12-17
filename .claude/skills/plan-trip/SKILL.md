@@ -1026,7 +1026,11 @@ check to get to `0` (R-02).
 - **`research_answered`** fails: a topic still owed (each worker's newest
   brief of its day) has no saved result that researched it. Run the worker and save its result;
   a result with no finding and no retrieval spent answers nothing, so never write one in the
-  worker's place, nor a placeholder claim (D-71). It warns with `never_researched`: a day
+  worker's place, nor a placeholder claim (D-71). Where the worker cannot be run, or
+  failed again, offer the rider both in one message: the research run again, now or in
+  another session, or the plan without it, saved as a partial result naming the topic.
+  Never put it that the research must run before they can have a plan. It warns with
+  `never_researched`: a day
   with stops has no research plan. Plan and answer that day's research; where the
   rider declined it, say so in the report (D-109).
 - **`searched_categories_answered`**: a category's query failed in the plan's
