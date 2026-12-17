@@ -1,7 +1,9 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: not started, and not designed yet.** A placeholder (owner,
-2026-11-30) so the commitment survives the session that made it. Its place in
+**Status: not started; scope triaged (2026-12-17), § *Scope triage*.**
+**To pick up:** the design of batch 0, from § *Scope triage*'s batches and
+decisions. A placeholder (owner, 2026-11-30) so the commitment survives the
+session that made it. Its place in
 the sequence is PLAN.md § Slice order's: before slice 11, which builds its
 report core on the result. The restructuring runs under slice 10a's test
 levels, the multi-day ones included (closed 2026-12-17).
@@ -344,6 +346,141 @@ dated).
   inflates many small calls (it showed `asdict` at 3.6 s for what was about
   1 s). Performance work starts from the profile, as before; readability
   alone is reason enough for the first two patterns.
+
+## Scope triage (2026-12-17)
+
+Each item measured against the code at 0.67.2 (dependency table from an AST
+parse of `src/gpx_to_trip`, the script kept for batch 0). Slice 9c's layers
+(D-102: `constants/`, `types/`, `utils/`, `models/`) did or replaced several
+items; the modules item 1 named (`stages`, `research`, `result`, `places`)
+no longer exist under those names.
+
+### Each item's state
+
+| Item | State | Evidence |
+|---|---|---|
+| 1 dependency table | valid, figures stale | fan-out: `cli.stages` 25 (980 lines), `cli.support` 24 (fan-in 13), `day_stops` 23, `variants` 22 (831), `cli.research_plan` 21, `cli.plan` and `cli.stop_candidates` 20, `stops` 18. Fan-in: `types.result` 56, `types.places` 34, `models.stops` 29, `models.request` and `models.plan` 26 |
+| 2 static architecture check | outdated | `tests/repo/test_architecture.py` enforces D-102's layer rules (21 tests, AST, plus the allowlist) |
+| 3 direct imports | done | D-102: only `MODELS` through `gpx_to_trip.models`; 5 test files import it, nothing else. Leftover: `models/__init__.py`'s `__all__` still lists about 140 names |
+| 4 value types into `models/` | outdated as written | D-102 sent value types to `types/` (`types/result`, `types/places`). Left: the 17 `dataclass` "stays" entries of `tests/helpers/layer_allowlist.py` (`pacing`'s 3, the 5 stop classes, 9 others) |
+| 5 utilities out of `models/` | valid, partly | 53 validators (`request` 15, `request_record` 10, `stop_candidates` 7, `research_plan` 6); `_one_line`, `_bounded_*`, `_check_distinct` still per-field helpers; `ResearchBudget`, `ClaimRule`, `CLAIMS` still in `models/research.py`; `RESEARCH_BUDGETS` gone; `list_items` now in `models/request_record.py`, `candidate_id` in `models/stops.py` |
+| 6 logic out of the CLI | valid, grown | `cli/stages` 772 → 980, `research_plan` 606 → 660, `places` 787, `plan` 643, `support` 640 |
+| 7 date and time | valid, list stale | `schedule` and `stages` gone, `clock` is `utils/clock`; sun times in `hours`, `stage_readings`, `report`; zones only in `utils/clock` |
+| 8 script-only code | premise false | runtime uses both: `recorded.from_environment` in `cli/places` and `cli/prefetching`, `RecordingMissing` in `cli/app`; `overpass_cache.FileCache` is the live cache in `cli/places` |
+| 9 move script | valid | still deleted (last present before `84eb1ba`) |
+| stop lifecycle collapses | valid | the 5 classes unchanged, kept by the allowlist |
+| one place reference | not started | a wire rename |
+| pyreverse | undecided | samples in docs/generated/ up to 0.52.0 |
+| register triage | valid, PLAN.md part done | engineering.md 5 `[V1?]`, 2 `[V2?]`; future/ 1 `[DONE?]`; PLAN.md checklists done 2026-12-15 |
+| design reference for `dev` | valid | no such file in `.claude/skills/dev/` |
+| two review reads | valid | neither `transcript_stats` nor `run_stats` has them |
+| string literals | valid, counts grown | `"mandatory_stops"` 16, `"locked_decisions"` 13, `"attraction"` 19, `"overnight"` 15, `"error"` 120, `"warning"` 97 |
+| manifest rebuilt per write | stored-shape change | `runs.py:444` still walks the folder |
+| `propose-stages` cost | recorded, not proposed | tests only |
+| `DaySchedules` patterns | valid | `Assess` (`types/route.py:423`), `Locate` (`stage_readings.py:183`), 12 unpackings discarding half, 5 `asdict` |
+| specification cleanup | valid | 333 KB, 133 entries |
+| doc budget distribution | not built | over-budget items only |
+
+### Decisions
+
+1. **Item 2, the static architecture check:** the tool comparison dropped;
+   the D-102 AST tests stay the check (owner, 2026-12-17: 1a).
+2. **Item 3, direct imports:** closed; `models/__init__`'s `__all__` trimmed
+   to `MODELS` in the models batch (owner, 2026-12-17).
+3. **pyreverse:** dropped. Its package graph draws false edges and its class
+   graph shows no composition; the definition map becomes an option of item
+   1's script (owner, 2026-12-17: 3a).
+4. **Item 4, value types:** recast as the review of the layer allowlist,
+   joined with § *From slice 9c*'s allowlist entry (owner, 2026-12-17: 4a,
+   widened). Each of its 17 `dataclass` entries either moves to `types/`
+   (logic beside it only as a method reading its own fields) or stays as a
+   permanent exception with its reason; what replaces the list for those is
+   decided at design. The entries on 2026-12-17, by group:
+   - the five stop classes (`DecidedStop`, `StopAddition`, `StopMatch`,
+     `StopPosition`, `StopPlan`): with the stop lifecycle collapse;
+   - `pacing.SpeedModel`, `RestModel`, `TripPacing` ("the pacing formulas"):
+     to `types/`, the formulas as methods where they read only their own
+     fields; the rest of the original item;
+   - `stops.Placed`, `day_load.DayLoad`, `variants.Proposed`,
+     `brief.BriefInputs` (hold one of the above): follow it;
+   - `runs.Run`, `recorded.Replay`, `local_facts.DayFacts`, `LocalFacts`
+     (file I/O, or apply D-101): likely permanent;
+   - `place_rules.CategoryResult`, `report.WrittenContent`,
+     `survey.PlaceSurvey`, `discovery.StretchView`: read one by one.
+
+   **Widened by the owner: the whole package checked for other code to
+   promote or move into subfolders.** Two kinds, both from item 1's table and
+   its definition map:
+   - *Into the layers*: definitions the D-102 rules do not catch (a pure
+     helper with no domain rule, for `utils/`; a value type that is not a
+     dataclass) found in core and `cli/` modules.
+   - *Core families into subpackages*: the package root holds 70 core
+     modules, 44 of them in name families on 2026-12-17: `stop_*` 7 (with
+     `stops`), `prefetch_*` 5, `checks_*` 5, `stage_*` 4, `research_*` 4,
+     `day_*` 4, `ranking_*` 3, two each of `worker_`, `route_`, `resolve`,
+     `request`, `report`, `overpass`, `local_facts`. Whether a family
+     becomes a subpackage, and how that sits with D-102's layer table and
+     `test_architecture.py`, is design; a moved module is a rewrite of its
+     importers, the move script's work (item 9).
+5. **Item 8, script-only code:** dropped; both modules are used by the
+   runtime (owner, 2026-12-17: 5a).
+6. **One place reference (`PlaceRef`):** to slice 11, whose report core
+   reads places across documents; this slice stays structure only (owner,
+   2026-12-17: 6a). Sync row: § *For other slices to sync*.
+7. **The run manifest rebuilt at every write** and **`propose-stages`'
+   search cost:** left in scope, decided at design (owner, 2026-12-17).
+8. **The specification cleanup pass:** in, as its own batch (owner,
+   2026-12-17).
+9. **Two reads a review does by hand** (§ *From a run review*; the review's
+   § 7, text at `0448872^`, tagged `[triage: ?]` there): the planner's calls
+   in time order become an option of `transcript_stats.py` (it gives classes
+   and the slowest only), in batch 0. A plan's days and stops printed (done
+   by ad-hoc Python twice in that review) is left to slice 11, whose
+   report's timeline from the content core is the same view (owner,
+   2026-12-17: 10b). Sync row below.
+10. **Modules over the size budget** (`tests/repo/test_doc_budget.py`, 800
+    lines): a task of their own, in batch 3, after the other moves (owner,
+    2026-12-17). On 2026-12-17: `cli/stages.py` 980 (item 6 likely shrinks
+    it), `models/research.py` 846 (item 5's policy move likely), `request.py`
+    842, `variants.py` 831, `research_merge.py` 823, `worker_review.py` 805
+    (no item touches the last four, `variants` only perhaps by the
+    `DaySchedules` patterns). Each split cut where item 1's definition map
+    shows it, as slice 9c split the modules over 800 lines.
+11. **`.claude/skills/plan-trip/SKILL.md` over budget** (1178 lines, budget
+    917): left out. Cutting it changes what the planner reads, which is
+    behaviour, and § *What it deliberately leaves out* excludes the skill;
+    its warning stays until slice 11a (owner, 2026-12-17). Sync row below.
+    The specification's budget warnings (`research.md`, `stages.md`,
+    `stops.md`; D-57, D-68, D-74) are the cleanup pass's (decision 8).
+
+### Batches, proposed
+
+The order makes each next one safe: the tools, then the models every module
+imports, then the core, then the CLI over the reshaped core, then documents.
+
+| Batch | Holds | Done when |
+|---|---|---|
+| 0 tools and baseline | item 1's script with the definition-map option; the move script with its test (item 9); the doc budget's distribution; `transcript_stats.py`'s calls in time order; a baseline replay and planning load | the scripts run; the baseline recorded here |
+| 1 models | validators as field types, § *Models, proposed*; policy out of `models/research`; `models/__init__` exports `MODELS` only; repeated literals into `constants/` | a validator left is a rule across fields or has its own message; replay unchanged |
+| 2 core | the allowlist review (decision 4), the stop lifecycle first; the package checked for code to promote or move into subfolders; date and time (item 7); the `DaySchedules` patterns; the manifest and `propose-stages` cost if design keeps them | replay unchanged; gains as `--repeat` medians |
+| 3 CLI and size | item 6, in item 1's order; then the modules still over the size budget split (decision 10) | each `cli/` module holds parsing, the run's reads and writes, the response; no `src/` module over its budget |
+| 4 documents | the register triage; the specification cleanup; the `dev` design reference | each register's marks resolved; the specification measured against batch 0's distribution |
+| 5 close | the load re-measured against 9c; history.md | no document differs in a replay; the suite passes; each growth named |
+
+### For other slices to sync
+
+- **Slice 11:** one place reference (`PlaceRef`, `PlaceOnRoute`) across the
+  place classes and `PlannedStop`'s join fields, a wire rename (a schema
+  change and a minor version), moved from § *From slice 9c* item 1 (owner,
+  2026-12-17).
+- **Slice 11:** a plan's days and stops printed for a run review, seen in
+  the review of `20261214T082706Z-multi-day-alt` § 7 (ad-hoc Python twice);
+  the report's timeline is that view, and a review reads it there rather
+  than from a printer of its own (owner, 2026-12-17).
+- **Slice 11a:** `.claude/skills/plan-trip/SKILL.md` over its size budget
+  (1178 lines, budget 917 on 2026-12-17), left out of this slice because a
+  cut changes what the planner reads; brought under budget where the
+  planner's behaviour may change (owner, 2026-12-17).
 
 ## What it deliberately leaves out
 

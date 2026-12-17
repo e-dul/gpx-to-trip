@@ -26,7 +26,7 @@ Where V1 stands (2026-12-17): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. What is left is the
 package's structure (10b), the report emitted from a content core (11, 11a),
-the HTML views (12) and the recording with the publication check (13). Closed
+the HTML views (12), a consolidation (12a) and the recording with the publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -69,7 +69,7 @@ left out of V1 is in docs/plan/future/.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Consolidation | 10b | the package's structure; the register triage 9c left to it | the review's structural notes, the step files split by reader (future/v2.md) | the stop and place outlook and pyreverse |
+| Consolidation | 10b, 12a | 10b: the package's structure; the register triage 9c left to it (scope triaged 2026-12-17, slice-10b.md § Scope triage). 12a: the same work on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
 | Report | 11 | complete MD report from a content core: map, timeline, short catalogue, source register, checklist, provenance classes as a legend plus exceptions; the agent's cuts and reasoning applied before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF | |
 | HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
@@ -143,10 +143,13 @@ deleted are in docs/plan/history.md.
 11  the report: content core, MD, map                placeholder
 └── 11a stabilization and improvements               placeholder
     └── 12  HTML views                               placeholder
-        └── 13  the recording                        placeholder
+        └── 12a structure and maintenance            placeholder
+            └── 13  the recording                    placeholder
 ```
 
 - **10b before 11** (owner, 2026-11-30): slice 11 builds on its layout.
+- **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and
+  12, so the package slice 13 records and publishes keeps 10b's structure.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
