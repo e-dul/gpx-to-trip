@@ -2,9 +2,9 @@
 
 **Status: not started, and not designed yet.** A placeholder (owner,
 2026-11-30) so the commitment survives the session that made it. Its place in
-the sequence is PLAN.md § Slice order's: after slice 10a, before slice 11, so
-the restructuring runs under 10a's multi-day tests and slice 11 builds its
-report core on the result.
+the sequence is PLAN.md § Slice order's: before slice 11, which builds its
+report core on the result. The restructuring runs under slice 10a's test
+levels, the multi-day ones included (closed 2026-12-17).
 
 ## Why it is a slice
 

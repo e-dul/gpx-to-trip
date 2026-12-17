@@ -22,14 +22,13 @@ milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
 file, and why a measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-15): the workflow plans single and multi-day trips
+Where V1 stands (2026-12-17): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. What is left is the
-multi-day test coverage (10a), the package's structure (10b), the report
-emitted from a content core (11, 11a), the HTML views (12) and the recording
-with the publication check (13). Closed slices and the commits holding their
-text are docs/plan/history.md; completed checklist items were cleared on
-2026-12-15, the text before at 574eaab.
+package's structure (10b), the report emitted from a content core (11, 11a),
+the HTML views (12) and the recording with the publication check (13). Closed
+slices and the commits holding their text are docs/plan/history.md; completed
+checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -70,8 +69,6 @@ left out of V1 is in docs/plan/future/.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Testing | 10a | slice 9's tasks 1–10 and 3a at the depth each states (closed 2026-11-27); 10a's multi-day levels and fixes | refinement, more cases, larger labelled set | |
-| Multi-day tests | 10a | one scenario (`tests/fixtures/scenarios/multi-day`, built in slice 10) and 10a's levels | more scenarios | |
 | Consolidation | 10b | the package's structure; the register triage 9c left to it | the review's structural notes, the step files split by reader (future/v2.md) | the stop and place outlook and pyreverse |
 | Report | 11 | complete MD report from a content core: map, timeline, short catalogue, source register, checklist, provenance classes as a legend plus exceptions; the agent's cuts and reasoning applied before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF | |
 | HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
@@ -142,7 +139,6 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-10a multi-day test coverage, test fixes              scoped
 10b the package's structure                          placeholder
 11  the report: content core, MD, map                placeholder
 └── 11a stabilization and improvements               placeholder
@@ -150,8 +146,7 @@ deleted are in docs/plan/history.md.
         └── 13  the recording                        placeholder
 ```
 
-- **10b after 10a** (owner, 2026-11-30): the restructuring runs under 10a's
-  multi-day tests, and slice 11 builds on its layout.
+- **10b before 11** (owner, 2026-11-30): slice 11 builds on its layout.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
