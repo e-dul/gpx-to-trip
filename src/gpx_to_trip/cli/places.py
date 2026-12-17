@@ -53,12 +53,19 @@ from gpx_to_trip.overpass import (
     group_queries,
 )
 from gpx_to_trip.overpass_cache import FileCache, cache_key
-from gpx_to_trip.place_rules import CategoryResult, searched_categories
+from gpx_to_trip.place_rules import searched_categories, set_aside_counts
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.route_table import route_bins
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.survey import PlaceSurvey, place_from_element
+from gpx_to_trip.survey import (
+    category_summary,
+    detail_dict,
+    place_from_element,
+    survey_dict,
+    water_summary,
+)
 from gpx_to_trip.types.network import Chunk, FetchResult
+from gpx_to_trip.types.places import CategoryResult, PlaceSurvey
 from gpx_to_trip.types.result import Result
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.geo import (
@@ -221,7 +228,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         gap_warning_km=args.gap_warning_km,
     )
     places_doc, sources_doc = _write_pass(run, args, survey, found, carried_from, kept_kinds)
-    data = survey.to_dict()
+    data = survey_dict(survey)
     data["detail"] = {
         "path": str(places_doc.path),
         "pass": places_doc.number,
@@ -476,7 +483,7 @@ def _write_pass(
     }
     places_doc = run.write_document(
         "places",
-        survey.detail_dict(),
+        detail_dict(survey),
         directory="places",
         parameters=parameters,
         derived_from=found.evidence,
@@ -660,7 +667,7 @@ def _age_phrase(answer: FetchResult) -> str:
 
 def _places_message(survey: PlaceSurvey) -> str:
     """The outcome in figures, including what was not retrieved."""
-    summary = survey.category_summary()
+    summary = category_summary(survey)
     found = [f"{entry['found']} {name}" for name, entry in summary.items() if entry["found"]]
     failed = [name for name, entry in summary.items() if entry["status"] == "failed"]
 
@@ -705,7 +712,7 @@ def _left_out(results: Sequence[CategoryResult]) -> list[dict[str, Any]]:
     ]
     counts: dict[str, int] = {}
     for result in results:
-        for kind, count in result.set_aside_counts.items():
+        for kind, count in set_aside_counts(result).items():
             counts[kind] = counts.get(kind, 0) + count
     aside = [
         {
@@ -770,7 +777,7 @@ def _age_words(seconds: float) -> str:
 
 def _water_sentence(survey: PlaceSurvey) -> str:
     """The water row as the message says it (D-35)."""
-    row = survey.water_summary()
+    row = water_summary(survey)
     if row is None or not row["answered_from"]:
         return ""
     worst = row["longest_gap"]

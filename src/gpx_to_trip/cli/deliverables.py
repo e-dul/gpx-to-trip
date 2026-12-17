@@ -18,7 +18,6 @@ from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.report import (
-    WrittenContent,
     backup_lines,
     claim_lines,
     failed_searches,
@@ -26,12 +25,13 @@ from gpx_to_trip.report import (
     report_issues,
     report_sections,
     report_template,
+    written_content,
 )
 from gpx_to_trip.report_trip import changed_lines, partial_lines, trip_lines
 from gpx_to_trip.research_done_for import research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.types.result import Result, StopCounts
+from gpx_to_trip.types.result import Result, StopCounts, WrittenContent
 from gpx_to_trip.utils.geo import path_length_m
 
 __all__ = ["add_subcommands"]
@@ -247,7 +247,7 @@ def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts
         stops,
         backups,
         claim_lines(parsed, done),
-        WrittenContent.of(parsed),
+        written_content(parsed),
         parsed,
         merged_path,
         counts,

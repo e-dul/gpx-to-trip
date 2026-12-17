@@ -28,9 +28,9 @@ from gpx_to_trip.models.stages import (
     StageArea,
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate
-from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.pins import night_by_place
-from gpx_to_trip.stage_proposal import DaySchedules, day_fit, pinned_nights
+from gpx_to_trip.stage_proposal import DaySchedules, pinned_nights
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
@@ -184,7 +184,7 @@ class _Weigher:
         self.view = view
         self.ends, self.fixed = pinned_nights(view, context, pins)
         self.schedules = DaySchedules(view, self.ends, request, pacing, candidates, context)
-        self.assess = day_fit(view, self.ends, request, pacing, candidates, context, self.schedules)
+        self.assess = self.schedules.fit
         self.total = view[-1].to_km - view[0].from_km
         self.request = request
 

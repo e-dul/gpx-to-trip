@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.brief import BriefInputs, derive_brief, example_result
+from gpx_to_trip.brief import derive_brief, example_result
 from gpx_to_trip.cli.parsing import add_command
 from gpx_to_trip.cli.prefetching import switched_off, top_up_places, write_prefetch
 from gpx_to_trip.cli.support import (
@@ -26,7 +26,6 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.day_stops import day_areas
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.request_record import RequestRecord
@@ -42,8 +41,9 @@ from gpx_to_trip.research_plan_review import (
 )
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered
-from gpx_to_trip.types.research import ResearchPlanReview
+from gpx_to_trip.types.research import BriefInputs, ResearchPlanReview
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.worker_review import allocated_by
@@ -570,7 +570,6 @@ def _save_plan(
     not_delegated = _write_not_delegated(run, plan, places_path, document.relative)
     top_up = _top_up(run, plan, document.relative, pass_read, args.prefetch and not switched_off())
     briefs, brief_issues = _write_briefs(run, plan, document.relative, pass_read, top_up)
-    run.update_manifest()
     return _SavedPlan(
         plan,
         document,

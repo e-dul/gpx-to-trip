@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from typing import Any
 
 from gpx_to_trip import hours, survey
@@ -35,13 +35,10 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import hours_sentence
 from gpx_to_trip.legs import km_at_riding_h, part_position, riding_h_at_km, window_km
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopAlternative, StopSpan
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.stop_decided import DecidedStop, decided_place, place_decided
+from gpx_to_trip.stop_decided import decided_place, place_decided
 from gpx_to_trip.stop_match import (
-    StopMatch,
-    StopPosition,
     apply_match,
     hours_issues,
     match_issues,
@@ -49,10 +46,12 @@ from gpx_to_trip.stop_match import (
     places_by_category,
 )
 from gpx_to_trip.stop_readings import break_reading, purpose_reading
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.utils.clock import Moment
+from gpx_to_trip.types.stops import DecidedStop, Placed, StopMatch, StopPosition
+from gpx_to_trip.utils.clock import Moment, clock_text
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = ["Placed", "place_day_stops"]
@@ -66,16 +65,6 @@ __all__ = ["Placed", "place_day_stops"]
 # each. Hours rather than kilometres so the stretch follows the trip's pace: at
 # A-05's 16 km/h it is about 4 km either way. One route's reasoning, not yet
 # judged on another.
-
-
-@dataclass(frozen=True)
-class Placed:
-    """Every stop of one day after one placement pass (D-40)."""
-
-    stops: list[dict[str, Any]]
-    matches: list[StopMatch]
-    decided: list[DecidedStop]
-    issues: list[Issue] = field(default_factory=list)
 
 
 def place_day_stops(
@@ -343,7 +332,7 @@ def place_day_stops(
             line = stop.get("duration_min")
             earlier_min[group] = earlier + (float(line) if isinstance(line, int | float) else 0.0)
         if decided_at is not None:
-            stop["arrival"] = decided_at.strftime("%H:%M")
+            stop["arrival"] = clock_text(decided_at)
         found_place, found = place_decided(
             stop,
             discovered,
@@ -406,7 +395,7 @@ def place_day_stops(
     # artifact in a run carried one. A stop nothing could place keeps no
     # arrival rather than the hour the riding alone would reach.
     for index, arrival in arrivals.items():
-        rewritten[index]["arrival"] = arrival.strftime("%H:%M")
+        rewritten[index]["arrival"] = clock_text(arrival)
     for match in matches:
         apply_match(rewritten[match.stop.index], match, discovered, legs, leg_times)
         if match.place is not None:
@@ -670,5 +659,5 @@ def _area_stop(
         }
     )
     if at_time is not None:
-        area["arrival"] = at_time.strftime("%H:%M")
+        area["arrival"] = clock_text(at_time)
     return area

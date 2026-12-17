@@ -42,7 +42,7 @@ It validates against the `WorkerResult` model and writes
 a result by path: `merge-research` and `validate-plan` read the results the run
 saved, and take none. The worker writes its raw result into the run, at its
 brief's `output_path`, `workers/inbox/<worker>-plan-<v>.json` (D-91). The raw
-file is kept and listed in the manifest's `artifacts`, with no document row,
+file is kept and listed in a closed run's manifest `artifacts`, with no document row,
 so no reader takes it for a result. A result citing a source id that resolves neither
 in the result nor in the run's own discovery register is refused and nothing is
 written (D-41). A candidate with no source is stored with a

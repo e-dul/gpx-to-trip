@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-import textwrap
 from pathlib import Path
 
 from helpers.paths import REPO_ROOT
@@ -69,16 +68,6 @@ def _package(root: Path) -> None:
             "from gpx_to_trip import core\n\n\ndef test(monkeypatch):\n"
             '    monkeypatch.setattr(core, "SPEED_KMH", 1.0)\n    assert core.UNUSED_HERE\n'
         ),
-        "tests/helpers/layer_allowlist.py": textwrap.dedent("""\
-            ALLOWED = {
-                "constant": {
-                    "to move": [
-                        "core.SPEED_KMH",
-                        "core.UNUSED_HERE",
-                    ],
-                },
-            }
-            """),
         "scripts/x.py": "",
     }
     for name, text in files.items():
@@ -111,11 +100,7 @@ def test_a_constant_moves_with_its_comment_and_its_readers_follow(tmp_path, caps
     assert "from gpx_to_trip.constants.core import SPEED_KMH\n" in reader
     assert "    from gpx_to_trip.core import Stop\n" in reader  # not named, untouched
 
-    allowlist = _read(tmp_path, "tests/helpers/layer_allowlist.py")
-    assert '"core.SPEED_KMH"' not in allowlist and '"core.UNUSED_HERE"' in allowlist
-
     out = capsys.readouterr().out
-    assert "layer_allowlist.py:" not in out  # its entries are removed, not left
     assert 'tests/test_core.py:5: monkeypatch.setattr(core, "SPEED_KMH", 1.0)' in out
 
 

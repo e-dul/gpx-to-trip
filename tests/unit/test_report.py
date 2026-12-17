@@ -415,9 +415,9 @@ def test_the_written_sections_carry_nothing_internal():
     """Procedure §9: no check code, requirement or decision id, or path in the report."""
     import re
 
-    from gpx_to_trip.report import WrittenContent
+    from gpx_to_trip.report import written_content
 
-    written = WrittenContent.of(_written_plan())
+    written = written_content(_written_plan())
     text = "\n".join([*written.plan, *written.assumptions, *written.sources, *written.checklist])
 
     assert not re.search(r"\b[DRA]-\d", text)
@@ -431,7 +431,7 @@ def test_the_written_sections_carry_nothing_internal():
 
 def test_with_written_content_only_the_two_prose_markers_are_left():
     from gpx_to_trip.constants.result import MARKER, WRITTEN_MARKERS
-    from gpx_to_trip.report import WrittenContent, report_sections
+    from gpx_to_trip.report import report_sections, written_content
 
     plan = _written_plan()
     text = report_template(
@@ -442,7 +442,7 @@ def test_with_written_content_only_the_two_prose_markers_are_left():
         [],
         backups=[],
         claims=[],
-        written=WrittenContent.of(plan),
+        written=written_content(plan),
     )
 
     assert text.count("TO WRITE") == len(WRITTEN_MARKERS) == 2

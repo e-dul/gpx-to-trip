@@ -39,27 +39,23 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.legs import window_km
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import OpenPlan
 from gpx_to_trip.models.stages import (
     AskedSplits,
-    OutlineSplit,
     RuledOutCount,
-    StageArea,
     StageProposal,
     StageSelection,
     StageVariant,
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.models.stops import PlannedStop
-from gpx_to_trip.pacing import TripPacing, interval_km, trip_pacing
+from gpx_to_trip.pacing import interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
@@ -73,15 +69,16 @@ from gpx_to_trip.stage_readings import (
     with_daylight,
 )
 from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
+from gpx_to_trip.types.local_facts import LocalFacts
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
-from gpx_to_trip.types.route import ViewBin
+from gpx_to_trip.types.route import Proposed
 from gpx_to_trip.types.runs import BreakReach
 from gpx_to_trip.types.stops import StopContext
-from gpx_to_trip.utils.clock import Moment, quoted_duration
+from gpx_to_trip.utils.clock import Moment, quoted_duration, read_clock
 
 __all__ = [
-    "Proposed",
     "break_at",
     "break_reach",
     "candidate_notes",
@@ -164,27 +161,6 @@ def proposal_pacing(proposal: StageProposal, request: TripRequest) -> TripPacing
     its adjustments only.
     """
     return TripPacing.from_assumptions(proposal.pacing) or trip_pacing(request)
-
-
-@dataclass(frozen=True)
-class Proposed:
-    """A proposal's figures and its variants, before the run names the documents read.
-
-    The closest existing type is ``StageProposal``, which also holds the paths
-    of the request, the pass and the table it answers; those are the run's to
-    resolve, so the command adds them.
-    """
-
-    pacing: TripPacing
-    counts: list[int]
-    ruled_out: list[RuledOutCount]
-    areas: list[StageArea]
-    outline: list[OutlineSplit]
-    asked: list[OutlineSplit]
-    view: list[ViewBin]
-    windows: list[Any]
-    variants: list[StageVariant]
-    issues: list[Issue]
 
 
 def propose(
@@ -827,5 +803,5 @@ def _moment(day: DayPlan, arrival: str | None) -> Moment | None:
     """The arrival on the day's date, the hour alone without one, or None without either."""
     if not arrival:
         return None
-    hour = dt.time.fromisoformat(arrival)
+    hour = read_clock(arrival)
     return dt.datetime.combine(day.date, hour) if day.date else hour

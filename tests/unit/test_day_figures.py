@@ -16,7 +16,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.pacing import SpeedModel, TripPacing
+from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.validate import validate_plan
 
 _PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))

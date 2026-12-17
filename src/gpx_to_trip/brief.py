@@ -15,15 +15,13 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from gpx_to_trip import settlements
 from gpx_to_trip.constants.research import CANDIDATE_FLOOR, CLAIM_ORDER
 from gpx_to_trip.hours import claim_for
-from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
+from gpx_to_trip.local_facts import chain_leads, covered, day_at
 from gpx_to_trip.models.prefetch import Prefetch
-from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.research import (
     BriefCandidate,
     BriefCluster,
@@ -37,14 +35,14 @@ from gpx_to_trip.models.research import (
     WorkerBrief,
     WorkerResult,
 )
-from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.research_plan_review import label_for
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.research import BriefInputs
 
 __all__ = [
-    "BriefInputs",
     "derive_brief",
     "example_result",
     "prefetch_answered",
@@ -59,32 +57,6 @@ _NEAR = "near"
 _WEBSITE_DESCRIPTION = "website_description"
 # A claim at one of these needs no more research (D-76).
 _SETTLED = ("confirmed", "not_applicable")
-
-
-@dataclass(frozen=True)
-class BriefInputs:
-    """The documents a brief is derived from, read by the caller."""
-
-    plan: ResearchPlan
-    plan_path: str
-    discovered: Mapping[tuple[str, int], Sequence[Place]]
-    source_ids: Mapping[str, Sequence[str]]
-    ranking: CandidateRanking | None
-    prefetch: Prefetch | None
-    prefetch_state: str
-    prefetch_path: str | None
-    merged: MergedCandidates | None
-    ride_date: dt.date | None
-    example: str
-    contract: str
-    # The ride date where the route is: a shop's trading day and its chain's
-    # facts (D-101). None reads neither.
-    local_facts: LocalFacts | None = None
-    # The area of the night the day ends at, by its kilometres, and the next
-    # day's date: a place in it is the arriving day's evening and may be the
-    # next morning's, so its dated claims are asked for both (D-107, D-109).
-    evening: tuple[float, float] | None = None
-    next_date: dt.date | None = None
 
 
 def candidate_dates(at_km: float | None, inputs: BriefInputs) -> list[dt.date]:
@@ -187,7 +159,7 @@ def _candidate(
         country = inputs.local_facts.country_at(place.at_km)
         chain_facts = chain_leads(place, country)
         if inputs.ride_date is not None:
-            day = inputs.local_facts.day(place.at_km, inputs.ride_date)
+            day = day_at(inputs.local_facts, place.at_km, inputs.ride_date)
             if any(covered(p, day) for p in found) and day.restricts:
                 said = day.restriction()
                 trading_day = f"{said[0].upper()}{said[1:]}: settle its hours on the date."

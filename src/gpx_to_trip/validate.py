@@ -50,8 +50,8 @@ from gpx_to_trip.day_figures import trip_figures
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.models.stop_candidates import StopCandidate
-from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.types.check_result import CheckStatus, ValidationReport
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.result import Issue
 
 

@@ -1334,8 +1334,8 @@ def test_a_research_plan_writes_the_worker_contract_into_the_run(capsys, tmp_pat
     assert schema == WorkerResult.model_json_schema()
     # What the tools fill is not the worker's to write.
     assert {"runtime_s", "elapsed_since_plan_s", "tokens"}.isdisjoint(schema["properties"])
-    manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))
-    assert "workers/contract/worker-result.schema.json" in manifest["artifacts"]
+    _, closed = _run(capsys, "close-run", "--run", run, "--status", "abandoned")
+    assert "workers/contract/worker-result.schema.json" in closed["data"]["artifacts"]
 
 
 def test_save_worker_result_stamps_the_plan_it_answers(capsys, tmp_path):

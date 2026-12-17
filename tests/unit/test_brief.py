@@ -6,7 +6,7 @@ import datetime as dt
 
 from helpers.place_helpers import _place
 
-from gpx_to_trip.brief import BriefInputs, derive_brief, spending_order
+from gpx_to_trip.brief import derive_brief, spending_order
 from gpx_to_trip.models.prefetch import Prefetch, PrefetchedReference
 from gpx_to_trip.models.research import (
     CandidateFinding,
@@ -17,6 +17,7 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research_plan_review import place_reference
+from gpx_to_trip.types.research import BriefInputs
 
 TAGS = {
     "historic": "castle",
@@ -310,9 +311,9 @@ def test_the_example_result_names_no_real_place():
 def test_a_shop_the_ride_dates_rule_may_close_carries_why_and_its_chains_leads(monkeypatch):
     """D-101: the worker settles the shop's hours on the date, from its chain's facts."""
     from gpx_to_trip import local_facts
-    from gpx_to_trip.local_facts import LocalFacts
     from gpx_to_trip.models.country_facts import CountryFacts
     from gpx_to_trip.models.request import Stretch, TripRequest
+    from gpx_to_trip.types.local_facts import LocalFacts
 
     source = {
         "url": "https://example.org/zabka",

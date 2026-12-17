@@ -76,9 +76,9 @@ def test_a_rider_stop_of_one_minute_under_a_five_minute_rhythm_gives_no_less_tha
     """The relation's first failing input, kept as a named case: 0.26.0 gave 36 against 40."""
     from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.pacing import trip_pacing
-    from gpx_to_trip.stop_marks import StopAddition
     from gpx_to_trip.stop_plan import derive_stop_plan
     from gpx_to_trip.types.route import Leg
+    from gpx_to_trip.types.stops import StopAddition
 
     legs = [Leg(from_km=float(k), to_km=float(k + 1), ascent_m=0.0) for k in range(80)]
     request = TripRequest.model_validate(sweep._request(sweep.SHAPES["5-min rhythm"]))

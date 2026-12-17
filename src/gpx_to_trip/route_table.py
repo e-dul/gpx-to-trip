@@ -31,10 +31,10 @@ from typing import Any
 from gpx_to_trip.constants.places import AREA_COUNTED_CATEGORIES, AREA_NAME_RANKS
 from gpx_to_trip.constants.route import STRETCH_BREAK_KM
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.pacing import SpeedModel
-from gpx_to_trip.place_rules import CategoryResult, is_sheltered
+from gpx_to_trip.place_rules import is_sheltered
 from gpx_to_trip.settlements import distance_m
-from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.pacing import SpeedModel
+from gpx_to_trip.types.places import CategoryResult, Place
 from gpx_to_trip.types.route import (
     DensityBin,
     DensityBinScore,

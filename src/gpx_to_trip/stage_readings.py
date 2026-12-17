@@ -25,7 +25,15 @@ from gpx_to_trip.settlements import label_span, near_span
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import DensityBin, ViewBin
-from gpx_to_trip.utils.clock import SUN_TIMES_METHOD, add_hours, finish_window_h, sun_times, zone
+from gpx_to_trip.utils.clock import (
+    SUN_TIMES_METHOD,
+    add_hours,
+    clock_text,
+    finish_window_h,
+    read_clock,
+    sun_times,
+    zone,
+)
 
 # The core factor a day's windows are found at: every window at or above the
 # background. A window does not change with the factor, only whether it is
@@ -155,9 +163,7 @@ def spare_time(variant: StageVariant, request: TripRequest) -> list[dict[str, An
                 entry["outcome"] = "ask" if room_h >= buffer else "suggest"
             if day.start_time is not None:
                 deadline, offset = add_hours(day.start_time, limit)
-                entry["deadline"] = deadline.isoformat(timespec="minutes") + (
-                    f" (+{offset}d)" if offset else ""
-                )
+                entry["deadline"] = clock_text(deadline) + (f" (+{offset}d)" if offset else "")
         found.append(entry)
     return found
 
@@ -237,16 +243,13 @@ def _day_daylight(
     morning = sun_times(*start, on, zone(first.time_zone))
     evening = sun_times(*end, on, zone(last.time_zone))
 
-    def clock(value: dt.time | None) -> str | None:
-        return None if value is None else value.isoformat(timespec="minutes")
-
     reading = {
         "known": True,
         "date": on.isoformat(),
         "time_zone": last.time_zone,
-        "sunrise": clock(morning.sunrise),
-        "sunset": clock(evening.sunset),
-        "civil_dusk": clock(evening.civil_dusk),
+        "sunrise": clock_text(morning.sunrise),
+        "sunset": clock_text(evening.sunset),
+        "civil_dusk": clock_text(evening.civil_dusk),
         "method": SUN_TIMES_METHOD,
     }
     schedule = day.schedule or {}
@@ -255,22 +258,22 @@ def _day_daylight(
     dusk = evening.civil_dusk
     if not isinstance(finish, str) or dusk is None:
         return reading, []
-    if offset == 0 and dt.time.fromisoformat(finish) <= dusk:
-        return reading, _evening_after_dusk(day, on, dusk, evening.sunset, clock)
+    if offset == 0 and read_clock(finish) <= dusk:
+        return reading, _evening_after_dusk(day, on, dusk, evening.sunset)
     return reading, [
         Issue(
             code="finish_after_dusk",
             severity="info",
             message=(
                 f"Day {day.day}'s riding ends at {finish}, buffer included, after civil dusk "
-                f"at {clock(dusk)} (sunset {clock(evening.sunset)}) at km {day.end_km:.1f} on "
+                f"at {clock_text(dusk)} (sunset {clock_text(evening.sunset)}) at km {day.end_km:.1f} on "
                 f"{on.isoformat()}."
             ),
             detail={
                 "day": day.day,
                 "finish_time": finish,
-                "civil_dusk": clock(dusk),
-                "sunset": clock(evening.sunset),
+                "civil_dusk": clock_text(dusk),
+                "sunset": clock_text(evening.sunset),
             },
         )
     ]
@@ -454,7 +457,6 @@ def _evening_after_dusk(
     on: dt.date,
     dusk: dt.time,
     sunset: dt.time | None,
-    clock: Callable[[dt.time | None], str | None],
 ) -> list[Issue]:
     """An info where the riding ends by dusk and the day, its time after the ride, does not.
 
@@ -468,7 +470,7 @@ def _evening_after_dusk(
     after = ((schedule.get("assumptions") or {}).get("off_ride") or {}).get("after_ride_minutes")
     if not isinstance(end, str) or not after:
         return []
-    if not schedule.get("day_end_date_offset_days") and dt.time.fromisoformat(end) <= dusk:
+    if not schedule.get("day_end_date_offset_days") and read_clock(end) <= dusk:
         return []
     return [
         Issue(
@@ -476,15 +478,15 @@ def _evening_after_dusk(
             severity="info",
             message=(
                 f"Day {day.day} ends at {end}, with {after:g} min after the ride, after civil "
-                f"dusk at {clock(dusk)} (sunset {clock(sunset)}) at km {day.end_km:.1f} on "
+                f"dusk at {clock_text(dusk)} (sunset {clock_text(sunset)}) at km {day.end_km:.1f} on "
                 f"{on.isoformat()}."
             ),
             detail={
                 "day": day.day,
                 "day_end_time": end,
                 "after_ride_minutes": after,
-                "civil_dusk": clock(dusk),
-                "sunset": clock(sunset),
+                "civil_dusk": clock_text(dusk),
+                "sunset": clock_text(sunset),
             },
         )
     ]

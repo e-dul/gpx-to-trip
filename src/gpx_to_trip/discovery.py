@@ -30,7 +30,7 @@ A refused input raises ``Refusal`` with the code the response carries.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -39,24 +39,24 @@ from gpx_to_trip.constants.places import CARRY_PARAMETERS, CATEGORIES, DEFAULT_S
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.pacing import interval_km
-from gpx_to_trip.place_rules import CategoryResult, set_aside
+from gpx_to_trip.place_rules import set_aside
 from gpx_to_trip.reach import cheapest_to_reach
 from gpx_to_trip.route_table import density_bins_from_rows, service_stretches
 from gpx_to_trip.survey import (
-    PlaceSurvey,
+    category_summary,
     centre_tolerance_for,
     dedupe,
     query_places,
     tag_breakdown,
+    water_summary,
     within_radius,
 )
-from gpx_to_trip.types.places import Place, PlacesAnswer
+from gpx_to_trip.types.places import CategoryResult, Place, PlacesAnswer, PlaceSurvey
 from gpx_to_trip.types.result import Issue, Refusal
-from gpx_to_trip.types.route import DensityBin, ServiceStretch
+from gpx_to_trip.types.route import DensityBin, StretchView
 from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
 
 __all__ = [
-    "StretchView",
     "answer_age_s",
     "carried_results",
     "carries",
@@ -298,7 +298,7 @@ def water_source_names(names: Sequence[str], joiner: str = "and") -> str:
 def place_issues(survey: PlaceSurvey) -> list[Issue]:
     """What the caller has to act on or must not mistake for a fact."""
     issues: list[Issue] = []
-    summary = survey.category_summary()
+    summary = category_summary(survey)
     unasked = {name for name, entry in summary.items() if entry["status"] == "not_searched"}
     for name, entry in summary.items():
         if name in unasked:
@@ -367,7 +367,7 @@ def _water_gap_issue(survey: PlaceSurvey, unasked: Collection[str]) -> Issue | N
     boundary has to account for (D-35); a gap in water points
     alone is not a gap in water.
     """
-    row = survey.water_summary()
+    row = water_summary(survey)
     worst = row["longest_gap"] if row is not None else None
     if row is None or worst is None or worst["length_km"] < survey.gap_warning_km:
         return None
@@ -502,56 +502,6 @@ def places_answer(
         else []
     )
     return PlacesAnswer(matched=matched, listed=listed, breakdown=breakdown, speed_kmh=speed)
-
-
-@dataclass(frozen=True)
-class StretchView:
-    """The route bins rolled up into stretches, read beside the rider's rhythm (D-67).
-
-    ``categories`` are those rolled up; ``not_searched`` those the pass never
-    searched (D-84) and ``failed`` those whose query failed, both left out
-    rather than counted as none: a failed ``food`` read as no food along the
-    whole route, where the truth was shops not found. With nothing left to
-    roll up there are no stretches, not one unserved route. ``over`` are the
-    unserved stretches longer than ``every_km``, empty where the rider gave no
-    rhythm.
-    """
-
-    categories: list[str]
-    not_searched: list[str]
-    failed: list[str]
-    stretches: list[ServiceStretch]
-    every: RouteInterval | None
-    every_km: float | None
-    speed_kmh: float | None
-    over: list[ServiceStretch]
-
-    @property
-    def longest_without(self) -> float | None:
-        if not self.stretches:
-            return None
-        return max((s.length_km for s in self.stretches if not s.served), default=0.0)
-
-    def over_issues(self) -> list[Issue]:
-        """An unserved stretch longer than the rider's rhythm, as one info issue."""
-        if not self.over:
-            return []
-        return [
-            Issue(
-                code="stretch_longer_than_resupply_every",
-                severity="info",
-                message=(
-                    f"{len(self.over)} stretch(es) with no {'/'.join(self.categories)} are "
-                    f"longer than the rider's {self.every_km:g} km rhythm: "
-                    + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in self.over)
-                    + "."
-                ),
-                detail={
-                    "stretches": [s.to_dict() for s in self.over],
-                    "resupply_every_km": self.every_km,
-                },
-            )
-        ]
 
 
 def stretch_view(

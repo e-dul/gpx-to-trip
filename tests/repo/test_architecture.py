@@ -6,9 +6,8 @@ holds the table's order to the graph. A new import that keeps to them needs no
 change here, unless it reaches down the table, which then is reordered. One that breaks one is a
 design change, and is argued in a `D-` entry before the rule is edited.
 
-The layer rules (D-102) are the second half. What breaks one today is listed in
-``helpers/layer_allowlist.py``, each entry with its reason; a listed violation
-that is gone fails too, so the list only shrinks.
+The layer rules (D-102) are the second half. None has a list of exceptions: a
+migration that needs one for a while is tracked in its slice.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ import re
 import sys
 from pathlib import Path
 
-from helpers.layer_allowlist import ALLOWED
 from helpers.paths import REPO_ROOT
 
 PACKAGE = REPO_ROOT / "src" / "gpx_to_trip"
@@ -366,13 +364,7 @@ def _tree(path: Path) -> ast.Module:
 
 
 def _check(rule: str, found: set[str]) -> None:
-    allowed = {entry for entries in ALLOWED[rule].values() for entry in entries}
-    new, gone = sorted(found - allowed), sorted(allowed - found)
-    assert not new and not gone, "\n".join(
-        [f"{rule}: {len(found)} found, {len(new)} not allowed, {len(gone)} to remove"]
-        + [f"NEW {entry}" for entry in new]
-        + [f"GONE {entry}" for entry in gone]
-    )
+    assert not found, "\n".join([f"{rule}: {len(found)} found", *sorted(found)])
 
 
 def test_every_module_has_a_layer():
@@ -579,6 +571,11 @@ def test_a_core_module_defines_no_public_constant():
     _check("constant", _core_definitions(_public_constants))
 
 
-def test_a_core_module_defines_no_record_off_the_allowlist():
-    """A pure-data dataclass is in ``types``; one with I/O or logic stays, with its reason."""
-    _check("dataclass", _core_definitions(_public_dataclasses))
+def test_a_core_module_defines_no_public_dataclass():
+    """A dataclass is in ``types``, a method that needs the core a function beside its callers.
+
+    One stays where it is only in a module that reads or writes files, whose
+    I/O its methods are: ``runs.Run``, ``recorded.Replay``.
+    """
+    found = _core_definitions(_public_dataclasses)
+    _check("dataclass", {name for name in found if name.rpartition(".")[0] not in FILE_MODULES})

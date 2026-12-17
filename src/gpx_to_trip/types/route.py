@@ -15,6 +15,9 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS, SUMMARY_PROFILE_BINS
+from gpx_to_trip.models.request import RouteInterval
+from gpx_to_trip.models.stages import OutlineSplit, RuledOutCount, StageArea, StageVariant
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.utils.geo import ElevationProfile, Point, ProfileBin, rounded
 
@@ -410,7 +413,7 @@ class Span:
 class DayFit:
     """One day as the split reads it: its distance, and how far it misses a hard limit.
 
-    The closest existing type is ``day_load.DayLoad``, and it cannot hold the
+    The closest existing type is ``types.pacing.DayLoad``, and it cannot hold the
     invariant this exists for: **one figure a split is chosen by** -- the
     excess over the hard limits, comparable across limits, which a load's
     violations state per limit in their own units.
@@ -442,3 +445,74 @@ class Split:
     meets_hard_limits: bool
     # The day missing a hard limit most, with that day's number; None where it meets them.
     miss: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class Proposed:
+    """A proposal's figures and its variants, before the run names the documents read.
+
+    The closest existing type is ``StageProposal``, which also holds the paths
+    of the request, the pass and the table it answers; those are the run's to
+    resolve, so the command adds them.
+    """
+
+    pacing: TripPacing
+    counts: list[int]
+    ruled_out: list[RuledOutCount]
+    areas: list[StageArea]
+    outline: list[OutlineSplit]
+    asked: list[OutlineSplit]
+    view: list[ViewBin]
+    windows: list[Any]
+    variants: list[StageVariant]
+    issues: list[Issue]
+
+
+@dataclass(frozen=True)
+class StretchView:
+    """The route bins rolled up into stretches, read beside the rider's rhythm (D-67).
+
+    ``categories`` are those rolled up; ``not_searched`` those the pass never
+    searched (D-84) and ``failed`` those whose query failed, both left out
+    rather than counted as none: a failed ``food`` read as no food along the
+    whole route, where the truth was shops not found. With nothing left to
+    roll up there are no stretches, not one unserved route. ``over`` are the
+    unserved stretches longer than ``every_km``, empty where the rider gave no
+    rhythm.
+    """
+
+    categories: list[str]
+    not_searched: list[str]
+    failed: list[str]
+    stretches: list[ServiceStretch]
+    every: RouteInterval | None
+    every_km: float | None
+    speed_kmh: float | None
+    over: list[ServiceStretch]
+
+    @property
+    def longest_without(self) -> float | None:
+        if not self.stretches:
+            return None
+        return max((s.length_km for s in self.stretches if not s.served), default=0.0)
+
+    def over_issues(self) -> list[Issue]:
+        """An unserved stretch longer than the rider's rhythm, as one info issue."""
+        if not self.over:
+            return []
+        return [
+            Issue(
+                code="stretch_longer_than_resupply_every",
+                severity="info",
+                message=(
+                    f"{len(self.over)} stretch(es) with no {'/'.join(self.categories)} are "
+                    f"longer than the rider's {self.every_km:g} km rhythm: "
+                    + ", ".join(f"km {s.from_km:g}-{s.to_km:g}" for s in self.over)
+                    + "."
+                ),
+                detail={
+                    "stretches": [s.to_dict() for s in self.over],
+                    "resupply_every_km": self.every_km,
+                },
+            )
+        ]

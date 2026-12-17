@@ -15,7 +15,7 @@ from collections.abc import Collection, Sequence
 
 from gpx_to_trip import hours
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.local_facts import LocalFacts
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.stops import InReach
 from gpx_to_trip.utils.clock import Moment

@@ -5,8 +5,6 @@ from __future__ import annotations
 import pytest
 from helpers.place_helpers import _place
 
-from gpx_to_trip.pacing import SpeedModel
-from gpx_to_trip.place_rules import CategoryResult
 from gpx_to_trip.route_table import (
     density_scan,
     density_windows,
@@ -14,6 +12,8 @@ from gpx_to_trip.route_table import (
     route_bins,
     route_view,
 )
+from gpx_to_trip.types.pacing import SpeedModel
+from gpx_to_trip.types.places import CategoryResult
 from gpx_to_trip.types.route import DensityBin, ViewBin
 from gpx_to_trip.utils.geo import ProfileBin
 

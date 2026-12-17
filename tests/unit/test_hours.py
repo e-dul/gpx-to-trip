@@ -11,6 +11,7 @@ import datetime as dt
 import pytest
 
 from gpx_to_trip import hours
+from gpx_to_trip.utils.clock import easter_sunday
 
 # The value a run on route 1's own places.json carried for the restaurant it
 # gave a midday meal to, verbatim. It is the case this whole rule exists for.
@@ -177,4 +178,4 @@ def test_a_verdict_says_what_it_read_and_when():
     ],
 )
 def test_easter_sunday(year, sunday):
-    assert hours.easter_sunday(year) == dt.date(year, *sunday)
+    assert easter_sunday(year) == dt.date(year, *sunday)

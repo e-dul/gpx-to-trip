@@ -19,7 +19,6 @@ judgement made here, and it reads only tags that establish a roof.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
 from typing import Any
 
 from gpx_to_trip.constants.places import (
@@ -33,7 +32,7 @@ from gpx_to_trip.constants.places import (
     SHELTER_TAGS,
     VISIT_TOURISM,
 )
-from gpx_to_trip.types.places import Discovered, Place
+from gpx_to_trip.types.places import CategoryResult, Discovered, Place
 
 
 def searched_categories(days: int | None, extra: Sequence[str], has_request: bool) -> list[str]:
@@ -133,52 +132,6 @@ def contact_tags(tags: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-@dataclass(frozen=True)
-class CategoryResult:
-    """What the pass established about one category.
-
-    ``places`` is None when the query failed or was never sent. That is not
-    the same as an empty list, and the difference must survive into the response: an empty list says
-    the route has no such service in OpenStreetMap, while None says this run
-    does not know.
-    """
-
-    name: str
-    radius_m: float
-    places: list[Place] | None
-    error: str | None = None
-    # The route kilometres per rectangle this category was queried with (D-11);
-    # None for a category not fetched. A pass is carried only at the same one.
-    segment_km: float | None = None
-    # False for a category this pass was not asked for (D-84):
-    # ``places`` is None, and it reads as not searched -- neither none found
-    # nor a failure.
-    searched: bool = True
-    # The minor kinds the pass set aside, which no reader reads but the carry
-    # (D-84): searched, so never *not searched*, and out of ``places``.
-    set_aside: list[Place] = field(default_factory=list)
-
-    @property
-    def set_aside_counts(self) -> dict[str, int]:
-        """How many were set aside, per kind name."""
-        counts: dict[str, int] = {}
-        for place in self.set_aside:
-            kind = set_aside_kind(place.tags, ())
-            if kind is not None:
-                counts[kind] = counts.get(kind, 0) + 1
-        return dict(sorted(counts.items()))
-
-    @property
-    def status(self) -> str:
-        if not self.searched:
-            return "not_searched"
-        return "failed" if self.places is None else "ok"
-
-    @property
-    def found(self) -> int | None:
-        return None if self.places is None else len(self.places)
-
-
 def category_priority_rank(category: str, priority: Sequence[str]) -> int:
     """0 for a category the rider prioritises in whole or in part, 1 for any other (D-53).
 
@@ -262,3 +215,13 @@ def discovered_places(
                 ids.setdefault(name, []).append(identifier)
     aside = [Place.from_dict(entry) for entry in document.get("set_aside") or []]
     return Discovered(places=found, radius_m=radius, source_ids=ids, failed=failed, set_aside=aside)
+
+
+def set_aside_counts(result: CategoryResult) -> dict[str, int]:
+    """How many were set aside, per kind name."""
+    counts: dict[str, int] = {}
+    for place in result.set_aside:
+        kind = set_aside_kind(place.tags, ())
+        if kind is not None:
+            counts[kind] = counts.get(kind, 0) + 1
+    return dict(sorted(counts.items()))

@@ -1,7 +1,7 @@
 """Daily schedule calculations: a day's time budget and its verdict against the limits.
 
 How the trip's time is paced -- the speed model, the rest rule, the buffer -- is
-``pacing``'s; this module turns a :class:`~gpx_to_trip.pacing.TripPacing` and a
+``pacing``'s; this module turns a :class:`~gpx_to_trip.types.pacing.TripPacing` and a
 day's distance and climbing into a time budget, and checks it against limits.
 ``day_load`` is one day's arithmetic with no start time; ``evaluate_day`` adds
 the clock times and returns ``finish_time`` with ``finish_date_offset_days``
@@ -17,19 +17,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import time
 from typing import Any
 
 from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.legs import part_position, ride_position
 from gpx_to_trip.models.request import DailyLimits
-from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.stop_marks import StopAddition
-from gpx_to_trip.stop_plan import StopPlan
-from gpx_to_trip.types.pacing import DaySchedule
+from gpx_to_trip.types.pacing import DayLoad, DaySchedule, TripPacing
 from gpx_to_trip.types.result import Issue
-from gpx_to_trip.utils.clock import add_hours, finish_window_h
+from gpx_to_trip.types.stops import StopAddition, StopPlan
+from gpx_to_trip.utils.clock import add_hours, clock_text, finish_window_h
 
 
 def evaluate_day(
@@ -194,85 +191,6 @@ def evaluate_day(
         ],
         violations=list(load.violations),
     )
-
-
-@dataclass(frozen=True)
-class DayLoad:
-    """What one riding day weighs, and its verdict against the limits.
-
-    The arithmetic every day rests on, in one place: ``evaluate_day`` adds the
-    clock times and the account of its assumptions to it, and stage proposal
-    runs it for every candidate day without either (D-57). The
-    closest existing type is :class:`DaySchedule`, and it cannot hold the
-    invariant this exists for: **a day's load with no start time**, so a day
-    can be weighed before anyone knows when it begins.
-    """
-
-    pacing: TripPacing
-    distance_km: float
-    ascent_m: float | None
-    riding_h: float
-    stop_budget_minutes: float
-    stop_addition_minutes: float
-    before_ride_minutes: float
-    after_ride_minutes: float
-    stop_h: float
-    buffer_h: float
-    riding_day_h: float
-    off_ride_h: float
-    total_h: float
-    placed: list[tuple[StopAddition, str]]
-    violations: list[Issue]
-
-    def clock(self, start_time: time) -> dict[str, Any]:
-        """The day's clock times from its start, as a day's ``schedule`` records them.
-
-        Four times from one start: what is done first pushes the ride back,
-        the rider reaches the end of the ride when the riding and its breaks
-        are done, the riding day ends a buffer later, and the rider is free
-        when the after-ride activities are (D-39).
-        """
-        riding_start, _ = add_hours(start_time, self.before_ride_minutes / 60.0)
-        finish, finish_offset = add_hours(
-            start_time, self.before_ride_minutes / 60.0 + self.riding_day_h
-        )
-        arrival, arrival_offset = add_hours(
-            start_time, self.before_ride_minutes / 60.0 + self.riding_day_h - self.buffer_h
-        )
-        day_end, day_end_offset = add_hours(start_time, self.total_h)
-        return {
-            "start_time": start_time.isoformat(timespec="minutes"),
-            "riding_start_time": riding_start.isoformat(timespec="minutes"),
-            "finish_time": finish.isoformat(timespec="minutes"),
-            "finish_date_offset_days": finish_offset,
-            "day_end_time": day_end.isoformat(timespec="minutes"),
-            "day_end_date_offset_days": day_end_offset,
-            "end_arrival": arrival.isoformat(timespec="minutes"),
-            "end_arrival_date_offset_days": arrival_offset,
-        }
-
-    def to_dict(self) -> dict[str, Any]:
-        """The load as a day's ``schedule`` records it, with no clock times.
-
-        It carries ``buffer_h``, which ``validate`` reads back; the pacing is
-        the trip's, recorded once by the document holding the day.
-        """
-        return {
-            "distance_km": self.distance_km,
-            "ascent_m": self.ascent_m,
-            "riding_time_h": self.riding_h,
-            "stop_budget_minutes": self.stop_budget_minutes,
-            "stop_addition_minutes": self.stop_addition_minutes,
-            "stop_time_h": self.stop_h,
-            "buffer_h": self.buffer_h,
-            "riding_day_h": self.riding_day_h,
-            "off_ride_time_h": self.off_ride_h,
-            "total_time_h": self.total_h,
-            "stop_additions": [
-                {**addition.to_dict(), "position": position} for addition, position in self.placed
-            ],
-            "violations": [v.to_dict() for v in self.violations],
-        }
 
 
 def day_load(
@@ -444,7 +362,7 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
                 severity=severity,
                 message=(
                     f"The day ends at {end}, {over_min} min after the {kind} finish of "
-                    f"{finish.isoformat(timespec='minutes')}"
+                    f"{clock_text(finish)}"
                     + (
                         ". This is a preference, not a hard limit, but it needs an explanation."
                         if severity == "warning"
@@ -452,7 +370,7 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
                     )
                 ),
                 detail={
-                    "limit": finish.isoformat(timespec="minutes"),
+                    "limit": clock_text(finish),
                     "actual": end,
                     "over_min": over_min,
                     "whole_day_h": round(whole_day_h, 4),
@@ -469,7 +387,7 @@ def day_ends_at(start_time: time, whole_day_h: float) -> str:
     A day past midnight says so: ``"00:20 (+1d)"``.
     """
     ends_at, offset = add_hours(start_time, _ceil_minutes(whole_day_h * 60) / 60)
-    return ends_at.isoformat(timespec="minutes") + (f" (+{offset}d)" if offset else "")
+    return clock_text(ends_at) + (f" (+{offset}d)" if offset else "")
 
 
 def _ceil_minutes(minutes: float) -> int:

@@ -30,7 +30,6 @@ from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.correction_reach import reach, request_reach
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
@@ -52,6 +51,7 @@ from gpx_to_trip.stage_outline import outline_summary
 from gpx_to_trip.stage_readings import spare_time
 from gpx_to_trip.stop_fit import price_stops
 from gpx_to_trip.types.correction import Reached
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead

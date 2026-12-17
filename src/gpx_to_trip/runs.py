@@ -445,10 +445,14 @@ class Run:
         )
 
     def update_manifest(self, **extra: Any) -> Path:
-        """Rewrite the manifest with the current artifact listing."""
+        """Rewrite the manifest with ``extra`` in it.
+
+        ``artifacts`` is not refreshed: the run's files are listed once, by
+        ``close_run``, since a walk of the directory at every write grows with
+        the run and nothing reads the list while the run is open.
+        """
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         manifest.update(extra)
-        manifest["artifacts"] = self.artifacts()
         return self.write_json(_MANIFEST_NAME, manifest)
 
     def append_event(self, kind: str, now: datetime | None = None, **fields: Any) -> dict[str, Any]:
@@ -597,7 +601,6 @@ def create_run(
             "artifacts": [],
         },
     )
-    run.update_manifest()
     return run
 
 
@@ -631,10 +634,10 @@ def close_run(run: Run, status: RunStatus, now: datetime | None = None) -> dict[
     which happened.
     """
     closed_at = (now or datetime.now(UTC)).isoformat()
-    # The event first, so the refreshed artifact listing includes the log line
-    # that records the closing.
+    # The event first, so the artifact listing includes the log line that
+    # records the closing.
     run.append_event("run_closed", now=now, status=status)
-    run.update_manifest(status=status, closed_at=closed_at)
+    run.update_manifest(status=status, closed_at=closed_at, artifacts=run.artifacts())
     return json.loads(run.manifest_path.read_text(encoding="utf-8"))
 
 

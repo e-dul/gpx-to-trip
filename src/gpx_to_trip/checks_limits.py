@@ -15,9 +15,10 @@ from typing import Any
 from gpx_to_trip.day_figures import overnight_legs, plan_day_loads, stored_float
 from gpx_to_trip.day_load import check_finish, check_limits
 from gpx_to_trip.models.plan import Plan
-from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.types.check_result import CheckResult
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.result import Issue
+from gpx_to_trip.utils.clock import clock_text
 
 # How far from the preferred distance a day may end before its boundary needs a
 # reason: one route-bins row, the width a stage boundary is chosen at (D-23).
@@ -131,7 +132,7 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
             and limits.preferred_finish_time is not None
             and not any(v.code == "preferred_finish_exceeded" for v in found)
         ):
-            preferred = limits.preferred_finish_time.isoformat(timespec="minutes")
+            preferred = clock_text(limits.preferred_finish_time)
             found.append(
                 Issue(
                     code="preferred_finish_unverifiable",

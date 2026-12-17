@@ -7,14 +7,10 @@ from dataclasses import replace
 import pytest
 
 from gpx_to_trip.models.request import StopRhythm
-from gpx_to_trip.pacing import (
-    RestModel,
-    SpeedModel,
-    TripPacing,
-)
-from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.types.pacing import RestModel, SpeedModel, TripPacing
 from gpx_to_trip.types.route import Leg
+from gpx_to_trip.types.stops import StopAddition
 
 
 def _codes(violations) -> set[str]:

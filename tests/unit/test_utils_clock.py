@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import date, time
+from datetime import date, datetime, time
 
 import pytest
 
-from gpx_to_trip.utils.clock import add_hours, finish_window_h, sun_times, zone
+from gpx_to_trip.utils.clock import (
+    add_hours,
+    clock_text,
+    finish_window_h,
+    read_clock,
+    sun_times,
+    zone,
+)
 
 WARSAW = zone("Europe/Warsaw")
 
@@ -67,3 +74,17 @@ def test_a_duration_is_written_out_as_it_is_quoted():
     from gpx_to_trip.utils.clock import duration_text
 
     assert [duration_text(m) for m in (0, 45, 120, 134)] == ["0 min", "45 min", "2 h", "2 h 14 min"]
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [(None, None), (time(7, 5), "07:05"), (datetime(2027, 6, 12, 23, 59, 59), "23:59")],
+)
+def test_a_clock_time_is_written_to_the_minute(value, text):
+    assert clock_text(value) == text
+
+
+def test_a_written_clock_time_reads_back():
+    assert read_clock(clock_text(time(18, 40))) == time(18, 40)
+    with pytest.raises(ValueError):
+        read_clock("soon")

@@ -18,7 +18,7 @@ from typing import Any
 
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.utils.clock import Moment, add_hours
+from gpx_to_trip.utils.clock import Moment, add_hours, read_clock
 
 __all__ = ["DayClock", "order_mark"]
 
@@ -112,7 +112,7 @@ def _clock(value: Any) -> dt.time | None:
     if not isinstance(value, str):
         return None
     try:
-        return dt.time.fromisoformat(value)
+        return read_clock(value)
     except ValueError:
         return None
 

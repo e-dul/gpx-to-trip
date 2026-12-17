@@ -16,7 +16,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from math import ceil
 from typing import Any
+
+from gpx_to_trip.constants.places import DEFAULT_GAP_WARNING_KM
 
 
 @dataclass(frozen=True)
@@ -188,3 +191,108 @@ class PlacesAnswer:
     @property
     def cut(self) -> bool:
         return len(self.listed) < len(self.matched)
+
+
+@dataclass(frozen=True)
+class CategoryResult:
+    """What the pass established about one category.
+
+    ``places`` is None when the query failed or was never sent. That is not
+    the same as an empty list, and the difference must survive into the response: an empty list says
+    the route has no such service in OpenStreetMap, while None says this run
+    does not know.
+    """
+
+    name: str
+    radius_m: float
+    places: list[Place] | None
+    error: str | None = None
+    # The route kilometres per rectangle this category was queried with (D-11);
+    # None for a category not fetched. A pass is carried only at the same one.
+    segment_km: float | None = None
+    # False for a category this pass was not asked for (D-84):
+    # ``places`` is None, and it reads as not searched -- neither none found
+    # nor a failure.
+    searched: bool = True
+    # The minor kinds the pass set aside, which no reader reads but the carry
+    # (D-84): searched, so never *not searched*, and out of ``places``.
+    set_aside: list[Place] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        if not self.searched:
+            return "not_searched"
+        return "failed" if self.places is None else "ok"
+
+    @property
+    def found(self) -> int | None:
+        return None if self.places is None else len(self.places)
+
+
+@dataclass(frozen=True)
+class PlaceSurvey:
+    """Everything the discovery pass established for one route."""
+
+    length_km: float
+    bin_km: float
+    endpoint: str
+    results: list[CategoryResult]
+    gap_warning_km: float = DEFAULT_GAP_WARNING_KM
+    # Set by the caller once it knows where the detail artifact was written.
+    detail: dict[str, Any] | None = field(default=None)
+
+    @property
+    def places(self) -> list[Place]:
+        """Every place found, across categories, ordered along the route."""
+        return sorted(
+            (place for result in self.results for place in (result.places or [])),
+            key=lambda p: (p.at_km, p.category, p.osm_id),
+        )
+
+    @property
+    def bin_count(self) -> int:
+        return max(1, ceil(self.length_km / self.bin_km)) if self.length_km else 0
+
+    def bins(self) -> list[dict[str, Any]]:
+        """Per-bin counts, with the nearest named place in each.
+
+        A category with nothing in a bin is left out of that bin rather than
+        written as a zero: the absence is already reported per category, and
+        repeating it for every empty bin would be most of the payload.
+
+        Bins are half-open, except the last, which takes everything from its
+        start onwards. A place beyond the final track point projects onto the
+        end of the route, and a destination town supplies many of them; the
+        projection runs along the thinned line, so such a position can also
+        land marginally past the measured length. Bounded above, the last bin
+        would drop them, and the busiest stretch of the route would report the
+        fewest candidates while the per-bin counts failed to add up to the
+        total found.
+        """
+        rows: list[dict[str, Any]] = []
+        for index in range(self.bin_count):
+            from_km = index * self.bin_km
+            to_km = min((index + 1) * self.bin_km, self.length_km)
+            last = index == self.bin_count - 1
+            row: dict[str, Any] = {"from_km": round(from_km, 1), "to_km": round(to_km, 1)}
+
+            for result in self.results:
+                inside = [
+                    p
+                    for p in (result.places or [])
+                    if from_km <= p.at_km and (last or p.at_km < to_km)
+                ]
+                if not inside:
+                    continue
+                named = [p for p in inside if p.name]
+                nearest = min(named or inside, key=lambda p: p.offset_m)
+                row[result.name] = {
+                    "n": len(inside),
+                    "nearest": {
+                        "name": nearest.name,
+                        "at_km": round(nearest.at_km, 1),
+                        "offset_m": round(nearest.offset_m),
+                    },
+                }
+            rows.append(row)
+        return rows

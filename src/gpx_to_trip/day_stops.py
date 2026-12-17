@@ -22,7 +22,6 @@ from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.day_load import evaluate_day
 from gpx_to_trip.legs import ride_position
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -33,17 +32,16 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StretchBackups
-from gpx_to_trip.pacing import TripPacing
 from gpx_to_trip.settlements import empty_reading, label_point, label_span, near_point, near_span
 from gpx_to_trip.stop_backups import day_backups, only_service_removed
-from gpx_to_trip.stop_marks import StopAddition
 from gpx_to_trip.stop_plan import derive_stop_plan
 from gpx_to_trip.stops import place_day_stops
-from gpx_to_trip.types.pacing import DaySchedule
+from gpx_to_trip.types.local_facts import LocalFacts
+from gpx_to_trip.types.pacing import DaySchedule, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Span
-from gpx_to_trip.types.stops import StopContext
+from gpx_to_trip.types.stops import StopAddition, StopContext
 
 
 def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[PlannedStop]:

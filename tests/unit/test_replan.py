@@ -13,10 +13,10 @@ from gpx_to_trip.models.request import DailyLimits, DayTerms, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment
 from gpx_to_trip.models.stop_candidates import PlaceResolution, StopCandidate, StopReading
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.stage_adjust import adjust_variant
 from gpx_to_trip.stage_proposal import propose_variants
+from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext

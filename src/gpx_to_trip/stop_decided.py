@@ -11,17 +11,16 @@ Nothing here touches the network.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from gpx_to_trip import hours
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import riding_h_at_km
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import StopPlacement, StopWeight
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stop_match import detour_issue
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
@@ -29,7 +28,6 @@ from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = [
-    "DecidedStop",
     "decided_place",
     "place_decided",
 ]
@@ -42,21 +40,6 @@ _DECIDED_POSITION_TOLERANCE_KM = 0.1
 
 
 _OSM_SOURCE_PREFIXES: tuple[str, ...] = ("osm-node-", "osm-way-", "osm-relation-")
-
-
-@dataclass(frozen=True)
-class DecidedStop:
-    """A stop a decision placed, with the place the run's own data holds for it.
-
-    ``place`` is None where the decision names a place this run never
-    discovered. That is a real case -- a worker can establish a place discovery
-    never matched -- and it leaves the cost and the weight unknown rather than
-    zero.
-    """
-
-    stop: dict[str, Any]
-    place: Place | None
-    document: str
 
 
 def place_decided(

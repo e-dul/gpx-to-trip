@@ -12,9 +12,10 @@ from helpers.place_helpers import _place
 
 from gpx_to_trip import local_facts
 from gpx_to_trip.hours import read_place
-from gpx_to_trip.local_facts import LocalFacts, day_facts
+from gpx_to_trip.local_facts import day_facts
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.request import Stretch, TripRequest
+from gpx_to_trip.types.local_facts import LocalFacts
 
 _SOURCE = {
     "url": "https://example.gov.pl/list",

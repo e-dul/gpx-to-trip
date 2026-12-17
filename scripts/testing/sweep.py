@@ -110,9 +110,9 @@ def outcomes() -> dict[str, Any]:
     from gpx_to_trip.constants.pacing import AREA_STRETCH_H
     from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.pacing import trip_pacing
-    from gpx_to_trip.stop_marks import StopAddition
     from gpx_to_trip.stop_plan import derive_stop_plan
     from gpx_to_trip.types.route import Leg
+    from gpx_to_trip.types.stops import StopAddition
 
     legs = [Leg(from_km=float(k), to_km=float(k + 1), ascent_m=0.0) for k in range(DAY_KM)]
 

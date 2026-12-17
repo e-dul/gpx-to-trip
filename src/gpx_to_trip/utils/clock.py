@@ -3,7 +3,7 @@
 Times in this project are the route's local time (A-03), so a time is a
 ``datetime.time`` with no zone, and the request names the zone it is in
 (each ``Stretch.time_zone`` of the request). What lives here is what more than one module needs
-and none of them owns: adding hours to a clock time, the hours to a clock-time
+and none of them owns: a clock time as text and back, adding hours to it, the hours to a clock-time
 deadline, a duration as it is quoted, and the sun's times at a position on a
 date.
 
@@ -12,6 +12,7 @@ Nothing here reads a file, a run or the network.
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -23,8 +24,11 @@ __all__ = [
     "Moment",
     "SunTimes",
     "add_hours",
+    "clock_text",
     "duration_text",
+    "easter_sunday",
     "finish_window_h",
+    "read_clock",
     "sun_times",
     "zone",
 ]
@@ -46,6 +50,16 @@ SUN_TIMES_METHOD = (
     "Computed from the position and the date (NOAA's sunrise algorithm, within a few "
     "minutes at mid latitudes), for open ground: a valley or a forest darkens earlier."
 )
+
+
+def clock_text(value: Moment | None) -> str | None:
+    """A day's clock time as the documents write it, ``HH:MM``; None for None."""
+    return None if value is None else value.strftime("%H:%M")
+
+
+def read_clock(text: str) -> time:
+    """The clock time ``clock_text`` wrote; ValueError where ``text`` is none."""
+    return time.fromisoformat(text)
 
 
 def add_hours(start: time, hours: float) -> tuple[time, int]:
@@ -182,3 +196,16 @@ def _event(
     utc_hours = (local_mean - lng_hour) % 24.0
     moment = datetime.combine(on, time(0, 0), tzinfo=UTC) + timedelta(hours=utc_hours)
     return moment.astimezone(local).time().replace(second=0, microsecond=0)
+
+
+def easter_sunday(year: int) -> dt.date:
+    """Easter Sunday in the Gregorian calendar (the anonymous Gregorian algorithm)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = divmod(b, 4)
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    weekday = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * weekday) // 433
+    month = (h + weekday - 7 * m + 90) // 25
+    return dt.date(year, month, (h + weekday - 7 * m + 33 * month + 19) % 32)

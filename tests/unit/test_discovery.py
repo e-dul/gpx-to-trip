@@ -25,9 +25,8 @@ from gpx_to_trip.discovery import (
 )
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.place_rules import CategoryResult
-from gpx_to_trip.survey import PlaceSurvey
-from gpx_to_trip.types.places import Place
+from gpx_to_trip.place_rules import set_aside_counts
+from gpx_to_trip.types.places import CategoryResult, Place, PlaceSurvey
 from gpx_to_trip.types.result import Refusal
 from gpx_to_trip.utils.geo import BoundingBox, Point
 
@@ -294,14 +293,14 @@ def test_a_minor_kind_the_request_did_not_name_is_set_aside():
 
     result = category_result("attraction", category, places, failure=None, segment_km=10.0)
     assert [p.osm_id for p in result.places] == [1]
-    assert result.set_aside_counts == {"artwork": 1, "memorial": 1}
+    assert set_aside_counts(result) == {"artwork": 1, "memorial": 1}
     assert result.status == "ok"
 
     kept = category_result(
         "attraction", category, places, failure=None, segment_km=10.0, kept_kinds=["memorial"]
     )
     assert [p.osm_id for p in kept.places] == [1, 2]
-    assert kept.set_aside_counts == {"artwork": 1}
+    assert set_aside_counts(kept) == {"artwork": 1}
 
 
 def test_a_kind_asked_for_later_comes_back_from_the_carried_pass_with_no_query():
@@ -313,7 +312,7 @@ def test_a_kind_asked_for_later_comes_back_from_the_carried_pass_with_no_query()
 
     (before,) = carried_results(document, [castle], []).values()
     assert [p.osm_id for p in before[0].places] == [1]
-    assert before[0].set_aside_counts == {"memorial": 1}
+    assert set_aside_counts(before[0]) == {"memorial": 1}
 
     (after,) = carried_results(document, [castle], [], ["memorial"]).values()
     assert [p.osm_id for p in after[0].places] == [1, 2]

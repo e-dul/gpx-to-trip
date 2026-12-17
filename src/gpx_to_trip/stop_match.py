@@ -17,7 +17,7 @@ Nothing here touches the network.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from typing import Any
 
 from gpx_to_trip import hours, survey
@@ -26,7 +26,6 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
 from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
 from gpx_to_trip.legs import riding_h_at_km, window_km
-from gpx_to_trip.local_facts import LocalFacts
 from gpx_to_trip.models.stops import (
     NearestCandidate,
     StopAlternative,
@@ -36,16 +35,15 @@ from gpx_to_trip.models.stops import (
 )
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.stop_marks import criterion_sentence
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.types.stops import Verdict
+from gpx_to_trip.types.stops import StopMatch, StopPosition
 from gpx_to_trip.utils.clock import Moment
 from gpx_to_trip.weights import candidate_weight, is_researched, purpose_of
 
 __all__ = [
-    "StopMatch",
-    "StopPosition",
     "apply_match",
     "detour_issue",
     "hours_issues",
@@ -56,125 +54,6 @@ __all__ = [
     "stop_search",
     "unmatched_note",
 ]
-
-
-@dataclass(frozen=True)
-class StopPosition:
-    """Where a rule placed a stop, and what kind of stop it is.
-
-    The input to matching, kept to the three fields the arithmetic needs, so
-    this module stays independent of how a day is scheduled.
-    """
-
-    index: int
-    kind: str
-    at_km: float
-    # When the rider reaches this position, where the day's own figures give
-    # it. It is here because the third thing a candidate is weighed on is what
-    # its mapped hours say at that moment, and None is unknown: a stop with no
-    # arrival reads every candidate's hours as unknown rather than as open.
-    at_time: Moment | None = None
-    # The stop's own minutes, which a rule break's detour must fit inside to
-    # settle on its own (D-86), and the stretch it may settle in, [from, to] km.
-    minutes: float = 0.0
-    window: tuple[float, float] | None = None
-    # What the stop is weighed with beside its purpose (A-19): the categories it
-    # asked for -- a rhythm's ``prefer``, supplies for a break that is also the
-    # resupply -- and the rider's interest_categories.
-    prefer: tuple[str, ...] = ()
-    priority: tuple[str, ...] = ()
-
-    def weight(self, place: Place, researched: bool, shut: bool) -> CandidateWeight:
-        """What ``place`` is worth to this stop, for its purpose (A-19)."""
-        return candidate_weight(
-            place,
-            researched,
-            shut,
-            purpose=purpose_of(self.kind),
-            priority=self.priority,
-            prefer=self.prefer,
-        )
-
-
-@dataclass(frozen=True)
-class StopMatch:
-    """What a discovered place did or did not establish at one stop's position.
-
-    ``place`` is the match, None when nothing of a target category was in
-    reach. ``nearest`` carries the closest candidate of every category
-    searched, in reach or not, because a rider can act on "the nearest water is
-    3.2 km further on" and cannot act on silence.
-    """
-
-    stop: StopPosition
-    categories: tuple[str, ...]
-    place: Place | None
-    nearest: tuple[Place, ...]
-    taken_elsewhere: Place | None = None
-    # Whether the run's research settled something about the match. Carried on
-    # the match rather than looked up again, so the weight a reader is shown is
-    # the weight the choice was made on.
-    researched: bool = False
-    # How many candidates were inside the budget at this position, the chosen
-    # one included. A choice of one out of one and one out of nine are not the
-    # same statement, and the ranking is only inspectable with both.
-    in_reach: int = 0
-    # What the match's own mapped hours say at the moment the day reaches it.
-    # Carried rather than read again for the same reason ``researched`` is: the
-    # weight a reader is shown has to be the weight the choice was made on.
-    hours: Verdict | None = None
-    # A place a decision chose for this break rather than the ranking: the
-    # cost and weight are reported, not used, and nothing was ranked, so how
-    # many were in reach is not stated (D-40).
-    decided: bool = False
-
-    @property
-    def weight(self) -> CandidateWeight | None:
-        """What the match was worth, and which of its tags and findings said so."""
-        if self.place is None:
-            return None
-        return self.stop.weight(
-            self.place, self.researched, self.hours is not None and self.hours.shut
-        )
-
-    @property
-    def delta_km(self) -> float | None:
-        """Signed distance along the route from the stop's position to the match."""
-        return None if self.place is None else self.place.at_km - self.stop.at_km
-
-    # Candidates that rank ahead of the match, or stand in for none, but whose
-    # detour is longer than the stop's minutes: offered as options, never
-    # placed silently (D-86).
-    beyond: tuple[Place, ...] = ()
-    # The speed a detour is timed at: the rider's avg_speed_kmh or the flat one.
-    speed_kmh: float = DEFAULT_FLAT_SPEED_KMH
-
-    @property
-    def detour_min(self) -> float | None:
-        """Riding out to the match and back, so a reader never recomputes it."""
-        return None if self.place is None else detour_min(self.place, self.speed_kmh)
-
-    def placement(self, rule: str = "effort") -> StopPlacement | None:
-        """The criteria this match was decided on, as figures (D-40).
-
-        None where nothing was taken: a stop that stayed a position carries a
-        ``StopSearch`` instead. ``rule`` is the rule that placed a rule-placed
-        stop -- ``rhythm`` or ``effort`` (D-85).
-        """
-        weight = self.weight
-        detour = self.detour_min
-        if self.place is None or weight is None or detour is None:
-            return None
-        return StopPlacement(
-            placed_by="decision" if self.decided else rule,  # type: ignore[arg-type]
-            position_at_km=self.stop.at_km,
-            place_ref=f"{self.place.osm_type}/{self.place.osm_id}",
-            within_stop_time=detour <= self.stop.minutes + 1e-9,
-            weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
-            researched=self.researched,
-            candidates_in_reach=None if self.decided else self.in_reach,
-            hours=stop_hours(self.place, self.hours),
-        )
 
 
 def match_stops(
@@ -272,7 +151,9 @@ def match_stop(
         # The weight, then the smaller detour, then -- a tie -- the nearer
         # the break's own position, so a break the agent moved takes what
         # it was moved to.
-        weight = stop.weight(place, is_researched(place, researched), readings[place.key].shut)
+        weight = position_weight(
+            stop, place, is_researched(place, researched), readings[place.key].shut
+        )
         return (-weight.value, place.offset_m, abs(place.at_km - stop.at_km), place.key)
 
     ordered = sorted(in_window, key=rank)
@@ -364,7 +245,7 @@ def apply_match(
     )
     stop.pop("search", None)
     # A stop that names no rule was placed by the effort model's marks.
-    placement = match.placement(str(stop.get("rule") or "effort"))
+    placement = match_placement(match, str(stop.get("rule") or "effort"))
     if placement is not None:
         stop["placement"] = placement.model_dump(mode="json")
     detour = detour_min(place, match.speed_kmh)
@@ -380,7 +261,7 @@ def apply_match(
     qualities = ", ".join(
         f"{key}={place.tags[key]}" for key in ("shelter", "covered", "bench") if key in place.tags
     )
-    weight = match.weight
+    weight = match_weight(match)
     stop["notes"] = (
         placed + f"Found in the {place.category} search as {described or 'an untagged match'}, "
         f"{place.offset_m:.0f} m from the track, and taken for the break the stop rule "
@@ -541,7 +422,7 @@ def match_issues(matches: Sequence[StopMatch]) -> list[Issue]:
     """
     issues: list[Issue] = []
     for match in matches:
-        detour = match.detour_min
+        detour = match_detour_min(match)
         if match.decided and match.place is not None and detour is not None:
             if detour > match.stop.minutes + 1e-9:
                 # The same warning a decided stop raises: a break a decision
@@ -634,3 +515,54 @@ def hours_issues(matches: Sequence[StopMatch]) -> list[Issue]:
         for match in matches
         if match.place is not None and match.hours is not None and match.hours.shut
     ]
+
+
+def position_weight(
+    stop: StopPosition, place: Place, researched: bool, shut: bool
+) -> CandidateWeight:
+    """What ``place`` is worth to this stop, for its purpose (A-19)."""
+    return candidate_weight(
+        place,
+        researched,
+        shut,
+        purpose=purpose_of(stop.kind),
+        priority=stop.priority,
+        prefer=stop.prefer,
+    )
+
+
+def match_weight(match: StopMatch) -> CandidateWeight | None:
+    """What the match was worth, and which of its tags and findings said so."""
+    if match.place is None:
+        return None
+    return position_weight(
+        match.stop, match.place, match.researched, match.hours is not None and match.hours.shut
+    )
+
+
+def match_detour_min(match: StopMatch) -> float | None:
+    """Riding out to the match and back, so a reader never recomputes it."""
+    return None if match.place is None else detour_min(match.place, match.speed_kmh)
+
+
+def match_placement(match: StopMatch, rule: str = "effort") -> StopPlacement | None:
+    """The criteria this match was decided on, as figures (D-40).
+
+    None where nothing was taken: a stop that stayed a position carries a
+    ``StopSearch`` instead. ``rule`` is the rule that placed a rule-placed
+    stop -- ``rhythm`` or ``effort`` (D-85).
+    """
+    weight = match_weight(match)
+    detour = match_detour_min(match)
+    if match.place is None or weight is None or detour is None:
+        return None
+    return StopPlacement(
+        placed_by="decision" if match.decided else rule,  # type: ignore[arg-type]
+        position_at_km=match.stop.at_km,
+        place_ref=f"{match.place.osm_type}/{match.place.osm_id}",
+        within_stop_time=detour <= match.stop.minutes + 1e-9,
+        weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
+        researched=match.researched,
+        candidates_in_reach=None if match.decided else match.in_reach,
+        hours=stop_hours(match.place, match.hours),
+    )

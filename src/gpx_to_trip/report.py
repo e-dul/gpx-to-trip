@@ -28,7 +28,6 @@ lists the headings a version is written with.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any, Literal
 
 from gpx_to_trip.constants.places import CATEGORIES
@@ -46,8 +45,8 @@ from gpx_to_trip.constants.result import (
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.types.research import DoneFor
-from gpx_to_trip.types.result import DayContent, Issue, StopCounts, StopRow
-from gpx_to_trip.utils.clock import date_text, duration_text
+from gpx_to_trip.types.result import DayContent, Issue, StopCounts, StopRow, WrittenContent
+from gpx_to_trip.utils.clock import clock_text, date_text, duration_text
 
 # The section an area-level plan adds: its choices put to the rider rather
 # than left out of a plan that reads as specific (procedure § Completion, D-16).
@@ -394,9 +393,9 @@ def _limit_text(limits: DailyLimits) -> str | None:
     if limits.max_day_duration_h is not None:
         parts.append(f"a day of at most {_duration(limits.max_day_duration_h)}")
     if limits.max_finish_time is not None:
-        parts.append(f"done by {limits.max_finish_time.strftime('%H:%M')}")
+        parts.append(f"done by {clock_text(limits.max_finish_time)}")
     if limits.preferred_finish_time is not None:
-        parts.append(f"done by {limits.preferred_finish_time.strftime('%H:%M')} preferred")
+        parts.append(f"done by {clock_text(limits.preferred_finish_time)} preferred")
     return "; ".join(parts) or None
 
 
@@ -570,30 +569,6 @@ def checklist_lines(plan: Plan) -> list[str]:
             "forecast before riding."
         )
     ]
-
-
-@dataclass(frozen=True)
-class WrittenContent:
-    """The sections code writes from the plan: :func:`day_lines` and the three after it.
-
-    The closest existing type is the template's ``SECTIONS``, and it cannot
-    hold the invariant this exists for: **a section's content as code wrote
-    it**, so its marker asks only for the prose no document holds.
-    """
-
-    plan: Sequence[str]
-    assumptions: Sequence[str]
-    sources: Sequence[str]
-    checklist: Sequence[str]
-
-    @classmethod
-    def of(cls, plan: Plan) -> WrittenContent:
-        return cls(
-            plan=day_lines(plan),
-            assumptions=assumption_lines(plan),
-            sources=source_lines(plan),
-            checklist=checklist_lines(plan),
-        )
 
 
 def report_template(
@@ -781,3 +756,13 @@ def report_sections(
         + ([TRIP_HEADING] if trip else [])
     )
     return sections, markers + (1 if areas else 0) + (1 if trip else 0)
+
+
+def written_content(plan: Plan) -> WrittenContent:
+    """What code writes of the report for ``plan``."""
+    return WrittenContent(
+        plan=day_lines(plan),
+        assumptions=assumption_lines(plan),
+        sources=source_lines(plan),
+        checklist=checklist_lines(plan),
+    )

@@ -33,15 +33,16 @@ import datetime as dt
 import re
 from collections.abc import Sequence
 
-from gpx_to_trip.local_facts import LocalFacts, chain_leads, covered
+from gpx_to_trip.local_facts import chain_leads, covered, day_at
 from gpx_to_trip.models.base import Claim
 from gpx_to_trip.models.research import ClaimFinding, MergedCandidate
 from gpx_to_trip.models.sources import period_covers
 from gpx_to_trip.models.stops import StopHours
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.stops import Verdict
-from gpx_to_trip.utils.clock import Moment
+from gpx_to_trip.utils.clock import Moment, clock_text, easter_sunday
 
 __all__ = ["claim_for", "evaluate", "read_place", "schedule_answers", "schedule_unreadable"]
 
@@ -415,19 +416,6 @@ def _in_span(span: _DaySpan, date: dt.date) -> bool:
     return start <= today <= end if start <= end else today >= start or today <= end
 
 
-def easter_sunday(year: int) -> dt.date:
-    """Easter Sunday in the Gregorian calendar (the anonymous Gregorian algorithm)."""
-    a, b, c = year % 19, year // 100, year % 100
-    d, e = divmod(b, 4)
-    g = (8 * b + 13) // 25
-    h = (19 * a + b - d - g + 15) % 30
-    i, k = divmod(c, 4)
-    weekday = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 19 * weekday) // 433
-    month = (h + weekday - 7 * m + 90) // 25
-    return dt.date(year, month, (h + weekday - 7 * m + 33 * month + 19) % 32)
-
-
 def _span(names: tuple[str, ...], token: str, *, width: int) -> set[int] | None:
     """The indices a selector covers, wrapping where the range does (``Sa-Mo``)."""
     first = token[:width]
@@ -464,7 +452,7 @@ def _time_range(token: str) -> tuple[dt.time, dt.time] | None:
 
 def _moment_text(date: dt.date | None, moment: dt.time) -> str:
     """The moment a verdict was read at, as a reader has to be able to check it."""
-    clock = moment.strftime("%H:%M")
+    clock = clock_text(moment)
     if date is None:
         return clock
     return f"{date.strftime('%a %Y-%m-%d')} {clock}"
@@ -485,7 +473,7 @@ def read_place(place: Place, when: Moment | None, local_facts: LocalFacts | None
     on = when.date() if isinstance(when, dt.datetime) else None
     if local_facts is None or on is None:
         return evaluate(value, when)
-    day = local_facts.day(place.at_km, on)
+    day = day_at(local_facts, place.at_km, on)
     verdict = evaluate(value, when, day.holiday)
     holiday_read = (
         day.holiday is not None and bool(value) and "ph" in value.lower().replace(",", " ").split()

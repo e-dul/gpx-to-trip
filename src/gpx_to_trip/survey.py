@@ -25,19 +25,16 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
-from math import ceil
 from typing import Any
 
 from gpx_to_trip.constants.places import (
     CENTRE_TOLERANCE_FRACTION,
-    DEFAULT_GAP_WARNING_KM,
     LABEL_CATEGORIES,
     Category,
     TagFilter,
 )
-from gpx_to_trip.place_rules import CategoryResult, contact_tags
-from gpx_to_trip.types.places import Gap, GapCoverage, Place
+from gpx_to_trip.place_rules import contact_tags, set_aside_counts
+from gpx_to_trip.types.places import CategoryResult, Gap, GapCoverage, Place, PlaceSurvey
 from gpx_to_trip.utils.geo import Point, TrackIndex
 from gpx_to_trip.utils.text import fold
 
@@ -291,193 +288,6 @@ def longest_gap(found: Sequence[Gap]) -> Gap | None:
     return max(found, key=lambda gap: gap.length_km) if found else None
 
 
-@dataclass(frozen=True)
-class PlaceSurvey:
-    """Everything the discovery pass established for one route."""
-
-    length_km: float
-    bin_km: float
-    endpoint: str
-    results: list[CategoryResult]
-    gap_warning_km: float = DEFAULT_GAP_WARNING_KM
-    # Set by the caller once it knows where the detail artifact was written.
-    detail: dict[str, Any] | None = field(default=None)
-
-    @property
-    def places(self) -> list[Place]:
-        """Every place found, across categories, ordered along the route."""
-        return sorted(
-            (place for result in self.results for place in (result.places or [])),
-            key=lambda p: (p.at_km, p.category, p.osm_id),
-        )
-
-    @property
-    def bin_count(self) -> int:
-        return max(1, ceil(self.length_km / self.bin_km)) if self.length_km else 0
-
-    def category_summary(self) -> dict[str, dict[str, Any]]:
-        """Per-category totals and the gap that matters, keyed by category."""
-        summary: dict[str, dict[str, Any]] = {}
-        for result in self.results:
-            entry: dict[str, Any] = {
-                "found": result.found,
-                "radius_m": result.radius_m,
-                "segment_km": result.segment_km,
-                "status": result.status,
-            }
-            if result.set_aside:
-                # Searched and set aside, never *not searched* (D-84).
-                entry["set_aside"] = result.set_aside_counts
-            if not result.searched:
-                # Not asked for this pass (D-84): no figure of
-                # any kind, and nothing that reads as an empty search.
-                pass
-            elif result.places is None:
-                entry["error"] = result.error
-            elif result.name in LABEL_CATEGORIES:
-                # Kilometres without a settlement are not a service gap.
-                pass
-            elif result.name == "water":
-                # Water points are one source of water among three: the gap
-                # is the water row's, over all of them (D-35), never the taps' alone.
-                pass
-            else:
-                found = gaps(result.places, self.length_km)
-                worst = longest_gap(found)
-                entry["longest_gap"] = worst.to_dict() if worst is not None else None
-                entry["gaps_over_warning"] = sum(
-                    1 for gap in found if gap.length_km >= self.gap_warning_km
-                )
-                entry["gap_warning_km"] = self.gap_warning_km
-                if worst is not None:
-                    # What else is in the stretch this category has nothing in.
-                    # A gap in one category is not a gap in everything, and a
-                    # report that does not say so warns a rider off a stretch
-                    # holding a supermarket 43 m from the track.
-                    covering, unknown = gap_coverage(self.results, worst, result.name)
-                    entry["longest_gap_covered_by"] = [c.to_dict() for c in covering]
-                    entry["longest_gap_unknown_categories"] = unknown
-            summary[result.name] = entry
-        return summary
-
-    def water_summary(self) -> dict[str, Any] | None:
-        """Where water comes from along the route: one row over every source of it.
-
-        Supplies and food answer it, and water points join them once fetched
-        (D-35): on route 2 one broken tap made a 95.7 km
-        water gap while 52 shops and 32 food places stood inside it. The gap
-        is over the union of the sources answered; a source that failed or
-        was not searched is named, never counted as empty (D-04). None where
-        the pass holds none of the sources at all.
-        """
-        by_name = {result.name: result for result in self.results}
-        sources = [by_name[name] for name in _WATER_SOURCES if name in by_name]
-        if not sources:
-            return None
-        answered = [result for result in sources if result.places is not None]
-        row: dict[str, Any] = {
-            "answered_from": [result.name for result in answered],
-            "unknown_categories": [r.name for r in sources if r.places is None],
-            "water_points": by_name["water"].status if "water" in by_name else "not_searched",
-            "found": sum(len(result.places or []) for result in answered),
-            "gap_warning_km": self.gap_warning_km,
-        }
-        if not answered:
-            row["longest_gap"] = None
-            return row
-        found = gaps([p for result in answered for p in result.places or []], self.length_km)
-        worst = longest_gap(found)
-        row["longest_gap"] = worst.to_dict() if worst is not None else None
-        row["gaps_over_warning"] = sum(1 for gap in found if gap.length_km >= self.gap_warning_km)
-        return row
-
-    def bins(self) -> list[dict[str, Any]]:
-        """Per-bin counts, with the nearest named place in each.
-
-        A category with nothing in a bin is left out of that bin rather than
-        written as a zero: the absence is already reported per category, and
-        repeating it for every empty bin would be most of the payload.
-
-        Bins are half-open, except the last, which takes everything from its
-        start onwards. A place beyond the final track point projects onto the
-        end of the route, and a destination town supplies many of them; the
-        projection runs along the thinned line, so such a position can also
-        land marginally past the measured length. Bounded above, the last bin
-        would drop them, and the busiest stretch of the route would report the
-        fewest candidates while the per-bin counts failed to add up to the
-        total found.
-        """
-        rows: list[dict[str, Any]] = []
-        for index in range(self.bin_count):
-            from_km = index * self.bin_km
-            to_km = min((index + 1) * self.bin_km, self.length_km)
-            last = index == self.bin_count - 1
-            row: dict[str, Any] = {"from_km": round(from_km, 1), "to_km": round(to_km, 1)}
-
-            for result in self.results:
-                inside = [
-                    p
-                    for p in (result.places or [])
-                    if from_km <= p.at_km and (last or p.at_km < to_km)
-                ]
-                if not inside:
-                    continue
-                named = [p for p in inside if p.name]
-                nearest = min(named or inside, key=lambda p: p.offset_m)
-                row[result.name] = {
-                    "n": len(inside),
-                    "nearest": {
-                        "name": nearest.name,
-                        "at_km": round(nearest.at_km, 1),
-                        "offset_m": round(nearest.offset_m),
-                    },
-                }
-            rows.append(row)
-        return rows
-
-    def to_dict(self) -> dict[str, Any]:
-        """The response payload: gaps and counts, not the places themselves."""
-        return {
-            "length_km": round(self.length_km, 1),
-            "bin_km": self.bin_km,
-            "bin_count": self.bin_count,
-            "endpoint": self.endpoint,
-            "categories": self.category_summary(),
-            "water": self.water_summary(),
-            "bins": self.bins(),
-            "detail": self.detail,
-        }
-
-    def detail_dict(self) -> dict[str, Any]:
-        """The artifact payload: every place found, with names and coordinates.
-
-        It carries the same per-category summary the response does, gaps
-        included. The summary used to exist only in the response, so a reader
-        opening a closed run could see that ``long_service_gap`` had fired and
-        not what the gap was or which categories covered it -- the event log
-        records an issue's code and not its detail. Recomputing it from
-        ``places`` is doing the work again rather than reading what the run
-        established, which is the same argument that keeps an unmatched stop's
-        whole search (D-25) and the density rule's rejected windows (D-27).
-        """
-        return {
-            "length_km": round(self.length_km, 3),
-            "endpoint": self.endpoint,
-            "gap_warning_km": self.gap_warning_km,
-            "categories": self.category_summary(),
-            "water": self.water_summary(),
-            "note": (
-                "offset_m is the straight-line distance to the nearest recorded track point, "
-                "not a detour distance. A count of zero means nothing with the matched tags "
-                "is in OpenStreetMap within the radius searched; it does not mean none exists."
-            ),
-            "places": [place.to_dict() for place in self.places],
-            # The minor kinds set aside (D-84): read by the carry alone, which
-            # restores a kind a later request names without a query.
-            "set_aside": [place.to_dict() for result in self.results for place in result.set_aside],
-        }
-
-
 def query_places(
     places: Iterable[Place],
     *,
@@ -535,3 +345,125 @@ def tag_breakdown(places: Iterable[Place], keys: Iterable[str]) -> list[tuple[st
                 pair = f"{key}={value}"
                 counts[pair] = counts.get(pair, 0) + 1
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+
+
+def category_summary(survey: PlaceSurvey) -> dict[str, dict[str, Any]]:
+    """Per-category totals and the gap that matters, keyed by category."""
+    summary: dict[str, dict[str, Any]] = {}
+    for result in survey.results:
+        entry: dict[str, Any] = {
+            "found": result.found,
+            "radius_m": result.radius_m,
+            "segment_km": result.segment_km,
+            "status": result.status,
+        }
+        if result.set_aside:
+            # Searched and set aside, never *not searched* (D-84).
+            entry["set_aside"] = set_aside_counts(result)
+        if not result.searched:
+            # Not asked for this pass (D-84): no figure of
+            # any kind, and nothing that reads as an empty search.
+            pass
+        elif result.places is None:
+            entry["error"] = result.error
+        elif result.name in LABEL_CATEGORIES:
+            # Kilometres without a settlement are not a service gap.
+            pass
+        elif result.name == "water":
+            # Water points are one source of water among three: the gap
+            # is the water row's, over all of them (D-35), never the taps' alone.
+            pass
+        else:
+            found = gaps(result.places, survey.length_km)
+            worst = longest_gap(found)
+            entry["longest_gap"] = worst.to_dict() if worst is not None else None
+            entry["gaps_over_warning"] = sum(
+                1 for gap in found if gap.length_km >= survey.gap_warning_km
+            )
+            entry["gap_warning_km"] = survey.gap_warning_km
+            if worst is not None:
+                # What else is in the stretch this category has nothing in.
+                # A gap in one category is not a gap in everything, and a
+                # report that does not say so warns a rider off a stretch
+                # holding a supermarket 43 m from the track.
+                covering, unknown = gap_coverage(survey.results, worst, result.name)
+                entry["longest_gap_covered_by"] = [c.to_dict() for c in covering]
+                entry["longest_gap_unknown_categories"] = unknown
+        summary[result.name] = entry
+    return summary
+
+
+def water_summary(survey: PlaceSurvey) -> dict[str, Any] | None:
+    """Where water comes from along the route: one row over every source of it.
+
+    Supplies and food answer it, and water points join them once fetched
+    (D-35): on route 2 one broken tap made a 95.7 km
+    water gap while 52 shops and 32 food places stood inside it. The gap
+    is over the union of the sources answered; a source that failed or
+    was not searched is named, never counted as empty (D-04). None where
+    the pass holds none of the sources at all.
+    """
+    by_name = {result.name: result for result in survey.results}
+    sources = [by_name[name] for name in _WATER_SOURCES if name in by_name]
+    if not sources:
+        return None
+    answered = [result for result in sources if result.places is not None]
+    row: dict[str, Any] = {
+        "answered_from": [result.name for result in answered],
+        "unknown_categories": [r.name for r in sources if r.places is None],
+        "water_points": by_name["water"].status if "water" in by_name else "not_searched",
+        "found": sum(len(result.places or []) for result in answered),
+        "gap_warning_km": survey.gap_warning_km,
+    }
+    if not answered:
+        row["longest_gap"] = None
+        return row
+    found = gaps([p for result in answered for p in result.places or []], survey.length_km)
+    worst = longest_gap(found)
+    row["longest_gap"] = worst.to_dict() if worst is not None else None
+    row["gaps_over_warning"] = sum(1 for gap in found if gap.length_km >= survey.gap_warning_km)
+    return row
+
+
+def survey_dict(survey: PlaceSurvey) -> dict[str, Any]:
+    """The response payload: gaps and counts, not the places themselves."""
+    return {
+        "length_km": round(survey.length_km, 1),
+        "bin_km": survey.bin_km,
+        "bin_count": survey.bin_count,
+        "endpoint": survey.endpoint,
+        "categories": category_summary(survey),
+        "water": water_summary(survey),
+        "bins": survey.bins(),
+        "detail": survey.detail,
+    }
+
+
+def detail_dict(survey: PlaceSurvey) -> dict[str, Any]:
+    """The artifact payload: every place found, with names and coordinates.
+
+    It carries the same per-category summary the response does, gaps
+    included. The summary used to exist only in the response, so a reader
+    opening a closed run could see that ``long_service_gap`` had fired and
+    not what the gap was or which categories covered it -- the event log
+    records an issue's code and not its detail. Recomputing it from
+    ``places`` is doing the work again rather than reading what the run
+    established, which is the same argument that keeps an unmatched stop's
+    whole search (D-25) and the density rule's rejected windows (D-27).
+    """
+    return {
+        "length_km": round(survey.length_km, 3),
+        "endpoint": survey.endpoint,
+        "gap_warning_km": survey.gap_warning_km,
+        "categories": category_summary(survey),
+        "water": water_summary(survey),
+        "note": (
+            "offset_m is the straight-line distance to the nearest recorded track point, "
+            "not a detour distance. A count of zero means nothing with the matched tags "
+            "is in OpenStreetMap within the radius searched; it does not mean none exists."
+        ),
+        "places": [place.to_dict() for place in survey.places],
+        # The minor kinds set aside (D-84): read by the carry alone, which
+        # restores a kind a later request names without a query.
+        "set_aside": [place.to_dict() for result in survey.results for place in result.set_aside],
+    }

@@ -186,13 +186,16 @@ def test_opening_something_that_is_not_a_run_fails(tmp_path):
         open_run(tmp_path / "not-a-run")
 
 
-def test_update_manifest_lists_artifacts(tmp_path):
+def test_a_runs_files_are_listed_when_it_is_closed_and_not_before(tmp_path):
     run = create_run("test", runs_dir=tmp_path)
     run.write_json("route-summary.json", {"distance_km": 1.0})
-    run.update_manifest(status="complete")
+    run.write_document("places", {}, directory="places")
+    assert json.loads(run.manifest_path.read_text(encoding="utf-8"))["artifacts"] == []
 
-    manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
+    manifest = close_run(run, status="complete")
+
     assert manifest["status"] == "complete"
+    assert "places/places-001.json" in manifest["artifacts"]
     assert "route-summary.json" in manifest["artifacts"]
     assert "manifest.json" in manifest["artifacts"]
 

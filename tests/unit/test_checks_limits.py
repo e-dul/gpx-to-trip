@@ -16,7 +16,7 @@ from helpers.validate_helpers import (
 from gpx_to_trip.models.plan import DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop, StopAlternative, StopSpan
-from gpx_to_trip.pacing import SpeedModel, TripPacing
+from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.validate import validate_plan
 
 

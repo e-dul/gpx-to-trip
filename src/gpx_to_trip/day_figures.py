@@ -12,11 +12,12 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from gpx_to_trip.day_load import DayLoad, day_ends_at, day_load
+from gpx_to_trip.day_load import day_ends_at, day_load
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.stop_candidates import StopCandidate
-from gpx_to_trip.pacing import TripPacing
-from gpx_to_trip.stop_marks import StopAddition
+from gpx_to_trip.types.pacing import DayLoad, TripPacing
+from gpx_to_trip.types.stops import StopAddition
+from gpx_to_trip.utils.clock import clock_text
 
 # D-49's overnight detour, out and back, half on each day the night borders
 # (D-103): the night's straight-line offset, once.
@@ -124,7 +125,7 @@ def _load(day: DayPlan, load: DayLoad, legs_m: float, trip_start: Any) -> dict[s
     start = day.start_time or trip_start
     known = buffer_h is not None
     return {
-        "start": start.isoformat(timespec="minutes") if start else None,
+        "start": clock_text(start),
         "distance_km": round(load.distance_km, 3),
         "overnight_legs_km": round(legs_m / 1000.0, 3),
         "ascent_m": load.ascent_m,

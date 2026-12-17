@@ -18,7 +18,7 @@ imports — are asserted by
 module has one, the import order and each layer's external imports, no relative
 import, no name through a package `__init__` or through a module that only
 imports it, the new layers' empty
-`__init__`s, no alias, and no public constant or unlisted dataclass in a core
+`__init__`s, no alias, and no public constant or dataclass in a core
 module.
 Today's import graph, line counts, models and checks are not kept here: `uv run
 python scripts/repo/state_summary.py` writes them as an untracked snapshot of the
@@ -37,11 +37,11 @@ here; a module's layer is the first segment of its path.
 | cli | the commands | not limited by layer |
 
 A core module defines no public constant and no public dataclass: a public
-figure or pure-data record is defined in a lower layer, and a constant only its
-module reads is private. A dataclass that does I/O or logic, or holds a record
-that does, stays in its module, on the test's allowlist
-(`tests/helpers/layer_allowlist.py`) with the reason; the list also holds what
-does not follow a rule yet.
+figure is in `constants`, and a constant only its module reads is private; a
+dataclass is in `types`, with each method that needs nothing above `types`, and
+a method that needs the core is a function beside its callers. A dataclass
+stays in core only in a module that reads or writes files (`runs.Run`,
+`recorded.Replay`).
 
 Each module's docstring holds its design -- what it keeps straight, the names a
 change has to know, and why it is shaped as it is. The table is one line each.

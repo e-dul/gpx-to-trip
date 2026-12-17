@@ -8,7 +8,8 @@ from helpers.stop_helpers import _day, _derived, _discovered, _place_stops
 
 from gpx_to_trip.models.stops import StopPlacement
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.stop_match import StopPosition, match_issues, match_stops
+from gpx_to_trip.stop_match import match_detour_min, match_issues, match_stops, match_weight
+from gpx_to_trip.types.stops import StopPosition
 
 
 def _at(km: float, kind: str = "meal", minutes: float = 30.0, **kwargs) -> StopPosition:
@@ -28,7 +29,7 @@ def test_a_stop_takes_a_place_in_its_window_whose_detour_fits():
     assert matches[0].place is not None
     assert matches[0].place.name == "Dom pod twierdza"
     assert matches[0].delta_km == pytest.approx(0.02)
-    assert matches[0].detour_min == pytest.approx(detour_min(matches[0].place, 16.0))
+    assert match_detour_min(matches[0]) == pytest.approx(detour_min(matches[0].place, 16.0))
 
 
 def test_a_stop_with_nothing_in_its_window_stays_a_position():
@@ -169,8 +170,8 @@ def test_the_roofed_place_wins_on_its_weight():
     matches = match_stops([_at(10.88, "rest", 10.0)], [shelter, picnic], {"rest": ["rest"]})
 
     assert matches[0].place is shelter
-    assert matches[0].weight is not None
-    assert matches[0].weight.components == ("roofed",)
+    assert match_weight(matches[0]) is not None
+    assert match_weight(matches[0]).components == ("roofed",)
 
 
 def test_a_weight_orders_candidates_and_does_not_widen_the_window():
@@ -196,8 +197,8 @@ def test_research_orders_two_candidates_in_the_window():
 
     assert matches[0].place is researched
     assert matches[0].researched is True
-    assert matches[0].weight is not None
-    assert "researched" in matches[0].weight.components
+    assert match_weight(matches[0]) is not None
+    assert "researched" in match_weight(matches[0]).components
 
 
 def test_research_does_not_shorten_a_detour():
@@ -224,8 +225,8 @@ def test_an_unresearched_match_carries_no_research_component():
 
     assert matches[0].place is plain
     assert matches[0].researched is False
-    assert matches[0].weight is not None
-    assert matches[0].weight.components == ("eats", "named")
+    assert match_weight(matches[0]) is not None
+    assert match_weight(matches[0]).components == ("eats", "named")
 
 
 def test_a_matched_stop_records_the_detour_the_weight_and_its_components():

@@ -19,7 +19,6 @@ What it does, for every NAME:
 - rewrites every `from gpx_to_trip.SOURCE import …` in `src`, `tests` and
   `scripts` that names it, splitting a line that also names staying names;
 - imports it back into SOURCE where SOURCE still uses it;
-- removes `"SOURCE.NAME"` from the layer allowlist (`tests/helpers/layer_allowlist.py`);
 - runs `ruff check --fix` and `ruff format` over the files it wrote.
 
 It refuses, writing nothing, where a moved definition uses a name SOURCE
@@ -49,7 +48,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 PACKAGE = "gpx_to_trip"
 SEARCHED = ("src", "tests", "scripts")
-ALLOWLIST = Path("tests") / "helpers" / "layer_allowlist.py"
 DEFAULT_DOCSTRINGS = {
     "constants": "The {stem} figures and vocabularies, with the row shapes their tables need.",
     "types": "The {stem} records: pure data that more than one module passes around.",
@@ -70,7 +68,6 @@ class Plan:
     rewritten: list[str] = field(default_factory=list)
     reimported: list[str] = field(default_factory=list)
     grouped: list[str] = field(default_factory=list)
-    allowlist_removed: list[str] = field(default_factory=list)
     left: list[str] = field(default_factory=list)
 
 
@@ -308,19 +305,7 @@ def plan_move(
             if rewritten is not None:
                 plan.texts[path] = rewritten
                 plan.rewritten.append(str(path.relative_to(root)))
-            if path != root / ALLOWLIST:
-                plan.left += uses_left(root, path, current, source, moving)
-
-    allowlist = root / ALLOWLIST
-    if allowlist.is_file():
-        text = allowlist.read_text(encoding="utf-8")
-        for name in moving:
-            entry = re.compile(rf'^\s*"{re.escape(source)}\.{re.escape(name)}",\n', re.MULTILINE)
-            text, count = entry.subn("", text)
-            if count:
-                plan.allowlist_removed.append(f"{source}.{name}")
-        if plan.allowlist_removed:
-            plan.texts[allowlist] = text
+            plan.left += uses_left(root, path, current, source, moving)
     return plan
 
 
@@ -396,7 +381,6 @@ def render(plan: Plan, root: Path, *, dry_run: bool) -> str:
         ("Imports added to the destination", plan.copied_imports),
         ("Importers rewritten", plan.rewritten),
         ("Imported back into the source", plan.reimported),
-        ("Allowlist entries removed", plan.allowlist_removed),
         ("Check by eye", plan.grouped),
         ("Left for the session (module.NAME or the name as a string)", plan.left),
     )

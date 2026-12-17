@@ -14,72 +14,20 @@ previous stop, and that stretch's climbing with its steepest leg (D-33);
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.stops import MARK_TOLERANCE_H
 from gpx_to_trip.legs import ascent_between, km_at_riding_h, riding_h_at_km
 from gpx_to_trip.models.request import RouteInterval
-from gpx_to_trip.pacing import TripPacing
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.types.stops import Mark
+from gpx_to_trip.types.stops import Mark, StopAddition
 from gpx_to_trip.utils.text import extend_distinct
 
 # Which mark a stop is when two fold together: the rider's own stop, then the
 # meal, then a break, then a resupply (D-85).
 _PRECEDENCE = {"rider": 0, "meal": 1, "rest": 2, "resupply": 3}
-
-
-@dataclass(frozen=True)
-class StopAddition:
-    """Stop time added to a day beside its budget, and what placed it.
-
-    An addition is a decision rather than a rule's output -- a researched
-    visit, a stop the rider asked for -- so it carries ``placed_by``: the
-    account of what put it in the day. The budget it sits beside keeps its own
-    assumptions, which is the whole point. Before this there was no third mode,
-    so a day that gained a visit had to restate its whole stop time as stated
-    and lost A-12's derivation of the minutes the rule produced.
-    """
-
-    name: str
-    minutes: float
-    placed_by: str
-    at_km: float | None = None
-    source_ids: list[str] = field(default_factory=list)
-    # What kind of stop it is, where the rider's line said: only a meal or food
-    # stop is the day's meal (D-14). None reads as no meal.
-    kind: str | None = None
-    # What the stop serves after the merge: its own kind and each rule mark
-    # that folded into it (D-85). Empty before the merge.
-    purposes: list[str] = field(default_factory=list)
-    # The stop candidate the addition was resolved from, where there is one,
-    # so the placement step finds its merged minutes without matching names.
-    ref: str | None = None
-    # Where ``minutes`` came from (D-90): rider, source, effort or none. A
-    # merge that gives the stop a folded mark's length gives it that mark's
-    # origin. rider and source are stated: no effort mark competes with one
-    # (D-85). None for a caller that does not say, so it is not stated.
-    minutes_origin: str | None = None
-    # Which part of the day it is in (D-107), where it was decided rather than
-    # read from its kilometre: a stop in the night's area is after the ride
-    # wherever in the area it lies. None reads by the kilometre.
-    day_part: str | None = None
-
-    def __post_init__(self) -> None:
-        if not self.name.strip():
-            raise ValueError("a stop addition must be named")
-        if self.minutes < 0:
-            raise ValueError("minutes must not be negative")
-        if not self.placed_by.strip():
-            raise ValueError(
-                "a stop addition must say what placed it: minutes added to a day with no "
-                "account of their own are the provenance D-05 requires an estimate to carry"
-            )
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
 
 
 def fold_or_place(marks: list[Mark], mark: Mark) -> None:

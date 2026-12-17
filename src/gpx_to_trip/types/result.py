@@ -32,7 +32,7 @@ The report's records sit here too: ``StopRow``, ``DayContent`` and
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, get_args
 
@@ -322,3 +322,18 @@ class StopCounts:
                     places += 1
                     rider += 1 if stop.get("candidate_id") else 0
         return cls(places=places, rider_places=rider, areas=areas, positions=positions)
+
+
+@dataclass(frozen=True)
+class WrittenContent:
+    """The sections code writes from the plan: :func:`day_lines` and the three after it.
+
+    The closest existing type is the template's ``SECTIONS``, and it cannot
+    hold the invariant this exists for: **a section's content as code wrote
+    it**, so its marker asks only for the prose no document holds.
+    """
+
+    plan: Sequence[str]
+    assumptions: Sequence[str]
+    sources: Sequence[str]
+    checklist: Sequence[str]

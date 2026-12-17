@@ -13,7 +13,7 @@ effort floor a day's breaks and food are read against (D-14).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import replace
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H, DEFAULT_MEAL_MINUTES
@@ -24,66 +24,13 @@ from gpx_to_trip.constants.stops import (
     STATED_ORIGINS,
 )
 from gpx_to_trip.legs import ascent_within, km_at_riding_h
-from gpx_to_trip.pacing import RestModel, TripPacing
-from gpx_to_trip.stop_marks import (
-    StopAddition,
-    fold_or_place,
-    merge_marks,
-    rule_stop,
-    state_criteria,
-)
+from gpx_to_trip.stop_marks import fold_or_place, merge_marks, rule_stop, state_criteria
+from gpx_to_trip.types.pacing import RestModel, TripPacing
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.types.stops import Mark
+from gpx_to_trip.types.stops import Mark, StopAddition, StopPlan
 from gpx_to_trip.utils.clock import duration_text
 from gpx_to_trip.utils.text import extend_distinct
-
-
-@dataclass(frozen=True)
-class StopPlan:
-    """Rest and meal stops derived for one day, and what produced them.
-
-    ``total_minutes`` is what the day's rule-placed stops take:
-    ``rest_minutes``, ``meal_minutes`` and ``resupply_minutes`` sum to it. ``break_budget_minutes`` is A-12's budget,
-    computed from riding and climbing alone and split over the rest marks; the
-    meal takes its own minutes beside it (D-14), so the budget
-    is also the effort floor a day's breaks are checked against.
-    """
-
-    rest_minutes: float
-    meal_minutes: float
-    total_minutes: float
-    stops: list[dict[str, Any]]
-    activity_h: float
-    counted_h: float
-    counted_ascent_m: float
-    # What the rule produced before the stops were rounded to the minute, and
-    # the difference. The day's budget is the rounded figure, because that is
-    # what the stops tell the rider to take; this is kept so the derivation can
-    # still be checked against the parameters that produced it.
-    derived_total_minutes: float
-    rounding_min: float
-    break_budget_minutes: float
-    # A-12's food for the day: its rate over the counted riding, the floor the
-    # day's food time is read against (D-14) and what its meals share.
-    food_floor_minutes: float
-    assumptions: dict[str, Any]
-    findings: list[Issue] = field(default_factory=list)
-    # Minutes of the rule's marks that folded into a rider's own stop, whether
-    # or not that stop is as long (D-85). The rule's stops take the rest, so
-    # total = derived + rounding - absorbed.
-    absorbed_minutes: float = 0.0
-    resupply_minutes: float = 0.0
-    # The day's rider stops after the merge: a rule mark folded into one adds
-    # its purpose, and its length where D-85 has it win -- a line with no
-    # minutes that names where a meal fell keeps the meal's, not the zero floor.
-    additions: list[StopAddition] = field(default_factory=list)
-
-    def to_dict(self) -> dict[str, Any]:
-        data = asdict(self)
-        data["findings"] = [finding.to_dict() for finding in self.findings]
-        data["additions"] = [addition.to_dict() for addition in self.additions]
-        return data
 
 
 def derive_stop_plan(

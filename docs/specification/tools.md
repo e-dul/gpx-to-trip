@@ -28,13 +28,13 @@ reads from an earlier commit's package; no package name is imported
 under another, save a command group in `cli.app` as `cli_<group>`. The
 `__init__` of `constants`, `utils` and `types` holds a docstring only. A core
 module defines no public constant and no public dataclass: a constant only it
-reads is private, any other is in `constants`, and a record that is pure data
-is in `types`. Core logic stays in small modules: a definition moves down a
-layer, and logic is never merged into a bigger module.
+reads is private, any other is in `constants`, and a dataclass is in `types`
+with each method that needs nothing above `types`; a method that needs the core
+is a function beside its callers. Core logic stays in small modules: a
+definition moves down a layer, and logic is never merged into a bigger module.
 
-Allowed: a dataclass that does I/O or logic, or holds a record that does,
-stays in its module, on the allowlist of `tests/repo/test_architecture.py`
-with its reason. What does not yet follow a rule is on the same list.
+Allowed: a dataclass stays in a module that reads or writes files, whose I/O
+its methods are. There is no other exception and no list of them.
 
 Reason: `models` is the contract, and it imported three runtime modules. A
 constant or record defined in a core module couples every reader to that

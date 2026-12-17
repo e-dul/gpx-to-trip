@@ -7,8 +7,8 @@ from datetime import date, time
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stop_candidates import AreaResolution, DayEndReading, StopCandidate
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.pacing import SpeedModel, TripPacing
 from gpx_to_trip.route_table import overnight_areas
+from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.route import ViewBin
 
 PACING = TripPacing(speed=SpeedModel(avg_speed_kmh=20.0))

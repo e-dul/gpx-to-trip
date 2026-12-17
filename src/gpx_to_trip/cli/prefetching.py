@@ -20,7 +20,7 @@ from typing import Any
 
 from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT, REFUSED_STATUSES
 from gpx_to_trip.constants.research import PREFETCH
-from gpx_to_trip.local_facts import LocalFacts, chain_leads
+from gpx_to_trip.local_facts import chain_leads
 from gpx_to_trip.models.prefetch import Geosearch, HomepageLeft, Prefetch, PrefetchedReference
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
 from gpx_to_trip.models.request_record import RequestRecord
@@ -37,6 +37,7 @@ from gpx_to_trip.prefetch_records import (
 )
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.runs import Run
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Prefetched
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
