@@ -2,7 +2,7 @@
 
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
-        [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] \\
+        [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] [--grader-model M] \\
         [--restart summary|conversation|joined]   # default sonnet, high, joined
         [--stop-early]   # a case judged on the request alone ends once it is written
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
@@ -128,7 +128,7 @@ PRIVATE = ("session", "started", "replies", "dialogue", "model_grader")
 INSTRUCTIONS = (".claude/skills/plan-trip", "docs/trip-planning")
 # Inside the worktree, what holds a case's answer: the fixtures and the plan files.
 HIDDEN_IN_REPO = ("tests", "docs/plan")
-GRADER_MODEL = "claude-opus-5-5"
+GRADER_MODEL = "claude-sonnet-5-5"
 # The planner a trial restarts by default: the smoke run's (owner, 2026-12-07), cheaper
 # than the launcher's Opus at medium; `--planner-model` and `--planner-effort` change it.
 PLANNER = {"model": "sonnet", "effort": "high"}
@@ -1323,6 +1323,11 @@ def main(argv: list[str]) -> int:
         help=f"The planner's effort (default: {PLANNER['effort']}).",
     )
     parser.add_argument(
+        "--grader-model",
+        default=GRADER_MODEL,
+        help=f"The model that judges the model labels (default: {GRADER_MODEL}).",
+    )
+    parser.add_argument(
         "--cache-ttl",
         choices=("5m", "1h"),
         default=None,
@@ -1344,6 +1349,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     planner = {"model": args.planner_model, "effort": args.planner_effort}
+    # Read by the grader's call and its digest, so a set names the model that judged it.
+    globals()["GRADER_MODEL"] = args.grader_model
     if args.cache_ttl:
         planner["cache_ttl"] = args.cache_ttl
     planner["restart"] = args.restart

@@ -164,3 +164,10 @@ def test_the_report_counts_what_the_grader_flagged_per_turn():
         {"route": "route-1", "turn": 3, "agrees": False, "verdict": {"volunteers": ["b"]}},
     ]
     assert "| 3 | 1/2 | 1/2 | 0/2 | 1/2 |" in rider_model.report(rows)
+
+
+def test_the_checks_grader_is_the_model_asked_for(tmp_path, monkeypatch):
+    monkeypatch.setattr(rider_model, "GRADER_MODEL", rider_model.GRADER_MODEL)
+    absent = str(tmp_path / "absent")
+    assert rider_model.main(["--check", "--evidence", absent, "--grader-model", "other"]) == 0
+    assert rider_model.GRADER_MODEL == "other"

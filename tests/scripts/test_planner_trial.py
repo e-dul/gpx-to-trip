@@ -557,6 +557,16 @@ def _stub_grader(monkeypatch, verdict):
     return calls
 
 
+def test_the_graders_model_is_the_one_asked_for_and_is_in_its_digest(monkeypatch):
+    monkeypatch.setattr(planner_trial, "GRADER_MODEL", planner_trial.GRADER_MODEL)
+    before = planner_trial.grader_revision()
+    monkeypatch.setattr(planner_trial, "_live", lambda: None)
+    case = str(FIXTURES / "trials" / CASES[0])
+    planner_trial.main([case, "--trust", "--grader-model", "some-other-model"])
+    assert planner_trial.GRADER_MODEL == "some-other-model"
+    assert planner_trial.grader_revision() != before
+
+
 def test_trust_reports_where_the_grader_agrees(tmp_path, monkeypatch):
     # A stub that meets every reply: it agrees on the known-good one only.
     calls = _stub_grader(monkeypatch, lambda prompt: True)

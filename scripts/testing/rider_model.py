@@ -1,7 +1,7 @@
 """The rider model of the smoke run, and its offline check against the owner's recorded answers.
 
     uv run --with claude-agent-sdk python scripts/testing/rider_model.py --check \\
-        [--evidence DIR] [--route NAME ...] [--trials N] [--rider-model M] [--json]
+        [--evidence DIR] [--route NAME ...] [--trials N] [--rider-model M] [--grader-model M] [--json]
 
 Testing § 13, *The smoke run* (L3). The rider model is one model call per
 rider turn, no memory between calls and no tools: its general instructions
@@ -450,8 +450,15 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--route", action="append", help="Only these routes (file stems).")
     parser.add_argument("--trials", type=int, default=TRIALS)
     parser.add_argument("--rider-model", default=RIDER_MODEL)
+    parser.add_argument(
+        "--grader-model",
+        default=GRADER_MODEL,
+        help=f"The model that grades the rider model's replies (default: {GRADER_MODEL}).",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    # Read by the grader's call and the check's record.
+    globals()["GRADER_MODEL"] = args.grader_model
     if not args.check:
         parser.error("--check is the only command")
     if not args.evidence.is_dir():

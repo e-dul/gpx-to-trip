@@ -191,7 +191,9 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   instructions (the plan-trip skill and `docs/trip-planning/`), the restart
   summary and the grader. Each trial's run moves to `T/results/runs/`.
 - **The model grader: draft, trusted only so far.** One model call, no
-  tools and no project settings (`GRADER_MODEL`), answering
+  tools and no project settings, on Sonnet (`GRADER_MODEL`, or
+  `--grader-model`; Opus until 2026-12-17, moved when Sonnet graded the 7
+  ranked replies and the lake case's 9 recorded ones as expected), answering
   `{"met", "reason"}`. Its verdict is a label like any other, k of n, and
   fails nothing. It is not trusted until `--grade-reply` has been run on
   replies the owner ranked, known-good and deliberately bad, and agrees

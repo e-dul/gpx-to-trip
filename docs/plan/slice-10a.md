@@ -1010,75 +1010,24 @@ the owner's go):
 If B does not make them cheap enough, both go to V2 with B's figures as the
 reason.
 
-### D. Listed here, triaged at the close
+### D. Triaged at the close (owner, 2026-12-17)
 
-Each is decided when 10a closes, with B's figures: fixed, moved or dropped
-with a reason (owner: «should be triaged in Done When»). The recommendation
-made at the scope review is kept beside each.
+| Item | Decision |
+|---|---|
+| Model graders for the smoke run's checklist lines | V2, § *A whole-run judge* |
+| More planner cases from the script, with the turn-label measurement | V2, § *Test levels: from slice 10a's close* |
+| A labelled set for quality | V2, the same |
+| When an L2 rate counts as a regression | V2, the same, with the labelled set |
+| The rider model answering before it is asked | V2, the same. It did not distort the multi-day run (no complaint, every label met) |
+| The worker-trial figure for records under a source id its brief gave | Dropped: 2 records in 59 results, and no decision waits on it |
+| The graders on Opus | Done: `--grader-model` on `planner_trial.py` and `rider_model.py`; the planner trial's grader moved to Sonnet, which graded the 7 ranked replies and the lake case's 9 as expected ($0.21). The rider check's grader stays on Opus, not tested |
+| A test failing on an issue code no test names (item 4's tool candidate) | V2, § *Test levels: from slice 10a's close*. None is untested now |
+| The `multi-day` probe file's ends and map check (item 1) | Dropped: `multi-day-short` is probed end to end and runs the same query code |
+| The planner's context in a full smoke run | V2, § *What can leave the planner's context mid-run* |
+| Live discovery's time | V2, § *Discovery: one query for several categories* |
 
-- **Model graders for the smoke run's checklist lines** (owner, 2026-11-27):
-  not needed to start slice 9's smoke run. The lines that are judgement on
-  text (which times are quoted, D-67 and D-86; the report's wording, D-68;
-  a figure the planner worked out quoted; a complaint answered with a
-  compromise and its impact) become model labels one at a time, each once the
-  owner ranks at least two replies for it, one good and one bad, as slice 9
-  task 8's trust set did. A label reports and fails nothing until the grader
-  agrees with that ranking (testing § 4), then leaves the checklist. A judge
-  of the whole run is V2 (docs/plan/future/v2.md § *A whole-run judge*).
-  *Recommended at the scope review:* V2, beside the whole-run judge; each
-  grader needs the owner's ranking first, the checklist is read by hand in
-  each driven run meanwhile, and slice 13's recording is a driven run.
-- **More planner cases from the script** (slice 9, seen and not built,
-  owner 2026-11-26: replay and the planner trial together support more
-  focused tests). Every scenario step where the recorded model decided (a
-  step with a `place` input: readings, a selection draft, an amended
-  request) holds the recorded planner's answer, so a case cut just before it
-  can be judged by the trial's document against that input on the fields
-  named (the lake line's minutes, the speed), with no grader and no
-  hand-written judge. The fault scripts and the authored variants of
-  testing § 6 are states a live run cannot reach on demand, each a starting
-  point for such a case. Built when multi-day wants more cases.
-  - *Planner cases as exploratory tests* (owner, 2026-12-15, from slice 10's
-    close): beyond the six `planner_trial.py` cases, "with this run's
-    context, the rider says «…»: what does the planner do" — the rider's
-    words mapped to a request change, a reading, a command or a question,
-    over a set of utterances per decision point, the multi-day ones from
-    slice 10's closing run (a night named by a village, the day-2
-    correction, the day order after the pin). The same cases under a cheaper
-    model are the first measure of where one is enough. Chosen by a
-    measurement first: a script beside `transcript_stats.py` labels each
-    planner turn of the recorded runs and the closing run by what it did —
-    mapping (the rider's words to a request change, a reading, a pin, a
-    selection), running commands (choosing the next and its arguments,
-    reading the response), judgement (§7, a recommendation, the report's
-    prose), research (plans, briefs, reading results), relaying (telling,
-    nothing decided) — and sums turns, tokens and time per label: the test
-    of "the planner mostly maps input to actions", the decision points the
-    cases cover first, and the work a cheaper model might take.
-  *Recommended at the scope review:* V2 ("more cases" is outside V1 in
-  PLAN.md § V1 scope); B's cheaper-model runs answer the cheaper-model
-  question more directly than the turn labels; the multi-day utterances go
-  with it as its first cases. Item 6 changes the cost this rests on: decide
-  with its figures.
-- **A labelled set for quality** (slice 9, open without blocking). Until it
-  exists L2 tests compliance and not quality (accepted for the drafts, owner
-  2026-11-25). The seed is S-7, S-10 and S-11, the labels of
-  `tests/fixtures/workers/` and `tests/fixtures/trials/`; the first expansion
-  is about 12 ranked windows, contested ones and a few stable controls. It is
-  also A-19's revisit: five corrections from two routes can be reproduced by
-  weights that still choose badly on a third (D-87, *The cases pin the
-  figures loosely*). A label measures judgement only where the planner could
-  have made the choice before the rider said it; otherwise the same words
-  make a compliance case. *Recommended at the scope review:* V2 (the
-  "larger labelled set" PLAN.md § V1 scope leaves out).
-- **When an L2 rate counts as a regression** (slice 9, open without
-  blocking): not before two baseline rounds of a case. *Recommended at the
-  scope review:* V2, with the labelled set; the two rounds are live trials.
-- The rows of § *Found meanwhile* not placed in A, B or C: the rider model
-  answering before it is asked; the worker trials' cost (models below Opus;
-  part of it now B's design); the worker-trial figure for records under a
-  source id its brief gave. *Recommended at the scope review:* V2 each; the
-  first back in 10a if item 10's run shows it distorts the test.
+The launcher still lists every skill (no CLI flag for the filter): a known
+difference between a smoke run and a rider's session.
 
 ### E. Dropped (owner, 2026-12-15)
 
