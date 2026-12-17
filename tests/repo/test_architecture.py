@@ -156,28 +156,28 @@ def test_only_overpass_and_prefetch_touch_the_network():
     each imported by one command group and neither through the other.
     """
     users = {module for module, deps in EXTERNAL.items() if deps & NETWORK}
-    # ``prefetch_geosearch`` builds and reads the search, ``prefetch_page`` resolves
-    # links and ``prefetch_pace`` reads a URL's host (``urllib.parse``): none opens
-    # a connection, which only ``overpass`` and ``prefetch`` do (``urllib.request``).
+    # ``prefetch.geosearch`` builds and reads the search, ``prefetch.page`` resolves
+    # links and ``prefetch.pace`` reads a URL's host (``urllib.parse``): none opens
+    # a connection, which only ``overpass`` and ``prefetch.fetch`` do (``urllib.request``).
     assert users == {
         "overpass",
-        "prefetch",
-        "prefetch_geosearch",
-        "prefetch_pace",
-        "prefetch_page",
+        "prefetch.fetch",
+        "prefetch.geosearch",
+        "prefetch.pace",
+        "prefetch.page",
         "recorded",
     }
     opening = {m for m in PATHS if "urllib.request" in _network_imports(PATHS[m])}
-    assert opening == {"overpass", "prefetch"}
+    assert opening == {"overpass", "prefetch.fetch"}
     # The replay of recorded responses raises a server's errors and opens no
     # connection (D-100): ``urllib.error`` is the one network name it imports.
     assert _network_imports(PATHS["recorded"]) == {"urllib.error"}
     importers = {module for module, deps in GRAPH.items() if "overpass" in deps}
     assert importers <= {"cli.places", "overpass_cache"}
-    importers = {module for module, deps in GRAPH.items() if "prefetch" in deps}
-    assert importers <= {"cli.prefetch", "cli.prefetching", "prefetch_records"}
-    importers = {module for module, deps in GRAPH.items() if "prefetch_geosearch" in deps}
-    assert importers <= {"cli.prefetching", "prefetch", "prefetch_records"}
+    importers = {module for module, deps in GRAPH.items() if "prefetch.fetch" in deps}
+    assert importers <= {"cli.prefetch", "cli.prefetching", "prefetch.records"}
+    importers = {module for module, deps in GRAPH.items() if "prefetch.geosearch" in deps}
+    assert importers <= {"cli.prefetching", "prefetch.fetch", "prefetch.records"}
 
 
 def _network_imports(path: Path) -> set[str]:
@@ -323,7 +323,7 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
     section = text.split("## The package", 1)[1].split("\n## ", 1)[0]
     rows = [line.split("`")[1] for line in section.splitlines() if line.startswith("| `")]
     position = {row: index for index, row in enumerate(rows)}
-    listed = {_row(module) for module in GRAPH} - {"cli", "__init__"}
+    listed = {_row(module) for module in GRAPH} - {"cli", "__init__"} - FAMILIES
     assert listed == set(position), listed ^ set(position)
     upward = sorted(
         f"{module} -> {dependency}"
@@ -340,6 +340,8 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
 # The layers (D-102), lowest first: a module imports its own or one before it.
 LAYERS = ("constants", "utils", "models", "types", "core", "cli")
 SUBPACKAGES = set(LAYERS) - {"core"}
+# The core's families of three or more modules, each a subpackage of the core.
+FAMILIES = {"checks", "day", "prefetch", "ranking", "research", "stage", "stops"}
 EXTERNAL_ALLOWED = {
     "constants": set(sys.stdlib_module_names),
     "utils": set(sys.stdlib_module_names),
@@ -368,9 +370,9 @@ def _check(rule: str, found: set[str]) -> None:
 
 
 def test_every_module_has_a_layer():
-    """A new subpackage is a new layer, not silently part of the core."""
+    """A new subpackage is a new layer or a named family of the core, not one silently."""
     folders = {path.relative_to(PACKAGE).parts[0] for path in PACKAGE.rglob("*/**/*.py")}
-    assert {"cli", "models"} <= folders <= SUBPACKAGES
+    assert {"cli", "models"} <= folders == SUBPACKAGES | FAMILIES
     assert not GRAPH["__init__"]
 
 
@@ -498,7 +500,7 @@ def test_a_name_is_imported_from_the_module_that_defines_it():
 
 
 def test_the_new_layers_inits_hold_a_docstring_only():
-    for layer in DOCSTRING_ONLY:
+    for layer in (*DOCSTRING_ONLY, *sorted(FAMILIES)):
         if not (PACKAGE / layer).is_dir():
             continue
         body = _tree(PACKAGE / layer / "__init__.py").body

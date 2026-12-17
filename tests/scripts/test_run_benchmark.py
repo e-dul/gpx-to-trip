@@ -14,7 +14,8 @@ import sys
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 
-from gpx_to_trip import overpass, prefetch
+from gpx_to_trip import overpass
+from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.types.result import Result
 
 _spec = importlib.util.spec_from_file_location(
@@ -34,8 +35,8 @@ def no_network(monkeypatch):
         raise AssertionError("a request was sent")
 
     monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
 
 
 def test_a_larger_response_shows_as_a_difference(monkeypatch, no_network):

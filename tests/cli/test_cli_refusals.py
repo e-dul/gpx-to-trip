@@ -23,7 +23,8 @@ import pytest
 from helpers.cli_helpers import _run
 from helpers.paths import FIXTURES, REPO_ROOT
 
-from gpx_to_trip import overpass, prefetch
+from gpx_to_trip import overpass
+from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 _spec = importlib.util.spec_from_file_location(
@@ -62,8 +63,8 @@ def replayed_run(tmp_path_factory) -> Path:
 
     patch = pytest.MonkeyPatch()
     patch.setattr(overpass.urllib.request, "urlopen", refused)
-    patch.setattr(prefetch.urllib.request, "urlopen", refused)
-    patch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+    patch.setattr(fetch.urllib.request, "urlopen", refused)
+    patch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
     try:
         work = tmp_path_factory.mktemp("refusals")
         replayed = replay_scenario.replay(SCENARIO, work)

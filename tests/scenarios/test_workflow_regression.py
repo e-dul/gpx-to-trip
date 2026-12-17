@@ -21,7 +21,8 @@ import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 from helpers.reported import BaselineDifference
 
-from gpx_to_trip import overpass, prefetch
+from gpx_to_trip import overpass
+from gpx_to_trip.prefetch import fetch
 
 _spec = importlib.util.spec_from_file_location(
     "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
@@ -46,8 +47,8 @@ def no_network(monkeypatch):
         raise AssertionError("a request was sent")
 
     monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=[path.name for path in SCENARIOS])

@@ -22,7 +22,6 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from gpx_to_trip import research_merge
 from gpx_to_trip.constants.research import PREFETCH, RANKING, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.gpx_io import GpxError, load_track
 from gpx_to_trip.models.prefetch import Prefetch
@@ -40,10 +39,11 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.place_rules import discovered_places
+from gpx_to_trip.research import merge
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run
-from gpx_to_trip.stage_adjust import adjust_variant
-from gpx_to_trip.stage_readings import with_daylight
+from gpx_to_trip.stage.adjust import adjust_variant
+from gpx_to_trip.stage.readings import with_daylight
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import ViewBin
@@ -282,7 +282,7 @@ def apply_adjustments(
     researched: dict[tuple[str, int], list[str]] = {}
     if research_path is not None:
         try:
-            researched = research_merge.researched(
+            researched = merge.researched(
                 MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
             ).source_ids
         except (OSError, ValueError) as exc:
@@ -511,7 +511,7 @@ def rider_picks(run: Run) -> tuple[str, ...]:
     skipped, as ``research_plans`` skips it.
     """
     refs: dict[str, None] = {}
-    for _, topic in research_merge.current_topics(research_plans(run)):
+    for _, topic in merge.current_topics(research_plans(run)):
         for candidate in topic.candidates:
             if candidate.selected_by == "rider":
                 refs.setdefault(candidate.ref(), None)

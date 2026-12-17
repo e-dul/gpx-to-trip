@@ -1,7 +1,7 @@
 """A plan's day from a stage variant's day: the agent's judgement laid over it.
 
-The figures and the stops are the variant's, computed by ``stage_proposal`` and placed
-by ``stops`` (D-57, D-58), and nothing here recalculates them. What a day gains
+The figures and the stops are the variant's, computed by ``stage.proposal`` and placed
+by ``stops.placement`` (D-57, D-58), and nothing here recalculates them. What a day gains
 on its way into the plan is what no tool decides -- the overnight area named
 for the rider, the boundary's reason, assumptions and uncertainties -- and
 which of a stop's working fields stay behind (D-59, D-61).
@@ -109,7 +109,7 @@ def cite_research(
     merged research cites about it. A stop joins on the ref its placement took
     (D-37), never on a name, and gains the ids it lacks; its place, minutes and
     weight are not touched, so the plan is the day the rider was shown. An
-    adjustment already cites through the placement (``stops``); this is the
+    adjustment already cites through the placement (``stops.placement``); this is the
     citation for a selection nothing adjusted, which otherwise reached the
     plan citing discovery alone (D-64). Returns the stops that gained a source,
     by name and ref.

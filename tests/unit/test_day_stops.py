@@ -10,7 +10,7 @@ from helpers.place_helpers import _place
 from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.day_stops import label_stops
+from gpx_to_trip.day.stops import label_stops
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, TripRequest
 from gpx_to_trip.models.stop_candidates import (
@@ -21,7 +21,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StopSpan, candidate_id
-from gpx_to_trip.stage_proposal import propose_variants
+from gpx_to_trip.stage.proposal import propose_variants
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
@@ -607,7 +607,7 @@ def test_a_stop_in_a_nights_area_is_the_evening_unless_the_rider_places_it(
     at_km, stated, day_1, day_2
 ):
     """D-107, and the rider's ride past the night (2026-12-14: Bąkowiec, km 71.8)."""
-    from gpx_to_trip.day_stops import day_part_on
+    from gpx_to_trip.day.stops import day_part_on
 
     lgotka = _night(69.0, 73.0, 71.0)
     assert day_part_on(at_km, stated, 0.0, 71.0, False, lgotka, None) == day_1
@@ -615,7 +615,7 @@ def test_a_stop_in_a_nights_area_is_the_evening_unless_the_rider_places_it(
 
 
 def test_a_days_areas_are_those_holding_its_ends():
-    from gpx_to_trip.day_stops import day_areas
+    from gpx_to_trip.day.stops import day_areas
 
     lgotka, rabsztyn = _night(69.0, 73.0, 71.0), _night(123.0, 124.0, 124.0)
     areas = [lgotka, rabsztyn]

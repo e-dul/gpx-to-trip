@@ -1,7 +1,7 @@
 """What a candidate place is worth to a stop: what it is for the stop's purpose,
 its tags, its research, and the rider's stated priorities.
 
-Read by stop placement (``stops``) and research, which is why it is its own
+Read by stop placement (``stops.placement``) and research, which is why it is its own
 module rather than part of either. The weight is per purpose (D-87): a viaduct
 is worth stopping at for a break and nothing for a meal, a restaurant the
 reverse. The figures are A-19's, fitted against the rider corrections A-19
@@ -12,7 +12,7 @@ because a bare multiplier would be a score the project cannot justify. A weight
 orders candidates; admissibility stays on the detour (D-86). ``researched`` is
 the one component that is not a tag, so the caller supplies it as a collection
 of OSM references with ``is_researched`` as the membership test;
-``research_merge.researched`` reads them out of a merged-candidates document, a
+``research.merge.researched`` reads them out of a merged-candidates document, a
 candidate counting where a worker's finding about it cites a source, and
 ``adjust-variant`` reads the run's newest (D-60).
 """

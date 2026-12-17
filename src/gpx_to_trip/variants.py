@@ -1,6 +1,6 @@
 """What §4 and §6 decide about a stage variant, apart from computing it.
 
-``stage_proposal`` computes a proposal's variants and ``stage_adjust`` adjusts one (D-57, D-60); the
+``stage.proposal`` computes a proposal's variants and ``stage.adjust`` adjusts one (D-57, D-60); the
 stage commands read and write the run. What they decide on the way is here,
 over values (docs/development/tools.md § How a command is built):
 
@@ -59,16 +59,16 @@ from gpx_to_trip.pacing import interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min, in_reach
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
-from gpx_to_trip.stage_outline import asked_splits, outline
-from gpx_to_trip.stage_proposal import offered, propose_variants
-from gpx_to_trip.stage_readings import (
+from gpx_to_trip.stage.outline import asked_splits, outline
+from gpx_to_trip.stage.proposal import offered, propose_variants
+from gpx_to_trip.stage.readings import (
     days_beyond_split,
     route_windows,
     spare_time,
     summary_issues,
     with_daylight,
 )
-from gpx_to_trip.stop_backups import meal_food_gap, rest_at_stop, supplies_gaps
+from gpx_to_trip.stops.backups import meal_food_gap, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.places import Discovered

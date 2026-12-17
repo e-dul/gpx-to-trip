@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from gpx_to_trip.constants.network import RETRY_CEILING_S, WIKIMEDIA_PER_MINUTE
-from gpx_to_trip.prefetch_pace import Pace, lane, retry_wait, wikimedia
+from gpx_to_trip.prefetch.pace import Pace, lane, retry_wait, wikimedia
 
 
 @pytest.mark.parametrize(

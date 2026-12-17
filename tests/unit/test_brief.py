@@ -16,7 +16,7 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.research_plan_review import place_reference
+from gpx_to_trip.research.plan_review import place_reference
 from gpx_to_trip.types.research import BriefInputs
 
 TAGS = {

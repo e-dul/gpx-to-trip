@@ -5,7 +5,7 @@
 Testing § 4, *A sweep*. A metamorphic test: no expected output, only
 relations between runs of the same code. Both cases sweep one rule's inputs,
 the merge of a rider's stop into the day's rule stops
-(`stop_plan.derive_stop_plan`, D-85):
+(`stops.plan.derive_stop_plan`, D-85):
 
 - the base: a flat 80 km day at 20 km/h, in 1 km legs, under three request
   shapes: the default, a 5-minute break every hour, a 20-minute meal;
@@ -110,7 +110,7 @@ def outcomes() -> dict[str, Any]:
     from gpx_to_trip.constants.pacing import AREA_STRETCH_H
     from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.pacing import trip_pacing
-    from gpx_to_trip.stop_plan import derive_stop_plan
+    from gpx_to_trip.stops.plan import derive_stop_plan
     from gpx_to_trip.types.route import Leg
     from gpx_to_trip.types.stops import StopAddition
 

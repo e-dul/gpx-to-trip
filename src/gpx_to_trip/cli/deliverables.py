@@ -28,7 +28,7 @@ from gpx_to_trip.report import (
     written_content,
 )
 from gpx_to_trip.report_trip import changed_lines, partial_lines, trip_lines
-from gpx_to_trip.research_done_for import research_done_for
+from gpx_to_trip.research.done_for import research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.result import Result, StopCounts, WrittenContent

@@ -19,7 +19,7 @@ You are communicating with a Senior Software Engineer. Value my time and token b
 - Start directly with the answer.
 - Use bullet points or tables for comparisons.
 - Do not write intro/outro paragraphs.
-- Cite `src/gpx_to_trip/day_load.py:42` and requirement ids (R-02, A-05, D-06c) with a short block or paraphrasing the specification key information.
+- Cite `src/gpx_to_trip/day/load.py:42` and requirement ids (R-02, A-05, D-06c) with a short block or paraphrasing the specification key information.
 
 ### For Decisions Put to the Owner:
 - Skip what is already decided or assigned: search the active slice's file and the development plan first.

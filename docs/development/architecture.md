@@ -9,7 +9,7 @@ it rather than restating it. What each file of a run holds is
 
 Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
-imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch` open a connection
+imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch.fetch` open a connection
 (`recorded` imports `urllib.error` alone, D-100),
 only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `utils.geo` stands
 alone, nothing calls a model, and this table lists every module below what it
@@ -43,6 +43,10 @@ a method that needs the core is a function beside its callers. A dataclass
 stays in core only in a module that reads or writes files (`runs.Run`,
 `recorded.Replay`).
 
+A family of three or more core modules is a subpackage (`stops`, `day`, `stage`,
+`checks`, `research`, `ranking`, `prefetch`), its `__init__` a docstring only;
+the table lists its modules by their dotted names.
+
 Each module's docstring holds its design -- what it keeps straight, the names a
 change has to know, and why it is shaped as it is. The table is one line each.
 
@@ -70,58 +74,58 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, the overnight areas along it, and the density rule over it |
 | `legs` | Where a day's riding time falls along its legs: the riding hour at a kilometre and back, the climbing between two points, a position on or off the ride, and the merge window around one (A-18, D-39, D-85) |
-| `stop_marks` | The merge of marks: the rest, meal and resupply marks the rule derives, merged with the rider's own stops (D-85), each stop's criterion (D-33) |
-| `stop_plan` | A day's stop plan: `derive_stop_plan` places and budgets the rule's stops beside the rider's own, and reads the effort floors (A-12, D-14) |
-| `day_load` | Day budgets and limit checks: `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `day_stops` builds every variant day through |
+| `stops.marks` | The merge of marks: the rest, meal and resupply marks the rule derives, merged with the rider's own stops (D-85), each stop's criterion (D-33) |
+| `stops.plan` | A day's stop plan: `derive_stop_plan` places and budgets the rule's stops beside the rider's own, and reads the effort floors (A-12, D-14) |
+| `day.load` | Day budgets and limit checks: `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `day.stops` builds every variant day through |
 | `assemble` | A plan's day from a variant's day: the agent's judgement laid over it, and the stop fields left behind; what saving a plan computes (the sources it owes, the settles it does not carry, its version and day issues) and the day boundaries `export-days` cuts at |
 | `reach` | What reaching a place costs: the detour in minutes, and the candidates in reach of a stop with the weight and detour each was chosen on (D-86, D-87) |
 | `arrivals` | When the rider reaches each stop of a day: `DayClock`, advanced by the placement pass in the order the stops are reached, each arrival the riding time to its position plus the minutes and detours of the stops before it and half its own detour (D-86), the stop additions counted where strictly earlier (D-38, D-39) |
-| `stop_match` | A rule-placed stop matched to a place: the candidates in its window, the one taken, the note and the findings over a day's matches (D-25, D-86) |
-| `stop_backups` | What a day has between and around its stops: backups, supplies and food gaps, the only service a declined place was (D-88, A-20) |
-| `stop_readings` | What could serve a stop better, read and never applied: where a break could move, what serves a rider's stop's purpose (D-65) |
-| `stop_decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
-| `stops` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
+| `stops.match` | A rule-placed stop matched to a place: the candidates in its window, the one taken, the note and the findings over a day's matches (D-25, D-86) |
+| `stops.backups` | What a day has between and around its stops: backups, supplies and food gaps, the only service a declined place was (D-88, A-20) |
+| `stops.readings` | What could serve a stop better, read and never applied: where a break could move, what serves a rider's stop's purpose (D-65) |
+| `stops.decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
+| `stops.placement` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
 | `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
 | `pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
-| `day_split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
-| `day_stops` | A variant's day: its schedule assessed, its stops placed through `stops` and labelled, a rule break named (D-58, D-61, D-83) |
-| `stage_readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
-| `stage_proposal` | §4's stage variants: the split assessed in full once it is the rider's, one day or every night pinned (D-57, D-103) |
-| `stage_outline` | §4's outline: each count's starting split weighed per day, and each night's other areas (D-104) |
-| `stage_adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
+| `day.split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
+| `day.stops` | A variant's day: its schedule assessed, its stops placed through `stops.placement` and labelled, a rule break named (D-58, D-61, D-83) |
+| `stage.readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
+| `stage.proposal` | §4's stage variants: the split assessed in full once it is the rider's, one day or every night pinned (D-57, D-103) |
+| `stage.outline` | §4's outline: each count's starting split weighed per day, and each night's other areas (D-104) |
+| `stage.adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
 | `replan` | §10: a new proposal against the last saved plan, stop by stop: a place it no longer holds read by the breaks' windows, a rider's stop whose minutes changed, the rest told (D-89) |
-| `checks_days` | The checks on a plan's days as a chain: they exist, start, measure and join up |
-| `day_figures` | §7's figures per saved day: its load through `day_load`, the rider's lines it answers, its stops by kind, where it ends; `checks_limits` reads the same load (D-108) |
+| `checks.days` | The checks on a plan's days as a chain: they exist, start, measure and join up |
+| `day.figures` | §7's figures per saved day: its load through `day_load`, the rider's lines it answers, its stops by kind, where it ends; `checks.limits` reads the same load (D-108) |
 | `correction_reach` | What a correction reached (D-103): two request versions compared by D-103's table, a stop's day by D-107's scope, and each day of the chosen variant against the previous proposal; the records in `types.correction`, `propose-stages` returns them as `reach` |
-| `checks_limits` | The checks of a day against the request's limits and preferences, on the load `day_figures` recomputes from the plan's own figures (D-39, D-74, R-07) |
-| `checks_sources` | The checks on a plan's claims and the sources they cite: resolution, restatement, verification for the ride date (D-28, D-29) |
-| `checks_stops` | The checks on a plan's stops against the placement they recorded: search, density, hours at the arrival, declined places (D-40, D-67) |
-| `checks_run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
+| `checks.limits` | The checks of a day against the request's limits and preferences, on the load `day.figures` recomputes from the plan's own figures (D-39, D-74, R-07) |
+| `checks.sources` | The checks on a plan's claims and the sources they cite: resolution, restatement, verification for the ride date (D-28, D-29) |
+| `checks.stops` | The checks on a plan's stops against the placement they recorded: search, density, hours at the arrival, declined places (D-40, D-67) |
+| `checks.run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
 | `validate` | Plan consistency and constraint checks: the ordered list of every check, combined into one report |
-| `research_plan_review` | A research plan resolved against the run's discovered places: the budget and each topic's cap, the checks on its quotas, workers, claims and spans, declined places, the result of a topic not delegated |
-| `research_merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
+| `research.plan_review` | A research plan resolved against the run's discovered places: the budget and each topic's cap, the checks on its quotas, workers, claims and spans, declined places, the result of a topic not delegated |
+| `research.merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
 | `worker_intake` | A worker's file read leniently and repaired from what the run determines before it is reviewed: names, positions, a kind, a status its sources do not support, the claims never reached (D-96) |
 | `worker_review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its spend, floor and references, the prefetch a brief takes |
-| `research_query` | The query over merged research: what a place or a topic holds |
+| `research.query` | The query over merged research: what a place or a topic holds |
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
-| `ranking_order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters read from dense kilometres and each one's tier 2, each sight pick's alternative, and the pass-by list (D-78) |
-| `ranking` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin (D-78) |
-| `ranking_selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
+| `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters read from dense kilometres and each one's tier 2, each sight pick's alternative, and the pass-by list (D-78) |
+| `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin (D-78) |
+| `ranking.selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
 | `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
-| `stop_fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
+| `stops.fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
-| `prefetch_pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80) |
-| `prefetch_geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, which article is the place's by the name rule (`name_rule`), how many of the sights' first ranks are searched (D-80) |
-| `prefetch_page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links, whether a URL is a site's homepage (D-80) |
-| `prefetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
-| `prefetch_records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
+| `prefetch.pace` | When a prefetch request may start: one Wikimedia budget (three in flight, 200 a minute), a lane per other server a second apart, a refusal's `Retry-After` honoured up to 15 s and one retry (D-80) |
+| `prefetch.geosearch` | The prefetch's geosearch for a linkless sight: the search URL and its retry, which article is the place's by the name rule (`name_rule`), how many of the sights' first ranks are searched (D-80) |
+| `prefetch.page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links, whether a URL is a site's homepage (D-80) |
+| `prefetch.fetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
+| `prefetch.records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
 | `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
 | `report` | The §9 report's template, from `constants.result`'s notice and section headings: the header naming the plan version; what a report cannot stand on (no plan, no passing verdict, D-66) |
 | `report_trip` | The report's section *The trip as a whole*: §7's figures from the plan's recorded validation, laid out as a table, the judgement left to a marker (D-108); the header's line naming the days changed since the previous plan version |
-| `research_done_for` | What each researched stop's research was done for, worked out from the newest merge: the dates its findings were asked for, a schedule read for the stop's date, the research plans and any whose worker a later plan of its day briefed again (D-109, D-71); `types.research.DoneFor` |
+| `research.done_for` | What each researched stop's research was done for, worked out from the newest merge: the dates its findings were asked for, a schedule read for the stop's date, the research plans and any whose worker a later plan of its day briefed again (D-109, D-71); `types.research.DoneFor` |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, and the shared `--run` and `--field` with its projection |
 | `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |
@@ -133,8 +137,8 @@ change has to know, and why it is shaped as it is. The table is one line each.
 that everything else rests on, so it stays testable in isolation and can be
 cross-checked against an independent implementation.
 
-`overpass` and `prefetch` are the only modules that use the network:
-`cli.places` alone imports the first, `cli.prefetching` alone the second (and `prefetch_records`, which reads its `host`), and
+`overpass` and `prefetch.fetch` are the only modules that open a connection:
+`cli.places` alone imports the first, `cli.prefetching` alone the second (and `prefetch.records`, which reads its `host`), and
 neither reaches through the other (D-80). `cli.prefetching` is shared by the
 two commands that fetch a place's references, `prefetch-references`
 (`cli.prefetch`) and `save-research-plan`'s top-up (`cli.research_plan`), and
@@ -147,8 +151,8 @@ where it is, and passes the parsed model in. Which document a command reads is
 the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
 
-The research modules (`constants.research`, `research_plan_review`,
-`research_merge`, `worker_review`) have the widest `cli.` fan-out of any:
+The research modules (`constants.research`, `research.plan_review`,
+`research.merge`, `worker_review`) have the widest `cli.` fan-out of any:
 `cli.stages`, `cli.research`, `cli.research_plan`, `cli.worker_results`,
 `cli.merge_research` and `cli.plan` import them, with `cli.support`, so a change
 to the §5 funnel reaches six groups.
@@ -210,13 +214,13 @@ bytes, with about 4 bytes to a token.
 | §3 | `find-places-along-route` (`discovery`, `survey`, `overpass`, `route_table`) | tool | the track, the request, the cache | `places/places-001.json`, `route-bins-001.json`, `sources-001.json`, raw answers | 353 + 46 + 7 KB, raw 427 KB | 10.1 KB |
 | §3.1 | reading the rider's stop lines | LLM | the request record | `stops/readings.json` | 0.4 KB | — |
 | | `resolve-stops` (`resolve`, `pins`) | tool | the readings, the request, the pass, its route-bins table | `stops/stop-candidates-v<N>.json` | 1.5 KB | 3.3 KB, 2 calls |
-| §4 | `propose-stages` (`stage_proposal`, `stage_outline`, `variants`, `stops`, `day_load`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
+| §4 | `propose-stages` (`stage.proposal`, `stage.outline`, `variants`, `stops.placement`, `day.load`, `pacing`) | tool | the request, the route bins, the pass, the stop candidates | `stages/stages-v<N>.json` | 189–197 KB ×2 | 22.0 KB, 2 calls |
 | | choosing a variant | LLM | the proposal's response | `stages/selection-draft.json` | 1.0 KB | — |
 | | `select-variant` (`variants`) | tool | the draft, the proposal | `stages/selection-v<N>.json` | 1.0 KB | 1.2 KB, 2 calls |
-| §4.1 | `rank-candidates` (`ranking`) | tool | the selection, the pass, the request | `places/ranking-day-<D>-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
-| | `prefetch-references` (`prefetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
+| §4.1 | `rank-candidates` (`ranking.cut`) | tool | the selection, the pass, the request | `places/ranking-day-<D>-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
+| | `prefetch-references` (`prefetch.fetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
 | | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
-| | `fit-stops` (`stop_fit`), for a day's room or a figure the rider agreed (also at §5) | tool | the stops drafted, the selection, its adjustment applied again, the pass | nothing | — | not measured |
+| | `fit-stops` (`stops.fit`), for a day's room or a figure the rider agreed (also at §5) | tool | the stops drafted, the selection, its adjustment applied again, the pass | nothing | — | not measured |
 | §5 | selecting what to research | LLM | the responses above | `workers/research-plan-draft.json` | 2.0 KB | — |
 | | `save-research-plan` (`research`, `brief`) | tool | the draft, the ranking, the pass, the prefetch, the merged research | `workers/research-plan-<NNN>.json`, a brief per topic, the worker contract | 5.7 KB; briefs 3.0 and 10.5 KB; contract 33 KB | 8.7 KB, 2 calls |
 | | researching a topic | LLM, a worker | its brief, the contract, the page text it names; research-worker.md 16 KB and its definition 3–5 KB | `workers/inbox/<worker>-plan-<v>.json` | 3.3 and 13.3 KB | — |
@@ -224,7 +228,7 @@ bytes, with about 4 bytes to a token.
 | | `merge-research` (`research`) | tool | every result, the plan | `workers/merged-candidates-v<N>.json` | 13.2 KB | 3.2 KB |
 | §6 | the adjustments | LLM | the selection's `days`, `query-break` | `stages/adjustment-draft.json` | 0.6 KB | — |
 | | `query-break` | tool | the selection, its adjustment applied again (D-94), the pass | nothing | — | 12.5 KB, 2 calls |
-| | `adjust-variant` (`stage_adjust`, `variants`, `stops`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
+| | `adjust-variant` (`stage.adjust`, `variants`, `stops.placement`) | tool | the draft, the selection, the merged research | `stages/adjustment-v<N>.json` | the adjustments only (D-94), the draft's 0.6 KB | 8.4 KB, 2 calls |
 | §7 | the day judgement and the plan draft | LLM | the responses above | `plans/day-1-judgement.json`, `plans/plan-draft.json` | 0.7 + 1.2 KB | — |
 | | `save-plan` (`assemble`) | tool | the draft, the adjustment applied again, the newest merged research, the judgements, the request, the stop candidates | `plans/plan-v<N>.json` | 38 KB | 1.7 KB |
 | §8 | `validate-plan` (`validate`) | tool | the plan, its request, stop candidates and worker results | `validation/validation-<NNN>.json` | 6.1 KB | 6.6 KB |

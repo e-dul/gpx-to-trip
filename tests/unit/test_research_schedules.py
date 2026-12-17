@@ -157,7 +157,7 @@ def test_a_schedule_is_the_hours_alone():
 
 
 def test_the_merge_keeps_the_periods_a_schedule_rests_on():
-    from gpx_to_trip.research_merge import merge_worker_results
+    from gpx_to_trip.research.merge import merge_worker_results
 
     result = WorkerResult(
         worker="research-sights",

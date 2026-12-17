@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from helpers.cli_helpers import GEOSEARCH, SUMMARY
 
-from gpx_to_trip import prefetch as prefetch_module
+from gpx_to_trip.prefetch import fetch as prefetch_module
 
 
 @pytest.fixture

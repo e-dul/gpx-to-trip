@@ -5,7 +5,7 @@ from __future__ import annotations
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
-from gpx_to_trip.ranking import (
+from gpx_to_trip.ranking.cut import (
     rank_candidates,
 )
 

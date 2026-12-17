@@ -219,3 +219,66 @@ def test_import_back_is_refused_where_it_would_make_a_cycle(tmp_path, capsys):
     assert _run(tmp_path, *args) == 1
     assert "a cycle" in capsys.readouterr().err
     assert {p: p.read_text() for p in tmp_path.rglob("*.py")} == before
+
+
+def _family(root: Path) -> None:
+    files = {
+        "src/gpx_to_trip/__init__.py": "",
+        "src/gpx_to_trip/stops.py": "def place():\n    return 1\n",
+        "src/gpx_to_trip/stop_match.py": "def best():\n    return 2\n",
+        "src/gpx_to_trip/user.py": (
+            "from gpx_to_trip import stop_match\n"
+            "from gpx_to_trip.stops import place\n\n\n"
+            "def go():\n    return place(), stop_match.best()\n"
+        ),
+        "src/gpx_to_trip/clash.py": (
+            "from gpx_to_trip import stop_match\n\n\n"
+            "def go(match):\n    return stop_match.best(), match\n"
+        ),
+        "tests/unit/test_stop_match.py": (
+            'def test(monkeypatch):\n    monkeypatch.setattr("gpx_to_trip.stop_match.best", None)\n'
+        ),
+        "scripts/x.py": "",
+        "docs/design.md": "Matching is `stop_match`'s, in stop_match.py.\nStops are placed.\n",
+    }
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+
+
+def test_modules_move_into_a_package_named_as_one_of_them(tmp_path, capsys):
+    _family(tmp_path)
+    assert _run(tmp_path, "--module", "stops=stops.placement", "stop_match=stops.match") == 0
+
+    package = "src/gpx_to_trip/stops"
+    assert _read(tmp_path, f"{package}/__init__.py") == ""
+    assert "def place" in _read(tmp_path, f"{package}/placement.py")
+    assert "def best" in _read(tmp_path, f"{package}/match.py")
+    assert not (tmp_path / "src/gpx_to_trip/stops.py").exists()
+
+    user = _read(tmp_path, "src/gpx_to_trip/user.py")
+    assert "from gpx_to_trip.stops import match\n" in user
+    assert "from gpx_to_trip.stops.placement import place\n" in user
+    assert "return place(), match.best()" in user
+    clash = _read(tmp_path, "src/gpx_to_trip/clash.py")
+    assert "from gpx_to_trip.stops import match as stop_match\n" in clash
+    assert "return stop_match.best(), match" in clash
+    assert '"gpx_to_trip.stops.match.best"' in _read(tmp_path, "tests/unit/test_stops_match.py")
+
+    out = capsys.readouterr().out
+    assert "stops.match as stop_match" in out
+    assert "docs/design.md:1:" in out and "docs/design.md:2:" not in out
+
+
+def test_a_module_move_onto_a_module_that_exists_writes_nothing(tmp_path):
+    _family(tmp_path)
+    assert _run(tmp_path, "--module", "stop_match=user") == 1
+    assert (tmp_path / "src/gpx_to_trip/stop_match.py").is_file()
+
+
+def test_a_dry_run_of_a_module_move_writes_nothing(tmp_path):
+    _family(tmp_path)
+    before = _read(tmp_path, "src/gpx_to_trip/user.py")
+    assert _run(tmp_path, "--module", "stop_match=stops_new.match", "--dry-run") == 0
+    assert _read(tmp_path, "src/gpx_to_trip/user.py") == before
+    assert not (tmp_path / "src/gpx_to_trip/stops_new").exists()

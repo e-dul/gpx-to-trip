@@ -12,7 +12,7 @@ import re
 
 from helpers.paths import REPO_ROOT as ROOT
 
-from gpx_to_trip.stop_plan import _FOOD_KINDS
+from gpx_to_trip.stops.plan import _FOOD_KINDS
 
 SKILL = ROOT / ".claude" / "skills" / "plan-trip" / "SKILL.md"
 

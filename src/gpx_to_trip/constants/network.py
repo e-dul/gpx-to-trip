@@ -101,7 +101,7 @@ ENVIRONMENT = "GPX_TO_TRIP_RECORDINGS"
 PREFETCH_ENVIRONMENT = "GPX_TO_TRIP_PREFETCH"
 
 
-# What the two network modules, ``overpass`` and ``prefetch``, identify
+# What the two network modules, ``overpass`` and ``prefetch.fetch``, identify
 # themselves as (D-11, D-80): the project's name and version and a contact
 # address, the project's own and public by intent. Wikimedia counts a client
 # whose User-Agent carries no contact as unidentified, 10 requests a minute,

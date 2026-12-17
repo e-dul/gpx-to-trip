@@ -42,7 +42,7 @@ from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.report import failed_searches
 from gpx_to_trip.request import plan_input_issues, spare_time_issues
-from gpx_to_trip.research_merge import researched, unanswered_topics
+from gpx_to_trip.research.merge import researched, unanswered_topics
 from gpx_to_trip.run_inputs import document_read, inputs_outside, superseded_inputs
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.check_result import ValidationReport

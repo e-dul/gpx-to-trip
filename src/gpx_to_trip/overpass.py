@@ -1,6 +1,6 @@
 """Querying OpenStreetMap through the Overpass API.
 
-One of the two network modules (the other is ``prefetch``), imported by
+One of the two network modules (the other is ``prefetch.fetch``), imported by
 ``cli.places`` alone. What it returns is parsed by ``survey``, which stays
 testable without a connection.
 

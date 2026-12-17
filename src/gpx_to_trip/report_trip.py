@@ -4,7 +4,7 @@ Also the header's lines naming the days a plan version changed (D-109) and
 a partial result's gap, the hard limits it breaks (D-57).
 
 The figures are those the plan's recorded validation carries
-(``day_figures.trip_figures``), never recomputed here. So the report states
+(``day.figures.trip_figures``), never recomputed here. So the report states
 what the checks read, and a figure in it is the verdict's own (D-13, D-108).
 The judgement is the planner's, left to a marker.
 """

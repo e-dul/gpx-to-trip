@@ -58,7 +58,7 @@ class ValidationReport:
     status: CheckStatus
     checks: list[CheckResult]
     # §7's figures per day beside the checks, no verdict (D-108): what
-    # ``day_figures.trip_figures`` gives, keyed ``days`` and ``lines_on_no_day``.
+    # ``day.figures.trip_figures`` gives, keyed ``days`` and ``lines_on_no_day``.
     figures: dict[str, Any] = field(default_factory=dict)
 
     @property

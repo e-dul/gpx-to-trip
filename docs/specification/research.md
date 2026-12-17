@@ -927,7 +927,7 @@ every store read to another store's worker as a wrong mapping.
 
 ### D-80b — The prefetch's pace
 
-**The pace** (`prefetch_pace`): every request to a Wikipedia or to Wikidata
+**The pace** (`prefetch.pace`): every request to a Wikipedia or to Wikidata
 draws on one budget, at most three in flight and 200 a minute (Wikimedia's
 guidance, *Wikimedia APIs/Rate limits*: its limits are per client across its
 sites, the three a best practice of unstated scope, read safely). Summaries

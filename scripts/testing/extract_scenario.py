@@ -44,8 +44,8 @@ from typing import Any
 
 from gpx_to_trip.cli import app
 from gpx_to_trip.models.ranking import CandidateRanking
-from gpx_to_trip.prefetch import ranking_lang, references, summary_url
-from gpx_to_trip.prefetch_geosearch import geosearch_reach, linkless
+from gpx_to_trip.prefetch.fetch import ranking_lang, references, summary_url
+from gpx_to_trip.prefetch.geosearch import geosearch_reach, linkless
 from gpx_to_trip.recorded import recording, recording_name
 
 LEFT_OUT = {"append-note", "close-run", "schema"}

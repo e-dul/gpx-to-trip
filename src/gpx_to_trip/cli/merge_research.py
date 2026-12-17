@@ -24,19 +24,19 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
-from gpx_to_trip.day_stops import day_areas, day_part_on
+from gpx_to_trip.day.stops import day_areas, day_part_on
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import MergedCandidates, OpenPlan, WorkerBrief, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
-from gpx_to_trip.ranking_selection import ranked_day
-from gpx_to_trip.research_merge import (
+from gpx_to_trip.ranking.selection import ranked_day
+from gpx_to_trip.research.merge import (
     claim_counts,
     merge_counts,
     merge_worker_results,
     open_plans,
     prefetch_answers,
 )
-from gpx_to_trip.research_query import query_research
+from gpx_to_trip.research.query import query_research
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import Merge, PrefetchAnswer

@@ -5,7 +5,7 @@ from __future__ import annotations
 from helpers.place_helpers import _place
 
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
-from gpx_to_trip.research_plan_review import not_delegated_result, place_reference
+from gpx_to_trip.research.plan_review import not_delegated_result, place_reference
 
 
 def _pass(version: int, *osm_ids: int) -> ResearchPlan:
@@ -97,7 +97,7 @@ def test_a_not_delegated_result_reads_the_gap_and_what_covers_it():
 
 
 def test_the_cap_is_twice_the_even_share_and_never_below_two():
-    from gpx_to_trip.research_plan_review import candidate_cap
+    from gpx_to_trip.research.plan_review import candidate_cap
 
     assert candidate_cap(12, 8) == 4  # the fortress took 7 of these
     assert candidate_cap(12, 12) == 2
@@ -105,7 +105,7 @@ def test_the_cap_is_twice_the_even_share_and_never_below_two():
 
 
 def test_the_plan_is_filled_with_each_topics_cap():
-    from gpx_to_trip.research_plan_review import fill_candidate_caps
+    from gpx_to_trip.research.plan_review import fill_candidate_caps
 
     plan, issues = fill_candidate_caps(_budgeted(12, *range(1, 9)))
 
@@ -115,7 +115,7 @@ def test_the_plan_is_filled_with_each_topics_cap():
 
 
 def test_more_candidates_than_the_quota_cannot_meet_the_floor():
-    from gpx_to_trip.research_plan_review import fill_candidate_caps
+    from gpx_to_trip.research.plan_review import fill_candidate_caps
 
     _, issues = fill_candidate_caps(_budgeted(2, 1, 2, 3))
 
@@ -124,7 +124,7 @@ def test_more_candidates_than_the_quota_cannot_meet_the_floor():
 
 
 def test_a_stated_cap_needs_its_reason():
-    from gpx_to_trip.research_plan_review import fill_candidate_caps
+    from gpx_to_trip.research.plan_review import fill_candidate_caps
 
     _, refused = fill_candidate_caps(_budgeted(12, 1, 2, candidate_cap=8))
     plan, stated = fill_candidate_caps(
@@ -160,7 +160,7 @@ def _claimed(*claims: str | None) -> ResearchPlan:
 
 
 def test_a_candidate_without_claims_gets_its_topic_s_and_a_list_is_put_in_order():
-    from gpx_to_trip.research_plan_review import review_research_plan
+    from gpx_to_trip.research.plan_review import review_research_plan
 
     places = [_place(1.0, "attraction", 1), _place(2.0, "attraction", 2)]
     review = review_research_plan(_claimed(None, "hours identity"), places)
@@ -173,7 +173,7 @@ def test_a_candidate_without_claims_gets_its_topic_s_and_a_list_is_put_in_order(
 
 
 def test_a_candidate_claim_its_topic_does_not_settle_is_refused():
-    from gpx_to_trip.research_plan_review import review_research_plan
+    from gpx_to_trip.research.plan_review import review_research_plan
 
     review = review_research_plan(
         _claimed("identity visit_minutes"), [_place(1.0, "attraction", 1)]

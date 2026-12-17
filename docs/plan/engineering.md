@@ -260,7 +260,7 @@ added by the slice that needed it:
 | Layer | Classes |
 |---|---|
 | `models`, on the wire | `PlannedStop`, `StopAlternative`, and its components `StopSearch`, `StopWeight`, `StopHours`, `StopPlacement`, `StopSpan` |
-| `stop_marks`, `stop_plan`, `day_load`, `stop_match`, `stop_decided` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
+| `stops.marks`, `stops.plan`, `day.load`, `stops.match`, `stops.decided` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
 | place identity | `Place`, `Candidate`, `CandidateFinding`, `MergedCandidate`, `ResearchCandidate`, `NearestCandidate` |
 
 Slice 7e (docs/plan/history.md) task 3 added `StopReading`, `StopCandidate`, its
@@ -285,7 +285,7 @@ is the right shape.
 
 1. **The stop lifecycle collapses: slice 10b § *From slice 9c*, item 1.** `StopPlan`,
    `StopAddition`, `StopPosition`, `StopMatch` and `DecidedStop` are live
-   internals of `stop_plan`, `day_load`, `day_stops` and the placement step (D-40). On the
+   internals of `stops.plan`, `day.load`, `day.stops` and the placement step (D-40). On the
    wire it is done: a `StopCandidate` on the request side, a `PlannedStop` on
    the plan side, joined by `candidate_id`.
 2. **One place reference: slice 10b § *From slice 9c*, item 1, as a change of its own**, now every

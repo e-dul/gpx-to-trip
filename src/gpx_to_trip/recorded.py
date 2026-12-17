@@ -2,7 +2,7 @@
 
 With ``GPX_TO_TRIP_RECORDINGS`` naming a directory, ``from_environment``
 returns a ``Replay`` whose ``overpass`` and ``prefetch`` stand in for
-``overpass.http_transport`` and ``prefetch.http_get``: the same signatures,
+``overpass.http_transport`` and ``prefetch.fetch.http_get``: the same signatures,
 the same exceptions, and no connection. They sit where the HTTP call sits,
 below the cache, so the retry, an empty answer's confirmation and parsing run
 as they do against a server; ``sleep`` skips the waits between them, and
@@ -150,7 +150,7 @@ class Replay:
         return attempt["body"]
 
     def prefetch(self, url: str, timeout_s: float) -> tuple[int, str, str]:
-        """``prefetch.http_get``'s answer for ``url``: status, content type, body."""
+        """``prefetch.fetch.http_get``'s answer for ``url``: status, content type, body."""
         attempt = self._next("prefetch", url)
         self._raise(url, attempt)
         return attempt["status"], attempt.get("content_type", "text/html"), attempt["body"]

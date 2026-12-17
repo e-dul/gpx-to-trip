@@ -14,7 +14,7 @@ from helpers.cli_helpers import (
     _run_with_places,
 )
 
-from gpx_to_trip.prefetch_geosearch import geosearch_url
+from gpx_to_trip.prefetch.geosearch import geosearch_url
 from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK

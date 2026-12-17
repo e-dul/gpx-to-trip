@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.stops import place_day_stops
+from gpx_to_trip.stops.placement import place_day_stops
 from gpx_to_trip.types.places import Discovered, Place
 
 

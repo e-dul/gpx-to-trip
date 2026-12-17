@@ -26,10 +26,10 @@ from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.prefetch import prefetch_all, ranking_lang
-from gpx_to_trip.prefetch_geosearch import linkless
-from gpx_to_trip.prefetch_page import homepage
-from gpx_to_trip.prefetch_records import (
+from gpx_to_trip.prefetch.fetch import prefetch_all, ranking_lang
+from gpx_to_trip.prefetch.geosearch import linkless
+from gpx_to_trip.prefetch.page import homepage
+from gpx_to_trip.prefetch.records import (
     fetch_entries,
     fetch_source,
     geosearch_entry,

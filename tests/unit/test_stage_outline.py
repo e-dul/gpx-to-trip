@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from gpx_to_trip.models.stages import AskedSplit, AskedSplits, NamedNight
 from gpx_to_trip.route_table import overnight_areas
-from gpx_to_trip.stage_outline import asked_splits, outline, outline_summary
+from gpx_to_trip.stage.outline import asked_splits, outline, outline_summary
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.stops import StopContext
 

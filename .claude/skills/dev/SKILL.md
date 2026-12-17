@@ -41,6 +41,7 @@ uv run python scripts/repo/state_summary.py   # package snapshot, untracked
 uv run python scripts/repo/state_summary.py --modules   # fan-in, fan-out and lines per module; --definitions <module> prints one module's definition map
 uv run python scripts/repo/move_definitions.py <source> <destination> <names> --dry-run   # move module-level definitions, importers rewritten
 uv run python scripts/repo/bump_version.py minor   # or X.Y.Z, major, patch: set the version and uv sync
+uv run python scripts/repo/move_definitions.py --module <old>=<new> [...] --dry-run   # move whole modules, rewriting their imports
 uv run python scripts/measure/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
 uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
 uv run python scripts/measure/transcript_stats.py <session>.jsonl --run <run-id> --calls   # the run's calls in time order, workers' included

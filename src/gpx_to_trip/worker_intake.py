@@ -35,7 +35,7 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.research_plan_review import label_for
+from gpx_to_trip.research.plan_review import label_for
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import Intake
 from gpx_to_trip.types.result import Issue

@@ -9,14 +9,14 @@ import pytest
 from helpers.prefetch_helpers import SUMMARY, _ranked
 
 from gpx_to_trip.models.ranking import RankedPlace
-from gpx_to_trip.prefetch import (
+from gpx_to_trip.prefetch.fetch import (
     prefetch_all,
     references,
     summary_url,
 )
-from gpx_to_trip.prefetch_geosearch import geosearch_url
-from gpx_to_trip.prefetch_pace import retry_wait
-from gpx_to_trip.prefetch_records import geosearch_entry
+from gpx_to_trip.prefetch.geosearch import geosearch_url
+from gpx_to_trip.prefetch.pace import retry_wait
+from gpx_to_trip.prefetch.records import geosearch_entry
 
 
 def _hits(*titles: tuple[str, float]) -> str:
@@ -58,7 +58,7 @@ def test_a_linkless_sight_takes_the_nearest_article_sharing_a_word_of_its_name()
     assert calls == [geosearch_url("pl", 51.4, 16.9), summary_url("pl", "Zamek w Pieszycach")]
     (fetch,) = done.fetched
     assert (fetch.ok, fetch.found_by, fetch.candidate_refs) == (True, "geosearch", ["node/2"])
-    from gpx_to_trip.prefetch_records import fetch_source
+    from gpx_to_trip.prefetch.records import fetch_source
 
     source = fetch_source(fetch, "prefetch-1-1", {"node/2": "Pałac Pieszyce"})
     assert source.tier == "crowd_sourced" and "geosearch" in source.limitations

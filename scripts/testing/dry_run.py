@@ -69,7 +69,7 @@ from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.cli.support import read_discovered
 from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET, ENVIRONMENT
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS
-from gpx_to_trip.day_split import day_ends
+from gpx_to_trip.day.split import day_ends
 from gpx_to_trip.discovery import category_geometry, select_categories
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.request import TripRequest
@@ -83,7 +83,7 @@ from gpx_to_trip.recorded import recording, recording_name
 from gpx_to_trip.request import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
-from gpx_to_trip.stage_proposal import build_variant
+from gpx_to_trip.stage.proposal import build_variant
 from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
 
 REPO = Path(__file__).resolve().parents[2]
@@ -547,7 +547,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
     """Every split over the permitted day ends put through the proposal's own day assessment.
 
     Each day is assessed against its own start and the request's limits, with
-    the rider's stops, as ``stage_proposal.build_variant`` assesses a variant; a split is
+    the rider's stops, as ``stage.proposal.build_variant`` assesses a variant; a split is
     feasible where no day breaks a hard limit. None for a single day.
     """
     record_row, bins_row = run.newest("request-record"), run.newest("route-bins")

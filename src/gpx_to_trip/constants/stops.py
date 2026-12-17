@@ -41,7 +41,7 @@ AREA_OPTIONS = 3
 
 
 # Which categories may answer which kind of stop. Planning guidance rather than
-# arithmetic, so ``stop_match.match_stops`` takes the mapping as a parameter and
+# arithmetic, so ``stops.match.match_stops`` takes the mapping as a parameter and
 # this is the default. Water is deliberately absent: a four-hundred-metre tap
 # presented as a break is worse than the day-level service gap the discovery
 # pass already measures.

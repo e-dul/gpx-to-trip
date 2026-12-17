@@ -17,7 +17,7 @@ from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
 from gpx_to_trip.report import claim_lines
 from gpx_to_trip.report_trip import changed_lines
-from gpx_to_trip.research_done_for import research_done_for
+from gpx_to_trip.research.done_for import research_done_for
 
 FRIDAY, SATURDAY, SUNDAY = dt.date(2027, 6, 11), dt.date(2027, 6, 12), dt.date(2027, 6, 13)
 # Each place by its name: the OSM reference its stop's placement took.

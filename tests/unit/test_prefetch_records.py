@@ -25,7 +25,7 @@ def _fetched(ok: bool = True, refs=("node/1",)):
 
 
 def test_a_fetch_is_recorded_once_as_a_source_and_once_per_candidate_it_served():
-    from gpx_to_trip.prefetch_records import fetch_entries, fetch_source, prefetch_issues
+    from gpx_to_trip.prefetch.records import fetch_entries, fetch_source, prefetch_issues
 
     fetch = _fetched(refs=("node/1", "node/2"))
 

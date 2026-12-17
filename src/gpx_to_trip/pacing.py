@@ -3,7 +3,7 @@
 Every pacing assumption lives here -- the speed model (A-05, A-05a), the rest
 rule (A-12) and the buffer -- so a tool that turns distance into time reads one
 value rather than three arguments it could assemble differently. Nothing here
-calculates a day: ``day_load`` does, given a :class:`TripPacing`.
+calculates a day: ``day.load`` does, given a :class:`TripPacing`.
 
 The example tracks carry no point timestamps, so riding time cannot be measured
 from a track and is always modelled. Each model therefore reports its

@@ -6,7 +6,7 @@ from datetime import date, time
 
 import pytest
 
-from gpx_to_trip.day_split import day_ends, limit_miss, offered_counts, starting_split
+from gpx_to_trip.day.split import day_ends, limit_miss, offered_counts, starting_split
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.types.route import DayFit, ViewBin
@@ -201,7 +201,7 @@ def test_a_missed_finish_is_measured_in_hours_and_quoted_as_clock_times():
 
 
 def test_each_day_is_measured_from_its_own_preferred_distance():
-    from gpx_to_trip.day_split import bounded, day_targets
+    from gpx_to_trip.day.split import bounded, day_targets
     from gpx_to_trip.models.request import TripRequest
 
     request = TripRequest(

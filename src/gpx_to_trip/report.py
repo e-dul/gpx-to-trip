@@ -178,7 +178,7 @@ def claim_lines(plan: Plan, done_for: Sequence[DoneFor] | None = None) -> list[s
     The verdict is ``Plan.researched_stops``', the one ``claims_verified_or_leads``
     reads, so the report marks a lead exactly where the check finds one rather
     than leaving the marking to the prose. ``done_for`` is
-    ``research_done_for``'s record per stop, in the same order: what its
+    ``research.done_for``'s record per stop, in the same order: what its
     research was done for (D-109). None leaves it out.
     """
     tiers = {source.id: source.tier for source in plan.sources}

@@ -7,9 +7,9 @@ from datetime import time
 import pytest
 
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
-from gpx_to_trip.day_load import check_finish, check_limits, evaluate_day
+from gpx_to_trip.day.load import check_finish, check_limits, evaluate_day
 from gpx_to_trip.models.request import DailyLimits
-from gpx_to_trip.stop_plan import derive_stop_plan
+from gpx_to_trip.stops.plan import derive_stop_plan
 from gpx_to_trip.types.pacing import RestModel, SpeedModel, TripPacing
 from gpx_to_trip.types.route import Leg
 from gpx_to_trip.types.stops import StopAddition

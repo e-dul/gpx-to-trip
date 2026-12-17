@@ -42,7 +42,7 @@ from gpx_to_trip.resolve_match import stop_window_km
 from gpx_to_trip.route_table import density_bins_from_rows, overnight_areas, route_view
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.stage_readings import route_windows
+from gpx_to_trip.stage.readings import route_windows
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import DocumentRead

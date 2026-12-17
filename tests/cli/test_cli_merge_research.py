@@ -15,7 +15,6 @@ from helpers.cli_helpers import (
     _write,
 )
 
-from gpx_to_trip import research_merge
 from gpx_to_trip.constants.research import MERGED_CANDIDATES, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.models.research import (
     Candidate,
@@ -25,6 +24,7 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.models.sources import Source
+from gpx_to_trip.research import merge
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.research import Researched
@@ -94,7 +94,7 @@ def _researched_run(capsys, tmp_path) -> str:
 
 
 def _researched_at(path: Path) -> Researched:
-    return research_merge.researched(MergedCandidates.model_validate_json(path.read_text("utf-8")))
+    return merge.researched(MergedCandidates.model_validate_json(path.read_text("utf-8")))
 
 
 def _discovery_run(capsys, tmp_path, rank: bool = True) -> str:

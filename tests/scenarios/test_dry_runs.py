@@ -16,7 +16,8 @@ import sys
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 
-from gpx_to_trip import overpass, prefetch
+from gpx_to_trip import overpass
+from gpx_to_trip.prefetch import fetch
 
 _spec = importlib.util.spec_from_file_location(
     "dry_run", REPO_ROOT / "scripts" / "testing" / "dry_run.py"
@@ -36,7 +37,7 @@ def no_network():
         raise AssertionError("a request was sent")
 
     patch.setattr(overpass.urllib.request, "urlopen", refused)
-    patch.setattr(prefetch.urllib.request, "urlopen", refused)
+    patch.setattr(fetch.urllib.request, "urlopen", refused)
     yield
     patch.undo()
 

@@ -19,7 +19,7 @@ from gpx_to_trip.models.research import (
     WorkerResult,
 )
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
-from gpx_to_trip.research_merge import (
+from gpx_to_trip.research.merge import (
     claim_issues,
     current_topics,
     merge_claims,
@@ -28,7 +28,7 @@ from gpx_to_trip.research_merge import (
     unanswered_topics,
     unknown_references,
 )
-from gpx_to_trip.research_plan_review import place_reference
+from gpx_to_trip.research.plan_review import place_reference
 from gpx_to_trip.types.research import Researched
 
 
@@ -444,7 +444,7 @@ def test_researched_counts_a_merged_candidate_by_its_reference():
 
 def test_the_merge_shows_the_newest_plans_finding_first():
     """D-76: a claim's disagreement is between passes."""
-    from gpx_to_trip.research_merge import merge_worker_results
+    from gpx_to_trip.research.merge import merge_worker_results
 
     fort = _place(1.0, "attraction", osm_id=5)
 
@@ -487,7 +487,7 @@ def _hours_on(version: int, value: str) -> WorkerResult:
 
 def test_findings_for_different_dates_both_stand():
     """D-109: "open on Saturday" and "closed on Sunday" are both true."""
-    from gpx_to_trip.research_merge import merge_worker_results
+    from gpx_to_trip.research.merge import merge_worker_results
 
     saturday, sunday = dt.date(2027, 6, 5), dt.date(2027, 6, 6)
     merge = merge_worker_results(
@@ -511,7 +511,7 @@ def test_findings_for_different_dates_both_stand():
 
 
 def test_a_dated_claim_with_no_date_stays_on_its_finding():
-    from gpx_to_trip.research_merge import merge_worker_results
+    from gpx_to_trip.research.merge import merge_worker_results
 
     merge = merge_worker_results(
         [_hours_on(1, "10:00-16:00")], [], [_place(1.0, "attraction", osm_id=5)]
@@ -532,7 +532,7 @@ def test_a_merge_filing_a_dated_claim_undated_does_not_read():
 
 
 def test_the_store_names_a_plan_still_being_answered():
-    from gpx_to_trip.research_merge import open_plans, results_not_merged
+    from gpx_to_trip.research.merge import open_plans, results_not_merged
 
     def plan(version: int, day: int) -> ResearchPlan:
         return ResearchPlan(
@@ -564,7 +564,7 @@ def test_the_store_names_a_plan_still_being_answered():
 
 def test_the_merge_refuses_a_candidate_the_run_never_discovered():
     """A result written past save-worker-result: the merge cannot say what place it means."""
-    from gpx_to_trip.research_merge import merge_worker_results
+    from gpx_to_trip.research.merge import merge_worker_results
 
     fort = _place(1.0, "attraction", osm_id=5)
     hours = ClaimFinding(status="lead", source_ids=["s1"], value="10-16")
@@ -588,7 +588,7 @@ def test_the_merge_refuses_a_candidate_the_run_never_discovered():
 
 def test_a_candidate_asked_for_two_dates_files_its_answer_under_each():
     """D-107, D-109: a place in the night's area, briefed for the evening and the morning."""
-    from gpx_to_trip.research_merge import merge_worker_results
+    from gpx_to_trip.research.merge import merge_worker_results
 
     saturday, sunday = dt.date(2027, 6, 5), dt.date(2027, 6, 6)
     merge = merge_worker_results(

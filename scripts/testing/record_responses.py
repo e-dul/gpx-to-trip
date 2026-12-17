@@ -55,8 +55,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip import prefetch
 from gpx_to_trip.overpass_cache import cache_key
+from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.recorded import recording, recording_name
 
 # Tag keys holding a contact: personal data in a fixture (testing § 8).
@@ -202,7 +202,7 @@ def pages(
     runs: Iterable[Path],
     out: Path,
     note: str,
-    get: Callable[[str], tuple[int, str, str]] = prefetch.http_get,
+    get: Callable[[str], tuple[int, str, str]] = fetch.http_get,
     pause_s: float = 0.5,
 ) -> tuple[int, int, int]:
     """The runs' prefetch URLs recorded into ``out``: written, of them failed, already held."""

@@ -7,7 +7,7 @@ from datetime import time
 import pytest
 from helpers.validate_helpers import _check, _day, _plan, _request, _visit
 
-from gpx_to_trip.day_figures import trip_figures
+from gpx_to_trip.day.figures import trip_figures
 from gpx_to_trip.models.plan import OvernightArea, Plan, UnresolvedStop
 from gpx_to_trip.models.stop_candidates import (
     PositionResolution,

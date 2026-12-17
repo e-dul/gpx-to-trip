@@ -19,9 +19,9 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.stage_outline import outline
-from gpx_to_trip.stage_proposal import propose_variants
-from gpx_to_trip.stage_readings import with_daylight
+from gpx_to_trip.stage.outline import outline
+from gpx_to_trip.stage.proposal import propose_variants
+from gpx_to_trip.stage.readings import with_daylight
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.stops import StopContext

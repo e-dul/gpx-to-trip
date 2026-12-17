@@ -17,8 +17,8 @@ from collections.abc import Sequence
 from typing import Any
 
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
-from gpx_to_trip.day_figures import line_km
-from gpx_to_trip.day_stops import day_areas, day_part_on
+from gpx_to_trip.day.figures import line_km
+from gpx_to_trip.day.stops import day_areas, day_part_on
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DayTerms, Stretch, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord

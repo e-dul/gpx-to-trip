@@ -1,8 +1,11 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: batches 0 and 1 built (2026-12-17); batches 2 to 5 designed (owner,
-2026-12-17).**
-**To pick up:** build batch 2 (§ *Batch 2's design*), on the owner's go.
+**Status: batches 0 and 1 built, batch 2 built but for 2.4's two Opus tasks
+(2026-12-17); batches 3 to 5 designed (owner, 2026-12-17).**
+**To pick up:** 2.4's two Opus tasks (§ *Batch 2 as built*, *Left*), then
+batch 3 (§ *Batch 3's design*), each on the owner's go. Batch 2 moved 33
+modules: a path in a design below may be the old one (`stage_proposal` is
+`stage/proposal`, `stops` is `stops/placement`).
 Each batch's design is under its batch, by heading: batches 0, 1 and 3
 approved as drafted; 2 with the owner's answers (its *Decisions*); 4 with
 4.2 redesigned on the owner's review and *Decisions* 1 to 3 taken; 5
@@ -992,6 +995,48 @@ in 12a if not here (§ *Left in scope, decided at design*).
    open run's manifest holds. `propose-stages`' day-split search: out, as at
    triage; 2.4's `fit` method is the part that is structure. *Recommended:*
    both dropped, their text kept in § *Dropped or moved* with the figures.
+
+### Batch 2 as built (2026-12-17)
+
+0.69.0. Against `36c5217`, the replay differs in no document, and the
+published schemas are identical.
+
+- **2.1** by the move script. The methods that needed the core are functions:
+  `stops.match.position_weight`, `match_weight`, `match_detour_min` and
+  `match_placement`, `place_rules.set_aside_counts`, `survey`'s
+  `category_summary`, `water_summary`, `survey_dict` and `detail_dict` (its gap
+  arithmetic takes `Place`s, so not `utils`), `local_facts.day_at`,
+  `report.written_content`. `StretchView` is in `types/route` beside
+  `ServiceStretch`: in `types/places` it closed an import cycle. The move
+  script no longer knows the allowlist.
+- **2.5** no walk outside `close-run`. On `20261215T133834Z-multi-day`, closed
+  again from a copy, the list is the 265 files the old code recorded. Median
+  of 3, with 2.1 alone beside it: the whole replay 42.6 → 38.8 s (−9%, past
+  batch 0's +3%), `prefetch-references` 2.12 → 0.77 s, `save-research-plan`
+  1.61 → 1.10 s. The trial scripts' two lines that patch `artifacts` are left:
+  they also run on runs already closed.
+- **2.3** `clock_text` and `read_clock` in `utils/clock`, and `easter_sunday`.
+- **2.4**, the part not marked for Opus. Each pattern read:
+  - *closures behind a `Callable`:* `day_fit`'s is `DaySchedules.fit`, the one
+    change. `Locate` left: an injection point for the track, as `Transport` is.
+  - *discarded halves:* all left. Each is a `split` or `min` key, one more
+    value of a single pass, or (`_smallest_meeting`) the search's own result.
+  - *serialise at the edge:* all left. The five `asdict`s are in `to_dict`s
+    called where a document is built; `fit`'s `violation.to_dict()` runs once
+    an error violation and feeds `limit_miss`, which also reads stored ones.
+  - *memoised as state:* `day_fit`'s dict was the only one, now a field.
+- **2.2** by the move script's new `--module` mode. No module merged. Names:
+  `stops` → `stops/placement`, `prefetch` → `prefetch/fetch`, `ranking` →
+  `ranking/cut`, every other its name without the prefix. 37 modules left at
+  the root.
+- **Left**, both marked Opus at medium effort:
+  - the search's repeated work removed: one `DaySchedules` a `propose-stages`
+    call, and the fit cached by the day's terms;
+  - a day's fit reading its schedule only where its terms set a hard time
+    limit, built after it.
+
+  Both now start from `stage/proposal.DaySchedules.fit`; `propose_variants` and
+  `offered` still build a `DaySchedules` each.
 
 ## Batch 3 — CLI and size
 

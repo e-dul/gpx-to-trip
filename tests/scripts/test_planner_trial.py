@@ -21,7 +21,8 @@ from types import SimpleNamespace
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
 
-from gpx_to_trip import overpass, prefetch
+from gpx_to_trip import overpass
+from gpx_to_trip.prefetch import fetch
 
 _spec = importlib.util.spec_from_file_location(
     "planner_trial", REPO_ROOT / "scripts" / "testing" / "planner_trial.py"
@@ -43,8 +44,8 @@ def no_network(monkeypatch):
         raise AssertionError("a request was sent")
 
     monkeypatch.setattr(overpass.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch.urllib.request, "urlopen", refused)
-    monkeypatch.setattr(prefetch, "MIN_INTERVAL_S", 0.0)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
 
 
 def _case(case_id: str) -> dict:

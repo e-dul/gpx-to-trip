@@ -1,7 +1,8 @@
-"""Move module-level definitions from one package module to another, and rewrite their imports.
+"""Move module-level definitions, or whole modules, within the package, and rewrite their imports.
 
     uv run python scripts/repo/move_definitions.py SOURCE DESTINATION NAME [NAME ...]
         [--dry-run] [--into] [--import-back] [--docstring TEXT]
+    uv run python scripts/repo/move_definitions.py --module OLD=NEW [OLD=NEW ...] [--dry-run]
 
 For a restructuring's per-name moves (D-102): a constant to `constants/`, a
 record to `types/`, a function to another core module. SOURCE and DESTINATION
@@ -30,6 +31,15 @@ name given as a string (`monkeypatch.setattr(module, "NAME", …)`), a private
 rename, or a document: it lists the first two for the session, and a
 definition taken from inside a group of lines, whose comment may sit above the
 group.
+
+`--module` moves whole modules, each OLD to its dotted NEW (`stop_match=stops.match`),
+all pairs as one change, so a module may become the package the others move into.
+It moves the file and its `tests/unit/test_OLD.py`, gives a new package an empty
+`__init__.py` for the session to write a docstring into, and rewrites in `src`,
+`tests` and `scripts` every `gpx_to_trip.OLD`, in code and in strings, and every
+`from gpx_to_trip import OLD` with the uses of the name it binds; where the new
+name is already taken in a file the import keeps the old one as an alias, listed.
+It lists the lines of tracked documents that name an OLD.
 
 Exit codes: 0 moved (or planned, with --dry-run); 1 refused, the reasons on stderr.
 """
@@ -357,6 +367,189 @@ def uses_left(root: Path, path: Path, text: str, source: str, moving: list[str])
     return found
 
 
+# --- whole modules --------------------------------------------------------------------
+
+
+@dataclass
+class ModulePlan:
+    """Where each file goes, each file's new text, and what is left to the session."""
+
+    files: dict[Path, Path]
+    texts: dict[Path, str]
+    packages: list[Path]
+    aliased: list[str]
+    documents: list[str]
+
+
+def plan_modules(root: Path, mapping: dict[str, str]) -> ModulePlan:
+    plan = ModulePlan({}, {}, [], [], [])
+    problems = []
+    for old, new in mapping.items():
+        source, target = module_file(root, old), module_file(root, new)
+        if not source.is_file():
+            problems.append(f"no module {old} at {source}")
+        elif target.exists():
+            problems.append(f"{new} exists already, at {target}")
+        plan.files[source] = target
+        test = root / "tests" / "unit" / f"test_{old.replace('.', '_')}.py"
+        renamed = test.with_name(f"test_{new.replace('.', '_')}.py")
+        if test.is_file() and test != renamed:
+            if renamed.exists():
+                problems.append(f"{renamed} exists already")
+            plan.files[test] = renamed
+    if len(set(plan.files.values())) != len(plan.files):
+        problems.append("two modules are given the same new name")
+    if problems:
+        raise Refused("\n".join(problems))
+    for new in mapping.values():
+        folder = module_file(root, new).parent
+        init = folder / "__init__.py"
+        if not init.exists() and init not in plan.packages:
+            plan.packages.append(init)
+
+    for folder in SEARCHED:
+        for path in sorted((root / folder).rglob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            rewritten = _rewrite_module_paths(root, path, text, mapping, plan.aliased)
+            if rewritten != text:
+                plan.texts[path] = rewritten
+
+    olds = "|".join(sorted(map(re.escape, mapping), key=len, reverse=True))
+    named = re.compile(rf"`(?:{olds})(?:\.\w+)*`|\b(?:{olds})\.py\b")
+    for path in sorted(root.rglob("*.md")):
+        relative = path.relative_to(root)
+        if any(part in {".git", ".venv", "runs", "node_modules"} for part in relative.parts):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if named.search(line):
+                plan.documents.append(f"{relative}:{number}: {line.strip()[:160]}")
+    return plan
+
+
+def _rewrite_module_paths(
+    root: Path, path: Path, text: str, mapping: dict[str, str], aliased: list[str]
+) -> str:
+    # Dotted paths first: what the import rewrite below writes is already new,
+    # and a module that becomes a package would otherwise be matched again in it.
+    olds = "|".join(sorted(map(re.escape, mapping), key=len, reverse=True))
+    text = re.sub(rf"\b{PACKAGE}\.({olds})\b", lambda m: f"{PACKAGE}.{mapping[m[1]]}", text)
+    tree = ast.parse(text)
+    taken = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    taken |= {n.arg for n in ast.walk(tree) if isinstance(n, ast.arg)}
+    renames: dict[str, str] = {}
+    edits: list[tuple[int, int, int, int, str]] = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.ImportFrom) and node.module == PACKAGE):
+            continue
+        if not any(a.name in mapping for a in node.names):
+            continue
+        statements = []
+        for alias in node.names:
+            new = mapping.get(alias.name)
+            if new is None:
+                spelled = f"{alias.name} as {alias.asname}" if alias.asname else alias.name
+                statements.append(f"from {PACKAGE} import {spelled}")
+                continue
+            parent, _, leaf = new.rpartition(".")
+            package = f"{PACKAGE}.{parent}" if parent else PACKAGE
+            bound = alias.asname
+            if bound is None and leaf != alias.name:
+                if leaf in taken or leaf in renames.values():
+                    bound = alias.name
+                    aliased.append(f"{path.relative_to(root)}: {new} as {bound}")
+                else:
+                    renames[alias.name] = leaf
+            spelled = f"{leaf} as {bound}" if bound and bound != leaf else leaf
+            statements.append(f"from {package} import {spelled}")
+        indent = " " * node.col_offset
+        edits.append(
+            (
+                node.lineno,
+                node.col_offset,
+                node.end_lineno,
+                node.end_col_offset,
+                f"\n{indent}".join(statements),
+            )
+        )
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in renames:
+            edits.append(
+                (
+                    node.lineno,
+                    node.col_offset,
+                    node.end_lineno,
+                    node.end_col_offset,
+                    renames[node.id],
+                )
+            )
+    # From the end, so an edit does not move the ones before it. ast counts
+    # columns in UTF-8 bytes.
+    lines = text.encode().splitlines(keepends=True)
+    for line, column, end_line, end_column, new_text in sorted(edits, reverse=True):
+        merged = lines[line - 1][:column] + new_text.encode() + lines[end_line - 1][end_column:]
+        lines[line - 1 : end_line] = [merged]
+    text = b"".join(lines).decode()
+    return text
+
+
+def write_modules(root: Path, plan: ModulePlan, *, ruff: bool) -> None:
+    for path, text in plan.texts.items():
+        path.write_text(text, encoding="utf-8")
+    for source, target in plan.files.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source.rename(target)
+    for init in plan.packages:
+        init.write_text("", encoding="utf-8")
+    if ruff:
+        files = sorted({str(plan.files.get(p, p)) for p in [*plan.texts, *plan.files]})
+        for command in (["check", "--fix", "--quiet"], ["format", "--quiet"]):
+            done = subprocess.run(
+                [sys.executable, "-m", "ruff", *command, *files], cwd=root, check=False
+            )
+            if done.returncode != 0:
+                print(f"move_definitions: ruff {command[0]} reported problems", file=sys.stderr)
+
+
+def render_modules(plan: ModulePlan, root: Path, *, dry_run: bool) -> str:
+    out = ["Planned, nothing written:" if dry_run else "Moved:"]
+    out += [f"  {a.relative_to(root)} -> {b.relative_to(root)}" for a, b in plan.files.items()]
+    sections = (
+        ("Packages to give a docstring", [str(p.relative_to(root)) for p in plan.packages]),
+        ("Imported under the old name, the new one being taken", plan.aliased),
+        ("Documents naming a moved module", plan.documents),
+    )
+    for title, items in sections:
+        if items:
+            out.append(f"{title} ({len(items)}):")
+            out += [f"  {item}" for item in items]
+    out.append(f"Files {'to rewrite' if dry_run else 'rewritten'}: {len(plan.texts)}")
+    return "\n".join(out)
+
+
+def modules_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Move whole modules and rewrite their imports.")
+    parser.add_argument("--module", nargs="+", required=True, metavar="OLD=NEW")
+    parser.add_argument("--dry-run", action="store_true", help="Print the plan; write nothing.")
+    parser.add_argument("--no-ruff", action="store_true", help="Skip ruff after writing.")
+    parser.add_argument("--root", type=Path, default=REPO, help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    try:
+        mapping = {}
+        for pair in args.module:
+            old, separator, new = pair.partition("=")
+            if not separator:
+                raise Refused(f"not OLD=NEW: {pair}")
+            mapping[dotted(old)] = dotted(new)
+        plan = plan_modules(args.root, mapping)
+    except (Refused, SyntaxError, OSError) as error:
+        print(f"move_definitions: refused, nothing written:\n{error}", file=sys.stderr)
+        return 1
+    if not args.dry_run:
+        write_modules(args.root, plan, ruff=not args.no_ruff)
+    print(render_modules(plan, args.root, dry_run=args.dry_run))
+    return 0
+
+
 # --- writing --------------------------------------------------------------------------
 
 
@@ -394,6 +587,8 @@ def render(plan: Plan, root: Path, *, dry_run: bool) -> str:
 
 
 def main(argv: list[str]) -> int:
+    if "--module" in argv:
+        return modules_main(argv)
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("source", help="The module the names are in: pacing, or a path.")
     parser.add_argument("destination", help="Where they go: constants.pacing, or a path.")

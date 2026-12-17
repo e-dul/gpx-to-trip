@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip import research_merge
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
     apply_adjustments,
@@ -45,11 +44,12 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.replan import changes_from_plan
+from gpx_to_trip.research import merge
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.stage_outline import outline_summary
-from gpx_to_trip.stage_readings import spare_time
-from gpx_to_trip.stop_fit import price_stops
+from gpx_to_trip.stage.outline import outline_summary
+from gpx_to_trip.stage.readings import spare_time
+from gpx_to_trip.stops.fit import price_stops
 from gpx_to_trip.types.correction import Reached
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered
@@ -646,8 +646,8 @@ def _research_unmerged(
         if any(stop.break_id == adjustment.break_id for stop in day.stops)
     }
     return research_not_merged(
-        research_merge.results_not_merged(results, merged),
-        research_merge.open_plans(list(results.values()), research_plans(run)),
+        merge.results_not_merged(results, merged),
+        merge.open_plans(list(results.values()), research_plans(run)),
         adjusted_days,
         str(research_path) if research_path is not None else None,
     )
@@ -816,7 +816,7 @@ def _researched(run: Run) -> set[tuple[str, int]]:
         return set()
     try:
         merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
-        return set(research_merge.researched(merged).source_ids)
+        return set(merge.researched(merged).source_ids)
     except (OSError, ValueError) as exc:
         raise Refusal(
             "research_unreadable", f"Could not read the run's research from {path}: {exc}."

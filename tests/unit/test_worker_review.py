@@ -318,7 +318,7 @@ def test_a_refused_review_names_the_checks_that_refused_it():
 
 
 def test_a_merge_is_counted_and_a_missing_result_named():
-    from gpx_to_trip.research_merge import merge_counts
+    from gpx_to_trip.research.merge import merge_counts
     from gpx_to_trip.worker_review import allocated_by, results_missing_issue
 
     merged = [

@@ -494,7 +494,7 @@ nothing is missing (one path, and every pass names what it holds).
   cache hit does not (D-20).
 - **One module reads them** (`recorded`): it reads files and raises the
   standard library's HTTP errors, and opens no connection, so the network stays
-  `overpass`'s and `prefetch`'s, and each still takes its HTTP call as a
+  `overpass`'s and `prefetch.fetch`'s, and each still takes its HTTP call as a
   parameter.
 - **Made from a run:** a run's raw answers, its queries and each query's
   attempts (D-21) are its recordings, contact tags scrubbed and the
