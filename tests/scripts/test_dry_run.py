@@ -13,7 +13,7 @@ import pytest
 from helpers.paths import REPO_ROOT
 
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.request import review_request
+from gpx_to_trip.request.review import review_request
 
 _spec = importlib.util.spec_from_file_location(
     "dry_run", REPO_ROOT / "scripts" / "testing" / "dry_run.py"

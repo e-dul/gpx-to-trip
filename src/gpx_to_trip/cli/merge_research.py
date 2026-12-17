@@ -24,12 +24,12 @@ from gpx_to_trip.cli.support import (
 )
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
-from gpx_to_trip.day.stops import day_areas, day_part_on
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import MergedCandidates, OpenPlan, WorkerBrief, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
-from gpx_to_trip.ranking.selection import ranked_day
+from gpx_to_trip.ranking.selection import day_membership
 from gpx_to_trip.research.merge import (
+    brief_dates,
     claim_counts,
     merge_counts,
     merge_worker_results,
@@ -42,7 +42,8 @@ from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import Merge, PrefetchAnswer
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
-from gpx_to_trip.worker_review import results_missing_issue, spend_report
+from gpx_to_trip.worker.review import results_missing_issue
+from gpx_to_trip.worker.spend import spend_report
 
 __all__ = ["add_subcommands"]
 
@@ -70,28 +71,22 @@ def _plans_prefetch_answers(run: Run) -> list[PrefetchAnswer]:
 
 
 def _brief_dates(run: Run) -> dict[tuple[str, int, str | None], list[dt.date]]:
-    """The dates each brief asked, by its worker, plan version and candidate (D-109).
+    """The dates the run's briefs asked (D-109).
 
-    The brief's ride date under no candidate, and a candidate's own dates
-    where it names them (a place in the area of a night). A finding's dated
-    claims hold for these; a brief that does not read names none, and the
-    merge reports its findings' dated claims as undated.
+    A brief that does not read names none, and the merge reports its findings'
+    dated claims as undated.
     """
-    dates: dict[tuple[str, int, str | None], list[dt.date]] = {}
+    briefs = []
     for row in run.documents(BRIEF):
         try:
-            brief = WorkerBrief.model_validate_json(
-                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            briefs.append(
+                WorkerBrief.model_validate_json(
+                    (run.path / str(row["path"])).read_text(encoding="utf-8")
+                )
             )
         except (OSError, ValueError):
             continue
-        if brief.ride_date is not None:
-            dates[(brief.worker, brief.research_plan_version, None)] = [brief.ride_date]
-        for candidate in brief.candidates:
-            if candidate.dates:
-                key = (brief.worker, brief.research_plan_version, candidate.ref)
-                dates[key] = list(candidate.dates)
-    return dates
+    return brief_dates(briefs)
 
 
 def _open_issue(open_plans: list[OpenPlan]) -> list[Issue]:
@@ -484,14 +479,8 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
 
 
 def _on_day(run: Run, day: int) -> Callable[[float | None], bool]:
-    """Whether a kilometre is ``day``'s, as the ranking reads a place's day (D-107, D-109)."""
     selected = read_selected(run)
-    found = ranked_day(selected.variant, day)
-    last = day == len(selected.variant.days)
-    start_area, end_area = day_areas(selected.proposal.areas, found.start_km, found.end_km, last)
-    return lambda at_km: day_part_on(
-        at_km, None, found.start_km, found.end_km, last, end_area, start_area
-    )[0]
+    return day_membership(selected.variant, selected.proposal.areas, day)
 
 
 def add_subcommands(subparsers: Any) -> None:

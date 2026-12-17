@@ -12,9 +12,10 @@ import pytest
 
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
 from gpx_to_trip.models.request_record import RequestAmendment, RequestRecord
-from gpx_to_trip.request import refusal_reason, save_issues
-from gpx_to_trip.request import review_request as _review_request
-from gpx_to_trip.request_versions import (
+from gpx_to_trip.request.draft import refusal_reason
+from gpx_to_trip.request.review import review_request as _review_request
+from gpx_to_trip.request.review import save_issues
+from gpx_to_trip.request.versions import (
     amend_record,
     day_count_issues,
     line_successors,

@@ -42,6 +42,7 @@ from gpx_to_trip.constants.network import (
     USER_AGENT,
     WIKIMEDIA_IN_FLIGHT,
 )
+from gpx_to_trip.local_facts import chain_leads
 from gpx_to_trip.models.prefetch import Geosearch, GeosearchAttempt
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.prefetch.geosearch import (
@@ -53,7 +54,8 @@ from gpx_to_trip.prefetch.geosearch import (
     verdicts,
 )
 from gpx_to_trip.prefetch.pace import Pace, lane, retry_wait, wikimedia
-from gpx_to_trip.prefetch.page import page_text, read_response
+from gpx_to_trip.prefetch.page import homepage, page_text, read_response
+from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Fetched, Prefetched, Refused
 
 __all__ = [
@@ -550,3 +552,28 @@ def chosen(ranking: CandidateRanking, lang: str) -> tuple[list[RankedPlace], set
         )
     )
     return picked, geosearch, skipped
+
+
+def store_homepage(local_facts: LocalFacts | None) -> Callable[[RankedPlace, str], str | None]:
+    """Why a shop's website is left unfetched: its brand's homepage, the store holding it.
+
+    A homepage is a website with no path. Left only where the store holds facts
+    for the place's ``brand`` in the country of its stretch (D-101); with no
+    country, no store file or no facts for the brand it is fetched, so a chain
+    new to the store keeps a source. A shop's own page is always fetched: it
+    carries that shop's hours (rule 7).
+    """
+
+    def why(place: RankedPlace, url: str) -> str | None:
+        if local_facts is None:
+            return None
+        if not homepage(url):
+            return None
+        country = local_facts.country_at(place.at_km)
+        if not chain_leads(place, country):  # type: ignore[arg-type]
+            return None
+        return (
+            f"the homepage of {place.tags.get('brand')}, whose facts the store holds for {country}"
+        )
+
+    return why

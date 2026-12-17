@@ -27,13 +27,14 @@ from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.research import WorkerReview
 from gpx_to_trip.types.result import Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
-from gpx_to_trip.worker_intake import (
+from gpx_to_trip.worker.intake import (
     IntakeRefusal,
     brief_named,
     read_worker_result,
     worker_named,
 )
-from gpx_to_trip.worker_review import candidate_spend, review_worker_result, standing_brief
+from gpx_to_trip.worker.review import review_worker_result, standing_brief
+from gpx_to_trip.worker.spend import candidate_spend
 
 __all__ = ["add_subcommands"]
 
@@ -142,7 +143,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
     resolves to nothing.
 
     The file is read leniently and repaired first from what the run determines
-    (``worker_intake``): each repair is an issue, the saved result lists them,
+    (``worker.intake``): each repair is an issue, the saved result lists them,
     and the worker's file stays as written (D-96).
 
     A candidate's OSM reference is checked the same way and against the run's

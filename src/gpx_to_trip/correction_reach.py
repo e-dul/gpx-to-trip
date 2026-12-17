@@ -13,7 +13,7 @@ Both halves are reported, so a change the table maps wrongly still shows.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
@@ -22,7 +22,7 @@ from gpx_to_trip.day.stops import day_areas, day_part_on
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DayTerms, Stretch, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.stages import StageArea
+from gpx_to_trip.models.stages import StageArea, StageProposal, StageVariant
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.types.correction import Change, Reach, Reached
@@ -353,3 +353,70 @@ def days_compared(
     if set(old) != set(new):
         return None
     return sorted(d for d in new if new[d] != old[d]), sorted(d for d in new if new[d] == old[d])
+
+
+def proposal_reach(
+    previous_path: str,
+    previous: StageProposal,
+    request_path: str,
+    requests: tuple[RequestRecord, RequestRecord],
+    areas: Sequence[StageArea],
+    candidates: Sequence[StopCandidate],
+    previous_candidates: Sequence[StopCandidate],
+    variants: Sequence[StageVariant],
+    selected: str | None,
+    other_inputs: list[str],
+) -> Reached:
+    """The reach of a new proposal against the previous one.
+
+    ``requests`` are the record ``previous`` answered and the one the new
+    proposal answers, at ``request_path``; ``areas``, ``candidates`` and
+    ``variants`` are the new proposal's, ``previous_candidates`` the stops and
+    pins the previous one was derived from. The days are compared on
+    ``selected``, the variant the run last selected, where both proposals hold
+    it, else on the first variant both hold. ``other_inputs`` are
+    ``inputs_changed``'s.
+    """
+    held = {v.variant_id for v in previous.variants}
+    both = [v.variant_id for v in variants if v.variant_id in held]
+    variant_id = selected if selected in both else (both[0] if both else None)
+    old_days = next((v.days for v in previous.variants if v.variant_id == variant_id), None)
+    new_days = next((v.days for v in variants if v.variant_id == variant_id), None)
+    changes = request_reach(
+        requests[0],
+        requests[1],
+        new_days or old_days or [],
+        areas,
+        candidates,
+        previous_candidates,
+    )
+    return reach(
+        previous_path,
+        previous.request_record,
+        request_path,
+        changes,
+        old_days,
+        new_days,
+        variant_id,
+        other_inputs,
+    )
+
+
+def inputs_changed(
+    previous: Mapping[str, Any],
+    request_records: Collection[Any],
+    derived_from: Sequence[str],
+    parameters: Mapping[str, Any],
+) -> list[str]:
+    """The inputs besides the request that differ from a previous proposal's: a day's change explained.
+
+    ``previous`` is that proposal's manifest row. Compared: the documents it was
+    derived from, ``request_records`` aside, and the settings a call gives (the
+    buffer, the splits asked).
+    """
+    before = [p for p in previous.get("derived_from") or [] if p not in request_records]
+    now = [p for p in derived_from if p not in request_records]
+    changed = sorted(set(before) ^ set(now))
+    held = previous.get("parameters") or {}
+    changed += [key for key in ("buffer_minutes", "splits") if held.get(key) != parameters.get(key)]
+    return changed

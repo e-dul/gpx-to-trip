@@ -13,7 +13,7 @@ names and writes the documents these read.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -153,3 +153,22 @@ def document_read(
     if row is None:
         return DocumentRead(path=None, row=None, chosen="none")
     return DocumentRead(path=run.path / str(row["path"]), row=row, chosen="newest")
+
+
+def nearest_document(
+    rows: Mapping[str, dict[str, Any]], built_from: Sequence[str], kind: str
+) -> dict[str, Any] | None:
+    """The nearest document of ``kind`` behind ``built_from``, by ``derived_from``."""
+    queue, seen = list(built_from), set()
+    while queue:
+        path = queue.pop(0)
+        if path in seen:
+            continue
+        seen.add(path)
+        row = rows.get(path)
+        if row is None:
+            continue
+        if row.get("kind") == kind:
+            return row
+        queue.extend(row.get("derived_from") or [])
+    return None

@@ -5,7 +5,10 @@ the run; what they decide on the way is here, taking values rather than a
 parser namespace or a path (docs/development/tools.md § How a command is
 built):
 
-- **The pass.** ``select_categories`` applies ``--radius`` to the categories
+- **The pass.** ``search_categories`` takes each category from the previous
+  pass, the caller's fetch, or nowhere, and ``answer_category`` joins one
+  category's requests into its answer, asking through a callable the caller
+  gives, so both run without a network or a run; ``select_categories`` applies ``--radius`` to the categories
   the request asks for (D-84); ``carries`` and ``carried_results`` say whether
   a previous pass is carried and what it carries; ``category_geometry`` is a
   category's rectangles, padded by its radius (D-11); ``category_result``
@@ -29,7 +32,7 @@ A refused input raises ``Refusal`` with the code the response carries.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -46,18 +49,28 @@ from gpx_to_trip.survey import (
     category_summary,
     centre_tolerance_for,
     dedupe,
+    place_from_element,
     query_places,
     tag_breakdown,
     water_summary,
     within_radius,
 )
-from gpx_to_trip.types.places import CategoryResult, Place, PlacesAnswer, PlaceSurvey
+from gpx_to_trip.types.network import FetchResult, GroupQuery
+from gpx_to_trip.types.places import (
+    CategoryAnswer,
+    CategoryResult,
+    Place,
+    PlacesAnswer,
+    PlaceSurvey,
+    Searched,
+)
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import DensityBin, StretchView
-from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, track_segments
+from gpx_to_trip.utils.geo import BoundingBox, Point, Segment, TrackIndex, track_segments
 
 __all__ = [
     "answer_age_s",
+    "answer_category",
     "carried_results",
     "carries",
     "category_geometry",
@@ -70,6 +83,7 @@ __all__ = [
     "place_issues",
     "places_answer",
     "query_span",
+    "search_categories",
     "select_categories",
     "stretch_view",
     "water_source_names",
@@ -539,3 +553,90 @@ def stretch_view(
         speed_kmh=speed,
         over=over,
     )
+
+
+def search_categories(
+    categories: Mapping[str, Category],
+    carried: Mapping[str, tuple[CategoryResult, list[Source]]],
+    fetch: Callable[[str, Category], CategoryAnswer],
+) -> Searched:
+    """Every category of a pass: carried from the previous one, not searched, or fetched.
+
+    ``fetch`` is called for each category of ``categories`` that ``carried``
+    does not answer, in the vocabulary's order.
+    """
+    found = Searched()
+    for name in CATEGORIES:
+        if name in carried:
+            # The previous pass answered it with the same parameters: carried,
+            # not asked again.
+            result, carried_sources = carried[name]
+            found.results.append(result)
+            found.sources.extend(carried_sources)
+        elif name not in categories:
+            found.results.append(
+                CategoryResult(
+                    name=name,
+                    radius_m=CATEGORIES[name].radius_m,
+                    places=None,
+                    searched=False,
+                )
+            )
+        else:
+            found.fetched.append(name)
+            answer = fetch(name, categories[name])
+            found.results.append(answer.result)
+            found.sources.extend(answer.sources)
+            if answer.unasked:
+                found.discarded[name] = answer.unasked
+    return found
+
+
+def answer_category(
+    name: str,
+    category: Category,
+    requests: Sequence[GroupQuery],
+    ask: Callable[[GroupQuery], FetchResult | str],
+    *,
+    index: TrackIndex,
+    endpoint: str,
+    segment_km: float,
+    kept_kinds: Sequence[str],
+) -> CategoryAnswer:
+    """One category's answer from its requests, or its failure.
+
+    ``ask`` sends one request and returns the answer, or the error as text. The
+    first error ends the category: one answered for part of the route would
+    report gaps that are artefacts of the missing chunk rather than of the
+    route. The sources are those of the requests answered before it.
+    """
+    places: list[Place] = []
+    sources: list[Source] = []
+    unasked = 0
+    failure: str | None = None
+    for request in requests:
+        answer = ask(request)
+        if isinstance(answer, str):
+            failure = answer
+            break
+        sources.append(
+            overpass_source(
+                endpoint,
+                name,
+                request.group.name,
+                request.chunk.index,
+                answer.retrieved_at,
+                answer.elements,
+            )
+        )
+        answered = [
+            place
+            for element in answer.parsed["elements"]
+            if (place := place_from_element(element, name, category.tags, index)) is not None
+        ]
+        places.extend(answered)
+        unasked += outside_boxes(answered, request.chunk.boxes)
+    result = category_result(
+        name, category, places, failure=failure, segment_km=segment_km, kept_kinds=kept_kinds
+    )
+    return CategoryAnswer(result, sources, unasked)

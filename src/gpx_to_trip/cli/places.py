@@ -31,15 +31,14 @@ from gpx_to_trip.constants.places import (
 )
 from gpx_to_trip.discovery import (
     answer_age_s,
+    answer_category,
     carried_results,
     carries,
     category_geometry,
-    category_result,
     discarded_issues,
     nothing_retrieved,
-    outside_boxes,
-    overpass_source,
     place_issues,
+    search_categories,
     select_categories,
     water_source_names,
 )
@@ -60,12 +59,11 @@ from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.survey import (
     category_summary,
     detail_dict,
-    place_from_element,
     survey_dict,
     water_summary,
 )
-from gpx_to_trip.types.network import Chunk, FetchResult
-from gpx_to_trip.types.places import CategoryResult, PlaceSurvey
+from gpx_to_trip.types.network import Chunk, FetchResult, GroupQuery
+from gpx_to_trip.types.places import CategoryAnswer, CategoryResult, PlaceSurvey, Searched
 from gpx_to_trip.types.result import Result
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.geo import (
@@ -208,7 +206,10 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
     ]
     carried, carried_from = _carried(run, args, kept_kinds)
 
-    found = _search(run, args, track, categories, carried, carried_from, request_path, kept_kinds)
+    evidence = _Evidence(
+        [*([carried_from] if carried_from else []), *([request_path] if request_path else [])]
+    )
+    found = _search(run, args, track, categories, carried, evidence, kept_kinds)
     results = found.results
     error = nothing_retrieved(results)
     if error is not None:
@@ -227,7 +228,9 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         results=results,
         gap_warning_km=args.gap_warning_km,
     )
-    places_doc, sources_doc = _write_pass(run, args, survey, found, carried_from, kept_kinds)
+    places_doc, sources_doc = _write_pass(
+        run, args, survey, found, evidence.paths, carried_from, kept_kinds
+    )
     data = survey_dict(survey)
     data["detail"] = {
         "path": str(places_doc.path),
@@ -244,7 +247,7 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
         "find-places-along-route",
         _places_message(survey)
         + _set_aside_sentence(results)
-        + _fetch_sentence(found.fetch_log, len(carried), carried_from),
+        + _fetch_sentence(evidence.fetch_log, len(carried), carried_from),
         data,
         [
             *place_issues(survey),
@@ -254,17 +257,13 @@ def _handle_find_places(args: argparse.Namespace) -> Result:
 
 
 @dataclass
-class _Search:
-    """What a pass has gathered so far: each category's answer and the evidence behind it."""
+class _Evidence:
+    """What a call wrote and timed as it searched."""
 
-    results: list[CategoryResult] = field(default_factory=list)
-    sources: list[Source] = field(default_factory=list)
-    discarded: dict[str, int] = field(default_factory=dict)
     # What the pass's own document is derived from, in the order it was
     # written: the pass it carries, the request, every query sent and every
     # answer kept.
-    evidence: list[str] = field(default_factory=list)
-    fetched: list[str] = field(default_factory=list)
+    paths: list[str]
     # Per category this call fetched, each chunk's (cached, age s, elapsed s):
     # what the message says came from the cache and what was queried.
     fetch_log: dict[str, list[tuple[bool, float, float]]] = field(default_factory=dict)
@@ -276,11 +275,10 @@ def _search(
     track: Any,
     categories: dict[str, Any],
     carried: dict[str, tuple[CategoryResult, list[Source]]],
-    carried_from: str | None,
-    request_path: str | None,
+    evidence: _Evidence,
     kept_kinds: Sequence[str],
-) -> _Search:
-    """Every category of the pass: carried from the previous one, skipped, or fetched."""
+) -> Searched:
+    """The pass's categories, each fetched one asked through the run's cache and kept in it."""
     # A replay answers below the cache, which is off for it (D-100).
     replay = from_environment()
     replayed = (
@@ -292,148 +290,111 @@ def _search(
     # Built once: every place of every category is positioned against it.
     index = TrackIndex(track.points)
 
-    found = _Search(
-        evidence=[
-            *([carried_from] if carried_from else []),
-            *([request_path] if request_path else []),
-        ]
-    )
-    for name in CATEGORIES:
-        if name in carried:
-            # The previous pass answered it with the same parameters: carried,
-            # not asked again.
-            result, carried_sources = carried[name]
-            found.results.append(result)
-            found.sources.extend(carried_sources)
-            continue
-        if name not in categories:
-            found.results.append(
-                CategoryResult(
-                    name=name,
-                    radius_m=CATEGORIES[name].radius_m,
-                    places=None,
-                    searched=False,
-                )
-            )
-            continue
-        found.fetched.append(name)
-        _fetch_category(
-            run, args, name, categories[name], track, index, cache, replayed, found, kept_kinds
+    def fetch(name: str, category: Any) -> CategoryAnswer:
+        segments = category_geometry(
+            category, track.points, index.distances_m, segment_km=args.segment_km
         )
-    return found
+        # Each tag group is chunked from its own filter count (D-24).
+        requests = group_queries(category, segments, query_budget=args.query_budget)
+        in_group = Counter(request.group.name for request in requests)
+
+        def ask(request: GroupQuery) -> FetchResult | str:
+            return _ask(
+                run,
+                args,
+                name,
+                category,
+                request,
+                in_group[request.group.name],
+                cache,
+                replayed,
+                evidence,
+            )
+
+        return answer_category(
+            name,
+            category,
+            requests,
+            ask,
+            index=index,
+            endpoint=args.endpoint,
+            segment_km=args.segment_km,
+            kept_kinds=kept_kinds,
+        )
+
+    return search_categories(categories, carried, fetch)
 
 
-def _fetch_category(
+def _ask(
     run: Run,
     args: argparse.Namespace,
     name: str,
     category: Any,
-    track: Any,
-    index: TrackIndex,
+    request: GroupQuery,
+    of: int,
     cache: FileCache | None,
     replayed: dict[str, Any],
-    found: _Search,
-    kept_kinds: Sequence[str],
-) -> None:
-    """Query every chunk of one category and add its answer, or its failure, to ``found``."""
-    segments = category_geometry(
-        category, track.points, index.distances_m, segment_km=args.segment_km
-    )
-    # Each tag group is chunked from its own filter count (D-24).
-    requests = group_queries(category, segments, query_budget=args.query_budget)
-    in_group = Counter(request.group.name for request in requests)
-    places = []
-    unasked = 0
-    failure: str | None = None
-    for request in requests:
-        group, chunk, query = request.group, request.chunk, request.query
-        # The query and the answer are the pass's evidence, numbered per
-        # call like everything else it writes: a second pass adds its own
-        # and the first one's stays readable (D-43).
-        found.evidence.append(_keep(run, "query", query, name, group, chunk, suffix=".overpassql"))
-        progress(
-            f"{group.name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
-            f"({chunk.index}/{in_group[group.name]}), {len(chunk.boxes)} rectangles "
-            f"within {category.radius_m:.0f} m"
-        )
-        started = time_module.perf_counter()
-        attempts: list[dict[str, str]] = []
-        try:
-            answer = fetch_cached(
-                args.endpoint,
-                query,
-                cache=cache,
-                refresh=args.refresh,
-                meta={
-                    "category": name,
-                    "chunk": chunk.index,
-                    "from_km": round(chunk.from_km, 3),
-                    "to_km": round(chunk.to_km, 3),
-                    "gpx": args.gpx,
-                },
-                attempts=attempts,
-                **replayed,
-            )
-        except OverpassError as exc:
-            # The whole category is given up on: a category answered for
-            # part of the route would report gaps that are artefacts of the
-            # missing chunk rather than of the route.
-            elapsed = time_module.perf_counter() - started
-            progress(f"{group.name}: failed after {elapsed:.0f}s: {exc}")
-            found.fetch_log.setdefault(name, []).append((False, 0.0, elapsed))
-            _log_query(run, args, name, category, group, chunk, query, elapsed, attempts, error=exc)
-            failure = str(exc)
-            break
-        elapsed = time_module.perf_counter() - started
-        age_s = answer_age_s(answer.cached, answer.retrieved_at)
-        found.fetch_log.setdefault(name, []).append((answer.cached, age_s, elapsed))
-        progress(
-            f"{group.name}: {answer.elements} elements in {elapsed:.0f}s"
-            + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
-        )
-        _log_query(run, args, name, category, group, chunk, query, elapsed, attempts, answer=answer)
-        found.evidence.append(
-            _keep(
-                run,
-                "raw",
-                answer.body,
-                name,
-                group,
-                chunk,
-                endpoint=args.endpoint,
-                cached=answer.cached,
-            )
-        )
-        found.sources.append(
-            overpass_source(
-                args.endpoint,
-                name,
-                group.name,
-                chunk.index,
-                answer.retrieved_at,
-                answer.elements,
-            )
-        )
-        answered = [
-            place
-            for element in answer.parsed["elements"]
-            if (place := place_from_element(element, name, category.tags, index)) is not None
-        ]
-        places.extend(answered)
-        unasked += outside_boxes(answered, chunk.boxes)
+    evidence: _Evidence,
+) -> FetchResult | str:
+    """Send one request, keep its query and its answer in the run, and log it.
 
-    if unasked:
-        found.discarded[name] = unasked
-    found.results.append(
-        category_result(
+    Returns the answer, or the error as text where the request failed.
+    """
+    group, chunk, query = request.group, request.chunk, request.query
+    # The query and the answer are the pass's evidence, numbered per
+    # call like everything else it writes: a second pass adds its own
+    # and the first one's stays readable (D-43).
+    evidence.paths.append(_keep(run, "query", query, name, group, chunk, suffix=".overpassql"))
+    progress(
+        f"{group.name}: querying km {chunk.from_km:.0f}-{chunk.to_km:.0f} "
+        f"({chunk.index}/{of}), {len(chunk.boxes)} rectangles "
+        f"within {category.radius_m:.0f} m"
+    )
+    started = time_module.perf_counter()
+    attempts: list[dict[str, str]] = []
+    try:
+        answer = fetch_cached(
+            args.endpoint,
+            query,
+            cache=cache,
+            refresh=args.refresh,
+            meta={
+                "category": name,
+                "chunk": chunk.index,
+                "from_km": round(chunk.from_km, 3),
+                "to_km": round(chunk.to_km, 3),
+                "gpx": args.gpx,
+            },
+            attempts=attempts,
+            **replayed,
+        )
+    except OverpassError as exc:
+        elapsed = time_module.perf_counter() - started
+        progress(f"{group.name}: failed after {elapsed:.0f}s: {exc}")
+        evidence.fetch_log.setdefault(name, []).append((False, 0.0, elapsed))
+        _log_query(run, args, name, category, group, chunk, query, elapsed, attempts, error=exc)
+        return str(exc)
+    elapsed = time_module.perf_counter() - started
+    age_s = answer_age_s(answer.cached, answer.retrieved_at)
+    evidence.fetch_log.setdefault(name, []).append((answer.cached, age_s, elapsed))
+    progress(
+        f"{group.name}: {answer.elements} elements in {elapsed:.0f}s"
+        + (f" (cached {_age_phrase(answer)})" if answer.cached else "")
+    )
+    _log_query(run, args, name, category, group, chunk, query, elapsed, attempts, answer=answer)
+    evidence.paths.append(
+        _keep(
+            run,
+            "raw",
+            answer.body,
             name,
-            category,
-            places,
-            failure=failure,
-            segment_km=args.segment_km,
-            kept_kinds=kept_kinds,
+            group,
+            chunk,
+            endpoint=args.endpoint,
+            cached=answer.cached,
         )
     )
+    return answer
 
 
 def _keep(
@@ -461,7 +422,8 @@ def _write_pass(
     run: Run,
     args: argparse.Namespace,
     survey: PlaceSurvey,
-    found: _Search,
+    found: Searched,
+    evidence: Sequence[str],
     carried_from: str | None,
     kept_kinds: Sequence[str],
 ) -> tuple[Document, Document]:
@@ -486,7 +448,7 @@ def _write_pass(
         detail_dict(survey),
         directory="places",
         parameters=parameters,
-        derived_from=found.evidence,
+        derived_from=evidence,
     )
     sources_doc = run.write_document(
         "sources",

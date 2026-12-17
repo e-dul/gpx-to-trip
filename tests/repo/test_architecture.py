@@ -341,7 +341,17 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
 LAYERS = ("constants", "utils", "models", "types", "core", "cli")
 SUBPACKAGES = set(LAYERS) - {"core"}
 # The core's families of three or more modules, each a subpackage of the core.
-FAMILIES = {"checks", "day", "prefetch", "ranking", "research", "stage", "stops"}
+FAMILIES = {
+    "checks",
+    "day",
+    "prefetch",
+    "ranking",
+    "request",
+    "research",
+    "stage",
+    "stops",
+    "worker",
+}
 EXTERNAL_ALLOWED = {
     "constants": set(sys.stdlib_module_names),
     "utils": set(sys.stdlib_module_names),

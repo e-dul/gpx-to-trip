@@ -1,4 +1,4 @@
-"""The subcommand that proposes stage variants for the whole route (procedure §4)."""
+"""The subcommands that propose stage variants for the whole route and record the one chosen (procedure §4)."""
 
 from __future__ import annotations
 
@@ -11,65 +11,43 @@ from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
-    apply_adjustments,
     call_parameters,
-    current_variant,
     outside_run_issues,
-    pick_minutes,
     read_discovered,
     read_model,
-    read_selected,
-    research_plans,
     revision_unchanged,
-    rider_picks,
     track_locator,
-    worker_result_paths,
 )
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
-from gpx_to_trip.constants.research import MERGED_CANDIDATES
-from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
-from gpx_to_trip.correction_reach import reach, request_reach
+from gpx_to_trip.correction_reach import inputs_changed, proposal_reach
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import (
     AskedSplits,
-    StageAdjustment,
     StageArea,
     StageProposal,
     StageSelection,
     StageVariant,
-    StopFit,
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.replan import changes_from_plan
-from gpx_to_trip.research import merge
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage.outline import outline_summary
-from gpx_to_trip.stage.readings import spare_time
-from gpx_to_trip.stops.fit import price_stops
+from gpx_to_trip.stage.selected import (
+    check_selection,
+)
 from gpx_to_trip.types.correction import Reached
-from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.variants import (
-    break_at,
-    break_reach,
     candidate_notes,
     check_buffer,
     check_overnight,
-    check_selection,
-    day_rows,
-    proposal_pacing,
     propose,
-    research_not_merged,
-    research_pick_readings,
     track_unreadable,
-    unapplied,
-    variant_readings,
     variant_summary,
 )
 
@@ -79,9 +57,6 @@ COMMAND = "propose-stages"
 
 
 SELECT = "select-variant"
-ADJUST = "adjust-variant"
-QUERY_BREAK = "query-break"
-FIT_STOPS = "fit-stops"
 
 
 def _add_propose_stages(subparsers: Any) -> None:
@@ -345,80 +320,51 @@ def _proposal_reach(
     """The reach of the proposal about to be written, against the run's newest one.
 
     Called before the new proposal is written, so the newest is the previous
-    one. ``request_path`` is the request record the new proposal answers,
-    ``areas`` its overnight areas, and ``candidates`` the stops and pins it
-    reads. The previous request is the one the previous proposal names, and
-    its candidates are those it was derived from. The days are compared on
-    the variant the run last selected, where both proposals hold it, else on
-    the first variant both hold. None where the run holds no previous
-    proposal, or either request cannot be read. ``other_inputs`` are the
-    inputs besides the request that differ from the previous proposal's.
+    one; the previous request is the one it names. None where the run holds no
+    previous proposal, or either request cannot be read.
     """
     read = document_read(run, "stages")
     if read.path is None or read.row is None or request_path is None:
         return None
     try:
         previous = StageProposal.model_validate_json(read.path.read_text(encoding="utf-8"))
-        records = [
+        before, after = (
             RequestRecord.model_validate_json((run.path / path).read_text(encoding="utf-8"))
             for path in (previous.request_record, request_path)
-        ]
+        )
     except (OSError, ValueError):
         return None
-    variant_id = _compared_variant(run, previous.variants, variants)
-    old_days = next((v.days for v in previous.variants if v.variant_id == variant_id), None)
-    new_days = next((v.days for v in variants if v.variant_id == variant_id), None)
-    changes = request_reach(
-        records[0],
-        records[1],
-        new_days or old_days or [],
+    return proposal_reach(
+        str(read.row["path"]),
+        previous,
+        request_path,
+        (before, after),
         areas,
         candidates,
         _candidates_of(run, read.row),
-    )
-    return reach(
-        str(read.row["path"]),
-        previous.request_record,
-        request_path,
-        changes,
-        old_days,
-        new_days,
-        variant_id,
+        variants,
+        _selected_variant(run),
         other_inputs,
     )
 
 
 def _other_inputs(run: Run, derived_from: list[str], parameters: dict[str, Any]) -> list[str]:
-    """The inputs besides the request that differ from the newest proposal's: a day's change explained.
-
-    The documents it was derived from, the request record aside, and the
-    settings a call gives (the buffer, the splits asked).
-    """
     row = run.latest_document("stages")
     if row is None:
         return []
     records = {r.get("path") for r in run.documents("request-record")}
-    before = [p for p in row.get("derived_from") or [] if p not in records]
-    now = [p for p in derived_from if p not in records]
-    changed = sorted(set(before) ^ set(now))
-    held = row.get("parameters") or {}
-    changed += [key for key in ("buffer_minutes", "splits") if held.get(key) != parameters.get(key)]
-    return changed
+    return inputs_changed(row, records, derived_from, parameters)
 
 
-def _compared_variant(
-    run: Run, previous: Sequence[StageVariant], current: Sequence[StageVariant]
-) -> str | None:
-    both = [v.variant_id for v in current if any(p.variant_id == v.variant_id for p in previous)]
+def _selected_variant(run: Run) -> str | None:
+    """The variant the run's newest selection names; None where none reads."""
     row = run.latest_document("selection")
-    if row is not None:
-        try:
-            chosen = json.loads((run.path / row["path"]).read_text(encoding="utf-8"))["variant_id"]
-        except (OSError, ValueError, KeyError):
-            chosen = None
-        if chosen in both:
-            return chosen
-    return both[0] if both else None
+    if row is None:
+        return None
+    try:
+        return json.loads((run.path / row["path"]).read_text(encoding="utf-8"))["variant_id"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def _candidates_of(run: Run, row: dict[str, Any]) -> list[StopCandidate]:
@@ -597,384 +543,7 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
     return Result.from_issues(SELECT, message, data, [*issues, *revision_unchanged(written)])
 
 
-def _add_adjust_variant(subparsers: Any) -> None:
-    parser = add_command(
-        subparsers,
-        ADJUST,
-        "Apply §6's adjustments to the selected variant: a place declined, a break settled.",
-        reads="the agent's stage-adjustment, the selection, the newest merged research",
-        writes="stages/adjustment-v<N>.json",
-        decisions="D-39, D-60, D-68, D-75, D-89",
-    )
-    parser.add_argument(
-        "adjustment",
-        help=(
-            "The agent's draft: every adjustment to the selected variant, the whole set "
-            "each time. See `schema --model stage-adjustment`."
-        ),
-    )
-    add_run_option(parser, required=True)
-    parser.set_defaults(handler=_handle_adjust_variant)
-
-
-def _research_unmerged(
-    run: Run, research_path: Path | None, variant: StageVariant, draft: StageAdjustment
-) -> Issue | None:
-    """The refusal where the adjustment would read research not merged for it (D-71, D-109).
-
-    A saved result the newest merge does not join refuses any adjustment; a
-    plan still being answered refuses only a day the draft adjusts. An
-    unreadable merge or result is left to the reads that follow, which refuse
-    it by name.
-    """
-    try:
-        merged = (
-            MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
-            if research_path is not None
-            else None
-        )
-        results = {
-            path.name: WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
-            for path in worker_result_paths(run)
-        }
-    except (OSError, ValueError):
-        return None
-    adjusted_days = {
-        day.day
-        for adjustment in draft.adjustments
-        for day in variant.days
-        if any(stop.break_id == adjustment.break_id for stop in day.stops)
-    }
-    return research_not_merged(
-        merge.results_not_merged(results, merged),
-        merge.open_plans(list(results.values()), research_plans(run)),
-        adjusted_days,
-        str(research_path) if research_path is not None else None,
-    )
-
-
-def _handle_adjust_variant(args: argparse.Namespace) -> Result:
-    """Recompute the run's selected variant with the draft's adjustments, and save it.
-
-    Everything is read from what the selection names: its proposal, and through
-    the proposal the request, the pass and the candidates the variant was built
-    from, so the adjusted days are the proposed days with only the adjustments
-    differing. The run's newest research merge weighs the candidates (D-87).
-    """
-    run = open_run(args.run)
-    draft = read_model(
-        Path(args.adjustment), StageAdjustment, "adjustment_invalid", "the adjustment draft"
-    )
-    selected = read_selected(run)
-    selection_read, proposal, request = (
-        selected.selection_read,
-        selected.proposal,
-        selected.request,
-    )
-    discovered, variant = selected.discovered, selected.variant
-
-    research_path = document_read(run, MERGED_CANDIDATES).path
-    unmerged = _research_unmerged(run, research_path, variant, draft)
-    if unmerged is not None:
-        return Result.from_issues(
-            ADJUST,
-            "Refused to adjust: research it would read is not merged.",
-            None,
-            [unmerged],
-        )
-    adjusted, issues = apply_adjustments(run, selected, draft.adjustments, research_path)
-    if adjusted is None:
-        raise unapplied(issues)
-    pacing = proposal_pacing(proposal, request)
-
-    research_relative = (
-        research_path.relative_to(run.path).as_posix()
-        if research_path is not None and research_path.is_relative_to(run.path)
-        else None
-    )
-    written = run.write_revision(
-        "adjustment",
-        StageAdjustment(adjustments=draft.adjustments).model_dump(mode="json"),
-        directory="stages",
-        parameters=call_parameters(args, "adjustment"),
-        derived_from=[str(selection_read.row["path"]), *filter(None, [research_relative])],
-    )
-    message = (
-        f"Applied {len(draft.adjustments)} adjustment(s) to {variant.variant_id}. {written.stated}."
-    )
-    data = {
-        "path": str(written.path),
-        "version": written.number,
-        "variant_id": variant.variant_id,
-        "selection": selection_read.to_dict(),
-        "request_record": proposal.request_record,
-        "research": research_relative,
-        "adjustments": len(draft.adjustments),
-        "meets_hard_limits": adjusted.meets_hard_limits,
-        "readings": variant_readings(
-            adjusted, request, pacing, discovered, pick_minutes(run, research_path)
-        ),
-        "spare_time": spare_time(adjusted, request),
-        "days": day_rows(adjusted),
-    }
-    return Result.from_issues(
-        ADJUST,
-        message,
-        data,
-        [*issues, *_request_issues(run, proposal.request_record), *revision_unchanged(written)],
-    )
-
-
-def _add_query_break(subparsers: Any) -> None:
-    parser = add_command(
-        subparsers,
-        QUERY_BREAK,
-        "List the places one break of the selected variant could take, with cost, weight and hours.",
-        reads="the newest adjustment of the selection, or the selection; its pass",
-        writes="nothing",
-        decisions="D-40, D-60, D-86, D-87",
-    )
-    parser.add_argument(
-        "--break",
-        dest="break_id",
-        required=True,
-        help="The break's break_id, as the stage responses' days rows give it (d1-meal-2.00h).",
-    )
-    add_run_option(parser, required=True)
-    parser.set_defaults(handler=_handle_query_break)
-
-
-def _handle_query_break(args: argparse.Namespace) -> Result:
-    """The candidates in reach of one break, read off the selected variant (D-60, D-02c).
-
-    The break is read from the run's newest adjustment of the selection, or the
-    selected variant itself where nothing adjusted it yet, so a moved break is
-    asked about where it now stands. Nothing is written: which place the break
-    takes is the adjust step's, through ``adjust-variant``.
-    """
-    run = open_run(args.run)
-    selected = read_selected(run)
-    variant, adjustment = current_variant(run, selected)
-    source = adjustment or str(selected.selection_read.row["path"])
-    day, stop, kind, at_km, placement = break_at(variant, args.break_id)
-    researched = _researched(run)
-    # The places the rider picked for research weigh as their interest (D-67).
-    held = [*(placement.get("priority") or ()), *rider_picks(run)]
-    placement = {**placement, "priority": list(dict.fromkeys(held))}
-    arrival = stop.arrival if stop is not None else None
-    found = break_reach(
-        selected.discovered,
-        day,
-        stop,
-        kind,
-        at_km,
-        placement,
-        researched,
-        args.break_id,
-        LocalFacts(selected.request),
-    )
-    reach, taken, minutes, speed, window, categories = (
-        found.reach,
-        found.taken,
-        found.minutes,
-        found.speed_kmh,
-        found.window,
-        found.categories,
-    )
-    listed = reach[:MAX_REPORTED_ITEMS]
-    message = (
-        f"{len(reach)} place(s) in the window around break {args.break_id} "
-        f"({kind}, km {at_km:.2f})"
-        + (f", the best {len(listed)} listed" if len(listed) < len(reach) else "")
-        + (f"; it takes {stop.name} now" if stop is not None else "")
-        + "."
-    )
-    data = {
-        "variant_id": variant.variant_id,
-        "read_from": source,
-        "day": day.day,
-        "break_id": args.break_id,
-        "kind": kind,
-        "at_km": at_km,
-        "arrival": arrival,
-        "categories": categories,
-        "window_km": [round(window[0], 3), round(window[1], 3)],
-        "detour_speed_kmh": speed,
-        "duration_min": minutes,
-        "current": stop.name if stop is not None else None,
-        "in_reach": len(reach),
-        "listed": len(listed),
-        "places": [_in_reach_row(entry, taken, minutes) for entry in listed],
-    }
-    return Result.from_issues(QUERY_BREAK, message, data, [])
-
-
-def _researched(run: Run) -> set[tuple[str, int]]:
-    """The OSM references the run's newest research merge settled something about (D-87)."""
-    path = document_read(run, MERGED_CANDIDATES).path
-    if path is None:
-        return set()
-    try:
-        merged = MergedCandidates.model_validate_json(path.read_text(encoding="utf-8"))
-        return set(merge.researched(merged).source_ids)
-    except (OSError, ValueError) as exc:
-        raise Refusal(
-            "research_unreadable", f"Could not read the run's research from {path}: {exc}."
-        ) from exc
-
-
-def _in_reach_row(
-    entry: Any, taken: tuple[str | None, float] | None, minutes: float
-) -> dict[str, Any]:
-    place = entry.place
-    return {
-        "name": place.name,
-        "category": place.category,
-        "osm_type": place.osm_type,
-        "osm_id": place.osm_id,
-        "at_km": place.at_km,
-        "offset_m": place.offset_m,
-        "detour_min": round(entry.detour_min, 1),
-        # Whether a rule break would settle here on its own (D-86).
-        "within_stop_time": entry.detour_min <= minutes + 1e-9,
-        "weight": entry.weight.to_dict(),
-        "hours": entry.hours.reading,
-        "opening_hours": place.tags.get("opening_hours"),
-        "current": (place.name, round(place.at_km, 3)) == taken,
-    }
-
-
-def _add_fit_stops(subparsers: Any) -> None:
-    parser = add_command(
-        subparsers,
-        FIT_STOPS,
-        "Price the stops the agent means to propose for a day: each stop's minutes and "
-        "detour, the total, and how they fit the day's room and the rider's figure.",
-        reads=(
-            "the agent's draft (schema --model stop-fit --example); the newest adjustment of "
-            "the selection, or the selection; its pass"
-        ),
-        writes="nothing",
-        decisions="D-68, D-86",
-    )
-    parser.add_argument(
-        "draft",
-        help=(
-            "The day, the minutes the rider agreed where they gave a figure, and the stops in "
-            "the order proposed, each a place of the pass or a kilometre. See `schema --model "
-            "stop-fit --example`."
-        ),
-    )
-    add_run_option(parser, required=True)
-    parser.set_defaults(handler=_handle_fit_stops)
-
-
-def _handle_fit_stops(args: argparse.Namespace) -> Result:
-    """The draft's stops priced against the selected variant's day (D-68).
-
-    Read-only. The day is the selection's as its newest adjustment leaves it,
-    its room recomputed from it as ``adjust-variant`` reports it, and each
-    detour at the proposal's detour speed, so the figures are the ones the
-    plan will hold.
-    """
-    run = open_run(args.run)
-    draft = read_model(Path(args.draft), StopFit, "fit_draft_invalid", "the fit-stops draft")
-    selected = read_selected(run)
-    variant, adjustment = current_variant(run, selected)
-    day = next((d for d in variant.days if d.day == draft.day), None)
-    if day is None:
-        raise Refusal(
-            "fit_stop_day_unknown",
-            f"The selected variant {variant.variant_id} has no day {draft.day}.",
-            detail={"day": draft.day, "days": [d.day for d in variant.days]},
-        )
-    room = next((e for e in spare_time(variant, selected.request) if e["day"] == day.day), None)
-    pacing = proposal_pacing(selected.proposal, selected.request)
-    speed = pacing.speed.detour_speed_kmh
-    # A set-aside place is priced too: a stop line naming one asks for it, and
-    # resolve-stops places it there (D-84).
-    pricing = price_stops(draft, day, selected.discovered.named, speed, room)
-    data = {
-        "variant_id": variant.variant_id,
-        "read_from": adjustment or str(selected.selection_read.row["path"]),
-        "request_record": selected.proposal.request_record,
-        **pricing.to_dict(),
-        # The message that carries the fill proposal also carries the places the
-        # rider picked for research that no stop of the day takes (D-67).
-        "readings": [
-            r
-            for r in research_pick_readings(
-                variant,
-                pacing,
-                selected.discovered,
-                pick_minutes(run, document_read(run, MERGED_CANDIDATES).path),
-            )
-            if r["day"] == day.day
-        ],
-    }
-    fits = pricing.fit_count
-    message = (
-        f"Day {day.day}: {len(pricing.stops)} stop(s), {data['minutes']:g} min and "
-        f"{data['detour_min']:g} min of detours, {data['total_min']:g} min in all"
-        + (
-            f"; {data['over_agreed_min']:+g} min against the agreed {draft.agreed_minutes:g}"
-            if draft.agreed_minutes is not None
-            else ""
-        )
-        + (
-            ""
-            if fits is None or pricing.room_minutes is None
-            else f"; none fit: the day has no room ({pricing.room_minutes:g} min)"
-            if pricing.room_minutes <= 0
-            else f"; {fits} of them fit the {pricing.room_minutes:g} min of room"
-        )
-        + "."
-    )
-    issues = [*_request_issues(run, selected.proposal.request_record)]
-    if room is None or room.get("outcome") == "no_deadline":
-        issues.append(
-            Issue(
-                code="fit_room_unknown",
-                severity="info",
-                message=(
-                    f"Day {day.day} has no deadline: the rider stated no finish or duration "
-                    "for it, so its room is unknown, not zero. Ask for the day's time frame "
-                    "(D-105); what fits is not counted."
-                ),
-                detail={"day": day.day},
-            )
-        )
-    return Result.from_issues(FIT_STOPS, message, data, issues)
-
-
-def _request_issues(run: Run, answered: str) -> list[Issue]:
-    """Where the run holds a request newer than the one ``answered``, the figures read the older.
-
-    The spare time and the room are read from the proposal's request (D-68):
-    an agreement saved since is not in them until propose-stages runs again.
-    """
-    newest = run.latest_document("request-record")
-    newest_path = str(newest.get("path")) if newest is not None else None
-    if newest_path is None or newest_path == answered:
-        return []
-    return [
-        Issue(
-            code="stages_stale",
-            severity="warning",
-            message=(
-                f"The proposal answers {answered}, and the run's newest request is "
-                f"{newest_path}: the spare time and limits here are {answered}'s. Run "
-                "propose-stages against the newest before relying on them."
-            ),
-            detail={"stages_request": answered, "request": newest_path},
-        )
-    ]
-
-
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_propose_stages(subparsers)
     _add_select_variant(subparsers)
-    _add_adjust_variant(subparsers)
-    _add_query_break(subparsers)
-    _add_fit_stops(subparsers)

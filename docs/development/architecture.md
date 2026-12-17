@@ -44,7 +44,7 @@ stays in core only in a module that reads or writes files (`runs.Run`,
 `recorded.Replay`).
 
 A family of three or more core modules is a subpackage (`stops`, `day`, `stage`,
-`checks`, `research`, `ranking`, `prefetch`), its `__init__` a docstring only;
+`checks`, `research`, `ranking`, `prefetch`, `request`, `worker`), its `__init__` a docstring only;
 the table lists its modules by their dotted names.
 
 Each module's docstring holds its design -- what it keeps straight, the names a
@@ -64,9 +64,10 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `local_facts_store` | The store of local facts as package data, the one place it is read or written: the countries it holds, one country's file, a proposal's facts labelled against it, written for review and merged (D-101) |
 | `local_facts` | What a ride date is where the route is: `LocalFacts` over the request's stretches, a date's holiday, ban and early-closing status, the places a ban covers, a chain's facts as leads, a run's days (D-101) |
 | `hours` | Reading one OpenStreetMap `opening_hours` value against one moment (weekdays, months, dates of the year), `PH` against the date's holiday status, a place on a ride date where the route is (`read_place`), and what a stop records and says of that reading (D-101); a research schedule read again for another date (`claim_for`, D-109) |
-| `request_versions` | A request's versions: an amendment applied, and the quotes, locks and edited lines it must carry from the version before |
-| `request` | What §1 establishes: a drafted request checked against where its values came from |
-| `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request`'s and the worker result's `brief`'s |
+| `request.versions` | A request's versions: an amendment applied, and the quotes, locks and edited lines it must carry from the version before |
+| `request.draft` | What §1 establishes of a draft: which of a request's values are accounted for, and the record a draft or an amendment becomes |
+| `request.review` | A drafted request reviewed against where its values came from: what refuses it, what is warned of, and what a plan answering it must carry (D-42, D-69) |
+| `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request.draft`'s and the worker result's `brief`'s |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
 | `overpass_cache` | Local cache of Overpass responses |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
@@ -104,15 +105,18 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `checks.run` | The checks of a plan against what its caller read from the run: worker results, stop candidates, the derivation, the discovery pass (D-56, D-64, D-71, D-84) |
 | `validate` | Plan consistency and constraint checks: the ordered list of every check, combined into one report |
 | `research.plan_review` | A research plan resolved against the run's discovered places: the budget and each topic's cap, the checks on its quotas, workers, claims and spans, declined places, the result of a topic not delegated |
+| `research.merge_issues` | What a merge could not settle or must say: the findings over the merged candidates, and each claim's own |
 | `research.merge` | The workers' results merged onto the run's places: one candidate a place, its claims settled, what the merge could not settle, what the run has researched and what it left unanswered |
-| `worker_intake` | A worker's file read leniently and repaired from what the run determines before it is reviewed: names, positions, a kind, a status its sources do not support, the claims never reached (D-96) |
-| `worker_review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its spend, floor and references, the prefetch a brief takes |
+| `worker.intake` | A worker's file read leniently and repaired from what the run determines before it is reviewed: names, positions, a kind, a status its sources do not support, the claims never reached (D-96) |
+| `worker.spend` | What a worker's research cost: retrievals per candidate, the floor each was owed, the spend against the plan's cap (A-17, D-64) |
+| `worker.review` | A worker result's review before it is saved: the brief it answers, the run's records it carries, its references, the prefetch a brief takes |
 | `research.query` | The query over merged research: what a place or a topic holds |
 | `name_rule` | The name rule: whether an article's title, or another object's name, names the place a name names; how many of the sights' first ranks are picks (D-80, D-78) |
 | `ranking.order` | The order of a topic's ranked places (the rider's interest, a starting point), the clusters read from dense kilometres and each one's tier 2, each sight pick's alternative, and the pass-by list (D-78) |
 | `ranking.cut` | The cut and the funnels of the research funnel: per topic over a day, the cut, the rider's stops at the head, the services' triggers, the spans filled round-robin (D-78) |
 | `ranking.selection` | A ranking read back and applied: the page the planner reads, a plan's departures from it, the day a ranking is for and its issues (D-78) |
-| `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, a selection's checks, the research an adjustment waits for, a break's reach (D-57, D-60, D-65, D-71) |
+| `variants` | What §4 and §6 decide about a stage variant apart from computing it: the proposal's checks and figures, §4.1's readings to the rider, what a response shows of a variant (D-57, D-65) |
+| `stage.selected` | What is decided once a variant is chosen: a selection's checks, a break's reach, the variant its adjustments leave, the research an adjustment waits for (D-57, D-60, D-71, D-86) |
 | `stops.fit` | What the stops the agent means to propose cost a day: each stop's minutes and detour against the day's room and the rider's agreed figure, and how many fit in order (D-68, D-86) |
 | `discovery` | What a discovery pass decides and checks apart from fetching and writing: the categories and their geometry, what a previous pass carries, a category's answer filtered to its radius, the pass's issues, and the `query-places` answer and stretch view (D-11, D-67, D-84) |
 | `brief` | A worker's brief derived from the research plan, the ranking, the prefetch and the merged research (D-79) |
@@ -152,16 +156,16 @@ the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
 
 The research modules (`constants.research`, `research.plan_review`,
-`research.merge`, `worker_review`) have the widest `cli.` fan-out of any:
-`cli.stages`, `cli.research`, `cli.research_plan`, `cli.worker_results`,
+`research.merge`, `worker.review`, `worker.spend`) have the widest `cli.` fan-out of any:
+`cli.stages`, `cli.adjust`, `cli.research`, `cli.research_plan`, `cli.worker_results`,
 `cli.merge_research` and `cli.plan` import them, with `cli.support`, so a change
-to the §5 funnel reaches six groups.
+to the §5 funnel reaches seven groups.
 
 The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
-`cli.stop_candidates`, `cli.stages`, `cli.research`, `cli.prefetch`, `cli.research_plan`,
+`cli.stop_candidates`, `cli.stages`, `cli.adjust`, `cli.research`, `cli.prefetch`, `cli.research_plan`,
 `cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables`,
 `cli.run` and `cli.local_facts`. They are a layer, not a level: none imports
-another, each imports `cli.parsing` and `cli.support`, and `cli.app` imports all fourteen,
+another, each imports `cli.parsing` and `cli.support`, and `cli.app` imports all fifteen,
 registering them in the order the commands run, `cli.local_facts`'s
 `query-local-facts`, `save-local-facts` and `merge-local-facts`, the store of
 local facts', last. `cli.research` holds the funnel's commands before a plan,
@@ -170,9 +174,9 @@ local facts', last. `cli.research` holds the funnel's commands before a plan,
 workers' results and their merge; `cli.plan` saves and validates the plan and
 `cli.deliverables` writes the report and the day exports. `cli.stop_candidates`
 holds §3.1's commands (`resolve-stops`, `save-stop-candidates`, `settle-stop`)
-and `cli.query_places` `query-places`. `cli.stages` holds the
-whole-route commands, `propose-stages` and `select-variant` (§4) and
-`adjust-variant` (§6). A handler belongs to the
+and `cli.query_places` `query-places`. `cli.stages` holds
+`propose-stages` and `select-variant` (§4), and `cli.adjust` the commands on the
+selected variant: `adjust-variant` (§6), `query-break` and `fit-stops`. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.
 

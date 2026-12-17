@@ -40,6 +40,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from gpx_to_trip import __version__
+from gpx_to_trip.cli import adjust as cli_adjust
 from gpx_to_trip.cli import deliverables as cli_deliverables
 from gpx_to_trip.cli import local_facts as cli_local_facts
 from gpx_to_trip.cli import merge_research as cli_merge_research
@@ -332,6 +333,7 @@ def _build_parser(verbose: bool = False) -> argparse.ArgumentParser:
     cli_query_places.add_subcommands(subparsers)
     cli_stop_candidates.add_subcommands(subparsers)
     cli_stages.add_subcommands(subparsers)
+    cli_adjust.add_subcommands(subparsers)
     cli_research.add_subcommands(subparsers)
     cli_prefetch.add_subcommands(subparsers)
     cli_research_plan.add_subcommands(subparsers)

@@ -14,7 +14,8 @@ from gpx_to_trip.cli.support import call_parameters, revision_unchanged
 from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.request import drafted_record, refusal_reason, save_issues, set_fields
+from gpx_to_trip.request.draft import drafted_record, refusal_reason, set_fields
+from gpx_to_trip.request.review import save_issues
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.runs import (
     close_run,

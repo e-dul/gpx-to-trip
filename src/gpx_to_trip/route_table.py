@@ -30,11 +30,13 @@ from typing import Any
 
 from gpx_to_trip.constants.places import AREA_COUNTED_CATEGORIES, AREA_NAME_RANKS
 from gpx_to_trip.constants.route import STRETCH_BREAK_KM
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea
+from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import is_sheltered
 from gpx_to_trip.settlements import distance_m
 from gpx_to_trip.types.pacing import SpeedModel
-from gpx_to_trip.types.places import CategoryResult, Place
+from gpx_to_trip.types.places import CategoryResult, Discovered, Place
 from gpx_to_trip.types.route import (
     DensityBin,
     DensityBinScore,
@@ -510,3 +512,14 @@ def _area(
         night_offset_m=night.overnight_offset_m,
         mapped=mapped,
     )
+
+
+def pass_areas(
+    rows: list[dict[str, Any]], discovered: Discovered, trip: TripRequest
+) -> list[StageArea]:
+    """The pass's overnight areas, which a pin resolves to (D-103). Empty with no table."""
+    if not rows:
+        return []
+    overnight = [p for p in discovered.places if p.category == "overnight"]
+    view = route_view(rows, trip_pacing(trip).speed, overnight)
+    return overnight_areas(view, discovered.places)

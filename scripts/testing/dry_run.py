@@ -80,7 +80,7 @@ from gpx_to_trip.overpass import group_queries
 from gpx_to_trip.pacing import trip_pacing
 from gpx_to_trip.place_rules import searched_categories
 from gpx_to_trip.recorded import recording, recording_name
-from gpx_to_trip.request import set_fields
+from gpx_to_trip.request.draft import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stage.proposal import build_variant

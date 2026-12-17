@@ -22,10 +22,9 @@ from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import MergedCandidates
-from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import StopCandidates, StopReadings
-from gpx_to_trip.pacing import trip_pacing
-from gpx_to_trip.request_versions import line_successors
+from gpx_to_trip.request.versions import line_successors
+from gpx_to_trip.research.merge import prefetch_names
 from gpx_to_trip.resolve import (
     check_candidate,
     minutes_source_issues,
@@ -39,7 +38,7 @@ from gpx_to_trip.resolve import (
     settled_outcome,
 )
 from gpx_to_trip.resolve_match import stop_window_km
-from gpx_to_trip.route_table import density_bins_from_rows, overnight_areas, route_view
+from gpx_to_trip.route_table import density_bins_from_rows, pass_areas
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage.readings import route_windows
@@ -118,17 +117,6 @@ def _pass_windows(run: Run, places_read: DocumentRead, rows: list[dict[str, Any]
     if not rows:
         return []
     return route_windows(density_bins_from_rows(rows), read_discovered(run, places_read.path))
-
-
-def _pass_areas(
-    rows: list[dict[str, Any]], discovered: Discovered, trip: TripRequest
-) -> list[StageArea]:
-    """The pass's overnight areas, which a pin resolves to (D-103). Empty with no table."""
-    if not rows:
-        return []
-    overnight = [p for p in discovered.places if p.category == "overnight"]
-    view = route_view(rows, trip_pacing(trip).speed, overnight)
-    return overnight_areas(view, discovered.places)
 
 
 def _newer_request(run: Run, read: DocumentRead) -> str | None:
@@ -215,11 +203,7 @@ def _research_names(run: Run) -> tuple[DocumentRead, dict[tuple[str, int], str]]
         raise Refusal(
             "research_unreadable", f"Could not read the run's research from {read.path}: {exc}."
         ) from exc
-    return read, {
-        (c.osm_type, c.osm_id): c.name
-        for c in merged.candidates
-        if c.name_from == "prefetch" and c.osm_type is not None and c.osm_id is not None
-    }
+    return read, prefetch_names(merged)
 
 
 def _previous_candidates(run: Run) -> tuple[DocumentRead | None, StopCandidates | None]:
@@ -466,7 +450,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         successors=successors,
         windows=_pass_windows(run, places_read, rows),
         aside=discovered.set_aside,
-        areas=_pass_areas(rows, discovered, trip),
+        areas=pass_areas(rows, discovered, trip),
     )
     return _write_candidates(
         command,

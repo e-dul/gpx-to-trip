@@ -14,7 +14,7 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.research.query import query_research
-from gpx_to_trip.worker_review import spend_report
+from gpx_to_trip.worker.spend import spend_report
 
 RIDE_DATE = dt.date(2026, 11, 20)
 

@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from gpx_to_trip.models.research import BriefCandidate, WorkerBrief
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.types.places import Place
-from gpx_to_trip.worker_intake import IntakeRefusal, read_worker_result
+from gpx_to_trip.worker.intake import IntakeRefusal, read_worker_result
 
 RIDE = dt.date(2026, 6, 6)
 

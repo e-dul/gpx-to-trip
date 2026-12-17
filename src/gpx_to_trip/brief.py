@@ -19,9 +19,11 @@ from datetime import UTC, datetime
 
 from gpx_to_trip import settlements
 from gpx_to_trip.constants.research import CANDIDATE_FLOOR, CLAIM_ORDER
+from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.local_facts import chain_leads, covered, day_at
 from gpx_to_trip.models.prefetch import Prefetch
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import (
     BriefCandidate,
     BriefCluster,
@@ -37,6 +39,7 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchTopic
 from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stages import StageArea, StageVariant
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.research.plan_review import label_for
 from gpx_to_trip.types.places import Place
@@ -414,3 +417,20 @@ def example_result() -> dict:
     for source in example["sources"]:
         source["retrieved_at"] = source["retrieved_at"][:10]
     return example
+
+
+def evening_of(
+    areas: Sequence[StageArea], variant: StageVariant, request: TripRequest, day: int
+) -> tuple[tuple[float, float] | None, dt.date | None]:
+    """The area of the night ``day`` ends at, by its kilometres, and the next day's date.
+
+    Neither for the last day, a day ``variant`` does not hold, or a night
+    ``areas`` hold no area for.
+    """
+    found = next((d for d in variant.days if d.day == day), None)
+    if found is None or day == len(variant.days):
+        return None, None
+    _, area = day_areas(areas, found.start_km, found.end_km, last=False)
+    if area is None:
+        return None, None
+    return (area.from_km, area.to_km), request.date_of(day + 1)

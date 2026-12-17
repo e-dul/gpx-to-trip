@@ -72,3 +72,12 @@ def research_done_for(
             )
         )
     return done
+
+
+def done_counts(done: Sequence[DoneFor]) -> dict[str, int]:
+    """How many stops are researched for their date and plan, for another, or not at all."""
+    return {
+        "this_date_and_plan": sum(d.current for d in done),
+        "another_date_or_plan": sum(d.researched and not d.current for d in done),
+        "none": sum(not d.researched for d in done),
+    }

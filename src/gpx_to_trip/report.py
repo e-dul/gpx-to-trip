@@ -766,3 +766,28 @@ def written_content(plan: Plan) -> WrittenContent:
         sources=source_lines(plan),
         checklist=checklist_lines(plan),
     )
+
+
+def recorded_verdict(path: str, recorded: Mapping[str, Any]) -> dict[str, Any]:
+    """What the report reads of a recorded validation, saved at ``path``.
+
+    ``recorded`` is empty where the document could not be read, which is no
+    usable verdict and never a pass.
+    """
+    return {
+        "path": path,
+        "status": recorded.get("status"),
+        # §7's figures, as the checks read them (D-108); None in a verdict without them.
+        "figures": {key: recorded.get(key) for key in ("days", "lines_on_no_day")}
+        if recorded.get("days") is not None
+        else None,
+        # A partial result's gap: the hard limits the plan breaks (D-57).
+        "over_limits": next(
+            (
+                list((check.get("detail") or {}).get("violations") or [])
+                for check in recorded.get("checks") or []
+                if check.get("check") == "hard_limits_respected" and check.get("outcome") == "fail"
+            ),
+            [],
+        ),
+    }

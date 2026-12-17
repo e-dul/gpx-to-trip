@@ -1,11 +1,12 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: batches 0 and 1 built, batch 2 built but for 2.4's two Opus tasks
-(2026-12-17); batches 3 to 5 designed (owner, 2026-12-17).**
-**To pick up:** 2.4's two Opus tasks (§ *Batch 2 as built*, *Left*), then
-batch 3 (§ *Batch 3's design*), each on the owner's go. Batch 2 moved 33
+**Status: batches 0, 1 and 3 built, batch 2 built but for 2.4's two Opus tasks
+(2026-12-17); batches 4 and 5 designed (owner, 2026-12-17).**
+**To pick up:** 2.4's two Opus tasks (§ *Batch 2 as built*, *Left*), and batch
+4 (§ *Batch 4's design*), each on the owner's go. Batches 2 and 3 moved
 modules: a path in a design below may be the old one (`stage_proposal` is
-`stage/proposal`, `stops` is `stops/placement`).
+`stage/proposal`, `stops` is `stops/placement`, `request` is `request/draft`,
+`worker_review` is `worker/review`).
 Each batch's design is under its batch, by heading: batches 0, 1 and 3
 approved as drafted; 2 with the owner's answers (its *Decisions*); 4 with
 4.2 redesigned on the owner's review and *Decisions* 1 to 3 taken; 5
@@ -1147,6 +1148,76 @@ becomes a subpackage by 2.2's rule.
 - **Done when:** no `src/` module over 800 lines (0.3's distribution shows
   none over); each new module's docstring states its responsibility; replay
   unchanged.
+
+### Batch 3 as built (2026-12-17)
+
+0.69.1. Against `f5a9948`, the replay differs in no document.
+
+**3.1** Every `cli/` module read by the rule. What moved, each to the core
+module of its subject, the read staying behind:
+
+| From | To |
+|---|---|
+| `places`' category loop and fetch loop | `discovery.search_categories`, `answer_category`, which ask through a callable: tested with no run and no network, the owner's condition |
+| `support.apply_adjustments`, `stages`' adjusted days | `stage.selected.adjusted_variant`, `days_adjusted` |
+| `support.rider_picks`, `pick_minutes` | `research.query.picked_refs`, `visit_minutes` |
+| `support.nearest_document` | `run_inputs` |
+| `stages`' proposal reach, compared variant, other inputs | `correction_reach.proposal_reach`, `inputs_changed` |
+| `research_plan._evening`, `_check_plan` | `brief.evening_of`, `ranking.selection.check_research_plan` |
+| `merge_research._brief_dates`, `_on_day` | `research.merge.brief_dates`, `ranking.selection.day_membership` |
+| `deliverables`' verdict reading, research counts | `report.recorded_verdict`, `research.done_for.done_counts` |
+| `prefetching`'s carried index, document figures, homepage rule, top-up places; `research`'s first lines | `prefetch.records.held_by`, `prefetch_record`, `top_up_places`, `first_lines`; `prefetch.fetch.store_homepage` |
+| `stop_candidates._pass_areas`, the prefetch's names | `route_table.pass_areas`, `research.merge.prefetch_names` |
+
+What each `cli/` module holds now. In all of them `_add_*` and
+`add_subcommands` are parsing, and a `_handle_*` reads, calls the core, writes
+and builds the response; the other definitions:
+
+| Module | Read | Write | Response |
+|---|---|---|---|
+| `adjust` | `_research_unmerged`, `_researched` | — | `_in_reach_row`, `_request_issues` |
+| `app`, `parsing`, `short` | parsing, `main` with the event log, and the short view of a response | | |
+| `deliverables` | `_plan_boundaries`, `_plan_validation`, `_plan_parts`, `_limit_words`, `_merged`, `_changed_since` | — | `_stop_counts`, `_report_note` |
+| `local_facts` | — | — | `_counts`, `_conflict_issues` |
+| `merge_research` | `_plans_prefetch_answers`, `_brief_dates`, `_prefetched_source_ids`, `_saved_results`, `_read_merge_inputs`, `_on_day` | `_write_merge` | `_open_issue`, `_merged_message`, `_merged_data` |
+| `places` | `_carried`, `_places_cache` | `_search`, `_ask`, `_keep`, `_write_pass`, `_write_route_bins`, `_log_query` | the message's sentences, `_left_out` |
+| `plan` | `_draft`, `_read_answers`, `_earlier_settles`, `_selected_days`, `_judged`, `_plan_answers` | `_write_plan`, `_record_validation` | `_saved_message`, `_saved_data` |
+| `prefetch` | — | — | — |
+| `prefetching` | `earlier_in_run`, `local_facts_of`, `switched_off`, `_fetch` | `write_prefetch`, `_store_fetches`, `_store_geosearches` | `_prefetch_data` |
+| `query_places` | — | — | `_tag_filter` (parsing), `_service_stretches` |
+| `research` | `_read_places`, `_with_first_lines` | `_rank_and_write` | `_topic_rows`, `_ranked_message`, `_ranked_data`, `_beside`, `_named` |
+| `research_plan` | `_read_model`, `_read_places`, `_ride_date`, `_evening`, `_check_plan` | `_top_up`, `_write_*`, `_save_plan`, `_in_run`, `_with_text_paths`, `brief_output_path` | `_echoed_preferences`, `_refusal`, `_saved_message`, `_saved_data` |
+| `route` | — | `_write_profile` | `_request_stop_lines` |
+| `run` | `_git_output`, `_source_provenance`, `_planner_setting` | — | `_saved_message`, `_saved_data` |
+| `stages` | `_read_*`, `_compared_with_plan`, `_proposal_reach`, `_other_inputs`, `_selected_variant`, `_candidates_of`, `_places_for`, `_candidates` | `_proposal` | `_proposed_message`, `_proposed_data` |
+| `stop_candidates` | `_read_*`, `_pass_rows`, `_pass_windows`, `_newer_request`, `_research_names`, `_previous_candidates`, `_line_successors`, `_revised_version` | `_write_candidates`, `_save_revision` | — |
+| `support` | every definition but the two at the right and `write_worker_result` | `write_worker_result` | `outside_run_issues`, `revision_unchanged` |
+| `worker_results` | `_brief_prefetch_sources`, `_read_plans`, `_worker_briefs`, `_read_review_inputs` | `_write` | `_saved_message`, `_saved_data` |
+
+Left, though a reader might call it logic:
+
+- `support.run_sources`, the first record of an id kept over three kinds of
+  document: which documents answer is the run's read (D-43).
+- `plan._earlier_settles`, `stop_candidates._line_successors` and
+  `stages._places_for` choose documents by their manifest rows: the same. What
+  is made of the documents is already core.
+- `deliverables`' day loop in `export-days`: each turn writes a file.
+- `run`'s resolving of the request's track: it asks the filesystem.
+
+**3.2** No `src/` module over 800 lines.
+
+| Module | Before | After | Moved out |
+|---|---|---|---|
+| `cli/stages` | 946 | 549 | `cli/adjust` (421): `adjust-variant`, `query-break`, `fit-stops` |
+| `variants` | 861 | 556 | `stage/selected` (318): the selection, the breaks, the adjusted variant |
+| `research/merge` | 852 | 626 | `research/merge_issues` (236) |
+| `request` | 843 | 372, as `request/draft` | `request/review` (482); the family is a subpackage, `request/versions` with it |
+| `worker_review` | 805 | 443, as `worker/review` | `worker/spend` (370); the family is a subpackage, `worker/intake` with it |
+
+The "before" column is after 3.1, which moved logic into three of them. Each
+new module has its test file, its tests moved from the module it left.
+`request.draft`'s `HANDED_OVER_FIELDS` went to `constants/runs`: both halves
+read it.
 
 ## Batch 4 — documents
 

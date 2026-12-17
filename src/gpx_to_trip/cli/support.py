@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeVar
@@ -40,18 +40,15 @@ from gpx_to_trip.models.stages import (
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.place_rules import discovered_places
 from gpx_to_trip.research import merge
-from gpx_to_trip.run_inputs import document_read
+from gpx_to_trip.research.query import picked_refs, visit_minutes
+from gpx_to_trip.run_inputs import document_read, nearest_document
 from gpx_to_trip.runs import Run
-from gpx_to_trip.stage.adjust import adjust_variant
-from gpx_to_trip.stage.readings import with_daylight
+from gpx_to_trip.stage.selected import adjusted_variant
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
-from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.runs import Document, DocumentRead
-from gpx_to_trip.types.stops import StopContext
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
 from gpx_to_trip.utils.text import slug
-from gpx_to_trip.variants import proposal_pacing, track_unreadable
 
 __all__ = [
     "DAY_OPTION_HELP",
@@ -290,30 +287,18 @@ def apply_adjustments(
                 "research_unreadable",
                 f"Could not read the run's research from {research_path}: {exc}.",
             ) from exc
-    proposal, request = selected.proposal, selected.request
-    # The pacing the proposal was made at, buffer included, rather than one
-    # decided again: the adjusted days differ from the proposed ones by the
-    # adjustments only.
-    pacing = proposal_pacing(proposal, request)
-    adjusted, issues = adjust_variant(
-        [ViewBin(**row) for row in proposal.view],
+    request = selected.request
+    return adjusted_variant(
+        selected.proposal,
         selected.variant,
         request,
-        pacing,
         selected.candidates,
-        StopContext(
-            selected.discovered,
-            researched=researched,
-            priority=(*request.preferences.interest_categories, *rider_picks(run)),
-        ),
+        selected.discovered,
         adjustments,
+        researched=researched,
+        picks=rider_picks(run),
+        locate=track_locator(request),
     )
-    if adjusted is not None:
-        locate = track_locator(request)
-        adjusted = with_daylight(adjusted, request, locate)
-        if locate is None:
-            issues = [*issues, track_unreadable(request.track)]
-    return adjusted, issues
 
 
 def current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str | None]:
@@ -510,12 +495,7 @@ def rider_picks(run: Run) -> tuple[str, ...]:
     researched is one they want weighed for a stop. An unreadable plan is
     skipped, as ``research_plans`` skips it.
     """
-    refs: dict[str, None] = {}
-    for _, topic in merge.current_topics(research_plans(run)):
-        for candidate in topic.candidates:
-            if candidate.selected_by == "rider":
-                refs.setdefault(candidate.ref(), None)
-    return tuple(refs)
+    return picked_refs(research_plans(run))
 
 
 def pick_minutes(run: Run, research_path: Path | None) -> dict[str, float | None]:
@@ -527,20 +507,13 @@ def pick_minutes(run: Run, research_path: Path | None) -> dict[str, float | None
     one asked.
     """
     picks = rider_picks(run)
-    minutes: dict[str, float | None] = dict.fromkeys(picks)
     if not picks or research_path is None:
-        return minutes
+        return dict.fromkeys(picks)
     try:
         merged = MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return minutes
-    for candidate in merged.candidates:
-        ref = f"{candidate.osm_type}/{candidate.osm_id}"
-        claim = candidate.claims.get("visit_minutes")
-        if ref in minutes and claim is not None and claim.status == "confirmed":
-            value = claim.value
-            minutes[ref] = float(value) if isinstance(value, int | float) else None
-    return minutes
+        return dict.fromkeys(picks)
+    return visit_minutes(merged, picks)
 
 
 def recorded_sources(path: Path) -> dict[str, Source]:
@@ -619,22 +592,3 @@ def plan_pass(run: Run, built_from: Sequence[str]) -> dict[str, Any] | None:
         return json.loads((run.path / str(found["path"])).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-
-
-def nearest_document(
-    rows: Mapping[str, dict[str, Any]], built_from: Sequence[str], kind: str
-) -> dict[str, Any] | None:
-    """The nearest document of ``kind`` behind ``built_from``, by ``derived_from``."""
-    queue, seen = list(built_from), set()
-    while queue:
-        path = queue.pop(0)
-        if path in seen:
-            continue
-        seen.add(path)
-        row = rows.get(path)
-        if row is None:
-            continue
-        if row.get("kind") == kind:
-            return row
-        queue.extend(row.get("derived_from") or [])
-    return None

@@ -20,6 +20,7 @@ from math import ceil
 from typing import Any
 
 from gpx_to_trip.constants.places import DEFAULT_GAP_WARNING_KM
+from gpx_to_trip.models.sources import Source
 
 
 @dataclass(frozen=True)
@@ -296,3 +297,26 @@ class PlaceSurvey:
                 }
             rows.append(row)
         return rows
+
+
+@dataclass(frozen=True)
+class CategoryAnswer:
+    """One category as this call answered it.
+
+    ``unasked`` counts the places the endpoint returned from outside the
+    rectangles asked for.
+    """
+
+    result: CategoryResult
+    sources: list[Source]
+    unasked: int
+
+
+@dataclass
+class Searched:
+    """A pass's categories as searched or carried, with the sources behind them."""
+
+    results: list[CategoryResult] = field(default_factory=list)
+    sources: list[Source] = field(default_factory=list)
+    discarded: dict[str, int] = field(default_factory=dict)
+    fetched: list[str] = field(default_factory=list)

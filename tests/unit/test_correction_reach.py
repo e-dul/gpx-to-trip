@@ -7,7 +7,7 @@ from datetime import date, time
 import pytest
 from helpers.validate_helpers import _day
 
-from gpx_to_trip.correction_reach import _TABLE, reach, request_reach
+from gpx_to_trip.correction_reach import _TABLE, inputs_changed, reach, request_reach
 from gpx_to_trip.models.request import DailyLimits, DayTerms, RiderFacts, Stretch, TripRequest
 from gpx_to_trip.models.request_record import LineReplacement, RequestRecord
 from gpx_to_trip.models.stages import StageArea
@@ -212,3 +212,19 @@ def test_a_count_change_returns_to_the_outline_and_compares_no_day():
 
     assert reached.frame and reached.days_differ is None
     assert reached.issues() == []
+
+
+def test_the_inputs_changed_beside_the_request_are_named():
+    previous = {
+        "derived_from": ["input/request-v1.json", "places/places-001.json"],
+        "parameters": {"buffer_minutes": 30},
+    }
+    records = {"input/request-v1.json", "input/request-v2.json"}
+    now = ["input/request-v2.json", "places/places-002.json"]
+    assert inputs_changed(previous, records, now, {"buffer_minutes": 45}) == [
+        "places/places-001.json",
+        "places/places-002.json",
+        "buffer_minutes",
+    ]
+    same = ["input/request-v2.json", "places/places-001.json"]
+    assert inputs_changed(previous, records, same, {"buffer_minutes": 30}) == []

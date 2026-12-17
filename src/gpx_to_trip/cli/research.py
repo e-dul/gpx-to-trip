@@ -33,6 +33,7 @@ from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
+from gpx_to_trip.prefetch.records import first_lines
 from gpx_to_trip.ranking.cut import rank_candidates
 from gpx_to_trip.ranking.order import name_only
 from gpx_to_trip.ranking.selection import query_checks, query_ranking, ranked_day, ranking_issues
@@ -439,22 +440,17 @@ def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> st
     """
     del read
     rows = sorted(run.documents(PREFETCH), key=lambda row: -(row.get("number") or 0))
-    lines: dict[str, str] = {}
-    held = False
+    calls = []
     for row in rows:
         try:
-            prefetch = Prefetch.model_validate_json(
-                (run.path / str(row["path"])).read_text("utf-8")
+            calls.append(
+                Prefetch.model_validate_json((run.path / str(row["path"])).read_text("utf-8"))
             )
         except (OSError, ValueError):
             continue
-        held = True
-        # The fetches are in the prefetch's order, Wikipedia before a website.
-        for entry in prefetch.fetched:
-            if entry.ok and entry.first_line and entry.candidate_ref not in lines:
-                lines[entry.candidate_ref] = entry.first_line
-    if not held:
+    if not calls:
         return "not_run"
+    lines = first_lines(calls)
     for topic in found.get("topics", []):
         for entry in topic.get("entries", []):
             entry["first_line"] = lines.get(entry["ref"])

@@ -9,9 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.brief import derive_brief, example_result
+from gpx_to_trip.brief import derive_brief, evening_of, example_result
 from gpx_to_trip.cli.parsing import add_command
-from gpx_to_trip.cli.prefetching import switched_off, top_up_places, write_prefetch
+from gpx_to_trip.cli.prefetching import switched_off, write_prefetch
 from gpx_to_trip.cli.support import (
     call_parameters,
     day_ranking,
@@ -25,19 +25,17 @@ from gpx_to_trip.cli.support import (
     write_worker_result,
 )
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RESEARCH_PLAN
-from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.research import BriefCandidate, MergedCandidates, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
-from gpx_to_trip.ranking.selection import apply_ranking
+from gpx_to_trip.prefetch.records import top_up_places
+from gpx_to_trip.ranking.selection import check_research_plan
 from gpx_to_trip.research.plan_review import (
     assign,
-    declined_issues,
     not_delegated_result,
     place_reference,
-    review_research_plan,
 )
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
@@ -46,7 +44,7 @@ from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.research import BriefInputs, ResearchPlanReview
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
-from gpx_to_trip.worker_review import allocated_by
+from gpx_to_trip.worker.review import allocated_by
 
 __all__ = ["add_subcommands"]
 
@@ -117,13 +115,7 @@ def _evening(run: Run, day: int) -> tuple[tuple[float, float] | None, Any]:
         selected = read_selected(run)
     except Refusal:
         return None, None
-    found = next((d for d in selected.variant.days if d.day == day), None)
-    if found is None or day == len(selected.variant.days):
-        return None, None
-    _, area = day_areas(selected.proposal.areas, found.start_km, found.end_km, last=False)
-    if area is None:
-        return None, None
-    return (area.from_km, area.to_km), selected.request.date_of(day + 1)
+    return evening_of(selected.proposal.areas, selected.variant, selected.request, day)
 
 
 @dataclass(frozen=True)
@@ -469,9 +461,6 @@ def _check_plan(
         frozenset(topic.worker for topic in submitted.topics),
         submitted.day,
     )
-    review = review_research_plan(submitted, discovered, allocated_before=allocated)
-    # The cut and the order are the deep pass's precondition: the plan names
-    # the ranking it selected from and states each departure (D-78).
     ranking_read = day_ranking(run, submitted.day)
     ranking = (
         read_model(
@@ -483,26 +472,20 @@ def _check_plan(
         if ranking_read.path is not None
         else None
     )
-    ranking_path = str(ranking_read.row["path"]) if ranking_read.row else None
-    ranked_plan, ranking_issues = apply_ranking(review.plan, ranking, ranking_path)
-    # The rider's preferences: a declined place refuses the plan, and the prose
-    # is echoed for the planner to read beside it -- no tool matches it (D-62).
+    # The rider's prose is echoed for the planner to read beside the plan: no
+    # tool matches it (D-62).
     record, request_path = _read_model(run, "request-record", RequestRecord)
     preferences = record.request.preferences if record is not None else None
-    declined = declined_issues(
-        review.plan, preferences.declined_places if preferences else [], request_path
+    review, ranked_plan, issues, refused = check_research_plan(
+        submitted,
+        discovered,
+        allocated_before=allocated,
+        ranking=ranking,
+        ranking_path=str(ranking_read.row["path"]) if ranking_read.row else None,
+        declined_places=preferences.declined_places if preferences else [],
+        request_path=request_path,
     )
-    refused = review.refused or any(
-        issue.severity == "error" for issue in [*ranking_issues, *declined]
-    )
-    return _CheckedPlan(
-        review,
-        ranked_plan,
-        [*review.issues, *ranking_issues, *declined],
-        refused,
-        preferences,
-        request_path,
-    )
+    return _CheckedPlan(review, ranked_plan, issues, refused, preferences, request_path)
 
 
 def _refusal(

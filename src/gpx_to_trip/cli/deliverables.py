@@ -22,13 +22,14 @@ from gpx_to_trip.report import (
     claim_lines,
     failed_searches,
     not_searched,
+    recorded_verdict,
     report_issues,
     report_sections,
     report_template,
     written_content,
 )
 from gpx_to_trip.report_trip import changed_lines, partial_lines, trip_lines
-from gpx_to_trip.research.done_for import research_done_for
+from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.result import Result, StopCounts, WrittenContent
@@ -68,24 +69,8 @@ def _plan_validation(run: Run, plan_relative: str) -> dict[str, Any] | None:
     try:
         recorded = json.loads((run.path / row["path"]).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        recorded = {}  # unreadable: reported as no usable verdict, never as a pass
-    return {
-        "path": row["path"],
-        "status": recorded.get("status"),
-        # §7's figures, as the checks read them (D-108); None in a verdict without them.
-        "figures": {key: recorded.get(key) for key in ("days", "lines_on_no_day")}
-        if recorded.get("days") is not None
-        else None,
-        # A partial result's gap: the hard limits the plan breaks (D-57).
-        "over_limits": next(
-            (
-                list((check.get("detail") or {}).get("violations") or [])
-                for check in recorded.get("checks") or []
-                if check.get("check") == "hard_limits_respected" and check.get("outcome") == "fail"
-            ),
-            [],
-        ),
-    }
+        recorded = {}
+    return recorded_verdict(row["path"], recorded)
 
 
 def _add_save_report(subparsers: Any) -> None:
@@ -238,11 +223,6 @@ def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts
     parsed = Plan.model_validate(plan_document)
     merged, merged_path = _merged(run)
     done = research_done_for(parsed, merged, research_plans(run))
-    counts = {
-        "this_date_and_plan": sum(d.current for d in done),
-        "another_date_or_plan": sum(d.researched and not d.current for d in done),
-        "none": sum(not d.researched for d in done),
-    }
     return _PlanParts(
         stops,
         backups,
@@ -250,7 +230,7 @@ def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts
         written_content(parsed),
         parsed,
         merged_path,
-        counts,
+        done_counts(done),
     )
 
 

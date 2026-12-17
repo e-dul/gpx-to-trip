@@ -55,8 +55,9 @@ def test_schema_example_is_a_document_the_saving_command_accepts(capsys):
     from gpx_to_trip.cli.route import EXAMPLES
     from gpx_to_trip.constants.runs import PLAN_TOOL_FIELDS
     from gpx_to_trip.models.request_record import RequestAmendment, RequestRecord
-    from gpx_to_trip.request import example_record, review_request
-    from gpx_to_trip.request_versions import amend_record
+    from gpx_to_trip.request.draft import example_record
+    from gpx_to_trip.request.review import review_request
+    from gpx_to_trip.request.versions import amend_record
 
     for name in EXAMPLES:
         code, envelope = _run(capsys, "schema", "--model", name, "--example")

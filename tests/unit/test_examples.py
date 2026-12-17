@@ -11,7 +11,7 @@ from gpx_to_trip import examples
 from gpx_to_trip.constants.runs import EXAMPLE_STOP_LINES, PLAN_TOOL_FIELDS
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.stages import BreakAdjustment
-from gpx_to_trip.request import example_record
+from gpx_to_trip.request.draft import example_record
 
 BUILDERS = {
     "day-judgement": examples.example_day_judgement,

@@ -11,6 +11,8 @@ from gpx_to_trip.models.research import (
     MergedCandidates,
     WorkerResult,
 )
+from gpx_to_trip.models.research_plan import ResearchPlan
+from gpx_to_trip.research.merge import current_topics
 from gpx_to_trip.types.research import ResearchQuery
 from gpx_to_trip.utils.text import fold
 
@@ -119,3 +121,34 @@ def query_research(
         if ref not in merged_refs and (not filtered or ref in refs)
     ]
     return ResearchQuery(len(matched), rows, unreached[:limit])
+
+
+def picked_refs(plans: Sequence[ResearchPlan]) -> tuple[str, ...]:
+    """The OSM references of the places the rider picked for research (D-67).
+
+    Read off each worker's newest brief of each day (D-71), the candidates
+    marked ``selected_by: rider``, each once in that order.
+    """
+    refs: dict[str, None] = {}
+    for _, topic in current_topics(plans):
+        for candidate in topic.candidates:
+            if candidate.selected_by == "rider":
+                refs.setdefault(candidate.ref(), None)
+    return tuple(refs)
+
+
+def visit_minutes(merged: MergedCandidates, picks: Sequence[str]) -> dict[str, float | None]:
+    """Each of ``picks`` with the visit minutes research settled, or None.
+
+    Only a ``visit_minutes`` claim a worker confirmed counts; where it is a
+    lead, contradicted or unasked the minutes are unknown, never a default
+    (R-02).
+    """
+    minutes: dict[str, float | None] = dict.fromkeys(picks)
+    for candidate in merged.candidates:
+        ref = f"{candidate.osm_type}/{candidate.osm_id}"
+        claim = candidate.claims.get("visit_minutes")
+        if ref in minutes and claim is not None and claim.status == "confirmed":
+            value = claim.value
+            minutes[ref] = float(value) if isinstance(value, int | float) else None
+    return minutes

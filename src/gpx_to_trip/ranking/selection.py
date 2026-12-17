@@ -9,19 +9,30 @@ No file or network input or output: the caller reads the documents.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
+from gpx_to_trip.day.stops import day_areas, day_part_on
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
-from gpx_to_trip.models.stages import StageVariant
+from gpx_to_trip.models.stages import StageArea, StageVariant
 from gpx_to_trip.ranking.order import name_only
-from gpx_to_trip.types.research import RankingQuery
+from gpx_to_trip.research.plan_review import declined_issues, review_research_plan
+from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.research import RankingQuery, ResearchPlanReview
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.utils.text import fold
 
-__all__ = ["apply_ranking", "query_checks", "query_ranking", "ranked_day", "ranking_issues"]
+__all__ = [
+    "apply_ranking",
+    "check_research_plan",
+    "day_membership",
+    "query_checks",
+    "query_ranking",
+    "ranked_day",
+    "ranking_issues",
+]
 
 
 def _standing(place: RankedPlace) -> str:
@@ -311,3 +322,41 @@ def query_checks(ranking: CandidateRanking, topic: str | None, from_rank: int) -
         )
     if from_rank < 1:
         raise Refusal("from_rank_invalid", "--from-rank is at least 1.")
+
+
+def check_research_plan(
+    submitted: ResearchPlan,
+    discovered: list[Place],
+    *,
+    allocated_before: int,
+    ranking: CandidateRanking | None,
+    ranking_path: str | None,
+    declined_places: Sequence[str],
+    request_path: str | None,
+) -> tuple[ResearchPlanReview, ResearchPlan, list[Issue], bool]:
+    """A submitted research plan against its budget, its ranking and the declined places.
+
+    Returns the review, the plan with its departures from the ranking applied,
+    the findings of all three, and whether they refuse the plan. The cut and the
+    order are the deep pass's precondition (D-78), and a place the rider
+    declined refuses the plan (D-62).
+    """
+    review = review_research_plan(submitted, discovered, allocated_before=allocated_before)
+    ranked_plan, ranking_issues_found = apply_ranking(review.plan, ranking, ranking_path)
+    declined = declined_issues(review.plan, declined_places, request_path)
+    refused = review.refused or any(
+        issue.severity == "error" for issue in [*ranking_issues_found, *declined]
+    )
+    return review, ranked_plan, [*review.issues, *ranking_issues_found, *declined], refused
+
+
+def day_membership(
+    variant: StageVariant, areas: Sequence[StageArea], day: int
+) -> Callable[[float | None], bool]:
+    """Whether a kilometre is ``day``'s, as the ranking reads a place's day (D-107, D-109)."""
+    found = ranked_day(variant, day)
+    last = day == len(variant.days)
+    start_area, end_area = day_areas(areas, found.start_km, found.end_km, last)
+    return lambda at_km: day_part_on(
+        at_km, None, found.start_km, found.end_km, last, end_area, start_area
+    )[0]

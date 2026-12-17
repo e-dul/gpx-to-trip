@@ -8,15 +8,36 @@ assigns the source ids and saves the files.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import datetime
 
-from gpx_to_trip.models.prefetch import FetchRefusal, Geosearch, PrefetchedReference
+from gpx_to_trip.constants.network import REFUSED_STATUSES
+from gpx_to_trip.models.prefetch import (
+    FetchRefusal,
+    Geosearch,
+    HomepageLeft,
+    Prefetch,
+    PrefetchedReference,
+)
+from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace
+from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.prefetch.fetch import host
-from gpx_to_trip.types.network import Fetched
+from gpx_to_trip.prefetch.fetch import host, ranking_lang
+from gpx_to_trip.prefetch.geosearch import linkless
+from gpx_to_trip.types.network import Earlier, Fetched, Prefetched
+from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
 
-__all__ = ["fetch_entries", "fetch_source", "geosearch_entry", "prefetch_issues"]
+__all__ = [
+    "fetch_entries",
+    "fetch_source",
+    "first_lines",
+    "geosearch_entry",
+    "held_by",
+    "prefetch_issues",
+    "prefetch_record",
+    "top_up_places",
+]
 
 
 def fetch_source(fetch: Fetched, source_id: str, names: Mapping[str, str | None]) -> Source:
@@ -140,3 +161,151 @@ def prefetch_issues(made: int, failed: int, entries: Sequence[PrefetchedReferenc
             },
         )
     ]
+
+
+def top_up_places(
+    plan: ResearchPlan,
+    ranking: CandidateRanking,
+    discovered: dict[tuple[str, int], list[Place]],
+) -> tuple[list[RankedPlace], set[str], str]:
+    """A plan's candidates as the prefetch reads them, the sights geosearched, the language.
+
+    In the plan's order, each once; a candidate the ranking does not hold is
+    read from discovery. A linkless sight is geosearched as the prefetch's
+    picks are; never a service (D-80).
+    """
+    places: list[RankedPlace] = []
+    geosearch: set[str] = set()
+    for topic in plan.topics:
+        ranked = ranking.topic(topic.worker)
+        for candidate in topic.candidates:
+            ref = candidate.ref()
+            if any(p.ref == ref for p in places):
+                continue
+            place = (ranked.place(ref) if ranked else None) or _as_ranked(
+                list(discovered.get((candidate.osm_type, candidate.osm_id), [])), ref
+            )
+            if place is None:
+                continue
+            places.append(place)
+            sights = ranked is not None and ranked.funnel == "places_to_see"
+            if sights and place.name and linkless(place):
+                geosearch.add(ref)
+    return places, geosearch, ranking_lang(ranking)
+
+
+def _as_ranked(found: list[Place], ref: str) -> RankedPlace | None:
+    """A discovered place as the prefetch reads one, for a candidate the ranking does not hold."""
+    if not found:
+        return None
+    first = found[0]
+    tags: dict[str, str] = {}
+    for place in found:
+        tags.update(place.tags)
+    return RankedPlace(
+        ref=ref,
+        osm_type=first.osm_type,  # type: ignore[arg-type]
+        osm_id=first.osm_id,
+        name=first.name,
+        categories=list(dict.fromkeys(place.category for place in found)),
+        at_km=first.at_km,
+        offset_m=first.offset_m,
+        lat=first.lat,
+        lon=first.lon,
+        tags=tags,
+    )
+
+
+def held_by(
+    calls: Iterable[tuple[str, Prefetch]],
+) -> tuple[Earlier, dict, dict[str, Source]]:
+    """What earlier prefetch calls hold: answered pages and geosearches (rule 2).
+
+    ``calls`` are each call's document with its path, oldest first. Returns the
+    index the fetch reads, each carried page's entry with the call that fetched
+    it, and every source by id. A failed fetch is not held: the next call that
+    needs it tries it again.
+    """
+    pages: dict[tuple[str, str], tuple[PrefetchedReference, str]] = {}
+    searches: dict[str, tuple[Geosearch, str]] = {}
+    sources: dict[str, Source] = {}
+    for path, document in calls:
+        for entry in document.fetched:
+            if entry.ok and entry.source_id:
+                key = (entry.found_by, entry.requested or entry.url)
+                pages.setdefault(key, (entry, entry.carried_from or path))
+        for source in document.sources:
+            sources.setdefault(source.id, source)
+        for record in document.geosearches:
+            if record.outcome != "failed":
+                searches.setdefault(record.url, (record, record.carried_from or path))
+    earlier = Earlier(
+        fetches=set(pages), searches={url: record for url, (record, _) in searches.items()}
+    )
+    return earlier, {"pages": pages, "searches": searches}, sources
+
+
+def prefetch_record(
+    done: Prefetched,
+    entries: list[PrefetchedReference],
+    sources: list[Source],
+    geosearches: list[Geosearch],
+    *,
+    number: int,
+    run_id: str,
+    created_at: datetime,
+    ranking: str,
+    ranking_version: int | None,
+    research_plan: str | None,
+    skipped: list[str],
+    elapsed_s: float,
+) -> Prefetch:
+    """A prefetch call as its document, with what it made, carried and was refused.
+
+    ``entries``, ``sources`` and ``geosearches`` are the call's as saved, each
+    naming its files; a geosearch refused after its retry adds its failed
+    entry. ``elapsed_s`` is the call's wall time.
+    """
+    failed = [e for e in map(geosearch_entry, geosearches) if e is not None]
+    fetched = done.fetched
+    return Prefetch(
+        version=number,
+        run_id=run_id,
+        created_at=created_at,
+        ranking=ranking,
+        ranking_version=ranking_version,
+        research_plan=research_plan,
+        fetched=[*entries, *failed],
+        sources=sources,
+        geosearches=geosearches,
+        # A search two places at one coordinate shared is one request.
+        made=len(fetched) + done.searches_made,
+        failed=sum(1 for fetch in fetched if not fetch.ok) + len({e.url for e in failed}),
+        carried=len(done.carried),
+        refused=sum(len(f.refusals) for f in fetched)
+        + sum(
+            1
+            for g in geosearches
+            for a in g.attempts
+            if a.error_code is not None or a.status in REFUSED_STATUSES
+        ),
+        elapsed_s=elapsed_s,
+        fetch_time_s=round(
+            sum(f.elapsed_s for f in fetched)
+            + sum(a.elapsed_s for g in geosearches for a in g.attempts),
+            3,
+        ),
+        skipped=skipped,
+        homepages=[HomepageLeft(candidate_ref=r, url=u, reason=w) for r, u, w in done.homepages],
+    )
+
+
+def first_lines(calls: Iterable[Prefetch]) -> dict[str, str]:
+    """Each candidate's prefetched ``first_line``, by reference; ``calls`` newest first."""
+    lines: dict[str, str] = {}
+    for call in calls:
+        # The fetches are in the prefetch's order, Wikipedia before a website.
+        for entry in call.fetched:
+            if entry.ok and entry.first_line and entry.candidate_ref not in lines:
+                lines[entry.candidate_ref] = entry.first_line
+    return lines

@@ -1,8 +1,8 @@
 """What §4 and §6 decide about a stage variant, apart from computing it.
 
 ``stage.proposal`` computes a proposal's variants and ``stage.adjust`` adjusts one (D-57, D-60); the
-stage commands read and write the run. What they decide on the way is here,
-over values (docs/development/tools.md § How a command is built):
+stage commands read and write the run. What they decide of a proposal on the way
+is here, over values (docs/development/tools.md § How a command is built):
 
 - **Proposing.** ``propose`` stages the route at the request's pacing and
   returns every figure the proposal stores, refusing a route with no bins;
@@ -16,47 +16,35 @@ over values (docs/development/tools.md § How a command is built):
   stop with somewhere else to go (D-65), a meal whose window holds no food
   (D-68), and, where the request is silent on resupply, a stretch with no
   shop longer than the stop rhythm (D-88).
-- **Choosing and adjusting.** ``check_selection`` refuses a variant the
-  proposal does not hold or one that breaks a hard limit (D-57) and names
-  what a reader of the choice must know; ``research_not_merged`` refuses an
-  adjustment on a merge its saved results never entered, or of a day whose
-  research is still being answered (D-71, D-109);
-  ``unapplied`` is the refusal of a set of adjustments that cannot be
-  applied, none of them.
 - **What a response shows of a variant.** ``variant_summary`` and
   ``day_rows``: each day with its clock times, its sun times, what was found
   on it and one row per stop, copied from the variant, a duration only
   rounded to the minute and written out so the agent quotes it rather than
   converting it (D-34). ``track_unreadable`` says why a call's days have no
   sun times (D-75).
-- **A break's reach.** ``break_at`` finds a break and where its reach is
-  measured from; ``break_reach`` lists what is in its window (D-60, D-86).
+
+What is decided once a variant is chosen is ``stage.selected``.
 
 A refused input raises ``Refusal`` with the code the response carries.
 """
 
 from __future__ import annotations
 
-import datetime as dt
-from collections.abc import Callable, Collection, Mapping, Sequence
-from pathlib import Path
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from gpx_to_trip.legs import window_km
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
-from gpx_to_trip.models.research import OpenPlan
 from gpx_to_trip.models.stages import (
     AskedSplits,
     RuledOutCount,
     StageProposal,
-    StageSelection,
     StageVariant,
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.pacing import interval_km, trip_pacing
-from gpx_to_trip.reach import detour_min, in_reach
+from gpx_to_trip.reach import detour_min
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage.outline import asked_splits, outline
@@ -69,29 +57,22 @@ from gpx_to_trip.stage.readings import (
     with_daylight,
 )
 from gpx_to_trip.stops.backups import meal_food_gap, rest_at_stop, supplies_gaps
-from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import Proposed
-from gpx_to_trip.types.runs import BreakReach
 from gpx_to_trip.types.stops import StopContext
-from gpx_to_trip.utils.clock import Moment, quoted_duration, read_clock
+from gpx_to_trip.utils.clock import quoted_duration
 
 __all__ = [
-    "break_at",
-    "break_reach",
     "candidate_notes",
     "check_buffer",
     "check_overnight",
-    "check_selection",
     "day_rows",
     "proposal_pacing",
     "propose",
     "removed_services",
-    "research_not_merged",
     "track_unreadable",
-    "unapplied",
     "variant_readings",
     "variant_summary",
 ]
@@ -565,243 +546,4 @@ def _stop_row(stop: PlannedStop) -> dict[str, Any]:
 # --- Choosing and adjusting ---------------------------------------------------
 
 
-def check_selection(
-    proposal: StageProposal,
-    selection: StageSelection,
-    stages_path: str,
-    newest_request: str | None,
-) -> tuple[StageVariant, list[Issue]]:
-    """The variant a selection names, and what a reader of the choice must know.
-
-    Refused where the proposal does not hold it -- an id from an earlier
-    proposal names a split that proposal no longer stands behind -- and where
-    it breaks a hard limit without the rider's words keeping it
-    (``over_limit_accepted``): with them it is chosen, warned of, and the
-    plan built on it is a partial result (D-57).
-    """
-    held = {variant.variant_id: variant for variant in proposal.variants}
-    chosen = held.get(selection.variant_id)
-    if chosen is None:
-        raise Refusal(
-            "variant_not_found",
-            f"{stages_path} holds no variant {selection.variant_id!r}. An id from an "
-            "earlier proposal names a split that proposal no longer stands behind; choose "
-            "from the newest. Nothing was saved.",
-            {"stages": stages_path, "variant_ids": list(held)},
-        )
-    issues: list[Issue] = []
-    if not chosen.meets_hard_limits:
-        violations = [
-            {"day": day.day, **violation}
-            for day in chosen.days
-            for violation in (day.schedule or {}).get("violations", [])
-            if violation.get("severity") == "error"
-        ]
-        if selection.over_limit_accepted is None:
-            raise Refusal(
-                "variant_breaks_hard_limits",
-                f"{selection.variant_id} breaks a hard limit, and a plan is built on one only "
-                "on the rider's decision. Take the violations to the rider with the ways out: "
-                "another split, or a changed limit or day count, which is a new request "
-                "version and propose-stages again. Where they keep this split, quote their "
-                "words in over_limit_accepted and select it again: the plan is then a partial "
-                "result (D-57). Nothing was saved.",
-                {"variant_id": selection.variant_id, "violations": violations},
-            )
-        issues.append(
-            Issue(
-                code="selection_over_hard_limit",
-                severity="warning",
-                message=(
-                    f"{selection.variant_id} breaks a hard limit and is kept on the rider's "
-                    "words. The plan built on it fails validate-plan's hard limits and is a "
-                    "partial result: the report names each day and limit (D-57)."
-                ),
-                detail={
-                    "variant_id": selection.variant_id,
-                    "violations": violations,
-                    "words": selection.over_limit_accepted,
-                },
-            )
-        )
-
-    unknown = sorted(set(selection.alternatives) - set(held))
-    if unknown:
-        issues.append(
-            Issue(
-                code="alternative_not_in_proposal",
-                severity="warning",
-                message=(
-                    f"The selection describes {', '.join(unknown)}, which {stages_path} "
-                    "does not hold. Each alternative is keyed by a variant_id of the proposal."
-                ),
-                detail={"unknown": unknown, "variant_ids": list(held)},
-            )
-        )
-    answered = proposal.request_record
-    if newest_request is not None and newest_request != answered:
-        issues.append(
-            Issue(
-                code="stages_stale",
-                severity="warning",
-                message=(
-                    f"The proposal answers {answered}, and the run's newest request is "
-                    f"{newest_request}. Run propose-stages against it before choosing."
-                ),
-                detail={"stages_request": answered, "request": newest_request},
-            )
-        )
-    return chosen, issues
-
-
-def research_not_merged(
-    late: Sequence[str],
-    open_plans: Sequence[OpenPlan],
-    adjusted_days: Collection[int],
-    merged: str | None,
-) -> Issue | None:
-    """A refusal where the adjustment would read research its own results never entered (D-71).
-
-    ``late`` are saved results the newest merge (``merged``) does not join:
-    a chained command line otherwise adjusts on an earlier merge -- a recorded
-    run, where a refused merge left the pass-1 list in place -- and merging
-    again always mends it. ``open_plans`` are the plans still being answered,
-    which refuse only a day the draft adjusts: one day's research is never
-    held for another day's (D-109). None where nothing is refused.
-    """
-    waiting = [plan for plan in open_plans if plan.day in adjusted_days]
-    if not late and not waiting:
-        return None
-    parts = []
-    if late:
-        parts.append(
-            f"{', '.join(late)} {'is' if len(late) == 1 else 'are'} saved and not in the newest "
-            f"merge ({Path(merged).name if merged else 'the run holds none'}): run "
-            "merge-research first."
-        )
-    if waiting:
-        parts.append(
-            "The draft adjusts "
-            + ", ".join(
-                f"day {plan.day}, whose research plan {plan.research_plan} still waits on "
-                f"{', '.join(plan.topics)}"
-                for plan in waiting
-            )
-            + ": save every topic's result and merge, or adjust that day later."
-        )
-    return Issue(
-        code="research_not_merged",
-        severity="error",
-        message=" ".join(parts),
-        detail={
-            "results_not_merged": list(late),
-            "merged_candidates": Path(merged).name if merged else None,
-            "open": [plan.model_dump() for plan in waiting],
-        },
-    )
-
-
-def unapplied(issues: Sequence[Issue]) -> Refusal:
-    """The refusal of a set of adjustments of which one or more cannot be applied: none is."""
-    errors = [issue for issue in issues if issue.severity == "error"]
-    return Refusal(
-        errors[0].code,
-        f"{len(errors)} adjustment(s) cannot be applied, so none was: "
-        + " ".join(issue.message for issue in errors)
-        + " Nothing was saved.",
-        {"issues": [issue.to_dict() for issue in issues]},
-    )
-
-
 # --- A break's reach ----------------------------------------------------------
-
-
-def break_at(
-    variant: StageVariant, name: str
-) -> tuple[DayPlan, PlannedStop | None, str, float, dict[str, Any]]:
-    """The break named ``name``: its day, the stop holding it, its kind, where reach is
-    measured from, and the day's placement record.
-
-    Reach is measured from the break's own position -- a moved break's new
-    mark -- and the stop is None where the break placed none.
-    """
-    for day in variant.days:
-        schedule = day.schedule or {}
-        mark = next((m for m in schedule.get("stops") or [] if m.get("break_id") == name), None)
-        if mark is None:
-            continue
-        stop = next((s for s in day.stops if s.break_id == name), None)
-        at_km = (
-            stop.placement.position_at_km
-            if stop is not None
-            and stop.placement is not None
-            and stop.placement.position_at_km is not None
-            else float(mark["at_km"])
-        )
-        return day, stop, str(mark.get("kind", "other")), at_km, schedule.get("placement") or {}
-    names = sorted(
-        str(m.get("break_id"))
-        for day in variant.days
-        for m in (day.schedule or {}).get("stops") or []
-    )
-    raise Refusal(
-        "break_not_found",
-        f"{variant.variant_id} has no break {name!r}; it has {', '.join(names) or 'none'}.",
-    )
-
-
-def break_reach(
-    discovered: Discovered,
-    day: DayPlan,
-    stop: PlannedStop | None,
-    kind: str,
-    at_km: float,
-    placement: Mapping[str, Any],
-    researched: set[tuple[str, int]],
-    break_id: str,
-    local_facts: LocalFacts | None = None,
-) -> BreakReach:
-    """The candidates in reach of one break, best first (D-60, D-86, D-87).
-
-    The speed is the one the proposal timed detours at; without the day's
-    legs the window is a quarter hour at that speed on the flat, as
-    resolve-stops measures it (D-86).
-    """
-    arrival = stop.arrival if stop is not None else None
-    categories = list((placement.get("targets") or {}).get(kind) or [])
-    speed = float(placement["detour_speed_kmh"])
-    window = window_km(at_km, speed)
-    mark = next(m for m in (day.schedule or {}).get("stops") or [] if m.get("break_id") == break_id)
-    reach = in_reach(
-        discovered.places,
-        categories,
-        window,
-        speed,
-        researched,
-        _moment(day, arrival),
-        kind=kind,
-        priority=tuple(placement.get("priority") or ()),
-        prefer=tuple(mark.get("prefer") or ()),
-        local_facts=local_facts,
-    )
-    taken = (
-        (stop.name, round(stop.at_km, 3))
-        if stop is not None and not stop.derived and stop.at_km is not None
-        else None
-    )
-    return BreakReach(
-        categories=categories,
-        speed_kmh=speed,
-        window=window,
-        minutes=float(stop.duration_min) if stop is not None else 0.0,
-        reach=reach,
-        taken=taken,
-    )
-
-
-def _moment(day: DayPlan, arrival: str | None) -> Moment | None:
-    """The arrival on the day's date, the hour alone without one, or None without either."""
-    if not arrival:
-        return None
-    hour = read_clock(arrival)
-    return dt.datetime.combine(day.date, hour) if day.date else hour

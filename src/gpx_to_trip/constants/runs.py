@@ -68,3 +68,8 @@ DEFAULT_PROPOSALS_DIR = "local-facts-proposals"
 # A day's fields whose every entry quotes the rider itself, so the field is
 # accounted for by its own entries rather than by a key in 'stated' (D-68).
 SELF_QUOTING_FIELDS: tuple[str, ...] = ("spare_time_taken",)
+
+
+# What the rider handed over rather than decided, so it needs no provenance of
+# its own: the trip's name and the track the whole plan is about.
+HANDED_OVER_FIELDS: tuple[str, ...] = ("title", "track")
