@@ -184,7 +184,7 @@ def test_a_run_with_no_discovery_writes_nothing(tmp_path, capsys):
     assert "no find-places-along-route call" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("route", ["single-day", "single-day-alt", "multi-day"])
+@pytest.mark.parametrize("route", ["single-day", "single-day-alt", "multi-day", "multi-day-short"])
 def test_the_committed_recordings_hold_no_contact_tag(route):
     """testing § 8: a fixture is scrubbed of personal data before it is kept."""
     for path in (REPO_ROOT / "tests/fixtures/recordings" / route).glob("*.json"):

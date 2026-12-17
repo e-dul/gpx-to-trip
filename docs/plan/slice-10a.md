@@ -5,9 +5,22 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-17). Step 14 is run, both runs below, and the two
-items open from step 13 are built. Next: their live checks, on the owner's
-go, then steps 10 and 16 (or both to V2) and the close.
+**To pick up** (2026-12-17). Step 14 and the two items open from step 13 are
+done. Steps 10 and 16 are one scenario (owner, 2026-12-17: «simple multi day
+smoke test now, can be just 1 that covers what multi day handles in different
+way than single day»), with no session driven first:
+`tests/fixtures/smoke/multi-day-short`, done. Item 10's two scenarios and its
+recorded session are superseded by it. Next: the close.
+
+*The multi-day run* (2026-12-17, 0.67.2, live, set `20261217T084941Z`, one
+run): closed `complete`, reliable, all 7 labels met, no property failed, no
+complaint. 11.3 min, $3.52 billed ($3.25 Sonnet, $0.17 Haiku, $0.11 the rider
+model), 7 rider messages, 99 turns, 4 workers, peak context 264k. Longest
+pause between two planner calls 218 s (route 1's two runs today: 173 and
+75 s), so a 5-minute cache would have held, about $0.39 less. Its recordings
+were made from it: discovery committed, the 56 prefetch pages in
+`~/gpx-trial-smoke-14/recordings/multi-day-short/`, so later runs take
+`--network recorded`; no graded run yet.
 
 *The prefetch off* (2026-12-17, 0.67.1, set `20261217T080042Z`, one run
 against the baseline below). Labels and properties the same. 8.1 min against
@@ -31,48 +44,21 @@ no property failed (`rider_turn_after_last_save` passing), no complaint.
 first reply 111 s, 59 turns, peak context 218k. The live run of 11 Dec:
 13.6 min, $3.32 estimated, first reply 238 s.
 
-Built, uncommitted when this was written:
+Both run from `~/gpx-trial-smoke-14/repo`. The route 1 prefetch pages are
+outside the repository, in `~/gpx-trial-smoke-14/recordings/single-day/`
+(testing § 13).
 
-- The graded smoke mode: `smoke_run.py --network recorded` answers discovery
-  and the prefetch from recordings, the workers live
-  (testing § 13). The route 1 prefetch pages are outside
-  the repository, in `~/gpx-trial-smoke-14/recordings/single-day/`; a
-  `recording_missing` marks a run unreliable, and
-  `record_responses.py <run> --pages --out <that directory>` tops them up
-  from a run whose documents name the missing URL.
-- 0.67.0: a brief names its `example`, `contract` and prefetched `text` by
-  absolute paths, as `output_path`. Unit-tested, not yet seen with a live
-  worker.
-
-The first graded run (0.66.0, stamp `20261216T191448Z`, in
-`~/gpx-trial-smoke-14/results/`): 9.8 min and $3.21 against 13.2 min for the
-live run of 11 Dec, discovery 0.2 s, first reply 142 s against 238 s, all 8
-labels met. Not a baseline: one page was missing from the recordings (a bug
-in `--pages`, fixed, the page since recorded), and all three workers were
-refused their run-relative paths by the worker-paths hook, so no research was
-saved (fixed in 0.67.0).
-
-How to continue: the repeat runs from a trial worktree
-(`~/gpx-trial-smoke-14/repo`, brought clean to 38258e5, 0.67.0, on
-2026-12-17). Then check, in this order: no `recording_misses`; no
-`worker-paths.py` refusal in the workers' transcripts (the first run's were
-`example`, `contract` and a prefetched `text`, the three 0.67.0 makes
-absolute); research saved and the run closed `complete`; the labels and
-figures against the two runs above. A clean run is the baseline. The
-prefetch-off run follows, after the owner has seen the repeat:
-`smoke_run.py --network recorded --no-prefetch` (0.67.1; unit-tested, not run
-live), once the trial worktree holds 0.67.1.
-
-From step 13, built 2026-12-17, neither checked with a model yet:
+From step 13, built and checked 2026-12-17 (0.67.2):
 
 - *Research that cannot run* (stage 0): procedure §5 and the skill's
-  `research_answered` line offer the rider a retry or a partial plan. Check:
-  `sights-result-missing`, k=3, its label 1 of 3 before.
+  `research_answered` line offer the rider a retry or a partial plan.
+  `sights-result-missing`, Sonnet high, k=3 (set `20261217T082153Z`): its label
+  3 of 3, 1 of 3 before; no property failed; median 88 s and $0.44 against the
+  baseline's 96 s and $0.45. The baseline is not rewritten.
 - *The lake label* (stage 1): `lake-stop-30-offered`, model-judged, since
-  `or_asked` passes any question. Check: `--regrade` on copies of the sets
-  `20261216T122131Z`, `175824Z`, `175956Z` and `184755Z`, no planner run. By
-  reading their nine replies it is met in Sonnet high's three and medium's
-  trial 1, and in none of Haiku's three or medium's trials 2 and 3.
+  `or_asked` passes any question. Regraded on copies of the four recorded
+  sets, $0.19: Sonnet high 3 of 3, Haiku high 0 of 3, Sonnet medium 1 of 3,
+  each of the nine replies as read beforehand.
 
 The pilot chose the joined restart (c), now the default (item 6, *Decided on
 the pilot*); the offline fixes are built and committed (3b2834e: the ride

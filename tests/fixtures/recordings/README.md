@@ -7,7 +7,8 @@ What a test serves in place of HTTP (D-100): one file per request key, read by
 |---|---|
 | `single-day/` | Discovery's Overpass answers over `example/single-day.gpx`, from a discovery run on 0.42.0 (2026-12-03) |
 | `single-day-alt/` | The same over `example/single-day-alt.gpx` |
-| `multi-day/` | The same over `example/multi-day.gpx`, from a driven run on 0.63.5 (2026-12-15); no probe file guards it yet |
+| `multi-day/` | The same over `example/multi-day.gpx`, from a driven run on 0.63.5 (2026-12-15) |
+| `multi-day-short/` | The same over `example/multi-day-short.gpx`, from a smoke run on 0.67.2 (2026-12-17) |
 
 Each answer is OpenStreetMap data, © OpenStreetMap contributors, under the
 Open Database License (https://www.openstreetmap.org/copyright); the body

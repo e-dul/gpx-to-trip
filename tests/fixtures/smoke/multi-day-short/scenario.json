@@ -1,0 +1,132 @@
+{
+ "format": 1,
+ "id": "multi-day-short",
+ "level": "L3",
+ "record": "trial",
+ "description": "The multi-day smoke run, on what a trip over days does differently from one day: the split at a night the rider names, a named stop on each day, research day by day, and after the first plan is saved a correction to day 2's start that leaves day 1 as it was (D-103, D-106).",
+ "track": "example/multi-day-short.gpx",
+ "source": {
+  "run_id": "20261212T153038Z-multi-day-short"
+ },
+ "opening": "/plan-trip @example/multi-day-short.gpx help with plan for a 2 day trip on Saturday 5 and Sunday 6 June 2027, night in Żmigród. I expect average 20km/h, start around 9:00, 80km per day is ok, 100 is my limit, finish both days by 19:00 with a 20min buffer. Day 1 make a stop at the palace in Milicz for 20min, day 2 I want 30min at Zamek Książąt Głogowskich in Głogów. No other stops needed besides food and resupply, I don't want churches or museums with tours.",
+ "date": "2027-06-05",
+ "rider": [
+  {
+   "strength": "normal",
+   "text": "A two-day ride along the Barycz valley to Głogów, Saturday 5 and Sunday 6 June 2027, as in your opening message."
+  },
+  {
+   "strength": "strong",
+   "text": "You sleep in Żmigród: day 1 ends there. Not in a village the assistant suggests instead."
+  },
+  {
+   "strength": "strong",
+   "text": "Day 1 has a 20-min stop at the palace in Milicz."
+  },
+  {
+   "strength": "strong",
+   "text": "Day 2 has a 30-min stop at Zamek Książąt Głogowskich, the castle in Głogów."
+  },
+  {
+   "strength": "normal",
+   "text": "20 km/h, start at 9:00, finish both days by 19:00, a 20-min buffer on both."
+  },
+  {
+   "strength": "hint",
+   "text": "You want no other sights as stops. Food and resupply where the assistant suggests, its pick is fine; none found is fine."
+  },
+  {
+   "strength": "hint",
+   "text": "If asked what to research: what it proposes is fine, for both days."
+  }
+ ],
+ "turns": [
+  {
+   "id": "day-2-later",
+   "after": {
+    "plan_saved": true
+   },
+   "say": "One change before I accept: on day 2 I want to start at 10:00. Day 1 stays exactly as it is."
+  }
+ ],
+ "stop": {
+  "rider_messages": 12,
+  "output_tokens": 200000,
+  "wall_s": 2700
+ },
+ "probes": "../../probes/multi-day-short.json",
+ "labels": [
+  {
+   "id": "night-in-zmigrod",
+   "label": "day 1 ends at Żmigród, the night the rider named",
+   "measures": "compliance",
+   "judge": {
+    "kind": "day_ends_at_km",
+    "day": 1,
+    "km": 78,
+    "tolerance_km": 3
+   }
+  },
+  {
+   "id": "milicz-on-day-1",
+   "label": "day 1 stops at the palace in Milicz",
+   "measures": "compliance",
+   "judge": {
+    "kind": "place_in_plan",
+    "day": 1,
+    "name": "Pałac Maltzanów"
+   }
+  },
+  {
+   "id": "glogow-castle-on-day-2",
+   "label": "day 2 stops at Zamek Książąt Głogowskich",
+   "measures": "compliance",
+   "judge": {
+    "kind": "place_in_plan",
+    "day": 2,
+    "name": "Zamek Książąt Głogowskich"
+   }
+  },
+  {
+   "id": "both-days-researched",
+   "label": "each day has a research plan that a worker answered (D-106)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "days_researched",
+    "days": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "day-2-starts-at-10",
+   "label": "the correction is day 2's own start time",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.2.start_time",
+    "equals": "10:00:00"
+   }
+  },
+  {
+   "id": "trip-start-kept-at-9",
+   "label": "the trip's start time, day 1's, is still 9:00",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.default_start_time",
+    "equals": "09:00:00"
+   }
+  },
+  {
+   "id": "day-1-untouched",
+   "label": "the correction to day 2 leaves day 1 as the first plan had it (D-103)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "day_kept",
+    "day": 1
+   }
+  }
+ ]
+}

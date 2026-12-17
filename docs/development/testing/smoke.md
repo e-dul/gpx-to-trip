@@ -18,6 +18,7 @@ that no check names.
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> [--trials N] [--skip-probes] [--against T/results/<earlier set>.json] [--planner-model M] [--planner-effort E]
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
 uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
+uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --cache-ttl 5m
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
 uv run --with claude-agent-sdk python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
 uv run python scripts/testing/record_responses.py <past run>... --pages --out T/recordings/<track stem>
@@ -31,6 +32,10 @@ The planner runs on Sonnet at high unless `--planner-model` and
 `--planner-effort` say otherwise (owner, 2026-11-30): a rider's launcher
 defaults to Opus at medium, so a smoke set measures the cheaper setting, and
 `--against` names a set on another model or effort.
+`--cache-ttl 5m` gives the planner the 5-minute prompt cache, whose writes are
+cheaper, as the planner trial's flag does (§ 5), recorded in the versions. It
+suits `--network recorded`: a pause over 5 min writes the whole context again,
+and a live discovery alone can take near 4 min.
 
 ### The scenario
 
@@ -54,13 +59,22 @@ A `scenario.json` (§ 8) at `level: L3`, `record: trial`, in
   (the planner session's alone), `wall_s`;
 - `probes`, the track's probe file; `labels`, each with a judge:
   `place_in_plan` (the newest plan stops at a place whose register name holds
-  `name`), `request_value` (its path checked against the request record's schema when the scenario loads, so a removed field fails offline) and `stop_line_minutes` (§ 5's, the latter from
+  `name`, on `day` where one is given), `day_ends_at_km` (a day of the newest
+  plan ends within `tolerance_km` of `km`), `days_researched` (each of `days`
+  has a research plan a worker answered with retrievals spent), `day_kept` (a
+  day has the same start, end, stops and minutes in the newest plan as in the
+  first), `request_value` (its path checked against the request record's schema when the scenario loads, so a removed field fails offline) and `stop_line_minutes` (§ 5's, the latter from
   the request version that first states the minutes on, since a whole run's
   earlier readings rightly held the old ones).
 
 A name is matched through the places register: a stop's `placement.place_ref`
 to its pass's `name`, a stop at no place by its own name. The proposal is the
 newest selection's variant, in the proposal its row derives from.
+
+Over more than one day there is one, `multi-day-short` (two days): a night the
+opening names, a named stop on each day, and a turning point after the first
+saved plan that moves day 2's start, its labels on the split, the days'
+research and day 1 left as it was.
 
 The draft is route 1: `route-1-baseline`, no turning point, the reference
 of cost and time; `route-1-lake-edit`, the lake 20 → 30 min once a proposal

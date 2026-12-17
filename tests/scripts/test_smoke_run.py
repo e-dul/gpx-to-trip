@@ -47,6 +47,89 @@ def test_each_draft_scenario_loads(name):
     assert scenario["opening"].startswith("/plan-trip @example/single-day.gpx")
 
 
+def test_the_multi_day_scenario_loads():
+    scenario = smoke_run.load_scenario(SMOKE / "multi-day-short")
+    assert scenario["probe_file"].name == "multi-day-short.json"
+    assert scenario["opening"].startswith("/plan-trip @example/multi-day-short.gpx")
+
+
+def _two_day_run(folder: Path, plans: list[list[dict]], answered: dict[int, int]) -> Path:
+    """A run holding ``plans`` (each its days) and, per day in ``answered``, a research plan
+    with a worker result that spent that many retrievals."""
+    rows = []
+
+    def write(kind: str, number: int, body: dict) -> None:
+        path = f"{kind}-{number}.json"
+        (folder / path).write_text(json.dumps(body))
+        rows.append({"kind": kind, "number": number, "path": path})
+
+    for number, days in enumerate(plans, 1):
+        write("plan", number, {"days": days})
+    for number, (day, spent) in enumerate(answered.items(), 1):
+        write("research-plan", number, {"version": number, "day": day})
+        write("worker-result", number, {"research_plan_version": number, "retrievals_spent": spent})
+    (folder / "manifest.json").write_text(json.dumps({"documents": rows}))
+    return folder
+
+
+def _day(number: int, end_km: float, start: str, *stops: tuple[str, int]) -> dict:
+    return {
+        "day": number,
+        "end_km": end_km,
+        "start_time": start,
+        "stops": [{"name": name, "duration_min": minutes} for name, minutes in stops],
+    }
+
+
+DAY_1 = _day(1, 78.0, "09:00:00", ("Pałac w Miliczu", 20))
+
+
+def test_a_named_stop_is_looked_for_on_its_day(tmp_path):
+    days = [DAY_1, _day(2, 152.5, "09:00:00", ("Zamek Książąt Głogowskich", 30))]
+    run = _two_day_run(tmp_path, [days], {})
+    assert smoke_run.place_in_plan(run, {"day": 1, "name": "Pałac w Miliczu"}, [])
+    assert not smoke_run.place_in_plan(run, {"day": 2, "name": "Pałac w Miliczu"}, [])
+    assert smoke_run.place_in_plan(run, {"name": "Pałac w Miliczu"}, [])
+
+
+@pytest.mark.parametrize(("end_km", "met"), [(78.0, True), (75.5, True), (99.0, False)])
+def test_a_days_end_is_judged_by_its_kilometre(tmp_path, end_km, met):
+    run = _two_day_run(tmp_path, [[_day(1, end_km, "09:00:00")]], {})
+    judge = {"day": 1, "km": 78, "tolerance_km": 3}
+    assert smoke_run.day_ends_at_km(run, judge, []) is met
+    assert not smoke_run.day_ends_at_km(run, {**judge, "day": 2}, [])
+
+
+@pytest.mark.parametrize(
+    ("answered", "met"),
+    [({1: 4, 2: 6}, True), ({2: 6}, False), ({1: 0, 2: 6}, False), ({}, False)],
+)
+def test_a_day_is_researched_by_a_result_that_spent_retrievals(tmp_path, answered, met):
+    run = _two_day_run(tmp_path, [], answered)
+    assert smoke_run.days_researched(run, {"days": [1, 2]}, []) is met
+
+
+@pytest.mark.parametrize(
+    ("later", "met"),
+    [
+        ([DAY_1], True),
+        ([_day(1, 78.0, "10:00:00", ("Pałac w Miliczu", 20))], False),
+        ([_day(1, 69.5, "09:00:00", ("Pałac w Miliczu", 20))], False),
+        ([_day(1, 78.0, "09:00:00", ("Pałac w Miliczu", 30))], False),
+        ([_day(1, 78.0, "09:00:00")], False),
+        ([], False),
+    ],
+)
+def test_a_day_is_kept_only_as_the_first_plan_had_it(tmp_path, later, met):
+    run = _two_day_run(tmp_path, [[DAY_1], later], {})
+    assert smoke_run.day_kept(run, {"day": 1}, []) is met
+
+
+def test_a_day_is_not_kept_where_no_second_plan_was_saved(tmp_path):
+    run = _two_day_run(tmp_path, [[DAY_1]], {})
+    assert not smoke_run.day_kept(run, {"day": 1}, [])
+
+
 @pytest.mark.parametrize(
     ("change", "problem"),
     [
@@ -355,6 +438,25 @@ def test_the_prefetch_is_switched_off_only_when_asked(tmp_path, monkeypatch, pre
         prefetch,
     )
     assert options["env"].get("GPX_TO_TRIP_PREFETCH") == (None if prefetch else "off")
+
+
+@pytest.mark.parametrize("ttl", [None, "5m", "1h"])
+def test_the_cache_lifetime_is_set_only_when_asked(tmp_path, monkeypatch, ttl):
+    import types
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeAgentOptions = lambda **kwargs: kwargs
+    fake.HookMatcher = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    options = smoke_run.session_options(
+        smoke_run.Recorder(),
+        tmp_path,
+        tmp_path / "results",
+        tmp_path / "source",
+        "recorded",
+        {"cache_ttl": ttl},
+    )
+    assert options["env"].get("CLAUDE_CODE_PROMPT_CACHE_TTL") == ttl
 
 
 def test_a_call_no_recording_answered_is_named(tmp_path):

@@ -213,14 +213,29 @@ def proposal_names(run: Path) -> list[str]:
     return [n for day in variant["days"] for n in _stop_names(day.get("stops") or [], register)]
 
 
-def plan_names(run: Path) -> list[str]:
-    """The stops of the newest plan version, by the register's names."""
-    row = _newest(run, "plan")
-    if row is None:
+def _plans(run: Path) -> list[dict]:
+    """Every plan version the run holds, oldest first."""
+    rows = [d for d in planner_trial.documents(run) if d.get("kind") == "plan"]
+    rows.sort(key=lambda d: d.get("number") or 0)
+    return [json.loads((run / d["path"]).read_text(encoding="utf-8")) for d in rows]
+
+
+def _day(plan: dict | None, number: int) -> dict | None:
+    return next((d for d in (plan or {}).get("days") or [] if d.get("day") == number), None)
+
+
+def plan_names(run: Path, day: int | None = None) -> list[str]:
+    """The stops of the newest plan version, or of its day ``day``, by the register's names."""
+    plans = _plans(run)
+    if not plans:
         return []
-    plan = json.loads((run / row["path"]).read_text(encoding="utf-8"))
     register = _register(run)
-    return [n for day in plan["days"] for n in _stop_names(day.get("stops") or [], register)]
+    return [
+        n
+        for d in plans[-1]["days"]
+        if day is None or d.get("day") == day
+        for n in _stop_names(d.get("stops") or [], register)
+    ]
 
 
 def _holds(names: list[str], wanted: str) -> bool:
@@ -228,8 +243,61 @@ def _holds(names: list[str], wanted: str) -> bool:
 
 
 def place_in_plan(run: Path, judge: dict, state: list[dict]) -> bool:
-    """The newest plan stops at a place whose register name holds ``name``, case-folded."""
-    return _holds(plan_names(run), judge["name"])
+    """The newest plan stops at a place whose register name holds ``name``, case-folded.
+
+    With ``day``, the stop is one of that day's.
+    """
+    return _holds(plan_names(run, judge.get("day")), judge["name"])
+
+
+def day_ends_at_km(run: Path, judge: dict, state: list[dict]) -> bool:
+    """The newest plan's day ``day`` ends within ``tolerance_km`` of ``km``."""
+    plans = _plans(run)
+    day = _day(plans[-1] if plans else None, judge["day"])
+    return day is not None and abs(day["end_km"] - judge["km"]) <= judge["tolerance_km"]
+
+
+def days_researched(run: Path, judge: dict, state: list[dict]) -> bool:
+    """Each of ``days`` has a research plan that a saved worker result spent retrievals on."""
+    rows = planner_trial.documents(run)
+    answered = {
+        result.get("research_plan_version")
+        for d in rows
+        if d.get("kind") == "worker-result"
+        for result in [planner_trial._json(run, d)]
+        if result.get("retrievals_spent")
+    }
+    days = {
+        plan.get("day")
+        for d in rows
+        if d.get("kind") == "research-plan"
+        for plan in [planner_trial._json(run, d)]
+        if plan.get("version") in answered
+    }
+    return set(judge["days"]) <= days
+
+
+def day_kept(run: Path, judge: dict, state: list[dict]) -> bool:
+    """Day ``day`` is the same in the newest plan as in the first: start, end, stops and minutes.
+
+    False where only one plan was saved: a correction that never reached a plan
+    shows nothing about the days it should leave alone.
+    """
+    plans = _plans(run)
+    if len(plans) < 2:
+        return False
+    register = _register(run)
+
+    def shape(day: dict | None) -> tuple | None:
+        if day is None:
+            return None
+        stops = day.get("stops") or []
+        minutes = [s.get("duration_min") for s in stops]
+        names = _stop_names(stops, register)
+        return (day.get("start_time"), day.get("end_km"), list(zip(names, minutes, strict=True)))
+
+    first = shape(_day(plans[0], judge["day"]))
+    return first is not None and first == shape(_day(plans[-1], judge["day"]))
 
 
 def stop_line_minutes(run: Path, judge: dict, state: list[dict]) -> bool:
@@ -269,6 +337,9 @@ JUDGES = {
     **planner_trial.JUDGES,
     "stop_line_minutes": stop_line_minutes,
     "place_in_plan": place_in_plan,
+    "day_ends_at_km": day_ends_at_km,
+    "days_researched": days_researched,
+    "day_kept": day_kept,
 }
 
 TRIGGERS = {
@@ -454,6 +525,8 @@ def session_options(
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
     if not prefetch:
         env["GPX_TO_TRIP_PREFETCH"] = "off"
+    if planner.get("cache_ttl"):
+        env["CLAUDE_CODE_PROMPT_CACHE_TTL"] = str(planner["cache_ttl"])
     tools = TOOLS
     return ClaudeAgentOptions(
         cwd=str(work),
@@ -754,6 +827,7 @@ async def run_once(
             **versions(scenario, work, rider_name),
             "network": network,
             **({} if prefetch else {"prefetch": "off"}),
+            **({"cache_ttl": planner["cache_ttl"]} if planner.get("cache_ttl") else {}),
             "model": recorder.init.get("model"),
             "effort": planner.get("effort"),
             "claude_code": recorder.init.get("claude_code_version"),
@@ -881,6 +955,7 @@ def compare(baseline: dict | None, current: dict, caps: dict | None = None) -> l
             "scenario",
             "network",
             "prefetch",
+            "cache_ttl",
             "model",
             "effort",
             "claude_code",
@@ -977,6 +1052,11 @@ def main(argv: list[str]) -> int:
         default=PLANNER_EFFORT,
         help=f"The planner's effort (default: {PLANNER_EFFORT}).",
     )
+    parser.add_argument(
+        "--cache-ttl",
+        choices=("5m", "1h"),
+        help="The planner's prompt cache lifetime (default: Claude Code's automatic one).",
+    )
     parser.add_argument("--trials", type=int, default=TRIALS)
     parser.add_argument("--skip-probes", action="store_true", help="Start even on a missed probe.")
     parser.add_argument("--set", type=Path, help="Compare a set already written; run nothing.")
@@ -1042,7 +1122,11 @@ def main(argv: list[str]) -> int:
             args.rider_model,
             probes_state,
             stamp,
-            {"model": args.planner_model, "effort": args.planner_effort},
+            {
+                "model": args.planner_model,
+                "effort": args.planner_effort,
+                "cache_ttl": args.cache_ttl,
+            },
             not args.no_prefetch,
         )
         current = summary(scenario, runs)
