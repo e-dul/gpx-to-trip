@@ -9,91 +9,88 @@ have been read over a few sessions — each adjustment a one-line diff (owner,
 2026-11-14).
 
 A module over budget asks for a responsibility review, not an automatic split.
+
+The distribution of the sizes is a warning category of its own, filtered out by
+default: it is read at a consolidation, with
+
+    uv run pytest tests/repo/test_doc_budget.py -W default::helpers.reported.BudgetDistribution -rw
 """
 
 from __future__ import annotations
 
 import ast
+import math
 import re
+import statistics
+import subprocess
 import warnings
 from pathlib import Path
 
 from helpers.paths import REPO_ROOT as ROOT
-from helpers.reported import BudgetWarning
+from helpers.reported import BudgetDistribution, BudgetWarning
+
+# The lines any one file a glob matches may hold, by directory: a file written
+# tomorrow has a limit without an entry of its own, and no figure goes stale
+# when a file is cut. A small file growing inside its directory's limit does
+# not warn; the distribution below is where that growth shows.
+FILE_LINES = {
+    "docs/specification/*.md": 800,
+    "docs/trip-planning/**/*.md": 300,
+    "docs/development/**/*.md": 500,
+    "docs/plan/**/*.md": 2000,
+    ".claude/**/*.md": 900,
+    "*.md": 400,
+    "docs/*.md": 400,
+    "src/gpx_to_trip/**/*.py": 800,
+}
 
 # One `### R-`/`### D-` entry in a docs/specification/ file. An entry keeps its
 # decision, reason, rejected alternatives and detail; over this is a warning to
 # remove what another layer already states, not a cut (owner, 2026-11-14).
 DECISION_LINES = 75
-SLICE_LINES = 2000  # one docs/plan/slice-*.md file
 PLAN_ACTIVE_LINES = 120  # PLAN.md § Orientation, read by every session
-MODULE_LINES = 800  # one src/gpx_to_trip/*.py module
 HANDLER_LINES = 120  # one top-level function in a src/gpx_to_trip/cli/ module
 SLICE_CITATIONS = 1  # other slice files one slice file cites: its predecessor
-
-# The documents that grow, each held at its size when the first consolidation
-# started (2026-11-14) and re-measured when a cut starts, so that deleting old
-# plan files cannot make a cut look done. Lines are counted one way only:
-#   git ls-files -co --exclude-standard '*.md' \
-#     | grep -E '^(docs/|\.claude/|[^/]+\.md$)' | xargs wc -l
-# and the same over src/gpx_to_trip/*.py for code (2026-11-14: 20,715 lines of
-# Markdown, 18,254 of code). A document over its figure grew after the cut; the
-# figure is lowered as a cut lands, never raised to silence a warning without a
-# reason in the diff.
-KEY_DOCUMENT_LINES = {
-    # The specification by topic, each file at its size when it was split
-    # (2026-11-20, 3,739 lines before).
-    "docs/specification/index.md": 436,  # D-92/D-93 from QuickStart (2026-11-20)
-    "docs/specification/places.md": 446,
-    "docs/specification/request.md": 360,
-    "docs/specification/research.md": 774,
-    "docs/specification/route.md": 102,
-    "docs/specification/runs.md": 194,
-    "docs/specification/stages.md": 416,  # D-92/D-93 from QuickStart (2026-11-20)
-    "docs/specification/stops.md": 749,
-    "docs/specification/tools.md": 212,  # D-92/D-93 from QuickStart; D-92's --example (11-21)
-    "docs/specification/validation.md": 260,
-    # The procedure by topic, each file at its size when it was split
-    # (2026-11-21, 1,198 lines before).
-    "docs/trip-planning/procedure/index.md": 226,
-    "docs/trip-planning/procedure/places.md": 87,
-    "docs/trip-planning/procedure/request.md": 63,  # §10 moved out (2026-11-23)
-    "docs/trip-planning/procedure/corrections.md": 37,
-    "docs/trip-planning/procedure/research.md": 178,
-    "docs/trip-planning/procedure/route.md": 44,
-    "docs/trip-planning/procedure/stages.md": 133,
-    "docs/trip-planning/procedure/stops.md": 309,
-    "docs/trip-planning/procedure/validation.md": 161,
-    ".claude/skills/plan-trip/SKILL.md": 717,
-    "docs/plan/engineering.md": 1839,
-    "docs/development/index.md": 110,
-    "docs/development/architecture.md": 153,
-    # The testing approach by section, each file at its size when it was split
-    # (2026-11-24, 369 lines before).
-    "docs/development/testing/index.md": 79,
-    "docs/development/testing/assertions.md": 53,
-    "docs/development/testing/trial-state.md": 40,
-    "docs/development/testing/replay.md": 62,
-    "docs/development/testing/research.md": 40,
-    "docs/development/testing/fixtures.md": 37,
-    "docs/development/testing/assumptions.md": 26,
-    "docs/development/testing/layout.md": 76,
-    "docs/development/tools.md": 1061,  # generated help included; schema --example (11-21)
-    "PLAN.md": 812,
-}
-# Lines a key document may grow past its measured figure before it warns, the
-# same for each (owner, 2026-11-23: a rule moved whole into its decision, as
-# A-12's floor into D-14, outgrew its file's figure). The figures stay as
-# measured, so a cut is still read against them.
-KEY_DOCUMENT_ALLOWANCE = 200
 
 
 def _lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").splitlines())
 
 
-def decision_overruns(text: str, budget: int = DECISION_LINES) -> list[tuple[str, int]]:
-    """Each `### R-n`/`### D-n` entry longer than ``budget`` lines, with its length.
+def repository_files() -> set[str]:
+    """The paths git would track, so a generated or ignored file has no size."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return set(listed.split("\0")) - {""}
+
+
+def file_sizes(root: Path, pattern: str, files: set[str] | None = None) -> dict[str, int]:
+    """The lines of each file ``pattern`` matches under ``root``, of ``files`` where given."""
+    sizes = {}
+    for path in sorted(root.glob(pattern)):
+        name = path.relative_to(root).as_posix()
+        if path.is_file() and (files is None or name in files):
+            sizes[name] = _lines(path)
+    return sizes
+
+
+def file_overruns(root: Path, limits: dict[str, int], files: set[str] | None = None) -> list[str]:
+    """Each file longer than its glob's limit."""
+    return [
+        f"{name}: {size} lines, budget {limit}"
+        for pattern, limit in limits.items()
+        for name, size in file_sizes(root, pattern, files).items()
+        if size > limit
+    ]
+
+
+def decision_lengths(text: str) -> list[tuple[str, int]]:
+    """Each `### R-n`/`### D-n` entry of ``text`` with its length in lines.
 
     An entry runs from its heading to the next heading of level 3 or above.
     """
@@ -103,12 +100,17 @@ def decision_overruns(text: str, budget: int = DECISION_LINES) -> list[tuple[str
     start = 0
     for index, line in enumerate([*lines, "## end"]):
         if line.startswith(("### ", "## ")):
-            if current is not None and index - start > budget:
+            if current is not None:
                 found.append((current, index - start))
             match = re.match(r"^### ([RD]-\d+[a-z]?) ", line)
             current = match.group(1) if match else None
             start = index
     return found
+
+
+def decision_overruns(text: str, budget: int = DECISION_LINES) -> list[tuple[str, int]]:
+    """Each decision entry longer than ``budget`` lines, with its length."""
+    return [(entry, size) for entry, size in decision_lengths(text) if size > budget]
 
 
 def section_lines(text: str, heading: str) -> int:
@@ -119,25 +121,18 @@ def section_lines(text: str, heading: str) -> int:
     return len(match.group(0).splitlines()) if match else 0
 
 
+def function_lengths(source: str) -> list[tuple[str, int]]:
+    """Each top-level function in ``source`` with its length in lines."""
+    return [
+        (node.name, (node.end_lineno or node.lineno) - node.lineno + 1)
+        for node in ast.parse(source).body
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+    ]
+
+
 def function_overruns(source: str, budget: int = HANDLER_LINES) -> list[tuple[str, int]]:
     """Each top-level function in ``source`` longer than ``budget`` lines."""
-    found = []
-    for node in ast.parse(source).body:
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            length = (node.end_lineno or node.lineno) - node.lineno + 1
-            if length > budget:
-                found.append((node.name, length))
-    return found
-
-
-def key_document_overruns(root: Path, budgets: dict[str, int]) -> list[str]:
-    """Each key document longer than its figure."""
-    messages = []
-    for path, budget in budgets.items():
-        size = _lines(root / path)
-        if size > budget:
-            messages.append(f"{path}: {size} lines, budget {budget}")
-    return messages
+    return [(name, size) for name, size in function_lengths(source) if size > budget]
 
 
 def slice_citations(text: str, own: str) -> set[str]:
@@ -149,19 +144,21 @@ def slice_citations(text: str, own: str) -> set[str]:
     return set(re.findall(r"docs/plan/(slice-[a-z0-9-]+)\.md", text)) - {own}
 
 
+def _decision_files() -> list[Path]:
+    return sorted((ROOT / "docs" / "specification").glob("*.md"))
+
+
+def _cli_files() -> list[Path]:
+    return sorted((ROOT / "src" / "gpx_to_trip" / "cli").rglob("*.py"))
+
+
 def overruns() -> list[str]:
     """Every item over its budget, as one message each."""
-    messages = key_document_overruns(
-        ROOT, {path: lines + KEY_DOCUMENT_ALLOWANCE for path, lines in KEY_DOCUMENT_LINES.items()}
-    )
-    for path in sorted((ROOT / "docs" / "specification").glob("*.md")):
+    messages = file_overruns(ROOT, FILE_LINES, repository_files())
+    for path in _decision_files():
         name = path.relative_to(ROOT).as_posix()
         for entry, size in decision_overruns(path.read_text(encoding="utf-8")):
             messages.append(f"{name} {entry}: {size} lines, budget {DECISION_LINES}")
-    for path in sorted((ROOT / "docs" / "plan").glob("slice-*.md")):
-        size = _lines(path)
-        if size > SLICE_LINES:
-            messages.append(f"{path.relative_to(ROOT)}: {size} lines, budget {SLICE_LINES}")
     for path in sorted((ROOT / "docs" / "plan").glob("slice-*.md")):
         cited = slice_citations(path.read_text(encoding="utf-8"), path.stem)
         if len(cited) > SLICE_CITATIONS:
@@ -172,20 +169,54 @@ def overruns() -> list[str]:
     plan = (ROOT / "PLAN.md").read_text(encoding="utf-8")
     active = section_lines(plan, "Orientation")
     if active > PLAN_ACTIVE_LINES:
-        messages.append(
-            f"PLAN.md § Orientation: {active} lines, budget {PLAN_ACTIVE_LINES}"
-        )
-    package = ROOT / "src" / "gpx_to_trip"
-    for path in sorted(package.rglob("*.py")):
-        size = _lines(path)
-        if size > MODULE_LINES:
-            messages.append(f"{path.relative_to(ROOT)}: {size} lines, budget {MODULE_LINES}")
-        if path.relative_to(package).parts[0] == "cli":
-            for name, length in function_overruns(path.read_text(encoding="utf-8")):
-                messages.append(
-                    f"{path.relative_to(ROOT)} {name}: {length} lines, budget {HANDLER_LINES}"
-                )
+        messages.append(f"PLAN.md § Orientation: {active} lines, budget {PLAN_ACTIVE_LINES}")
+    for path in _cli_files():
+        for name, length in function_overruns(path.read_text(encoding="utf-8")):
+            messages.append(
+                f"{path.relative_to(ROOT)} {name}: {length} lines, budget {HANDLER_LINES}"
+            )
     return messages
+
+
+def distribution_line(kind: str, sizes: dict[str, int], limit: int) -> str:
+    """How the items of one kind are spread against their limit, in one line."""
+    if not sizes:
+        return f"{kind}: none"
+    ordered = sorted(sizes.values())
+    largest = max(sizes, key=lambda name: sizes[name])
+    p90 = ordered[math.ceil(0.9 * len(ordered)) - 1]  # nearest rank
+    over = sum(size > limit for size in ordered)
+    return (
+        f"{kind}: {len(ordered)}, {sum(ordered)} lines, median {statistics.median(ordered):g}, "
+        f"p90 {p90}, largest {largest} {sizes[largest]}, {over} over {limit}"
+    )
+
+
+def distribution() -> list[str]:
+    """One line per kind that has a size limit."""
+    files = repository_files()
+    lines = [
+        distribution_line(pattern, file_sizes(ROOT, pattern, files), limit)
+        for pattern, limit in FILE_LINES.items()
+    ]
+    entries = {
+        entry: size
+        for path in _decision_files()
+        for entry, size in decision_lengths(path.read_text(encoding="utf-8"))
+    }
+    handlers = {
+        f"{path.relative_to(ROOT)} {name}": size
+        for path in _cli_files()
+        for name, size in function_lengths(path.read_text(encoding="utf-8"))
+    }
+    lines.append(distribution_line("specification entries", entries, DECISION_LINES))
+    lines.append(distribution_line("cli/ handlers", handlers, HANDLER_LINES))
+    return lines
+
+
+def test_the_size_distribution_is_reported() -> None:
+    for line in distribution():
+        warnings.warn(line, BudgetDistribution, stacklevel=1)
 
 
 def test_items_over_budget_are_reported_as_warnings() -> None:
@@ -213,11 +244,41 @@ def test_a_function_over_budget_is_found() -> None:
     assert function_overruns("def handler():\n" + "    x = 1\n" * (HANDLER_LINES - 1)) == []
 
 
-def test_a_key_document_over_its_figure_is_found(tmp_path) -> None:
-    (tmp_path / "doc.md").write_text("line\n" * 5, encoding="utf-8")
+def test_a_file_over_its_globs_limit_is_found(tmp_path) -> None:
+    (tmp_path / "docs" / "deep").mkdir(parents=True)
+    (tmp_path / "docs" / "deep" / "long.md").write_text("line\n" * 5, encoding="utf-8")
+    (tmp_path / "docs" / "short.md").write_text("line\n" * 3, encoding="utf-8")
+    (tmp_path / "docs" / "ignored.md").write_text("line\n" * 9, encoding="utf-8")
+    tracked = {"docs/deep/long.md", "docs/short.md"}
 
-    assert key_document_overruns(tmp_path, {"doc.md": 3}) == ["doc.md: 5 lines, budget 3"]
-    assert key_document_overruns(tmp_path, {"doc.md": 5}) == []
+    assert file_overruns(tmp_path, {"docs/**/*.md": 3}, tracked) == [
+        "docs/deep/long.md: 5 lines, budget 3"
+    ]
+    assert file_overruns(tmp_path, {"docs/**/*.md": 5}, tracked) == []
+    assert file_overruns(tmp_path, {"docs/*.md": 2}, tracked) == [
+        "docs/short.md: 3 lines, budget 2"
+    ]
+
+
+def test_the_distribution_of_entry_sizes() -> None:
+    text = "\n".join(
+        [
+            "### " + "D-" + "1 — one",
+            "text",
+            "### " + "D-" + "2 — two",
+            *["text"] * 3,
+            "### " + "D-" + "3 — three",
+            *["text"] * 9,
+            "## after the entries",
+            "not counted",
+        ]
+    )
+    sizes = dict(decision_lengths(text))
+
+    assert sorted(sizes.values()) == [2, 4, 10]
+    assert distribution_line("entries", sizes, 5) == (
+        "entries: 3, 16 lines, median 4, p90 10, largest " + "D-" + "3 10, 1 over 5"
+    )
 
 
 def test_a_slice_citing_other_slices_is_found() -> None:

@@ -38,9 +38,12 @@ uv run pytest -m "not repo and not network"   # skip the repository checks
 uv run ruff check .      # lint
 uv run ruff format .     # format
 uv run python scripts/repo/state_summary.py   # package snapshot, untracked
+uv run python scripts/repo/state_summary.py --modules   # fan-in, fan-out and lines per module; --definitions <module> prints one module's definition map
+uv run python scripts/repo/move_definitions.py <source> <destination> <names> --dry-run   # move module-level definitions, importers rewritten
 uv run python scripts/repo/bump_version.py minor   # or X.Y.Z, major, patch: set the version and uv sync
 uv run python scripts/measure/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
 uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent
+uv run python scripts/measure/transcript_stats.py <session>.jsonl --run <run-id> --calls   # the run's calls in time order, workers' included
 uv run python scripts/measure/session_cost.py ~/.claude/projects/<project>/<session>.jsonl [...]   # what a session cost in API dollars, estimated from its transcript
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
 uv run python scripts/testing/replay_versions.py [--ref <commit>] [--expect '<pattern>'] [--read-through <kind>=<module>:<class>] [--repeat N]   # every scenario under two versions, each on its own fixtures: what differs, the first failing step, and the time (testing § 6)

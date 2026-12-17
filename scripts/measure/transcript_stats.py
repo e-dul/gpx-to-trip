@@ -1,6 +1,6 @@
 """What a planning session read and spent, from the harness transcript.
 
-    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--json] [--top N]
+    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--calls] [--json] [--top N]
 
 A development script for this harness (Claude Code), not a package command,
 and the counterpart of `scripts/measure/run_stats.py`. A run records the tool calls,
@@ -47,6 +47,11 @@ its workers are `<session-id>/subagents/agent-*.jsonl`, each with a
   by another task's return, and *working* the rest of the window, the
   coordinator's own model and tool time. Times are seconds from the span's
   first record, so the record holds no clock time and no rider's words.
+
+`--calls` prints instead every call of the span in the order they started, the
+workers' among the coordinator's: seconds from the span's first record, the
+call's own seconds, the agent, the class, the result's bytes, whether it was
+refused or failed, and the summary. With `--json`, the same rows as a list.
 
 `--run RUN_ID` keeps the run's own span, turns and tokens as well as tool
 results: from the rider message that starts it (the last at or before the
@@ -120,6 +125,9 @@ class Call:
     # Why the call failed, or None: the harness's error, or a command's
     # error-severity issue codes (field_unknown and the refusals included).
     error: str | None = None
+    # Seconds from the coordinator's first record to the call; None where
+    # either record has no timestamp.
+    start_s: float | None = None
 
 
 @dataclass
@@ -167,6 +175,8 @@ class AgentStats:
     # first use: one each unless the setting changed inside the span.
     models: list[str] = field(default_factory=list)
     efforts: list[str] = field(default_factory=list)
+    # The instant the calls' `start_s` counts from: the coordinator's first record.
+    origin: datetime | None = None
 
 
 @dataclass
@@ -453,15 +463,19 @@ def agent_stats(
     name: str,
     run_id: str | None = None,
     agent_type: str | None = None,
+    origin: datetime | None = None,
 ) -> AgentStats:
     """Spend and tool results for one agent's transcript, within the run where named.
 
     ``agent_type`` names a worker, whose first call holds its definition; the
-    coordinator has none.
+    coordinator has none. ``origin`` is the coordinator's first instant, for a
+    worker's calls to share its clock; without it the span's own is used.
     """
     stats = AgentStats(name=name)
     entries = _entries(transcript)
     start, end = run_window(entries, run_id) if run_id else (0, len(entries))
+    stats.origin = origin or _origin(entries[start:end])
+    used_at: dict[str, datetime | None] = {}
     turn_of: dict[str, int] = {}
     # One API call can log several records; the last one's usage is its own.
     usage_of: dict[str, dict] = {}
@@ -490,6 +504,7 @@ def agent_stats(
         for use in _uses(entry):
             # A record logged again carries the same call; the first is kept.
             uses.setdefault(use.get("id", ""), (use, turn_of.get(message_id or "")))
+            used_at.setdefault(use.get("id", ""), _timestamp(entry))
         content = message.get("content")
         if not isinstance(content, list):
             continue
@@ -515,6 +530,7 @@ def agent_stats(
                     use_id=use_id,
                     refused=_refused(block),
                     error=_error(block),
+                    start_s=_offset(stats.origin, used_at.get(use_id)),
                 )
             )
     contexts = [
@@ -592,6 +608,28 @@ def _instant(value: object) -> datetime | None:
         return datetime.fromisoformat(str(value))
     except ValueError:
         return None
+
+
+def _timestamp(entry: dict) -> datetime | None:
+    return _instant(entry.get("timestamp")) if entry.get("timestamp") else None
+
+
+def _origin(entries: list[tuple[str, dict]]) -> datetime | None:
+    """The span's first instant, the one the rider's timeline counts from."""
+    return next(
+        (
+            at
+            for _, entry in entries
+            if not entry.get("isSidechain")
+            and entry.get("type") != "queue-operation"
+            and (at := _timestamp(entry))
+        ),
+        None,
+    )
+
+
+def _offset(origin: datetime | None, at: datetime | None) -> float | None:
+    return None if origin is None or at is None else round((at - origin).total_seconds(), 1)
 
 
 def _timed(stats: AgentStats, entries: list[tuple[str, dict]]) -> None:
@@ -865,7 +903,9 @@ def session_stats(transcript: Path, run_id: str | None = None) -> list[AgentStat
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
             agent_type = meta.get("agentType")
             name = f"{agent_type or 'agent'} ({path.stem})"
-        all_stats.append(agent_stats(path, name, agent_type=agent_type or "agent"))
+        all_stats.append(
+            agent_stats(path, name, agent_type=agent_type or "agent", origin=all_stats[0].origin)
+        )
     return all_stats
 
 
@@ -1033,6 +1073,45 @@ def _timeline_markdown(stats: AgentStats) -> list[str]:
     return out
 
 
+def calls_in_order(all_stats: list[AgentStats]) -> list[dict]:
+    """Every agent's calls as one list, by when each started; untimed calls last."""
+    rows = [
+        {
+            "start_s": call.start_s,
+            "seconds": round(call.seconds, 1),
+            "agent": stats.name,
+            "class": call.klass,
+            "result_bytes": call.result_bytes,
+            "refused": call.refused,
+            "error": call.error,
+            "summary": call.summary,
+        }
+        for stats in all_stats
+        for call in stats.calls
+    ]
+    return sorted(rows, key=lambda row: (row["start_s"] is None, row["start_s"] or 0.0))
+
+
+def _calls_markdown(rows: list[dict]) -> str:
+    out = [
+        "| At | Seconds | Agent | Class | KB | Outcome | Call |",
+        "|---:|---:|---|---|---:|---|---|",
+    ]
+    for row in rows:
+        outcome = "refused" if row["refused"] else row["error"] or ""
+        cells = [
+            "unknown" if row["start_s"] is None else f"{row['start_s']:.0f}",
+            f"{row['seconds']:.1f}",
+            row["agent"],
+            row["class"],
+            _kb(row["result_bytes"]),
+            outcome.replace("|", "\\|"),
+            "`" + row["summary"].replace("|", "\\|") + "`",
+        ]
+        out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def to_json(all_stats: list[AgentStats]) -> str:
     return json.dumps(
         [
@@ -1040,7 +1119,7 @@ def to_json(all_stats: list[AgentStats]) -> str:
                 **{
                     k: v
                     for k, v in asdict(stats).items()
-                    if k not in ("calls", "prompt", "outputs", "contexts", "turn_model_s")
+                    if k not in ("calls", "prompt", "outputs", "contexts", "turn_model_s", "origin")
                 },
                 "by_class": [
                     {"class": k, "calls": c, "bytes": b, "seconds": seconds_by_class(stats).get(k)}
@@ -1062,6 +1141,9 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("transcript", type=Path, help="The session's .jsonl transcript.")
     parser.add_argument("--run", help="Keep the coordinator's calls that span this run id.")
+    parser.add_argument(
+        "--calls", action="store_true", help="Print every call in the order they started."
+    )
     parser.add_argument("--json", action="store_true", help="Print JSON instead of Markdown.")
     parser.add_argument("--top", type=int, default=15, help="Rows in the largest-result lists.")
     args = parser.parse_args(argv)
@@ -1069,7 +1151,13 @@ def main(argv: list[str]) -> int:
         print(f"not a transcript: {args.transcript}", file=sys.stderr)
         return 2
     all_stats = session_stats(args.transcript, args.run)
-    print(to_json(all_stats) if args.json else render_markdown(all_stats, args.top))
+    if args.calls:
+        rows = calls_in_order(all_stats)
+        print(
+            json.dumps(rows, indent=2, ensure_ascii=False) if args.json else _calls_markdown(rows)
+        )
+    else:
+        print(to_json(all_stats) if args.json else render_markdown(all_stats, args.top))
     return 0
 
 

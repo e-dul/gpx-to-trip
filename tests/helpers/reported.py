@@ -13,5 +13,9 @@ class BudgetWarning(UserWarning):
     """An item over its size budget."""
 
 
+class BudgetDistribution(UserWarning):
+    """How one kind of item is spread against its size limit; filtered out by default."""
+
+
 class BaselineDifference(UserWarning):
     """A scenario's figures differ from its tracked baseline: reported, never failed."""

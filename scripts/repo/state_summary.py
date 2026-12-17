@@ -1,6 +1,8 @@
-"""Write a snapshot of the package's state at the current commit.
+"""Write a snapshot of the package's state at the current commit, or print a view of it.
 
     uv run python scripts/repo/state_summary.py [--out PATH]
+    uv run python scripts/repo/state_summary.py --modules
+    uv run python scripts/repo/state_summary.py --definitions MODULE
 
 The snapshot is generated, never tracked (owner, 2026-11-14): it is
 what an external review or a session is given instead of a hand-kept
@@ -8,6 +10,15 @@ inventory, and it is as current as the commit it names. It holds the modules
 with their line counts, the import graph inside the package, the pydantic
 models with the pair of each sharing the most field names, the checks
 `validate-plan` runs, and the subcommands.
+
+`--modules` and `--definitions` print to stdout and write nothing: the first
+is the dependency table, sorted by fan-out then lines (where a module holding
+more than one responsibility is likeliest), the second one module's top-level
+definitions with what each uses of the others (where a split can be cut).
+Fan-in counts the package modules importing a module and fan-out those it
+imports, `__init__` modules left out of both; `tests/repo/test_architecture.py`
+has a graph of its own that counts them, so its figures differ by one per
+package.
 
 Field overlap is reported, not judged: two models sharing fields is sometimes
 the design (`Candidate` and `MergedCandidate`).
@@ -89,6 +100,73 @@ def _imports(path: Path, names: set[str]) -> list[str]:
     return sorted(found - {_name(path)})
 
 
+def _module_rows() -> list[tuple[str, int, int, int, list[str]]]:
+    """Each module: name, lines, fan-in, fan-out, the package modules it imports."""
+    modules = _modules()
+    names = {_name(path) for path in modules}
+    imports = {_name(path): _imports(path, names) for path in modules}
+    fan_in = dict.fromkeys(names, 0)
+    for targets in imports.values():
+        for target in targets:
+            fan_in[target] += 1
+    return [
+        (
+            name := _name(path),
+            len(path.read_text(encoding="utf-8").splitlines()),
+            fan_in[name],
+            len(imports[name]),
+            imports[name],
+        )
+        for path in modules
+    ]
+
+
+def modules_table() -> str:
+    rows = sorted(_module_rows(), key=lambda row: (-row[3], -row[1], row[0]))
+    width = max((len(row[0]) for row in rows), default=0)
+    lines = [f"{'module':{width}}  lines  fan-in  fan-out"]
+    lines += [f"{n:{width}}  {size:5}  {i:6}  {o:7}" for n, size, i, o, _ in rows]
+    lines.append(f"{len(rows)} modules, {sum(row[1] for row in rows)} lines")
+    return "\n".join(lines)
+
+
+def _defined(node: ast.stmt) -> list[str]:
+    """The module-level names a statement defines, imports excluded."""
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+        return [node.name]
+    if isinstance(node, ast.Assign):
+        return [
+            n.id for target in node.targets for n in ast.walk(target) if isinstance(n, ast.Name)
+        ]
+    if isinstance(node, ast.AnnAssign | ast.AugAssign) and isinstance(node.target, ast.Name):
+        return [node.target.id]
+    if isinstance(node, ast.TypeAlias) and isinstance(node.name, ast.Name):
+        return [node.name.id]
+    return []
+
+
+def definition_map(module: str) -> str:
+    """Each top-level definition of ``module``: line, length, the module's own names it uses."""
+    name = module.removesuffix(".py").replace("/", ".")
+    name = name.removeprefix("src.").removeprefix("gpx_to_trip.")
+    path = PACKAGE / Path(*name.split(".")).with_suffix(".py")
+    if not path.is_file():
+        raise SystemExit(f"no module {name} at {path}")
+    nodes = [(node, _defined(node)) for node in ast.parse(path.read_text(encoding="utf-8")).body]
+    nodes = [(node, names) for node, names in nodes if names]
+    own = {n for _, names in nodes for n in names}
+    lines = [" line  lines  definition  <- uses"]
+    for node, names in nodes:
+        first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
+        read = {
+            n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+        }
+        uses = sorted((read & own) - set(names))
+        row = f"{first:5}  {node.end_lineno - first + 1:5}  {', '.join(names)}"
+        lines.append(f"{row}  <- {', '.join(uses)}" if uses else row)
+    return "\n".join(lines)
+
+
 def _models() -> list[tuple[str, str, set[str]]]:
     """Every pydantic model defined in the package: module, class, field names."""
     from pydantic import BaseModel
@@ -130,8 +208,6 @@ def _subcommands() -> list[tuple[str, str]]:
 
 def render() -> str:
     sys.path.insert(0, str(ROOT / "src"))
-    modules = _modules()
-    names = {_name(path) for path in modules}
     lines = [
         "# Package state",
         "",
@@ -140,16 +216,15 @@ def render() -> str:
         "",
         "## Modules",
         "",
-        "| Module | Lines | Imports from the package |",
-        "|---|---:|---|",
+        "| Module | Lines | Fan-in | Fan-out | Imports from the package |",
+        "|---|---:|---:|---:|---|",
     ]
     total = 0
-    for path in modules:
-        count = len(path.read_text(encoding="utf-8").splitlines())
+    for name, count, fan_in, fan_out, targets in _module_rows():
         total += count
-        imports = ", ".join(f"`{name}`" for name in _imports(path, names)) or "nothing"
-        lines.append(f"| `{_name(path)}` | {count} | {imports} |")
-    lines += [f"| **total** | **{total}** | |", ""]
+        imports = ", ".join(f"`{target}`" for target in targets) or "nothing"
+        lines.append(f"| `{name}` | {count} | {fan_in} | {fan_out} | {imports} |")
+    lines += [f"| **total** | **{total}** | | | |", ""]
 
     models = _models()
     lines += [
@@ -183,7 +258,17 @@ def render() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    view = parser.add_mutually_exclusive_group()
+    view.add_argument(
+        "--modules", action="store_true", help="Print the dependency table; write nothing."
+    )
+    view.add_argument(
+        "--definitions", metavar="MODULE", help="Print one module's definition map; write nothing."
+    )
     args = parser.parse_args()
+    if args.modules or args.definitions:
+        print(modules_table() if args.modules else definition_map(args.definitions))
+        return 0
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(render(), encoding="utf-8")
     print(args.out)

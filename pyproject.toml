@@ -41,6 +41,8 @@ pythonpath = ["tests"]
 # It runs in parallel, a file to a worker: a module's fixtures (a replayed run,
 # a dry run) are built once, as in a serial run. `-n 0` runs it serially.
 addopts = "-m 'not network' -n auto --dist loadfile"
+# Read at a consolidation, with -W default::helpers.reported.BudgetDistribution -rw.
+filterwarnings = ["ignore::helpers.reported.BudgetDistribution"]
 markers = [
     "network: reaches an external service; run deliberately with -m network",
     # A command-line -m replaces the one above, so a quick run names both.

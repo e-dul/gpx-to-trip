@@ -1,7 +1,8 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: not started; scope triaged and designed (owner, 2026-12-17).**
-**To pick up:** build batch 0 (§ *Batch 0's design*), on the owner's go.
+**Status: batch 0 built (2026-12-17); batches 1 to 5 designed (owner,
+2026-12-17).**
+**To pick up:** build batch 1 (§ *Batch 1's design*), on the owner's go.
 Each batch's design is under its batch, by heading: batches 0, 1 and 3
 approved as drafted; 2 with the owner's answers (its *Decisions*); 4 with
 4.2 redesigned on the owner's review and *Decisions* 1 to 3 taken; 5
@@ -314,6 +315,95 @@ one against the other.
 - **Done when:** the table is in this file under § *The baseline*, each row
   with its 9c figure and the difference, each growth marked **grew** (its
   reason is batch 5's).
+
+### The baseline
+
+Measured 2026-12-17 at `f1b442c` (package 0.67.2), before any change of the
+slice. Documents in KB as bytes ÷ 1000; tokens are the transcripts', none
+estimated.
+
+**The replay**, `replay_versions.py --repeat 3` on a clean tree: 14 scenarios,
+all held on both sides, no document differs. The tool gives medians per
+command and for the whole replay, not per scenario. Both sides ran the same
+code, so the last column is the noise a gain must exceed.
+
+| Median of 3 | First side | Second side | Drift |
+|---|---:|---:|---:|
+| Whole replay, wall | 44.3 s (39.6–44.5) | 45.6 s (45.0–53.7) | +1.3 s, +3%; the six passes 39.6–53.7 |
+| `propose-stages` | 15.63 s | 15.85 s | +1% |
+| `find-places-along-route` | 4.53 s | 4.94 s | +9% |
+| `resolve-stops` | 4.40 s | 4.71 s | +7% |
+| `rank-candidates` | 2.72 s | 2.77 s | +2% |
+| `prefetch-references` | 2.17 s | 2.20 s | +2% |
+| `save-research-plan` | 1.62 s | 1.84 s | +13% |
+| `export-days` | 1.20 s | 1.26 s | +5% |
+| `save-plan` | 1.08 s | 1.12 s | +4% |
+
+**The offline load**, beside 9c's last offline figures (its second replay,
+2026-12-09):
+
+| Figure | 9c | Baseline | Difference |
+|---|---|---|---|
+| Planning load: SKILL.md + procedure/ | 116.3 KB (48.5 + 67.9) | 155.1 KB (69.6 + 85.5) | +38.8 KB, **grew** |
+| research-worker.md | 14.9 KB | 16.5 KB | +1.6 KB, **grew** |
+| Development session's default load | 155.0 KB, the whole slice file in it | 28.0 KB (§ Orientation 1.2, this file's head 1.3, AGENTS.md and CLAUDE.md 8.2, the dev skill and its two files 12.5, MEMORY.md 4.8) | −127.0 KB; the default is now the file's head. With the whole file (97.7 KB), 124.4 KB |
+| Budget warnings | 0 | 7 under the limits of that day; 13 under 0.3's | not comparable across the two sets of limits |
+| Package | — | 125 modules and 44,557 lines without `__init__`s, 70 at the root; largest fan-out `cli.stages` 25, largest fan-in `types.result` 56 | no 9c row |
+
+**The size distribution**, under 0.3's limits:
+
+| Kind | Items | Lines | Median | p90 | Largest | Over |
+|---|---:|---:|---:|---:|---|---:|
+| `docs/specification/*.md` | 10 | 5,307 | 473.5 | 970 | research.md 1,155 | 2 over 800 |
+| `docs/trip-planning/**/*.md` | 14 | 1,859 | 105 | 276 | procedure/research.md 283 | 0 over 300 |
+| `docs/development/**/*.md` | 18 | 3,420 | 170 | 411 | workflow/skill.md 473 | 0 over 500 |
+| `docs/plan/**/*.md` | 12 | 5,496 | 234.5 | 1,569 | future/v2.md 2,027 | 1 over 2,000 |
+| `.claude/**/*.md` | 8 | 1,712 | 84 | 1,178 | plan-trip/SKILL.md 1,178 | 1 over 900 |
+| `*.md` | 5 | 785 | 129 | 368 | PLAN.md 368 | 0 over 400 |
+| `docs/*.md` | 2 | 292 | 146 | 166 | documentation.md 166 | 0 over 400 |
+| `src/gpx_to_trip/**/*.py` | 131 | 44,975 | 294 | 660 | cli/stages.py 980 | 6 over 800 |
+| Specification entries | 133 | 4,900 | 36 | 64 | D-68 86 | 3 over 75 |
+| `cli/` handlers | 252 | 6,987 | 21 | 57 | places.py `_fetch_category` 111 | 0 over 120 |
+
+This file grew after the measurement, by this section.
+
+**The transcript rows**, measured once and carried to batch 5 unchanged. Route
+1's run is the one 9c closed on, so its figures are 9c's closing column; the
+multi-day run has no 9c figure.
+
+| Figure | Route 1, `20261209T160114Z-single-day` (0.57.0) | Multi-day, `20261215T133834Z-multi-day` (0.63.5) |
+|---|---|---|
+| Coordinator's model, effort | `claude-sonnet-5-5`, high | `claude-sonnet-5-5`, high |
+| Coordinator, first call | 42.2k (skill 12.6k, harness 29.4k) | 49.1k (skill 17.1k, harness 31.8k) |
+| Coordinator after the start reads (turn 4) | 62.8k | 62.6k |
+| Coordinator at `close-run` | 218.1k | 308.3k |
+| Coordinator output to `close-run` | 78.3k | 132.8k |
+| Coordinator calls to `close-run` | 112 | 178 |
+| research-sights: calls, first → largest, output | 18, 5.1k → 76.2k, 31.7k | three (`claude-haiku-5-5`, medium): 16–18, 5.1k → 43.1–51.5k, 17.1–26.3k |
+| research-services: the same | 10, 4.6k → 26.4k, 9.2k / 11, 4.6k → 23.9k, 6.3k | three (the same model): 9–11, 4.6k → 23.7–25.8k, 4.4–8.1k |
+| Run files | 139 | 265 |
+| Run bytes | 5,776 KB | 9,674 KB |
+| Tool responses | 385 KB | 1,324 KB |
+
+### Batch 0 as built (2026-12-17)
+
+No `src/` change and no version bump.
+
+- **0.1** `move_definitions.py` restored with both patches; its 9 tests back,
+  4 added. The dry run of 1.2's move plans 9 files and 7 importers, and lists
+  what 1.2 does by hand: the two `monkeypatch` lines in
+  `test_cli_research.py` and three comments of split groups. 1.1 first, or
+  `models/__init__`'s `__all__` entries are left too.
+- **0.2** `state_summary.py --modules` and `--definitions`, 5 tests.
+- **0.3** `FILE_LINES` and the distribution as designed; the warnings are the
+  13 the table predicts.
+- **0.4** `transcript_stats.py --calls`, 2 tests. On
+  `20261214T082706Z-multi-day-alt`: 216 calls in start order, the four
+  workers' 64 inside their windows. A call with no result is not listed, as
+  in the script's other views.
+- **0.5** the tables above. Decided while building: the replay's per-command
+  medians stand for the design's "each scenario's median time", which the
+  tool does not give; a run of it per scenario was not worth a second tool.
 
 ## Batch 1 — models
 

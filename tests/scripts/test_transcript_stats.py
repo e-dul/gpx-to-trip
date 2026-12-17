@@ -608,3 +608,49 @@ def test_a_failed_call_names_its_error_and_whether_it_was_retried(tmp_path):
         ("tool schema", "field_unknown", True),
         ("write", "<tool_use_error>File is covered by a deny rule.</tool_use_error>", False),
     ]
+
+
+def test_calls_are_listed_in_start_order_with_a_workers_inside_its_window(tmp_path, capsys):
+    transcript = tmp_path / "session.jsonl"
+    _write(
+        transcript,
+        [
+            _at(_rider("plan"), 0),
+            _at(_assistant("m1", [("u1", "Agent", {})], 100, 1), 10),
+            _at(_results(("u1", "launched")), 11),
+            _at(
+                _assistant("m2", [("u2", "Bash", {"command": "gpx-to-trip fit-stops"})], 100, 1), 40
+            ),
+            _at(_results(("u2", "ok")), 45),
+        ],
+    )
+    workers = tmp_path / "session" / "subagents"
+    workers.mkdir(parents=True)
+    denied = _results(("v1", "PreToolUse:Read hook error: not yours"))
+    denied["message"]["content"][0]["is_error"] = True
+    _write(
+        workers / "agent-a1.jsonl",
+        [
+            _at(_assistant("w1", [("v1", "Read", {"file_path": "/elsewhere"})], 100, 1), 20),
+            _at(denied, 22),
+        ],
+    )
+
+    assert stats_module.main([str(transcript), "--calls", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["start_s"], r["seconds"], r["agent"], r["refused"]) for r in rows] == [
+        (10.0, 1.0, "coordinator", False),
+        (20.0, 2.0, "agent-a1", True),
+        (40.0, 5.0, "coordinator", False),
+    ]
+
+    assert stats_module.main([str(transcript), "--calls"]) == 0
+    table = capsys.readouterr().out.splitlines()
+    assert len(table) == 5
+    assert "| 20 | 2.0 | agent-a1 |" in table[3] and "| refused |" in table[3]
+
+
+def test_a_call_with_no_timestamp_has_an_unknown_start(tmp_path, capsys):
+    transcript = _session(tmp_path)
+    assert stats_module.main([str(transcript), "--calls", "--json"]) == 0
+    assert {row["start_s"] for row in json.loads(capsys.readouterr().out)} == {None}
