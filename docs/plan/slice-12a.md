@@ -37,6 +37,20 @@ the tools 10b builds (slice-10b.md § *Scope triage*):
   stays current): docs/plan/engineering.md, docs/plan/future/,
   docs/trip-planning/lessons.md, the specification's entries.
 
+## Tool candidates
+
+- **A rewrite's coverage check** (owner, 2026-12-17; seen in slice 10b's
+  rewrite by batch, the same day). A plan file or register rewritten in a
+  new structure must keep every detail ("store discussions in full"). In
+  10b's rewrite a scratch script compared the committed text with the new
+  one for every `«…»` quote, code span and number: its first pass found
+  four details lost (an owner quote with its context, a field example, a
+  sample's version, a scope note), restored before the rewrite was
+  reported. Needed once so far; it would replace reading the two versions
+  side by side. Proposed, not built: a script under `scripts/repo/` taking a
+  file and a git ref, printing what of the old text the new one lacks. Its
+  first use would be this slice's register triage.
+
 ## What it deliberately leaves out
 
 - Behaviour: any change a replay shows is a fault of the slice.
