@@ -29,13 +29,43 @@ the tools 10b builds (slice-10b.md § *Scope triage*):
 
 - The dependency table and definition map, recomputed: the modules with
   high fan-out and many lines.
-- The layer allowlist: no entry added since 10b without its reason.
+- No public dataclass in a core module but in a file module: slice 10b
+  replaces the layer allowlist with that rule (its batch 2, task 2.1).
+- The module families checked against 10b's subpackages (its 2.2): a new
+  core module placed in its family, a family of three or more at the root
+  made a subpackage.
 - `cli/` modules holding only parsing, the run's reads and writes, and the
   response.
 - Modules under the size budget.
 - The registers triaged by marks (docs/documentation.md § How a document
   stays current): docs/plan/engineering.md, docs/plan/future/,
   docs/trip-planning/lessons.md, the specification's entries.
+
+## Moved from slice 10b (owner, 2026-12-17)
+
+- **The stop lifecycle collapsed into one shape** (10b's batch 2 design,
+  *Decisions* 1; owner: «maybe 12a? with updated content?»). Slice 10b moves
+  the five stop classes (`StopPosition`, `StopMatch`, `DecidedStop`,
+  `StopAddition`, `StopPlan`) into the layers and leaves the shape: a day's
+  stops are stored with working keys `PlannedStop` lacks (`rule`, `prefer`,
+  `after_h`), and `StopAddition` is stored as `stop_additions` in stage and
+  plan documents with `minutes` where `PlannedStop` has `duration_min` (the
+  three multi-day runs of 12-12, 12-14 and 12-15). One shape changes stored
+  documents, so this slice's "changes no product behaviour" gains it as its
+  named exception: the rider sees nothing new, the documents' shape
+  changes, and the replays run with the differences expected
+  (`replay_versions.py --expect`). Its source: docs/plan/engineering.md
+  § *Stop and place models — the outlook*, item 1. Slice 11's place
+  reference (`PlaceRef`, `PlaceOnRoute`) is the same kind of change; this
+  slice's design reads whether 11 made it.
+- **The two costs, if slice 10b does not design them** (owner, 2026-12-17:
+  «both are things to track and improve, lets work on their design later.
+  If not here then 12a will take something. Waiting for tests is sometimes
+  annoying for me. Also manifest is embarrassing on design level, even if
+  has no serious impact»): the run manifest's file list rebuilt at every
+  write, and `propose-stages`' day-split search. Their full text, figures
+  and options are in slice-10b.md § *Left in scope, decided at design*; they
+  are copied here whole if 10b closes without them.
 
 ## Tool candidates
 
@@ -53,7 +83,8 @@ the tools 10b builds (slice-10b.md § *Scope triage*):
 
 ## What it deliberately leaves out
 
-- Behaviour: any change a replay shows is a fault of the slice.
+- Behaviour: any change a replay shows is a fault of the slice, but the
+  stop shape's expected differences (§ *Moved from slice 10b*).
 - The skill, the procedure and the workers' contract.
 
 ## Not decided

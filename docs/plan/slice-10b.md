@@ -1,7 +1,11 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: not started; scope triaged (owner, 2026-12-17), design next.**
-**To pick up:** the design of batch 0, § *Batch 0 — tools and baseline*.
+**Status: not started; scope triaged and designed (owner, 2026-12-17).**
+**To pick up:** build batch 0 (§ *Batch 0's design*), on the owner's go.
+Each batch's design is under its batch, by heading: batches 0, 1 and 3
+approved as drafted; 2 with the owner's answers (its *Decisions*); 4 with
+4.2 redesigned on the owner's review and *Decisions* 1 to 3 taken; 5
+drafted, no decision in it.
 Begun as a placeholder (owner, 2026-11-30) so the commitment survived the
 session that made it; rewritten by batch on 2026-12-17 after the scope
 triage, the text before at `4e43f48`. Its place in the sequence is PLAN.md
@@ -39,11 +43,32 @@ documents.
 | Batch | Holds | Done when |
 |---|---|---|
 | 0 tools and baseline | the dependency table and definition map; the move script with its test; the doc budget's distribution; the planner's calls in time order; a baseline replay and planning load | the scripts run; the baseline recorded here |
-| 1 models | validators as field types (§ *Models, proposed*); policy out of `models/research`; `models/__init__` exports `MODELS` only; repeated literals into `constants/` | a validator left is a rule across fields or has its own message; replay unchanged |
-| 2 core | the layer allowlist reviewed, the stop lifecycle first; the package checked for code to move into the layers or subpackages; date and time in one place; the `DaySchedules` patterns; the two costs left to design if it keeps them | the allowlist holds only permanent exceptions, each with its reason; replay unchanged; gains as `--repeat` medians |
+| 1 models | validators as field types; policy out of `models/research`, into `constants/research`; `models/__init__` exports `MODELS` only; repeated literals checked by their context, the two stop-line fields named | a validator left is a rule across fields, a field's own message, or normalising input; replay unchanged |
+| 2 core | the layer allowlist replaced by a rule, the stop classes first (their one shape moved to 12a); date and time in one place; the `DaySchedules` patterns; the families of three or more as subpackages; the manifest's file list built at `close-run` only | no public dataclass in a core module but a file module's, and no allowlist; replay unchanged; gains as `--repeat` medians |
 | 3 CLI and size | business logic out of the CLI, in the table's order; then the modules still over the size budget split | each `cli/` module holds parsing, the run's reads and writes, the response; no `src/` module over its budget |
-| 4 documents | the register triage; the specification cleanup; the `dev` design reference | each register's marks resolved; the specification measured against batch 0's distribution |
-| 5 close | the load re-measured against 9c; history.md | no document differs in a replay; the suite passes; each growth named with its reason |
+| 4 documents | the rewrite coverage check (built first); the register triage; the specification in one structure, checked without the owner; the `dev` design reference | each register's marks resolved; the specification's four checks pass, measured against batch 0's distribution |
+| 5 close | the day-split search designed or moved to 12a; versions; the load re-measured against 9c and the baseline; history.md | no document differs in a replay but the differences named; the suite passes; each growth named with its reason |
+
+**Which model builds what** (owner, 2026-12-17, on the agent's judgement
+from the designs, not a measurement): Sonnet at high effort by default;
+Opus at medium effort where a mistake would pass the slice's checks:
+
+- **4.2, the specification's rewrite:** the pilot and every entry named in
+  four or more of history.md's rows, which list what each slice produced,
+  amended or rested on (D-68 and D-71 six, D-55, D-60, D-64 and D-80 five,
+  D-48, D-65, D-67 and D-76 four). Restating an amended entry as one rule means judging
+  which paragraph still holds, at times from the code; a wrong reading is a
+  clean, well-structured wrong rule, which the coverage check (text kept)
+  and the independent comparison (text against text) do not see. The other
+  entries on Sonnet once the pilot's comparison reports prove reliable.
+- **2.4, the search's cache by the day's terms and the per-day fit:** the
+  key must hold every input `day_stops.evaluate` reads (start time, limits,
+  spare time taken, the day's pacing); a missing one reuses a wrong day
+  silently, caught only by a replay whose days differ in terms.
+- **5.1, the search's design, if it is still needed:** design, not a build.
+
+Every task that claims a speed gain (2.4, 2.5, 5.3) reads `--repeat 3`
+medians against batch 0's noise, never one pass, whichever model runs it.
 
 ## Batch 0 — tools and baseline
 
@@ -77,9 +102,11 @@ documents.
   «10b will use that»). `move_definitions.py <source> <destination> <names>`
   moves module-level definitions with the imports they need, rewrites every
   importer in `src/`, `tests/` and `scripts/` to the defining module, and
-  refuses a move that would leave the source reading a moved name or the
-  destination importing the source; `--import-back` allows that one
-  direction, `--into` joins an existing module (refused without it: slice
+  imports a moved name back into the source where the source still reads
+  it; it refuses a move whose destination would need a name the source
+  keeps, which `--import-back` allows unless the source also reads a moved
+  name (a cycle) (corrected 2026-12-17 from the transcript, § *0.1*),
+  `--into` joins an existing module (refused without it: slice
   9c's task 19 once merged into `stop_match` by mistake). Written for 9c's
   task 5, deleted with it (`84eb1ba^`, still absent 2026-12-17), used again
   for task 19's seven splits, 26–31 importers rewritten per models move.
@@ -99,6 +126,194 @@ documents.
   twice; that view is slice 11's (§ *For other slices to sync*).
 - **The baseline:** a replay over every scenario and the planning load,
   measured against slice 9c's figures, so batch 5 can name each growth.
+
+### Batch 0's design (2026-12-17)
+
+Drafted 2026-12-17 at 0.67.2 (`64ea9ea`). Each choice marked *recommended* is
+open to the owner's change and is otherwise built as written. No task changes
+`src/`, so the package version stays; the tools are development scripts and
+tests (assumption, as for 9c's scripts).
+
+Order: 0.1 first, because batch 1 needs it; 0.5 last, because it uses 0.2
+and 0.3 and is measured before any `src/` change. The owner approved the
+recommendations (2026-12-17) and simplified 0.3's limits.
+
+#### 0.1 The move script restored
+
+- **Rule:** `scripts/repo/move_definitions.py` is the text at `84eb1ba^` with
+  task 19's two changes, kept as a tool and no longer "temporary"; its test
+  `tests/scripts/test_move_definitions.py` comes back with it.
+- **Where task 19's changes are:** in no commit. That session (transcript
+  `c3ab8cc5…`, 2026-12-09 08:30 and 08:36) copied the deleted script to its
+  scratchpad and patched it there twice; both patches are in the transcript
+  in full and are applied again here:
+  - `--import-back`: the destination may import what the source keeps; the
+    move is refused if the source would also still read a moved name (a
+    cycle).
+  - `--into`: the destination must exist with it and must not without it.
+- **The slice's description above corrected:** the source importing a moved
+  name back is the script's default, not a refusal. What it refuses without
+  `--import-back` is the other direction, the destination needing a name the
+  source keeps.
+- **What it still does not do, left to batch 2 if a family becomes a
+  subpackage:** move a whole module. Imports in `src/` are absolute
+  (`test_architecture.py` forbids relative ones), 838 of them naming a
+  definition (`from gpx_to_trip.x import name`), which it rewrites; 11 in
+  `src/` import a module itself (`from gpx_to_trip import hours, survey`,
+  also `research_merge`, `settlements`), and tests and scripts 22 more
+  (10 `overpass`, 8 `prefetch`), with 7
+  `monkeypatch.setattr("gpx_to_trip.…")` strings: those it lists and does
+  not rewrite (counted 2026-12-17; corrected the same day from "every import
+  in `src/` names a definition"). A module move is added
+  when batch 2 decides on subpackages, not before.
+- **Done when:** the restored test (9 cases at `84eb1ba^`) and new cases for
+  `--into` (refused either way) and `--import-back` (allowed, and refused as a
+  cycle) pass; a `--dry-run` of one move named for batch 1 prints its plan.
+
+#### 0.2 The dependency table and the definition map, in `state_summary.py`
+
+- **Rule:** `scripts/repo/state_summary.py` already parses the package's
+  import graph and line counts for its snapshot; the table is its module
+  table with fan-in and fan-out added, not a third parser beside it and
+  `test_architecture.py`'s.
+- **Premise checked (2026-12-17):** its parser gives this file's figures:
+  fan-out `cli.stages` 25 (980 lines), `cli.support` 24, `day_stops` 23,
+  `variants` 22; fan-in `types.result` 56, `types.places` 34. `models.stops`
+  is 28, not 29: it leaves `models/__init__.py` out. It also lists `cli.app`
+  at 22, which the figures above left out: the dispatcher, whose fan-out is
+  its job, so it is read past, not split.
+- **The two parsers stay apart:** a script does not import from `tests/`,
+  and the test's graph counts `__init__` modules where the snapshot does not.
+  The difference is one count per package and is named in the script's
+  docstring.
+- **Shape, recommended:**
+  - the snapshot's module table (`docs/generated/state.md`, untracked) gains
+    *Fan-in* and *Fan-out* columns, its order unchanged;
+  - `--modules` prints the same rows to stdout, sorted by fan-out then lines,
+    and writes nothing: the view the splits of batches 2 and 3 are chosen
+    from;
+  - `--definitions MODULE` prints the definition map: each top-level
+    definition with its line, its length and the module's own definitions it
+    uses, and writes nothing. Task 19's 13-line scratch (same transcript,
+    08:25) is its first form; the module is named as `variants` or
+    `cli/stages.py`, as the move script reads it.
+  - Not built: who outside the module imports each definition (the move
+    script's dry run shows it per move), and a graph drawing (pyreverse,
+    dropped).
+- **Done when:** `state_summary.py --modules` and `--definitions variants`
+  run; a new `tests/scripts/test_state_summary.py` checks fan-in and fan-out
+  and a definition's uses on a package built in `tmp_path` (the script has no
+  test today).
+
+#### 0.3 File limits by directory, and the size distribution, in `test_doc_budget.py`
+
+**File limits by directory** (owner, 2026-12-17: `KEY_DOCUMENT_LINES` at most
+10 entries, a few directories sharing a limit).
+
+- **Rule:** one table, `FILE_LINES`, maps a glob to the lines any one file
+  it matches may hold; a file over its limit is a warning. It replaces
+  `KEY_DOCUMENT_LINES` (34 files, each at its size when it was split, plus
+  `KEY_DOCUMENT_ALLOWANCE`'s 200 lines), `SLICE_LINES` and `MODULE_LINES`.
+  The item budgets stay as they are: a `D-` entry 75 lines, a `cli/` handler
+  120, PLAN.md § Orientation 120, a slice citing one other slice.
+- **Why:** the per-file figures went stale. On 2026-12-17 engineering.md is
+  380 lines against its 1839, tools.md 333 against 1061, PLAN.md 368 against
+  812, so those can grow by hundreds of lines before they warn, while
+  `docs/development/testing/` files grew from 26–79 lines to 192–282 with no
+  warning because their figures were re-taken; and a new file (procedure's
+  `user-input.md`, the `workflow/` drawings) has no figure at all.
+- **The table, recommended** (tracked files, 2026-12-17; over = warns today):
+
+  | Glob | Lines per file | Files | Largest | Over |
+  |---|---:|---:|---|---|
+  | `docs/specification/*.md` | 800 | 10 | research.md 1155 | research.md, stops.md 970 |
+  | `docs/trip-planning/**/*.md` (procedure, worker contract) | 300 | 14 | procedure/research.md 283 | — |
+  | `docs/development/**/*.md` | 500 | 18 | workflow/skill.md 473 | — |
+  | `docs/plan/**/*.md` (slices, registers, future/) | 2000 | 12 | future/v2.md 2027 | future/v2.md |
+  | `.claude/**/*.md` (skills, agents) | 900 | 8 | plan-trip/SKILL.md 1178 | SKILL.md |
+  | `*.md` (repository root) | 400 | 5 | PLAN.md 368 | — |
+  | `docs/*.md` | 400 | 2 | documentation.md 166 | — |
+  | `src/gpx_to_trip/**/*.py` | 800 | 125 | cli/stages.py 980 | the six modules of batch 3 |
+
+  Eight entries, every tracked document covered (checked: none left out).
+- **What the warnings become:** the specification's two largest files stay
+  (batch 4's cleanup); `stages.md` (635 of its old 616) no longer warns, being
+  well under a file's 800; `SKILL.md` stays, until slice 11a (§ *Dropped or
+  moved*); `future/v2.md` is new, read in batch 4's triage of `future/`. 500
+  for `docs/development/` keeps the two `workflow/` drawings (473 and 411)
+  quiet; at 400 they would warn, and no item asks to cut them.
+- **What is given up:** a small file growing inside its directory's limit
+  (a testing file from 26 to 280 lines) no longer warns. The distribution
+  below, compared at each consolidation, is where that growth shows.
+
+**The size distribution.**
+
+- **Rule:** one line per `FILE_LINES` entry, and one for specification
+  entries and one for `cli/` handlers: how many, total lines, median, 90th
+  percentile, the largest by name, and how many are over their limit. Ten
+  lines, the kinds being the limits' own, so there is no second list to keep;
+  skill sections are dropped (the skill is outside this slice).
+- **How it is shown:** a warning category of its own, `BudgetDistribution` in
+  `tests/helpers/reported.py`, one warning per line, filtered out by default
+  in `pyproject.toml` and shown with `uv run pytest
+  tests/repo/test_doc_budget.py -W
+  default::helpers.reported.BudgetDistribution -rw`. The suite's output keeps
+  only the items over their limit; the distribution is read at a
+  consolidation. *Rejected:* always shown (ten lines in every run for a figure
+  read twice a slice); a separate script (it would repeat the entry-splitting
+  rules, which then drift).
+- **Done when:** the files of the table's *Over* column, the `D-` entries
+  and handlers over budget, and nothing else, warn; the command above prints
+  the ten lines; tests check a glob's limit on `tmp_path` files and the
+  distribution's figures on a small text (`decision_overruns`' entry
+  splitting reused, so an entry is counted the same way in both).
+
+#### 0.4 The planner's calls in time order, in `transcript_stats.py`
+
+- **Rule:** `--calls` prints every call of the kept span, one row each, in
+  the order they started: seconds from the span's first record, duration, the
+  agent (coordinator, or the worker's name), the class, the summary the
+  script already keeps (command or path), result bytes, and refused or
+  failed. The workers' calls interleave with the coordinator's, which is what
+  the review rebuilt by hand.
+- **What changes inside:** `Call` keeps a start offset beside its `seconds`;
+  the rest is read already. Offsets only, never clock time, as the rider's
+  timeline does; summaries are those the largest-results list already prints.
+- **Done when:** `--calls` (and `--calls --json`) on the transcript of
+  `20261214T082706Z-multi-day-alt` lists the calls in start order with the
+  workers inside their windows; `tests/scripts/test_transcript_stats.py` gains
+  a case on its fixture transcript.
+
+#### 0.5 The baseline
+
+Measured at the slice's first commit, before any `src/` change; recorded here
+as a table, as 9c's § *The load in 9c* was, its rows reused so batch 5 reads
+one against the other.
+
+- **The replay:** `replay_versions.py --repeat 3` with the tree clean, which
+  replays the same version on both sides. It records each scenario's median
+  time and, from the two identical sides, the drift between them: the noise
+  a later gain must exceed.
+- **The offline load, by 9c's method** (bytes ÷ 1000, `wc -c`): SKILL.md +
+  procedure/; research-worker.md; the development session's default load
+  (PLAN.md § Orientation, this file's head, AGENTS.md and CLAUDE.md, the dev
+  skill and its two files, MEMORY.md); the budget warnings (7 on 2026-12-17,
+  under the old figures; counted again under 0.3's limits) and 0.3's
+  distribution; 0.2's summary (modules, lines, the 70 root modules,
+  the largest fan-out and fan-in).
+- **The transcript rows, recommended:** measured once now, carried to batch
+  5 unchanged and labelled so. This slice changes nothing the planner or a
+  worker reads (§ *What it deliberately leaves out*), so a live closing run
+  could only show model variance, and the growth since 9c is slices 10's and
+  10a's, measured on runs that exist: route 1's last single-day run
+  (`20261209T160114Z-single-day`, 9c's closing column) and the latest
+  multi-day run (`20261215T133834Z-multi-day`, a new row group with no 9c
+  figure). Each with its model and effort, as 9c asked of a later
+  comparison. *Rejected:* a driven closing run, which costs money and
+  measures nothing this slice moved.
+- **Done when:** the table is in this file under § *The baseline*, each row
+  with its 9c figure and the difference, each growth marked **grew** (its
+  reason is batch 5's).
 
 ## Batch 1 — models
 
@@ -134,6 +349,181 @@ documents.
   `"overnight"` 11 → 15 (7), the severities `"error"` 113 → 120 (37) and
   `"warning"` 87 → 97 (32).
 
+### Batch 1's design (2026-12-17)
+
+Drafted 2026-12-17 at 0.67.2, every figure measured that day. Each choice
+marked *recommended* is open to the owner's change and is otherwise built as
+written. Three changes alter what a command can answer, none of them in a
+recorded run; they are put to the owner under *Decisions* below, because this
+slice changes no response.
+
+Order: 1.1 first, so the later moves meet a short `__init__`; 1.2 is the move
+script's first use; 1.3 and 1.4 last.
+
+#### 1.1 `models/__init__` exports `MODELS` only
+
+- **Rule:** `models/__init__.py` imports what `MODELS` maps and nothing else,
+  and `__all__` is `["MODELS"]`.
+- **Today:** `__all__` lists 130 names, and the module imports 34 classes
+  that `MODELS` maps plus about 100 more for `__all__` alone. Only `MODELS` is
+  imported through the package (`cli/route.py`, five test files), which
+  `test_architecture.py`'s *no name is imported through a package init*
+  already enforces.
+- **The docstring:** most of its paragraphs describe single models
+  (`DailyLimits`' preferred and max, `OvernightArea`'s forbidden fields,
+  `RouteSummary.profile`, `StopReadings` and `StopCandidate`, `RunManifest`,
+  the bounded types). Each is checked against its own module's docstring
+  and moved there where it is missing; what stays is `MODELS` and the
+  topics' one-way imports.
+- **Also:** docs/development/architecture.md's `models` row says "`models`
+  re-exports them and holds `MODELS`"; it then says only the second (found
+  at batch 2's design, 2026-12-17).
+- **Done when:** `__all__` holds `MODELS`; ruff finds no unused import; the
+  architecture test passes unchanged.
+
+#### 1.2 Policy out of `models/research`, into `constants/research`
+
+- **Rule:** the research figures and the claim table are vocabulary, so
+  they live in `constants/research.py`, which D-102 defines as "figures and
+  vocabularies, with the row shapes their tables need" and which already
+  holds the research funnels (`Funnel`, `FUNNELS`) keyed by worker as the
+  budget is.
+- **What moves** (lines 35–145 of `models/research.py`, about 110 lines):
+  `DEFAULT_RETRIEVAL_CAP`, `RETRIEVAL_CAP_REASON`, `DEFAULT_WORKER_QUOTAS`,
+  `ResearchBudget` with `RESEARCH_BUDGET`, `ClaimRule`, `CLAIMS` and
+  `DATED_CLAIMS`. `ResearchBudget.quota_for` stays a method: it reads only
+  its own fields.
+- **Who reads them:** `research_plan_review` and `cli/research` the budget,
+  `worker_intake` `CLAIMS`, `research_merge` and `models/research` itself
+  `DATED_CLAIMS` (its `MergedCandidate` validator). A model importing
+  `constants` is downward, as the layers allow.
+- **§ *Models, proposed* amended:** it sent policy "to the module that
+  applies them, or a policy module if two do". Three modules apply these
+  and D-102's `constants` layer is that module, so no new one.
+- **Also:** `models/research.py` falls from 846 lines to about 740, under
+  the 800 budget: one of batch 3's six size warnings goes with it.
+- **Done when:** the move script made the move (no hand edits but the
+  docstrings); `models/research.py` defines only models and their helpers;
+  replay unchanged.
+
+#### 1.3 A field's own check lives in its type
+
+- **Rule:** `OneLine`, `BoundedText`, `OneLineList` and `BoundedTextList`
+  carry their character checks as `AfterValidator`s beside their
+  `max_length`; the repeated checks become types (`QuoteMap`, the claims
+  map, a distinct list); a model declares a validator only for a rule across
+  fields, a field's own message, or normalising input (an older document,
+  a second spelling).
+- **The 53 validators, by kind:**
+  - *a bounded field's check through a helper* (`_one_line`,
+    `_bounded_text`, `_bounded_lines`), 13: go to the types;
+  - *a distinct list*, 4 with a generic message (`StopRhythm.prefer`,
+    `RiderPreferences`' three category lists, `ResearchCandidate.claims`,
+    `ResearchTopic.claims`): a `DistinctList` type;
+  - *a shared map check called from two classes*, 4 (`_check_quotes` for
+    the two `quotes` fields, `_check_claim_values` for `Candidate.claims` and
+    `CandidateFinding.claims`): `QuoteMap` and a claims type carry them;
+  - *a field's own message*, 12, stay: `mandatory_stops`' and
+    `locked_decisions`' repeated line ("ask the rider whether they meant one
+    stop or two"), one reading per line, the non-blank checks that say what
+    to write (`from_words`, `reasoning`, `words`, provenance,
+    `over_limit_accepted`), the provenance and derived keys, an undated
+    claim, an OSM tag, a known time zone, stretches in order;
+  - *a rule across fields*, 13 model validators, stay;
+  - *normalising input*, 7, stay: five read a document from before 0.36.0,
+    0.38.0 or 0.61.1 (`before` mode), one accepts a tier's other spelling,
+    one drops a day's empty entry.
+  21 go; what stays is each one's rule.
+- **The messages stay the same (tested).** A type's validator reads
+  `info.field_name` and a list type indexes its items itself, so a refusal
+  says `mandatory_stops[2] must be a single line; it contains a line break`
+  as today: checked on pydantic 2.14.1 for a field, a list, a model in a
+  list and a union, and the JSON schema came out the same. This matters
+  because `request_versions` shows the planner only `msg`, never pydantic's
+  location.
+- **Where a helper's own account differs:** `Derivation` and `LockRelease`
+  name their fields `derived.from_words` and `released.words` in the
+  bounded check; under the type the same check says `from_words[0]` and
+  `words`. Only for a control character, which no rider types; named, not
+  asked.
+- **What it removes from `models/base.py`:** `_one_line`, `_bounded_text`
+  and `_bounded_lines` stop being imported by other modules (they are
+  private names imported today); `_check_distinct` and
+  `_check_lines_distinct`' generic half leave `models/request.py`.
+- **Done when:** no model declares a validator outside the four kinds
+  that stay; the tests that assert refusal messages pass unedited (but the
+  claims wording, *Decisions* 2); replay unchanged.
+
+#### 1.4 Repeated literals checked by their context
+
+- **The problem as measured:** no static type checker runs, and some
+  vocabularies are checked by nothing at runtime either. `Issue` is a
+  dataclass, so `severity="eror"` passes silently; so does `row["severity"]
+  == "eror"`. 131 strings are values of a `Literal` in the package; 76 of
+  them recur in three or more modules, at 1,391 sites. Most of those are
+  ordinary words that a dict key also uses (`"name"` 85 sites, `"day"` 80,
+  `"error"` is also a recording's key), so a constant per value would
+  rewrite half the package for little.
+- **Rule, recommended:** a repository test reads each string literal by its
+  context and checks it against the vocabulary that defines it, where the
+  context names one: a keyword (`severity="…"`), an attribute or key
+  compared (`issue.severity == "…"`, `row["severity"] in (…)`,
+  `.get("severity")`), a dict entry (`{"severity": "…"}`). Contexts at the
+  start: `severity` → `types.result.SEVERITIES`, `category` →
+  `constants.places.CATEGORIES`. The literals stay as they read today.
+- **Premise tested** (a prototype over `src/`, 2026-12-17): it reads 202 of
+  the 204 severity sites (175 written, 29 compared) and 17 category sites,
+  and finds no misspelling today. A context must name one vocabulary:
+  `field` does not (8 false alarms in `worker_intake`, where it names other
+  models' fields), nor `status` (check outcomes, source status and run
+  status share it), so those are left out.
+- **The stop-line fields named, recommended:** `"mandatory_stops"` and
+  `"locked_decisions"` have no such context, so they become
+  `MANDATORY_STOPS` and `LOCKED_DECISIONS` in `constants/stops.py`, with
+  `STOP_LINE_FIELDS` moved beside them from `models/stop_candidates`. Of
+  their 29 sites, `@field_validator`'s arguments stay literal (pydantic
+  refuses an unknown field when the class is built), and so do the
+  examples' request dicts (validated as model input); the rest use the
+  names.
+- *Rejected:* a constant per repeated value (`ERROR`, `WARNING`, …): about
+  300 sites rewritten for the severities and outcomes alone, and nothing
+  keeps the next literal out without the test anyway. `Issue` checking its
+  severity in `__post_init__`: catches a write only on a path a test runs,
+  and none of the 29 comparisons. A static type checker: the package was
+  never checked, and its first run would be its own slice.
+- **Done when:** the test is in `tests/repo/`, fails on a planted
+  misspelling of each context, and passes on the package; the two names
+  are used at every site above; replay unchanged.
+
+#### Decisions
+
+All three as recommended (owner, 2026-12-17: «follow recommendations»).
+
+1. **The 45 bounded fields with no check today.** Of 64 fields typed
+   `OneLine`, `BoundedText` or a list of them, 45 have only their length
+   checked: a stage's `area_id`, a selection's `reason`, a claim's `value`,
+   an unresolved stop's `reason` accept a line break now. With the check in
+   the type they refuse one. No recorded document holds such a value (2,899
+   documents under `runs/` and `tests/fixtures/` scanned), so no replay
+   changes. *Options:* (a) the type checks wherever it is used, one rule;
+   (b) a second type name for the checked form, keeping today's 19 fields
+   checked and the 45 not, which adds a type for a difference nobody chose.
+   *Recommended:* (a). The `OneLine` name already states the rule.
+2. **The research plan's duplicate-claim message.** Today "a candidate names
+   each claim once" and "a topic names each claim once"; under the distinct
+   list type, "claims names identity more than once", the form the three
+   request lists already use. *Recommended:* the type's form, which also
+   names the claim repeated.
+3. **`schema` shows the length where it is already checked.** `from_words`,
+   `reasoning`, `words` and the provenance values are typed `str` and
+   bounded by a helper; typed `BoundedText`, `schema --model request-record`
+   gains `maxLength: 4000` on them, which the planner reads (SKILL.md tells
+   it to). No document changes, no replay calls `schema`. *Options:* (a)
+   type them, the schema stating a bound already enforced, as `base.py`'s
+   note on the bounded types asks; (b) a type with the check and no
+   `max_length` for these four, which keeps the schema and adds a type.
+   *Recommended:* (a).
+
 ## Batch 2 — core
 
 - **The layer allowlist reviewed** (item 4 recast and the allowlist note
@@ -155,7 +545,9 @@ documents.
     `types/` (logic beside it only as a method reading its own fields) or
     stays as a permanent exception with its reason. What replaces the list
     for those exceptions, and for a migration's tracking, is decided at
-    design. The entries on 2026-12-17, by group:
+    design: *designed* (§ *2.1*), no list; a dataclass stays in core only in
+    a file module, which covers `runs.Run` and `recorded.Replay`, and every
+    other entry moves. The entries on 2026-12-17, by group:
     - the five stop classes (`stop_decided.DecidedStop`,
       `stop_marks.StopAddition`, `stop_match.StopMatch`,
       `stop_match.StopPosition`, `stop_plan.StopPlan`): with the stop
@@ -183,7 +575,9 @@ documents.
   triage moved it here (owner, 2026-12-05: «move to slice-10b»; 2026-12-07:
   lower priority than this slice's own items, deferred), and 9c kept the
   layers (`constants`, `utils`, `models`, `types`) in its task 5, which left
-  these five classes out of its moves.
+  these five classes out of its moves. *Designed* (§ *2.1*, batch 2's
+  *Decisions* 1): this slice moves the five classes into the layers; their
+  collapse into one shape changes stored documents and moved to slice 12a.
 - **The package checked for code to move into the layers or into
   subpackages** (owner, 2026-12-17, widening item 4's "same search over the
   other modules"). Two kinds, both read from the dependency table and the
@@ -247,6 +641,240 @@ documents.
   1 s). Performance work starts from the profile, as before; readability
   alone is reason enough for the first two patterns.
 
+### Batch 2's design (2026-12-17)
+
+Drafted 2026-12-17 at 0.67.2, every figure measured that day. Each choice
+marked *recommended* is open to the owner's change and is otherwise built as
+written; *Decisions* below holds the three that change the slice's scope.
+
+Order: 2.1 (the stop classes first), then 2.5 (in `runs`, which 2.1
+leaves in core), 2.3 and 2.4, which change the inside of modules; 2.2 last, because it moves every path, and batch 3 then
+puts the modules it makes into the families directly.
+
+#### 2.1 The layer allowlist replaced by a rule
+
+- **Rule:** a public dataclass in a core module moves to `types/` with each
+  method whose calls stay inside what `types` may import (`constants`,
+  `utils`, `models`, `types`); a method that needs a core function becomes a
+  function in core beside its callers; a dataclass stays in core only in a
+  module the architecture test already allows to read or write files.
+- **Why that last clause is enough:** the two classes that do I/O,
+  `runs.Run` and `recorded.Replay`, sit in modules on
+  `test_architecture.py`'s `FILE_MODULES` (`runs`, `gpx_io`,
+  `overpass_cache`, `recorded`, `local_facts_store`). The test reads that
+  set for the record rule too, so the `dataclass` entries leave
+  `tests/helpers/layer_allowlist.py`. Its other rules are empty on
+  2026-12-17, so the file and `_check`'s allowlist half go with them, and a
+  migration, if one comes, is tracked in its slice rather than in a list the
+  tests read. This answers "what replaces the list" above.
+- **The 17 entries under the rule** (what each one's methods call, read
+  from the AST):
+
+  | Class | Methods (lines) | Calls into core | Under the rule |
+  |---|---|---|---|
+  | `pacing.SpeedModel`, `RestModel` | 5 (47), 2 (32) | none | to `types/pacing.py` with their methods |
+  | `pacing.TripPacing` | 6 (100) | its module's `_recorded_rhythm` | the same; the helper goes with it |
+  | `local_facts.DayFacts`, `LocalFacts` | 4 (45), 2 (6) | its module's `day_facts` | to `types/`; the store's reading is `local_facts_store`'s |
+  | `discovery.StretchView` | 2 (24) | none (builds an `Issue`, a type) | to `types/` |
+  | `stop_marks.StopAddition` | 2 (12) | none | to `types/stops.py` |
+  | `stop_decided.DecidedStop` | none | — | to `types/stops.py` |
+  | `stop_match.StopPosition` | `weight` (10) | `weights.candidate_weight`, `purpose_of` | to `types/`; `weight` a function in `stop_match` |
+  | `stop_match.StopMatch` | `weight`, `delta_km`, `detour_min`, `placement` (34) | `reach.detour_min`, `hours.stop_hours` | to `types/`; `delta_km` stays a method, the other three functions |
+  | `place_rules.CategoryResult` | 3 (14) | its module's `set_aside`, `set_aside_kind` | to `types/places.py`; the three functions in `place_rules` |
+  | `survey.PlaceSurvey` | 7 (165) | its module's `gaps`, `longest_gap`, `gap_coverage` | read at build: those three are kilometre arithmetic, which `utils` takes if it knows no trip; else the methods become functions |
+  | `report.WrittenContent` | 1 (7) | four of `report`'s line builders | to `types/result.py`; the method a function |
+  | `stop_plan.StopPlan`, `stops.Placed`, `day_load.DayLoad`, `variants.Proposed`, `brief.BriefInputs` | — | hold one of the above | follow it |
+  | `runs.Run`, `recorded.Replay` | — | file I/O | stay, by the clause |
+
+- **The stop classes first:** the five of the slice's first group, then
+  `Placed` and `StopPlan` that hold them. A placement refactor in form only,
+  so the replay over every scenario is its check.
+- **Done when:** no public dataclass is in a core module but the two file
+  modules'; `layer_allowlist.py` is gone; architecture.md § The package
+  states the rule in place of the list; replay unchanged.
+
+#### 2.2 Families of modules into subpackages
+
+- **Rule, recommended:** a name family of three or more core modules is a
+  subpackage of the core, its modules named without the prefix; a family of
+  two stays at the root.
+- **The families** (70 root modules on 2026-12-17): `stops` 8 (`stops` and
+  the seven `stop_*`), `prefetch` 5, `checks` 5, `day` 4, `stage` 4,
+  `research` 4, `ranking` 3: 33 modules in 7 subpackages, 37 left at the
+  root. The two-module families (`worker_`, `route_`, `resolve`, `request`,
+  `report`, `overpass`, `local_facts`) stay: a package of two adds a level
+  and groups little.
+- **What it rewrites:** about 300 import lines naming a family module in
+  `src/`, `tests/` and `scripts/`, the 33 imports of a module itself and the
+  7 `monkeypatch` strings (batch 0's count), and 166 references in tracked
+  documents (`stop_match`, `stop_match.py`). The move script gains a module
+  mode for it: one module to its new path, every import and string rewritten,
+  the documents listed for a rewrite by the same table. Batch 0 left that mode
+  to this decision.
+- **How it sits with D-102:** `test_architecture.py` reads a module's layer
+  from its first path segment and calls anything outside the layer names
+  core, so `stops.match` is core with no change. The architecture test's
+  package table (architecture.md § The package) is rewritten by subpackage.
+  A family's `__init__` holds a docstring only, the family's design, which is
+  what the layers' `__init__`s hold.
+- **Inside a family** (owner, 2026-12-17): its modules may be merged or
+  reorganised as the subpackage is made, where the definition map shows a
+  split that no longer serves; each merged module stays under the 800-line
+  budget and holds one responsibility its docstring can state, and each
+  merge is named with its reason in the as-built record.
+- **Naming:** each module's new name is chosen at build, from its docstring
+  (`stop_match` → `stops/match.py`; `stops` itself, the placement step, →
+  `stops/placement.py`; `prefetch` → `prefetch/run.py` or its docstring's
+  word).
+- **Done when:** no core module at the root has a family name of three or
+  more; the suite and replay pass; architecture.md's table lists the
+  subpackages; no tracked document names a moved module by its old path
+  (a grep over the 33 old names).
+
+#### 2.3 Date and time: what is still spread
+
+- **What 9c already did:** the sun's times, zones, adding hours, a window to
+  a finish and the duration text are in `utils/clock` (`sun_times`, `zone`,
+  `add_hours`, `finish_window_h`, `duration_text`). Slice 9c's measurement
+  ("sun times in `hours`, `stage_readings` and `report`") counted readers:
+  `hours` holds the word "sunrise" as an unreadable `opening_hours` token,
+  `report` formats `stage_readings`' figures, and only `stage_readings` calls
+  `sun_times`.
+- **Rule:** a clock time is written as text and read back from text in
+  `utils/clock`: `clock_text` (`HH:MM`, None as None) and its reader. What is
+  left today: 6 `strftime("%H:%M")` (`stops` 3, `report` 2, `hours` 1),
+  `stage_readings`' inner `clock`, `arrivals._clock` and
+  `report_trip._clock`, read at build for which are this. The timestamps of
+  `recorded` and `overpass_cache` are a file's clock, not a day's, and stay.
+- **Also:** `hours.easter_sunday` is calendar arithmetic that knows no trip:
+  to `utils/clock`.
+- **Not moved:** durations in `pacing` (the riding formulas, the domain) and
+  `arrivals.DayClock` (a day's clock across midnight, built from legs).
+- **Done when:** no `strftime` or `fromisoformat` for a day's clock outside
+  `utils/clock`; replay unchanged.
+
+#### 2.4 The `DaySchedules` patterns
+
+- **Rule:** each pattern is read across the package as a question, and a
+  change is kept only when the replay shows no document differing and, for a
+  speed claim, `replay_versions.py --repeat 3`'s medians beat batch 0's
+  measured noise.
+- **The closures:** `day_fit`'s `assess` closure (`stage_proposal.py:311`)
+  becomes `DaySchedules.fit`, its cache a field of the object;
+  `day_split` keeps taking a callable, so `types.route.Assess` stays as that
+  injection point (as `Transport` does), and the caller passes
+  `schedules.fit`. `stage_readings.Locate` is read the same way.
+- **The search's repeated work removed** (5.1's option (a), moved here by
+  the owner, 2026-12-17): one `DaySchedules` a `propose-stages` call, shared
+  by `offered`, `propose_variants` and the outline, where each builds its
+  own today; and the search's fit cached by the stretch, `last` and the
+  day's terms (`TripRequest.for_day` without its number), the record still
+  by day. Measured on the `multi-day` replay (5.1): 27,859 evaluations, of
+  them 9,373 repeated inside one call and about 9,600 distinct by terms, so
+  about −66%. Every figure is still computed by the one rule; the replay
+  shows no document differing, and the gain is read as `--repeat 3`
+  medians against batch 0's noise.
+- **Model for this and the shared cache above:** Opus at medium effort
+  (§ *Which model builds what*); the rest of 2.4 on Sonnet.
+- **A day's fit reads its schedule only where its terms set a hard time
+  limit** (5.1's no-time-limit case, moved here by the owner, 2026-12-17:
+  «makes sense, add to batch 2»). A day whose terms set neither
+  `max_day_duration_h` nor `max_finish_time` can miss only
+  `max_distance_km` and `max_ascent_m`; its fit is those two checks over
+  the stretch's distance (its overnight legs included) and ascent, with no
+  stop plan built. `day_load.check_limits` is split so the fit calls the
+  distance and ascent checks themselves, never passing a time it did not
+  compute; `evaluate_day` calls both parts, its violations unchanged. One
+  case added, exact: the replay shows no document differing. Measured
+  reason (5.1): 8 of 26 recorded runs end with no hard time limit on any
+  day, and the `multi-day` scenario's six heavy calls set none, so none of
+  their 27,000 evaluations read the stop plan they built. Built after the
+  shared cache above, each gain read on its own.
+- **The discarded halves:** the 12 `x, _ = …` unpackings of 2026-12-17, each
+  read for whether the half thrown away costs work; one that does becomes two
+  named functions.
+- **Serialise at the edge:** each `asdict` (5) and each `to_dict` inside a
+  loop or a cached function whose caller reads one field.
+- **Memoised as state:** a cache in a closure's dict becomes a field of the
+  object that holds its inputs.
+- **Done when:** each finding listed in the as-built record with its
+  outcome (changed, or read and left with the reason); replay unchanged; any
+  gain claimed as medians.
+
+#### 2.5 The manifest's file list built once, at `close-run`
+
+Added 2026-12-17 (owner, on 5.1's context: «I would add simple fix a) to
+start then think about more in 12a if required. On the other hand document
+entries are also overbuild imho, structure could be simpler. But it can be
+addressed step by step.»). Option (a) of § *Left in scope, decided at
+design*.
+
+- **Rule:** a run's manifest lists its files (`artifacts`) once, when the
+  run is closed; a document written during the run adds its row and walks
+  nothing.
+- **Premise checked (2026-12-17):** nothing reads `artifacts` while a run is
+  open. Its readers: `close-run`'s response (`cli/run.py:247`, the list and
+  its count), and `worker_trial.py` and `planner_trial.py`, which patch it
+  only to keep it in step when they edit a run, and need not once it is
+  built at the close. `replay_versions.py` compares the documents a
+  manifest's rows list, not the file list. The walk itself is
+  `Run.update_manifest` (`runs.py:444`), called from `_write_document` at
+  each write: 219 writes and 27,754 paths listed on the `multi-day` replay,
+  about 11% of its time (slice 10a's profile).
+- **What changes, named:** an open run's manifest holds an empty
+  `artifacts`; a closed run's is as today. Two tests assert the list on a
+  run not closed through `close-run` (`test_runs.py`'s
+  `test_update_manifest_lists_artifacts`, `test_cli_plan.py` near line
+  1338); they move to the close. research.md's sentence (a worker's inbox
+  file "listed in the manifest's `artifacts`", line 45) and run-layout.md's
+  row hold for a closed run, and say so. A minor version (5.2): what a run
+  records changes.
+- **Not here:** the document rows, read and parsed again by nearly every
+  command, and a structure the owner finds overbuilt; slice 12a, step by
+  step (this file's appendix).
+- **Done when:** no walk outside `close-run`; the replay shows no document
+  differing; `close-run`'s response lists what it listed before, checked on
+  a replayed run; the multi-day replay's time read against batch 0's
+  medians.
+
+#### Decisions
+
+The owner's answers (2026-12-17): 1 to slice 12a, its content updated
+(«maybe 12a? with updated content?»), synced by this file's appendix; 2 as
+recommended, and a family's modules may be merged or reorganised inside it
+(2.2); 3 neither dropped: both stay to be designed later in this slice, or
+in 12a if not here (§ *Left in scope, decided at design*).
+
+1. **The stop lifecycle's collapse into one shape is a document change.**
+   The note it comes from (engineering.md § *Stop and place models*) has a
+   stop passing through a `dict`, `StopPosition`, `StopMatch`, `DecidedStop`,
+   then `PlannedStop` or `StopAddition`, "a dataclass and a pydantic model
+   for the same stage beside each other". Measured: the working `dict`
+   carries all 21 of `PlannedStop`'s fields plus working keys (`rule`,
+   `prefer`, `after_h`, …), and stage documents store a day's stops with
+   those keys; `StopAddition` is stored as `stop_additions` in the stage and
+   plan documents of all three multi-day runs (12-12, 12-14, 12-15), with
+   `minutes` where `PlannedStop` has `duration_min`. One shape therefore
+   changes stored documents, which this slice excludes, for the same reason
+   one place reference went to slice 11. *Options:* (a) this slice moves the
+   five classes into the layers (2.1) and the one shape goes to slice 11
+   beside the place reference, both "one fact, one shape" on the wire; (b)
+   the one shape kept here as a wire change, the slice's one exception.
+   *Recommended:* (a), synced by this file's appendix; slice 11's design
+   decides whether its report core needs it.
+2. **Subpackages for the families** (2.2). *Options:* (a) families of three
+   or more as subpackages, 33 modules; (b) the root stays flat and the
+   architecture table carries the grouping. *Recommended:* (a): 70 modules
+   at one level are read by name only, a family already says it is one, and
+   the cost is a mechanical rewrite the move script makes once.
+3. **The two costs left to design** (§ *Left in scope, decided at design*).
+   The manifest rebuilt at every write: (c) left as it is, as at triage. It
+   is 11% of an offline replay and none of a real run, whose time is the
+   network's, and performance work starts from a bottleneck a run shows; and (a) and (b) change what an
+   open run's manifest holds. `propose-stages`' day-split search: out, as at
+   triage; 2.4's `fit` method is the part that is structure. *Recommended:*
+   both dropped, their text kept in § *Dropped or moved* with the figures.
+
 ## Batch 3 — CLI and size
 
 - **Business logic out of the CLI** (item 6; owner, 2026-12-09, widening
@@ -272,6 +900,90 @@ documents.
   perhaps by the `DaySchedules` patterns). Each split cut where the
   definition map shows it, as slice 9c split the modules over 800 lines.
   Done when no `src/` module is over its budget.
+
+### Batch 3's design (2026-12-17)
+
+Drafted 2026-12-17 at 0.67.2, every figure measured that day. Each choice
+marked *recommended* is open to the owner's change and is otherwise built as
+written. No decision is put to the owner: nothing here changes a document,
+a response or the slice's scope.
+
+Order: 3.1, then 3.2, after batch 2's subpackages, so a module either task
+makes goes into its family directly, and a family of two that gains a third
+becomes a subpackage by 2.2's rule.
+
+#### 3.1 Business logic out of the CLI
+
+- **Rule:** a `cli/` function that computes a result from values already
+  read, one a test could call with no run, no parsed arguments and no
+  response, is core and moves to the core module of its subject; what stays
+  is parsing, the run's reads and writes, and the response (its message, its
+  data, the issues about the call).
+- **The premise, tested on 2026-12-17, is weaker than the slice assumed.**
+  Slice 9c's split took most of the logic out: a scan of `cli/` for
+  top-level functions that take no `args`, read no run and build no
+  `Result` found 47 (729 lines), and reading them shows most are the
+  response (`_saved_message`, `_proposed_data`, `_fetch_sentence`,
+  `_topic_rows`) or shared run reads (`cli/support`'s `read_selected`,
+  `run_sources`, `worker_results`), which the rule keeps. Read by docstring
+  in the four largest, the candidates are:
+  - `support.apply_adjustments` (49 lines, a variant with its adjustments
+    applied) and `current_variant` (26), for the stage family;
+  - `stages._proposal_reach` (52), `_compared_with_plan` (28),
+    `_other_inputs` (16): what a new proposal changes against the newest,
+    where the comparison is split from the read;
+  - `research_plan._evening` (18, the night's area by its kilometres),
+    `_ride_date` (9), `_check_plan` (47, the plan against the budget, the
+    ranking and the declined places), beside `research_plan_review`;
+  - `places._search` and `_fetch_category` (51 and 111): the pass's fetch
+    loop, which writes the run's evidence as it goes. It moves if, with its
+    writes handed in as a callback (as `Transport` is), the loop can be
+    tested without a run; otherwise it is the run's writing and stays
+    (owner, 2026-12-17).
+  The rest of `cli/` (15 more modules) is read the same way, in the
+  dependency table's order (a `cli` module's fan-out first).
+- **Its as-built record:** per `cli/` module, each definition tagged
+  parsing, read, write, response or moved, from the definition map; a
+  definition left that a reader might call logic is named with why it stays.
+- **Done when:** the rule holds for every `cli/` module, read and recorded;
+  replay unchanged.
+
+#### 3.2 Modules over the size budget
+
+- **Rule:** a module over 800 lines is split where the definition map shows
+  a group that uses nothing below it, each part named for the one
+  responsibility its docstring states, as slice 9c split the modules over its
+  budget; after batch 2's subpackages, a part may instead join a module of
+  its family where that reads better (2.2's merge rule).
+- **The six of 2026-12-17, and what earlier tasks take:**
+  - `models/research.py` 846: batch 1's policy move leaves about 740;
+  - `cli/stages.py` 980: 3.1 takes about 100 lines; if it stays over, it is
+    split by command (`propose-stages` and `select-variant` apart from
+    `adjust-variant`, `query-break` and `fit-stops`);
+  - `request.py` 842: the review (`review_request` with its track, timing
+    and limit issues, `spare_time_issues`, `plan_input_issues`,
+    `save_issues`, about 370 lines) apart from the accounting and the
+    drafted record. A third `request` module makes the family a subpackage
+    under 2.2's rule.
+  - `variants.py` 831: the breaks (`break_at`, `break_reach`, 80) and the
+    selection (`check_selection`, `research_not_merged`, 130) apart from the
+    proposal and its readings; or the readings (`variant_readings` and its
+    two helpers, `candidate_notes`, about 170) on their own. By the rule
+    below, the breaks and the selection, re-measured after 2.4, which reads
+    `variants` for the `DaySchedules` patterns.
+  - `research_merge.py` 823: the merge's issues (`_merge_issues`,
+    `claim_issues`, 222 lines) or the topics still owed (`current_topics`
+    to `topic_for`, about 150) apart from the merge, inside the `research`
+    subpackage. By the rule below, the issues.
+  - `worker_review.py` 805: the spend (`candidate_spend`, `floor_issues`,
+    `spend_issues`, `spend_report`, `_cap_reached`, about 320 lines) apart
+    from the result's own checks.
+- **Where a module offers two cuts** (owner, 2026-12-17): the larger group
+  that uses nothing below it moves, so the module goes furthest under the
+  budget with one move.
+- **Done when:** no `src/` module over 800 lines (0.3's distribution shows
+  none over); each new module's docstring states its responsibility; replay
+  unchanged.
 
 ## Batch 4 — documents
 
@@ -303,11 +1015,15 @@ documents.
   has closed and D-103 to D-109 are final. It also clears the
   specification's file budget warnings (2026-12-17: `research.md` 1155 of
   974 lines, `stages.md` 635 of 616, `stops.md` 970 of 949). Measured
-  against batch 0's distribution.
+  against batch 0's distribution. *Designed otherwise* (§ *4.2*, on the
+  owner's review): the size is not the aim; every entry takes one
+  structure, amendments restated into the rule, and four checks replace the
+  owner's reading.
 - **A design reference for slice work, loaded by the `dev` skill** (owner,
   2026-12-09). Asked as "an architect or designer skill instead of `dev`, to
   save context and improve the process"; recorded in the form assessed the
-  same day (the dev session's slice 9f work), not decided. Not yet written
+  same day (the dev session's slice 9f work), not decided then; *designed*
+  (§ *4.3*, batch 4's *Decisions* 2): the reference file. Not yet written
   on 2026-12-17 (`.claude/skills/dev/` holds `SKILL.md`,
   `communication-style.md`, `self-review.md`).
   - *Tokens.* The `dev` skill's fixed load is about 20 KB (AGENTS.md 7.6 KB,
@@ -336,6 +1052,201 @@ documents.
     development layer, so § *What it deliberately leaves out*'s "the skill"
     (the planner's) does not cover it.
 
+### Batch 4's design (2026-12-17)
+
+Drafted 2026-12-17 at 0.67.2, every figure measured that day. Each choice
+marked *recommended* is open to the owner's change and is otherwise built as
+written; *Decisions* below holds the two that need the owner.
+
+Order: 4.1 first, because a triaged register may move or retire what the
+specification cites; 4.2 next; 4.3 last, written from how 4.1 and 4.2 were
+run. The tool of *Decisions* 1, if taken, comes before 4.2.
+
+#### 4.1 The registers triaged by marks
+
+- **Rule:** docs/documentation.md § How a document stays current, its
+  paragraph *A register is triaged by marks*: the agent puts its
+  recommendation on each item as a mark with a `?` (`[V1?]`, `[V2?]`,
+  `[DROP?]`, or the slice), the owner marks, the agent moves, each move
+  checked at both ends with its citations rewritten. A group per message,
+  scope only (no design questions), the decisions kept in the register until
+  the owner names their destination.
+- **The registers on 2026-12-17, in order:**
+  - **docs/plan/engineering.md**, 380 lines: 5 `[V1]`, 5 `[V1?]`, 2
+    `[V2?]`, one item still "checked 2026-11-20". Known before the triage:
+    § *Stop and place models — the outlook* `[V1]` is now spread over three
+    slices (its item 1's layering in this slice's 2.1, its one shape in
+    12a, its place reference in slice 11), so it is rewritten to what is
+    left or retired with each part's destination named.
+  - **docs/plan/future/**: `index.md` 1 `[DONE?]`, 1 `[NOTE]`, 1 `[V2?]`,
+    1 `[V3?]`; `v2.md` 2,027 lines, 9 `[NOTE]`, 6 `[V2?]`; `v3.md` 3
+    `[NOTE]`, 2 `[V3?]`; `v4.md` none. Read against PLAN.md § V1 scope as it
+    stands. `v2.md` is the one register over 0.3's limit (2,000); the
+    triage, not a cut, is what brings it under.
+  - **docs/trip-planning/lessons.md**: one entry, L-08, landed in procedure
+    §5 and D-40 and kept by the file's own rule (several decisions rest on
+    it). Checked, nothing to move: a line in the record.
+  - **docs/specification/index.md §6**: empty by rule since 2026-12-07 (an
+    open assumption is its *Provisional* status in §5). Checked, nothing to
+    move. The entries amended so often that they no longer read as one
+    decision are 4.2's.
+  - PLAN.md's checklists: done 2026-12-15 (above).
+- **Done when:** no `?` mark and no `[NOTE …]` left unreviewed in the three
+  registers; each move checked at both ends; `v2.md` under 2,000 lines or
+  its excess named.
+
+#### 4.2 The specification's cleanup: one structure, checked without the owner
+
+Redesigned 2026-12-17 on the owner's review of the first draft: «75 lines
+limit is not main issue, some specs have multiple amendments that just
+dilute core message, potentially all spec entries could have same structure
+too. "table you mark (keep, merge, split, retire, trim)" is not going to
+happen, we need something not depending on my system knowledge otherwise it
+will be endless loop. On that topic potential spec loops could also be
+detected.»
+
+- **What the measurements show** (2026-12-17, the 133 entries, 4,900 of the
+  specification's 5,307 lines):
+  - *No common structure.* 104 entries carry no bold label; the other 29 use
+    41 different ones, none shared by five entries.
+  - *Amendments are woven in, not marked.* Only 2 entries name an amendment
+    in words (D-71 eight times, D-109 three), yet history.md lists D-68 and
+    D-71 as amended six times, D-55, D-60, D-64 and D-80 five: a changed
+    rule is a paragraph added beside the old text, which is the dilution.
+  - *Build history is small:* 57 lines name a version, "built" or a slice;
+    64 carry a dated owner quote, a decision's own reason.
+  - *Citations cannot show a loop.* Read as a graph, the entries' citations
+    (396 edges) form one cycle of 76 entries and two of 2: a mention is not
+    a dependency, so a loop is only detectable once an entry states what it
+    rests on apart from what it mentions.
+  - Over 75 lines: D-68 86, D-57 85, D-74 78; files over 800: `research.md`
+    1,155, `stops.md` 970. These follow from the structure; they are not
+    the aim.
+- **Rule: one structure for every entry.**
+  - `**Rule.**` the decision as it stands, in the present tense, in a few
+    sentences: what a reader applies. No history in it: an amended rule is
+    restated, never appended to.
+  - `**Why.**` the reasons and the evidence the rule rests on: the
+    measurement, the run, the owner's words where they are the reason.
+  - `**Rejected.**` the alternatives and why, including a rule this one
+    replaced where a reader might still apply the old one (one line).
+  - `**Rests on.**` the ids (`R-`, `A-`, `D-`, `L-`) the rule needs to hold.
+    A mention elsewhere in the text is not a dependency.
+  - `**Detail.**`, where needed: the cases, figures and vocabularies its
+    application needs. The build record (versions, slices, "built as") goes;
+    history.md and git hold it.
+- **Checked mechanically, so the owner's knowledge of the system is not the
+  check:**
+  1. *The structure*: a test in `tests/repo/` asserts every entry's labels
+     in order, a `Rule` of at most a set number of lines (12, calibrated on
+     the pilot), and no version, slice or "amended" in it.
+  2. *Nothing lost*: the rewrite coverage check (*Decisions* 1) runs per
+     file against the commit before; every quote, code span, number and id
+     of the old text is in the new one or in the rewrite's dropped list,
+     each with its reason (build history, or a duplicate of an id named).
+  3. *No rule changed*: a fresh agent, given an entry's old and new text
+     and nothing else, lists each rule stated in one and not the other.
+     A difference it reports is fixed, or recorded as a merge or a
+     retirement with its evidence. The owner reads only those reports, in
+     plain words.
+  4. *No loop*: the test reads every `Rests on` as a graph and fails on a
+     cycle, a mutual pair included; it also fails on a cited id that §9
+     does not list or §10 has retired.
+- **Merges and retirements come from evidence, not from marks.** A merge
+  is proposed where two entries' `Rule`s state one rule, or their `Rests
+  on`s form a cycle the structure cannot break; a retirement where the code
+  the rule names is gone or a later entry states the opposite (a grep, a
+  test name). Each lands in §9 and §10 with its evidence, and every
+  citation of a retired id is rewritten (code docstrings, the procedure,
+  the skill, plan files but history.md).
+- **Model:** Opus at medium effort for the pilot and the ten entries
+  history.md names most (four rows or more); Sonnet at high effort for the rest once the pilot's
+  comparison reports prove reliable (§ *Which model builds what*).
+- **A pilot first:** the two small files, `validation.md` (7 entries) and
+  `route.md` (4), rewritten and checked by 1–4, so the structure, the `Rule`
+  length and the checks are calibrated on them before the other eight
+  (owner, 2026-12-17: «probably both if they are small»). The
+  pilot's result is shown to the owner once, as the form every entry will
+  take.
+- **What it may not change:** a decision. The planner reads no
+  specification file, so no planning behaviour moves; the skill and the
+  procedure change only where they cite a merged or retired id.
+- **Done when:** the four checks pass on every file; 0.3's distribution for
+  specification entries re-measured against batch 0's baseline (count,
+  total, median); each merge and retirement in §9 and §10 with its
+  evidence; the 75-line and file budgets read, any still over named with
+  why.
+- *Rejected:* the owner marking a table per entry (keep, merge, split,
+  retire, trim): it depends on the owner's knowledge of 133 entries, and
+  each round raises new questions (owner, above). Cutting to the 75-line
+  budget: it shortens without clarifying.
+
+#### 4.3 A design reference for the `dev` skill
+
+- **Rule, recommended** (the slice's recommendation of 2026-12-09, above):
+  one file beside the skill, `.claude/skills/dev/design.md`, read for
+  triage and design work, as `self-review.md` is read before reporting a
+  change. `SKILL.md` names when to read it; AGENTS.md is unchanged.
+- **What it holds:** the planning levels (PLAN.md § Planning levels and
+  approval, cited rather than copied), and the working rules for triage and
+  design now in twelve development memories (15.6 KB): triage in batches,
+  scope not design; discussions stored in full; other slices synced through
+  an appendix; plain words before ids; a recommendation decides within a go;
+  no question forms; model changes named in build steps; the rule before its
+  edge cases; propose before implementing; no invented sign-off gates; one
+  rule, no exceptions; code implements the specification and holds none of
+  it. Each stated as a rule with its reason, in the repository's terms;
+  shorter than the memories (they repeat their why and their history).
+- **What leaves memory:** the twelve files and their index lines, once the
+  file holds their rules (*Decisions* 2). The memory index falls from 4.8 KB.
+- **Done when:** `design.md` exists and `SKILL.md` names it; the twelve
+  memories are deleted and their rules found in it (read side by side); the
+  load row of 0.5 re-measured: the dev skill's fixed load unchanged, a design
+  session's load the file's size less the memories it replaces.
+
+#### Decisions
+
+Both as recommended (owner, 2026-12-17: «1. ok 2. ok»). Decision 3 is new,
+from 4.2's redesign.
+
+1. **The rewrite coverage check, from slice 12a's tool candidates.** 12a
+   proposes a script that takes a file and a git ref and prints the quotes,
+   code spans and numbers of the old text the new one lacks; once, in this
+   slice's rewrite on 2026-12-17, a scratch version found four details lost.
+   4.2 rewrites about 5,000 lines of decisions and 4.1 moves register
+   items, the case it was proposed for. *Options:* (a) built here, in batch
+   0's manner, before 4.2, and used for 4.1 and 4.2; 12a's row then reads
+   "built in 10b"; (b) left to 12a, 4.2 checked by reading. *Recommended:*
+   (a).
+2. **Development memories into a tracked file.** The memories are private by
+   the `dev` skill's rule (never into the repository). 4.3 folds twelve of
+   them into `.claude/skills/dev/design.md`, as the owner asked on
+   2026-12-09. *Options:* (a) each rule restated in the repository's terms,
+   with its reason but without the owner's quotes, session ids or dates; the
+   memories deleted; (b) the file points to the memories, which stay
+   private, and holds only what the repository already states. *Recommended:*
+   (a): the rules are about the repository's process and contain nothing
+   personal, and (b) keeps the two lists the slice's options warned could
+   drift apart. What they are (owner's question): development rules, how an
+   agent triages, designs and reports to the owner while developing the
+   repository; not the product's specification and not the planner's
+   hints, so the file sits in the `dev` skill's folder, which only a
+   development session reads.
+3. **The independent comparison in 4.2 is a model call.** A fresh agent per
+   specification file reads the old and new text: about 170k tokens of
+   input for the ten files (333 KB, both versions), once per file and again
+   for a file it found a difference in. It is the check that replaces the
+   owner's reading, and runs inside the development session as a subagent.
+   *Recommended:* run it, on a cheaper model, with the pilot's run as the
+   measure of its cost and of whether its reports are useful.
+   *Decided as recommended* (owner, 2026-12-17: «for decision 3 add
+   recomendation note»). The pilot settles how it continues: its cost per
+   file recorded in the pilot's as-built record, and each difference it
+   reports checked against the two texts. A run whose reports are mostly
+   wrong, or that misses a change the coverage check found, is put to the
+   owner with those figures before the other eight files; otherwise it runs
+   on them unasked.
+
 ## Batch 5 — close
 
 The planning load re-measured against slice 9c's figures, each growth named
@@ -344,9 +1255,156 @@ files emptied into docs/plan/history.md; a replay over every scenario with
 no document differing, and the suite passing (PLAN.md § Planning the next
 slice, a consolidation's *Done when*).
 
+### Batch 5's design (2026-12-17)
+
+Drafted 2026-12-17 at 0.67.2. Each choice marked *recommended* is open to
+the owner's change and is otherwise built as written. No decision is put to
+the owner here; closing the slice is the owner's approval of its final state
+(PLAN.md § Planning levels and approval).
+
+Order: 5.1, the one design left, at the batch's start; then 5.2 to 5.4.
+
+#### 5.1 The day-split search designed, or moved whole to 12a
+
+Model: Opus at medium effort (§ *Which model builds what*).
+
+- **What it settles:** § *Left in scope, decided at design*'s
+  `propose-stages` day-split search, which the owner kept to be designed
+  later in this slice or in 12a (batch 2's *Decisions* 3). The manifest,
+  the other item, was decided on 2026-12-17: option (a) is batch 2's 2.5,
+  the rest 12a's.
+- **Rule:** at the batch's start, each is designed by the levels' rule: the
+  rule in a sentence, its premise tested on the replays, its *Done when*.
+  A design the owner approves is built here, the replay showing no
+  document differing. One not designed here is copied whole into slice 12a,
+  as 12a's row says, and the copy checked at both ends.
+- **Where to look, and two hypotheses to measure first** (read 2026-12-17):
+  the cache key of a day is `(before, end, day, last)`, so the same stretch
+  between two nights is evaluated once per day number, though
+  `TripRequest.for_day` gives every day the same terms unless `day_terms`
+  states one; and `offered` and `propose_variants` (`stage_proposal.py`)
+  each build their own `day_fit` and so their own `DaySchedules`, as
+  `stage_outline` does a third, so one call may evaluate a day more than
+  once. Each counted on the multi-day replay before anything is designed.
+- **Measured (2026-12-17, 0.67.2):** the `multi-day` scenario replayed
+  in-process (98 commands, 13.0 s) with counters on the search, a scratch
+  script, not kept:
+  - *Where the work is.* 14 `propose-stages` calls, 6 of them before the
+    nights are pinned, at about 4,630 day evaluations each; the 8 after, 9
+    each. 27,859 evaluations in all, 3.5 s: `derive_stop_plan` 1.9 s,
+    `evaluate_day` 0.6 s, the rest building the day's legs and terms.
+  - *Repeated work, inside one call.* Each call builds 3 or 4
+    `DaySchedules` (`offered`, `propose_variants`, the outline), so 9,373
+    evaluations (34%) repeat a day another cache of the same call has
+    assessed: 18,486 distinct days over the 14 calls. Keyed without the day
+    number, 9,264 distinct stretches; with each day's own terms, 9,588. A
+    day's fit (`DayFit`: its distance, its excess, the limit missed) holds
+    no day number: the split adds it (`day_split.py:207`).
+  - *Data built for what the search keeps.* Each evaluation builds the whole
+    `DaySchedule` with its stop plan (pickled, 1.6–7.9 KB, median 2.8 KB:
+    about 78 MB over the replay) for a fit of three figures.
+- **Options, from the owner's question** («maybe propositions can be lighter
+  and final ones are updated with full data it needs?»):
+  - (a) *Repeated work removed, the evaluation unchanged:* one `DaySchedules`
+    a call, shared by the counts, the variants and the outline; and the
+    search's fit cached by the stretch, `last` and the day's terms
+    (`TripRequest.for_day` without its number), the record still by day.
+    About 27,859 → 9,600 evaluations (−66%) with every figure computed by
+    the one rule as now. Exact by construction; the replay checks it.
+  - (b) *A light evaluation for the search:* the figures the hard limits
+    need without the day's whole schedule. Distance and ascent need nothing
+    but the stretch; the time limits need the day's stop minutes, which only
+    `derive_stop_plan` computes. A second computation of those minutes would
+    be a second rule for one figure, which the two would drift on. Where a
+    request sets no time limit, the stop plan is not needed for the fit at
+    all: exact, but a case of its own, worth it only if such requests are
+    common (to count over the scenarios and the recorded requests).
+  - (c) *Full data only for the final split*, the owner's second half: this
+    is what the search does already for the record (built only for the days
+    the outline shows, slice 10a); what is still full is the evaluation
+    itself, which (a) runs a third as often and (b) would split.
+  - *Recommended:* (a) first, measured with `--repeat 3` against batch 0's
+    noise; (b)'s no-time-limit case only if the count shows it common.
+    *Decided* (owner, 2026-12-17): (a) moved into batch 2, task 2.4.
+- **The no-time-limit case, counted** (2026-12-17, the owner asking what it
+  is): a day whose terms set neither `max_day_duration_h` nor
+  `max_finish_time` can miss only `max_distance_km` and `max_ascent_m`,
+  which `day_load.check_limits` checks from the distance (the overnight
+  legs included) and the ascent alone; the stop plan, the 1.9 s of the
+  evaluation, only feeds the time. Common, not rare: 8 of the 26 recorded
+  runs end on a request with no hard time limit on any day (the single-day
+  runs of 11-13 to 11-21, and `20261212T153038Z-multi-day-short`); and in
+  the `multi-day` scenario the six heavy calls all fall between request v3
+  (step 6, `max_distance_km` only) and v4 (step 24, where day 3 gains
+  `max_finish_time`), so none of their 27,000 evaluations read the stop
+  plan they built. *Decided* (owner, 2026-12-17): the rule per day, "a
+  day's fit reads its schedule only where its terms set a hard time limit",
+  moved into batch 2, task 2.4. What is left here is the search itself
+  (`derive_stop_plan` per day with a time limit), if the measurements after
+  batch 2 still call for it.
+- **What batch 2 already gives the second:** 2.4's `DaySchedules.fit` and
+  its other patterns, measured in 5.3 against batch 0's baseline; the search
+  itself (`derive_stop_plan` per candidate day) is what is left.
+
+#### 5.2 Versions
+
+- **Rule** (owner, 2026-12-17, on the check of open decisions): the
+  self-review checklist's, not slice 9c's precedent of a minor version per
+  batch (0.51.0–0.57.0). A minor bump where a command's response or an
+  artifact changes in a way a reader of a run can see: batch 1 (`schema
+  --model request-record` gains `maxLength` on four fields) and batch 2,
+  whose 2.5 changes what an open run's manifest records. A patch for
+  every other batch that changes `src/` (3, and 4's rewritten citations),
+  so a run's
+  `tool_version` still tells the code apart. Batch 0 and the documents bump
+  nothing. Each set with `bump_version.py`; history.md's row names the
+  range.
+
+#### 5.3 The measurements against the baseline
+
+- **The replay:** `replay_versions.py --ref <batch 0's baseline commit>
+  --repeat 3` over every scenario: no document differs, but a difference a
+  batch built with `--expect` and named (5.1's manifest, if built). The
+  times read against batch 0's medians and its measured noise: a gain is
+  named only past the noise.
+- **The load:** batch 0's table (0.5) re-measured row by row, by the same
+  commands: the offline load (SKILL.md and procedure/, research-worker.md,
+  the development session's default load, the budget warnings, 0.3's
+  distribution, 0.2's summary); the transcript rows carried, as 0.5 decided.
+  Each row beside its 9c and its baseline figure; each growth marked
+  **grew** and named with its reason. Expected, and checked: the
+  development load changes by 4.3 (`design.md` read for design work, the
+  memory index smaller); the planner's load does not move (the slice changes
+  nothing it reads; batch 1's `maxLength` on four fields of `schema --model
+  request-record` is the one byte it may see).
+- **The budget warnings:** `test_doc_budget.py -rw` read; what is left
+  named: `SKILL.md` (slice 11a's), and any specification or register file
+  4.1 and 4.2 left over, with why.
+- **The suite:** `uv run pytest` and `uv run ruff check .` pass.
+
+#### 5.4 The close
+
+- **Rule:** as docs/documentation.md says a slice closes: what the slice
+  left open moved to its owner and checked at both ends (this file's
+  appendix emptied, each row moved or its move recorded); the decisions it
+  produced or amended listed (batch 4 renames and retires ids, so the row
+  names §10's new retired ids); this file emptied into a history.md row
+  naming the commit with its full text; PLAN.md's § Orientation and § Slice
+  order updated (10b leaves the list, slice 11 is next).
+- **Done when** (the batch table's): no document differs in a replay but the
+  differences named; the suite passes; each growth named with its reason;
+  the owner approves the final state, and the file is deleted.
+
 ## Models, proposed
 
-Not decided; batch 1's design starts here.
+The proposal batch 1's design started from, kept as written; batch 1's
+design (§ *1.2*, *1.3*) decided it on 2026-12-17, and differs from it in
+three places: the `mandatory_stops` and `locked_decisions` repeated-line
+check keeps its own message, so it stays a validator and only the generic
+distinct checks become a type; policy goes to `constants/research`, the
+layer D-102 made for vocabularies with their row shapes, not to a policy
+module; and normalising input (an older document, a second spelling) is a
+fourth kind of validator that stays.
 
 - **A field's own rule lives in its type.** `OneLine`, `BoundedText` and
   `OneLineList` already carry `max_length`; the one-line and bounded checks
@@ -367,7 +1425,19 @@ Not decided; batch 1's design starts here.
 ## Left in scope, decided at design
 
 Kept in the slice, the owner's final decision at design (owner,
-2026-12-17). Both from slice 10a (2026-12-15); either joins batch 2 if kept.
+2026-12-17). Both from slice 10a (2026-12-15). At batch 2's design (owner,
+2026-12-17) neither was dropped: «both are things to track and improve,
+lets work on their design later. If not here then 12a will take something.
+Waiting for tests is sometimes annoying for me. Also manifest is
+embarrassing on design level, even if has no serious impact». So the
+triage's recommendations below, (c) and out, no longer stand: each is
+designed later in this slice, or moved to slice 12a if not here. What that
+changes in the reasons: the day-split search's cost is the owner's wait on
+the suite and the replays, a development cost that counts even with no
+rider-facing one; the manifest's walk is a design fault (a whole folder
+listed to record one file) before it is a cost. The manifest was decided on
+2026-12-17: option (a) below, built in batch 2's 2.5; the document rows'
+structure to slice 12a.
 
 - **The run manifest's file list rebuilt at every write** (owner,
   2026-12-15: «format is probably wasteful, could be topic for small
@@ -463,13 +1533,28 @@ Kept in the slice, the owner's final decision at design (owner,
 
 ## Not decided
 
-The order inside each batch, and each batch's design; the two items of
-§ *Left in scope, decided at design*.
+The two items of § *Left in scope, decided at design*, designed at batch
+5's start or moved to 12a (owner, 2026-12-17; batch 5's 5.1). What each
+batch's design leaves to its build is named in it.
 
 ## For other slices to sync
 
-Each row to be moved when the owner asks.
+Each row to be moved when the owner asks. Moved on 2026-12-17 at the
+owner's request: the three rows for slice 12a (the stop lifecycle's one
+shape, 12a's text updated for 10b's rules, the two costs if not designed
+here), now in slice-12a.md.
 
+- **Slice 12a:** its row *The two costs, if slice 10b does not design
+  them* updated (owner, 2026-12-17): 10b builds the manifest's option (a),
+  the file list at `close-run` only (its 2.5); 12a takes the manifest's
+  document rows, re-read and re-parsed by nearly every command and a
+  structure the owner finds overbuilt («document entries are also overbuild
+  imho, structure could be simpler. But it can be addressed step by step»),
+  and the day-split search only if 10b's 5.1 does not design it.
+- **Slice 12a:** its tool candidate *A rewrite's coverage check* is built in
+  10b's batch 4, before the specification's rewrite (owner, 2026-12-17,
+  batch 4's *Decisions* 1): 12a's row then reads "built in slice 10b",
+  and 12a's register triage uses it.
 - **Slice 11:** one place reference (`PlaceRef`, `PlaceOnRoute`) across the
   place classes and `PlannedStop`'s join fields, a wire rename (a schema
   change and a minor version), from § *Dropped or moved* (owner,
