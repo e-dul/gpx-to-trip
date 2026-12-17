@@ -17,6 +17,7 @@ that no check names.
 ```bash
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> [--trials N] [--skip-probes] [--against T/results/<earlier set>.json] [--planner-model M] [--planner-effort E]
 cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
+uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
 uv run --with claude-agent-sdk python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
 uv run python scripts/testing/record_responses.py <past run>... --pages --out T/recordings/<track stem>
@@ -152,6 +153,10 @@ callers:
    workers stay live, since their handoff is part of what the run tests. A
    call no recording answered marks the run `unreliable`
    (`recording_misses`); naming that run to `--pages` tops the set up.
+   `--no-prefetch` runs the same session with the prefetch off, for what it is
+   worth: `prefetch-references` fetches nothing and `save-research-plan` writes
+   its briefs as under its own `--no-prefetch`. The skill is unchanged, and the
+   set's versions record `prefetch: off`.
 4. The opening, then a rider message per reply. A reply that asks nothing
    while a background task runs waits for that task's own turn; every 5 min
    with none, the rider asks for a very short progress update (owner,

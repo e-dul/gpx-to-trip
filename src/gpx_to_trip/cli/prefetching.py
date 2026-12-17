@@ -10,6 +10,7 @@ network from, and no other group imports it.
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.constants.network import REFUSED_STATUSES
+from gpx_to_trip.constants.network import PREFETCH_ENVIRONMENT, REFUSED_STATUSES
 from gpx_to_trip.constants.research import PREFETCH
 from gpx_to_trip.local_facts import LocalFacts, chain_leads
 from gpx_to_trip.models.prefetch import Geosearch, HomepageLeft, Prefetch, PrefetchedReference
@@ -45,6 +46,7 @@ __all__ = [
     "earlier_in_run",
     "local_facts_of",
     "store_homepage",
+    "switched_off",
     "top_up_places",
     "write_prefetch",
 ]
@@ -79,6 +81,11 @@ class WrittenPrefetch:
 
     def data(self, candidates: int) -> dict[str, Any]:
         return _prefetch_data(self.document, self.path, self.lang, candidates, self.names)
+
+
+def switched_off() -> bool:
+    """Whether the session has the prefetch off, for both commands that fetch."""
+    return os.environ.get(PREFETCH_ENVIRONMENT, "").strip() == "off"
 
 
 def earlier_in_run(run: Run) -> tuple[Earlier, dict, dict[str, Source]]:

@@ -96,6 +96,11 @@ MIN_INTERVAL_S = 1.0
 ENVIRONMENT = "GPX_TO_TRIP_RECORDINGS"
 
 
+# The variable that switches the prefetch off for a whole session when it reads
+# ``off``: the smoke run's comparison of a run with and without it (testing § 13).
+PREFETCH_ENVIRONMENT = "GPX_TO_TRIP_PREFETCH"
+
+
 # What the two network modules, ``overpass`` and ``prefetch``, identify
 # themselves as (D-11, D-80): the project's name and version and a contact
 # address, the project's own and public by intent. Wikimedia counts a client

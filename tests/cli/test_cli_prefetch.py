@@ -119,3 +119,13 @@ def test_a_recorded_summary_is_served_with_the_time_it_was_fetched(
     assert attempts[1]["at"].startswith("2026-11-20T10:00:06")
     call = [e for e in _events(run) if e.get("command") == "prefetch-references"][-1]
     assert call["replayed"] == str(recordings)
+
+
+def test_a_session_with_the_prefetch_off_fetches_nothing(capsys, tmp_path, monkeypatch):
+    run = _run_with_places(capsys, tmp_path)
+    monkeypatch.setenv("GPX_TO_TRIP_PREFETCH", "off")
+    code, envelope = _run(capsys, "prefetch-references", "--run", run)
+    assert code == 0, envelope
+    assert envelope["status"] == "ok"
+    assert envelope["data"]["prefetch"] == "off"
+    assert not list(Path(run).glob("workers/prefetch*"))

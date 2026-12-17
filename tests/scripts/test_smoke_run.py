@@ -337,6 +337,26 @@ def test_the_workers_are_live_in_both_modes_and_only_live_has_a_network(
     assert domains == ([] if recorded else smoke_run.DOMAINS)
 
 
+@pytest.mark.parametrize("prefetch", [True, False])
+def test_the_prefetch_is_switched_off_only_when_asked(tmp_path, monkeypatch, prefetch):
+    import types
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeAgentOptions = lambda **kwargs: kwargs
+    fake.HookMatcher = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    options = smoke_run.session_options(
+        smoke_run.Recorder(),
+        tmp_path,
+        tmp_path / "results",
+        tmp_path / "source",
+        "recorded",
+        {},
+        prefetch,
+    )
+    assert options["env"].get("GPX_TO_TRIP_PREFETCH") == (None if prefetch else "off")
+
+
 def test_a_call_no_recording_answered_is_named(tmp_path):
     events = [
         {"command": "find-places-along-route", "issue_codes": ["places_outside_radius"]},

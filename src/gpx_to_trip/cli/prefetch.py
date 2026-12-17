@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.prefetching import write_prefetch
+from gpx_to_trip.cli.prefetching import switched_off, write_prefetch
 from gpx_to_trip.cli.support import DAY_OPTION_HELP, call_parameters, day_ranking, read_model
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch import chosen, ranking_lang
@@ -45,6 +45,13 @@ def _handle_prefetch(args: argparse.Namespace) -> Result:
     """Fetch what research reads of each topic, carrying what the run already holds."""
     command = "prefetch-references"
     run = open_run(args.run)
+    if switched_off():
+        return Result.ok(
+            command,
+            "The prefetch is off in this session: nothing was fetched. Research opens the "
+            "references itself.",
+            {"prefetch": "off"},
+        )
     read = day_ranking(run, args.day)
     if read.path is None:
         return Result.input_error(

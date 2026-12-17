@@ -422,6 +422,7 @@ def session_options(
     source: Path,
     network: str,
     planner: dict[str, str | None],
+    prefetch: bool = True,
 ):
     """The session's options, the planner on ``planner``'s model and effort.
 
@@ -451,6 +452,8 @@ def session_options(
             env[name] = str(planner[key])
     if network == "recorded":
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
+    if not prefetch:
+        env["GPX_TO_TRIP_PREFETCH"] = "off"
     tools = TOOLS
     return ClaudeAgentOptions(
         cwd=str(work),
@@ -702,6 +705,7 @@ async def run_once(
     rider_name: str,
     probes_state: str,
     planner: dict[str, str | None],
+    prefetch: bool,
 ) -> dict[str, Any]:
     """One smoke run: the fresh worktree, the conversation, the grading; the run kept in results."""
     from claude_agent_sdk import ClaudeSDKError
@@ -715,7 +719,7 @@ async def run_once(
     rider_cwd.mkdir(parents=True, exist_ok=True)
     (PROJECTS / worker_trial._project_folder(rider_cwd)).mkdir(parents=True, exist_ok=True)
     recorder = Recorder()
-    options = session_options(recorder, work, results, source, network, planner)
+    options = session_options(recorder, work, results, source, network, planner, prefetch)
     started = planner_trial._now()
     error, talk = None, {"stop": "error", "fired": [], "rider_calls": [], "caps": []}
     try:
@@ -749,6 +753,7 @@ async def run_once(
         "versions": {
             **versions(scenario, work, rider_name),
             "network": network,
+            **({} if prefetch else {"prefetch": "off"}),
             "model": recorder.init.get("model"),
             "effort": planner.get("effort"),
             "claude_code": recorder.init.get("claude_code_version"),
@@ -875,6 +880,7 @@ def compare(baseline: dict | None, current: dict, caps: dict | None = None) -> l
             "rider",
             "scenario",
             "network",
+            "prefetch",
             "model",
             "effort",
             "claude_code",
@@ -923,11 +929,20 @@ async def run_set(
     probes_state: str,
     stamp: str,
     planner: dict[str, str | None],
+    prefetch: bool,
 ) -> list[dict]:
     out = []
     for number in range(1, trials + 1):
         record = await run_once(
-            scenario, number, results, source, network, rider_name, probes_state, planner
+            scenario,
+            number,
+            results,
+            source,
+            network,
+            rider_name,
+            probes_state,
+            planner,
+            prefetch,
         )
         _write(results / f"smoke-{scenario['id']}-{stamp}-run-{number}.json", record)
         out.append(record)
@@ -946,6 +961,11 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("scenario", type=Path, help="The scenario's folder.")
     parser.add_argument("--network", choices=NETWORKS, default="live")
+    parser.add_argument(
+        "--no-prefetch",
+        action="store_true",
+        help="Switch the prefetch off for the session: nothing fetched ahead of the workers.",
+    )
     parser.add_argument("--rider-model", default=rider_model.RIDER_MODEL)
     parser.add_argument(
         "--planner-model",
@@ -1023,6 +1043,7 @@ def main(argv: list[str]) -> int:
             probes_state,
             stamp,
             {"model": args.planner_model, "effort": args.planner_effort},
+            not args.no_prefetch,
         )
         current = summary(scenario, runs)
         current["run_files"] = [

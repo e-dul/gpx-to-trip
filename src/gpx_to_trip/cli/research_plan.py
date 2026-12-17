@@ -11,7 +11,7 @@ from typing import Any
 
 from gpx_to_trip.brief import BriefInputs, derive_brief, example_result
 from gpx_to_trip.cli.parsing import add_command
-from gpx_to_trip.cli.prefetching import top_up_places, write_prefetch
+from gpx_to_trip.cli.prefetching import switched_off, top_up_places, write_prefetch
 from gpx_to_trip.cli.support import (
     call_parameters,
     day_ranking,
@@ -568,7 +568,7 @@ def _save_plan(
     )
     contract = _write_worker_contract(run)
     not_delegated = _write_not_delegated(run, plan, places_path, document.relative)
-    top_up = _top_up(run, plan, document.relative, pass_read, args.prefetch)
+    top_up = _top_up(run, plan, document.relative, pass_read, args.prefetch and not switched_off())
     briefs, brief_issues = _write_briefs(run, plan, document.relative, pass_read, top_up)
     run.update_manifest()
     return _SavedPlan(

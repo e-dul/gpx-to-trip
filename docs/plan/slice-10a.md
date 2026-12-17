@@ -5,9 +5,30 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-16, in step 14). Next: repeat the graded smoke run
-on route 1, then the run with the prefetch off; each is about 10 min and $3
-and needs the owner's go.
+**To pick up** (2026-12-17). Step 14 is run, both runs below. Next: the two
+items open from step 13, then steps 10 and 16 (or both to V2) and the close.
+
+*The prefetch off* (2026-12-17, 0.67.1, set `20261217T080042Z`, one run
+against the baseline below). Labels and properties the same. 8.1 min against
+9.7 and $2.30 against $2.52; the first reply 123 s against 111 s, the
+baseline's prefetch answered from recordings. What it lost:
+
+- *Research.* The sights worker spent its 12 retrievals both times. Off: 7
+  identities confirmed, 1 access lead, no hours and no visit time for any
+  place. On (identities mostly settled by code): the Church of Peace's access,
+  its hours on the ride date and a 40 min visit confirmed, the fortress's
+  hours a lead, Fort Ostróg's visit form found.
+- *The first shortlist.* On: each historic place with what its reference says
+  (Fort Ostróg with ticket prices), and what there is to see in Bardo and
+  Świdnica. Off: names, km and detours, no descriptions, no town sights.
+
+*The graded baseline* (2026-12-17, 0.67.0, set `20261217T074729Z`, one run):
+no recording miss, no `worker-paths.py` refusal in either worker's
+transcript, both worker results saved, closed `complete`; all 8 labels met,
+no property failed (`rider_turn_after_last_save` passing), no complaint.
+9.7 min, $2.52 billed ($2.20 Sonnet, $0.22 Haiku, $0.10 the rider model),
+first reply 111 s, 59 turns, peak context 218k. The live run of 11 Dec:
+13.6 min, $3.32 estimated, first reply 238 s.
 
 Built, uncommitted when this was written:
 
@@ -31,13 +52,15 @@ refused their run-relative paths by the worker-paths hook, so no research was
 saved (fixed in 0.67.0).
 
 How to continue: the repeat runs from a trial worktree
-(`~/gpx-trial-smoke-14/repo`, at 6aecba5 plus files copied from the working
-tree at the time), which must first be brought to the current code, 0.67.0
-included. Then check, in this order: no `recording_misses`; no
-`worker-paths.py` refusal in the workers' transcripts; research saved and the
-run closed `complete`; the labels and figures against the two runs above. A
-clean run is the baseline. The prefetch-off run follows, after the owner has
-seen the repeat.
+(`~/gpx-trial-smoke-14/repo`, brought clean to 38258e5, 0.67.0, on
+2026-12-17). Then check, in this order: no `recording_misses`; no
+`worker-paths.py` refusal in the workers' transcripts (the first run's were
+`example`, `contract` and a prefetched `text`, the three 0.67.0 makes
+absolute); research saved and the run closed `complete`; the labels and
+figures against the two runs above. A clean run is the baseline. The
+prefetch-off run follows, after the owner has seen the repeat:
+`smoke_run.py --network recorded --no-prefetch` (0.67.1; unit-tested, not run
+live), once the trial worktree holds 0.67.1.
 
 Open from step 13, neither started: a skill line for research that cannot
 run, offering the rider a retry or a partial plan (stage 0); and a model

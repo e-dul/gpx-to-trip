@@ -368,6 +368,19 @@ def test_no_prefetch_switches_the_top_up_off_too(capsys, tmp_path, offline_fetch
     assert envelope["data"]["briefs"][0]["prefetch"] == "off"
 
 
+def test_a_session_with_the_prefetch_off_has_no_top_up(
+    capsys, tmp_path, monkeypatch, offline_fetch
+):
+    run = _run_with_places(capsys, tmp_path)
+    _run(capsys, "rank-candidates", "--run", run)
+    monkeypatch.setenv("GPX_TO_TRIP_PREFETCH", "off")
+
+    code, envelope = _save_plan(capsys, tmp_path, run, _plan(11, 12))
+
+    assert code == EXIT_OK and offline_fetch == []
+    assert envelope["data"]["briefs"][0]["prefetch"] == "off"
+
+
 def _services_run(capsys, tmp_path) -> tuple[str, dict]:
     """A selected day: a rest on the bench at km 20, the meal at the restaurant at km 40.
 
