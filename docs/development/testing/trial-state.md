@@ -121,25 +121,14 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   said before the cut is in no document. The summary is the harness, not the
   test: its file's digest is recorded, and a change to it starts a new
   baseline, as a model change does.
-- **Three restarts** (`--restart`, recorded as the versions' `restart`).
+- **Two restarts** (`--restart`, recorded as the versions' `restart`).
   `joined`, the default (owner, 2026-12-16, on the pilot: the fastest and
   cheapest, its code-judged labels as `summary`'s): the summary and the
   first rider message sent as one, so the rider's message answers the
   proposal the recorded run showed, as in a live run, and the planner does
   not rebuild it first. `summary`: the summary alone, then each message; its
-  first reply rebuilds the last proposal. `conversation`: the recorded conversation and the commands in sequence,
-  without the commands' outputs, so the planner's own last reply is in it
-  and is not rebuilt (`restart_summary.conversation`). The conversation is
-  the scenario's `conversation.json` beside its script, the rider's words
-  and the planner's text, each entry after the step logged before it
-  (`scripts/testing/extract_conversation.py SESSION.jsonl runs/RUN --out
-  …`, from the recorded session's transcript, emails and phone numbers
-  replaced; the owner approves it before its first commit, as any fixture
-  holding the rider's words). It is cut at the planner's last words by the
-  state's step, or before the rider message `state.conversation_before`
-  opens with, where a case withholds one. Only route 1 holds a
-  conversation (2026-12-16), so the `conversation` restart runs on its
-  four cases.
+  first reply rebuilds the last proposal. Rejected: the recorded conversation
+  and its commands as the first message, which did not spare the rebuild.
 - **The session.** The Agent SDK (§ 11) in `T/repo`, project settings only,
   the planning tools without `Agent`, `WebSearch` and `WebFetch`: research
   is the state's saved results. `plan-trip` is the one skill listed, as in

@@ -3,7 +3,7 @@
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
         [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] [--grader-model M] \\
-        [--restart summary|conversation|joined]   # default sonnet, high, joined
+        [--restart summary|joined]   # default sonnet, high, joined
         [--stop-early]   # a case judged on the request alone ends once it is written
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
     cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
@@ -38,12 +38,7 @@ probe fails. Each trial:
    (`GPX_TO_TRIP_RECORDINGS`, D-100). The first message is
    by `--restart`: `joined` (the default), the summary and the first message
    sent as one; `summary`, `restart_summary.summary(run, removed)`, then
-   each scripted message; `conversation`, the recorded
-   conversation and the commands in sequence without their outputs
-   (`restart_summary.conversation`, from the scenario's `conversation.json`,
-   cut at the state's step, or before the rider message the case's
-   `state.conversation_before` opens with), then each message. Recorded among the versions as
-   `restart`. A message ends
+   each scripted message. Recorded among the versions as `restart`. A message ends
    at the planner's reply that waits for the rider, so the trial ends at the
    reply to the last one, and a question sent back is the outcome.
 3. **The grading.** The case's labels by their judges: code on the run's
@@ -160,9 +155,6 @@ def load_case(case_dir: Path) -> dict:
         problems.append("state.documents_only is not true: a trial starts from data only")
     if not script.is_file():
         problems.append(f"state.script {state.get('script')} is no file")
-    before = state.get("conversation_before")
-    if before is not None and not (isinstance(before, str) and before.strip()):
-        problems.append("state.conversation_before is not a rider message's opening words")
     if not (messages and all(isinstance(m, str) and m.strip() for m in messages)):
         problems.append("messages is not a list of the rider's messages")
     for label in case.get("labels") or []:
@@ -252,7 +244,7 @@ def trial_state(case: dict, work: Path = REPO) -> tuple[Path, Path, list[str]]:
     return replayed.run, (work / "recordings").resolve(), removed
 
 
-RESTARTS = ("summary", "conversation", "joined")
+RESTARTS = ("summary", "joined")
 # The restart a trial runs unless told otherwise: the pilot's fastest and cheapest, its
 # labels as the summary's (owner, 2026-12-16).
 RESTART = "joined"
@@ -263,26 +255,11 @@ JOINED = "\n\nThe rider's next message:\n\n"
 def restart_messages(
     case: dict, run: Path, removed: list[str], restart: str = RESTART
 ) -> list[tuple[str, str]]:
-    """The messages a trial sends, by its restart: the first message's kind and text, then the rider's.
-
-    A ValueError where the conversation restart has no conversation to read.
-    """
+    """The messages a trial sends, by its restart: the first message's kind and text, then the rider's."""
     rider = list(case["messages"])
     if restart == "joined":
         first = restart_summary.summary(run, removed) + JOINED + rider[0]
         return [("joined", first)] + [("rider", m) for m in rider[1:]]
-    if restart == "conversation":
-        path = case["script_dir"] / "conversation.json"
-        if not path.is_file():
-            raise ValueError(f"{case['id']}: no conversation.json beside its script")
-        entries = json.loads(path.read_text(encoding="utf-8"))["entries"]
-        script = json.loads((case["script_dir"] / "script.json").read_text(encoding="utf-8"))
-        steps = [s for s in script["steps"] if s["seq"] not in case["skip"]]
-        state = case["state"]
-        first = restart_summary.conversation(
-            run, removed, entries, steps, state["until"], state.get("conversation_before")
-        )
-        return [("conversation", first)] + [("rider", m) for m in rider]
     return [("summary", restart_summary.summary(run, removed))] + [("rider", m) for m in rider]
 
 
@@ -1337,8 +1314,7 @@ def main(argv: list[str]) -> int:
         "--restart",
         choices=RESTARTS,
         default=RESTART,
-        help="The first message: the summary and the rider's joined (default), the summary "
-        "alone, or the conversation.",
+        help="The first message: the summary and the rider's joined (default), the summary alone.",
     )
     parser.add_argument(
         "--stop-early",

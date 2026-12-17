@@ -5,12 +5,10 @@
 slice 10 builds multi-day, before slice 10b, whose restructuring runs under
 these tests.
 
-**To pick up** (2026-12-17). Step 14 and the two items open from step 13 are
-done. Steps 10 and 16 are one scenario (owner, 2026-12-17: «simple multi day
-smoke test now, can be just 1 that covers what multi day handles in different
-way than single day»), with no session driven first:
-`tests/fixtures/smoke/multi-day-short`, done. Item 10's two scenarios and its
-recorded session are superseded by it. Next: the close.
+**To pick up** (2026-12-17). Everything is done and every *Done when* line
+met (§ *The test levels before and after*, § *The scope* D). Left: this text
+committed, then the file deleted with its row in history.md naming that
+commit, and 10a taken out of PLAN.md § Slice order.
 
 *The multi-day run* (2026-12-17, 0.67.2, live, set `20261217T084941Z`, one
 run): closed `complete`, reliable, all 7 labels met, no property failed, no
@@ -1059,28 +1057,25 @@ difference between a smoke run and a rider's session.
 
 ### F. Bookkeeping
 
-- The driven run's checklist below moves to testing § 13, *The carried
-  checks*, when 10a closes.
+- The driven run's checklist is in testing § 13, *The carried checks*.
 - Moved here from slice 10b: its `replay_versions.py` additions (item 2).
   Moved to slice 11a: the prefetch's two faults (E).
 
-## The driven run's checklist
+## The test levels before and after
 
-From slice 9 (owner, 2026-11-24): slice 8c's run checks that no script can
-show, because each is the rider's or the coordinator's judgement on text.
-Every other row has a home in testing § 13, *The carried checks*. A line is
-read in each driven run until a model label replaces it (§ *The scope*, D,
-model graders).
+Before is § *What the test levels showed* (2026-12-15, 0.64.0); after is
+2026-12-17, 0.67.x. One run or set each on the live levels, so a difference
+under about 20% is not a result.
 
-| Built in | What to do in the run | Observe |
-| --- | --- | --- |
-| D-68 (the branches beside `ask`) | Give a finish that leaves less room than one buffer. | `suggest`, and whether the report says what the room could go to. |
-| D-72 (a release) | At §10, **move or release a lock**. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
-| A-18 | Ask for the **area-based variant**. | Whether each break's three options are ones you would choose between. |
-| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
-| A-12 | A day with no stated stop pattern. | Whether ten minutes an hour still holds; a default day is longer by its meal's 30 min than before 0.14.0. |
-| D-67, D-86 | Quote a day's times. | `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. |
-| 0.6.0's compact responses | Plan a day through a correction round. | The coordinator quotes no figure it worked out itself (the calls are the smoke run's check). |
+| Level | Before | After | What moved it |
+|---|---|---|---|
+| L0 + L1, `uv run pytest` | 2 min 48 s, 2443 tests | 1 min 10 s to 1 min 30 s, 2543 tests | `pytest-xdist` (item 9) |
+| L2a planner trial, one trial | $0.68, 128 s | about $0.39; medians 44–102 s by case | the joined restart, the summary's stop rows, the 5-minute cache (items 6 and 8) |
+| L2a, a case judged on the request alone, `--stop-early` | $0.37, 78 s | $0.15, 13.5 s | B8's stop |
+| Model grader, one reply | Opus, about $0.021 | Sonnet, about $0.013, 16 of 16 as expected | the close's triage |
+| L2b worker trial | sights $0.16, 250 s; services $0.07, 60 s | not changed, not re-measured | |
+| L3 smoke run, route 1 | $3.32 estimated, 13.6 min, first reply 237 s | $2.52 billed, 9.7 min, first reply 111 s | discovery and the prefetch from recordings (item 7); about 12% less again with `--cache-ttl 5m`, estimated |
+| L3 smoke run, two days | none; a driven session on the track $7.37 | $3.52 billed, 11.3 min, live | new: `multi-day-short` |
 
 ## Found meanwhile
 

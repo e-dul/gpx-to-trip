@@ -257,8 +257,21 @@ Slice 8c's run checks, each placed:
 | 0.6.0 | the runner's check on the calls; «quotes no figure it worked out» a checklist line |
 | A-06 | dropped: not a priority (owner, 2026-11-16) |
 
-The checklist lines stay with the owner's driven runs; they become model
-labels one at a time (slice 10a).
+The checklist lines, read by the owner in a driven run, since each is the
+rider's or the planner's judgement on text:
+
+| Id | What to do in the run | Observe |
+|---|---|---|
+| D-68 | Give a finish that leaves less room than one buffer. | `suggest`, and whether the report says what the room could go to. |
+| D-72 | At §10, move or release a lock. | The refusal (`request_lock_dropped`), or the release in your words in `released`. |
+| A-18 | Ask for the area-based variant. | Whether each break's three options are ones you would choose between. |
+| A-20 | Read the report's *Backups between stops*. | Whether three backups by detour read as a choice. |
+| A-12 | A day with no stated stop pattern. | Whether ten minutes an hour still holds; a default day is longer by its meal's 30 min than before 0.14.0. |
+| D-67, D-86 | Quote a day's times. | `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. |
+| 0.6.0 | Plan a day through a correction round. | The coordinator quotes no figure it worked out itself (the calls are the smoke run's check). |
+
+A line leaves this list once a model label holds it (docs/plan/future/v2.md
+§ *A whole-run judge*).
 
 ### Adding a scenario
 

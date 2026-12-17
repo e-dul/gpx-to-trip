@@ -385,8 +385,8 @@ Placed by the owner, 2026-12-15, when worker set 6 was dropped (slice 10a
   `workers/prefetch-003.json`): Zamek w Rożnowie's Wikipedia summary fetched
   three times in one `prefetch-references` call; a first line cut at «Kościół
   św.» from «Kościół św. Wojciecha – …». The call made 114 fetches in 55.7 s,
-  21 failed. Whether the prefetch is worth its time at all is slice 10a's
-  item 7 (a smoke run with it off).
+  21 failed. The prefetch is kept: measured with it off in slice 10a (D-80's
+  Reason).
 
 ## What it deliberately leaves out
 

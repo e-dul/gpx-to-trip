@@ -14,8 +14,7 @@
   "script": "../../scenarios/route-1/script.json",
   "until": 61,
   "skip": [],
-  "documents_only": true,
-  "conversation_before": "lets distribute extra times on shorter stops"
+  "documents_only": true
  },
  "messages": [
   "before saving plan, show me plan proposition"

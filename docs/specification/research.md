@@ -867,7 +867,11 @@ coordinate, so D-19 is not in play.
 Reason: a recorded run spent 11 retrievals learning from Wikipedia
 that two palaces are ruins, the claim a structured lookup makes for nothing.
 A fetch by code is in the run — raw response, `Source`, a spend that is
-counted rather than asserted — and testable offline.
+counted rather than asserted — and testable offline. Kept on a measurement
+(2026-12-17, one smoke run each way on route 1): off, the sights worker spent
+its 12 retrievals confirming what places are, 7 identities and no hours or
+visit time; on, the same 12 settled hours on the ride date and a visit's
+length. Off saved $0.22 of $2.52.
 
 Rejected: a limit of 20 ranked places across both topics (the shops'
 websites filled 13–14 of 20 fetches; a figure nothing measured); a limit per
