@@ -23,11 +23,10 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
-from gpx_to_trip.constants.research import CLAIM_ORDER
+from gpx_to_trip.constants.research import CLAIM_ORDER, CLAIMS
 from gpx_to_trip.hours import schedule_unreadable
 from gpx_to_trip.models.base import StopKind
 from gpx_to_trip.models.research import (
-    CLAIMS,
     Candidate,
     ClaimFinding,
     NotResearched,

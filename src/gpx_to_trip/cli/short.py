@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS
+
 __all__ = ["SHAPES", "Shape", "short"]
 
 # The records of the document a call read, each a mapping holding its path.
@@ -152,7 +154,7 @@ SHAPES: dict[str, Shape] = {
             "track",
             "stop_lines",
             "open_questions",
-            "locked_decisions",
+            LOCKED_DECISIONS,
             "note",
         )
     ),

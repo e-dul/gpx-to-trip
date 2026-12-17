@@ -27,13 +27,12 @@ from gpx_to_trip.cli.support import (
     read_selected,
     revision_unchanged,
 )
-from gpx_to_trip.constants.research import PREFETCH, RANKING
+from gpx_to_trip.constants.research import PREFETCH, RANKING, RESEARCH_BUDGET
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.day_stops import day_areas
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
-from gpx_to_trip.models.research import RESEARCH_BUDGET
 from gpx_to_trip.ranking import rank_candidates
 from gpx_to_trip.ranking_order import name_only
 from gpx_to_trip.ranking_selection import query_checks, query_ranking, ranked_day, ranking_issues

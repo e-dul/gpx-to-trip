@@ -49,3 +49,9 @@ DEFAULT_STOP_TARGETS: dict[str, tuple[str, ...]] = {
     "rest": ("rest", "food", "supplies", "attraction"),
     "meal": ("food", "supplies"),
 }
+
+
+# The two request fields whose lines §3.1 resolves into stops (D-55).
+MANDATORY_STOPS = "mandatory_stops"
+LOCKED_DECISIONS = "locked_decisions"
+STOP_LINE_FIELDS: tuple[str, ...] = (MANDATORY_STOPS, LOCKED_DECISIONS)

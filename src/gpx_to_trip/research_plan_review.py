@@ -32,8 +32,14 @@ from typing import Any
 
 from gpx_to_trip import survey
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.constants.research import CANDIDATE_CAP_REASON, CANDIDATE_FLOOR, CLAIM_ORDER
-from gpx_to_trip.models.research import RESEARCH_BUDGET, ResearchBudget, WorkerResult
+from gpx_to_trip.constants.research import (
+    CANDIDATE_CAP_REASON,
+    CANDIDATE_FLOOR,
+    CLAIM_ORDER,
+    RESEARCH_BUDGET,
+    ResearchBudget,
+)
+from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import ResearchPlanReview

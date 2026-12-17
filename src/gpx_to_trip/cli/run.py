@@ -12,6 +12,7 @@ from typing import Any
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import call_parameters, revision_unchanged
 from gpx_to_trip.constants.runs import DEFAULT_RUNS_DIR, REQUIRED_FOR_COMPLETE
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.request import drafted_record, refusal_reason, save_issues, set_fields
 from gpx_to_trip.resolve import stop_lines
@@ -385,7 +386,7 @@ def _saved_data(
         "derived": sorted(record.derived),
         "assumed": sorted(record.assumed),
         "open_questions": list(record.open_questions),
-        "locked_decisions": list(record.request.locked_decisions),
+        LOCKED_DECISIONS: list(record.request.locked_decisions),
         # The id a stop reading names each line by (resolve-stops).
         "stop_lines": stop_lines(record.request),
         "released": [release.line for release in record.released],

@@ -19,11 +19,11 @@ from pydantic import (
     PositiveFloat,
     PositiveInt,
     Tag,
-    ValidationInfo,
     field_validator,
     model_validator,
 )
 
+from gpx_to_trip.constants.stops import STOP_LINE_FIELDS
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
     CategoryName,
@@ -32,7 +32,6 @@ from gpx_to_trip.models.base import (
     OsmType,
     StopKind,
     StrictModel,
-    _one_line,
 )
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stops import candidate_id
@@ -42,8 +41,6 @@ StopLineField = Literal["mandatory_stops", "locked_decisions"]
 # The names a match is compared with (D-55): discovery's label and the three
 # alternative-name tags `survey._KEPT_TAGS` retains.
 NameTag = Literal["name", "alt_name", "official_name", "short_name"]
-
-STOP_LINE_FIELDS: tuple[str, ...] = ("mandatory_stops", "locked_decisions")
 
 
 class LinePlace(StrictModel):
@@ -89,11 +86,6 @@ class LinePlace(StrictModel):
             "of a name the rider did not split."
         ),
     )
-
-    @field_validator("name", "settlement")
-    @classmethod
-    def _check_line(cls, value: str | None, info: ValidationInfo) -> str | None:
-        return None if value is None else _one_line(value, str(info.field_name))
 
 
 class LineReadingParts(LinePlace):
@@ -180,11 +172,6 @@ class StopReading(LineReadingParts):
     field: StopLineField = Field(description="The request field the line is in.")
     line: OneLine = Field(description="The request line, verbatim, as save-request recorded it.")
 
-    @field_validator("line")
-    @classmethod
-    def _check_request_line(cls, value: str) -> str:
-        return _one_line(value, "line")
-
 
 class DayEndReading(DayEndParts):
     """The agent's reading of a pin, the line verbatim, as a candidate stores it (D-103).
@@ -197,11 +184,6 @@ class DayEndReading(DayEndParts):
 
     field: Literal["locked_decisions"] = Field(description="The request field the line is in.")
     line: OneLine = Field(description="The request line, verbatim, as save-request recorded it.")
-
-    @field_validator("line")
-    @classmethod
-    def _check_request_line(cls, value: str) -> str:
-        return _one_line(value, "line")
 
 
 def _purpose(value: Any) -> str:

@@ -19,16 +19,10 @@ from helpers.cli_helpers import (
 
 from gpx_to_trip import prefetch as prefetch_module
 from gpx_to_trip.cli import research as research_cli
+from gpx_to_trip.constants.research import RESEARCH_BUDGET, ResearchBudget
 from gpx_to_trip.models.request import RiderPreferences, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.research import (
-    RESEARCH_BUDGET,
-    Candidate,
-    ClaimFinding,
-    ResearchBudget,
-    WorkerBrief,
-    WorkerResult,
-)
+from gpx_to_trip.models.research import Candidate, ClaimFinding, WorkerBrief, WorkerResult
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_OK

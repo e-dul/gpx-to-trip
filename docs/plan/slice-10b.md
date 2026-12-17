@@ -1,8 +1,8 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: batch 0 built (2026-12-17); batches 1 to 5 designed (owner,
+**Status: batches 0 and 1 built (2026-12-17); batches 2 to 5 designed (owner,
 2026-12-17).**
-**To pick up:** build batch 1 (§ *Batch 1's design*), on the owner's go.
+**To pick up:** build batch 2 (§ *Batch 2's design*), on the owner's go.
 Each batch's design is under its batch, by heading: batches 0, 1 and 3
 approved as drafted; 2 with the owner's answers (its *Decisions*); 4 with
 4.2 redesigned on the owner's review and *Decisions* 1 to 3 taken; 5
@@ -613,6 +613,34 @@ All three as recommended (owner, 2026-12-17: «follow recommendations»).
    note on the bounded types asks; (b) a type with the check and no
    `max_length` for these four, which keeps the schema and adds a type.
    *Recommended:* (a).
+
+### Batch 1 as built (2026-12-17)
+
+0.68.0. Against `c61b530`, the replay differs in no document.
+
+- **1.1** `__all__` is `["MODELS"]`. Of the init docstring's facts, three were
+  in no module and moved: `RouteSummary`'s elevation reading, the `dt` import
+  in `models/plan`, the test that holds `RunManifest` to the manifest.
+- **1.2** by the move script; `models/research.py` is 735 lines. The two
+  `monkeypatch` lines needed nothing: `cli/research` still binds the name. A-17's
+  path and the architecture row follow the move.
+- **1.3** 53 validators to 32, 6 cases of tests added. Every published schema and
+  99 refusal messages were diffed against the commit before: the only
+  differences are *Decisions* 2 and 3. Decided while building:
+  - *Decision 3's bound is stated, not moved:* `max_length` would refuse first,
+    as `String should have at most 4000 characters`, and the planner is shown
+    `msg` alone. The four fields keep `check_bounded_text` in their validator
+    and publish `maxLength` through `STATES_TEXT_BOUND`, so no message
+    changed, `from_words`' and `words`' included.
+  - *`DayJudgement`'s two lists* take `BoundedEntries`, the same check with no
+    `max_length`: `BoundedTextList` would have put bounds in their schema.
+  - *A constraint goes before the validator.* `Field(...)` added after a type
+    that ends in one leaves the schema or rewords its refusal:
+    `FitStop.place` spells its type out for its `pattern`, and
+    `ResearchCandidate.claims` takes `DISTINCT` after its `min_length`.
+- **1.4** `tests/repo/test_vocabulary_literals.py`; the two names and
+  `STOP_LINE_FIELDS` in `constants/stops`. `Literal`s stay literal beside the
+  sites the design names.
 
 ## Batch 2 — core
 
@@ -1483,7 +1511,8 @@ Model: Opus at medium effort (§ *Which model builds what*).
   order updated (10b leaves the list, slice 11 is next).
 - **Done when** (the batch table's): no document differs in a replay but the
   differences named; the suite passes; each growth named with its reason;
-  the owner approves the final state, and the file is deleted.
+  the owner approves the final state, and the file is deleted; § *Not
+  decided*'s item on a claim's `value` is decided first.
 
 ## Models, proposed
 
@@ -1626,6 +1655,15 @@ structure to slice 12a.
 The two items of § *Left in scope, decided at design*, designed at batch
 5's start or moved to 12a (owner, 2026-12-17; batch 5's 5.1). What each
 batch's design leaves to its build is named in it.
+
+**To decide before the slice closes** (owner, 2026-12-17; found building 1.3):
+a line break in a claim's `value` now refuses the worker's whole result.
+*Decision* 1 of batch 1 put the check in `OneLine`, which `ClaimFinding.value`
+is typed with, and `worker_intake` validates a result in one piece: one
+candidate's `"Mon-Fri 9-17\nSat 10-14"` loses every candidate of that result
+until it is repaired. No recorded run holds such a value. *Options:* (a) keep
+it as built; (b) leave `ClaimFinding.value` unchecked, as before 0.68.0; (c)
+fold a value's line breaks on intake.
 
 ## For other slices to sync
 

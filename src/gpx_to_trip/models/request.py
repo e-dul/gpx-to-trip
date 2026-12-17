@@ -32,14 +32,12 @@ from gpx_to_trip.models.base import (
     PLACE_REF_PATTERN,
     BoundedText,
     CategoryName,
+    DistinctList,
     InterestName,
     OnDemandCategory,
     OneLine,
     OneLineList,
     StrictModel,
-    _bounded_lines,
-    _bounded_text,
-    _one_line,
 )
 from gpx_to_trip.utils.clock import zone
 
@@ -195,7 +193,7 @@ class StopRhythm(StrictModel):
             "meal_every's a share of the food owed, resupply_every's no stop at all."
         ),
     )
-    prefer: list[CategoryName] = Field(
+    prefer: DistinctList[CategoryName] = Field(
         default_factory=list,
         description=(
             "The categories the stop should settle on where the stretch holds one, as the "
@@ -204,14 +202,6 @@ class StopRhythm(StrictModel):
             "purpose's own: any for a break, supplies and food for a resupply."
         ),
     )
-
-    @field_validator("prefer")
-    @classmethod
-    def _distinct(cls, value: list[str]) -> list[str]:
-        repeated = sorted({name for name in value if value.count(name) > 1})
-        if repeated:
-            raise ValueError(f"prefer names {', '.join(repeated)} more than once")
-        return value
 
 
 class RiderPreferences(StrictModel):
@@ -242,7 +232,7 @@ class RiderPreferences(StrictModel):
     """
 
     interests: OneLineList = Field(default_factory=list)
-    interest_categories: list[InterestName] = Field(
+    interest_categories: DistinctList[InterestName] = Field(
         default_factory=list,
         description=(
             "What the rider prioritises, as the discovery vocabulary names it: a category "
@@ -253,7 +243,7 @@ class RiderPreferences(StrictModel):
             "priority."
         ),
     )
-    extra_categories: list[OnDemandCategory] = Field(
+    extra_categories: DistinctList[OnDemandCategory] = Field(
         default_factory=list,
         description=(
             "The on-demand categories and minor kinds the rider's words ask discovery for, "
@@ -275,7 +265,7 @@ class RiderPreferences(StrictModel):
             "rhythm resupply_every."
         ),
     )
-    declined_places: list[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
+    declined_places: DistinctList[Annotated[str, Field(pattern=PLACE_REF_PATTERN)]] = Field(
         default_factory=list,
         max_length=MAX_LIST_ITEMS,
         description=(
@@ -315,11 +305,6 @@ class RiderPreferences(StrictModel):
         ),
     )
 
-    @field_validator("interests", "stop_preferences")
-    @classmethod
-    def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
-        return _bounded_lines(value, str(info.field_name))
-
     def declined_keys(self) -> set[tuple[str, int]]:
         """``declined_places`` as (osm_type, osm_id) pairs, the key placement matches on."""
         keys: set[tuple[str, int]] = set()
@@ -327,14 +312,6 @@ class RiderPreferences(StrictModel):
             osm_type, _, osm_id = ref.partition("/")
             keys.add((osm_type, int(osm_id)))
         return keys
-
-    @field_validator("interest_categories", "extra_categories", "declined_places")
-    @classmethod
-    def _check_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
-        repeated = sorted({name for name in value if value.count(name) > 1})
-        if repeated:
-            raise ValueError(f"{info.field_name} names {', '.join(repeated)} more than once")
-        return value
 
 
 class SpareTimeTaken(StrictModel):
@@ -638,16 +615,6 @@ class TripRequest(StrictModel):
         """The date riding day ``day`` (from 1) falls on; None where no start date is given."""
         return self.start_date + dt.timedelta(days=day - 1) if self.start_date else None
 
-    @field_validator("title", "track")
-    @classmethod
-    def _check_line(cls, value: str, info: ValidationInfo) -> str:
-        return _one_line(value, str(info.field_name))
-
-    @field_validator("mandatory_stops", "locked_decisions")
-    @classmethod
-    def _check_lines(cls, value: list[str], info: ValidationInfo) -> list[str]:
-        return _bounded_lines(value, str(info.field_name))
-
     @field_validator("mandatory_stops", "locked_decisions")
     @classmethod
     def _check_lines_distinct(cls, value: list[str], info: ValidationInfo) -> list[str]:
@@ -660,11 +627,6 @@ class TripRequest(StrictModel):
                 "two in words that tell them apart."
             )
         return value
-
-    @field_validator("notes")
-    @classmethod
-    def _check_text(cls, value: str | None, info: ValidationInfo) -> str | None:
-        return None if value is None else _bounded_text(value, str(info.field_name))
 
     def for_day(self, day: int) -> TripDay:
         """Day ``day``'s terms: each the day's own where ``day_terms`` states it, else the trip's."""

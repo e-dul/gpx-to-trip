@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from gpx_to_trip.constants.stops import MANDATORY_STOPS
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import WorkerResult
 from gpx_to_trip.models.stop_candidates import AreaResolution, PositionResolution, StopCandidate
@@ -232,7 +233,7 @@ def check_request_reaches_the_plan(
 
     resolved = {(c.reading.field, c.reading.line) for c in candidates}
     unread = [
-        line for line in plan.request.mandatory_stops if ("mandatory_stops", line) not in resolved
+        line for line in plan.request.mandatory_stops if (MANDATORY_STOPS, line) not in resolved
     ]
     known = {c.candidate_id: c for c in candidates}
     answered = [

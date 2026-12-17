@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     Field,
@@ -14,6 +14,7 @@ from pydantic import (
 )
 
 from gpx_to_trip.models.base import (
+    MAX_LINE_CHARS,
     PLACE_REF_PATTERN,
     BoundedText,
     OneLine,
@@ -540,10 +541,11 @@ class FitStop(StrictModel):
         default=None,
         description="How the proposal names it; a place's own name is read from the pass.",
     )
-    place: OneLine | None = Field(
-        default=None,
-        pattern=PLACE_REF_PATTERN,
-        description="A place of the selection's discovery pass, as TYPE/ID: node/123.",
+    place: Annotated[str, Field(max_length=MAX_LINE_CHARS, pattern=PLACE_REF_PATTERN)] | None = (
+        Field(
+            default=None,
+            description="A place of the selection's discovery pass, as TYPE/ID: node/123.",
+        )
     )
     at_km: NonNegativeFloat | None = Field(
         default=None,

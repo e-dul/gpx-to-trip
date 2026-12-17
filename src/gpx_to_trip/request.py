@@ -27,6 +27,7 @@ import datetime as dt
 from collections.abc import Sequence
 from typing import Any
 
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import (
     DailyLimits,
@@ -84,8 +85,8 @@ __all__ = [
 # supposing one would plan a trip they did not ask for. A dotted key is its
 # field's: assuming 'preferences.interests' is assuming a preference.
 _RIDER_ONLY_FIELDS: tuple[str, ...] = (
-    "mandatory_stops",
-    "locked_decisions",
+    MANDATORY_STOPS,
+    LOCKED_DECISIONS,
     "preferences",
     "rider",
     "notes",
@@ -566,7 +567,7 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
     for number, taken in agreed:
         if taken.released is not None:
             continue
-        ids = {candidate_id("mandatory_stops", line) for line in taken.lines}
+        ids = {candidate_id(MANDATORY_STOPS, line) for line in taken.lines}
         day = by_day.get(number)
         answering = [
             stop for stop in (day.stops if day is not None else []) if stop.candidate_id in ids

@@ -15,11 +15,18 @@ from gpx_to_trip.constants.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_K
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.base import MAX_LINE_CHARS, MAX_LIST_ITEMS, MAX_TEXT_CHARS
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
-from gpx_to_trip.models.request import DailyLimits, RiderPreferences, RouteInterval, TripRequest
-from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.research import Candidate, FailedResearch, WorkerResult
-from gpx_to_trip.models.research_plan import ResearchCandidate
+from gpx_to_trip.models.request import (
+    DailyLimits,
+    RiderPreferences,
+    RouteInterval,
+    SpareTimeTaken,
+    TripRequest,
+)
+from gpx_to_trip.models.request_record import Derivation, LockRelease, RequestRecord
+from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch, WorkerResult
+from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchTopic
 from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stages import StageSelection
 from gpx_to_trip.models.stops import PlannedStop
 
 
@@ -487,3 +494,57 @@ def test_a_riding_day_falls_on_the_start_date_plus_its_number_less_one():
     assert request.date_of(1) == date(2026, 6, 1)
     assert request.date_of(3) == date(2026, 6, 3)
     assert request.model_copy(update={"start_date": None}).date_of(2) is None
+
+
+# The check is the type's, so a field needs no validator of its own to have it.
+@pytest.mark.parametrize(
+    ("model", "field", "value", "message"),
+    [
+        (StageSelection, "variant_id", "v\n1", "variant_id must be a single line"),
+        (StageSelection, "reason", "r\x01", "reason contains control characters"),
+        (StageSelection, "alternatives", {"v2": "r\x01"}, "alternatives contains control"),
+        (ClaimFinding, "schedule", "Mo\nTu", "schedule must be a single line"),
+        (SpareTimeTaken, "lines", ["ok", "a\nb"], r"lines\[1\] must be a single line"),
+        (DayPlan, "assumptions", ["ok", "a\x01"], r"assumptions\[1\] contains control"),
+    ],
+)
+def test_a_bounded_type_checks_its_characters_wherever_it_is_used(model, field, value, message):
+    with pytest.raises(ValidationError, match=message):
+        model.model_validate({field: value})
+
+
+@pytest.mark.parametrize(
+    ("model", "fields"),
+    [
+        (ResearchCandidate, {"osm_type": "node", "osm_id": 1}),
+        (ResearchTopic, {"name": "sights", "worker": "research-sights", "depth": "deep"}),
+    ],
+)
+def test_a_claim_named_twice_is_named_in_the_refusal(model, fields):
+    with pytest.raises(ValidationError, match="claims names identity more than once"):
+        model(**fields, claims=["identity", "access", "identity"])
+
+
+@pytest.mark.parametrize(
+    ("build", "message"),
+    [
+        (lambda text: Derivation(from_words=[text], reasoning="r"), "derived.from_words"),
+        (lambda text: Derivation(from_words=["w"], reasoning=text), "derived.reasoning"),
+        (lambda text: LockRelease(line="l", words=text), "released.words"),
+    ],
+)
+def test_recorded_words_over_the_bound_are_refused_by_name(build, message):
+    """The schema states the length and the validator refuses it: the planner is shown `msg` alone."""
+    with pytest.raises(ValidationError, match=f"{message} is longer than {MAX_TEXT_CHARS}"):
+        build("a" * (MAX_TEXT_CHARS + 1))
+
+
+def test_recorded_words_publish_their_bound():
+    schema = RequestRecord.model_json_schema()
+    bound = {"maxLength": MAX_TEXT_CHARS}
+    derivation = schema["$defs"]["Derivation"]["properties"]
+    assert bound.items() <= derivation["reasoning"].items()
+    assert bound.items() <= derivation["from_words"]["items"].items()
+    assert bound.items() <= schema["$defs"]["LockRelease"]["properties"]["words"].items()
+    for account in ("stated", "assumed"):
+        assert bound.items() <= schema["properties"][account]["additionalProperties"].items()

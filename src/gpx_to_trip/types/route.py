@@ -69,7 +69,12 @@ class Track:
 
 @dataclass(frozen=True)
 class RouteSummary:
-    """Deterministic summary of one GPX track."""
+    """Deterministic summary of one GPX track.
+
+    ``ascent_m`` counts missing elevation as flat, and ``elevation_coverage``
+    says how much was measured (D-09). ``profile`` is full resolution;
+    ``to_dict`` emits its coarsened form.
+    """
 
     name: str | None
     source_path: str

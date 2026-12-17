@@ -7,20 +7,20 @@ any worker is briefed; `research` holds what a worker returns and the merge.
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, NonNegativeFloat, PositiveInt, ValidationInfo, field_validator
+from pydantic import Field, NonNegativeFloat, PositiveInt
 from pydantic.json_schema import SkipJsonSchema
 
 from gpx_to_trip.models.base import (
+    DISTINCT,
     BoundedText,
     Claim,
+    DistinctList,
     OneLine,
     OsmType,
     ResearchDepth,
     StrictModel,
-    _bounded_text,
-    _one_line,
 )
 
 
@@ -57,9 +57,8 @@ class ResearchCandidate(StrictModel):
             "in the brief (D-79)."
         ),
     )
-    claims: list[Claim] | None = Field(
+    claims: Annotated[list[Claim], Field(min_length=1), DISTINCT] | None = Field(
         default=None,
-        min_length=1,
         description=(
             "The claims this candidate is to settle, from its topic's: a look from the road "
             "carries identity alone. Left out, the topic's whole list, filled by "
@@ -89,18 +88,6 @@ class ResearchCandidate(StrictModel):
         ),
     )
 
-    @field_validator("note")
-    @classmethod
-    def _check_note(cls, value: str | None, info: ValidationInfo) -> str | None:
-        return None if value is None else _one_line(value, str(info.field_name))
-
-    @field_validator("claims")
-    @classmethod
-    def _check_claims(cls, value: list[str] | None) -> list[str] | None:
-        if value is not None and len(set(value)) != len(value):
-            raise ValueError("a candidate names each claim once")
-        return value
-
     def ref(self) -> str:
         """How a worker's records name this candidate (``Source.candidate_refs``)."""
         return f"{self.osm_type}/{self.osm_id}"
@@ -128,7 +115,7 @@ class ResearchTopic(StrictModel):
             "save-research-plan fills it from the run's budget (D-36)."
         ),
     )
-    claims: list[Claim] = Field(
+    claims: DistinctList[Claim] = Field(
         min_length=1,
         description=(
             "The claims this topic is to settle, from the fixed vocabulary: identity, "
@@ -150,18 +137,6 @@ class ResearchTopic(StrictModel):
         default=None,
         description="Why candidate_cap is this figure; filled with it, required with an override.",
     )
-
-    @field_validator("name", "worker")
-    @classmethod
-    def _check_line(cls, value: str, info: ValidationInfo) -> str:
-        return _one_line(value, str(info.field_name))
-
-    @field_validator("claims")
-    @classmethod
-    def _check_claims(cls, value: list[str]) -> list[str]:
-        if len(set(value)) != len(value):
-            raise ValueError("a topic names each claim once")
-        return value
 
 
 class ResearchPlan(StrictModel):
@@ -216,16 +191,6 @@ class ResearchPlan(StrictModel):
     ranking_version: SkipJsonSchema[PositiveInt | None] = Field(
         default=None, description="That ranking's version, assigned with it."
     )
-
-    @field_validator("cap_reason")
-    @classmethod
-    def _check_reason(cls, value: str | None, info: ValidationInfo) -> str | None:
-        return None if value is None else _one_line(value, str(info.field_name))
-
-    @field_validator("notes")
-    @classmethod
-    def _check_notes(cls, value: str | None, info: ValidationInfo) -> str | None:
-        return None if value is None else _bounded_text(value, str(info.field_name))
 
     def budgeted(self) -> bool:
         """Whether every figure the cap arithmetic needs is filled in."""

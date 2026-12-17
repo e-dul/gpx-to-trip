@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -86,7 +87,7 @@ def night_by_place(
     """
     outcome: StopResolution | None = None
     for parts in ({"settlement": place}, {"name": place}):
-        reading = DayEndReading(field="locked_decisions", line=place, day=night, **parts)
+        reading = DayEndReading(field=LOCKED_DECISIONS, line=place, day=night, **parts)
         outcome = resolve_day_end(
             reading,
             areas,

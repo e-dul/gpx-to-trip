@@ -17,6 +17,7 @@ import datetime as dt
 from typing import Any
 
 from gpx_to_trip.constants.runs import EXAMPLE_STOP_LINES
+from gpx_to_trip.constants.stops import MANDATORY_STOPS
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.plan import DayJudgement, OvernightArea
 from gpx_to_trip.models.request_record import RequestAmendment
@@ -55,7 +56,7 @@ def example_stop_readings() -> dict[str, Any]:
     """
 
     def line(text: str) -> str:
-        return candidate_id("mandatory_stops", text)
+        return candidate_id(MANDATORY_STOPS, text)
 
     castle, break_, snack, town = EXAMPLE_STOP_LINES
     readings = StopReadings(

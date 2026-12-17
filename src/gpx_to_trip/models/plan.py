@@ -2,26 +2,23 @@
 
 from __future__ import annotations
 
-import datetime as dt
+import datetime as dt  # DayPlan has a field named `date`
 from typing import Any
 
 from pydantic import (
     Field,
     NonNegativeFloat,
     PositiveInt,
-    ValidationInfo,
-    field_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
 
 from gpx_to_trip.models.base import (
-    MAX_LIST_ITEMS,
+    BoundedEntries,
     BoundedText,
     BoundedTextList,
     OneLine,
     StopVerdict,
     StrictModel,
-    _bounded_text,
 )
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.sources import Source
@@ -244,8 +241,11 @@ class DayJudgement(StrictModel):
     """
 
     date: dt.date | None = None
-    assumptions: list[str] = Field(default_factory=list)
-    uncertainties: list[str] = Field(
+    # An entry is bounded and not held to one line: it is the agent's own
+    # explanation, read in the report, where saying what was searched and what
+    # that does not establish takes more than a line.
+    assumptions: BoundedEntries = Field(default_factory=list)
+    uncertainties: BoundedEntries = Field(
         default_factory=list,
         description=(
             "What the day rests on that nobody has settled -- about the world, not about "
@@ -282,19 +282,3 @@ class DayJudgement(StrictModel):
             "no blocker."
         ),
     )
-
-    @field_validator("assumptions", "uncertainties")
-    @classmethod
-    def _check_entries(cls, value: list[str], info: ValidationInfo) -> list[str]:
-        """Bounded in count and in length, but not to one line each.
-
-        Unlike a request's fields, these are the agent's own explanation and
-        they reach a reader through the report, where an uncertainty that has
-        to say what was searched, over what stretch, and what that does not
-        establish does not fit in a line. So ``_bounded_text`` per entry: the
-        structural bound stays, the editorial one would truncate a reason.
-        """
-        field = str(info.field_name)
-        if len(value) > MAX_LIST_ITEMS:
-            raise ValueError(f"{field} holds more than {MAX_LIST_ITEMS} entries")
-        return [_bounded_text(entry, f"{field}[{index}]") for index, entry in enumerate(value)]

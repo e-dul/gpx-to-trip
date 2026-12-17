@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
 from gpx_to_trip.day_figures import line_km
 from gpx_to_trip.day_stops import day_areas, day_part_on
 from gpx_to_trip.models.plan import DayPlan
@@ -44,8 +45,8 @@ _TABLE: dict[str, str] = {
     "rider": "pace",
     "preferences": "ranking",
     "stretches": "stretch",
-    "mandatory_stops": "line",
-    "locked_decisions": "line",
+    MANDATORY_STOPS: "line",
+    LOCKED_DECISIONS: "line",
 }
 
 

@@ -10,11 +10,18 @@ record (D-42, D-72).
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, ValidationInfo, field_validator, model_validator
+from pydantic import AfterValidator, Field, ValidationInfo, field_validator, model_validator
 
-from gpx_to_trip.models.base import OneLine, OneLineList, StrictModel, _bounded_lines, _bounded_text
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
+from gpx_to_trip.models.base import (
+    STATES_TEXT_BOUND,
+    OneLine,
+    OneLineList,
+    StrictModel,
+    check_bounded_text,
+)
 from gpx_to_trip.models.request import (
     DailyLimits,
     DayTerms,
@@ -36,8 +43,8 @@ NESTED_REQUEST_FIELDS: dict[str, type[StrictModel]] = {
 # ``RequestRecord.quotes`` (D-42). A preference list is keyed one level into
 # ``preferences``.
 LIST_QUOTE_FIELDS: tuple[str, ...] = (
-    "mandatory_stops",
-    "locked_decisions",
+    MANDATORY_STOPS,
+    LOCKED_DECISIONS,
     "preferences.stop_preferences",
     "preferences.interests",
 )
@@ -76,11 +83,11 @@ def day_key(key: str) -> tuple[int, str] | None:
     return (int(day), tail) if day.isdigit() and int(day) > 0 else None
 
 
-QuoteMap = dict[str, dict[str, list[str]]]
-
-
-def _check_quotes(value: QuoteMap, account: str) -> QuoteMap:
+def _check_quotes(
+    value: dict[str, dict[str, list[str]]], info: ValidationInfo
+) -> dict[str, dict[str, list[str]]]:
     """A quote map names a list field, and each item carries quotes, none blank."""
+    account = str(info.field_name)
     for key, items in value.items():
         if key not in LIST_QUOTE_FIELDS:
             raise ValueError(
@@ -93,8 +100,11 @@ def _check_quotes(value: QuoteMap, account: str) -> QuoteMap:
             for text in quotes:
                 if not text.strip():
                     raise ValueError(f"{account}[{key!r}][{item!r}] holds an empty quote")
-                _bounded_text(text, f"{account}[{key}]")
+                check_bounded_text(text, f"{account}[{key}]")
     return value
+
+
+QuoteMap = Annotated[dict[str, dict[str, list[str]]], AfterValidator(_check_quotes)]
 
 
 class LineReplacement(StrictModel):
@@ -126,11 +136,11 @@ class Derivation(StrictModel):
     assumption, it reads as the agent's guess. It is neither.
     """
 
-    from_words: list[str] = Field(
+    from_words: list[Annotated[str, STATES_TEXT_BOUND]] = Field(
         min_length=1,
         description="The rider's own words the value was worked out from, each quoted.",
     )
-    reasoning: str = Field(
+    reasoning: Annotated[str, STATES_TEXT_BOUND] = Field(
         min_length=1,
         description="How the value follows from those words, in one sentence.",
     )
@@ -141,7 +151,7 @@ class Derivation(StrictModel):
         for text in value:
             if not text.strip():
                 raise ValueError("a quote in from_words is empty")
-            _bounded_text(text, "derived.from_words")
+            check_bounded_text(text, "derived.from_words")
         return value
 
     @field_validator("reasoning")
@@ -149,7 +159,7 @@ class Derivation(StrictModel):
     def _check_reasoning(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("reasoning is empty: a derivation says how the value follows")
-        _bounded_text(value, "derived.reasoning")
+        check_bounded_text(value, "derived.reasoning")
         return value
 
 
@@ -167,7 +177,7 @@ class LockRelease(StrictModel):
     line: OneLine = Field(
         description="The locked_decisions line released, verbatim as the previous version held it."
     )
-    words: str = Field(
+    words: Annotated[str, STATES_TEXT_BOUND] = Field(
         min_length=1,
         description="The rider's own words releasing it, quoted rather than paraphrased.",
     )
@@ -177,7 +187,7 @@ class LockRelease(StrictModel):
     def _check_words(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("words is empty: a lock is released by the rider, in their words")
-        _bounded_text(value, "released.words")
+        check_bounded_text(value, "released.words")
         return value
 
 
@@ -233,11 +243,6 @@ class RequestAmendment(StrictModel):
         default=None,
         description="Where the correction's words arrived; null keeps the previous source.",
     )
-
-    @field_validator("quotes")
-    @classmethod
-    def _check_quote_map(cls, value: QuoteMap) -> QuoteMap:
-        return _check_quotes(value, "quotes")
 
 
 def _check_day_key(key: str, account: str) -> None:
@@ -302,7 +307,7 @@ class RequestRecord(StrictModel):
     """
 
     request: TripRequest
-    stated: dict[str, str] = Field(
+    stated: dict[str, Annotated[str, STATES_TEXT_BOUND]] = Field(
         default_factory=dict,
         description=(
             "Request field name -- or one level into limits, rider or preferences, as in "
@@ -310,7 +315,7 @@ class RequestRecord(StrictModel):
             "than paraphrased."
         ),
     )
-    assumed: dict[str, str] = Field(
+    assumed: dict[str, Annotated[str, STATES_TEXT_BOUND]] = Field(
         default_factory=dict,
         description=(
             "Request field name, or a dotted key as in 'stated', to why this value was "
@@ -431,13 +436,8 @@ class RequestRecord(StrictModel):
                     f"{info.field_name}[{field!r}] is empty. A field is accounted for by "
                     "what the rider said or by why it was assumed, never by a blank."
                 )
-            _bounded_text(text, f"{info.field_name}[{field}]")
+            check_bounded_text(text, f"{info.field_name}[{field}]")
         return value
-
-    @field_validator("quotes")
-    @classmethod
-    def _check_quote_map(cls, value: QuoteMap) -> QuoteMap:
-        return _check_quotes(value, "quotes")
 
     @field_validator("derived")
     @classmethod
@@ -445,8 +445,3 @@ class RequestRecord(StrictModel):
         for key in value:
             _check_request_key(key, "derived")
         return value
-
-    @field_validator("open_questions")
-    @classmethod
-    def _check_questions(cls, value: list[str]) -> list[str]:
-        return _bounded_lines(value, "open_questions")

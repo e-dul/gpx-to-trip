@@ -17,10 +17,10 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS, STOP_LINE_FIELDS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import (
-    STOP_LINE_FIELDS,
     DayEndLineReading,
     DayEndReading,
     LineReading,
@@ -92,7 +92,7 @@ def read_lines(
     misread = [
         d.candidate_id
         for d in drafts
-        if isinstance(d, DayEndLineReading) and lines[d.candidate_id]["field"] != "locked_decisions"
+        if isinstance(d, DayEndLineReading) and lines[d.candidate_id]["field"] != LOCKED_DECISIONS
     ]
     if misread:
         return [], [
@@ -137,7 +137,7 @@ def _line_issues(
                 )
             )
     for reading in readings:
-        if reading.field == "locked_decisions" and reading.line in request.mandatory_stops:
+        if reading.field == LOCKED_DECISIONS and reading.line in request.mandatory_stops:
             issues.append(
                 Issue(
                     "stop_lock_read_twice",
@@ -148,7 +148,7 @@ def _line_issues(
                     {"field": reading.field, "line": reading.line},
                 )
             )
-    read = {reading.line for reading in readings if reading.field == "mandatory_stops"}
+    read = {reading.line for reading in readings if reading.field == MANDATORY_STOPS}
     for line in request.mandatory_stops:
         if line not in read:
             issues.append(
@@ -158,7 +158,7 @@ def _line_issues(
                     f"mandatory_stops line {line!r} has no reading. Every mandatory stop is "
                     "read; one that names no place is read with no name, and comes back "
                     "unresolved for the agent to settle.",
-                    {"field": "mandatory_stops", "line": line},
+                    {"field": MANDATORY_STOPS, "line": line},
                 )
             )
     return issues

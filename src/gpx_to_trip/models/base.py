@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import inspect
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypeVar
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    ValidationInfo,
 )
 
 from gpx_to_trip.constants.places import (
@@ -76,26 +78,12 @@ MAX_TEXT_CHARS = 4000
 MAX_LIST_ITEMS = 50
 
 
-# The same bounds as types, so that they travel with the field they bind and
-# reach ``schema --model``. The validators below still run: they reject line
-# breaks and control characters, which no JSON Schema keyword states. What was
-# missing is the length, which the skill calls part of the contract and which
-# both independent passes exceeded on their first attempt -- against a limit
-# the published schema did not mention.
-OneLine = Annotated[str, Field(max_length=MAX_LINE_CHARS)]
-BoundedText = Annotated[str, Field(max_length=MAX_TEXT_CHARS)]
-OneLineList = Annotated[list[OneLine], Field(max_length=MAX_LIST_ITEMS)]
-BoundedTextList = Annotated[list[BoundedText], Field(max_length=MAX_LIST_ITEMS)]
-
-
 def _one_line(value: str, field: str) -> str:
     """Reject text that cannot be a single line, rather than repairing it.
 
     Repairing would change the user's words, which §1 requires to be recorded
     as given. A refusal says which field and why; a silent strip would not.
     """
-    if len(value) > MAX_LINE_CHARS:
-        raise ValueError(f"{field} is longer than {MAX_LINE_CHARS} characters")
     if any(character in value for character in "\r\n"):
         raise ValueError(f"{field} must be a single line; it contains a line break")
     if any(ord(character) < 32 and character != "\t" for character in value):
@@ -103,8 +91,13 @@ def _one_line(value: str, field: str) -> str:
     return value
 
 
-def _bounded_text(value: str, field: str) -> str:
-    """Multi-line text, bounded in length and free of control characters."""
+def check_bounded_text(value: str, field: str) -> str:
+    """Multi-line text, bounded in length and free of control characters.
+
+    Called directly only by a validator with a message of its own, which names
+    the field in the length's refusal too: ``max_length`` would refuse first,
+    without the name. Anything else is typed ``BoundedText``.
+    """
     if len(value) > MAX_TEXT_CHARS:
         raise ValueError(f"{field} is longer than {MAX_TEXT_CHARS} characters")
     if any(ord(character) < 32 and character not in "\t\r\n" for character in value):
@@ -112,11 +105,65 @@ def _bounded_text(value: str, field: str) -> str:
     return value
 
 
-def _bounded_lines(values: list[str], field: str) -> list[str]:
-    """A list of single-line entries, bounded in count."""
+def _line_field(value: str, info: ValidationInfo) -> str:
+    return _one_line(value, str(info.field_name))
+
+
+def _text_field(value: str, info: ValidationInfo) -> str:
+    return check_bounded_text(value, str(info.field_name))
+
+
+# A list checks its items itself rather than through ``OneLine``: an item's
+# validator knows the field's name and not its own index.
+def _lines_field(values: list[str], info: ValidationInfo) -> list[str]:
+    return [_one_line(value, f"{info.field_name}[{i}]") for i, value in enumerate(values)]
+
+
+def _texts_field(values: list[str], info: ValidationInfo) -> list[str]:
+    return [check_bounded_text(value, f"{info.field_name}[{i}]") for i, value in enumerate(values)]
+
+
+def _entries_field(values: list[str], info: ValidationInfo) -> list[str]:
     if len(values) > MAX_LIST_ITEMS:
-        raise ValueError(f"{field} holds more than {MAX_LIST_ITEMS} entries")
-    return [_one_line(value, f"{field}[{index}]") for index, value in enumerate(values)]
+        raise ValueError(f"{info.field_name} holds more than {MAX_LIST_ITEMS} entries")
+    return _texts_field(values, info)
+
+
+def _distinct(values: list[Any], info: ValidationInfo) -> list[Any]:
+    repeated = sorted({value for value in values if values.count(value) > 1})
+    if repeated:
+        raise ValueError(f"{info.field_name} names {', '.join(repeated)} more than once")
+    return values
+
+
+# A bound travels with the field it binds (D-18): the length as ``max_length``,
+# so that it reaches ``schema --model``, and what no JSON Schema keyword states,
+# line breaks and control characters, as the type's validator. A model declares
+# a validator only for a rule across fields, a field's own message, or
+# normalising input.
+OneLine = Annotated[str, Field(max_length=MAX_LINE_CHARS), AfterValidator(_line_field)]
+BoundedText = Annotated[str, Field(max_length=MAX_TEXT_CHARS), AfterValidator(_text_field)]
+OneLineList = Annotated[
+    list[Annotated[str, Field(max_length=MAX_LINE_CHARS)]],
+    Field(max_length=MAX_LIST_ITEMS),
+    AfterValidator(_lines_field),
+]
+BoundedTextList = Annotated[
+    list[Annotated[str, Field(max_length=MAX_TEXT_CHARS)]],
+    Field(max_length=MAX_LIST_ITEMS),
+    AfterValidator(_texts_field),
+]
+# The same checks with no bound in the schema, the refusal naming the field.
+BoundedEntries = Annotated[list[str], AfterValidator(_entries_field)]
+# For a field whose own validator calls ``check_bounded_text``: the schema
+# states the length that validator enforces.
+STATES_TEXT_BOUND = Field(json_schema_extra={"maxLength": MAX_TEXT_CHARS})
+
+# ``DISTINCT`` alone is for a list whose own constraints must come before it:
+# one added after a validator leaves the schema or rewords its refusal.
+DISTINCT = AfterValidator(_distinct)
+_Item = TypeVar("_Item")
+DistinctList = Annotated[list[_Item], DISTINCT]
 
 
 # A category as the discovery pass names it. The names are the vocabulary

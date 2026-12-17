@@ -1,12 +1,14 @@
 """The names and figures the research modules share.
 
 The run files by kind, the least a candidate is given, the reasons a worker
-result may be refused, each topic's funnel and how dense a cluster is.
+result may be refused, each topic's funnel and how dense a cluster is; the
+research budget (A-17) and the claim table (D-29, D-76).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 # The floor is one retrieval per candidate, spent on every candidate before
 # any candidate's second (D-77). A prefetched page is no retrieval: it only
@@ -112,3 +114,118 @@ FUNNELS: dict[str, Funnel] = {
 # the fortress, Krzyżowa and Świdnica on route 1; above x3 route 2 loses
 # Skarszyn, then Pałac Kornów. Kept at x3 after route 2's two runs (D-78).
 CLUSTER_FACTOR = 3.0
+
+
+# The research budget: A-17's cap and the per-worker quotas that fit inside it.
+# It is here, as figures, and not in the skill as prose, because it is the one
+# thing a planner must not type: a quota a model states is a number nothing
+# measured (D-04). A plan that states a figure itself keeps it and says so, so
+# raising the budget stays visible in the artifact.
+#
+# A-17: a development-stage guard rather than a measured figure. The quotas are
+# the shape the first recorded research spend supports -- it spent 18 on the sights and 3 on the
+# services -- and they deliberately leave the cap binding nothing.
+DEFAULT_RETRIEVAL_CAP = 40
+
+RETRIEVAL_CAP_REASON = (
+    f"A-17: one day's research is capped at {DEFAULT_RETRIEVAL_CAP} retrievals across all "
+    "workers, a development-stage guard rather than a measured figure."
+)
+
+DEFAULT_WORKER_QUOTAS: dict[str, int] = {
+    "research-sights": 12,
+    "research-services": 5,
+}
+
+
+@dataclass(frozen=True)
+class ResearchBudget:
+    """The research figures: the cap, its reason, and the quotas.
+
+    A budget is keyed by *worker* rather than by topic name: the worker is the
+    identity ``save-research-plan`` already requires to be distinct across
+    topics, while a topic's name is free text a planner chooses.
+    """
+
+    retrieval_cap: int
+    cap_reason: str
+    worker_quotas: dict[str, int]
+
+    def quota_for(self, worker: str) -> int | None:
+        """The quota for ``worker``, or None when it has none.
+
+        None is unknown and not zero: a worker the budget says nothing about
+        gets no quota, and the plan is refused rather than silently allocated
+        nothing.
+        """
+        return self.worker_quotas.get(worker)
+
+
+RESEARCH_BUDGET = ResearchBudget(
+    retrieval_cap=DEFAULT_RETRIEVAL_CAP,
+    cap_reason=RETRIEVAL_CAP_REASON,
+    worker_quotas=DEFAULT_WORKER_QUOTAS,
+)
+
+
+@dataclass(frozen=True)
+class ClaimRule:
+    """Where a claim is settled and what may settle it (D-29).
+
+    ``asked_by`` is the funnel step that asks it (D-76): the prefetch's shallow
+    confirm, or the research a worker does.
+    ``confirmed_by`` is the bar: the source tiers a ``confirmed`` status may
+    rest on. A claim citing only lower tiers is a lead whatever the worker
+    called it, and ``save-worker-result`` says so.
+    ``dated``: what the claim settles holds on a date, so findings for
+    different dates are merged apart and never compared (D-109).
+    """
+
+    asked_by: Literal["prefetch", "research"]
+    confirmed_by: frozenset[str]
+    bar: str
+    dated: bool = False
+
+
+CLAIMS: dict[str, ClaimRule] = {
+    "identity": ClaimRule(
+        "prefetch",
+        frozenset({"official", "editorial", "crowd_sourced"}),
+        "Still there, and what it is. An encyclopedia entry settles it; a closure is "
+        "contradicted, and a lead until an official source settles it (D-40).",
+    ),
+    "access": ClaimRule(
+        "research",
+        frozenset({"official"}),
+        "Whether and how the public gets in, on the ride date: the operator's or the "
+        "authority's own word (D-29).",
+        dated=True,
+    ),
+    "visit_forms": ClaimRule(
+        "research",
+        frozenset({"official", "editorial"}),
+        "The forms of visit the place offers -- seen from outside, a walk in the grounds, "
+        "a guided tour -- as a list.",
+    ),
+    "hours": ClaimRule(
+        "research",
+        frozenset({"official"}),
+        "The hours that apply on the ride date, from an official source whose period "
+        "covers it (D-29). not_applicable where no hours apply.",
+        dated=True,
+    ),
+    "visit_minutes": ClaimRule(
+        "research",
+        frozenset({"official", "editorial"}),
+        "What a visit costs in minutes, as a number a source states. An impression is not "
+        "a source.",
+    ),
+    "water_available": ClaimRule(
+        "research",
+        frozenset({"official"}),
+        "Whether a tap gives water on the ride date; often seasonal.",
+        dated=True,
+    ),
+}
+
+DATED_CLAIMS = frozenset(claim for claim, rule in CLAIMS.items() if rule.dated)

@@ -1,4 +1,8 @@
-"""A run's manifest as a model; ``runs`` writes it as plain data (D-06b)."""
+"""A run's manifest as a model; ``runs`` writes it as plain data (D-06b).
+
+``runs`` imports no model: a test validates a real run's manifest against
+``RunManifest``, which is the one thing keeping the two together.
+"""
 
 from __future__ import annotations
 

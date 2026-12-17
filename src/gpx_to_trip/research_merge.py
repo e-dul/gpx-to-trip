@@ -8,10 +8,10 @@ from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.research import DATED_CLAIMS
 from gpx_to_trip.models.base import MAX_LINE_CHARS
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import (
-    DATED_CLAIMS,
     Candidate,
     CandidateFinding,
     ClaimFinding,
