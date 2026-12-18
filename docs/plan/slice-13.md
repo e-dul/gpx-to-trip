@@ -37,6 +37,14 @@ point.
 | RC-2 | Where is the example report, and may it quote the rider? | Under `example/`, since `runs/` is untracked; any of the owner's words approved by them before the commit, as slice 9's Q-5 proposes for fixtures. |
 | RC-3 | Does "keep the overnight area" hold (MD-6)? | Decided in slice 10 (D-103): the night the rider pins is the day's boundary, or the conflict is put to the rider. |
 
+From slice 11's sync (2026-12-18, owner): **a failed research or tool call in
+a live run** has no slice. PLAN.md § 5's second checkbox says it is exercised
+offline only (testing § 6's fault scenarios), the recording leaves it out
+(above), and the V1 acceptance line "Incomplete research does not become
+fabricated certainty" rests on it. Either a live fault run goes here, a cost
+the owner approves (memory: ask before costly validation runs), or § 5's box
+is marked not V1.
+
 Its *Done when*, to be refined: the recorded run's report shows what the rider
 asked for or names it as not served, the correction is a new version with the
 lock kept or the conflict shown, a visitor finds the GIF and the example

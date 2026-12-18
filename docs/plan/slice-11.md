@@ -4,28 +4,6 @@
 open in § *Not decided*.** PLAN.md § V1 scope is the scope and § Slice order
 its place.
 
-## Why it is a slice
-
-§9 says code emits the source register and the verification checklist "so none
-of them can be omitted or paraphrased away". `save-report` writes the notice,
-the section skeleton (`constants.result.SECTIONS`), the backups and the verified-or-lead
-lines, and warns on an unvalidated plan (D-66). The register, the checklist and
-the day table are `TO WRITE` markers the agent fills by retyping figures from
-the plan. Retyping is where run 2 of slice 7e's arrival defect surfaced, and
-where slice 7f's run carried facts from model knowledge into prose that no
-check reads. Both runs on slice 8's route retyped the stop table and converted
-hours by hand.
-
-Read on slice 8c's three closing runs (2026-11-22):
-
-- 52–57% of a final report's words are in sections code can write whole.
-- Every report opens with the run id and run paths, and the lines code writes
-  carry D-11, D-84 and D-86, all of which §9 forbids.
-- The same figure gets a different class from one run to the next: riding time
-  is *estimated* in run 1 and *calculated* in run 3.
-- The day reads as dense text. A timeline and a map of the same data read at a
-  glance.
-
 ## The design, as a starting point
 
 ```
@@ -126,16 +104,6 @@ the mechanism and the layout, not that the content is covered.
   V1; PDF.
 - **HTML**: slice 12.
 
-## From the Overpass review (2026-11-26)
-
-- **A draft on stdin** (owner, 2026-11-26). `save-plan`, `select-variant`,
-  `adjust-variant` and the other commands that take a draft read it from a
-  path, so the coordinator writes a file first. A stray `cat >` in that step
-  hung route 1's save for 120 s (slice 9d's § 29, docs/plan/history.md; its fix is the skill's:
-  the Write tool). Accepting `-` for stdin removes the file for the
-  coordinator. Open: whether the run should still keep the draft as a
-  document, since today the file is what a reader of the run sees.
-
 ## From slice 9e's intermediate report (2026-11-28)
 
 Slice 9e item 5 writes the report's figures from the plan (package 0.34.0).
@@ -187,23 +155,6 @@ slice 9e:
 - **Measured:** the report's cost before and after is D-16's Reason; the
   report's delegation to a cheaper model is future/v2.md § *Cheaper models and
   further delegation*.
-
-## From slice 9d (2026-11-27)
-
-### The report's inputs have no query command (slice 9d #14)
-
-- **What happens.** The report's prose needs the plan's stop rows, the
-  source register and the workers' `failed_research`; no command returns
-  them, so the coordinator reads `plans/plan-v1.json`,
-  `places/sources-001.json` and the worker results by script, against D-94.
-- **Case.** Four such reads in this run, about 17 KB.
-- **Cost.** The rule the skill states is broken by the step that needs it,
-  and the figures the report quotes pass through the agent's script.
-- **Fix.** Local: `query-plan` (day rows, stops, sources), or `save-report`
-  writing the register rows itself.
-- **Proposed home.** This slice (owner, 2026-11-27, from slice 9d): the report is rebuilt here, with the register and day tables `save-report` could write (slice 9e's G-3 and G-8).
-- **Closed** by slice 9e's item 5 (0.34.0): `save-report` writes the day
-  tables and the register, and the report window reads neither by script.
 
 ## From slice 9c's closing run (2026-12-09)
 
@@ -328,6 +279,12 @@ figures, timeline, map, register and checklist are rendered from the run, no
 figure in them retyped, nothing internal in it, and what the rider asked for
 in it or named as not served.
 
+Added 2026-12-18 (owner decided `PlaceRef` stays here): the place classes and
+`PlannedStop`'s join fields carry one place reference (`PlaceRef`,
+`PlaceOnRoute`), the content core reads places through it, and the replays
+pass with the differences expected (`replay_versions.py --expect`), the
+schema's minor version bumped.
+
 ## From slice 10 (closed 2026-12-15)
 
 What slice 10 left for this slice's renderer, proposed, not decided:
@@ -355,7 +312,110 @@ Moved from 10b's appendix and its *Dropped or moved* (owner, 2026-12-17):
   stop's minutes (`duration_min` against `minutes`) that used to join it
   went to slice 9c's task 12. Slice 12a's design reads whether this slice
   made it.
+  **Decided 2026-12-18 (owner): it stays in this slice.** Built with the
+  core, as a schema change and a minor version; slice 12a's stop-lifecycle
+  change reads it as done.
 - **A plan's days and stops printed for a run review** (seen in the review of
   `20261214T082706Z-multi-day-alt` § 7: ad-hoc Python twice): the report's
   timeline is that view, and a review reads it there rather than from a
   printer of its own.
+
+## Stale, to review
+
+Notes from the 2026-12-18 read against the code (0.69.3). The sections below
+and these points in the main body above are unedited; each note says what is
+true now.
+
+Points left in the main body:
+
+- **The head's status line** ("not started; design open") is stale. Slice 9e
+  item 5 (0.34.0) built part of the core in `report.py`: `day_contents`,
+  `StopRow` with `minutes_class`, `legend_lines`, `source_lines`,
+  `checklist_lines`, and `report_trip.py`. § *What slice 11 takes from it*
+  says so.
+- **§ Not decided, first paragraph** (order against slices 9b and 10): both
+  are closed. PLAN.md § Slice order fixes 11, 11a, 12, 12a, 13. The file
+  also has no *To pick up* head, which AGENTS.md reads.
+- **§ From slice 10's second multi-day run** cites "§ *To sync with slice
+  10*", which no longer exists; the section is *From slice 10 (closed
+  2026-12-15)*.
+- **§ What it would hold** says the day's rows start from
+  `variants._day_row` and that `backup_lines` and `claim_lines` return
+  Markdown. `_day_row` exists, but § *What slice 11 takes from it* starts
+  the core from `report.py`'s `DayContent` and `StopRow`. The two
+  contradict each other; `backup_lines` and `claim_lines` are still
+  Markdown.
+- **§ From slice 9c's closing run, "The day line gives three end times"**:
+  `DayContent` holds `finish_time`, `day_end_time` and `buffer_min`, so it
+  may be built already. Recheck against a report before building.
+- **§ From slice 10b, `PlaceRef` / `PlaceOnRoute`**: neither name appears in
+  `src`, so the rename is unbuilt. `duration_min` still has 44 uses in `src`,
+  so slice 9c's task 12 rename (a stop's minutes) needs checking too.
+- **Ids with no definition left in the repository**: X-12, X-32, G-3, G-8
+  and N-7 appear only in slice-11.md and slice-11a.md (X-12). Their
+  registers were triaged away in slices 8e and 9c and are in git history.
+  Each needs a short description beside it (design.md rule 8) or a
+  replacement by what it named. RP-1 to RP-6 are defined in this file.
+
+Sections moved here:
+
+- **Why it is a slice**: its first paragraph says the register, the
+  checklist and the day table are `TO WRITE` markers retyped by the agent.
+  Code writes all three since 0.34.0; the three markers left are the plan's
+  why, the trip's judgement and what was left out (SKILL.md § report,
+  `WRITTEN_MARKERS`, `TRIP_MARKER`). The 8c measurements in its list are
+  dated evidence and stay true as such.
+- **From the Overpass review**: the stdin draft (`-`) is a CLI change, not a
+  report one, and `cli/` has no stdin handling yet. Candidate home: slice
+  11a.
+- **From slice 9d**: #14 is marked closed in its own text (slice 9e item 5,
+  0.34.0), and its fix is the report's, so the section is history.
+
+### Why it is a slice
+
+§9 says code emits the source register and the verification checklist "so none
+of them can be omitted or paraphrased away". `save-report` writes the notice,
+the section skeleton (`constants.result.SECTIONS`), the backups and the verified-or-lead
+lines, and warns on an unvalidated plan (D-66). The register, the checklist and
+the day table are `TO WRITE` markers the agent fills by retyping figures from
+the plan. Retyping is where run 2 of slice 7e's arrival defect surfaced, and
+where slice 7f's run carried facts from model knowledge into prose that no
+check reads. Both runs on slice 8's route retyped the stop table and converted
+hours by hand.
+
+Read on slice 8c's three closing runs (2026-11-22):
+
+- 52–57% of a final report's words are in sections code can write whole.
+- Every report opens with the run id and run paths, and the lines code writes
+  carry D-11, D-84 and D-86, all of which §9 forbids.
+- The same figure gets a different class from one run to the next: riding time
+  is *estimated* in run 1 and *calculated* in run 3.
+- The day reads as dense text. A timeline and a map of the same data read at a
+  glance.
+
+### From the Overpass review (2026-11-26)
+
+- **A draft on stdin** (owner, 2026-11-26). `save-plan`, `select-variant`,
+  `adjust-variant` and the other commands that take a draft read it from a
+  path, so the coordinator writes a file first. A stray `cat >` in that step
+  hung route 1's save for 120 s (slice 9d's § 29, docs/plan/history.md; its fix is the skill's:
+  the Write tool). Accepting `-` for stdin removes the file for the
+  coordinator. Open: whether the run should still keep the draft as a
+  document, since today the file is what a reader of the run sees.
+
+### From slice 9d (2026-11-27)
+
+#### The report's inputs have no query command (slice 9d #14)
+
+- **What happens.** The report's prose needs the plan's stop rows, the
+  source register and the workers' `failed_research`; no command returns
+  them, so the coordinator reads `plans/plan-v1.json`,
+  `places/sources-001.json` and the worker results by script, against D-94.
+- **Case.** Four such reads in this run, about 17 KB.
+- **Cost.** The rule the skill states is broken by the step that needs it,
+  and the figures the report quotes pass through the agent's script.
+- **Fix.** Local: `query-plan` (day rows, stops, sources), or `save-report`
+  writing the register rows itself.
+- **Proposed home.** This slice (owner, 2026-11-27, from slice 9d): the report is rebuilt here, with the register and day tables `save-report` could write (slice 9e's G-3 and G-8).
+- **Closed** by slice 9e's item 5 (0.34.0): `save-report` writes the day
+  tables and the register, and the report window reads neither by script.

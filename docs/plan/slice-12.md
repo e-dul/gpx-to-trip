@@ -57,6 +57,11 @@ point to refine"), top to bottom:
 Whether the dev page is built earlier, as a development aid: part of the
 order, which the owner is still to think about (2026-11-22).
 
+From slice 11's sync (2026-12-18, owner): whether the dev page is built
+earlier also touches slice 11. A run review reads a plan's days and stops
+through slice 11's timeline (its § *From slice 10b*, "a plan's days and stops
+printed for a run review"), so decide it with the order of 11 against 12.
+
 Saved from the scope discussion (owner, 2026-11-22), each with its starting
 point.
 

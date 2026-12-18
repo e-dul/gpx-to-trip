@@ -558,6 +558,29 @@ first named, is built as the `spacing` case and accepts no relation yet
   Brought under budget here, where the planner's behaviour may change
   (owner, 2026-12-17). Its warning stays until then.
 
+### From slice 11's sync (2026-12-18)
+
+Found reading PLAN.md and docs/plan/engineering.md against the slice files
+(owner, 2026-12-18: moved here from slice 11's appendix).
+
+- **A reading is not carried across a correction.** The skill has the agent
+  write `stops/readings.json` whole for each request version, unchanged lines
+  included (engineering.md § *What the Bardo–Świdnica rider run found*, "still
+  so on 2026-12-18"; slice 9c's G-5 and C-2 closed without it). A line's
+  reading is the agent's interpretation of one request version, so what is
+  open is carrying an unchanged line's reading, not skipping the re-read.
+  - **Recommendation.** Take it here with a measurement of a correction's
+    calls, or mark it not V1 (PLAN.md § V1 scope: an issue enters only when
+    the owner calls it critical).
+- **The test for an ad-hoc script has no home.** A figure that reaches the
+  plan or the report comes from a tool; a figure that only informs judgement
+  may come from a script and is never cited as evidence. Only engineering.md
+  § *Which ad-hoc scripts matter* states it; no procedure line, skill line or
+  decision carries it. It sits beside *Preprocess the run's large documents*
+  above.
+  - **Recommendation.** A `D-` entry or a procedure line (design.md rule 13),
+    then the note is deleted from engineering.md.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

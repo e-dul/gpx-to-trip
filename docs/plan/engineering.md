@@ -28,7 +28,9 @@ docs/plan/future/v2.md § *Reusing a previous run's worker results*; the token p
 
 ### Which ad-hoc scripts matter
 Open, checked 2026-12-18: a rule only this note states; no line of the procedure,
-the skill or the specification index carries the test.
+the skill or the specification index carries the test. Assigned 2026-12-18: slice 11a
+(docs/plan/slice-11a.md § *From slice 11's sync*), to become a `D-` entry or a
+procedure line, after which this note is deleted.
 
 Every ad-hoc script a planning run needs is a tool that should exist. The test
 for whether one matters is not how awkward it was: **a figure that reaches the
@@ -61,7 +63,8 @@ designed: an item is a finding, and where it may land is a proposal.
       `save-request --amend` (D-42, amended 2026-11-17).
       Still so on 2026-12-18: the skill has the agent write `readings.json`
       whole for each request version.
-      *V1: slice 9c G-5 and C-2, the number of calls.*
+      *V1: slice 11a (docs/plan/slice-11a.md § *From slice 11's sync*); slice 9c's
+      G-5 and C-2, the number of calls, closed without it.*
 
 What worked: the rule meal gave way to the rider's meal cleanly (D-85's rule
 now), and the versioning kept three requests, five stop-candidate revisions

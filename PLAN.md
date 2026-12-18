@@ -209,9 +209,11 @@ Each of these belongs in deterministic code rather than in model output:
       including the source register, the experimental notice, and the
       verification checklist. These must be emitted by code so they cannot
       be omitted or paraphrased away. **Partly:** `save-report` writes the
-      notice and the section skeleton (`constants.result.SECTIONS`) and warns on an
-      unvalidated plan (D-66); the register, the checklist and the day table
-      are still `TO WRITE` markers the agent fills. Slice 11
+      notice, the section skeleton (`constants.result.SECTIONS`), the day
+      tables, the assumptions, the plan's cited sources and the checklist,
+      and warns on an unvalidated plan (D-66); slice 9e item 5 (0.34.0) built
+      that. Three `TO WRITE` markers remain for the agent's prose, and the
+      register over every retrieval is not written. Slice 11
       (docs/plan/slice-11.md).
 - [ ] A report that reads as the rider's document, not the planner's: a
       content core `save-report` renders from, so two runs produce comparably
@@ -232,8 +234,8 @@ directory and return a path with a bounded summary, as `export-days` does
 ### 4.2. Workflow behavior
 
 - [ ] Include the experimental notice and user-verification checklist. The
-      notice is emitted by code; the checklist is written by the agent (4.1,
-      `save-report`). Slice 11.
+      notice and the checklist are emitted by code, the checklist from the
+      plan's `verification_tasks` (4.1, `save-report`). Slice 11.
 
 Real delegation is required:
 Workers must execute bounded tasks in separate agent contexts.
