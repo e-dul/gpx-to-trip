@@ -1,11 +1,11 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
 **Status: batches 0 to 3 built (2.4's two Opus tasks 2026-12-18, 0.69.2);
-§ *Not decided*'s claim `value` decided (2026-12-18);
+§ *Not decided*'s claim `value` decided (2026-12-18); 4.2 built (2026-12-18);
 batch 4's 4.1 built (2026-12-18, `4739440`); 5.1 settled, nothing left to
 design (2026-12-18); the rest of batches 4 and 5 designed (owner,
 2026-12-17).**
-**To pick up:** batch 4's 4.2 and 4.3 (§ *Batch 4's design*), then 5.2 to 5.4,
+**To pick up:** batch 4's 4.3 (§ *Batch 4's design*), then 5.2 to 5.4,
 each on the owner's go; 5.3 skipped for now (owner, 2026-12-18), its offline
 load figures of that day in § *5.1 as settled*. Batches 2 and 3 moved
 modules: a path in a design below may be the old one (`stage_proposal` is
@@ -1469,6 +1469,94 @@ detected.»
   retire, trim): it depends on the owner's knowledge of 133 entries, and
   each round raises new questions (owner, above). Cutting to the 75-line
   budget: it shortens without clarifying.
+- **No place names** (owner, 2026-12-18, on the pilot: «specs names specific
+  places, thats something we should also try to remove»). An entry's evidence
+  keeps its figures and the route it was measured on (`route 1`, the example
+  track), never a town or a landmark: "km 0–1 (75)", not "km 0–1 (75,
+  Bardo)". On 2026-12-18 the other eight files hold 15 (`places.md` 6,
+  `research.md` 5, `stops.md` 2, `request.md` 1, `stages.md` 1, by a grep for
+  the example routes' towns); removed in the rewrite, a name inside an owner
+  quote kept.
+- **The pilot, as built (2026-12-18, Opus at medium effort; on the owner's
+  go).** `route.md` (4 entries) and `validation.md` (7), 102 → 113 and 317 →
+  329 lines (a label line per part); shown to the owner as the form every
+  entry takes.
+  - *The tools.* `scripts/repo/rewrite_coverage.py` (*Decisions* 1), 4 tests,
+    in the `dev` skill's commands: each file at a ref against the working
+    tree's files together, quotes, code spans, numbers and ids, whitespace
+    folded, a `--dropped` JSON of detail to reason. Built after 4.1, which
+    went without it. Checks 1 and 4 are `tests/repo/test_specification_structure.py`
+    over `STRUCTURED`, the files rewritten so far; the id readers moved from
+    `test_documentation.py` to `tests/helpers/specification.py` for both.
+  - *Calibrated.* `Rule` at most 12 lines: the pilot's longest is 11.
+    `Rejected` is optional: D-07, D-08, D-16 and D-34 turned nothing down,
+    and one is not invented for them. `Rests on` is ids or `None.` (D-08).
+    The build record is matched by its forms (`Built (`, `built as`,
+    `slice <n>`), not the word: "built from the category's description" is
+    prose, which the first pattern failed on three entries. Versions stay
+    allowed in `Why` as a measurement's context (D-16's "two runs (0.34.0,
+    0.35.0)"), refused in `Rule`.
+  - *Check 2, nothing lost:* 7 quotes, 71 code spans, 64 numbers and 30 ids
+    in the old text; none lost; one dropped, `0.63.1`, D-108's *Built
+    (0.63.1)*, build history.
+  - *Check 3, the comparison:* one Sonnet agent per file, given the two
+    texts only: 35k tokens for `route.md`, 45k for `validation.md`, 11–14 s
+    each. It found one real difference (D-23: a reason the old text did not
+    give, "a roof changes what a rest place is for", removed) and reported
+    nothing false. It missed one: D-28's rule had widened "unverifiable with
+    nothing to read" from the class's checks to every check, found on my own
+    re-read and narrowed back. Run again on `route.md` after the fix (and
+    the place names removed): no difference, 41k tokens. So its reports are useful and not complete;
+    the rewriting agent's own re-read of each `Rule` against the old text
+    stays part of the method.
+  - *Check 4, no loop:* the 11 entries' `Rests on` form no cycle; every id
+    live.
+  - *Approved* (owner, 2026-12-18: «1-4 ok»): the form, `Rejected`
+    optional, versions allowed in `Why`, the 12-line `Rule`.
+- **The rest, as built (2026-12-18).** docs/documentation.md § How a document
+  stays current states the structure (*A decision entry has one
+  structure*); `R-` requirements keep their own form. The structure test
+  reads every topic file, `STRUCTURED` gone.
+  - *Who wrote what.* Seven Sonnet agents at high effort, one per file, from
+    one brief (the structure, what must not change, place names, the three
+    checks to run, a report), each leaving the heavy entries byte-identical;
+    the ten heavy entries (D-48, D-55, D-60, D-64, D-65, D-67, D-68, D-71,
+    D-76, D-80) drafted by Opus apart and spliced in after each file's agent
+    ended. Agents' tokens: 54k–145k a file, 1.6–6.5 min.
+  - *Check 2:* every file at `HEAD` against the working tree: nothing lost
+    but build records (`0.63.0` to `0.63.5`, `0.65.0`, "Split on 2026-12-07",
+    "Amends D-42", "slice 9b task 1") and place names in quotes
+    ("30min in Bardo", "20 min in Świdnica", `Katedra sw.` and four more).
+  - *Check 3:* one fresh Sonnet agent per file, 42k–94k tokens, 9–45 s. Four
+    differences reported, all real, none false: D-49 (the speed model's
+    timing widened from the overnight's distance to every detour), D-83 (an
+    example label stated as a rule once its names went), D-80 (my draft:
+    "the pace below", D-80b's, read as discovery's), and D-23 in the pilot.
+    Each fixed. Spot-checks by Opus of the entries the writers marked
+    unsure (D-84's "searched, so never *not searched*", D-87's "was 1.25"
+    become "not 1.25") found nothing further.
+  - *Check 4:* three loops met while writing, each broken by the rule's
+    direction, the general rule never resting on its case: D-94 ← D-60
+    (D-94 rests on none), D-105 ← D-68 (D-105 on D-42, D-81), D-83 ← D-55
+    (D-83 on D-27); a fourth, D-30 → D-57 → D-103 → D-72 → D-42 → D-30,
+    broken by its writer (D-30 on D-13). The test passes on all 133.
+  - *Place names*: removed in every file but three quotations whose words
+    are the evidence: «Pałac w Krzyżowej» against «Pałac» (D-80c, a title
+    replacing a name), «leave Świdnica by 16:20 …» (D-74, a planner's
+    reply), "Day 1 ends in Ashford" (D-103, an invented pin). Chain brands
+    (Żabka, Dino, Auchan) kept.
+  - *Measured* against batch 0's distribution: specification files 5,307 →
+    5,872 lines, **grew** +565 (11%): each entry gains its label paragraphs,
+    about four lines in 133 entries. Entries: 133, 4,900 → 5,465 lines,
+    median 36 → 41, p90 64 → 71, over 75: 3 → 7 (D-68 99, D-57 90, D-74 85,
+    D-11 84, D-101 84, D-85 81, D-42 77), each a rule whose Detail lists its
+    cases. Files over 800: `research.md` 1,305 and `stops.md` 1,084, as
+    before. The size was not the aim (above); none is cut for it.
+  - *Merges and retirements:* none found on evidence. Candidates the writers
+    reported, not acted on: D-84a's last paragraph and D-28's
+    `searched_categories_answered` state one check; D-109's "merge takes what
+    is answered" and D-71's open plan overlap. Each is one rule cited from
+    two entries, not two rules.
 
 #### 4.3 A design reference for the `dev` skill
 

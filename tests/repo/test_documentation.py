@@ -13,10 +13,7 @@ from __future__ import annotations
 import re
 
 from helpers.paths import REPO_ROOT as ROOT
-
-SPECIFICATION = ROOT / "docs" / "specification" / "index.md"
-SPECIFICATION_FILES = sorted((ROOT / "docs" / "specification").glob("*.md"))
-LESSONS = ROOT / "docs" / "trip-planning" / "lessons.md"
+from helpers.specification import SPECIFICATION_FILES, live_ids, retired
 
 # An id is a letter, a hyphen, two or more digits and an optional sub-letter.
 # The lookbehind keeps a review's own ids (three letters, a hyphen, digits) and
@@ -25,37 +22,6 @@ CITATION = re.compile(r"(?<![A-Za-z0-9_-])([RADL]-\d{2,}[a-z]?)(?![A-Za-z0-9_])"
 
 SEARCHED = ("src", "tests", "docs", ".claude")
 SUFFIXES = {".md", ".py", ".toml", ".json"}
-
-
-def _section(text: str, heading: str) -> str:
-    """The body of the ``## `` section whose heading starts with ``heading``."""
-    match = re.search(
-        rf"^## {re.escape(heading)}.*?$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
-    )
-    assert match, f"no section {heading!r}"
-    return match.group(1)
-
-
-def _live_ids() -> set[str]:
-    spec = SPECIFICATION.read_text(encoding="utf-8")
-    ids = {
-        identifier
-        for path in SPECIFICATION_FILES
-        for identifier in re.findall(
-            r"^### ([RD]-\d+[a-z]?) —", path.read_text(encoding="utf-8"), re.MULTILINE
-        )
-    }
-    ids |= set(re.findall(r"^\| (A-\d+[a-z]?) \|", _section(spec, "5."), re.MULTILINE))
-    ids |= set(re.findall(r"^## (L-\d+) —", LESSONS.read_text(encoding="utf-8"), re.MULTILINE))
-    return ids
-
-
-def _retired() -> dict[str, str]:
-    """Retired id to the cell naming what replaced it."""
-    body = _section(SPECIFICATION.read_text(encoding="utf-8"), "10.")
-    rows = re.findall(r"^\| ([RADL]-\d+[a-z]?) \| [^|]+ \| ([^|]+) \|$", body, re.MULTILINE)
-    return {retired: replaced.strip() for retired, replaced in rows}
-
 
 # Recorded answers of an outside service (D-100): what they hold is that
 # service's data, where a road's `ref` reads as an id.
@@ -81,7 +47,7 @@ def _citations() -> dict[str, set[str]]:
 
 
 def test_every_cited_id_is_live_or_retired():
-    known = _live_ids() | set(_retired())
+    known = live_ids() | set(retired())
     dangling = {
         identifier: sorted(paths)
         for identifier, paths in _citations().items()
@@ -94,14 +60,14 @@ def test_every_cited_id_is_live_or_retired():
 
 
 def test_a_retired_id_is_not_also_live():
-    assert not set(_retired()) & _live_ids()
+    assert not set(retired()) & live_ids()
 
 
 def test_a_retired_id_names_a_live_replacement_where_it_names_one():
-    live = _live_ids()
-    for retired, replaced in _retired().items():
+    live = live_ids()
+    for gone, replaced in retired().items():
         for identifier in CITATION.findall(replaced):
-            assert identifier in live, f"{retired} is replaced by {identifier}, which is not live"
+            assert identifier in live, f"{gone} is replaced by {identifier}, which is not live"
 
 
 # The layer documents state the rule as it stands (docs/documentation.md
@@ -157,8 +123,8 @@ def test_a_layer_document_carries_no_retired_rule():
 
 def test_the_index_is_read():
     """The parsers find what is there, so an empty set cannot pass the first test."""
-    assert len(_live_ids()) > 50
-    assert _retired()
+    assert len(live_ids()) > 50
+    assert retired()
 
 
 # A plan file cited by path has to exist: a closed slice is deleted and leaves a

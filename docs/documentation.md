@@ -118,6 +118,19 @@ of why the rule is this one. An id is never reused: a retired entry is deleted
 and leaves one row in docs/specification/index.md § 10, which
 `tests/repo/test_documentation.py` resolves every citation against.
 
+**A decision entry has one structure.** Each `D-` entry is, in order:
+`**Rule.**` the decision as it stands, in the present tense, in at most
+twelve lines, an amended rule restated and never appended to; `**Why.**` its
+reasons and evidence, the owner's words where they are the reason;
+`**Rejected.**` where an alternative was turned down, a rule this one
+replaced included; `**Rests on.**` the ids the rule needs to hold, or
+`None.`, a mention elsewhere in the text being no dependency; `**Detail.**`
+where applying it needs cases, figures or vocabularies. The build record
+(versions, slices, "built as") is git's. Evidence names the route it was
+measured on, never a town or a landmark. `tests/repo/test_specification_structure.py`
+checks the structure and that what the entries rest on forms no loop. An
+`R-` requirement is a statement and keeps its own form.
+
 **A finding lives in one place.** A review or pass finding is recorded once,
 as a task in the slice that fixes it, or in plan/future/ under its version, carrying its
 source's id. The review or pass document is input: it is deleted once each

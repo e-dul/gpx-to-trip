@@ -6,23 +6,58 @@ and the index of decisions, are in [index.md](index.md).
 
 ### D-10 — Place discovery is cheap first, deep later
 
-A bounded discovery pass locates candidate settlements, water, and resupply
-along the track, returning positions along the route and little else, *before*
-stage boundaries are chosen. Deep per-place research runs after the boundaries
-exist, only for places the chosen stages can reach.
+**Rule.** A bounded discovery pass locates candidate settlements, water, and
+resupply along the track, returning positions along the route and little
+else, *before* stage boundaries are chosen. Deep per-place research runs after
+the boundaries exist, only for places the chosen stages can reach.
 
-Reason: a boundary chosen without knowing where the next settlement is cannot
+**Why.** A boundary chosen without knowing where the next settlement is cannot
 become an overnight area, which is how R-04 fails in practice rather than on
 paper. Researching every candidate first spends the research budget on places
 no day arrives at. It is why procedure §3 runs before §4.
 
+**Rests on.** R-04.
+
 ### D-11 — OpenStreetMap through Overpass is the place data source
 
-`find-places-along-route` queries OpenStreetMap through a public Overpass
-endpoint. Authorised deliberately: it is the project's first external data
-service, and it sends the route's coordinates to a third party.
+**Rule.** `find-places-along-route` queries OpenStreetMap through a public
+Overpass endpoint. Presence in OpenStreetMap is never taken as verification
+that a place exists, is open, or is reachable; absence is a negative search
+result, never evidence that nothing is there. A report built on the data
+attributes OpenStreetMap contributors, the data being under the Open Database
+License.
 
-How it queries, and why:
+**Why.** Authorised deliberately: it is the project's first external data
+service, and it sends the route's coordinates to a third party. D-10 requires
+candidates before stage boundaries exist, and nothing else available gives
+positions for settlements, water, and shops along an arbitrary track.
+Overpass is free, needs no account, and its fair-use limits are compatible
+with a few dozen requests per planning run. Revisit if a run's request count
+becomes a problem, at which point a local extract or a self-hosted instance is
+the documented route rather than querying harder.
+
+Rectangles replaced circles (owner, 2026-12-03). On both example routes
+rectangles lost no place the circles found in 73 comparisons, found places
+within the radius they missed (up to 48 a category), and answered 2–10×
+faster; 10 km was the fastest stretch for every category, since shorter ones
+at a wide radius overlap and the server scans the same ground again. The cost
+is transfer filtered locally, up to 60% of an answer. The server's speed moves
+5–10× between days, so forms are compared at one hour (2026-12-07: boxes
+2.4–5× faster, nothing lost); a run's time, route 1's pass 85–152 s that day,
+is monitored across runs.
+
+The retries answer what the public instance did: of 252 queries in 52 runs,
+246 answered, 3 failed on a 502 or 504 after the single retry then made, 2 on
+a body that was not JSON and 1 on a timeout remark; none drew a 429
+(2026-11-26).
+
+**Rejected.** Circles, one `around` per vertex spaced 0.75 × the radius: they
+stood for the linestring form, which matched nothing, and left part of the
+radius uncovered.
+
+**Rests on.** D-10.
+
+**Detail.** How it queries, and why:
 
 - **Padded rectangles over 10 km of track.** Each 10 km stretch's bounding
   box, over every track point in it and padded by the category's own radius,
@@ -67,50 +102,57 @@ What it must never imply:
 - Data is under the Open Database License. Any report built on it must
   attribute OpenStreetMap contributors.
 
-Reason: D-10 requires candidates before stage boundaries exist, and nothing
-else available gives positions for settlements, water, and shops along an
-arbitrary track. Overpass is free, needs no account, and its fair-use limits are
-compatible with a few dozen requests per planning run. Revisit if a run's
-request count becomes a problem, at which point a local extract or a
-self-hosted instance is the documented route rather than querying harder.
-
-**Rectangles replaced circles** (owner, 2026-12-03; measured in slice 9b
-task 1). The circles, one `around` per vertex spaced 0.75 × the radius,
-stood for the linestring form, which matched nothing, and left part of the
-radius uncovered. On both example routes rectangles lost no place the circles
-found in 73 comparisons, found places within the radius they missed (up to
-48 a category), and answered 2–10× faster; 10 km was the fastest stretch for
-every category, since shorter ones at a wide radius overlap and the server
-scans the same ground again. The cost is transfer filtered locally, up to
-60% of an answer. The server's speed moves 5–10× between days, so forms are
-compared at one hour (2026-12-07: boxes 2.4–5× faster, nothing lost); a
-run's time, route 1's pass 85–152 s that day, is monitored across runs.
-
-The retries answer what the public instance did: of 252 queries in 52 runs,
-246 answered, 3 failed on a 502 or 504 after the single retry then made, 2 on
-a body that was not JSON and 1 on a timeout remark; none drew a 429
-(2026-11-26).
-
 ### D-20 — Overpass answers are cached locally, and a hit says how old it is
 
-Responses from Overpass are cached on disk, keyed on
-`sha256(cache_format_version, endpoint, query_body)`. The query body already
-encodes the category's tags, its radius and the rectangles of that request,
-so geometry and tags are in the key by construction and a change to the
-query misses rather than answering a question that was never asked. It is
-deliberately *not* keyed on the request: one request makes many queries, and a
+**Rule.** Responses from Overpass are cached on disk in `.cache/overpass/`
+beside the run directories, keyed on
+`sha256(cache_format_version, endpoint, query_body)`, which already encodes the
+category's tags, its radius and the request's rectangles; the category and the
+chunk span are stored as metadata. The cache sits outside `fetch`, never
+inside it or around its transport. A hit's own fetch time travels into the
+`Source` record's `retrieved_at`; a failure is never cached; an entry expires
+after thirty days, seven if its answer was empty; a damaged entry is a miss;
+and a hit and a miss answer identically but for the retrieval time and the
+cache flag.
+
+**Why.** Geometry and tags are in the key by construction, so a change to the
+query misses rather than answering a question that was never asked. Caching
+was held back until a run measured the need — about 54 seconds per category
+over a 65 km route, reproduced across two runs. After D-51 and D-52 it is 3–45
+s per category and about 90 s for a typical five-category pass: smaller, still
+once per track, and still worth not repeating. It also reduces load on a free
+public service, which Overpass's usage policy asks for independently of speed.
+What makes it acceptable at all is that a cached answer is distinguishable
+from a fresh one; that is sufficient for OSM facts and explicitly not
+sufficient for the volatile claims research establishes, which is why §5
+retrievals are not cached.
+
+The cache sits outside `fetch` because `fetch` asks an empty answer a second
+time before believing it with the byte-identical query, so a cache consulted
+inside `fetch` or around its transport would answer that confirmation from the
+entry the first attempt had just written, and the false-negative guard would
+silently stop existing. The guard lowers the cost of a false zero without
+ruling one out: nothing in an empty body tells a true zero from a dropped one,
+which a public instance at capacity returned with HTTP 200 and no remark, 11
+minutes after two calls returning hundreds. A run keeps its own copy of every
+raw response regardless, so a closed run stays readable after the cache is
+pruned or expires.
+
+An unconfirmed empty answer is not a zero (owner, 2026-11-22): replayed on
+route 2's second `food` query, empty then 504 was returned as a confirmed
+zero, 13 places where 34 are mapped, and cached seven days.
+
+**Rejected.** A key on the request: one request makes many queries, and a
 request digest also changes with the title or the start date, which affect no
 query — so replanning the same track would miss everything, and replanning is
-the session where hits matter. The category and the chunk span are stored as
-metadata instead, so entries can be read and later pruned without being matched
-on.
+the session where hits matter. A cache inside a run directory: it would be
+listed among that run's artifacts and would be inert, since the only query a
+single run repeats is the confirmation of an empty answer.
 
-The cache lives in `.cache/overpass/` beside the run directories, not inside
-one: inside a run it would be listed among that run's artifacts and would be
-inert, since the only query a single run repeats is the confirmation of an
-empty answer.
+**Rests on.** R-05, D-11.
 
-Five rules it holds to:
+**Detail.** The category and the chunk span are stored as metadata so entries
+can be read and later pruned without being matched on. Five rules it holds to:
 
 - **A hit is not a fresh retrieval.** The entry's own fetch time travels into
   the `Source` record's `retrieved_at`, so a report can never present cached
@@ -131,62 +173,42 @@ Five rules it holds to:
 - **A hit and a miss answer identically.** The retrieval time and the cache
   flag are the only permitted differences, and that is a tested invariant.
 
-The cache sits outside `fetch`, not inside it: `fetch` asks an empty answer a
-second time before believing it with the byte-identical query, so a
-cache consulted inside `fetch` or around its transport would answer that
-confirmation from the entry the first attempt had just written, and the
-false-negative guard would silently stop existing. The guard lowers the cost
-of a false zero without ruling one out: nothing in an empty body tells a true
-zero from a dropped one, which a public instance at capacity returned with
-HTTP 200 and no remark, 11 minutes after two calls returning hundreds. A run keeps its own copy of
-every raw response regardless, so a closed run stays readable after the cache
-is pruned or expires.
-
-An unconfirmed empty answer is not a zero (owner, 2026-11-22): replayed on
-route 2's second `food` query, empty then 504 was returned as a confirmed
-zero, 13 places where 34 are mapped, and cached seven days.
-
-Reason: caching was held back until a run measured the need — about 54
-seconds per category over a 65 km route, reproduced across two runs. After D-51
-and D-52 it is 3–45 s per category and about 90 s for a typical five-category
-pass: smaller, still once per track, and still worth not repeating. It also
-reduces load on a free public service, which Overpass's usage policy asks for
-independently of speed. What makes it acceptable at all is that a cached answer
-is distinguishable from a fresh one; that is sufficient for OSM facts and
-explicitly not sufficient for the volatile claims research establishes, which
-is why §5 retrievals are not cached.
-
 ### D-21 — Every Overpass query is its own event in the run log
 
-`events.jsonl` carries an `overpass_query` event per category per request,
-alongside the `tool_call` event for the subcommand: the category, the request
-and its span, the rectangle count, the statement count, the radius, a short digest of
-the query, the duration, the outcome, `attempts` — each request the query
-took, retries and confirmations included, with its own outcome, so an answer
-after a 504 does not log as one that came first time — and, for a cache hit,
-which took none, `cached: true` with the entry's age in seconds. A query refused under D-50 also carries the server's `remark`
-and `rejected_elements`, the count it returned and the pass discarded.
+**Rule.** `events.jsonl` carries an `overpass_query` event per category per
+request, alongside the `tool_call` event for the subcommand. A query refused
+under D-50 also carries the server's `remark` and `rejected_elements`, the
+count it returned and the pass discarded.
 
-Reason: one call to `find-places-along-route` sends a query per category per
+**Why.** One call to `find-places-along-route` sends a query per category per
 request, so a single `tool_call` record cannot say what any one of them cost.
 Without the per-query event a cache hit appears in the log as a
 two-millisecond Overpass query that never happened, and the measured cost of a
-category — the figure D-20 rests on — exists only in whatever
-terminal someone had open.
+category — the figure D-20 rests on — exists only in whatever terminal someone
+had open.
+
+**Rests on.** D-11.
+
+**Detail.** The event carries the category, the request and its span, the
+rectangle count, the statement count, the radius, a short digest of the query,
+the duration, the outcome, `attempts` — each request the query took, retries
+and confirmations included, with its own outcome, so an answer after a 504 does
+not log as one that came first time — and, for a cache hit, which took none,
+`cached: true` with the entry's age in seconds.
 
 ### D-22 — A discovery pass is a numbered call, and a second search destroys nothing
 
-A pass is a numbered call -- `places-<NNN>`, with the figures that distinguish
-it in the document's manifest row rather than in its name -- and its queries,
-answers and register are numbered with it, so discovery may be run at several
-settings in one run.
+**Rule.** A pass is a numbered call -- `places-<NNN>`, with the figures that
+distinguish it in the document's manifest row rather than in its name -- and
+its queries, answers and register are numbered with it, so discovery may be
+run at several settings in one run.
 
 Every consumer names the pass it read — the document, its number and the
 parameters it was written with — resolved by the run rather than by a path
 convention. *Newest* means the highest number of that kind. The naming is
 D-43's to D-45's.
 
-Reason: a second search in a live run replaced the first pass's queries,
+**Why.** A second search in a live run replaced the first pass's queries,
 answers and register in place, and a recorded run was abandoned because the
 finding it was opened to establish no longer had its evidence. Re-querying is legitimate -- a rider's day can turn on something
 that may have changed since an entry was cached -- and what has to be stopped is a re-query silently taking the place of
@@ -194,44 +216,60 @@ the record of the first one. It is held by the tool rather than by the
 procedure because the failure is that nobody thought about it, so an
 instruction to think about it is the one remedy that cannot work.
 
-Rejected: refusing a second search, which forbade a legitimate re-query to
+**Rejected.** Refusing a second search, which forbade a legitimate re-query to
 protect documents written at fixed paths; and versioning the pass, which would
 make every reader decide which set is current. A number is another call and
 supersedes nothing, and a consumer that wants the latest asks the run for it.
 
+**Rests on.** None.
+
 ### D-27 — An area is measured against the route's own density, not a fixed count
 
-The density rule reads the route-bins table and finds the stretches dense
-enough in one category to spend an allowance *in* rather than to visit one
-place in; `propose-stages` lists them on each day it passes, with their
-`peak_ratio` (D-58). A candidate stretch is a run of kilometres at or above a factor
-(default 2.0) times the route's own mean count per **occupied** kilometre,
-extended outward while kilometres stay at or above that mean. It is accepted
-when it holds enough candidates to fill the allowance at an assumed ten minutes
-each — six for an hour (A-16).
+**Rule.** The density rule reads the route-bins table and finds the stretches
+dense enough in one category to spend an allowance *in* rather than to visit
+one place in; `propose-stages` lists them on each day it passes, with their
+`peak_ratio` (D-58). A candidate stretch is a run of kilometres at or above a
+factor (default 2.0) times the route's own mean count per **occupied**
+kilometre, extended outward while kilometres stay at or above that mean: a
+window, not a bin, and relative to the route, not an absolute count. It is
+accepted when it holds enough candidates to fill the allowance at an assumed
+ten minutes each — six for an hour (A-16) — the occupancy bound being in the
+unit of the decision rather than a count. The allowance is an input: how long
+a rider wants to wander is theirs to say, and the density answers only whether
+the stretch can absorb it.
 
-Four things it settles:
+**Why.** Relative to the route, not an absolute count: a count per kilometre
+is a number nothing can justify, and a route's own candidates are the only
+scale it has. Measured over one 65 km route, factors of 2, 3 and 4 select
+exactly the same two town centres, so the factor is not load-bearing over that
+range — which is the property an absolute threshold cannot have.
 
-- **Relative to the route, not an absolute count.** A count per kilometre is a
-  number nothing can justify, and a route's own candidates are the only scale it
-  has. Measured over one 65 km route, factors of 2, 3 and 4 select exactly the
-  same two town centres, so the factor is not load-bearing over that range —
-  which is the property an absolute threshold cannot have.
-- **A window, not a bin.** A cluster is a run of route a rider rides into. Two
-  levels of one background figure give the core and its approach; on the
-  measured route a bin threshold returned km 64–65 with 178 candidates where
-  the window returns km 63–65 with 193.
-- **The occupancy bound is in the unit of the decision.** Stating it as "enough
-  to fill the allowance" rather than as a count is what rejects noise on a flat
-  route: where the mean occupied kilometre holds 1.5, a kilometre holding 3
-  clears twice the mean and fails the occupancy.
-- **The allowance is an input.** How long a rider wants to wander is theirs to
-  say; the density answers only whether the stretch can absorb it. Deriving a
-  duration from the count would propose thirty hours for a town centre.
+A window, not a bin: a cluster is a run of route a rider rides into. Two
+levels of one background figure give the core and its approach; on the
+measured route a bin threshold returned km 64–65 with 178 candidates where the
+window returns km 63–65 with 193.
 
-**The whole derivation is recorded, not only the selection.** The artifact
-carries the background and the core threshold it implies, a scored row for
-every bin -- count, per kilometre, per square kilometre, ratio to the
+The occupancy bound is in the unit of the decision: stating it as "enough to
+fill the allowance" rather than as a count is what rejects noise on a flat
+route: where the mean occupied kilometre holds 1.5, a kilometre holding 3
+clears twice the mean and fails the occupancy.
+
+The allowance is an input: deriving a duration from the count would propose
+thirty hours for a town centre.
+
+**Rejected.** Two things deliberately not done. Categories are not summed into
+one "interestingness" figure: a bench and a museum both weighing 1 measures
+*built-up*, not interesting, and if that figure is wanted it should be named
+for what it measures. And an isolated essential — one shop in a
+thirty-kilometre stretch — is not a density finding and no density rule will
+surface it, its density being near zero. That is the service-gap machinery,
+and it belongs in a day's uncertainties.
+
+**Rests on.** A-16, D-23.
+
+**Detail.** **The whole derivation is recorded, not only the selection.** The
+artifact carries the background and the core threshold it implies, a scored row
+for every bin -- count, per kilometre, per square kilometre, ratio to the
 background, its role and its window -- and the stretches that cleared the core
 and then failed the occupancy bound. A reader handed only the accepted windows
 cannot check the rule without recomputing it, which is doing the work again
@@ -255,22 +293,14 @@ per track and shared by every run over it (D-23), while a request's interests
 are per request, so weights written into it would hand the next run someone
 else's preferences.
 
-Two things deliberately not done. Categories are not summed into one
-"interestingness" figure: a bench and a museum both weighing 1 measures
-*built-up*, not interesting, and if that figure is wanted it should be named for
-what it measures. And an isolated essential — one shop in a thirty-kilometre
-stretch — is not a density finding and no density rule will surface it, its
-density being near zero. That is the service-gap machinery, and it belongs in a
-day's uncertainties.
-
 ### D-50 — An Overpass answer carrying a remark is refused
 
-A response with a `remark` is refused as incomplete, whether or not it also
-holds elements. The category is reported as failed through the
+**Rule.** A response with a `remark` is refused as incomplete, whether or not
+it also holds elements. The category is reported as failed through the
 path a 502 already takes; nothing is cached; a cached body with a remark is a
 miss. It is not retried: the measured timeouts repeated on every attempt.
 
-Reason: Overpass reports a query it gave up on as HTTP 200 with
+**Why.** Overpass reports a query it gave up on as HTTP 200 with
 `"elements": []` and `remark: "runtime error: Query timed out"` (measured
 2026-11-10, `natural`, both instances). Accepted, that is a zero meaning "the
 server stopped", reported as "no lake within 2.5 km" and cached across runs —
@@ -283,72 +313,87 @@ elements has been observed. `rejected_elements` in the `overpass_query` event
 (D-21) is what would show one; keeping a truncated answer, marked incomplete
 and uncached, is the softer rule that evidence could justify.
 
+**Rests on.** D-04, D-11.
+
 ### D-51 — Tag values are matched exactly, one statement per value
 
-A query sends `["amenity"="cafe"]`, `["amenity"="pub"]`, … rather than
-`["amenity"~"^(cafe|pub)$"]`. A key with no value list (`historic`) stays a
-key-only filter.
+**Rule.** A query sends `["amenity"="cafe"]`, `["amenity"="pub"]`, … rather
+than `["amenity"~"^(cafe|pub)$"]`. A key with no value list (`historic`) stays
+a key-only filter.
 
-Reason: measured on the same vertices, the two forms returned identical objects
-and the regex was the dominant cost — `natural` 52 s against 3 s, `supplies` at
-2000 m 64.5 s against 7.5 s, and even single-value `toilets` 13 s against 5.7 s.
-Exact loses only where many values
+**Why.** Measured on the same vertices, the two forms returned identical
+objects and the regex was the dominant cost — `natural` 52 s against 3 s,
+`supplies` at 2000 m 64.5 s against 7.5 s, and even single-value `toilets` 13 s
+against 5.7 s. Exact loses only where many values
 meet few vertices (`overnight` 5.6 s against 7.2 s); one rule is kept over a
 per-category choice worth about 12 s a pass, paid once per track.
 
+**Rests on.** D-11.
+
 ### D-73 — Discovery does not query a bare bench
 
-The `rest` category matches `amenity=shelter`, `tourism=picnic_site`,
-`leisure=park|picnic_table`, `highway=bus_stop` and `public_transport=platform`,
-and not `amenity=bench`. A bus stop's `bench=yes` is still a kept tag, what
-tells a seat from a bare pole.
+**Rule.** The `rest` category matches `amenity=shelter`,
+`tourism=picnic_site`, `leisure=park|picnic_table`, `highway=bus_stop` and
+`public_transport=platform`, and not `amenity=bench`. A bus stop's `bench=yes`
+is still a kept tag, what tells a seat from a bare pole.
 
-Reason: benches were most of the category on both routes — 315 of 498 `rest`
+**Why.** Benches were most of the category on both routes — 315 of 498 `rest`
 places on the first — and none of what a question, a brief or a break asked
 for; an unnamed bench winning a rest break is the noise the recorded runs kept
 filtering out by script (owner, 2026-11-16). It is the owner's call on what the
 places are worth, not a measurement.
 
-Rejected: keeping benches in the pass and hiding them in `query-places` —
+**Rejected.** Keeping benches in the pass and hiding them in `query-places` —
 density windows and placement would still count them, and two readings of one
 pass is the duplication a view exists to remove.
 
+**Rests on.** D-11.
+
 ### D-83 — A settlement is a category that labels the route, not a service
 
-Discovery queries `place=city|town|village|hamlet` as the category
+**Rule.** Discovery queries `place=city|town|village|hamlet` as the category
 `settlement`, at 1.5 km (the `supplies` radius, a starting figure), with
 `place` kept as a tag so the rank is read from the place. It is the one
 category that is not a service, which keeps it out of every reading a service
 feeds: it has no gap of its own, covers no other category's gap, gets no
-density window, and is no stop line's match. Three mapped restaurants in a
-town are still three mapped restaurants (D-11, D-29, L-08); the town's name
-adds no promise, and a count sharpens only as far as the mapped hours go:
-*two of three mapped as open at 12:40, one unmapped*, never further.
+density window, and is no stop line's match. It labels the route: a D-27
+window or an area break is called by every named `place` node whose kilometre
+falls inside its span, by rank (city, town, village, hamlet) and then route
+order; a point stop by the nearest node within the settlement radius. No node,
+no label: an empty label is a kilometre range, never a town, and a pass that
+did not search settlements leaves it unknown.
 
-Cost at D-24's budget: one request on each single-day route — 176 statements
-over 64.7 km, 284 over 96.2 km — and two over the 180.9 km multi-day track
-(420 + 80), about a tenth of each pass's statements.
+**Why.** Three mapped restaurants in a town are still three mapped restaurants
+(D-11, D-29, L-08); the town's name adds no promise, and a count sharpens only
+as far as the mapped hours go: *two of three mapped as open at 12:40, one
+unmapped*, never further.
 
-**The label is span membership.** A D-27 window is called by every named
-`place` node whose kilometre falls inside its span, by rank (city, town,
-village, hamlet) and then route order — *Świdnica*, or *Rudnica, Grodziszcze* —
-and an area break the same way over its span; a point stop by the nearest node
-within the settlement radius. No node, no label: an empty label is a kilometre
-range, never a town, and a pass that did not search settlements leaves it
-unknown. Beside it, each searched service category gives a count and up to
-three names — inside the span, or within the radius of a point stop, nearest
-first. A minor kind the pass set aside (D-84) is not in it, so it is not
-counted; one the request asked for is counted and never named: Świdnica's and Bardo's
-names had been led by memorials. A window keeps its span, its position and its
-cost: the label adds no reach point and no radius. A day's windows carrying one
-label are grouped under one name, listed only where one of its windows is a
-service's or an attraction's; a group of `natural` windows alone — ponds around
-a village — is left out of the day's list, and its windows, stops and area
-breaks keep the label. On route 1 that leaves out five such groups and keeps
-six, Świdnica's four categories read once.
+**Rejected.** An administrative boundary or `addr:city` as membership
+(docs/plan/future/v2.md, the section on a settlement). A radius per `place`
+rank in place of 1.5 km from a town's node, the alternative kept in
+docs/plan/future/v2.md.
+
+**Rests on.** D-27.
+
+**Detail.** Cost at D-24's budget: one request on each single-day route — 176
+statements over 64.7 km, 284 over 96.2 km — and two over the 180.9 km
+multi-day track (420 + 80), about a tenth of each pass's statements.
+
+**The label is span membership.** Beside the label, each searched service
+category gives a count and up to three names — inside the span, or within the
+radius of a point stop, nearest first. A minor kind the pass set aside (D-84)
+is not in it, so it is not counted; one the request asked for is counted and
+never named: the names of two towns had been led by memorials. A window keeps
+its span, its position and its cost: the label adds no reach point and no
+radius. A day's windows carrying one label are grouped under one name, listed
+only where one of its windows is a service's or an attraction's; a group of
+`natural` windows alone — ponds around a village — is left out of the day's
+list, and its windows, stops and area breaks keep the label. A label is one
+name, or several in that order, as in *Name, Name*. On route 1 that
+leaves out five such groups and keeps six, a town's four categories read once.
 
 **The empty settlement is a result**: a labelled stop whose every searched
-service category counts nothing around it reads *Jemna: a mapped settlement,
+service category counts nothing around it reads *Name: a mapped settlement,
 nothing mapped in it.* — a village whose shop nobody mapped, not road with
 nothing there, which reads *Nothing mapped here, not even a settlement.* Where
 something is mapped the counts say it, and where nothing was searched nothing
@@ -359,8 +404,7 @@ split out of a name in code — that would guess at the rider's words. The town
 is the `place` node answering the name, folded as every match is (D-55); two
 nodes of one name are a judgement. Its places are those inside the D-27
 windows labelled with it, or, where it has no window, those within 1.5 km of
-its node — a hamlet and a city alike; a radius per `place` rank is the
-alternative kept in docs/plan/future/v2.md. A line naming a facility is
+its node — a hamlet and a city alike. A line naming a facility is
 matched among the town's places only, by D-55's rule. A line naming no
 facility resolves to a position in the town, with what of its category is
 there listed (D-55), no reach test and no detour: the name stands for the
@@ -368,32 +412,54 @@ route's stretch through the town, not for the node. **The position is the
 kilometre the reading gave, where the town holds it** — inside one of its
 windows, or within 1.5 km of its node where it has none — and the node's where
 none was given. A kilometre outside the town is unresolved, the two named:
-*"30min in Bardo"* read at km 0 had resolved to the node's km 0.52, past the
+*"30min in a town"* read at km 0 had resolved to the node's km 0.52, past the
 start, so a walk before the ride read as a break in it. A planned stop resolved
 so is called by the town and cites the settlement source its node came from.
-On route 1 *"snack in Żabka in Świdnica"* offers Świdnica's 18 Żabkas and none
+On route 1 *"snack in Żabka in a town"* offers the town's 18 Żabkas and none
 from the route's start.
 
-**A window's time comes from the rider only**: a stop line (*an hour in
-Świdnica*) or a spare-time answer (D-68). A-16's sixty minutes stay a density
+**A window's time comes from the rider only**: a stop line (*an hour in a
+town*) or a spare-time answer (D-68). A-16's sixty minutes stay a density
 threshold and never become stop time; an allowance derived from a window would
 be a time nobody gave.
 
-Rejected: an administrative boundary or `addr:city` as membership
-(docs/plan/future/v2.md § *A settlement: what slice 8b left out*).
-
 ### D-84 — Discovery searches a first pass; the request fetches the rest, and an unfetched category is not searched
 
-`find-places-along-route` searches the first pass — `food`, `supplies`,
-`rest`, `attraction`, `natural`, `settlement` — whatever the request says, and
-before one exists. The rest is fetched on demand, and **the trigger is the
-request record, never a flag** (D-54's rule for a rider-owned fact):
-`overnight` for any request that is not a single day (`days != 1`), and the
-categories in `preferences.extra_categories`, which the agent maps the
+**Rule.** `find-places-along-route` searches the first pass — `food`,
+`supplies`, `rest`, `attraction`, `natural`, `settlement` — whatever the
+request says, and before one exists. The rest is fetched on demand, and **the
+trigger is the request record, never a flag** (D-54's rule for a rider-owned
+fact): `overnight` for any request that is not a single day (`days != 1`), and
+the categories in `preferences.extra_categories`, which the agent maps the
 rider's words onto (*water every 20 km*, *toilet stops*), the words in
-`stated`; only an on-demand category or a minor kind is accepted there.
+`stated`; only an on-demand category or a minor kind is accepted there. What
+is never researched stays out of the query, and the pass sets the minor kinds
+aside after the fetch (Detail): those were searched, so never *not searched*;
+a category not fetched is not searched.
 
-**What is never researched stays out** (owner, 2026-12-03). The query
+**Why.** What is never researched stays out on the owner's call (2026-12-03):
+a rider asks for a lake by name. The glance kinds (owner, 2026-12-03): a grave
+and a stone cross were weighed as a palace, and a grave, the only named place
+of its span, was a 1-h rest's pick and rank 3 of 77 in the research order; a
+sweep of the `historic` values over both routes' passes grouped the glances
+(route 1: 17 stones, 8 pieces of rolling stock and guns in reach, route 2: 6
+and 8).
+
+Route 2 reported a 95.7 km water gap from one
+broken tap while 52 shops and 32 food places stood inside it, and queried 10
+toilets nothing reads; the minor kinds, 160 and 151 places, were all cut
+and none researched; every run re-used one track and single-day requests,
+where `overnight` is not read; route 2's rider named a set-aside sculpture.
+A trigger from a reading (a long gap on a hot day) needs a weather input.
+
+**Rejected.** A tool flag for the categories (the request is where a rider-owned
+fact lives, and a flag is a second path to the same choice); a flag on each
+set-aside place (every reader would filter it: D-73's two readings of one
+pass).
+
+**Rests on.** D-54, D-83.
+
+**Detail.** **What is never researched stays out** (owner, 2026-12-03). The query
 leaves out unnamed `natural=water` and `water` of `wastewater`, `basin`,
 `river`, `stream` or `canal`, and unnamed `historic=building`; a rider asks
 for a lake by name. The minor kinds (`MINOR_KINDS`) come back with `historic=*`
@@ -412,83 +478,90 @@ names it in `interest_categories` (D-53); a later request naming one restores it
 is matched among them too, never a nameless line's options, and the stop is
 found by reference. Searched, so never *not searched*.
 
-Reason (the glance kinds, owner, 2026-12-03): a grave and a stone cross were
-weighed as a palace, and Grób Powstańca, the only named place of its span, was a
-1-h rest's pick and rank 3 of 77 in the research order; a sweep of the `historic`
-values over both routes' passes grouped the glances (route 1: 17 stones, 8 pieces
-of rolling stock and guns in reach, route 2: 6 and 8).
-
-Reason: route 2 reported a 95.7 km water gap from one
-broken tap while 52 shops and 32 food places stood inside it, and queried 10
-toilets nothing reads; the minor kinds, 160 and 151 places, were all cut
-and none researched; every run re-used one track and single-day requests,
-where `overnight` is not read; route 2's rider named a set-aside sculpture.
-A trigger from a reading (a long gap on a hot day) needs a weather input.
-
-Rejected: a tool flag for the categories (the request is where a rider-owned
-fact lives, and a flag is a second path to the same choice); a flag on each
-set-aside place (every reader would filter it: D-73's two readings of one
-pass).
-
-Split on 2026-12-07 into this entry and D-84a.
-
 ### D-84a — A pass carries what it answered, and says what it did not search
 
-Split from D-84 (2026-12-07).
-
-**A call carries what the run's newest pass answered and fetches what is
-missing**, into a new pass: a category it answered (`ok`) with the same track,
+**Rule.** A call carries what the run's newest pass answered and fetches what
+is missing, into a new pass: a category it answered (`ok`) with the same track,
 radius overrides, segment length, query budget and endpoint is carried with its
 source records; one that failed, was not searched or was searched otherwise is
 fetched. The row names `fetched` and `carried_from`, and the pass is derived
-from the carried pass and the request record. A refresh carries nothing.
+from the carried pass and the request record. A refresh carries nothing. A
+category not searched reads as not searched, never as none found (D-04), with
+no figure in the pass or the route table; a category whose query failed stays
+failed, and whoever reads the pass reads it as unknown, as one not searched
+is.
 
-The response's message says what the call fetched: how many categories came
-from the cache, with the entries' age range, how many were queried, with their
-time, how many were carried (a run had called a pass cached while `rest` was
-queried for 125 s).
-It names the categories not searched and the kinds set aside with their
-descriptions from the code, which §1's first summary says in one line.
+**Why.** The response's message says what the call fetched, since a run had
+called a pass cached while `rest` was queried for 125 s. A category whose query
+failed stays failed on the owner's decision (2026-11-22).
 
-**A category not searched reads as not searched, never as none found** (D-04),
-with no figure in the pass or the route table: unknown inside every gap and
-said apart from a failure; named in the response's message; *not searched* for
-a break that would search it; a *Not searched* row of the report's Source
-register, written by the template from the pass the plan was derived from, not
-left to the prose; and unknown, not read, in a stretch's or a day's supplies
-reading (D-88). A request that is not a single day over a pass without
-`overnight` is refused at stage proposal.
+**Rejected.** Re-querying what the previous pass answered (an expired or
+disabled cache would send it again for nothing); a no-op without a new pass
+when nothing is missing (one path, and every pass names what it holds).
 
-**A category whose query failed stays failed** (owner, 2026-11-22). Whoever
-reads the pass reads it as unknown, as one not searched is: it is no searched
-category of a stop, whose search lists it with those not searched and whose
-note says it failed, and it does not stand for a pass with `overnight`. It is
-said apart where it is reported: a *Search failed* row of the report's Source
-register, a line under the backups where it is one of theirs, and a warning of
-`validate-plan` (D-28). The pass they read is the one the plan's stage
-proposal read: the stop candidates may name an earlier one, whose failure a
-later pass mended.
+**Rests on.** D-04, D-22, D-84.
 
-Rejected: re-querying what the previous pass answered (an expired or disabled
-cache would send it again for nothing); a no-op without a new pass when
-nothing is missing (one path, and every pass names what it holds).
+**Detail.** **A call carries what the run's newest pass answered.** The
+response's message says what the call fetched: how many categories came from
+the cache, with the entries' age range, how many were queried, with their
+time, how many were carried. It names the categories not searched and the kinds
+set aside with their descriptions from the code, which §1's first summary says
+in one line.
+
+**A category not searched reads as not searched, never as none found**
+(D-04): unknown inside every gap and said apart from a failure; named in the
+response's message; *not searched* for a break that would search it; a *Not
+searched* row of the report's Source register, written by the template from
+the pass the plan was derived from, not left to the prose; and unknown, not
+read, in a stretch's or a day's supplies reading (D-88). A request that is not
+a single day over a pass without `overnight` is refused at stage proposal.
+
+**A category whose query failed stays failed** (owner, 2026-11-22). It is no
+searched category of a stop, whose search lists it with those not searched and
+whose note says it failed, and it does not stand for a pass with `overnight`.
+It is said apart where it is reported: a *Search failed* row of the report's
+Source register, a line under the backups where it is one of theirs, and a
+warning of `validate-plan` (D-28). The pass they read is the one the plan's
+stage proposal read: the stop candidates may name an earlier one, whose failure
+a later pass mended.
 
 ### D-100 — A test answers the network from recordings, below the cache
 
-- **What:** with `GPX_TO_TRIP_RECORDINGS` naming a directory, every request
-  discovery and the prefetch send is answered from the recordings there and
-  never sent: Overpass's by the query text whatever the endpoint, the
-  prefetch's by the URL. The cache is off for that call.
-- **Where:** in place of the HTTP call, below the cache, so the retry, an
-  empty answer's confirmation, the remark's refusal (D-50) and parsing run as
-  against the server, and a recorded 504 reaches the retry as a 504 does.
+**Rule.** With `GPX_TO_TRIP_RECORDINGS` naming a directory, every request
+discovery and the prefetch send is answered from the recordings there and
+never sent: Overpass's by the query text whatever the endpoint, the prefetch's
+by the URL. The cache is off for that call. The answer is made in place of the
+HTTP call, below the cache, so the retry, an empty answer's confirmation, the
+remark's refusal (D-50) and parsing run as against the server, and a recorded
+504 reaches the retry as a 504 does. A miss — a key with no recording, or a
+request past its last attempt — stops the call with `recording_missing` naming
+the key. Never a request to the service, a failed category or a failed fetch,
+and never "nothing found": it is a hole in the fixture, not evidence about the
+route.
+
+**Why.** The cache is no fixture. It expires (route 1 hit 7 of 7 queries on
+the day, 0 in 31 days), holds no failure by design, and holds no prefetch; a
+replay that refused the network answered only from what the cache still held.
+An environment variable, because a planner starts the CLI as a subprocess and
+writes its own calls. The guard, because a recording repeats an answer and
+cannot say it was wrong: of 17 faults injected into route 1's replay, half the
+`rest` places or a 50 km stretch of them missing read as valid as the control
+(2026-11-22), and one place in 20 moved to the next track point passed every
+property and route 1's baseline (2026-11-26).
+
+**Rejected.** An HTTP-recording library (a dependency recording at the socket,
+for two calls already parameters); the cache with its expiry off (the
+confirmation would be answered by the entry the first attempt wrote, D-20); a
+live request on a miss (a test would pass on today's web and fail on
+tomorrow's).
+
+**Rests on.** R-05, D-11, D-50.
+
+**Detail.**
+
 - **A recording:** one per key, an ordered list of attempts, each an answer
   with its status, its body and when it was fetched, an HTTP error, or a lost
   connection, served one per request in that order. It never expires.
-- **A miss** — a key with no recording, or a request past its last attempt —
-  stops the call with `recording_missing` naming the key. Never a request to
-  the service, a failed category or a failed fetch, and never "nothing found":
-  it is a hole in the fixture, not evidence about the route.
 - **The run records it:** a replayed call's `tool_call` event names the
   recordings, and a source record's `retrieved_at` is the recording's fetch
   time, so replayed evidence never reads as a live retrieval (R-05), as a
@@ -506,25 +579,37 @@ nothing is missing (one path, and every pass names what it holds).
   places the rider knows, spread over the route, never chosen from a tool's
   output; a re-recording whose pass misses one is not written.
 
-Reason: the cache is no fixture. It expires (route 1 hit 7 of 7 queries on
-the day, 0 in 31 days), holds no failure by design, and holds no prefetch; a
-replay that refused the network answered only from what the cache still held.
-An environment variable, because a planner starts the CLI as a subprocess and
-writes its own calls. The guard, because a recording repeats an answer and
-cannot say it was wrong: of 17 faults injected into route 1's replay, half the
-`rest` places or a 50 km stretch of them missing read as valid as the control
-(2026-11-22), and one place in 20 moved to the next track point passed every
-property and route 1's baseline (2026-11-26).
-
-Rejected: an HTTP-recording library (a dependency recording at the socket, for
-two calls already parameters); the cache with its expiry off (the
-confirmation would be answered by the entry the first attempt wrote, D-20); a
-live request on a miss (a test would pass on today's web and fail on
-tomorrow's).
-
 ### D-101 — What a ride date is, read from a store of local facts
 
-Decided (owner, 2026-12-01; point 4, 2026-12-02).
+**Rule.** What a ride date is, is read from a store of local facts, one file
+per country in the package (`src/gpx_to_trip/data/local-facts/<CC>.json`), and
+not from a calendar. The ride's country is on the request beside its zone, as
+`stretches`. A date is known only where a complete year's list says so; else
+it is unknown (D-04), and the places a trading ban covers read unknown, the
+reading naming why, on a ban day, an early-closing day, and wherever the
+status is unknown. Where no rule is stored, an unknown ban reads the supplies
+shops unknown rather than open. A chain's facts are leads, never verified. A
+plan cites each local fact its day's hours readings rest on as a day
+assumption, never as a source of the run. The store grows by extraction only,
+never while a run plans.
+
+**Why.** `opening_hours` knew no calendar. A `PH` value read unknown on every
+day, so Auchan's `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off` lost an ordinary
+Friday's verdict, and a value without one read a Dino open on a non-trading
+Sunday the law closed it. The sweep (owner's design rounds, 2026-12-01) found
+the ban works on data the runs hold, and the `PH` fix needs a whole year's
+holidays. Decided by the owner, 2026-12-01; point 4 of the detail, 2026-12-02.
+
+**Rejected.** A calendar computed from the statute's rule, or kept by hand; the
+country from OSM's boundaries (a new query and data layer) or from the zone
+(Europe/Berlin covers DE, DK, NO and SE); a store under `runs/` (unreviewed,
+unversioned, a fresh checkout reading every holiday unknown); a store runs
+write, workers reporting facts typed, a chain's hours derived from OSM
+(docs/plan/future/v3.md § Research).
+
+**Rests on.** R-05, D-04, D-06d, A-03.
+
+**Detail.**
 
 1. **The ride's country** is on the request beside its zone, as
    `stretches`: a list of stretches of the route, each a `country` (ISO
@@ -574,21 +659,7 @@ Decided (owner, 2026-12-01; point 4, 2026-12-02).
    the owner and never by a planning run, each run of it on the owner's go.
    After a run closes it checks the countries and ride dates its request
    names: a date the store cannot place is taken from the run's research,
-   then from the authority's page for the year, fetched (amended, owner,
+   then from the authority's page for the year, fetched (owner,
    2026-12-02). Or from a page the owner names. `save-local-facts` labels each
    fact new, held or a conflict and writes it for review; `merge-local-facts`
    adds the new, never a conflict. Nothing is fetched while a run plans.
-
-Reason: `opening_hours` knew no calendar. A `PH` value read unknown on
-every day, so Auchan's `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off` lost an
-ordinary Friday's verdict, and a value without one read a Dino open on a
-non-trading Sunday the law closed it. The sweep (owner's design rounds,
-2026-12-01) found the ban works on data the runs hold, and the `PH` fix needs
-a whole year's holidays.
-
-Rejected: a calendar computed from the statute's rule, or kept by hand; the
-country from OSM's boundaries (a new query and data layer) or from the zone
-(Europe/Berlin covers DE, DK, NO and SE); a store under `runs/` (unreviewed,
-unversioned, a fresh checkout reading every holiday unknown); a store runs
-write, workers reporting facts typed, a chain's hours derived from OSM
-(docs/plan/future/v3.md § Research).
