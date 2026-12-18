@@ -388,6 +388,168 @@ Placed by the owner, 2026-12-15, when worker set 6 was dropped (slice 10a
   21 failed. The prefetch is kept: measured with it off in slice 10a (D-80's
   Reason).
 
+### From engineering.md's triage (2026-12-18)
+
+Three notes moved from docs/plan/engineering.md (owner, 2026-12-18) to be
+analysed in this slice, each as it stood there, its checks dated 2026-12-18.
+
+#### Preprocess the run's large documents in the tools
+Measured 2026-11-13 on runs 1 and 2 of slice 7e. The run's large documents are
+where the planner did its own preprocessing: it opened a 254 KB stage document
+or a 584 KB places pass, filtered it with an ad-hoc script, and read the
+result. Each script is work redone every run and a reading that can differ
+from one run to the next. The aim is for the tool that writes a document to
+hand back the preprocessed view, so the planner reads what it needs and reads
+it the same way every time. One cheap fix is left, below. Run 2's `stages-v3.json` is the reference
+stage document: 254 KB on disk, 148 KB compact, 131 KB of it six variants.
+
+##### Cheap: a change in the writer, nothing downstream decides on it
+- [ ] **Flag a variant no rider would choose, in the response.** With no limit
+      and no day count stated, run 2 got six variants over one to three days,
+      three of them an overnight 1 km after the start or 650 m before the end,
+      each 22–23 KB, each read and ruled out by hand in the selection. Since
+      0.6.0 the `propose-stages` response carries each variant's
+      `boundaries_km` and its compact `days`, so such a day is visible without
+      opening the document (checked 2026-12-18: still no `shortest_day_km`, no
+      minimum day). Left: a `shortest_day_km`
+      beside `longest_day_km`, small; and whether such variants should be
+      proposed at all — a minimum day, or only the natural day count when the
+      request fixes none — a design question that stays one.
+      *V2?: unless slice 10's split fix removes such variants anyway. With the
+      vision's 3 days, 70 and 90 km, a synthetic 181 km route is offered
+      variants with a 5 km and a 2 km day.*
+
+#### A stop the model placed may shift with the model
+Open, checked 2026-12-18: `planned_place_reapplicable` and
+`planned_place_out_of_reach` are still built (`replan.py`, D-89).
+
+The owner's proposal (2026-11-23), to analyse as a simpler rule: **a stop the
+model placed may move, change or go when the model is re-run, with no
+warning, unless the rider locked it or its origin is no longer the model's.**
+Slice 8e's task 11 was built instead on what the rider last saw (D-89): a
+place the saved plan held is asked about where no break reaches it any more,
+and named with the break's options where one does.
+
+What the rule would change, read against that build:
+
+- `planned_place_reapplicable` and `planned_place_out_of_reach` become lines
+  of `planned_day_changed`, told and no warning: a rule break's place came
+  from the model, by the placement step or the agent's settle. The two codes
+  and the options in their message go.
+- Only the rider's own stops are asked about: a request line, a locked one
+  among them (a lock on a stop line is read as that line), keeps
+  `planned_stop_minutes_changed`. A line with no figure, its minutes the
+  model's (`effort`), is told.
+- A place the rider picks for a break is kept only as their line or a lock;
+  an agent's settle stays the model's. §6 and §10 say so.
+- Run 2's v6 against plan v1 would ask about Dino alone, and tell Shelter, the
+  bus stop and Dwór w Siedlcu.
+
+Evidence since (read 2026-12-05): `runs/20261130T123033Z-single-day-alt`,
+route 2, two corrections after plan v1. Every ask in stages v5–v7 was about a
+stop the model placed or sized, so the rule would have told all of them:
+
+| Finding | Plan v1's stop | Its origin |
+| --- | --- | --- |
+| `planned_place_reapplicable` (v5), unnamed viewpoint km 42.2 | `d1-rest-2.12h` | the agent's settle (`placed_by: decision`) |
+| `planned_place_reapplicable` (v5), `planned_place_out_of_reach` (v6), Pałac Kornów km 90.5 | `d1-rest-4.40h` | the agent's settle |
+| `planned_place_reapplicable` (v6), `planned_place_out_of_reach` (v7), Pałac km 71.3 | `d1-rest-3.40h` | the placement step (`rhythm`) |
+| `planned_stop_minutes_changed` (v6), Rabat km 22.3, 11 → 22 min | the rider's line, no figure | `effort` |
+
+Against the rule, from the same run: asked about the viewpoint, the rider
+answered «keep the km 42.2 viewpoint» (the run's notes.md), so a place they
+were shown and the model chose was one they wanted.
+
+What to analyse first: whether a rider who saw a place in a plan, and said
+nothing, owns it (X-16 is that run: three settled places went unannounced;
+the viewpoint above is the counter-case, a place asked about and kept);
+whether every rule that asks today reads an origin, so the asks follow from
+one field; and the same rule for task 10's lock and task 13's quotes.
+
+Related to docs/plan/future/v2.md § *Where the day's breaks fall* by one premise, a rule break's
+place is the model's (D-14, D-85), and decided apart: that note is where one
+proposal puts its breaks, this one what a re-plan asks when they move. A
+spacing fix that moves breaks more between proposals raises more D-89
+findings, which makes this rule worth more.
+
+*V1?: one rule by origin, two codes fewer, and group 2's "placement is the
+model's" carried through; the owner's call after analysis.*
+
+#### Logic review under regression tests: keeping solutions simple
+To revisit (owner, 2026-11-22): the logic is likely convoluted in more places,
+and "the problem is wider and requires logic review to apply proper fixes and
+regression tests to assess real impact in controlled way". A review of every
+batch by the owner does not scale. How it is done, below, is a proposal:
+step 1 is built (slice 9: `replay_scenario.py`, `derive_variants.py`,
+`sweep.py`, the properties); the chain review (2) and the guards (4) are not.
+
+*V1?: the chain of a stop's minutes only, whose method slice 8e § To decide
+already uses; the other chains are V2. Added after the scope triage, and no
+row holds it.*
+
+**The case it comes from** (0.25.0 to 0.26.0, D-09). Missing elevation was a
+null at the source, and each reader grew a case for it: a verdict, four
+labels, an outcome, a refusal to stage. The logic was specified, tested and
+reached by the commands, and wrong: 3 unmeasured km of 65 took 71 min off a
+day and passed a hard limit. The fix proposed first added exceptions; the
+owner's made the profile flat at the source, about 100 lines fewer. Finding
+it took a question about the rule. No test, count or reading of a diff did.
+
+**1. A baseline that can show a change**, before any logic changes. *Built in
+slice 9; kept for the reasoning behind it.*
+
+- *Inputs.* Recorded runs cannot show a fault their inputs lack: none of
+  their 27 route tables has a gap, and their proposals were identical across
+  that fix. The scenarios need generated variants (slice 9 task 3's note).
+- *Invariants*, which need no expected output: the recheck's day is the
+  proposal's, the last arrival is the riding's end, arrivals follow the rows,
+  the profile's total is the route's. On 2026-11-22 random days showed an
+  arrival fault in about 1,100 of 3,000 cases where the recorded runs showed
+  one, and the first two name two more of that day's faults.
+- *Differences* from the baseline, by figure and verdict. A baseline is what
+  the code does and not what is right, so a difference is reviewed.
+
+**2. The review, by a value's chain and with no code changed**: from where the
+value arises through every reader, across modules and decisions (elevation
+crossed five modules and seven of the 101 decisions). For each chain: the rule
+in one sentence, every case in the code, the input that reaches it, and keep,
+delete, move to the source, or wrong. The owner reviews that table. Chains to
+start from: a day's time and arrivals (computed in three places, three faults
+on 2026-11-22; the overnight detour has since been built, D-49 and D-103), a stop's minutes and their
+origin, limits and verdicts, absent and failed data, the request's provenance.
+
+**3. Fixes, one rule at a time.** The expected differences are written before
+the change; the replay then gives the real ones, and one not expected stops
+it. The decision is amended with the code. What a planner does with the change
+is not shown by this and stays slice 9's L2.
+
+**4. Guards afterwards**, so it does not grow back: a new case has a test
+reaching it through the commands; a test fails when the count of cases rises
+unannounced; a task's design lists the cases it adds and removes. They do not
+find wrong logic. An AST scan on 2026-11-22 counted, at 0.26.0, 727 comparisons
+with `None`, 261 optional fields and 227 codes, 142 of them never seen in 39
+runs and not named in the skill or procedure: a list to read in step 2, not to
+delete from.
+
+**What it rests on.** Slice 9's tasks 1–3: the replay, the properties, the
+differences and the variants. The invariants above are candidates for its
+properties.
+
+**A first instance, not fixed.** `save-plan` takes a draft that lists its own
+days, against D-61's one chain: it saves `ok` with no buffer and no ascent
+(reproduced 2026-11-22), and none of the 31 recorded plans took that path.
+Which cases go with it (the missing-buffer verdict of D-74, the
+undefined-ascent warning of D-09, `validate-plan`'s three speed flags) is for
+the review: validating a file no command saved reaches some of them too.
+
+**The next sweeps** (from slice 9's sweep method, 2026-11-22; the tool is
+testing § 4, *A sweep over a rule's inputs*). Rules whose inputs interact,
+each a case for `scripts/testing/sweep.py` when its rule is next designed:
+start time against opening hours; speed against a settle's window; a total
+against each limit; a failed category against the verdict. Stop spacing, the
+first named, is built as the `spacing` case and accepts no relation yet
+(docs/plan/future/v2.md § *Where the day's breaks fall*).
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

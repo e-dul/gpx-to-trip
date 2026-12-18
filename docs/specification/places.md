@@ -322,7 +322,8 @@ category that is not a service, which keeps it out of every reading a service
 feeds: it has no gap of its own, covers no other category's gap, gets no
 density window, and is no stop line's match. Three mapped restaurants in a
 town are still three mapped restaurants (D-11, D-29, L-08); the town's name
-adds no promise.
+adds no promise, and a count sharpens only as far as the mapped hours go:
+*two of three mapped as open at 12:40, one unmapped*, never further.
 
 Cost at D-24's budget: one request on each single-day route — 176 statements
 over 64.7 km, 284 over 96.2 km — and two over the 180.9 km multi-day track
