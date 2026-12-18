@@ -22,11 +22,11 @@ milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
 file, and why a measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-17): the workflow plans single and multi-day trips
+Where V1 stands (2026-12-18): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
-every figure from a tested tool, and a validated plan. What is left is the
-package's structure (10b), the report emitted from a content core (11, 11a),
-the HTML views (12), a consolidation (12a) and the recording with the publication check (13). Closed
+every figure from a tested tool, and a validated plan. The package's
+structure is settled (10b, closed 2026-12-18 at 0.69.3). What is left is the
+report emitted from a content core (11, 11a), the HTML views (12), a consolidation (12a) and the recording with the publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -69,7 +69,7 @@ left out of V1 is in docs/plan/future/.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Consolidation | 10b, 12a | 10b: the package's structure; the register triage 9c left to it (scope triaged 2026-12-17, slice-10b.md § Scope triage). 12a: the same work on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
+| Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
 | Report | 11 | complete MD report from a content core: map, timeline, short catalogue, source register, checklist, provenance classes as a legend plus exceptions; the agent's cuts and reasoning applied before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF | |
 | HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
@@ -116,8 +116,8 @@ register: the run is reviewed with the `review-run` skill
 **A consolidation slice after every two or three feature slices** (owner,
 2026-11-14): it changes no product behaviour, reads
 `tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
-files into docs/plan/history.md, and re-measures the planning load. 7g, 8c
-and 9c were the first three; 10b is the next. **Its *Done when* is the one
+files into docs/plan/history.md, and re-measures the planning load. 7g, 8c,
+9c and 10b were the first four; 12a is the next. **Its *Done when* is the one
 exception to the request-level outcome above** (owner, 2026-11-20): a
 consolidation serves no request, so it holds the load re-measured against the
 previous consolidation's figures, each growth named with its reason, and no
@@ -139,7 +139,6 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-10b the package's structure                          placeholder
 11  the report: content core, MD, map                placeholder
 └── 11a stabilization and improvements               placeholder
     └── 12  HTML views                               placeholder
@@ -147,9 +146,9 @@ deleted are in docs/plan/history.md.
             └── 13  the recording                    placeholder
 ```
 
-- **10b before 11** (owner, 2026-11-30): slice 11 builds on its layout.
 - **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and
-  12, so the package slice 13 records and publishes keeps 10b's structure.
+  12, so the package slice 13 records and publishes keeps the structure slice
+  10b gave it (docs/plan/history.md).
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the

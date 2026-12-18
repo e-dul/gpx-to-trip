@@ -25,7 +25,7 @@ A consolidation's standing work (PLAN.md § Planning the next slice):
   named with its reason.
 
 Slice 10b's kinds of work, re-run on what slices 11, 11a and 12 add, using
-the tools 10b builds (slice-10b.md § *Scope triage*):
+the tools 10b built (docs/plan/history.md has its row):
 
 - The dependency table and definition map, recomputed: the modules with
   high fan-out and many lines.
@@ -58,28 +58,44 @@ the tools 10b builds (slice-10b.md § *Scope triage*):
   § *Stop and place models — the outlook*, item 1. Slice 11's place
   reference (`PlaceRef`, `PlaceOnRoute`) is the same kind of change; this
   slice's design reads whether 11 made it.
-- **The two costs, if slice 10b does not design them** (owner, 2026-12-17:
-  «both are things to track and improve, lets work on their design later.
-  If not here then 12a will take something. Waiting for tests is sometimes
-  annoying for me. Also manifest is embarrassing on design level, even if
-  has no serious impact»): the run manifest's file list rebuilt at every
-  write, and `propose-stages`' day-split search. Their full text, figures
-  and options are in slice-10b.md § *Left in scope, decided at design*; they
-  are copied here whole if 10b closes without them.
+- **The two costs, as slice 10b left them** (owner, 2026-12-15 and
+  2026-12-17: «both are things to track and improve, lets work on their
+  design later … Waiting for tests is sometimes annoying for me. Also
+  manifest is embarrassing on design level, even if has no serious impact»).
+  - *The manifest.* 10b built option (a), the file list at `close-run` only
+    (its 2.5): an open run's manifest lists no files, a closed one what it
+    did. What stays for this slice is the manifest's document rows:
+    `documents` is re-read and re-parsed by nearly every command
+    (`Run.documents`, `Run.latest_document`) and by the test scripts
+    (`grade_run.py`, `extract_scenario.py`, `restart_summary.py`,
+    `run_stats.py`), often several times a command, and its structure the
+    owner finds overbuilt («document entries are also overbuild imho,
+    structure could be simpler. But it can be addressed step by step»).
+    Measured before 2.5, on the `multi-day` replay (98 commands): 219
+    writes listed 27,754 paths, about 11% of the replay's time; the closing
+    run's manifest was 94 KB, 265 artifacts and 211 document rows.
+  - *The day-split search.* Settled in 10b (its 5.1), nothing moves here:
+    after 2.4 the search builds 252 schedules on the `multi-day` replay
+    (27,859 before), and `DaySchedules.windows` (0.69.3) removed the
+    largest remaining repeat (`propose-stages` 15.96 → 9.92 s over 10b's
+    replays, whole replay 44.9 → 35.8 s). `derive_stop_plan` per day with a
+    time limit no longer calls for a design.
+- **What 10b's specification rewrite left over budget** (10b's 5.3,
+  2026-12-18; recorded, not a decision): `specification/research.md` (1,305
+  lines) and `stops.md` (1,084) over the 1,000-line limit, and seven entries
+  over 75 lines (D-68 99, D-57 90, D-74 85, D-11 84, D-101 84, D-85 81, D-42
+  77), each a rule whose Detail lists its cases; and two merge candidates
+  the writers reported (D-84a's last paragraph; D-28's, kept as they are by
+  the owner, 2026-12-18). The size was not 10b's aim, so none was cut for it.
 
 ## Tool candidates
 
-- **A rewrite's coverage check** (owner, 2026-12-17; seen in slice 10b's
-  rewrite by batch, the same day). A plan file or register rewritten in a
-  new structure must keep every detail ("store discussions in full"). In
-  10b's rewrite a scratch script compared the committed text with the new
-  one for every `«…»` quote, code span and number: its first pass found
-  four details lost (an owner quote with its context, a field example, a
-  sample's version, a scope note), restored before the rewrite was
-  reported. Needed once so far; it would replace reading the two versions
-  side by side. Proposed, not built: a script under `scripts/repo/` taking a
-  file and a git ref, printing what of the old text the new one lacks. Its
-  first use would be this slice's register triage.
+- **A rewrite's coverage check: built in slice 10b** (owner, 2026-12-17,
+  its batch 4's *Decisions* 1): `scripts/repo/rewrite_coverage.py <file>
+  [--ref <commit>] [--dropped <json>]` prints the quotes, code spans,
+  numbers and ids of a file's old text its rewrite lacks. Used on 10b's
+  specification rewrite, where it found only build records and place names
+  dropped, as intended. This slice's register triage uses it.
 
 ## What it deliberately leaves out
 

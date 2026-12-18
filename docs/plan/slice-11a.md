@@ -550,6 +550,14 @@ against each limit; a failed category against the verdict. Stop spacing, the
 first named, is built as the `spacing` case and accepts no relation yet
 (docs/plan/future/v2.md § *Where the day's breaks fall*).
 
+### From slice 10b's close (2026-12-18)
+
+- **`.claude/skills/plan-trip/SKILL.md` over its size budget** (1178 lines,
+  budget 917 on 2026-12-17, 900 on 2026-12-18): slice 10b left it out because cutting it changes
+  what the planner reads, which is behaviour and which that slice excluded.
+  Brought under budget here, where the planner's behaviour may change
+  (owner, 2026-12-17). Its warning stays until then.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

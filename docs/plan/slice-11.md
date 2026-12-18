@@ -340,3 +340,22 @@ What slice 10 left for this slice's renderer, proposed, not decided:
 Built by slice 10 (0.63.2, 0.63.3, 0.63.6): after a correction the report
 names the days the revision changed, and per researched stop what its
 research was done for (D-109); the content core takes them as they are.
+
+## From slice 10b (closed 2026-12-18)
+
+Moved from 10b's appendix and its *Dropped or moved* (owner, 2026-12-17):
+
+- **One place reference** (`PlaceRef`, `PlaceOnRoute`, from slice 9c's list,
+  the outlook's second piece: docs/plan/engineering.md § *Stop and place
+  models — the outlook*) across the place classes and `PlannedStop`'s join
+  fields. It renames fields on the wire, a schema change and a minor
+  version, where slice 10b changed no response or document ("a wire change
+  in a structure slice", 9c's note, asked which gives way); moved here
+  because the report core reads places across documents. The rename of a
+  stop's minutes (`duration_min` against `minutes`) that used to join it
+  went to slice 9c's task 12. Slice 12a's design reads whether this slice
+  made it.
+- **A plan's days and stops printed for a run review** (seen in the review of
+  `20261214T082706Z-multi-day-alt` § 7: ad-hoc Python twice): the report's
+  timeline is that view, and a review reads it there rather than from a
+  printer of its own.

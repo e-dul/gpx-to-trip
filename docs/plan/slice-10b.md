@@ -5,13 +5,12 @@
 its three quoted place names and two merge candidates kept as they are
 (owner, 2026-12-18);
 batch 4's 4.1 built (2026-12-18, `4739440`), 4.3 built (2026-12-18, below);
-5.1 settled, nothing left to
+5.2 checked, no bump left, and 5.3 measured (2026-12-18); 5.1 settled, nothing left to
 design (2026-12-18); the rest of batches 4 and 5 designed (owner,
 2026-12-17).**
-**To pick up:** 4.2 and 4.3 committed by the owner apart, then 5.2 and
-5.4's close, each on the owner's go;
-5.3 skipped for now (owner, 2026-12-18), its offline load figures of that
-day in § *5.1 as settled*. Batches 2 and 3 moved modules: a path in a
+**To pick up:** 5.4, begun 2026-12-18: PLAN.md and the appendix's rows
+moved; left, in order: the owner commits this text, history.md's row names
+that commit, the owner approves the final state, this file is deleted. Batches 2 and 3 moved modules: a path in a
 design below may be the old one (`stage_proposal` is `stage/proposal`,
 `stops` is `stops/placement`, `request` is `request/draft`, `worker_review`
 is `worker/review`).
@@ -1779,6 +1778,14 @@ lines, 33 at the root, largest fan-out `cli.app` 23, largest fan-in
   `tool_version` still tells the code apart. Batch 0 and the documents bump
   nothing. Each set with `bump_version.py`; history.md's row names the
   range.
+- **As built (2026-12-18): nothing left to bump.** The versions were set
+  with each batch's code, as the rule reads: 0.67.2 → 0.68.0 (batch 1,
+  `36c5217`) → 0.69.0 (batch 2, 2.5's manifest included, `f5a9948`) → 0.69.1
+  (batch 3, `99a1468`) → 0.69.2 (2.4's Opus tasks, `7bce969`) → 0.69.3 (5.1's
+  `DaySchedules.windows`, `f90d929`). Batch 4 changed nothing in `src/`
+  (`git diff f90d929 HEAD -- src` is empty), so 4.2's rewritten citations
+  needed no patch: the repository checks, which resolve every cited id, pass.
+  History.md's row names the range 0.67.2–0.69.3.
 
 #### 5.3 The measurements against the baseline
 
@@ -1801,6 +1808,64 @@ lines, 33 at the root, largest fan-out `cli.app` 23, largest fan-in
   named: `SKILL.md` (slice 11a's), and any specification or register file
   4.1 and 4.2 left over, with why.
 - **The suite:** `uv run pytest` and `uv run ruff check .` pass.
+
+**5.3 as built (2026-12-18, 0.69.3, on the owner's go after it was skipped
+once).** Same commands as batch 0's table; the tree's `src/` is `f90d929`'s.
+
+- **The replay:** `replay_versions.py --ref f1b442c --repeat 3`: 14
+  scenarios, held on both sides, **no document differs**, so nothing needed
+  `--expect`; 2.5's manifest change is not a document a scenario compares.
+  Times, median of 3, beside the baseline's own noise (the two identical
+  sides drifted +3% whole, +1% to +13% a command):
+
+  | Median of 3 | Baseline side | Now | Change | Past noise |
+  |---|---:|---:|---:|---|
+  | Whole replay, wall | 44.9 s (39.7–45.6) | 35.8 s (31.9–36.2) | −20% | yes |
+  | `propose-stages` | 15.96 s | 9.92 s | −38% | yes (2.4, 5.1) |
+  | `prefetch-references` | 2.16 s | 0.88 s | −59% | yes |
+  | `save-research-plan` | 1.64 s | 1.16 s | −29% | yes (noise +13%) |
+  | `find-places-along-route` | 4.60 s | 4.19 s | −9% | no, noise +9% |
+  | `resolve-stops` | 4.66 s | 4.51 s | −3% | no |
+  | `rank-candidates` | 2.80 s | 2.73 s | −3% | no |
+  | `export-days`, `save-plan` | 1.22, 1.10 s | 1.15, 1.05 s | −6%, −5% | no |
+
+  Gains are claimed only for the four marked. `prefetch-references` and
+  `save-research-plan` fell without a task aimed at them (2.5's manifest
+  file list, built once at `close-run` rather than re-read by each command,
+  is the likely cause; not isolated).
+- **The offline load** (bytes ÷ 1000):
+
+  | Figure | 9c | Baseline | Now | Against the baseline |
+  |---|---|---|---|---|
+  | SKILL.md + procedure/ | 116.3 | 155.1 (69.6 + 85.5) | 155.1 (69.6 + 85.5) | 0 |
+  | research-worker.md | 14.9 | 16.5 | 16.5 | 0 |
+  | Development default load | 155.0 | 28.0 | 28.0 (§ Orientation 1.2, this file's head 2.1, AGENTS.md and CLAUDE.md 8.2, the dev skill and its two files 13.5, MEMORY.md 3.0) | 0: the memory index −1.8, the skill +1.0 (batch 0's command lines, `design.md`'s pointer), this head +0.8 |
+  | A design session adds | — | 15.6 of memories, read when relevant | 6.5 (`design.md`) | −9.1 |
+  | Budget warnings | 0 | 13 | 11 | see below |
+  | Package | — | 125 modules, 44,557 lines, 70 at the root, fan-out `cli.stages` 25, fan-in `types.result` 56 | 131 modules, 44,987 lines, 33 at the root, fan-out `cli.app` 23, fan-in `types.result` 61 | +6 modules, +430 lines; root −37; fan-out −2, fan-in +5 |
+
+  The planner's load did not move, as expected: the slice changes nothing it
+  reads. No row **grew** but the specification and the head of this file: the
+  specification (below) and the head (this slice's own *To pick up*, gone at
+  the close). `types.result`'s fan-in +5 is the new modules importing it.
+  The transcript rows are carried from the baseline unchanged, as 0.5
+  decided.
+- **The distribution** against 0.3's: specification files 10, 5,307 → 5,872
+  lines (**grew** +565, 4.2's label paragraphs, measured there); entries 133,
+  4,900 → 5,465 lines, over 75 lines 3 → 7; `src/` modules 131 → 146
+  files (the subpackages' `__init__`s), 44,975 → 45,135 lines, median 294 →
+  276.5, largest `cli/stages.py` 980 → `report.py` 793, **0 over 800** (6
+  at the baseline); `cli/` handlers 252 → 247, none over 120; `.claude` 8 →
+  9 files (`design.md`), `docs/plan` p90 1,569 → 1,998.
+- **The budget warnings, 11:** `slice-10b.md` 2,019 lines (closes with the
+  slice); `plan-trip/SKILL.md` 1,178 (slice 11a's); `specification/research.md`
+  1,305 and `stops.md` 1,084, over the 1,000 the limit was raised to, left by
+  4.1 and 4.2 because the size was not their aim; seven entries over 75 lines
+  (D-68 99, D-57 90, D-74 85, D-11 84, D-101 84, D-85 81, D-42 77), each a
+  rule whose Detail lists its cases.
+- **The suite:** `uv run pytest` 3127 passed, 1 skipped; `ruff check` clean
+  and `ruff format --check` unchanged (run after 4.3, with `src/` untouched
+  since).
 
 #### 5.4 The close
 
@@ -1981,31 +2046,24 @@ repair holds only for multi-line fields. Test:
 
 ## For other slices to sync
 
-Each row to be moved when the owner asks. Moved on 2026-12-17 at the
-owner's request: the three rows for slice 12a (the stop lifecycle's one
-shape, 12a's text updated for 10b's rules, the two costs if not designed
-here), now in slice-12a.md.
+All moved on 2026-12-18 at the close (owner: «start closing»), each checked
+at both ends: the row gone from here, present in its destination.
 
-- **Slice 12a:** its row *The two costs, if slice 10b does not design
-  them* updated (owner, 2026-12-17): 10b builds the manifest's option (a),
-  the file list at `close-run` only (its 2.5); 12a takes the manifest's
-  document rows, re-read and re-parsed by nearly every command and a
-  structure the owner finds overbuilt («document entries are also overbuild
-  imho, structure could be simpler. But it can be addressed step by step»),
-  and the day-split search only if 10b's 5.1 does not design it.
-- **Slice 12a:** its tool candidate *A rewrite's coverage check* is built in
-  10b's batch 4, before the specification's rewrite (owner, 2026-12-17,
-  batch 4's *Decisions* 1): 12a's row then reads "built in slice 10b",
-  and 12a's register triage uses it.
-- **Slice 11:** one place reference (`PlaceRef`, `PlaceOnRoute`) across the
-  place classes and `PlannedStop`'s join fields, a wire rename (a schema
-  change and a minor version), from § *Dropped or moved* (owner,
-  2026-12-17).
-- **Slice 11:** a plan's days and stops printed for a run review, seen in
-  the review of `20261214T082706Z-multi-day-alt` § 7 (ad-hoc Python twice);
-  the report's timeline is that view, and a review reads it there rather
-  than from a printer of its own (owner, 2026-12-17).
-- **Slice 11a:** `.claude/skills/plan-trip/SKILL.md` over its size budget
-  (1178 lines, budget 917 on 2026-12-17), left out of this slice because a
-  cut changes what the planner reads; brought under budget where the
-  planner's behaviour may change (owner, 2026-12-17).
+- **Slice 12a:** the manifest's and the day-split search's rows rewritten to
+  what 10b built and settled; the coverage check recorded as built; and a new
+  row for what 4.2 left over budget (the two specification files, the seven
+  entries, the two merge candidates), added at the close, for the owner to
+  keep or drop. The stop lifecycle's row moved on 2026-12-17.
+- **Slice 11:** one place reference (a wire rename) and the plan's printed
+  days and stops, under *From slice 10b*.
+- **Slice 11a:** `plan-trip/SKILL.md` over its size budget, under *From slice
+  10b's close*.
+
+**The decisions this slice produced or amended, for history.md's row:** none
+new and none retired (§10 unchanged: 4.2 found no merge or retirement on
+evidence). Every entry was restated in one structure (4.2, docs/documentation.md
+§ *A decision entry has one structure*), and these were touched by a batch's own commit (found from the diffs by
+entry, not each read for its change): D-102 (2.1, 2.5), D-17 (2.5), D-74,
+D-61, D-80b, D-100 (batch 2's moves), D-83 and D-06d (4.1) and D-96 (a line
+break in a claim's `value` refused, 5.1). Specification
+§4.5 (implementation boundaries) amended with batch 1's field types.
