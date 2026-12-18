@@ -48,7 +48,7 @@ from gpx_to_trip.reach import detour_min
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.settlements import empty_reading
 from gpx_to_trip.stage.outline import asked_splits, outline
-from gpx_to_trip.stage.proposal import offered, propose_variants
+from gpx_to_trip.stage.proposal import DaySchedules, offered, propose_variants
 from gpx_to_trip.stage.readings import (
     days_beyond_split,
     route_windows,
@@ -165,14 +165,11 @@ def propose(
             "route_bins_empty", f"{bins_path} holds no bins, so there is no route to stage."
         )
     context = StopContext(discovered, priority=tuple(request.preferences.interest_categories))
-    counts, below = offered(view, request, pacing, candidates, context, pins)
-    lines = outline(view, request, pacing, counts, candidates, context, pins)
-    weighed, not_weighed = (
-        asked_splits(view, request, pacing, asked, candidates, context, pins)
-        if asked is not None
-        else ([], [])
-    )
-    variants = propose_variants(view, request, pacing, counts, candidates, context, pins)
+    schedules = DaySchedules(view, request, pacing, candidates, context, pins)
+    counts, below = offered(schedules)
+    lines = outline(schedules, counts)
+    weighed, not_weighed = asked_splits(schedules, asked) if asked is not None else ([], [])
+    variants = propose_variants(schedules, counts)
     variants = [with_daylight(variant, request, locate) for variant in variants]
     return Proposed(
         pacing=pacing,

@@ -20,7 +20,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.stage.outline import outline
-from gpx_to_trip.stage.proposal import propose_variants
+from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.stage.readings import with_daylight
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
@@ -94,7 +94,7 @@ def _daylight_day(length_km: int, on: date, **request):
     request = _request().model_copy(
         update={"start_date": on, "stretches": [Stretch(time_zone="Europe/Warsaw")], **request}
     )
-    (variant,) = propose_variants(_view(length_km), request, PACING, [1])
+    (variant,) = propose_variants(DaySchedules(_view(length_km), request, PACING), [1])
     return with_daylight(variant, request, _ZMIGROD).days[0].schedule
 
 
@@ -115,7 +115,7 @@ def test_closeness_to_the_preferred_distance_beats_a_denser_area():
     """Preferred 60: the area at km 58-62 beats a denser one at 40; a night ends at its fullest
     bin, the first of equals (D-57)."""
     view = _view(120, {40: 20, 58: 1, 59: 1, 60: 1, 61: 1})
-    (line,) = outline(view, _request(preferred_distance_km=60.0), PACING, [2])
+    (line,) = outline(DaySchedules(view, _request(preferred_distance_km=60.0), PACING), [2])
 
     assert line.days[0].to_km == pytest.approx(59.0)
     assert line.nights == ["area-km58"]
@@ -124,10 +124,16 @@ def test_closeness_to_the_preferred_distance_beats_a_denser_area():
 def test_a_split_over_more_than_one_day_waits_for_the_riders_pins():
     """D-103: until every night is pinned the outline is the answer, not a variant."""
     view = _view(120, {59: 2})
-    assert propose_variants(view, _request(preferred_distance_km=60.0), PACING, [2]) == []
+    assert (
+        propose_variants(DaySchedules(view, _request(preferred_distance_km=60.0), PACING), [2])
+        == []
+    )
 
     (variant,) = propose_variants(
-        view, _request(preferred_distance_km=60.0), PACING, [2], pins=_pins(view, {1: 60.0})
+        DaySchedules(
+            view, _request(preferred_distance_km=60.0), PACING, pins=_pins(view, {1: 60.0})
+        ),
+        [2],
     )
     assert variant.variant_id == "2d"
     assert variant.days[0].end_km == pytest.approx(60.0)
@@ -137,7 +143,7 @@ def test_a_pinned_night_breaking_a_limit_is_proposed_flagged_never_moved():
     """D-103: the rider's night holds; the day says how far over it is."""
     view = _view(170, {60: 1, 90: 4})
     (variant,) = propose_variants(
-        view, _request(max_distance_km=80.0), PACING, [2], pins=_pins(view, {1: 91.0})
+        DaySchedules(view, _request(max_distance_km=80.0), PACING, pins=_pins(view, {1: 91.0})), [2]
     )
 
     assert variant.days[0].distance_km == pytest.approx(91.0)
@@ -145,11 +151,16 @@ def test_a_pinned_night_breaking_a_limit_is_proposed_flagged_never_moved():
 
 
 def test_a_day_count_with_too_few_areas_has_no_variant():
-    assert propose_variants(_view(150), _request(preferred_distance_km=50.0), PACING, [3]) == []
+    assert (
+        propose_variants(
+            DaySchedules(_view(150), _request(preferred_distance_km=50.0), PACING), [3]
+        )
+        == []
+    )
 
 
 def test_a_single_day_route_has_one_split_and_no_overnight():
-    variants = propose_variants(_view(60, {30: 5}), _request(), PACING, [1])
+    variants = propose_variants(DaySchedules(_view(60, {30: 5}), _request(), PACING), [1])
 
     (variant,) = variants
     assert variant.variant_id == "1d"
@@ -161,7 +172,10 @@ def test_a_day_carries_its_dates_times_and_figures():
     climbing = {k: 100.0 if 70 <= k < 75 else 0.0 for k in range(150)}
     view = _view(150, {79: 2, 55: 1}, ascent=lambda km: climbing[km])
     variants = propose_variants(
-        view, _request(preferred_distance_km=60.0), PACING, [2], pins=_pins(view, {1: 80.0})
+        DaySchedules(
+            view, _request(preferred_distance_km=60.0), PACING, pins=_pins(view, {1: 80.0})
+        ),
+        [2],
     )
 
     long_day = next(v for v in variants if v.days[0].end_km == pytest.approx(80.0))
@@ -179,7 +193,7 @@ def test_a_day_carries_its_dates_times_and_figures():
 
 
 def test_a_day_records_its_load_at_the_trips_pace_and_no_pacing_of_its_own():
-    (variant,) = propose_variants(_view(60), _request(), PACING, [1])
+    (variant,) = propose_variants(DaySchedules(_view(60), _request(), PACING), [1])
     schedule = variant.days[0].schedule
 
     assert schedule["riding_time_h"] == pytest.approx(3.0)  # 60 km at 20 km/h
@@ -197,7 +211,9 @@ def test_the_overnight_detour_is_half_on_each_day_it_borders():
     """D-49's twice the straight-line offset, out and back; D-103 the ride out
     ending day 1 and the ride back starting day 2."""
     view = _view(100, {49: 2})
-    (variant,) = propose_variants(view, _request(), PACING, [2], pins=_pins(view, {1: 50.0}))
+    (variant,) = propose_variants(
+        DaySchedules(view, _request(), PACING, pins=_pins(view, {1: 50.0})), [2]
+    )
 
     first, last = variant.days
     assert first.schedule["detour_m"] == pytest.approx(200.0)
@@ -215,7 +231,9 @@ def test_an_area_cites_the_records_its_facts_rest_on():
     view = _view(100, {49: 2})
     pinned = _pins(view, {1: 50.0})
     context = StopContext(_discovered(_food(49.5, 1), _place(49.5, "overnight", 2), _food(10.0, 3)))
-    (with_food,) = propose_variants(view, _request(), PACING, [2], context=context, pins=pinned)[:1]
+    (with_food,) = propose_variants(
+        DaySchedules(view, _request(), PACING, context=context, pins=pinned), [2]
+    )[:1]
 
     area = with_food.days[0].overnight
     assert area is not None
@@ -227,7 +245,10 @@ def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
     unknown = _candidate("Bardo", 70.0)
     view = _view(100, {49: 2})
     (variant,) = propose_variants(
-        view, _request(), PACING, [2], candidates=[visit, unknown], pins=_pins(view, {1: 50.0})
+        DaySchedules(
+            view, _request(), PACING, candidates=[visit, unknown], pins=_pins(view, {1: 50.0})
+        ),
+        [2],
     )
 
     first, second = variant.days
@@ -241,7 +262,7 @@ def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
 
 
 def test_without_a_pass_no_stop_is_placed_and_no_area_variant_is_added():
-    (variant,) = propose_variants(_view(80), _request(), PACING, [1])
+    (variant,) = propose_variants(DaySchedules(_view(80), _request(), PACING), [1])
 
     assert variant.days[0].stops == []
     assert "placement" not in variant.days[0].schedule
@@ -253,14 +274,14 @@ def test_a_place_the_request_declines_is_never_placed():
     request = _request()
     request.preferences.declined_places = ["node/1"]
 
-    named, _ = propose_variants(_view(80), request, PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), request, PACING, context=context), [1])
 
     assert _meal(named).name == "Bistro"
 
 
 def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
     """D-61: the report reads finish_time and day_end_time off the plan's day."""
-    (variant,) = propose_variants(_view(60), _request(), PACING, [1])
+    (variant,) = propose_variants(DaySchedules(_view(60), _request(), PACING), [1])
     schedule = variant.days[0].schedule
 
     assert schedule["start_time"] == "09:00"
@@ -273,7 +294,7 @@ def test_a_variant_day_carries_its_clock_times_as_the_report_reads_them():
 
 def test_a_named_variants_break_reads_the_better_kilometre_within_reach():
     named, _ = propose_variants(
-        _view(80), _request(), PACING, [1], context=_cluster_behind_the_meal()
+        DaySchedules(_view(80), _request(), PACING, context=_cluster_behind_the_meal()), [1]
     )
 
     meal = _meal(named)
@@ -291,7 +312,7 @@ def test_a_named_variants_break_reads_the_better_kilometre_within_reach():
 def test_the_area_variants_break_carries_no_reading():
     """An area break already offers its stretch; a reading would repeat it."""
     _, area = propose_variants(
-        _view(80), _request(), PACING, [1], context=_cluster_behind_the_meal()
+        DaySchedules(_view(80), _request(), PACING, context=_cluster_behind_the_meal()), [1]
     )
 
     assert _meal(area).span is not None
@@ -350,7 +371,7 @@ def test_an_evening_past_civil_dusk_is_a_hint_beside_a_finish_before_it():
     walk = _read_as(
         _candidate("Town walk after the ride, 120 min", 59.5, minutes=120), "after_ride"
     )
-    (variant,) = propose_variants(_view(60), request, PACING, [1], [walk])
+    (variant,) = propose_variants(DaySchedules(_view(60), request, PACING, [walk]), [1])
     schedule = with_daylight(variant, request, _ZMIGROD).days[0].schedule
     codes = [v["code"] for v in schedule["violations"]]
 
@@ -371,7 +392,9 @@ def test_a_stop_resolved_to_a_town_is_called_by_the_town():
         ),
         outcome=PositionResolution(at_km=44.6, settlement="Bielawa"),
     )
-    (variant,) = propose_variants(_view(80), _request(), PACING, [1], candidates=[town])
+    (variant,) = propose_variants(
+        DaySchedules(_view(80), _request(), PACING, candidates=[town]), [1]
+    )
 
     (addition,) = variant.days[0].schedule["stop_additions"]
     assert addition["name"] == "Bielawa"
@@ -384,7 +407,9 @@ def test_a_rider_stop_absorbing_the_rest_beside_the_only_shop_is_a_finding():
 
     (variant,) = [
         v
-        for v in propose_variants(_view(80), _request(), PACING, [1], [platforma], context)
+        for v in propose_variants(
+            DaySchedules(_view(80), _request(), PACING, [platforma], context), [1]
+        )
         if not v.area_based
     ]
 
@@ -405,8 +430,8 @@ def test_a_rhythm_with_minutes_is_the_riders_and_one_without_is_the_efforts():
         speed=SpeedModel(avg_speed_kmh=20.0), break_every=StopRhythm(every={"km": 25})
     )
 
-    (with_minutes,) = propose_variants(_view(80), _request(), stated, [1])
-    (without,) = propose_variants(_view(80), _request(), unstated, [1])
+    (with_minutes,) = propose_variants(DaySchedules(_view(80), _request(), stated), [1])
+    (without,) = propose_variants(DaySchedules(_view(80), _request(), unstated), [1])
 
     def rests(variant):
         return {
@@ -512,7 +537,7 @@ def test_a_country_fact_two_stops_rest_on_is_held_once_on_the_day(monkeypatch):
         }
     )
 
-    variant, *_ = propose_variants(_view(80), request, PACING, [1], context=shops)
+    variant, *_ = propose_variants(DaySchedules(_view(80), request, PACING, context=shops), [1])
 
     day = variant.days[0]
     cited = [
@@ -542,8 +567,8 @@ def test_a_days_own_preferred_distance_moves_the_starting_split():
         {**trip.model_dump(), "day_terms": {"1": {"limits": {"preferred_distance_km": 40.0}}}}
     )
 
-    (even,) = outline(view, trip, PACING, [2])
-    (short,) = outline(view, short_first, PACING, [2])
+    (even,) = outline(DaySchedules(view, trip, PACING), [2])
+    (short,) = outline(DaySchedules(view, short_first, PACING), [2])
 
     assert even.days[0].to_km == pytest.approx(60.0)
     assert short.days[0].to_km == pytest.approx(40.0)
@@ -557,8 +582,8 @@ def test_each_count_reads_the_values_of_the_days_it_has():
         {**trip.model_dump(), "day_terms": {"3": {"limits": {"preferred_distance_km": 30.0}}}}
     )
 
-    (two, _) = outline(view, trip, PACING, [2, 3])
-    two_own, three_own = outline(view, short_third, PACING, [2, 3])
+    (two, _) = outline(DaySchedules(view, trip, PACING), [2, 3])
+    two_own, three_own = outline(DaySchedules(view, short_third, PACING), [2, 3])
 
     assert two_own.model_dump() == two.model_dump()
     assert [d.to_km for d in three_own.days] == pytest.approx([45.0, 90.0, 120.0])
@@ -574,7 +599,9 @@ def test_a_days_own_limit_is_checked_on_that_day_only():
         }
     )
 
-    (variant,) = propose_variants(view, request, PACING, [2], pins=_pins(view, {1: 60.0}))
+    (variant,) = propose_variants(
+        DaySchedules(view, request, PACING, pins=_pins(view, {1: 60.0})), [2]
+    )
 
     errors = {
         day.day: [v["code"] for v in day.schedule["violations"] if v["severity"] == "error"]
@@ -582,6 +609,43 @@ def test_a_days_own_limit_is_checked_on_that_day_only():
     }
     assert errors == {1: [], 2: ["max_distance_exceeded"]}
     assert variant.meets_hard_limits is False
+
+
+def test_a_fit_is_shared_by_days_under_the_same_terms_only():
+    """The same stretch as day 2 and day 3: one fit where their terms agree, two where not."""
+    view = _view(60)
+    trip = _request(max_distance_km=50.0)
+    own = TripRequest.model_validate(
+        {**trip.model_dump(), "day_terms": {"3": {"limits": {"max_distance_km": 70.0}}}}
+    )
+
+    same = DaySchedules(view, trip, PACING)
+    assert same.fit(-1, 59, 2, True) is same.fit(-1, 59, 3, True)
+    assert same.fit(-1, 59, 3, True).miss["limit_name"] == "max_distance_km"
+
+    differ = DaySchedules(view, own, PACING)
+    assert differ.fit(-1, 59, 2, True).miss["limit_name"] == "max_distance_km"
+    assert differ.fit(-1, 59, 3, True).miss is None
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [
+        {"max_distance_km": 50.0},
+        {"max_distance_km": 50.0, "max_ascent_m": 400.0},
+        {"max_ascent_m": 400.0, "preferred_distance_km": 40.0},
+        {},
+    ],
+)
+def test_a_fit_with_no_time_limit_is_the_schedules_own(limits):
+    """Read from the stretch alone, the fit is the one the day's whole schedule gives."""
+    view = _view(120, {29: 2, 59: 2, 89: 2}, ascent=lambda km: 5.0 + km % 7)
+    timed = _request(**limits, max_day_duration_h=40.0)
+    light = DaySchedules(view, _request(**limits), PACING)
+    full = DaySchedules(view, timed, PACING)
+    for before, end, last in [(-1, 29, False), (29, 89, False), (59, 119, True), (-1, 119, True)]:
+        assert light.fit(before, end, 1, last) == full.fit(before, end, 1, last)
+    assert not light._evaluated
 
 
 def test_a_days_own_buffer_times_that_day_only():
@@ -593,7 +657,9 @@ def test_a_days_own_buffer_times_that_day_only():
         }
     )
 
-    (variant,) = propose_variants(view, request, PACING, [2], pins=_pins(view, {1: 60.0}))
+    (variant,) = propose_variants(
+        DaySchedules(view, request, PACING, pins=_pins(view, {1: 60.0})), [2]
+    )
 
     buffers = [day.schedule["buffer_h"] for day in variant.days]
     assert buffers == [PACING.buffer_h, 0.0]
@@ -605,7 +671,7 @@ def test_an_area_stop_is_the_arriving_days_evening():
     walk = _candidate("Walk around the town centre, 60 min", 41.5, minutes=60)
 
     (variant,) = propose_variants(
-        view, _request(), PACING, [2], [walk], pins=_pins(view, {1: 40.0})
+        DaySchedules(view, _request(), PACING, [walk], pins=_pins(view, {1: 40.0})), [2]
     )
 
     first, second = (day.schedule for day in variant.days)
@@ -625,7 +691,8 @@ def _area_day(*stops: StopCandidate, context: StopContext | None = None):
     """Two days, the night at km 40 in the area km 37-43."""
     view = _view(120, {37: 1, 38: 1, 39: 3, 40: 1, 41: 1, 42: 1})
     variants = propose_variants(
-        view, _request(), PACING, [2], list(stops), context, pins=_pins(view, {1: 40.0})
+        DaySchedules(view, _request(), PACING, list(stops), context, pins=_pins(view, {1: 40.0})),
+        [2],
     )
     return next(v for v in variants if not v.area_based)
 

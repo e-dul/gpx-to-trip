@@ -1,9 +1,12 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
-**Status: batches 0, 1 and 3 built, batch 2 built but for 2.4's two Opus tasks
-(2026-12-17); batches 4 and 5 designed (owner, 2026-12-17).**
-**To pick up:** 2.4's two Opus tasks (§ *Batch 2 as built*, *Left*), and batch
-4 (§ *Batch 4's design*), each on the owner's go. Batches 2 and 3 moved
+**Status: batches 0 to 3 built (2.4's two Opus tasks 2026-12-18, 0.69.2);
+batch 4's 4.1 built (2026-12-18, `4739440`); 5.1 settled, nothing left to
+design (2026-12-18); the rest of batches 4 and 5 designed (owner,
+2026-12-17).**
+**To pick up:** batch 4's 4.2 and 4.3 (§ *Batch 4's design*), then 5.2 to 5.4,
+each on the owner's go; 5.3 skipped for now (owner, 2026-12-18), its offline
+load figures of that day in § *5.1 as settled*. Batches 2 and 3 moved
 modules: a path in a design below may be the old one (`stage_proposal` is
 `stage/proposal`, `stops` is `stops/placement`, `request` is `request/draft`,
 `worker_review` is `worker/review`).
@@ -1030,14 +1033,43 @@ published schemas are identical.
   `stops` → `stops/placement`, `prefetch` → `prefetch/fetch`, `ranking` →
   `ranking/cut`, every other its name without the prefix. 37 modules left at
   the root.
-- **Left**, both marked Opus at medium effort:
-  - the search's repeated work removed: one `DaySchedules` a `propose-stages`
-    call, and the fit cached by the day's terms;
-  - a day's fit reading its schedule only where its terms set a hard time
-    limit, built after it.
+- **2.4's two Opus tasks** (2026-12-18, 0.69.2):
+  - *One `DaySchedules` a `propose-stages` call.* It computes its own nights
+    and pins (`pinned_nights`) and is built once in `variants.propose`;
+    `offered`, `outline`, `asked_splits` and `propose_variants` take it in
+    place of the six arguments each built their own from, so no two of them
+    can be given different inputs. The tests' 106 calls rewritten by a
+    scratch AST script.
+  - *The fit cached by the day's terms.* Key `(before, end, last, terms)`, the
+    terms `TripRequest.for_day(day)` dumped without `day`: `evaluate` reads
+    the day number only through `for_day`, and `DayFit` holds none. The whole
+    `TripDay` is the key, its `spare_time_taken` included, which `evaluate`
+    does not read: exact, at the cost of a miss where a day states only that.
+    The record stays keyed by day. Test: one stretch as day 2 and day 3
+    shares a fit under the same terms, not under day 3's own limit (fails
+    with the terms left out of the key).
+  - *A day's fit reads its schedule only where its terms set a hard time
+    limit.* `day.load.check_limits` is `check_distance_and_ascent` then
+    `check_duration`, the order of its issues unchanged;
+    `day.stops.stretch_violations` checks the first over the distance
+    `evaluate` uses (`_ridden_km`, shared, the overnight legs included).
+    Test: over four stretches and four sets of limits, the light fit equals
+    the one the schedule gives under a 40 h limit, and no schedule is built
+    (fails with the legs left out).
+  - *Measured* against `4739440` (0.69.1), `replay_versions.py --repeat 3`,
+    every scenario, no document differs:
 
-  Both now start from `stage/proposal.DaySchedules.fit`; `propose_variants` and
-  `offered` still build a `DaySchedules` each.
+    | Median of 3 | HEAD | Working tree | |
+    |---|---:|---:|---:|
+    | `propose-stages`, the shared object and the terms key | 15.96 s | 12.83 s | −20% |
+    | `propose-stages`, with the per-day fit too | 16.33 s | 12.04 s | −26% |
+    | Whole replay, wall, with both | 41.5 s (38.5–50.0) | 38.5 s (35.5–38.6) | −7% |
+
+    Batch 0's noise is +1% on `propose-stages`, +3% on the whole replay; the
+    per-day fit's own share, about 6 points, is read across two runs whose
+    HEAD medians differ by 2%. On the `multi-day` replay, counted in
+    process: 252 schedules built where 27,859 were (5.1), 9,580 fits read
+    from the stretch alone, 95,862 fit calls in all, the rest cache hits.
 
 ## Batch 3 — CLI and size
 
@@ -1328,6 +1360,28 @@ run. The tool of *Decisions* 1, if taken, comes before 4.2.
 - **Done when:** no `?` mark and no `[NOTE …]` left unreviewed in the three
   registers; each move checked at both ends; `v2.md` under 2,000 lines or
   its excess named.
+- **As built (2026-12-18, `4739440`).** Every `[DONE?]` and `[REVIEW]` of
+  engineering.md and v2.md was checked against the code, each item deleted
+  where built or rewritten to what is left, with its check dated.
+  - **docs/plan/engineering.md**, 380 to 127 lines, no mark left: built items
+    deleted (the overnight detour, the D-83 bound now in D-83); three notes
+    moved to slice 11a for analysis (the large documents' cheap fix, *A stop
+    the model placed may shift with the model*, the logic review); *The
+    sources the repository ships* to v2.md; the stop and place outlook
+    rewritten with its destinations (the lifecycle's one shape to slice 12a,
+    the place reference to slice 11).
+  - **docs/plan/future/v2.md**, 2,027 to 1,998 lines, under the limit:
+    regrouped by subject, the duplicates merged (reuse of research, the
+    meal and break items, the typed entry per command beside the command
+    line, the tests together); *Feedback and preference memory* to v3.md on
+    the owner's tag, and so *What can leave the planner's context mid-run*;
+    the audit agent and the whole-run judge one topic, *Judging a whole
+    trip*; *The tool surface reviewed as a pass* dropped (owner); built
+    items deleted (MD-8, the meal's place preference); the audit agent and
+    the country knowledge base's notes rewritten.
+  - **Left by the owner's word**: v2.md's five `[NOTE]`s (title, the UI, the
+    cache pilot, MCPFS, the harness-neutral planner), its `[V2?]` tags and
+    v3.md's three `[NOTE]`s stay as they are.
 
 #### 4.2 The specification's cleanup: one structure, checked without the owner
 
@@ -1579,6 +1633,30 @@ Model: Opus at medium effort (§ *Which model builds what*).
 - **What batch 2 already gives the second:** 2.4's `DaySchedules.fit` and
   its other patterns, measured in 5.3 against batch 0's baseline; the search
   itself (`derive_stop_plan` per candidate day) is what is left.
+
+#### 5.1 as settled (2026-12-18)
+
+Nothing left to design; nothing moves to 12a. After 2.4, the search builds
+252 schedules on the `multi-day` replay (27,859 before), so
+`derive_stop_plan` per day with a time limit, what 5.1 kept open, no longer
+calls for a design. Profiled over its 14 `propose` calls (4.9 s under
+`cProfile`): the split's search, `offered` and the outline 1.1 s together;
+`route_windows` 2.8 s (57%), computed twice a call, once in
+`propose_variants` and again for the proposal's `windows` in
+`variants.propose`, almost all of it `settlements.near_span` reading
+`place_rules.minor_kind` over each place's tags. *Seen, not built:* one
+`route_windows` a call, shared as the schedules are (exact, a local fix),
+would take about half of it; whether here or in 12a is the owner's.
+
+The offline load on 2026-12-18 at 0.69.1, gathered before 5.3 was skipped,
+for its later reading: SKILL.md + procedure/ 69.6 + 85.5 KB, research-worker.md
+16.5 KB, all three as at the baseline; the development default 29.0 KB
+(§ Orientation 1.2, this file's head 1.7, AGENTS.md and CLAUDE.md 8.2, the
+dev skill and its two files 13.1, MEMORY.md 4.8), the skill grown by four
+command lines (batch 0's tools); 6 budget warnings (13 at the baseline: no
+`src/` module over 800 lines, `v2.md` under 2,000); 131 modules, 44,982
+lines, 33 at the root, largest fan-out `cli.app` 23, largest fan-in
+`types.result` 61.
 
 #### 5.2 Versions
 

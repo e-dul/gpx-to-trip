@@ -30,10 +30,11 @@ from gpx_to_trip.day.stops import (
     name_breaks,
     place_stops,
     schedule_record,
+    stretch_violations,
     unresolved_note,
 )
 from gpx_to_trip.models.plan import DayPlan, OvernightArea
-from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request import DailyLimits, TripDay, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, DayCharacteristics, StageArea, StageVariant
 from gpx_to_trip.models.stop_candidates import AreaResolution, PositionResolution, StopCandidate
 from gpx_to_trip.models.stops import PlannedStop, StopSpan, StretchBackups
@@ -235,54 +236,82 @@ def build_variant(
 
 
 Key = tuple[int, int, int, bool]
+# A fit's key: a day's key with its terms in place of its number (``fit``).
+FitKey = tuple[int, int, bool, str]
 
 
 class DaySchedules:
-    """Each day between two nights, by their bin indices, assessed once.
+    """One proposal's nights, each day between two of them assessed once.
 
-    A day's figures hang on its two nights only, the detours it borders
-    included (D-103), so the split's search and the outline read each pair
-    once. The split's search reads ``fit``, which holds a day's violations
-    alone against the hard limits; a day's record
-    (``schedule_record``) is built only for the days the outline shows. Its
-    stops are not placed: the detours of places a stop rides out to are added
-    when the chosen split is built (``build_variant``). A key is ``(before,
-    end, day, last)``: the bin before the day, its last bin, its number, and
-    whether it is the trip's last.
+    Built once a ``propose-stages`` call, and read by every part of it: the
+    day counts offered, the outline, the splits the rider weighs, the
+    variants. Its nights are ``pinned_nights``': the overnight areas', the
+    rider's pins among them (``fixed``, night number to bin).
+
+    A day's figures hang on its two nights and its terms only, the detours it
+    borders included (D-103), so each is evaluated once. The split's search
+    reads ``fit``, which holds a day's distance and how far it misses a hard
+    limit, keyed by its terms (``TripRequest.for_day`` without the number), so
+    two day numbers under the same terms share it. A day whose terms set no
+    hard time limit can miss only its distance and ascent limits, so its fit
+    reads its stretch alone (``stretch_violations``) and builds no schedule;
+    one with a time limit reads the day's schedule. A day's record
+    (``schedule_record``) is built only for the days the outline shows, keyed
+    by its number. Its stops are not placed: the detours of places a stop
+    rides out to are added when the chosen split is built
+    (``build_variant``). A key is ``(before, end, day, last)``: the bin before
+    the day, its last bin, its number, and whether it is the trip's last.
     """
 
     def __init__(
         self,
         view: Sequence[ViewBin],
-        ends: Sequence[tuple[int, StageArea]],
         request: TripRequest,
         pacing: TripPacing,
-        candidates: Sequence[StopCandidate],
+        candidates: Sequence[StopCandidate] = (),
         context: StopContext | None = None,
+        pins: Sequence[StopCandidate] = (),
     ) -> None:
-        self._view = view
-        self._area_at = dict(ends)
-        self._request = request
-        self._pacing = pacing
-        self._candidates = candidates
+        self.view = view
+        self.request = request
+        self.pacing = pacing
+        self.candidates = candidates
+        self.context = context
+        self.ends, self.fixed = pinned_nights(view, context, pins)
+        self.total_km = view[-1].to_km - view[0].from_km
+        self.last_index = len(view) - 1
+        self._area_at = dict(self.ends)
         self._places = context.discovered.by_reference() if context is not None else None
+        self._terms: dict[int, tuple[TripDay, str]] = {}
         self._evaluated: dict[Key, tuple[DaySchedule, float, list[Issue]]] = {}
         self._records: dict[Key, dict[str, Any]] = {}
-        self._fits: dict[Key, DayFit] = {}
+        self._fits: dict[FitKey, DayFit] = {}
 
     def fit(self, before: int, end: int, day: int, last: bool) -> DayFit:
         """The day as the split reads it: its track distance and how far it misses a hard limit."""
-        key = (before, end, day, last)
+        terms, held = self._day_terms(day)
+        key = (before, end, last, held)
         if key not in self._fits:
+            limits = terms.limits
+            violations = (
+                self.violations(before, end, day, last)
+                if limits.max_day_duration_h is not None or limits.max_finish_time is not None
+                else stretch_violations(
+                    Span(tuple(self.view[before + 1 : end + 1])),
+                    None if last else self._area_at.get(end),
+                    limits,
+                    self._area_at.get(before),
+                )
+            )
             misses = [
                 miss
-                for violation in self.violations(before, end, day, last)
+                for violation in violations
                 if violation.severity == "error"
                 and (miss := limit_miss(violation.to_dict())) is not None
             ]
             worst = max(misses, key=lambda m: m["excess"], default=None)
             self._fits[key] = DayFit(
-                distance_km=self._view[end].to_km - self._view[before + 1].from_km,
+                distance_km=self.view[end].to_km - self.view[before + 1].from_km,
                 excess=max(worst["excess"], 0.0) if worst else 0.0,
                 miss=worst,
             )
@@ -297,15 +326,22 @@ class DaySchedules:
             self._records[key] = schedule_record(*self._evaluate(key))
         return self._records[key]
 
+    def _day_terms(self, day: int) -> tuple[TripDay, str]:
+        """Day ``day``'s terms, and as a key without its number: all ``evaluate`` reads of the day."""
+        if day not in self._terms:
+            terms = self.request.for_day(day)
+            self._terms[day] = (terms, terms.model_dump_json(exclude={"day"}))
+        return self._terms[day]
+
     def _evaluate(self, key: Key) -> tuple[DaySchedule, float, list[Issue]]:
         if key not in self._evaluated:
             before, end, day, last = key
             self._evaluated[key] = evaluate(
-                Span(tuple(self._view[before + 1 : end + 1])),
+                Span(tuple(self.view[before + 1 : end + 1])),
                 None if last else self._area_at.get(end),
-                self._request,
-                self._pacing,
-                self._candidates,
+                self.request,
+                self.pacing,
+                self.candidates,
                 last,
                 day,
                 places=self._places,
@@ -392,19 +428,15 @@ def _position_area(
     )
 
 
-def offered(
-    view: Sequence[ViewBin],
-    request: TripRequest,
-    pacing: TripPacing,
-    candidates: Sequence[StopCandidate] = (),
-    context: StopContext | None = None,
-    pins: Sequence[StopCandidate] = (),
-) -> tuple[list[int], list[Split]]:
+def offered(schedules: DaySchedules) -> tuple[list[int], list[Split]]:
     """The day counts to propose and, below them, each count no split meets the limits with."""
-    ends, fixed = pinned_nights(view, context, pins)
-    assess = DaySchedules(view, ends, request, pacing, candidates, context).fit
     return offered_counts(
-        request, view[-1].to_km - view[0].from_km, ends, len(view) - 1, assess, fixed
+        schedules.request,
+        schedules.total_km,
+        schedules.ends,
+        schedules.last_index,
+        schedules.fit,
+        schedules.fixed,
     )
 
 
@@ -413,15 +445,7 @@ def fully_pinned(count: int, fixed: Mapping[int, int]) -> bool:
     return all(night in fixed for night in range(1, count))
 
 
-def propose_variants(
-    view: Sequence[ViewBin],
-    request: TripRequest,
-    pacing: TripPacing,
-    counts: Sequence[int],
-    candidates: Sequence[StopCandidate] = (),
-    context: StopContext | None = None,
-    pins: Sequence[StopCandidate] = (),
-) -> list[StageVariant]:
+def propose_variants(schedules: DaySchedules, counts: Sequence[int]) -> list[StageVariant]:
     """Each day count's split the rider has pinned every night of, assessed (D-103).
 
     Over more than one day a split is assessed in full only once the rider
@@ -431,24 +455,28 @@ def propose_variants(
     variant either, which the summary reports. Variants that meet every hard limit come first, then those that
     break one; within each, by day count. The order past that is the agent's.
 
-    With a ``context`` each day's stops are placed (D-58): a place
+    With the schedules' ``context`` each day's stops are placed (D-58): a place
     where one is in reach, a position with its search where none is, the
     rider's resolved stops as decided ones. And one more variant is added --
     the first one's split, area-based: each break a stretch of
     ``AREA_STRETCH_H`` either side of its mark with its options (A-18). It
     follows the variant it copies, whose verdict it shares.
     """
-    ends, fixed = pinned_nights(view, context, pins)
-    assess = DaySchedules(view, ends, request, pacing, candidates, context).fit
-    total = view[-1].to_km - view[0].from_km
+    view, request, pacing = schedules.view, schedules.request, schedules.pacing
+    candidates, context, ends = schedules.candidates, schedules.context, schedules.ends
     windows = route_windows(view, context.discovered) if context is not None else []
     variants: list[StageVariant] = []
     splits: dict[str, tuple[int, ...]] = {}
     for days in counts:
-        if not fully_pinned(days, fixed):
+        if not fully_pinned(days, schedules.fixed):
             continue
         split = starting_split(
-            ends, len(view) - 1, days, assess, day_targets(request, total, days), fixed
+            ends,
+            schedules.last_index,
+            days,
+            schedules.fit,
+            day_targets(request, schedules.total_km, days),
+            schedules.fixed,
         )
         if split is None:
             continue

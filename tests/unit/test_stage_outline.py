@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from gpx_to_trip.models.stages import AskedSplit, AskedSplits, NamedNight
 from gpx_to_trip.route_table import overnight_areas
 from gpx_to_trip.stage.outline import asked_splits, outline, outline_summary
+from gpx_to_trip.stage.proposal import DaySchedules
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.stops import StopContext
 
@@ -19,7 +20,7 @@ VIEW = _view(120, {49: 2, 59: 2, 69: 2})
 
 def test_a_line_per_count_over_one_holds_the_starting_split():
     request = _request(preferred_distance_km=60, max_distance_km=65)
-    lines = outline(VIEW, request, PACING, [1, 2, 3])
+    lines = outline(DaySchedules(VIEW, request, PACING), [1, 2, 3])
 
     assert [line.day_count for line in lines] == [2, 3]
     # Three days at 60 km: 50 / 20 / 50 has the smallest largest distance from it.
@@ -35,7 +36,7 @@ def test_a_line_per_count_over_one_holds_the_starting_split():
 def test_a_night_shows_the_nearest_area_either_side_with_both_days_it_changes():
     """Decision 2: both days' loads, and a hard limit they break, shown, not hidden."""
     request = _request(preferred_distance_km=60, max_distance_km=65)
-    (line,) = outline(VIEW, request, PACING, [2])
+    (line,) = outline(DaySchedules(VIEW, request, PACING), [2])
     (night,) = line.other_areas
 
     assert (night.night, night.area_id) == (1, "area-km59")
@@ -51,7 +52,7 @@ def test_a_night_shows_the_nearest_area_either_side_with_both_days_it_changes():
 
 
 def test_a_side_with_no_area_between_the_neighbouring_nights_is_none():
-    (line,) = outline(VIEW, _request(preferred_distance_km=40), PACING, [3])
+    (line,) = outline(DaySchedules(VIEW, _request(preferred_distance_km=40), PACING), [3])
 
     assert line.nights == ["area-km49", "area-km69"]
     first, second = line.other_areas
@@ -64,7 +65,7 @@ def test_a_side_with_no_area_between_the_neighbouring_nights_is_none():
 
 def test_an_outline_day_carries_the_overnight_legs_it_borders():
     """D-49, D-103: the outline's figures are the ones the limit check reads."""
-    (line,) = outline(VIEW, _request(preferred_distance_km=60), PACING, [2])
+    (line,) = outline(DaySchedules(VIEW, _request(preferred_distance_km=60), PACING), [2])
 
     first, last = line.days
     assert first.schedule["detour_m"] == pytest.approx(200.0)
@@ -77,7 +78,9 @@ def test_an_outline_day_carries_the_overnight_legs_it_borders():
 def test_a_pinned_night_holds_in_every_line_and_shows_no_other_areas():
     """D-103: the rider's night is chosen; the other nights are still the starting rule's."""
     pins = _pins(VIEW, {1: 50.0})
-    lines = outline(VIEW, _request(preferred_distance_km=60), PACING, [2, 3], pins=pins)
+    lines = outline(
+        DaySchedules(VIEW, _request(preferred_distance_km=60), PACING, pins=pins), [2, 3]
+    )
 
     assert [line.nights[0] for line in lines] == ["area-km49", "area-km49"]
     two, three = lines
@@ -105,7 +108,7 @@ def test_an_asked_split_holds_the_named_nights_and_the_rule_places_the_rest():
     """D-104: the rider names a night; the planner weighs the split, not the rider."""
     request = _request(preferred_distance_km=40)
     lines, issues = asked_splits(
-        VIEW, request, PACING, _asked((3, {2: "area-km59"}), (2, {1: "area-km69"}))
+        DaySchedules(VIEW, request, PACING), _asked((3, {2: "area-km59"}), (2, {1: "area-km69"}))
     )
 
     assert issues == []
@@ -120,7 +123,9 @@ def test_an_asked_split_holds_the_named_nights_and_the_rule_places_the_rest():
 
 def test_an_asked_split_keeps_the_riders_pins():
     pins = _pins(VIEW, {1: 50.0})
-    lines, issues = asked_splits(VIEW, _request(), PACING, _asked((3, {2: "area-km69"})), pins=pins)
+    lines, issues = asked_splits(
+        DaySchedules(VIEW, _request(), PACING, pins=pins), _asked((3, {2: "area-km69"}))
+    )
 
     assert issues == []
     assert lines[0].nights == ["area-km49", "area-km69"]
@@ -138,7 +143,7 @@ def test_an_asked_split_keeps_the_riders_pins():
 )
 def test_an_asked_split_that_cannot_be_weighed_says_why(asked, pinned, reason):
     pins = _pins(VIEW, pinned) if pinned else ()
-    lines, issues = asked_splits(VIEW, _request(), PACING, _asked(asked), pins=pins)
+    lines, issues = asked_splits(DaySchedules(VIEW, _request(), PACING, pins=pins), _asked(asked))
 
     assert lines == []
     (issue,) = issues
@@ -161,7 +166,7 @@ def test_an_asked_night_named_by_a_place_is_weighed_at_its_area():
         ]
     )
 
-    lines, issues = asked_splits(VIEW, _request(), PACING, asked, context=context)
+    lines, issues = asked_splits(DaySchedules(VIEW, _request(), PACING, context=context), asked)
 
     assert [line.nights for line in lines] == [["area-km69"], ["area-km59"]]
     (issue,) = issues
@@ -186,16 +191,16 @@ def test_an_asked_split_names_each_night_once_before_its_last_day():
 
 
 def test_one_day_has_no_outline():
-    assert outline(VIEW, _request(days=1), PACING, [1]) == []
+    assert outline(DaySchedules(VIEW, _request(days=1), PACING), [1]) == []
 
 
 def test_a_count_with_too_few_nights_has_no_line():
-    assert outline(VIEW, _request(), PACING, [5]) == []
+    assert outline(DaySchedules(VIEW, _request(), PACING), [5]) == []
 
 
 def test_the_summary_rows_each_day_and_names_only_the_areas_it_shows():
     request = _request(preferred_distance_km=60, max_distance_km=65)
-    lines = outline(VIEW, request, PACING, [2])
+    lines = outline(DaySchedules(VIEW, request, PACING), [2])
     summary = outline_summary(lines, overnight_areas(VIEW))
 
     (line,) = summary["outline"]

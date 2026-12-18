@@ -19,7 +19,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.stage.outline import outline
-from gpx_to_trip.stage.proposal import propose_variants
+from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.stage.readings import (
     days_beyond_split,
     route_windows,
@@ -83,7 +83,7 @@ def _candidate(line: str, at_km: float, minutes=None, resolved: bool = True):
 
 def _one_day(limit_h=None, ascent=10.0):
     request = _request(max_day_duration_h=limit_h)
-    (variant,) = propose_variants(_view(60, ascent=ascent), request, PACING, [1])
+    (variant,) = propose_variants(DaySchedules(_view(60, ascent=ascent), request, PACING), [1])
     return variant, request
 
 
@@ -237,7 +237,10 @@ def test_each_day_names_its_deadlines_source_and_the_minutes_agreed():
         }
     )
     (variant,) = propose_variants(
-        _view(120, {59: 2}), request, PACING, [2], pins=_pins(_view(120, {59: 2}), {1: 60.0})
+        DaySchedules(
+            _view(120, {59: 2}), request, PACING, pins=_pins(_view(120, {59: 2}), {1: 60.0})
+        ),
+        [2],
     )
 
     first, second = spare_time(variant, request)
@@ -273,7 +276,7 @@ def test_civil_dusk_is_on_every_entry_where_the_day_has_it():
 def test_the_near_miss_is_reported_with_its_figure():
     """82 km against an 80 km limit: the variant stands, the call says by how much."""
     request = _request(max_distance_km=80.0, days=1)
-    variants = propose_variants(_view(82), request, PACING, [1])
+    variants = propose_variants(DaySchedules(_view(82), request, PACING), [1])
     (issue,) = summary_issues(variants, request, [1])
 
     assert variants[0].meets_hard_limits is False
@@ -286,7 +289,7 @@ def test_the_near_miss_is_reported_with_its_figure():
 def test_a_finish_miss_is_named_as_the_closest():
     """Every variant past 12:00 carried `closest: null` and no miss in its message."""
     request = _request(max_finish_time=time(12, 0), days=1)
-    variants = propose_variants(_view(82), request, PACING, [1])
+    variants = propose_variants(DaySchedules(_view(82), request, PACING), [1])
     (issue,) = summary_issues(variants, request, [1])
 
     closest = issue.detail["closest"]
@@ -301,8 +304,10 @@ def test_a_finish_miss_is_named_as_the_closest():
 def test_some_variants_breaking_a_limit_warn():
     view = _view(150, {59: 2, 99: 2})  # at 85: 60+90 breaks; 60+40+50 fits
     request = _request(max_distance_km=85.0)
-    two = propose_variants(view, request, PACING, [2], pins=_pins(view, {1: 60.0}))
-    three = propose_variants(view, request, PACING, [3], pins=_pins(view, {1: 60.0, 2: 100.0}))
+    two = propose_variants(DaySchedules(view, request, PACING, pins=_pins(view, {1: 60.0})), [2])
+    three = propose_variants(
+        DaySchedules(view, request, PACING, pins=_pins(view, {1: 60.0, 2: 100.0})), [3]
+    )
     issues = summary_issues([*three, *two], request, [2, 3])
 
     assert [v.meets_hard_limits for v in [*three, *two]] == [True, False]
@@ -312,8 +317,8 @@ def test_some_variants_breaking_a_limit_warn():
 def test_an_unpinned_split_is_the_riders_to_pin_and_said_when_none_meets_the_limits():
     """D-103: no variant over more than one day until pinned; the outline is the answer."""
     view = _view(150, {59: 2, 99: 2})
-    fits = outline(view, _request(max_distance_km=85.0), PACING, [3])
-    breaks = outline(view, _request(max_distance_km=70.0), PACING, [2])
+    fits = outline(DaySchedules(view, _request(max_distance_km=85.0), PACING), [3])
+    breaks = outline(DaySchedules(view, _request(max_distance_km=70.0), PACING), [2])
 
     request = _request(max_distance_km=85.0)
     assert [i.code for i in summary_issues([], request, [3], outline=fits)] == ["split_to_pin"]
@@ -352,7 +357,7 @@ def test_a_gap_in_elevation_is_flat_and_the_day_is_timed_one_way(missing, pacing
     request = _request(max_ascent_m=2000.0, max_day_duration_h=16.0)
 
     variant = propose_variants(
-        view, request, pacing, [1], [visit], StopContext(Discovered([], {}, {}))
+        DaySchedules(view, request, pacing, [visit], StopContext(Discovered([], {}, {}))), [1]
     )[0]
 
     day = variant.days[0]
@@ -367,7 +372,7 @@ def test_a_gap_in_elevation_is_flat_and_the_day_is_timed_one_way(missing, pacing
 def test_the_summary_names_what_nothing_can_place_or_bound():
     lost = _candidate("lunch in Bielawa", 0.0, resolved=False)
     request = _request()
-    variants = propose_variants(_view(60), request, PACING, [1], candidates=[lost])
+    variants = propose_variants(DaySchedules(_view(60), request, PACING, candidates=[lost]), [1])
 
     codes = {i.code for i in summary_issues(variants, request, [1, 2, 3], [lost])}
     assert codes == {"day_count_unbounded", "stage_constraint_unplaced"}
@@ -388,7 +393,7 @@ def test_the_route_lists_its_windows_once_with_their_strength():
     view[49] = ViewBin(**{**view[49].__dict__, "overnight_offset_m": 200.0})
     context = StopContext(_discovered(_food(30.5, 1)))
     variant = propose_variants(
-        view, _request(), PACING, [2], context=context, pins=_pins(view, {1: 50.0})
+        DaySchedules(view, _request(), PACING, context=context, pins=_pins(view, {1: 50.0})), [2]
     )[0]
     windows = route_windows(view, context.discovered)
 
@@ -411,7 +416,7 @@ def test_the_route_lists_its_windows_once_with_their_strength():
 
 
 def test_the_suns_times_are_unknown_without_a_zone_a_date_or_a_track():
-    (variant,) = propose_variants(_view(60), _request(), PACING, [1])
+    (variant,) = propose_variants(DaySchedules(_view(60), _request(), PACING), [1])
 
     no_zone = with_daylight(variant, _request(), _ZMIGROD).days[0].schedule["daylight"]
     assert no_zone == {"known": False, "reason": no_zone["reason"]}
@@ -504,7 +509,9 @@ def test_a_days_room_lists_its_labelled_windows_the_one_it_ends_in_first():
     )
     request = _request(max_day_duration_h=10.0)
     variant = next(
-        v for v in propose_variants(view, request, PACING, [1], context=context) if not v.area_based
+        v
+        for v in propose_variants(DaySchedules(view, request, PACING, context=context), [1])
+        if not v.area_based
     )
 
     (entry,) = spare_time(variant, request)

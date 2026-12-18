@@ -27,10 +27,8 @@ from gpx_to_trip.models.stages import (
     OutlineSplit,
     StageArea,
 )
-from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.pins import night_by_place
-from gpx_to_trip.stage.proposal import DaySchedules, pinned_nights
-from gpx_to_trip.types.pacing import TripPacing
+from gpx_to_trip.stage.proposal import DaySchedules
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import ViewBin
 from gpx_to_trip.types.stops import StopContext
@@ -41,34 +39,20 @@ from gpx_to_trip.utils.clock import quoted_duration
 _LEFT_OUT = ("stops", "stop_additions", "assumptions")
 
 
-def outline(
-    view: Sequence[ViewBin],
-    request: TripRequest,
-    pacing: TripPacing,
-    counts: Sequence[int],
-    candidates: Sequence[StopCandidate] = (),
-    context: StopContext | None = None,
-    pins: Sequence[StopCandidate] = (),
-) -> list[OutlineSplit]:
+def outline(schedules: DaySchedules, counts: Sequence[int]) -> list[OutlineSplit]:
     """One line per day count over one, each its starting split with its nights' other areas.
 
     A night the rider pinned holds in every line and shows no other areas: it
     is chosen (D-103). A count with too few nights, or too few to hold the
     pins, has no line, as it has no variant.
     """
-    weigh = _Weigher(view, request, pacing, candidates, context, pins)
+    weigh = _Weigher(schedules)
     lines = [weigh.line(count, {}) for count in counts if count >= 2]
     return [line for line in lines if line is not None]
 
 
 def asked_splits(
-    view: Sequence[ViewBin],
-    request: TripRequest,
-    pacing: TripPacing,
-    asked: AskedSplits,
-    candidates: Sequence[StopCandidate] = (),
-    context: StopContext | None = None,
-    pins: Sequence[StopCandidate] = (),
+    schedules: DaySchedules, asked: AskedSplits
 ) -> tuple[list[OutlineSplit], list[Issue]]:
     """Each split the rider weighs, weighed as an outline line, and why one could not be (D-104).
 
@@ -78,7 +62,8 @@ def asked_splits(
     leave that split out with the reason: moving a pin is the rider's, in
     their words (D-103).
     """
-    weigh = _Weigher(view, request, pacing, candidates, context, pins)
+    weigh = _Weigher(schedules)
+    request, context = schedules.request, schedules.context
     index_of = {area.area_id: index for index, area in weigh.ends}
     lines: list[OutlineSplit] = []
     issues: list[Issue] = []
@@ -172,30 +157,20 @@ def _placed(
 class _Weigher:
     """One proposal's nights and day arithmetic, a line weighed from them on demand."""
 
-    def __init__(
-        self,
-        view: Sequence[ViewBin],
-        request: TripRequest,
-        pacing: TripPacing,
-        candidates: Sequence[StopCandidate],
-        context: StopContext | None,
-        pins: Sequence[StopCandidate],
-    ) -> None:
-        self.view = view
-        self.ends, self.fixed = pinned_nights(view, context, pins)
-        self.schedules = DaySchedules(view, self.ends, request, pacing, candidates, context)
-        self.assess = self.schedules.fit
-        self.total = view[-1].to_km - view[0].from_km
-        self.request = request
+    def __init__(self, schedules: DaySchedules) -> None:
+        self.schedules = schedules
+        self.view = schedules.view
+        self.ends, self.fixed = schedules.ends, schedules.fixed
+        self.request = schedules.request
 
     def line(self, count: int, asked: Mapping[int, int]) -> OutlineSplit | None:
         """``count``'s split with the pins and the ``asked`` nights held, the rest the rule's."""
         if any(night >= count for night in self.fixed):
             return None
         held = {**self.fixed, **asked}
-        last_index = len(self.view) - 1
-        target = day_targets(self.request, self.total, count)
-        split = starting_split(self.ends, last_index, count, self.assess, target, held)
+        last_index = self.schedules.last_index
+        target = day_targets(self.request, self.schedules.total_km, count)
+        split = starting_split(self.ends, last_index, count, self.schedules.fit, target, held)
         if split is None:
             return None
         bounds = [-1, *split.ends, last_index]

@@ -414,6 +414,20 @@ def check_limits(
     the answer, because a limit whose scope narrowed silently is a limit the
     reader thinks still holds.
     """
+    return [
+        *check_distance_and_ascent(distance_km, ascent_m, limits),
+        *check_duration(total_time_h, limits, off_ride_h),
+    ]
+
+
+def check_distance_and_ascent(
+    distance_km: float, ascent_m: float | None, limits: DailyLimits
+) -> list[Issue]:
+    """The limits a day's stretch alone settles: its distance and its ascent (``check_limits``).
+
+    No time enters, so a reader with no schedule reads them without passing
+    one it did not compute.
+    """
     violations: list[Issue] = []
 
     if limits.preferred_distance_km is not None and distance_km > limits.preferred_distance_km:
@@ -466,7 +480,14 @@ def check_limits(
                 detail={"limit": limits.max_ascent_m, "actual": ascent_m},
             )
         )
+    return violations
 
+
+def check_duration(
+    total_time_h: float, limits: DailyLimits, off_ride_h: float = 0.0
+) -> list[Issue]:
+    """The day limit against the riding day, the time off the bike beside it (``check_limits``)."""
+    violations: list[Issue] = []
     if limits.max_day_duration_h is not None and total_time_h > limits.max_day_duration_h:
         violations.append(
             Issue(

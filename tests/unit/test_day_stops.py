@@ -21,7 +21,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import PlannedStop, StopSpan, candidate_id
-from gpx_to_trip.stage.proposal import propose_variants
+from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
@@ -133,7 +133,9 @@ def _line(line: str, at_km: float, osm_id: int, minutes=None, sources=()) -> Sto
 def test_a_break_takes_a_place_in_reach_and_one_with_none_keeps_its_search():
     """80 km at 20 km/h: rests at the first and third hours (km 20, 60), the meal at the second."""
     context = StopContext(_discovered(_food(40.3, 1, name="Bar")))
-    named, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, area = propose_variants(
+        DaySchedules(_view(80), _request(), PACING, context=context), [1]
+    )
 
     assert (named.area_based, area.area_based) == (False, True)
     stops = _stops_by_kind(named.days[0])
@@ -159,7 +161,9 @@ def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
             _food(42.0, 5, offset_m=800.0),  # off the track, inside the radius: counted (D-86)
         )
     )
-    named, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, area = propose_variants(
+        DaySchedules(_view(80), _request(), PACING, context=context), [1]
+    )
 
     assert area.variant_id == "1d-area-based"
     assert named.variant_id == "1d"
@@ -187,7 +191,7 @@ def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
 def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
     context = StopContext(_discovered(_place(20.1, "attraction", 1, name="Zamek Grodno")))
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
 
     (stop,) = [s for s in named.days[0].stops if s.candidate_id == visit.candidate_id]
     assert stop.duration_min == 120
@@ -211,7 +215,9 @@ def test_a_stop_resolved_to_an_unnamed_place_is_named_as_every_stop_names_it():
         ),
     )
     context = StopContext(_discovered(_place(42.21, "attraction", 7)))
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [viewpoint], context)
+    named, _ = propose_variants(
+        DaySchedules(_view(80), _request(), PACING, [viewpoint], context), [1]
+    )
 
     (stop,) = [s for s in named.days[0].stops if s.candidate_id == viewpoint.candidate_id]
     # survey.place_label, the one labeller every stop path uses, not "attraction at km 42.2".
@@ -226,7 +232,7 @@ def test_a_stop_research_settled_cites_the_research_sources():
     places = (_place(20.1, "attraction", 1, name="Zamek Grodno"), _food(40.3, 2, name="Bar"))
     research = {("node", 1): ["s1-operator"], ("node", 2): ["s2-menu"]}
     context = StopContext(_discovered(*places), researched=research)
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
 
     stops = {s.name: s for s in named.days[0].stops}
     assert "s1-operator" in stops["Zamek Grodno"].source_ids
@@ -234,7 +240,7 @@ def test_a_stop_research_settled_cites_the_research_sources():
     assert stops["Bar"].placement.placed_by == "effort"
 
     unread, _ = propose_variants(
-        _view(80), _request(), PACING, [1], [visit], StopContext(_discovered(*places))
+        DaySchedules(_view(80), _request(), PACING, [visit], StopContext(_discovered(*places))), [1]
     )
     assert all("s1-operator" not in s.source_ids for s in unread.days[0].stops)
 
@@ -242,7 +248,9 @@ def test_a_stop_research_settled_cites_the_research_sources():
 def test_an_unresolved_line_makes_every_day_provisional_naming_it():
     unknown = _candidate("Bardo", 70.0, resolved=False)
     context = StopContext(_discovered())
-    variants = propose_variants(_view(100, {49: 2}), _request(), PACING, [2], [unknown], context)
+    variants = propose_variants(
+        DaySchedules(_view(100, {49: 2}), _request(), PACING, [unknown], context), [2]
+    )
 
     for variant in variants:
         for day in variant.days:
@@ -253,14 +261,16 @@ def test_an_unresolved_line_makes_every_day_provisional_naming_it():
 def test_a_break_the_rule_matches_past_its_mark_arrives_when_its_place_is_reached():
     """Route 2: Rabat at km 48.08 kept the 10:24 of a meal marked at km 44.0."""
     unplaced, _ = propose_variants(
-        _view(80), _request(), PACING, [1], context=StopContext(_discovered())
+        DaySchedules(_view(80), _request(), PACING, context=StopContext(_discovered())), [1]
     )
     matched, _ = propose_variants(
-        _view(80),
-        _request(),
-        PACING,
+        DaySchedules(
+            _view(80),
+            _request(),
+            PACING,
+            context=StopContext(_discovered(_food(43.0, 1, name="Far"))),
+        ),
         [1],
-        context=StopContext(_discovered(_food(43.0, 1, name="Far"))),
     )
 
     position, meal = _meal(unplaced), _meal(matched)
@@ -282,8 +292,8 @@ def test_a_rider_visit_takes_the_place_of_the_rest_break_beside_it():
             _food(32.0, 3, name="Bar"),
         )
     )
-    without, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+    without, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
 
     before = [s["kind"] for s in without.days[0].schedule["stops"]]
     after = [s["kind"] for s in named.days[0].schedule["stops"]]
@@ -301,7 +311,9 @@ def test_a_visit_before_the_ride_arrives_when_the_day_starts():
     """Route 2: a 20-minute walk from 08:00 arrived at 08:20, its end."""
     walk = _candidate("Stare Miasto", 0.0, minutes=20)
     context = StopContext(_discovered(_place(0.0, "attraction", 1, name="Stare Miasto")))
-    (variant,) = propose_variants(_view(60), _request(), PACING, [1], [walk], context)[:1]
+    (variant,) = propose_variants(
+        DaySchedules(_view(60), _request(), PACING, [walk], context), [1]
+    )[:1]
 
     day = variant.days[0]
     assert day.schedule["riding_start_time"] == "09:20"
@@ -312,9 +324,11 @@ def test_a_visit_before_the_ride_arrives_when_the_day_starts():
 def test_the_riders_priority_orders_the_reading_and_excludes_nothing():
     shops = [_place(43.0 + i / 10, "supplies", 30 + i, name=f"Shop {i}") for i in range(2)]
     context = _cluster_behind_the_meal(*shops)
-    plain, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    plain, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
     context = StopContext(context.discovered, priority=("supplies",))
-    prioritised, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    prioritised, _ = propose_variants(
+        DaySchedules(_view(80), _request(), PACING, context=context), [1]
+    )
 
     assert _meal(plain).alternatives[0].span.from_km == 36.0  # three food beat two shops
     assert _meal(prioritised).alternatives[0].span.from_km == 43.0  # the rider's priority
@@ -371,7 +385,7 @@ def test_a_stop_resolved_to_a_town_cites_the_source_its_node_came_from():
     town = _place(0.52, "settlement", 9, name="Bardo", tags={"place": "town"})
     context = StopContext(_discovered(town))
 
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [walk], context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [walk], context), [1])
 
     (stop,) = [s for s in named.days[0].stops if s.candidate_id == walk.candidate_id]
     assert (stop.name, stop.at_km) == ("Bardo", 0.0)
@@ -386,8 +400,8 @@ def test_the_days_riding_time_holds_the_detours_to_its_stops():
     """D-86: a stop's time is its minutes plus the ride out and back."""
     near = StopContext(_discovered(_food(40.3, 1, name="Bar", offset_m=20.0)))
     off = StopContext(_discovered(_food(40.3, 1, name="Bar", offset_m=2000.0)))
-    by_track, _ = propose_variants(_view(80), _request(), PACING, [1], context=near)
-    off_track, _ = propose_variants(_view(80), _request(), PACING, [1], context=off)
+    by_track, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=near), [1])
+    off_track, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=off), [1])
 
     meal = _meal(off_track)
     assert meal.name == "Bar" and meal.detour_min == pytest.approx(12.0)  # 2 x 2 km at 20 km/h
@@ -414,7 +428,7 @@ def test_each_stop_says_where_its_minutes_came_from():
     )
     (variant,) = [
         v
-        for v in propose_variants(_view(120), _request(), PACING, [1], lines, context)
+        for v in propose_variants(DaySchedules(_view(120), _request(), PACING, lines, context), [1])
         if not v.area_based
     ]
 
@@ -440,7 +454,7 @@ def test_a_fold_gives_a_stop_the_longer_lengths_origin():
     (variant,) = [
         v
         for v in propose_variants(
-            _view(80), _request(), PACING, [1], [_line("Jezioro", 40.0, 4)], context
+            DaySchedules(_view(80), _request(), PACING, [_line("Jezioro", 40.0, 4)], context), [1]
         )
         if not v.area_based
     ]
@@ -457,7 +471,7 @@ def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
     line = _line("Jezioro", 40.0, 4, minutes=minutes)
     (variant,) = [
         v
-        for v in propose_variants(_view(80), _request(), PACING, [1], [line], context)
+        for v in propose_variants(DaySchedules(_view(80), _request(), PACING, [line], context), [1])
         if not v.area_based
     ]
 
@@ -478,13 +492,15 @@ def test_a_lines_stated_minutes_stand_on_day_two_of_three(minutes):
     (variant,) = [
         v
         for v in propose_variants(
-            view,
-            _request(days=3),
-            PACING,
+            DaySchedules(
+                view,
+                _request(days=3),
+                PACING,
+                [line],
+                context,
+                pins=_pins(view, {1: 80.0, 2: 160.0}),
+            ),
             [3],
-            [line],
-            context,
-            pins=_pins(view, {1: 80.0, 2: 160.0}),
         )
         if not v.area_based
     ]
@@ -527,7 +543,7 @@ def test_a_meal_line_without_minutes_takes_the_days_meal_length(
     context = StopContext(_discovered(_place(at_km, "attraction", 4, name="Bar")))
     (variant,) = [
         v
-        for v in propose_variants(_view(80), _request(), pacing, [1], [line], context)
+        for v in propose_variants(DaySchedules(_view(80), _request(), pacing, [line], context), [1])
         if not v.area_based
     ]
 
@@ -561,7 +577,7 @@ def test_the_limit_check_reads_the_day_the_proposal_timed():
             offset_m=shop.offset_m,
         ),
     )
-    variant = propose_variants(_view(60), request, PACING, [1], [fort], context)[0]
+    variant = propose_variants(DaySchedules(_view(60), request, PACING, [fort], context), [1])[0]
     day = variant.days[0]
     assert day.schedule["assumptions"]["stop_detours"]["minutes"] > 0
     total = day.schedule["total_time_h"]

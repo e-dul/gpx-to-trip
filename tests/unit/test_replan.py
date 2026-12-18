@@ -15,7 +15,7 @@ from gpx_to_trip.models.stop_candidates import PlaceResolution, StopCandidate, S
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.stage.adjust import adjust_variant
-from gpx_to_trip.stage.proposal import propose_variants
+from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.route import ViewBin
@@ -68,7 +68,7 @@ def _context(*names: str) -> StopContext:
 
 def _settled_plan(context: StopContext) -> Plan:
     """The rider was shown the meal settled on Bistro, the second café."""
-    variant = propose_variants(_view(), _request(), PACING, [1], context=context)[0]
+    variant = propose_variants(DaySchedules(_view(), _request(), PACING, context=context), [1])[0]
     settle = BreakAdjustment(
         break_id="d1-meal-2.00h",
         action="settle",
@@ -97,7 +97,7 @@ def _found(variant, code: str) -> dict:
 def test_a_variant_the_plan_was_built_from_changes_nothing():
     context = _context()
     plan = _settled_plan(context)
-    variant = propose_variants(_view(), _request(), PACING, [1], context=context)[0]
+    variant = propose_variants(DaySchedules(_view(), _request(), PACING, context=context), [1])[0]
     settled, _ = adjust_variant(
         _view(),
         variant,
@@ -119,7 +119,7 @@ def test_a_place_the_plan_held_inside_a_breaks_window_can_be_reapplied():
     """The proposal takes Bar again; the rider had Bistro, 500 m on, in the same window."""
     context = _context()
     plan = _settled_plan(context)
-    fresh = propose_variants(_view(), _request(), PACING, [1], context=context)[0]
+    fresh = propose_variants(DaySchedules(_view(), _request(), PACING, context=context), [1])[0]
 
     compared = changes_from_plan(plan, fresh, _view(), PACING, set())
 
@@ -137,7 +137,7 @@ def test_a_place_no_breaks_window_reaches_is_out_of_reach():
     """At 25 km/h the meal falls at km 50 and its window starts past km 43: Bistro is lost."""
     context = _context()
     plan = _settled_plan(context)
-    faster = propose_variants(_view(), _request(), FASTER, [1], context=context)[0]
+    faster = propose_variants(DaySchedules(_view(), _request(), FASTER, context=context), [1])[0]
 
     compared = changes_from_plan(plan, faster, _view(), FASTER, set())
 
@@ -163,7 +163,7 @@ def _line(minutes: float | None) -> StopCandidate:
 def test_a_rider_stop_whose_minutes_changed_is_asked_about():
     fortress = _line(None)
     shown = propose_variants(
-        _view(), _request(), PACING, [1], candidates=[fortress], context=_context()
+        DaySchedules(_view(), _request(), PACING, candidates=[fortress], context=_context()), [1]
     )[0]
     stop = next(s for s in shown.days[0].stops if s.candidate_id == fortress.candidate_id)
     # The plan the rider saw held it at 25 minutes; this proposal gives another length.
@@ -193,7 +193,7 @@ def test_a_line_the_rider_changed_is_not_asked_back():
     """Its words changed, so its id did: the rider's change is not theirs to confirm."""
     fortress = _line(None)
     shown = propose_variants(
-        _view(), _request(), PACING, [1], candidates=[fortress], context=_context()
+        DaySchedules(_view(), _request(), PACING, candidates=[fortress], context=_context()), [1]
     )[0]
     plan = Plan(title="Test", request=_request(), days=shown.days)
 
@@ -207,9 +207,13 @@ def test_a_rule_breaks_change_is_told_never_asked():
     plan = Plan(
         title="Test",
         request=_request(),
-        days=propose_variants(_view(), _request(), PACING, [1], context=_context("Bar"))[0].days,
+        days=propose_variants(
+            DaySchedules(_view(), _request(), PACING, context=_context("Bar")), [1]
+        )[0].days,
     )
-    faster = propose_variants(_view(), _request(), SLIGHTLY, [1], context=_context("Bar"))[0]
+    faster = propose_variants(
+        DaySchedules(_view(), _request(), SLIGHTLY, context=_context("Bar")), [1]
+    )[0]
 
     compared = changes_from_plan(plan, faster, _view(), SLIGHTLY, set())
 
@@ -229,7 +233,7 @@ def test_a_settle_beyond_its_breaks_window_is_refused():
             source_ids={"food": ["osm-food-1"]},
         )
     )
-    variant = propose_variants(_view(), _request(), PACING, [1], context=context)[0]
+    variant = propose_variants(DaySchedules(_view(), _request(), PACING, context=context), [1])[0]
     settle = BreakAdjustment(
         break_id="d1-meal-2.00h", action="settle", osm_type="node", osm_id=3, reason="r"
     )
@@ -256,7 +260,7 @@ def test_a_planned_place_a_riders_line_now_holds_is_told_never_asked():
             osm_type="node", osm_id=2, category="food", at_km=40.8, offset_m=50.0
         ),
     )
-    variant = propose_variants(_view(), _request(), PACING, [1], [lunch], context)[0]
+    variant = propose_variants(DaySchedules(_view(), _request(), PACING, [lunch], context), [1])[0]
 
     compared = changes_from_plan(plan, variant, _view(), PACING, {lunch.candidate_id})
 
@@ -284,7 +288,9 @@ def test_on_several_days_each_day_is_compared_with_its_own_day():
 
     def shown(trip: TripRequest):
         return next(
-            v for v in propose_variants(view, trip, PACING, [3], pins=pins) if not v.area_based
+            v
+            for v in propose_variants(DaySchedules(view, trip, PACING, pins=pins), [3])
+            if not v.area_based
         )
 
     plan = Plan(title="Test", request=request, days=shown(request).days)

@@ -18,7 +18,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.stage.adjust import adjust_variant
-from gpx_to_trip.stage.proposal import propose_variants
+from gpx_to_trip.stage.proposal import DaySchedules, propose_variants
 from gpx_to_trip.types.pacing import SpeedModel, TripPacing
 from gpx_to_trip.types.places import Discovered, Place
 from gpx_to_trip.types.route import ViewBin
@@ -144,7 +144,7 @@ def _rabat_context(*extra: Place) -> StopContext:
 
 def test_a_declined_place_is_replaced_and_the_break_keeps_its_minutes():
     context = _two_cafes()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
     assert _meal(named).name == "Bar"
 
     adjusted, issues = adjust_variant(
@@ -160,7 +160,7 @@ def test_a_declined_place_is_replaced_and_the_break_keeps_its_minutes():
 
 def test_a_settled_place_is_a_decision_at_the_breaks_own_minutes():
     context = _two_cafes()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
 
     adjusted, issues = adjust_variant(
         _view(80), named, _request(), PACING, [], context, [_adjust("settle", 2, minutes=20)]
@@ -178,7 +178,7 @@ def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
     """A recorded run: Tkalnia at km 39.4 kept the 12:15 of a break marked at km 36.0."""
     far = _food(43.4, 3, name="Tkalnia")
     context = StopContext(_discovered(_food(40.3, 1, name="Bar"), far))
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
     marked = _meal(named)
 
     adjusted, _ = adjust_variant(
@@ -199,7 +199,7 @@ def test_a_break_settled_to_a_detour_longer_than_its_minutes_is_said():
         # Inside the meal's window (km 40, 15 riding minutes either side), far off the track.
         _discovered(_food(40.3, 1, name="Bar"), _food(44.0, 3, name="Far", offset_m=8000.0))
     )
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
 
     adjusted, issues = adjust_variant(
         _view(80), named, _request(), PACING, [], context, [_adjust("settle", 3)]
@@ -225,7 +225,9 @@ def test_a_stop_after_a_detour_arrives_later_by_that_detour():
     clock = lambda hhmm: int(hhmm[:2]) * 60 + int(hhmm[3:])
     arrivals = {}
     for label, context in (("near", near), ("far", far)):
-        named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+        named, _ = propose_variants(
+            DaySchedules(_view(80), _request(), PACING, context=context), [1]
+        )
         adjusted, _ = adjust_variant(
             _view(80), named, _request(), PACING, [], context, [_adjust("settle", 3)]
         )
@@ -244,7 +246,7 @@ def test_a_stop_after_a_detour_arrives_later_by_that_detour():
 
 def test_a_visit_longer_than_its_break_is_the_riders_question_and_adds_nothing():
     context = _two_cafes()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
 
     adjusted, issues = adjust_variant(
         _view(80), named, _request(), PACING, [], context, [_adjust("settle", 2, minutes=120)]
@@ -259,7 +261,7 @@ def test_a_visit_longer_than_its_break_is_the_riders_question_and_adds_nothing()
 
 def test_the_area_variants_break_is_settled_to_one_of_its_options():
     context = _two_cafes()
-    _, area = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    _, area = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
     assert _meal(area).span is not None
 
     adjusted, _ = adjust_variant(
@@ -273,7 +275,7 @@ def test_the_area_variants_break_is_settled_to_one_of_its_options():
 
 def test_an_adjustment_naming_what_the_variant_does_not_hold_applies_nothing():
     context = _two_cafes()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
 
     adjusted, issues = adjust_variant(
         _view(80),
@@ -299,8 +301,8 @@ def test_an_approved_visit_counts_once_through_proposal_and_adjustment():
             _food(40.8, 3, name="Bistro"),
         )
     )
-    without, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+    without, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
     adjusted, _ = adjust_variant(
         _view(80), named, _request(), PACING, [visit], context, [_adjust("decline", 2)]
     )
@@ -325,8 +327,8 @@ def test_a_break_keeps_its_id_when_a_rider_stop_absorbs_the_one_before_it():
     context = StopContext(
         _discovered(_place(18.0, "attraction", 1, name="Twierdza"), _food(40.3, 3, name="Bar"))
     )
-    without, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], [visit], context)
+    without, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
 
     ids = [s["break_id"] for s in without.days[0].schedule["stops"]]
     kept = [s["break_id"] for s in named.days[0].schedule["stops"]]
@@ -355,7 +357,7 @@ def test_a_break_keeps_its_id_when_a_rider_stop_absorbs_the_one_before_it():
 
 def test_a_moved_break_is_placed_from_its_new_kilometre_at_its_own_minutes():
     context = _cluster_behind_the_meal()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
     later = [s for s in named.days[0].stops if s.at_km and s.at_km > 50]
 
     adjusted, issues = adjust_variant(
@@ -374,7 +376,7 @@ def test_a_moved_break_is_placed_from_its_new_kilometre_at_its_own_minutes():
 
 def test_a_move_beyond_the_stretch_or_outside_the_day_applies_nothing():
     context = _cluster_behind_the_meal()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
 
     adjusted, issues = adjust_variant(
         _view(80), named, _request(), PACING, [], context, [_move(20.0), _move(95.0)]
@@ -387,7 +389,7 @@ def test_a_move_beyond_the_stretch_or_outside_the_day_applies_nothing():
 def test_a_move_off_the_only_shop_is_a_finding_naming_the_shop_and_the_stretch():
     """A run on route 2 moved break 1 from Rabat (km 22.3) to a pond shore."""
     context = _rabat_context()
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
     rest = next(s for s in named.days[0].stops if s.break_id == "d1-rest-1.00h")
     assert rest.placement.place_ref == "node/21"  # the rule took Rabat
 
@@ -406,7 +408,7 @@ def test_a_move_off_the_only_shop_is_a_finding_naming_the_shop_and_the_stretch()
 
 def test_a_move_that_leaves_another_shop_in_the_stretch_is_no_finding():
     context = _rabat_context(_place(12.0, "supplies", 24, name="Sklep"))
-    named, _ = propose_variants(_view(80), _request(), PACING, [1], context=context)
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, context=context), [1])
 
     adjusted, issues = adjust_variant(
         _view(80), named, _request(), PACING, [], context, [_move(25.0, "d1-rest-1.00h")]

@@ -20,9 +20,9 @@ from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
-from gpx_to_trip.day.load import evaluate_day
+from gpx_to_trip.day.load import check_distance_and_ascent, evaluate_day
 from gpx_to_trip.legs import ride_position
-from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
 from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
@@ -294,7 +294,7 @@ def evaluate(
     day = evaluate_day(
         number,
         terms.start_time,
-        span.distance_km + detour_m / 1000.0,
+        _ridden_km(span, detour_m),
         span.ascent_m,
         pacing=pacing.on_day(terms),
         limits=terms.limits,
@@ -305,6 +305,26 @@ def evaluate(
         detour_minutes=detour_minutes,
     )
     return day, detour_m, list(day.violations)
+
+
+def stretch_violations(
+    span: Span,
+    area: StageArea | None,
+    limits: DailyLimits,
+    start_area: StageArea | None = None,
+) -> list[Issue]:
+    """The day's distance and ascent against ``limits``, as ``evaluate`` checks them, no schedule built.
+
+    What a day with no hard time limit can miss: its distance, the overnight
+    legs it borders included, and its ascent need its stretch alone.
+    """
+    distance_km = _ridden_km(span, overnight_legs_m(start_area, area))
+    return check_distance_and_ascent(distance_km, span.ascent_m, limits)
+
+
+def _ridden_km(span: Span, detour_m: float) -> float:
+    """The day's ridden distance: its stretch and the overnight legs it borders (D-49)."""
+    return span.distance_km + detour_m / 1000.0
 
 
 def schedule_record(day: DaySchedule, detour_m: float, violations: Sequence[Issue]) -> dict:
