@@ -23,6 +23,10 @@ Read these before the task, in this order:
 Before reporting a change as done, read self-review.md beside this file and
 run its pass. A session that changes nothing does not need it.
 
+Before triaging findings, designing a slice's tasks, planning a build step or
+putting a decision to the owner, read design.md beside this file: the levels'
+working rules and how a decision is asked.
+
 This file only adds what is specific to Claude Code.
 
 ## Commands

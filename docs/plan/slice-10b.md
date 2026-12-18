@@ -1,16 +1,20 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
 **Status: batches 0 to 3 built (2.4's two Opus tasks 2026-12-18, 0.69.2);
-§ *Not decided*'s claim `value` decided (2026-12-18); 4.2 built (2026-12-18);
-batch 4's 4.1 built (2026-12-18, `4739440`); 5.1 settled, nothing left to
+§ *Not decided*'s claim `value` decided (2026-12-18); 4.2 built (2026-12-18),
+its three quoted place names and two merge candidates kept as they are
+(owner, 2026-12-18);
+batch 4's 4.1 built (2026-12-18, `4739440`), 4.3 built (2026-12-18, below);
+5.1 settled, nothing left to
 design (2026-12-18); the rest of batches 4 and 5 designed (owner,
 2026-12-17).**
-**To pick up:** batch 4's 4.3 (§ *Batch 4's design*), then 5.2 to 5.4,
-each on the owner's go; 5.3 skipped for now (owner, 2026-12-18), its offline
-load figures of that day in § *5.1 as settled*. Batches 2 and 3 moved
-modules: a path in a design below may be the old one (`stage_proposal` is
-`stage/proposal`, `stops` is `stops/placement`, `request` is `request/draft`,
-`worker_review` is `worker/review`).
+**To pick up:** 4.2 and 4.3 committed by the owner apart, then 5.2 and
+5.4's close, each on the owner's go;
+5.3 skipped for now (owner, 2026-12-18), its offline load figures of that
+day in § *5.1 as settled*. Batches 2 and 3 moved modules: a path in a
+design below may be the old one (`stage_proposal` is `stage/proposal`,
+`stops` is `stops/placement`, `request` is `request/draft`, `worker_review`
+is `worker/review`).
 Each batch's design is under its batch, by heading: batches 0, 1 and 3
 approved as drafted; 2 with the owner's answers (its *Decisions*); 4 with
 4.2 redesigned on the owner's review and *Decisions* 1 to 3 taken; 5
@@ -1580,6 +1584,18 @@ detected.»
   memories are deleted and their rules found in it (read side by side); the
   load row of 0.5 re-measured: the dev skill's fixed load unchanged, a design
   session's load the file's size less the memories it replaces.
+
+**4.3 as built (2026-12-18):** `.claude/skills/dev/design.md` (6.5 KB, 13
+numbered rules in three groups: levels, asking and answering, design), each
+with its reason and without quotes, session ids or dates; `SKILL.md` names it
+(+0.2 KB). The twelve memories deleted (backed up in the session scratchpad
+only), their index lines removed, and the eleven links to them in the
+remaining memories pointed at `design.md`. `test_plan_citations.py` exempts
+it as it does `SKILL.md` (it cites PLAN.md § Planning levels and approval).
+Load: the memory index 4.8 → 3.0 KB, so the default load of a session falls
+by 1.6 KB (the skill's fixed part +0.2 KB, the index −1.8 KB), and a design
+session adds the file's 6.5 KB against the 15.6 KB of memories it replaces.
+`uv run pytest` 3127 passed, `ruff` clean.
 
 #### Decisions
 

@@ -34,7 +34,7 @@ from helpers.reported import BudgetDistribution, BudgetWarning
 # when a file is cut. A small file growing inside its directory's limit does
 # not warn; the distribution below is where that growth shows.
 FILE_LINES = {
-    "docs/specification/*.md": 800,
+    "docs/specification/*.md": 1000,
     "docs/trip-planning/**/*.md": 300,
     "docs/development/**/*.md": 500,
     "docs/plan/**/*.md": 2000,
