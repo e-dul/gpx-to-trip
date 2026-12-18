@@ -1040,7 +1040,9 @@ built until a case: value-shape
 repairs (`"45 min"`, a missing `tier`, a value over 300 characters).
 
 **Refused, the coordinator's to repair**: a file not readable as JSON, a field
-outside the model, a result naming another brief, a citation resolving nowhere
+outside the model, a line break in a one-line field (a claim's `value` or
+`schedule`: folding it is a value-shape repair, above; owner, 2026-12-18), a
+result naming another brief, a citation resolving nowhere
 (the tool cannot tell a typo from an invention), a reference discovery never
 found or a position without one. The coordinator writes a new file beside the
 raw one in the run's inbox, `<worker>-plan-<v>-repair-<k>.json`, and saves

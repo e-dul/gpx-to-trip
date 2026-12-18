@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Mapping, Sequence
+from functools import cached_property
 from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
@@ -287,6 +288,11 @@ class DaySchedules:
         self._records: dict[Key, dict[str, Any]] = {}
         self._fits: dict[FitKey, DayFit] = {}
 
+    @cached_property
+    def windows(self) -> list[StopSpan]:
+        """The route's density windows (``route_windows``), read by the variants and the proposal."""
+        return route_windows(self.view, self.context.discovered) if self.context is not None else []
+
     def fit(self, before: int, end: int, day: int, last: bool) -> DayFit:
         """The day as the split reads it: its track distance and how far it misses a hard limit."""
         terms, held = self._day_terms(day)
@@ -464,7 +470,7 @@ def propose_variants(schedules: DaySchedules, counts: Sequence[int]) -> list[Sta
     """
     view, request, pacing = schedules.view, schedules.request, schedules.pacing
     candidates, context, ends = schedules.candidates, schedules.context, schedules.ends
-    windows = route_windows(view, context.discovered) if context is not None else []
+    windows = schedules.windows
     variants: list[StageVariant] = []
     splits: dict[str, tuple[int, ...]] = {}
     for days in counts:

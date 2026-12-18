@@ -51,7 +51,6 @@ from gpx_to_trip.stage.outline import asked_splits, outline
 from gpx_to_trip.stage.proposal import DaySchedules, offered, propose_variants
 from gpx_to_trip.stage.readings import (
     days_beyond_split,
-    route_windows,
     spare_time,
     summary_issues,
     with_daylight,
@@ -189,7 +188,7 @@ def propose(
         outline=lines,
         asked=weighed,
         view=view,
-        windows=route_windows(view, discovered),
+        windows=schedules.windows,
         variants=variants,
         issues=[
             *summary_issues(variants, request, counts, candidates, lines),

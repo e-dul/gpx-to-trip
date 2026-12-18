@@ -181,6 +181,21 @@ def test_a_field_outside_the_model_is_still_refused():
         _read({"worker": "research-sights", "task": "t", "confidence": 0.9})
 
 
+def test_a_line_break_in_a_claims_value_is_refused_naming_the_claim():
+    """Not folded: a value's shape is not the tool's to repair (D-96), the coordinator's is."""
+    hours = {"status": "lead", "source_ids": ["s"], "value": "Mon-Fri 9-17\nSat 10-14"}
+    with pytest.raises(ValidationError, match=r"claims\.hours\.value[\s\S]*single line"):
+        _read(
+            {
+                "worker": "research-sights",
+                "task": "t",
+                "candidates": [_candidate(claims={"hours": hours})],
+                "sources": [{"id": "s", "title": "The museum", "tier": "official"}],
+            },
+            brief=_brief(_briefed(claims=["hours"])),
+        )
+
+
 def test_a_confirmed_on_a_blog_is_saved_as_a_lead():
     intake = _read(
         {

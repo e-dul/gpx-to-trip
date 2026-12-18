@@ -1,6 +1,7 @@
 # Slice 10b — the fourth consolidation: the package's structure
 
 **Status: batches 0 to 3 built (2.4's two Opus tasks 2026-12-18, 0.69.2);
+§ *Not decided*'s claim `value` decided (2026-12-18);
 batch 4's 4.1 built (2026-12-18, `4739440`); 5.1 settled, nothing left to
 design (2026-12-18); the rest of batches 4 and 5 designed (owner,
 2026-12-17).**
@@ -1644,9 +1645,12 @@ calls for a design. Profiled over its 14 `propose` calls (4.9 s under
 `route_windows` 2.8 s (57%), computed twice a call, once in
 `propose_variants` and again for the proposal's `windows` in
 `variants.propose`, almost all of it `settlements.near_span` reading
-`place_rules.minor_kind` over each place's tags. *Seen, not built:* one
-`route_windows` a call, shared as the schedules are (exact, a local fix),
-would take about half of it; whether here or in 12a is the owner's.
+`place_rules.minor_kind` over each place's tags. *Built* (owner,
+2026-12-18, 0.69.3): `DaySchedules.windows`, computed once a call and read
+by `propose_variants` and the proposal. Against `7bce969` (0.69.2),
+`--repeat 3`, every scenario, no document differs: `propose-stages` 9.93 →
+9.17 s (−8%, past batch 0's +1%); the whole replay 32.2 → 32.5 s, inside its
++3% noise, so no gain claimed for it.
 
 The offline load on 2026-12-18 at 0.69.1, gathered before 5.3 was skipped,
 for its later reading: SKILL.md + procedure/ 69.6 + 85.5 KB, research-worker.md
@@ -1858,6 +1862,18 @@ candidate's `"Mon-Fri 9-17\nSat 10-14"` loses every candidate of that result
 until it is repaired. No recorded run holds such a value. *Options:* (a) keep
 it as built; (b) leave `ClaimFinding.value` unchecked, as before 0.68.0; (c)
 fold a value's line breaks on intake.
+*Decided* (owner, 2026-12-18: «analyze … and then do it»): (a), stated in
+D-96's refused list. Nothing is lost: the coordinator writes a repair file
+beside the raw one and saves it (D-96's path, 4 of 6 recorded refusals
+repaired so), and the refusal (`invalid_plan`) names the field's path and
+"must be a single line". (b) lets a line break reach what reads a value as
+one line, the reason `OneLine` checks it; (c) is a value-shape repair,
+which D-96 leaves "not built until a case", and a fold rewrites a worker's
+words with a separator the tool cannot justify for prose. Seen, not
+changed: a raw newline inside a JSON string is read leniently as D-96's
+control-character repair and then refused in a one-line field, so that
+repair holds only for multi-line fields. Test:
+`test_a_line_break_in_a_claims_value_is_refused_naming_the_claim`.
 
 ## For other slices to sync
 
