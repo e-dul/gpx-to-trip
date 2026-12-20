@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.report_trip import trip_lines
+from gpx_to_trip.report.trip import trip_lines
 
 
 def _day(day: int, **overrides) -> dict:

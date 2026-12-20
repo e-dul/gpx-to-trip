@@ -8,8 +8,8 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** task 1 is built (0.70.0, 2026-12-20, § *Task 1 as built*);
-task 2 next, then the tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
+**To pick up:** tasks 1 and 2 are built (0.70.0 and 0.70.1, 2026-12-20, § *Task 1 as
+built*, § *Task 2 as built*); task 3 next, then the tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
 
@@ -396,8 +396,8 @@ below. What a build still settles, by the recommendations recorded:
 
 | Task | Its design | Settled at build |
 |---|---|---|
-| 1. `PlaceRef` and one stop shape (built, 0.70.0) | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes, by design.md rule 11 |
-| 2. The core as data (`ReportContent`) | § *The last design questions* (task 2's types) | the types' fields |
+| 1. `PlaceRef` and one stop shape (built, 0.70.0) | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes: moved to slice 12a |
+| 2. The core as data (`ReportContent`) (built, 2026-12-20) | § *The last design questions* (task 2's types) | the types' fields |
 | 3. The content fixes | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
 | 4. The agent's prose (`ReportProse`) | § *Task 4's and task 12's design* | the skill step's wording |
 | 5. The MD renderer | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
@@ -633,6 +633,9 @@ proposals, `stop_addition_minutes` equals the minutes of the stops with a
 - **Documents:** D-38 amended (stops.md), runs.md's stored-once rule,
   `minutes` in stops.md, validation.md and SKILL.md, engineering.md's
   outlook items 1 and 2.
+- **Not built, moved to slice 12a** (owner, 2026-12-20): the pass-internal
+  classes, which point 5 of the design left to the build, and the hours'
+  `Verdict`/`StopHours` merge; slice-12a.md § *Moved from slice 11*.
 - **Open, asked 2026-12-20:** whether `place_ref` moves to `utils`
   (recommended: kept beside `OsmType`, `PLACE_REF_PATTERN` and the parse).
 
@@ -642,6 +645,50 @@ the expected differences (`replay_versions.py --expect`: the new pair, the
 renamed minutes, the dropped additions); a matched stop's pair resolves to
 its discovered place and to its research (a test each); D-38 amended.
 Effort: the place reference S–M; most of the task is the stored stop shape.
+
+### Task 2 as built (0.70.1, 2026-12-20)
+
+The report's content is data, its Markdown a layout of it; the report
+written is byte for byte today's, so the wording waits for tasks 3 and 5.
+
+- **Modules.** `report.py` and `report_trip.py` became the family
+  `report/`: `content` (the core: the run's documents into
+  `ReportContent`, nothing worded), `markdown` (the sections laid out),
+  `trip` (*The trip as a whole*, was `report_trip`), `document` (the whole
+  report and its headings), `verdict` (what a report cannot stand on).
+  `save-report` builds the content once and renders it.
+- **Types** (`types/report.py`, moved from `types/result.py` with
+  `StopRow`, `DayContent`, `StopCounts`): `ReportContent`, the whole;
+  `ResearchedStop` (D-29's verdict, the tiers cited, what the research was
+  done for); `Register` (the plan's `Source`s, what was not searched and
+  what failed); `Assumptions`; `Metadata` (run id, plan version and path,
+  the documents it was built from: the only part holding a run id or a
+  path); `Pace`; `Provenance`, §9's six classes. Reused, not copied: the
+  plan's `StretchBackups` for the backups and `Source` for the register.
+  `WrittenContent` is gone.
+- **Changed in the records:** `StopRow` holds data, not words: the plan's
+  `name` with `kind`, `position` and `span` (the renderer composes «Meal in
+  Świdnica»), `minutes_origin` and `minutes_class`, `verdict` and `tiers`
+  for the research column. `DayContent` gains the day's `limits`.
+  `StopCounts` gains `rider` and `planner`, the stops in the rider's terms
+  (a stop with a `candidate_id` is the rider's), not yet laid out.
+- **Classes.** `constants.result.FIELD_PROVENANCE` is the legend: the class
+  of every field whose class does not vary; `StopRow.minutes_class` and
+  `Pace.avg_speed_class` carry theirs. *Decided while building:* a stop
+  with no minutes of its own (origin `none`) is user-provided, the rule's
+  reading of the rider's line; one with no recorded origin is unverified;
+  the agent's prose fields (assumptions, uncertainties, the boundary's
+  reason, the checklist) are model recommendations; a stop's name
+  source-reported, its kind a model recommendation. A test holds that
+  every field has exactly one class.
+- **Tests:** a file per module (`test_types_report.py`,
+  `test_report_content.py`, `test_report_markdown.py`,
+  `test_report_document.py`, `test_report_verdict.py`; `test_report.py`
+  split into them); properties: every stop once with the plan's figures,
+  nothing internal outside `Metadata`, one class per value.
+- **Verified:** the suite (3154 passed) and `replay_versions.py` against
+  HEAD with no `--expect`: no document differs in any of the 14 scenarios,
+  the reports included.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 
@@ -1197,11 +1244,6 @@ Moved from 10b's appendix and its *Dropped or moved* (owner, 2026-12-17):
 Rows this slice does not take, each naming the slice it would move to
 (design.md rule 3). They move when the owner asks.
 
-- **To slice 12a: one model for hours read at a moment** (2026-12-20, task
-  1's survey). `types.stops.Verdict` (reading, reason, rule, checked_at,
-  local facts as objects) and `models.stops.StopHours` (the same and
-  `opening_hours`, local facts as ids) are one record twice, the second
-  built from the first (`hours.py`). A stored shape, so not task 1's.
 
 
 - **To slice 11a: a draft on stdin** (owner, 2026-11-26; from the Overpass

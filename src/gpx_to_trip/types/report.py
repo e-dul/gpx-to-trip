@@ -1,0 +1,265 @@
+"""The report's content core: what a report holds, with no markup (procedure §9).
+
+``ReportContent`` is the whole of it, built by ``report.content`` from the
+run's documents and laid out by ``report.markdown``; nothing here is worded
+for the rider. Each value has one of §9's six provenance classes
+(``Provenance``): the class of a kind of figure that has one is
+``constants.result.FIELD_PROVENANCE``'s legend, and a value whose class
+varies carries its own beside it (``StopRow.minutes_class``).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from gpx_to_trip.models.base import StopVerdict
+from gpx_to_trip.models.request import DailyLimits
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import LocalFactCited, StretchBackups
+from gpx_to_trip.types.research import DoneFor
+
+# §9's six provenance classes: every figure and statement in a report has one.
+Provenance = Literal[
+    "user-provided",
+    "calculated",
+    "estimated",
+    "source-reported",
+    "model recommendation",
+    "unverified",
+]
+
+
+@dataclass(frozen=True)
+class StopRow:
+    """One stop of a day as the report lists it, every value read from the plan.
+
+    The closest existing type is :class:`PlannedStop`, and it cannot hold the
+    invariant this exists for: **a row that holds no figure the plan does not**
+    -- the arrival and minutes as saved, the provenance of the minutes, and
+    whether the stop falls before or after the riding, which the plan says
+    only through the schedule's off-ride window.
+
+    ``name`` is the plan's; ``kind``, ``position`` (a stop §3.1 resolved to a
+    position, named by its settlement) and ``span`` are what a renderer words
+    it with. ``minutes_origin`` is the plan's (D-90) and ``minutes_class`` its
+    class. ``verdict`` and ``tiers`` are a researched stop's D-29 verdict and
+    the tiers of the sources it cites; None and empty for one not researched.
+    """
+
+    arrival: str | None
+    at_km: float | None
+    name: str
+    kind: str
+    position: bool
+    span: tuple[float, float] | None
+    minutes: float
+    minutes_origin: str | None
+    minutes_class: Provenance
+    detour_min: float | None
+    riding: Literal["before", "during", "after"]
+    verdict: StopVerdict | None
+    tiers: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class DayContent:
+    """A day's figures as the report states them, read from the plan's day and schedule.
+
+    The closest existing type is the plan's ``schedule``, and it cannot hold
+    the invariant this exists for: **the figures a rider reads, each the
+    schedule's own** -- a time is never derived here, only selected, so the
+    report and the plan cannot disagree (D-13).
+    """
+
+    day: int
+    date: str | None
+    start_time: str | None
+    riding_start_time: str | None
+    distance_km: float
+    ascent_m: float | None
+    riding_time_h: float | None
+    stop_time_h: float | None
+    before_ride_min: float
+    after_ride_min: float
+    end_arrival: str | None
+    buffer_min: float | None
+    finish_time: str | None
+    day_end_time: str | None
+    daylight: Mapping[str, Any] | None
+    boundary_reason: str | None
+    overnight: str | None
+    limits: DailyLimits
+    stops: tuple[StopRow, ...]
+
+
+@dataclass(frozen=True)
+class StopCounts:
+    """What a plan's stops are, by granularity and by whose they are.
+
+    The closest existing type is a plan's ``days``, and it cannot hold the
+    invariant this exists for: **the plan's granularity as one statement** --
+    a place names one, an area has a ``span``, a position is a break that found
+    nothing or a rider's line §3.1 resolved to a position (``resolution``). A
+    stop that answers a rider's line (it carries a ``candidate_id``) is the
+    rider's, any other the planner's: ``rider`` and ``planner`` count them in
+    the rider's terms. A place the rider named is theirs, not the planner's
+    commitment, which is what ``area_level`` reads.
+    """
+
+    places: int = 0
+    rider_places: int = 0
+    areas: int = 0
+    positions: int = 0
+    rider: int = 0
+    planner: int = 0
+
+    @property
+    def area_level(self) -> bool:
+        """Every stop the planner placed is an area or a position, and one is an area."""
+        return self.areas > 0 and self.places == self.rider_places
+
+    @classmethod
+    def of(cls, plan: Mapping[str, Any]) -> StopCounts:
+        places = rider_places = areas = positions = rider = planner = 0
+        for day in plan.get("days") or []:
+            for stop in day.get("stops") or []:
+                theirs = bool(stop.get("candidate_id"))
+                rider += theirs
+                planner += not theirs
+                if stop.get("span"):
+                    areas += 1
+                elif stop.get("derived") or stop.get("resolution") == "position":
+                    positions += 1
+                else:
+                    places += 1
+                    rider_places += theirs
+        return cls(places, rider_places, areas, positions, rider, planner)
+
+
+@dataclass(frozen=True)
+class ResearchedStop:
+    """One researched stop: D-29's verdict on its sources and what its research was for.
+
+    The closest existing type is ``Plan.researched_stops``' triple, and it
+    cannot hold the invariant this exists for: **the verdict a check reads
+    beside the tiers and the dates a reader is shown**, so the report marks a
+    lead exactly where ``claims_verified_or_leads`` finds one (D-109).
+    ``done_for`` is None where it was not worked out.
+    """
+
+    day: int
+    date: dt.date | None
+    name: str
+    at_km: float | None
+    verdict: StopVerdict
+    tiers: tuple[str, ...]
+    done_for: DoneFor | None
+
+
+@dataclass(frozen=True)
+class Register:
+    """The sources a report rests on, and what the discovery pass did not answer.
+
+    The closest existing type is the plan's ``sources``, and it cannot hold
+    the invariant this exists for: **what was not searched beside what was
+    cited** (R-05, D-04, D-84) -- a category not searched or failed is
+    unknown along the route, never none found. ``not_searched`` is None where
+    the pass behind the plan was not found in the run.
+    """
+
+    sources: tuple[Source, ...]
+    not_searched: tuple[tuple[str, str], ...] | None
+    failed: tuple[tuple[str, str], ...]
+
+    @property
+    def wikipedia(self) -> bool:
+        """Whether a source is Wikipedia's, so its licence is attributed (D-11)."""
+        return any("wikipedia" in (s.publisher or "").lower() for s in self.sources)
+
+
+@dataclass(frozen=True)
+class Assumptions:
+    """The plan's assumptions, open questions and what research could not settle.
+
+    The closest existing type is the plan itself, which holds them on the
+    plan and on each day; this gathers them per day (``several_days`` says
+    whether a reader needs the day named), with the local facts a day's hours
+    readings rest on (D-101).
+    """
+
+    several_days: bool
+    plan: tuple[str, ...]
+    days: tuple[tuple[int, str], ...]
+    local_facts: tuple[tuple[int, LocalFactCited], ...]
+    uncertainties: tuple[tuple[int, str], ...]
+    open_questions: tuple[str, ...]
+    unresolved: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Metadata:
+    """What a report was written from: the run, the plan version and its documents.
+
+    The closest existing type is the report's old header, which put these
+    first. They are for a reader tracing a figure, never the rider's: no
+    other part of ``ReportContent`` holds a run id or a path (§9).
+    """
+
+    run_id: str
+    plan_version: int | None
+    plan_path: str | None
+    derived_from: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Pace:
+    """The pace the plan's times are estimated from, as the legend states it."""
+
+    avg_speed_kmh: float | None
+    # user-provided where the request states it, else the planner's assumption.
+    avg_speed_class: Provenance
+    flat_speed_kmh: float | None
+
+
+@dataclass(frozen=True)
+class ReportContent:
+    """Everything a report version holds, read from the run's documents, with no markup.
+
+    The closest existing type is the report's Markdown itself, and it cannot
+    hold the invariant this exists for: **content separated from its layout**,
+    so a second renderer (an HTML view) lays out the same values and words
+    none of them. Each part is None where the plan could not be read as one:
+    the renderer then writes the section's marker.
+
+    ``changed`` is the previous plan version and the days that differ and
+    that were kept, ``(previous, None)`` where they could not be compared.
+    ``over_limits`` are the hard limits a partial result breaks, with the
+    rider's words keeping them (D-57). ``trip_figures`` are §7's figures as
+    the plan's recorded validation holds them (D-108). ``backups`` are each
+    day's stretches, None for a day placed without a discovery pass;
+    ``backup_unknown`` the backup categories whose query failed (D-04).
+    """
+
+    version: int
+    metadata: Metadata
+    register: Register
+    stops: StopCounts | None = None
+    changed: tuple[int, tuple[Sequence[int], Sequence[int]] | None] | None = None
+    over_limits: tuple[Mapping[str, Any], ...] = ()
+    limit_words: str | None = None
+    pace: Pace | None = None
+    days: tuple[DayContent, ...] | None = None
+    backups: tuple[tuple[int, tuple[StretchBackups, ...] | None], ...] | None = None
+    backup_unknown: tuple[str, ...] = ()
+    researched: tuple[ResearchedStop, ...] | None = None
+    trip_figures: Mapping[str, Any] | None = None
+    assumptions: Assumptions | None = None
+    checklist: tuple[str, ...] | None = None
+
+    @property
+    def from_plan(self) -> bool:
+        """Whether the plan was read: the sections code writes are written, not marked."""
+        return self.days is not None

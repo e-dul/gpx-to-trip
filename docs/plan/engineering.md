@@ -80,54 +80,35 @@ docs/plan/future/v2.md § *A settlement: what slice 8b left out*.
 
 ### Stop and place models — the outlook
 
-Counted 2026-11-12. **Twelve stop classes and six that identify a place**, each
-added by the slice that needed it:
+Counted 2026-11-12, **twelve stop classes and six that identify a place**,
+each added by the slice that needed it; two tangles, both narrowed by slice
+11's task 1 (0.70.0, 2026-12-20). `StopSearch`, `StopWeight`, `StopHours`,
+`StopPlacement` and `StopSpan` are components of a `PlannedStop`:
+composition is the right shape and never was the problem.
 
-| Layer | Classes |
-|---|---|
-| `models`, on the wire | `PlannedStop`, `StopAlternative`, and its components `StopSearch`, `StopWeight`, `StopHours`, `StopPlacement`, `StopSpan` |
-| `stops.marks`, `stops.plan`, `day.load`, `stops.match`, `stops.decided` and `stops`, internal | `StopPlan` (its stops are bare `dict`s), `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop` |
-| place identity | `Place`, `Candidate`, `CandidateFinding`, `MergedCandidate`, `ResearchCandidate`, `NearestCandidate` |
-
-Slice 7e (docs/plan/history.md) task 3 added `StopReading`, `StopCandidate`, its
-three outcomes and the alternative it considered.
-
-**What is not the problem.** `StopSearch`, `StopWeight`, `StopHours`,
-`StopPlacement` and `StopSpan` are components of a `PlannedStop`; composition
-is the right shape.
-
-**What is.** Two tangles:
-
-- **One fact, six shapes.** The OSM reference is required in some place
-  classes, optional in others, absent from `NearestCandidate`; a position is
-  filled by code in some and accepted from the caller in others
-  (the slice-7a map (docs/plan/history.md) C3).
-- **One stop's lifecycle, stage by stage, in parallel types.** A rule-derived
-  `dict`, then `StopPosition` / `StopMatch`, then `DecidedStop`, then
-  `PlannedStop` or `StopAddition` — a dataclass and a pydantic model for the
-  same stage beside each other.
-
-**The outlook, with where each part stands** (checked 2026-12-18):
-
-1. **The stop lifecycle collapses into one shape: stored, done at 0.70.0**
-   (slice 11 task 1). A stop addition is no longer stored beside the stop it
-   is (D-38, amended 2026-12-20), and a stop's minutes are `minutes` on every
-   stop shape (`PlannedStop`, `StopAlternative`, `StopAddition`,
-   `PricedStop`, `FitStop`). Left: the internal classes (`StopPlan`,
-   `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop`) and the
-   working `dict` stay dataclasses beside `PlannedStop`; none is stored.
-2. **One place reference: done at 0.70.0** (slice 11 task 1). `PlaceRef`
-   (`models/base.py`, the required `osm_type` and `osm_id`) is the base of
-   `RankedPlace`, `ResearchCandidate`, `ConsideredPlace`, `PlaceResolution`
-   and `NearestCandidate`; `Place` and `PrefetchAnswer` share its two forms
+1. **One place reference: done** (0.70.0). `PlaceRef` (`models/base.py`,
+   the required `osm_type` and `osm_id`) is the base of `RankedPlace`,
+   `ResearchCandidate`, `ConsideredPlace`, `PlaceResolution` and
+   `NearestCandidate`; `Place` and `PrefetchAnswer` share its two forms
    (`place_ref`, the text «node/123», and `osm_key`) through
-   `OsmReferenced`, and `PlaceRef.parse` reads the text. A planned stop names
-   its place by `placement.place_ref` (D-40), as it did. No `PlaceOnRoute`:
-   the classes differ in which of `name`, `at_km` and `offset_m` they
-   require, and a base would reorder three classes' stored fields
-   (docs/plan/slice-11.md § *Reopened at build*). `Candidate`,
-   `MergedCandidate` and `BreakAdjustment` hold an optional pair and declare
-   it themselves. C3 stands for the optional pairs only.
-3. **Until then, a new place-carrying model uses `Place`'s field names**, so
-   the extraction is a move and not a rename. Kept as a rule; `StopCandidate`
-   was the first.
+   `OsmReferenced`, and `PlaceRef.parse` reads the text. A planned stop
+   names its place by `placement.place_ref` (D-40). No `PlaceOnRoute`: the
+   classes differ in which of `name`, `at_km` and `offset_m` they require,
+   and a base would reorder three classes' stored fields. `Candidate`,
+   `MergedCandidate` and `BreakAdjustment` keep an optional pair of their
+   own: a worker can return a place discovery never mapped, and a move
+   names a kilometre, not a place. That is the case itself, not a tangle
+   (the slice-7a map's C3 closed with it).
+2. **One stored stop shape: done** (0.70.0). A stop addition is the stop
+   that answers a rider's line, stored once (D-38, amended 2026-12-20), and
+   a stop's minutes are `minutes` on every stop shape.
+3. **One working stop inside a pass: slice 12a** (docs/plan/slice-12a.md
+   § *Moved from slice 11*). A rule break is a bare `dict` in
+   `schedule.stops`, a rider's stop a `StopAddition` merged as `Mark`s and
+   then a `dict` again, matching reads a `StopPosition` copied from the
+   dict and returns a `StopMatch`, a decided stop is a `DecidedStop`, and
+   the pass returns `Placed` before `PlannedStop` is validated. None is
+   stored, so a merge changes no document.
+4. **A new place-carrying model whose place is required inherits
+   `PlaceRef`**; one whose place may be absent declares the pair with
+   `Place`'s field names. `StopCandidate`'s outcomes were the first.

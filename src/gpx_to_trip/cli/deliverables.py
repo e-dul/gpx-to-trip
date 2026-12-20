@@ -17,22 +17,15 @@ from gpx_to_trip.correction_reach import days_compared
 from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import MergedCandidates
-from gpx_to_trip.report import (
-    backup_lines,
-    claim_lines,
-    failed_searches,
-    not_searched,
-    recorded_verdict,
-    report_issues,
-    report_sections,
-    report_template,
-    written_content,
-)
-from gpx_to_trip.report_trip import changed_lines, partial_lines, trip_lines
+from gpx_to_trip.report.content import report_content
+from gpx_to_trip.report.document import report_sections, report_template
+from gpx_to_trip.report.verdict import recorded_verdict, report_issues
 from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.types.result import Result, StopCounts, WrittenContent
+from gpx_to_trip.types.report import Metadata, StopCounts
+from gpx_to_trip.types.research import DoneFor
+from gpx_to_trip.types.result import Result
 from gpx_to_trip.utils.geo import path_length_m
 
 __all__ = ["add_subcommands"]
@@ -113,34 +106,26 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     issues = report_issues(str(run.path), plan_relative, plan_version, verdict)
 
     discovery = plan_pass(run, built_from)
-    unsearched = None if discovery is None else not_searched(discovery)
-    failed = [] if discovery is None else failed_searches(discovery)
-
-    parts = _plan_parts(run, plan_relative, failed)
+    parts = _plan_parts(run, plan_relative)
     changed = _changed_since(run, plan_version, parts.parsed)
     over_limits = (validation or {}).get("over_limits") or []
 
     version = len(run.documents("report")) + 1
+    content = report_content(
+        version,
+        Metadata(run.run_id, plan_version, plan_relative, tuple(built_from)),
+        parts.parsed,
+        discovery=discovery,
+        backup_categories=tuple(BACKUP_CATEGORIES),
+        done_for=parts.done_for,
+        changed=changed,
+        over_limits=over_limits,
+        limit_words=_limit_words(run),
+        trip_figures=(validation or {}).get("figures"),
+    )
     document = run.write_revision(
         "report",
-        text=report_template(
-            run.run_id,
-            version,
-            plan_relative,
-            plan_version,
-            built_from,
-            parts.stops,
-            unsearched,
-            parts.backups,
-            parts.claims,
-            failed,
-            parts.written,
-            None if parts.written is None else trip_lines((validation or {}).get("figures")),
-            [
-                *(changed_lines(*changed) if changed else ()),
-                *partial_lines(over_limits, _limit_words(run)),
-            ],
-        ),
+        text=report_template(content),
         directory="",
         suffix=".md",
         derived_from=[
@@ -151,13 +136,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         if plan_relative
         else [],
     )
-    sections, markers = report_sections(
-        parts.stops,
-        parts.backups,
-        parts.claims,
-        parts.written is not None,
-        trip=parts.written is not None,
-    )
+    sections, markers = report_sections(content)
+    register = content.register
     data = {
         "path": str(document.path),
         "version": document.number,
@@ -165,11 +145,13 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "plan_version": plan_version,
         "validation": verdict,
         "plan_derived_from": built_from,
-        "not_searched": None if unsearched is None else [name for name, _ in unsearched],
-        "failed_searches": None if discovery is None else [name for name, _ in failed],
+        "not_searched": None
+        if register.not_searched is None
+        else [name for name, _ in register.not_searched],
+        "failed_searches": None if discovery is None else [name for name, _ in register.failed],
         "sections": sections,
         "markers": markers,
-        "stops": _stop_counts(parts.stops),
+        "stops": _stop_counts(content.stops),
         "changed_since": None
         if changed is None
         else {
@@ -177,11 +159,11 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             "days_differ": None if changed[1] is None else changed[1][0],
             "days_kept": None if changed[1] is None else changed[1][1],
         },
-        "research_done_for": parts.done_for,
+        "research_done_for": None if parts.done_for is None else done_counts(parts.done_for),
         "over_hard_limits": [
             {key: v.get(key) for key in ("day", "code", "detail")} for v in over_limits
         ],
-        "note": _report_note(parts.written is not None),
+        "note": _report_note(content.from_plan),
     }
     message = (
         f"Wrote version {document.number} of the report to {document.relative}, naming "
@@ -199,39 +181,23 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
 class _PlanParts:
     """What the saved plan gives the report; None throughout where it cannot be read."""
 
-    stops: StopCounts | None = None
-    backups: Any = None
-    claims: Any = None
-    written: WrittenContent | None = None
     parsed: Plan | None = None
     merged: str | None = None
-    done_for: dict[str, int] | None = None
+    done_for: list[DoneFor] | None = None
 
 
-def _plan_parts(run: Run, plan_relative: str | None, failed: list) -> _PlanParts:
+def _plan_parts(run: Run, plan_relative: str | None) -> _PlanParts:
     if plan_relative is None:
         return _PlanParts()
     try:
-        plan_document = json.loads((run.path / plan_relative).read_text(encoding="utf-8"))
-        stops = StopCounts.of(plan_document)
-        backups = backup_lines(
-            plan_document, [name for name, _ in failed if name in BACKUP_CATEGORIES]
-        )
+        text = (run.path / plan_relative).read_text(encoding="utf-8")
+        plan_document = json.loads(text)
     except (OSError, ValueError):
         # The header then states no granularity rather than a wrong one.
         return _PlanParts()
     parsed = Plan.model_validate(plan_document)
     merged, merged_path = _merged(run)
-    done = research_done_for(parsed, merged, research_plans(run))
-    return _PlanParts(
-        stops,
-        backups,
-        claim_lines(parsed, done),
-        written_content(parsed),
-        parsed,
-        merged_path,
-        done_counts(done),
-    )
+    return _PlanParts(parsed, merged_path, research_done_for(parsed, merged, research_plans(run)))
 
 
 def _limit_words(run: Run) -> str | None:

@@ -47,7 +47,8 @@ the tools 10b built (docs/plan/history.md has its row):
   (owner, 2026-12-19: built with the place reference `PlaceRef`, «to
   simplify the core», as slice 11's task 1). Its text is slice 11's
   § *Tasks*, task 1, and § *Left to design*; this item's earlier text is in
-  git history at 8c0a966. This slice's design reads it as done.
+  git history at 8c0a966. The stored shape is done (0.70.0); what is left
+  came back, § *Moved from slice 11*.
 - **The two costs, as slice 10b left them** (owner, 2026-12-15 and
   2026-12-17: «both are things to track and improve, lets work on their
   design later … Waiting for tests is sometimes annoying for me. Also
@@ -78,6 +79,39 @@ the tools 10b built (docs/plan/history.md has its row):
   the writers reported (D-84a's last paragraph; D-28's, kept as they are by
   the owner, 2026-12-18). The size was not 10b's aim, so none was cut for it.
 
+## Moved from slice 11 (owner, 2026-12-20)
+
+What slice 11's task 1 (0.70.0, 7731e8d) left of the stop and place
+models; docs/plan/engineering.md § *Stop and place models — the outlook*,
+item 3, points here.
+
+- **One working stop inside a pass.** Task 1 made the stored stop one shape
+  (a stop addition is the stop answering a rider's line, stored once, D-38)
+  and did not settle the classes a stop passes through on its way to a
+  `PlannedStop`, which its design left to the build by design.md rule 11.
+  Today: a rule break is a bare `dict` in `schedule.stops` with working keys
+  (`after_h`, `criterion`, `rule`, `prefer`, the place pair, dropped by
+  `SCHEDULE_ONLY_STOP_FIELDS`); a rider's stop is a `StopAddition`
+  (`types/stops.py`), merged with the rule's marks as `Mark`s
+  (`stops/marks.py`) and turned into a `dict` again (`day/stops.py`,
+  `_decided`); matching reads a `StopPosition`, three fields copied from the
+  dict, and returns a `StopMatch` (`stops/match.py`); a decided stop is a
+  `DecidedStop`, the dict with the `Place` it names (`stops/decided.py`);
+  the pass returns `Placed` (`stops/placement.py`) and `PlannedStop` is
+  validated from its dicts. Uses at 0.70.0: `StopAddition` 20 in 7
+  modules, `StopMatch` 21 in 3, `Mark` 19 in 3, `StopPosition` 9 in 3,
+  `StopPlan` 9 in 3, `Placed` 7 in 4, `DecidedStop` 6 in 2. *Starting
+  point, not checked against the code:* one typed working stop in place of
+  the `dict`, `StopAddition` and `StopPosition`; `StopMatch`, `StopPlan`
+  and `Placed` kept, as records of a pass rather than of a stop. None is
+  stored, so the replays show no difference.
+- **One model for hours read at a moment** (task 1's survey).
+  `types.stops.Verdict` (reading, reason, rule, checked_at, local facts as
+  objects) and `models.stops.StopHours` (the same and `opening_hours`, local
+  facts as ids) are one record twice, the second built from the first
+  (`hours.py`). A stored shape: `StopHours` is in every placed stop's
+  `placement.hours`.
+
 ## Tool candidates
 
 - **A rewrite's coverage check: built in slice 10b** (owner, 2026-12-17,
@@ -89,8 +123,9 @@ the tools 10b built (docs/plan/history.md has its row):
 
 ## What it deliberately leaves out
 
-- Behaviour: any change a replay shows is a fault of the slice, but the
-  stop shape's expected differences (§ *Moved from slice 10b*).
+- Behaviour: any change a replay shows is a fault of the slice, but a
+  stored shape this slice changes on purpose (the hours' model, § *Moved
+  from slice 11*), named with `--expect`.
 - The skill, the procedure and the workers' contract.
 
 ## Not decided

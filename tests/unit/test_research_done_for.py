@@ -15,8 +15,9 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
-from gpx_to_trip.report import claim_lines
-from gpx_to_trip.report_trip import changed_lines
+from gpx_to_trip.report.content import researched_stops
+from gpx_to_trip.report.markdown import claim_lines
+from gpx_to_trip.report.trip import changed_lines
 from gpx_to_trip.research.done_for import research_done_for
 
 FRIDAY, SATURDAY, SUNDAY = dt.date(2027, 6, 11), dt.date(2027, 6, 12), dt.date(2027, 6, 13)
@@ -111,7 +112,7 @@ def test_research_for_the_old_date_after_a_date_change_is_named_as_another_date(
 
     assert (done.dates, done.on_the_date, done.from_schedule) == ([SATURDAY], False, False)
     assert not done.current
-    assert claim_lines(plan, [done])[0].endswith(
+    assert claim_lines(researched_stops(plan, [done]))[0].endswith(
         "Research done for Saturday 12 June 2027, not this date; research plan 2."
     )
 
@@ -125,7 +126,10 @@ def test_a_date_its_schedule_answers_is_done_for_that_date():
     (done,) = research_done_for(plan, merged, [_research_plan(2, 2)])
 
     assert (done.on_the_date, done.from_schedule, done.current) == (False, True, True)
-    assert "its hours read for this date from their schedule" in claim_lines(plan, [done])[0]
+    assert (
+        "its hours read for this date from their schedule"
+        in claim_lines(researched_stops(plan, [done]))[0]
+    )
 
 
 def test_a_stop_whose_place_was_not_researched_has_none_though_it_shares_a_source():
@@ -137,7 +141,7 @@ def test_a_stop_whose_place_was_not_researched_has_none_though_it_shares_a_sourc
     (without_merge,) = research_done_for(plan, None, [])
 
     assert not done.researched and not without_merge.researched
-    assert claim_lines(plan, [done])[0].endswith("No research was done for it.")
+    assert claim_lines(researched_stops(plan, [done]))[0].endswith("No research was done for it.")
 
 
 def test_a_worker_briefed_again_for_its_day_is_named_with_the_later_brief():
@@ -151,7 +155,7 @@ def test_a_worker_briefed_again_for_its_day_is_named_with_the_later_brief():
 
     assert (castle.briefed_again, castle.current) == ({1: 3}, False)
     assert (lake.briefed_again, lake.current) == ({}, True)
-    assert claim_lines(plan, [castle, lake])[0].endswith(
+    assert claim_lines(researched_stops(plan, [castle, lake]))[0].endswith(
         "Research done for this date; research plan 1, briefed again in plan 3."
     )
 
@@ -165,7 +169,9 @@ def test_a_later_plan_for_the_other_topic_replaces_nothing():
     (castle,) = research_done_for(plan, merged, plans)
 
     assert (castle.briefed_again, castle.current) == ({}, True)
-    assert claim_lines(plan, [castle])[0].endswith("Research done for this date; research plan 3.")
+    assert claim_lines(researched_stops(plan, [castle]))[0].endswith(
+        "Research done for this date; research plan 3."
+    )
 
 
 def test_research_asked_for_no_date_says_what_it_was_for():
@@ -174,7 +180,7 @@ def test_research_asked_for_no_date_says_what_it_was_for():
 
     (castle,) = research_done_for(plan, merged, [_research_plan(1, 1)])
 
-    assert claim_lines(plan, [castle])[0].endswith(
+    assert claim_lines(researched_stops(plan, [castle]))[0].endswith(
         "Research done for what the place is, not for a date; research plan 1."
     )
 

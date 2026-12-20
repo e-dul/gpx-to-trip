@@ -346,6 +346,7 @@ FAMILIES = {
     "day",
     "prefetch",
     "ranking",
+    "report",
     "request",
     "research",
     "stage",
