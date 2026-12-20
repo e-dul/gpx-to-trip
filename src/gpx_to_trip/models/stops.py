@@ -18,7 +18,7 @@ from pydantic import (
 from gpx_to_trip.models.base import (
     PLACE_REF_PATTERN,
     DayPart,
-    OsmType,
+    PlaceRef,
     StopKind,
     StrictModel,
 )
@@ -26,7 +26,7 @@ from gpx_to_trip.models.country_facts import FactSource
 from gpx_to_trip.utils.text import slug
 
 
-class NearestCandidate(StrictModel):
+class NearestCandidate(PlaceRef):
     """The closest discovered place of one category to a stop that stayed a position.
 
     Reported whether or not it was within reach, because a rider can act on
@@ -60,10 +60,6 @@ class NearestCandidate(StrictModel):
             "a straight-line lower bound (D-86)."
         ),
     )
-    osm_type: OsmType = Field(
-        description="The place's OSM element: the join to it, not a citation."
-    )
-    osm_id: int
     source_ids: list[str] = Field(
         default_factory=list,
         description=(
@@ -403,7 +399,7 @@ class StopAlternative(StrictModel):
 
     name: str
     kind: StopKind = "other"
-    duration_min: NonNegativeFloat = 0.0
+    minutes: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
     source_ids: list[str] = Field(default_factory=list)
     span: StopSpan | None = None
@@ -415,7 +411,7 @@ class PlannedStop(StrictModel):
 
     name: str
     kind: StopKind = "other"
-    duration_min: NonNegativeFloat = 0.0
+    minutes: NonNegativeFloat = 0.0
     at_km: NonNegativeFloat | None = None
     day_part: DayPart | None = Field(
         default=None,
@@ -477,7 +473,7 @@ class PlannedStop(StrictModel):
             "stop has no source because none exists, and demanding one would invite an "
             "invented record. When a discovered place within reach is taken for it, the "
             "whole transition happens at once: this becomes false, source_ids gain the "
-            "place's id, at_km becomes the place's, duration_min is unchanged -- matching "
+            "place's id, at_km becomes the place's, minutes is unchanged -- matching "
             "changes what a stop is, never how long it lasts -- and the reason is recorded. "
             "A derived stop that stayed a position in a run that searched for places "
             "carries a search instead, which says what was looked for and not found."
@@ -490,7 +486,7 @@ class PlannedStop(StrictModel):
     detour_min: NonNegativeFloat | None = Field(
         default=None,
         description=(
-            "Riding out to the stop's place and back, in minutes, beside duration_min and "
+            "Riding out to the stop's place and back, in minutes, beside minutes and "
             "counted in the day's time: twice the place's offset from the track at the "
             "rider's avg_speed_kmh or the flat speed. A straight line, so a lower bound "
             "(D-86). Zero for a stop over a settlement, which is on the route (D-83); None "
@@ -500,7 +496,7 @@ class PlannedStop(StrictModel):
     minutes_origin: Literal["rider", "source", "effort", "none"] | None = Field(
         default=None,
         description=(
-            "Where duration_min came from (D-90): rider -- the rider's figure, a rhythm's "
+            "Where minutes came from (D-90): rider -- the rider's figure, a rhythm's "
             "included; source -- a source's figure the rider agreed to, its ids in "
             "source_ids; effort -- the effort model's share or A-12's meal; none -- no "
             "figure on a line that is not a meal's, so zero and the stop is ridden past. "

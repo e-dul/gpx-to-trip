@@ -37,6 +37,7 @@ from gpx_to_trip.models.base import (
     OnDemandCategory,
     OneLine,
     OneLineList,
+    PlaceRef,
     StrictModel,
 )
 from gpx_to_trip.utils.clock import zone
@@ -307,11 +308,11 @@ class RiderPreferences(StrictModel):
 
     def declined_keys(self) -> set[tuple[str, int]]:
         """``declined_places`` as (osm_type, osm_id) pairs, the key placement matches on."""
-        keys: set[tuple[str, int]] = set()
-        for ref in self.declined_places:
-            osm_type, _, osm_id = ref.partition("/")
-            keys.add((osm_type, int(osm_id)))
-        return keys
+        return {
+            parsed.osm_key
+            for ref in self.declined_places
+            if (parsed := PlaceRef.parse(ref)) is not None
+        }
 
 
 class SpareTimeTaken(StrictModel):

@@ -66,7 +66,7 @@ def plan_day_loads(plan: Plan, pacing: TripPacing) -> dict[int, DayLoad]:
             stop_additions=[
                 StopAddition(
                     name=stop.name,
-                    minutes=stop.duration_min,
+                    minutes=stop.minutes,
                     placed_by="plan",
                     at_km=stop.at_km,
                     day_part=stop.day_part,
@@ -197,7 +197,7 @@ def _stops_by_kind(day: DayPlan) -> list[dict[str, Any]]:
     for stop in day.stops:
         entry = kinds.setdefault(stop.kind, {"kind": stop.kind, "count": 0, "minutes": 0.0})
         entry["count"] += 1
-        entry["minutes"] += stop.duration_min
+        entry["minutes"] += stop.minutes
     return list(kinds.values())
 
 

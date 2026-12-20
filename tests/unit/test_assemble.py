@@ -119,7 +119,7 @@ def test_a_plan_is_filled_with_what_its_alternatives_and_backups_cite():
         kind="meal",
         alternatives=[
             StopAlternative(
-                name="Bar", kind="meal", duration_min=30, at_km=5.0, source_ids=["osm-food-1"]
+                name="Bar", kind="meal", minutes=30, at_km=5.0, source_ids=["osm-food-1"]
             )
         ],
     )
@@ -223,7 +223,7 @@ def test_a_stop_cites_the_research_about_the_place_it_took_and_nothing_moves():
     def stop(name, ref, sources):
         placement = StopPlacement(placed_by="decision", place_ref=ref)
         return PlannedStop(
-            name=name, at_km=5.0, duration_min=10.0, source_ids=sources, placement=placement
+            name=name, at_km=5.0, minutes=10.0, source_ids=sources, placement=placement
         )
 
     variant = StageVariant(
@@ -249,7 +249,7 @@ def test_a_stop_cites_the_research_about_the_place_it_took_and_nothing_moves():
 
     first, shop, rest = cited.days[0].stops
     assert first.source_ids == ["osm-attraction-1", "research-sights-1"]
-    assert (first.at_km, first.duration_min, first.placement) == (
+    assert (first.at_km, first.minutes, first.placement) == (
         5.0,
         10.0,
         stop("Twierdza", "way/1", []).placement,

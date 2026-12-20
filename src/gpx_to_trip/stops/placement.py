@@ -153,7 +153,7 @@ def place_day_stops(
         excluded = set(exclude)
         discovered = replace(
             discovered,
-            places=[p for p in discovered.places if (p.osm_type, p.osm_id) not in excluded],
+            places=[p for p in discovered.places if p.osm_key not in excluded],
         )
     clock = DayClock(day, date, legs, leg_times)
     passes = _day_pass(stops, decided, discovered, settle, legs, leg_times, clock)
@@ -190,7 +190,7 @@ def place_day_stops(
             kind=str(stop.get("kind", "other")),
             at_km=float(stop["at_km"]),
             at_time=at_time,
-            minutes=float(stop.get("duration_min") or 0.0),
+            minutes=float(stop.get("minutes") or 0.0),
             window=window,
             prefer=tuple(stop.get("prefer") or ()),
             priority=tuple(priority),
@@ -212,7 +212,7 @@ def place_day_stops(
     for i, (where, riding_h, what) in enumerate(passes):
         if isinstance(what, int):
             index, stop = what, stops[what]
-            minutes = float(stop.get("duration_min") or 0.0)
+            minutes = float(stop.get("minutes") or 0.0)
             place = settle.get(index)
             if place is not None:
                 detour = detour_of(place)
@@ -329,7 +329,7 @@ def place_day_stops(
             if where != "after_ride" and mark is not None:
                 ended_h = max(ended_h, mark)
         if group is not None:
-            line = stop.get("duration_min")
+            line = stop.get("minutes")
             earlier_min[group] = earlier + (float(line) if isinstance(line, int | float) else 0.0)
         if decided_at is not None:
             stop["arrival"] = clock_text(decided_at)
@@ -406,7 +406,7 @@ def place_day_stops(
             moved.pop("moved_from_km", None)
             moved["notes"] = (
                 f"Moved by the agent from km {stop['moved_from_km']:.2f} to km "
-                f"{stop['at_km']:.2f} (D-65), at its own {float(stop.get('duration_min') or 0):.0f} "
+                f"{stop['at_km']:.2f} (D-65), at its own {float(stop.get('minutes') or 0):.0f} "
                 "minutes; the breaks after it keep their marks. " + str(moved.get("notes") or "")
             )
         if reading_h is not None and index not in areas and index not in settle:
@@ -543,7 +543,7 @@ def _cite_research(
     """
     if not isinstance(researched, Mapping):
         return
-    cited = researched.get((place.osm_type, place.osm_id)) or ()
+    cited = researched.get(place.osm_key) or ()
     if cited:
         stop["source_ids"] = sorted({*(stop.get("source_ids") or []), *cited})
 
@@ -585,7 +585,7 @@ def _area_stop(
     for place in discovered.places:
         if place.category in categories and from_km <= place.at_km <= to_km:
             # One object can match two categories; it is one option.
-            found.setdefault((place.osm_type, place.osm_id), place)
+            found.setdefault(place.osm_key, place)
     if not found:
         return None
 
@@ -607,7 +607,7 @@ def _area_stop(
     count = len(found)
     length = to_km - from_km
     kind = str(stop.get("kind", "other"))
-    duration = stop.get("duration_min") or 0.0
+    duration = stop.get("minutes") or 0.0
 
     options = []
     for place, weight, reading in weighed[:AREA_OPTIONS]:
@@ -616,7 +616,7 @@ def _area_stop(
             StopAlternative(
                 name=label,
                 kind=kind,
-                duration_min=duration,
+                minutes=duration,
                 at_km=round(place.at_km, 3),
                 source_ids=list(discovered.source_ids.get(place.category, [])),
                 notes=(
@@ -631,7 +631,7 @@ def _area_stop(
     area = {
         key: value
         for key, value in stop.items()
-        if key in ("kind", "duration_min", "at_km", "after_h", "criterion")
+        if key in ("kind", "minutes", "at_km", "after_h", "criterion")
     }
     area.update(
         {

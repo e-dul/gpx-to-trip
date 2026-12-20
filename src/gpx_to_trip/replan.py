@@ -79,7 +79,7 @@ def changes_from_plan(
                 if old.candidate_id not in candidate_ids or old.candidate_id not in riders:
                     continue
                 number, new = riders[old.candidate_id]
-                if abs(new.duration_min - old.duration_min) >= _CHANGED_MIN:
+                if abs(new.minutes - old.minutes) >= _CHANGED_MIN:
                     found.setdefault(number, []).append(_minutes_changed(label, old, new))
                 elif new.at_km is not None and abs(new.at_km - old.at_km) > _MOVED_KM:
                     told.setdefault(number, []).append(_moved(old, new))
@@ -111,10 +111,9 @@ def changes_from_plan(
                 )
             else:
                 number, new = paired
-                if abs(new.duration_min - old.duration_min) >= _CHANGED_MIN:
+                if abs(new.minutes - old.minutes) >= _CHANGED_MIN:
                     told.setdefault(number, []).append(
-                        f"{old.name} {old.duration_min:.0f} -> {new.duration_min:.0f} min"
-                        f" ({new.name})"
+                        f"{old.name} {old.minutes:.0f} -> {new.minutes:.0f} min ({new.name})"
                     )
                 elif new.at_km is not None and abs(new.at_km - old.at_km) > _MOVED_KM:
                     told.setdefault(number, []).append(_moved(old, new))
@@ -208,16 +207,16 @@ def _minutes_changed(label: str, old: PlannedStop, new: PlannedStop) -> Issue:
         code="planned_stop_minutes_changed",
         severity="warning",
         message=(
-            f"{label} gave {old.name} (km {old.at_km:.1f}) {old.duration_min:.0f} min; this "
-            f"variant gives it {new.duration_min:.0f} ({new.minutes_origin}). Its line is "
+            f"{label} gave {old.name} (km {old.at_km:.1f}) {old.minutes:.0f} min; this "
+            f"variant gives it {new.minutes:.0f} ({new.minutes_origin}). Its line is "
             "unchanged, so the rider is asked before a selection."
         ),
         detail={
             "candidate_id": old.candidate_id,
             "name": old.name,
             "at_km": new.at_km,
-            "minutes_before": old.duration_min,
-            "minutes_after": new.duration_min,
+            "minutes_before": old.minutes,
+            "minutes_after": new.minutes,
             "minutes_origin": new.minutes_origin,
         },
     )
@@ -254,7 +253,7 @@ def _reapplicable(
             "at_km": old.at_km,
             "break_id": now.break_id,
             "window_km": [round(window[0], 3), round(window[1], 3)],
-            "holds": {"name": now.name, "place_ref": holds, "minutes": now.duration_min},
+            "holds": {"name": now.name, "place_ref": holds, "minutes": now.minutes},
             "options": options,
         },
     )

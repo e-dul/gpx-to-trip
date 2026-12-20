@@ -18,6 +18,7 @@ from typing import Any
 
 from gpx_to_trip.constants.places import CANDIDATE_WEIGHTS
 from gpx_to_trip.constants.research import REFUSAL_REASONS
+from gpx_to_trip.models.base import OsmReferenced, place_ref
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.models.research import MergedCandidate, MergedCandidates, WorkerResult
@@ -25,7 +26,7 @@ from gpx_to_trip.models.research_plan import ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Place
-from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.result import Issue, Refusable
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,7 @@ class Researched:
         """What the response says about the research a weight read."""
         return {
             "merged_candidates": None if path is None else str(path),
-            "counted": sorted(f"{osm_type}/{osm_id}" for osm_type, osm_id in self.references),
+            "counted": sorted(place_ref(osm_type, osm_id) for osm_type, osm_id in self.references),
             "names": [self.names[key] for key in sorted(self.names)],
             "findings_without_a_source": self.without_a_source,
             "weight": CANDIDATE_WEIGHTS["researched"],
@@ -90,19 +91,15 @@ class Researched:
 
 
 @dataclass(frozen=True)
-class Merge:
+class Merge(Refusable):
     """Every worker's findings joined on the places the run discovered."""
 
     candidates: list[MergedCandidate]
     issues: list[Issue]
 
-    @property
-    def refused(self) -> bool:
-        return any(issue.severity == "error" for issue in self.issues)
-
 
 @dataclass(frozen=True)
-class PrefetchAnswer:
+class PrefetchAnswer(OsmReferenced):
     """A claim the prefetch settled for one candidate: its source and what it read (rule 4)."""
 
     osm_type: str
@@ -117,16 +114,11 @@ class PrefetchAnswer:
 
 
 @dataclass(frozen=True)
-class ResearchPlanReview:
+class ResearchPlanReview(Refusable):
     """A research plan with its candidates resolved, and what is wrong with it."""
 
     plan: ResearchPlan
     issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        """Whether anything found makes the plan unsaveable."""
-        return any(issue.severity == "error" for issue in self.issues)
 
 
 @dataclass(frozen=True)
@@ -167,7 +159,7 @@ class Intake:
 
 
 @dataclass(frozen=True)
-class WorkerReview:
+class WorkerReview(Refusable):
     """A worker's result as it would be saved, and what the checks found.
 
     ``result`` carries the tool's figures (the elapsed time, the plan version,
@@ -182,10 +174,6 @@ class WorkerReview:
     topic: ResearchTopic | None
     planned: list[str] | None
     issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        return any(issue.severity == "error" for issue in self.issues)
 
     @property
     def reason(self) -> str:

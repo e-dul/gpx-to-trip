@@ -43,7 +43,7 @@ def _three_days(*lines: str) -> Plan:
                 schedule=_BUFFER,
                 stops=[
                     _visit(candidate_id=candidate_id("mandatory_stops", "Zamek")),
-                    _visit(name="Kawa", kind="food", duration_min=20.0, at_km=40.0),
+                    _visit(name="Kawa", kind="food", minutes=20.0, at_km=40.0),
                 ],
                 overnight=OvernightArea(area="Lgotka", at_km=60.0, offset_m=2000.0),
             ),

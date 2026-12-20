@@ -221,7 +221,7 @@ def _stop(name, at_km, resolution, place_ref=None, candidate_id="stop-x"):
     return PlannedStop(
         name=name,
         kind="attraction",
-        duration_min=30.0,
+        minutes=30.0,
         at_km=at_km,
         candidate_id=candidate_id,
         resolution=resolution,

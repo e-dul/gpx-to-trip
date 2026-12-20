@@ -8,6 +8,7 @@ from typing import Any
 from pydantic import (
     Field,
     NonNegativeFloat,
+    NonNegativeInt,
     PositiveInt,
 )
 from pydantic.json_schema import SkipJsonSchema
@@ -41,6 +42,14 @@ class OvernightArea(StrictModel):
             "The straight-line distance from the track to the area's night: the ride "
             "out that ends the day and the ride back that starts the next, D-49's "
             "detour half on each (D-103). None where it was not recorded."
+        ),
+    )
+    candidates: NonNegativeInt | None = Field(
+        default=None,
+        description=(
+            "The places to stay discovery mapped in the area: mapped, none booked or "
+            "verified (D-11). Code's, from the stage proposal, as at_km and offset_m are; "
+            "None where no proposal counted them."
         ),
     )
     source_ids: list[str] = Field(default_factory=list)

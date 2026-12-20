@@ -154,7 +154,7 @@ def test_a_stated_food_rate_replaces_a12s_fifteen_and_survives_a_reload():
     # food over the day's two meals.
     legs = [Leg(from_km=float(km), to_km=float(km + 1), ascent_m=0.0) for km in range(80)]
     meals = [s for s in derive_stop_plan(legs, pacing).stops if s["kind"] == "meal"]
-    assert [(m["duration_min"], m["minutes_origin"]) for m in meals] == [(40.0, "effort")] * 2
+    assert [(m["minutes"], m["minutes_origin"]) for m in meals] == [(40.0, "effort")] * 2
 
 
 def test_a_meal_rhythm_reaches_the_pacing_and_survives_a_reload():

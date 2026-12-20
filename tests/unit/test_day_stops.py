@@ -11,6 +11,7 @@ from helpers.stage_helpers import _pins
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.day.stops import label_stops
+from gpx_to_trip.models.base import PlaceRef
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.request import DailyLimits, StopRhythm, TripRequest
 from gpx_to_trip.models.stop_candidates import (
@@ -181,7 +182,7 @@ def test_the_area_based_variant_offers_a_stretch_with_its_best_options():
     assert meal.at_km == pytest.approx(40.0)  # the mark, not a chosen place
     assert meal.placement is None
     assert meal.arrival is not None
-    assert meal.duration_min == _stops_by_kind(named.days[0])["meal"].duration_min
+    assert meal.minutes == _stops_by_kind(named.days[0])["meal"].minutes
     # The rest at km 20 has nothing in its stretch, so it is matched like any other.
     rest = _stops_by_kind(area.days[0])["rest"]
     assert rest.span is None
@@ -194,12 +195,26 @@ def test_the_riders_resolved_stop_is_a_decided_stop_carrying_its_candidate():
     named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
 
     (stop,) = [s for s in named.days[0].stops if s.candidate_id == visit.candidate_id]
-    assert stop.duration_min == 120
+    assert stop.minutes == 120
     assert stop.placement is not None
     assert stop.placement.placed_by == "decision"
     assert stop.at_km == pytest.approx(20.1)  # the place's position, not the reading's
     # The plan carries what §3.1 resolved, so the report counts it.
     assert stop.resolution == "place"
+
+
+def test_a_stop_at_a_place_names_the_discovered_place_it_took():
+    """The join from a planned stop to discovery is its placement's ref (D-37, D-40)."""
+    visit = _candidate("Zamek Grodno", 20.0, minutes=120)
+    grodno = _place(20.1, "attraction", 1, name="Zamek Grodno")
+    context = StopContext(_discovered(grodno))
+    named, _ = propose_variants(DaySchedules(_view(80), _request(), PACING, [visit], context), [1])
+
+    (stop,) = [s for s in named.days[0].stops if s.candidate_id == visit.candidate_id]
+    assert stop.placement is not None and stop.placement.place_ref is not None
+    ref = PlaceRef.parse(stop.placement.place_ref)
+    assert ref is not None
+    assert context.discovered.by_reference()[ref.osm_key] == grodno
 
 
 def test_a_stop_resolved_to_an_unnamed_place_is_named_as_every_stop_names_it():
@@ -222,8 +237,8 @@ def test_a_stop_resolved_to_an_unnamed_place_is_named_as_every_stop_names_it():
     (stop,) = [s for s in named.days[0].stops if s.candidate_id == viewpoint.candidate_id]
     # survey.place_label, the one labeller every stop path uses, not "attraction at km 42.2".
     assert stop.name == "Unnamed attraction (OSM node/7)"
-    (addition,) = named.days[0].schedule["stop_additions"]
-    assert addition["name"] == "Unnamed attraction (OSM node/7)"
+    # The day holds the rider's stop once, as a stop: no addition beside it (D-38).
+    assert "stop_additions" not in named.days[0].schedule
 
 
 def test_a_stop_research_settled_cites_the_research_sources():
@@ -391,8 +406,7 @@ def test_a_stop_resolved_to_a_town_cites_the_source_its_node_came_from():
     assert (stop.name, stop.at_km) == ("Bardo", 0.0)
     assert stop.source_ids == ["osm-settlement-1"]
     # At the route's start, the walk is before the ride, not a break in it.
-    (addition,) = named.days[0].schedule["stop_additions"]
-    assert addition["position"] == "before_ride"
+    assert stop.day_part == "before_ride"
     assert stop.detour_min == 0.0  # over a settlement the stop is on the route (D-86)
 
 
@@ -433,18 +447,18 @@ def test_each_stop_says_where_its_minutes_came_from():
     ]
 
     by_name = {s.name: s for s in variant.days[0].stops}
-    assert (by_name["Kościół, 20 min"].minutes_origin, by_name["Kościół, 20 min"].duration_min) == (
+    assert (by_name["Kościół, 20 min"].minutes_origin, by_name["Kościół, 20 min"].minutes) == (
         "rider",
         20.0,
     )
     sourced = by_name["Twierdza, 45 min, as the site states"]
-    assert (sourced.minutes_origin, sourced.duration_min) == ("source", 45.0)
+    assert (sourced.minutes_origin, sourced.minutes) == ("source", 45.0)
     assert "web-1" in sourced.source_ids
     # A visit with neither figure is ridden past: zero, never the effort share.
-    assert (by_name["Krzyż"].minutes_origin, by_name["Krzyż"].duration_min) == ("none", 0.0)
+    assert (by_name["Krzyż"].minutes_origin, by_name["Krzyż"].minutes) == ("none", 0.0)
     rest = next(s for s in variant.days[0].stops if s.kind == "rest")
     meal = next(s for s in variant.days[0].stops if s.kind == "meal")
-    assert rest.minutes_origin == "effort" and rest.duration_min > 0
+    assert rest.minutes_origin == "effort" and rest.minutes > 0
     assert meal.minutes_origin == "effort"
 
 
@@ -461,7 +475,7 @@ def test_a_fold_gives_a_stop_the_longer_lengths_origin():
 
     lake = next(s for s in variant.days[0].stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
-    assert (lake.minutes_origin, lake.duration_min) == ("effort", 45.0)
+    assert (lake.minutes_origin, lake.minutes) == ("effort", 45.0)
 
 
 @pytest.mark.parametrize("minutes", [0, 10])
@@ -478,7 +492,7 @@ def test_a_lines_stated_minutes_stand_through_a_fold(minutes):
     day = variant.days[0]
     lake = next(s for s in day.stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
-    assert (lake.minutes_origin, lake.duration_min) == ("rider", float(minutes))
+    assert (lake.minutes_origin, lake.minutes) == ("rider", float(minutes))
     assert "it keeps" not in lake.notes
     assert day.schedule["stop_addition_minutes"] == minutes
 
@@ -508,7 +522,7 @@ def test_a_lines_stated_minutes_stand_on_day_two_of_three(minutes):
     one, two, three = variant.days
     lake = next(s for s in two.stops if s.name == "Jezioro")
     assert "meal" in lake.purposes
-    assert (lake.minutes_origin, lake.duration_min) == ("rider", float(minutes))
+    assert (lake.minutes_origin, lake.minutes) == ("rider", float(minutes))
     assert two.schedule["stop_addition_minutes"] == minutes
     for other in (one, three):
         assert all(s.name != "Jezioro" for s in other.stops)
@@ -549,7 +563,7 @@ def test_a_meal_line_without_minutes_takes_the_days_meal_length(
 
     day = variant.days[0]
     bar = next(s for s in day.stops if s.name == "Bar")
-    assert (bar.minutes_origin, bar.duration_min) == expected
+    assert (bar.minutes_origin, bar.minutes) == expected
     assert day.schedule["stop_addition_minutes"] == expected[1]
     if kind == "meal":
         assert f"takes the day's meal length, {expected[1]:.0f} minutes" in bar.notes

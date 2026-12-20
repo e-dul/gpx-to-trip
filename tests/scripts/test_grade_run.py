@@ -242,7 +242,7 @@ def test_a_run_built_through_the_tools_passes_every_property(built):
 
 
 def test_stated_minutes_fail_when_the_plan_gives_the_stop_other_minutes(run):
-    _edit(run, _plan(run), lambda plan: _stop(plan, "Zamek Grodno").update(duration_min=10.0))
+    _edit(run, _plan(run), lambda plan: _stop(plan, "Zamek Grodno").update(minutes=10.0))
 
     outcome = _outcome(run, "stated_minutes_stand")
 
@@ -254,7 +254,7 @@ def test_stated_minutes_fail_when_a_rule_takes_them_and_pass_when_the_line_is_un
     _edit(
         run,
         _plan(run),
-        lambda plan: _stop(plan, "Zamek Grodno").update(duration_min=18.0, minutes_origin="effort"),
+        lambda plan: _stop(plan, "Zamek Grodno").update(minutes=18.0, minutes_origin="effort"),
     )
     assert _outcome(run, "stated_minutes_stand").outcome == "fail"
 
@@ -681,7 +681,7 @@ def test_an_expected_failure_is_strict(run, tmp_path):
 
 def test_the_command_exits_3_on_a_failed_property_and_1_on_no_run(run, tmp_path, capsys):
     assert grade.main([str(run)]) == grade.EXIT_OK
-    _edit(run, _plan(run), lambda plan: _stop(plan, "Zamek Grodno").update(duration_min=10.0))
+    _edit(run, _plan(run), lambda plan: _stop(plan, "Zamek Grodno").update(minutes=10.0))
     assert grade.main([str(run), "--json"]) == grade.EXIT_PROPERTY_FAILED
     rows = [
         json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")

@@ -153,7 +153,7 @@ def test_a_declined_place_is_replaced_and_the_break_keeps_its_minutes():
 
     assert issues == []
     assert _meal(adjusted).name == "Bistro"
-    assert _meal(adjusted).duration_min == _meal(named).duration_min
+    assert _meal(adjusted).minutes == _meal(named).minutes
     assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
     assert adjusted.days[0].schedule["placement"]["adjustments"][0]["action"] == "decline"
 
@@ -171,7 +171,7 @@ def test_a_settled_place_is_a_decision_at_the_breaks_own_minutes():
     assert meal.name == "Bistro"
     assert meal.placement.placed_by == "decision"
     assert meal.placement.candidates_in_reach is None  # nothing was ranked
-    assert meal.duration_min == _meal(named).duration_min
+    assert meal.minutes == _meal(named).minutes
 
 
 def test_a_break_settled_past_its_mark_arrives_when_its_place_is_reached():
@@ -254,7 +254,7 @@ def test_a_visit_longer_than_its_break_is_the_riders_question_and_adds_nothing()
 
     (issue,) = issues
     assert issue.code == "visit_exceeds_break"
-    assert issue.detail["extra_minutes"] == 120 - _meal(named).duration_min
+    assert issue.detail["extra_minutes"] == 120 - _meal(named).minutes
     assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
     assert adjusted.days[0].schedule["stop_addition_minutes"] == 0
 
@@ -367,7 +367,7 @@ def test_a_moved_break_is_placed_from_its_new_kilometre_at_its_own_minutes():
     assert issues == []
     meal = _meal(adjusted)
     assert meal.name in {"A", "B", "C"}
-    assert meal.duration_min == _meal(named).duration_min
+    assert meal.minutes == _meal(named).minutes
     assert "Moved by the agent" in meal.notes
     assert adjusted.days[0].schedule["riding_day_h"] == named.days[0].schedule["riding_day_h"]
     after = [s for s in adjusted.days[0].stops if s.at_km and s.at_km > 50]

@@ -112,7 +112,7 @@ def adjust_variant(
             if issue is not None:
                 issues.append(issue)
                 continue
-        minutes = float(rule_stop.get("duration_min") or 0.0)
+        minutes = float(rule_stop.get("minutes") or 0.0)
         if (
             adjustment.action == "settle"
             and adjustment.minutes is not None

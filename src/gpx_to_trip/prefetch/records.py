@@ -179,11 +179,11 @@ def top_up_places(
     for topic in plan.topics:
         ranked = ranking.topic(topic.worker)
         for candidate in topic.candidates:
-            ref = candidate.ref()
+            ref = candidate.place_ref
             if any(p.ref == ref for p in places):
                 continue
             place = (ranked.place(ref) if ranked else None) or _as_ranked(
-                list(discovered.get((candidate.osm_type, candidate.osm_id), [])), ref
+                list(discovered.get(candidate.osm_key, [])), ref
             )
             if place is None:
                 continue

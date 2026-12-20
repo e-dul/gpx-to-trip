@@ -89,7 +89,7 @@ def test_a_rider_stop_of_one_minute_under_a_five_minute_rhythm_gives_no_less_tha
             name="stop", minutes=minutes, placed_by="rider", at_km=15.0, minutes_origin="rider"
         )
         plan = derive_stop_plan(legs, pacing, [stop])
-        return sum(s["duration_min"] for s in plan.stops) + sum(a.minutes for a in plan.additions)
+        return sum(s["minutes"] for s in plan.stops) + sum(a.minutes for a in plan.additions)
 
     assert off(1.0) >= off(0.0)
 

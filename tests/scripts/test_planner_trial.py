@@ -135,7 +135,7 @@ def test_the_summary_gives_the_step_and_the_proposals_issues_and_no_later_word(l
 
 
 def test_the_summary_lists_the_stops_of_the_selected_variant_or_of_each():
-    stop = {"arrival": "10:00", "at_km": 5.0, "name": "A", "duration_min": 15.0}
+    stop = {"arrival": "10:00", "at_km": 5.0, "name": "A", "minutes": 15.0}
     stages = {
         "row": {"path": "stages/stages-v1.json"},
         "data": {

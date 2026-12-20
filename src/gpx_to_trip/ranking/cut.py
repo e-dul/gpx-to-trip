@@ -42,6 +42,7 @@ from collections.abc import Mapping, Sequence
 
 from gpx_to_trip.constants.research import CLUSTER_FACTOR, FUNNELS, Funnel
 from gpx_to_trip.day.stops import day_part_on
+from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
 from gpx_to_trip.models.stages import StageArea
@@ -142,7 +143,7 @@ def _entries(
     found: dict[tuple[str, int], list[Place]] = {}
     for place in discovered:
         if place.category in categories:
-            found.setdefault((place.osm_type, place.osm_id), []).append(place)
+            found.setdefault(place.osm_key, []).append(place)
     entries = []
     for (osm_type, osm_id), matched in found.items():
         first = min(matched, key=lambda place: place.category)
@@ -152,7 +153,7 @@ def _entries(
         names = sorted({c for c in (p.category for p in matched)})
         entries.append(
             RankedPlace(
-                ref=f"{osm_type}/{osm_id}",
+                ref=place_ref(osm_type, osm_id),
                 osm_type=osm_type,  # type: ignore[arg-type]
                 osm_id=osm_id,
                 name=next((p.name for p in matched if p.name), None),
@@ -375,7 +376,7 @@ def _backup_ref(stretch: StretchBackups) -> str | None:
     if stretch.found != 1 or not stretch.places:
         return None
     backup = stretch.places[0]
-    return f"{backup.osm_type}/{backup.osm_id}"
+    return backup.place_ref
 
 
 def _meals(selected: DayPlan) -> list[PlannedStop]:

@@ -130,6 +130,11 @@ class Run:
         return None if not rows else (rows[-1]["path"], self.json(rows[-1]["path"]))
 
 
+def _minutes(stop: dict) -> float:
+    """A planned stop's minutes: ``minutes`` from 0.70.0, ``duration_min`` before."""
+    return stop["minutes"] if "minutes" in stop else stop["duration_min"]
+
+
 def _instant(value: str) -> datetime:
     return datetime.fromisoformat(value)
 
@@ -157,7 +162,7 @@ def _check(validation: dict | None, code: str) -> str | None:
 def stated_minutes_stand(run: Run, record: str) -> Outcome:
     """A stop the rider gave minutes keeps them, or its line is reported unresolved.
 
-    Reads the plan's stops (``candidate_id``, ``duration_min``,
+    Reads the plan's stops (``candidate_id``, ``minutes``,
     ``minutes_origin``) and ``unresolved_stops``, and the stop candidates the
     plan's row derives from (``reading.minutes``). Known bad: the lake's line
     read as 30 minutes, planned at 20.
@@ -185,12 +190,12 @@ def stated_minutes_stand(run: Run, record: str) -> Outcome:
         cid = candidate["candidate_id"]
         stops = by_candidate.get(cid, [])
         if cid in unresolved or any(
-            abs(stop["duration_min"] - minutes) <= MINUTES_TOLERANCE
+            abs(_minutes(stop) - minutes) <= MINUTES_TOLERANCE
             and stop.get("minutes_origin") in ("rider", "source")
             for stop in stops
         ):
             continue
-        given = ", ".join(f"{s['duration_min']:g} ({s.get('minutes_origin')})" for s in stops)
+        given = ", ".join(f"{_minutes(s):g} ({s.get('minutes_origin')})" for s in stops)
         broken.append(
             f"{candidate['reading']['line']!r}: {minutes:g} stated, planned {given or 'nowhere'}"
         )
@@ -691,7 +696,7 @@ def source_minutes_cite_a_finding(run: Run, record: str) -> Outcome:
             if claim.get("value") is not None:
                 held |= set(claim.get("source_ids") or [])
     broken = [
-        f"{stop.get('name')} ({stop.get('duration_min')} min) cites "
+        f"{stop.get('name')} ({_minutes(stop)} min) cites "
         f"{', '.join(stop.get('source_ids') or []) or 'no source'}"
         for stop in stops
         if not set(stop.get("source_ids") or []) & held

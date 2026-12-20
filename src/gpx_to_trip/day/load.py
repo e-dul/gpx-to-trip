@@ -132,9 +132,9 @@ def evaluate_day(
             "added_minutes": addition_minutes,
             "total_minutes": budget_minutes + addition_minutes,
             "basis": (
-                "The day's stop time is the budget above plus the schedule's stop_additions, "
-                "each named and each saying what placed it. An addition sits beside the "
-                "budget rather than replacing it, so the budget keeps its own derivation."
+                "The day's stop time is the budget above plus the minutes of the day's stops "
+                "that answer the rider's lines, each with its candidate_id. Those sit beside "
+                "the budget rather than replacing it, so the budget keeps its own derivation."
             ),
         }
     if detour_minutes:

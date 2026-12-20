@@ -168,12 +168,12 @@ def apply_ranking(
         # the planner's candidates are counted past them, never among them.
         lifted = sum(1 for p in order.values() if p.trigger == "rider")
         within = lifted + sum(
-            1 for c in planner if c.ref() in order and order[c.ref()].trigger != "rider"
+            1 for c in planner if c.place_ref in order and order[c.place_ref].trigger != "rider"
         )
         candidates = []
         for candidate in topic.candidates:
-            entry = order.get(candidate.ref())
-            held = ranked.place(candidate.ref()) if ranked else None
+            entry = order.get(candidate.place_ref)
+            held = ranked.place(candidate.place_ref) if ranked else None
             update = {
                 "rank": entry.rank if entry else None,
                 "cluster": held.cluster if held else None,
@@ -183,7 +183,7 @@ def apply_ranking(
                 unsearchable.append(
                     {
                         "topic": topic.name,
-                        "candidate_ref": candidate.ref(),
+                        "candidate_ref": candidate.place_ref,
                         "selected_by": candidate.selected_by,
                     }
                 )
@@ -204,7 +204,7 @@ def apply_ranking(
             departures.append(
                 {
                     "topic": topic.name,
-                    "candidate_ref": candidate.ref(),
+                    "candidate_ref": candidate.place_ref,
                     "departure": why,
                     "note": candidate.note,
                 }

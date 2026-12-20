@@ -893,7 +893,7 @@ after both rounds and research placed the stops
 
 The variant arrives with its stops placed (procedure §6). Read each stop's
 `placement`, `search` and `detour_min` rather than recomputing them (D-86); its
-`minutes_origin` says where its `duration_min` came from — `rider`, `source`,
+`minutes_origin` says where its `minutes` came from — `rider`, `source`,
 `effort` (the model's share) or `none` (ridden past at zero) (D-90); `effort` is
 quoted as a share of the budget, never as advice. Quote a stop with its
 detour — "Zamek 15 min (5 min detour)".

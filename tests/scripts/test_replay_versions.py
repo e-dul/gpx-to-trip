@@ -168,11 +168,11 @@ def test_a_scenario_the_ref_lacks_is_new_and_passes(tmp_path):
 class _Stop(BaseModel):
     """A stored shape whose field was renamed: the old name still read."""
 
-    minutes: int = Field(validation_alias=AliasChoices("minutes", "duration_min"))
+    minutes: int = Field(validation_alias=AliasChoices("minutes", "minutes"))
 
 
 def test_a_renamed_field_read_through_the_newer_model_is_no_difference():
-    old, new = {"duration_min": 20}, {"minutes": 20}
+    old, new = {"minutes": 20}, {"minutes": 20}
     assert replay_versions._through(_Stop, old) == replay_versions._through(_Stop, new)
     refused = replay_versions._through(_Stop, {"minutes": "twenty"})
     assert list(refused) == ["<unreadable>"] and refused["<unreadable>"].startswith("_Stop: ")

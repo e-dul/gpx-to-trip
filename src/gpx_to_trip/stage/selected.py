@@ -252,7 +252,7 @@ def break_reach(
         categories=categories,
         speed_kmh=speed,
         window=window,
-        minutes=float(stop.duration_min) if stop is not None else 0.0,
+        minutes=float(stop.minutes) if stop is not None else 0.0,
         reach=reach,
         taken=taken,
     )

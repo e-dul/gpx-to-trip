@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from gpx_to_trip.hours import claim_for
+from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.research_plan import ResearchPlan
@@ -34,7 +35,7 @@ def research_done_for(
     plan_day = {p.version: p.day for p in research_plans}
     current = {(p.day, t.worker): p.version for p, t in current_topics(research_plans)}
     by_ref = {
-        f"{c.osm_type}/{c.osm_id}": c
+        place_ref(c.osm_type, c.osm_id): c
         for c in (merged.candidates if merged is not None else [])
         if c.osm_type is not None and c.osm_id is not None
     }

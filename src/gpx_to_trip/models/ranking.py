@@ -11,11 +11,11 @@ from pydantic import (
     PositiveInt,
 )
 
-from gpx_to_trip.models.base import OneLine, OsmType, StrictModel
+from gpx_to_trip.models.base import OneLine, PlaceRef, StrictModel
 from gpx_to_trip.models.stops import StretchBackups
 
 
-class RankedPlace(StrictModel):
+class RankedPlace(PlaceRef):
     """One discovery candidate as a topic's ranking holds it: ranked, cut or absorbed.
 
     The closest existing type is ``types.places.Place``, and it cannot hold what this
@@ -26,8 +26,6 @@ class RankedPlace(StrictModel):
     """
 
     ref: str
-    osm_type: OsmType
-    osm_id: int
     name: str | None = None
     categories: list[str]
     at_km: NonNegativeFloat

@@ -243,7 +243,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         "categories": categories,
         "window_km": [round(window[0], 3), round(window[1], 3)],
         "detour_speed_kmh": speed,
-        "duration_min": minutes,
+        "minutes": minutes,
         "current": stop.name if stop is not None else None,
         "in_reach": len(reach),
         "listed": len(listed),

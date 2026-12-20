@@ -393,7 +393,7 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
         ]
         # A stop with no place taken is a position on the route: no detour.
         detours = sum(stop.detour_min or 0.0 for stop in answering)
-        placed = sum(stop.duration_min for stop in answering) + detours
+        placed = sum(stop.minutes for stop in answering) + detours
         if placed + 0.5 >= taken.minutes:
             continue
         issues.append(

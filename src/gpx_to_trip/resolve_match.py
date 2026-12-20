@@ -78,7 +78,7 @@ def _names(place: Place) -> Iterable[tuple[NameTag, str]]:
 
 
 def _key(place: Place) -> tuple[str, int]:
-    return (place.osm_type, place.osm_id)
+    return place.osm_key
 
 
 def _considered(place: Place, at_km: float | None, rejected_because: str) -> ConsideredPlace:

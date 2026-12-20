@@ -76,7 +76,7 @@ def test_a_rider_stop_pushes_a_rhythm_break_along():
     assert _rule_km(with_stop, "rest")[0] == pytest.approx(52.0)
     assert _rule_km(_merged(legs=legs, break_every=rhythm), "meal")[0] == pytest.approx(40.0)
     assert all(
-        s["rule"] == "rhythm" and s["duration_min"] == 5 for s in alone.stops if s["kind"] == "rest"
+        s["rule"] == "rhythm" and s["minutes"] == 5 for s in alone.stops if s["kind"] == "rest"
     )
 
 
@@ -120,7 +120,7 @@ def test_a_rhythm_without_a_length_takes_the_effort_budgets_share():
 
     rests = [s for s in plan.stops if s["kind"] == "rest"]
     assert len(rests) == 2
-    assert {s["duration_min"] for s in rests} == {round(plan.break_budget_minutes / 2)}
+    assert {s["minutes"] for s in rests} == {round(plan.break_budget_minutes / 2)}
 
 
 def test_a_rhythm_places_into_the_final_hour():
@@ -147,7 +147,7 @@ def test_a_short_rider_meal_keeps_the_riders_minutes():
 
 def test_a_break_due_at_a_rider_meal_folds_into_it_and_the_riders_minutes_stand():
     plan = _merged(_stated("Kiosk", 5.0, 40.0, kind="meal"))
-    share = next(s["duration_min"] for s in plan.stops if s["kind"] == "rest")
+    share = next(s["minutes"] for s in plan.stops if s["kind"] == "rest")
 
     assert plan.additions[0].purposes == ["meal", "rest"]
     assert share > 5.0
@@ -215,7 +215,7 @@ def test_a_snack_is_not_the_days_meal():
 
     meals = [s for s in plan.stops if s["kind"] == "meal"]
     # The snack is food time beside the meal, and shortens it in nothing (A-12).
-    assert [(s["after_h"], s["duration_min"]) for s in meals] == [(2.0, 45.0)]
+    assert [(s["after_h"], s["minutes"]) for s in meals] == [(2.0, 45.0)]
     codes = _codes(plan.findings)
     assert "stop_time_below_effort_floor" not in codes
     assert "food_time_below_model" not in codes

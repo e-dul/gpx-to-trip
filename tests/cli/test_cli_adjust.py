@@ -283,7 +283,7 @@ def test_query_break_lists_what_a_break_could_take_with_its_figures(
     assert names[:2] == ["Bar", "Bistro"]
     first = data["places"][0]
     assert first["current"] is True and first["detour_min"] == bar["detour_min"]
-    assert first["within_stop_time"] is True and data["duration_min"] == bar["duration_min"]
+    assert first["within_stop_time"] is True and data["minutes"] == bar["minutes"]
     assert first["weight"]["value"] >= 1.0 and first["hours"] == "unknown"
 
     code, missing = _run(capsys, "query-break", "--break", "d9-rest-1.00h", "--run", run)

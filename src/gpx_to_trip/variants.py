@@ -363,7 +363,7 @@ def research_pick_readings(
         if stop.placement is not None and stop.placement.place_ref
     }
     # A pick may be a place the pass set aside, named by the rider (D-84).
-    places = {f"{p.osm_type}/{p.osm_id}": p for p in discovered.named}
+    places = {p.place_ref: p for p in discovered.named}
     found: list[dict[str, Any]] = []
     for ref, minutes in picks.items():
         place = places.get(ref)
@@ -512,7 +512,7 @@ def _stop_row(stop: PlannedStop) -> dict[str, Any]:
         "kind": stop.kind,
         "at_km": stop.at_km,
         "arrival": stop.arrival,
-        "duration_min": stop.duration_min,
+        "minutes": stop.minutes,
         # Where the minutes came from (D-90): rider, source, effort or none.
         "minutes_origin": stop.minutes_origin,
         # rider, or the rule that placed it (rhythm, effort) or the decision

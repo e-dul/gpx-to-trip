@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.constants.research import DATED_CLAIMS
-from gpx_to_trip.models.base import MAX_LINE_CHARS
+from gpx_to_trip.models.base import MAX_LINE_CHARS, PlaceRef, place_ref
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.research import (
     Candidate,
@@ -179,7 +179,7 @@ def unknown_references(
     """References in ``result`` that nothing in the run holds."""
     return sorted(
         {
-            f"{candidate.osm_type}/{candidate.osm_id}"
+            place_ref(candidate.osm_type, candidate.osm_id)
             for candidate in result.candidates
             if candidate.osm_type is not None
             and candidate.osm_id is not None
@@ -217,7 +217,7 @@ def topic_for(result: WorkerResult, plans: Sequence[ResearchPlan]) -> ResearchTo
     returned = {
         (c.osm_type, c.osm_id) for c in result.candidates if c.osm_type and c.osm_id is not None
     }
-    holding = [t for t in owned if returned <= {(c.osm_type, c.osm_id) for c in t.candidates}]
+    holding = [t for t in owned if returned <= {c.osm_key for c in t.candidates}]
     return holding[0] if returned and len(holding) == 1 else None
 
 
@@ -234,14 +234,14 @@ def prefetch_answers(prefetches: Sequence[tuple[Prefetch, int | None]]) -> list[
             if not (entry.ok and entry.answered and entry.source_id):
                 continue
             key = (entry.candidate_ref, entry.answered)
-            osm_type, _, osm_id = entry.candidate_ref.partition("/")
-            if key in seen or not osm_id.isdigit():
+            ref = PlaceRef.parse(entry.candidate_ref)
+            if key in seen or ref is None:
                 continue
             seen.add(key)
             answers.append(
                 PrefetchAnswer(
-                    osm_type,
-                    int(osm_id),
+                    ref.osm_type,
+                    ref.osm_id,
                     entry.answered,
                     entry.source_id,
                     f"Wikipedia: {entry.title or entry.url}"[:MAX_LINE_CHARS],
@@ -348,7 +348,7 @@ def merge_worker_results(
                 )
 
     for answer in prefetched:
-        key = (answer.osm_type, answer.osm_id)
+        key = answer.osm_key
         found = by_reference.get(key)
         existing = merged.get(key)
         if not found or (existing is not None and answer.claim in existing.claims):
@@ -367,7 +367,7 @@ def merge_worker_results(
             )
 
     for answer in prefetched:
-        key = (answer.osm_type, answer.osm_id)
+        key = answer.osm_key
         existing = merged.get(key)
         if (
             existing is None
@@ -434,7 +434,7 @@ def _prefetch_finding(
             for plan in reversed(plans)
             if answer.research_plan_version in (None, plan.version)
             for t in plan.topics
-            if any((c.osm_type, c.osm_id) == (answer.osm_type, answer.osm_id) for c in t.candidates)
+            if any(c.osm_key == answer.osm_key for c in t.candidates)
         ),
         None,
     )

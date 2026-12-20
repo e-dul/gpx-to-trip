@@ -22,6 +22,7 @@ from gpx_to_trip.constants.research import CANDIDATE_FLOOR, CLAIM_ORDER
 from gpx_to_trip.day.stops import day_areas
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.local_facts import chain_leads, covered, day_at
+from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import (
@@ -93,7 +94,7 @@ def _settled(merged: MergedCandidates | None) -> dict[str, MergedCandidate]:
     """The run's merged research, per candidate ref."""
     if merged is None:
         return {}
-    return {f"{c.osm_type}/{c.osm_id}": c for c in merged.candidates if c.osm_type is not None}
+    return {place_ref(c.osm_type, c.osm_id): c for c in merged.candidates if c.osm_type is not None}
 
 
 def _done(merged: MergedCandidate | None, dates: Sequence[dt.date | None]) -> set[str]:
@@ -119,13 +120,13 @@ def _done(merged: MergedCandidate | None, dates: Sequence[dt.date | None]) -> se
 def _candidate(
     candidate: ResearchCandidate, topic: ResearchTopic, inputs: BriefInputs, claims: list[str]
 ) -> BriefCandidate:
-    found = inputs.discovered.get((candidate.osm_type, candidate.osm_id), [])
+    found = inputs.discovered.get(candidate.osm_key, [])
     tags: dict[str, str] = {}
     contact: dict[str, str] = {}
     for place in found:
         tags.update(place.tags)
         contact.update(place.contact)
-    ref = candidate.ref()
+    ref = candidate.place_ref
 
     cluster = None
     ranked = inputs.ranking.topic(topic.worker) if inputs.ranking else None
@@ -195,7 +196,7 @@ def _at_km(candidate: ResearchCandidate, inputs: BriefInputs) -> float | None:
     """The candidate's kilometre: the plan's, else discovery's."""
     if candidate.at_km is not None:
         return candidate.at_km
-    found = inputs.discovered.get((candidate.osm_type, candidate.osm_id), [])
+    found = inputs.discovered.get(candidate.osm_key, [])
     return found[0].at_km if found else None
 
 
@@ -289,11 +290,13 @@ def derive_brief(
     left_out: list[str] = []
     for candidate in _in_spending_order(topic.candidates):
         dates = candidate_dates(_at_km(candidate, inputs), inputs) or [inputs.ride_date]
-        done = _done(settled.get(candidate.ref()), dates) | answered.get(candidate.ref(), set())
+        done = _done(settled.get(candidate.place_ref), dates) | answered.get(
+            candidate.place_ref, set()
+        )
         own = candidate.claims if candidate.claims is not None else topic.claims
         claims = sorted((c for c in own if c not in done), key=CLAIM_ORDER.index)
         if not claims:
-            left_out.append(candidate.ref())
+            left_out.append(candidate.place_ref)
             continue
         candidates.append(_candidate(candidate, topic, inputs, claims))
 

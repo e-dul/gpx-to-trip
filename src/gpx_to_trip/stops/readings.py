@@ -73,7 +73,7 @@ def break_reading(
     for place in discovered.places:
         if place.category in categories and from_km <= place.at_km <= to_km:
             bucket = bins.setdefault(int(place.at_km), {})
-            bucket.setdefault(place.category, set()).add((place.osm_type, place.osm_id))
+            bucket.setdefault(place.category, set()).add(place.osm_key)
 
     def counts(km: int) -> dict[str, int]:
         found = bins.get(km, {})
@@ -110,7 +110,7 @@ def break_reading(
     return StopAlternative(
         name=f"{kind.capitalize()} break, km {best}-{best + 1}",
         kind=kind,
-        duration_min=stop.get("duration_min") or 0.0,
+        minutes=stop.get("minutes") or 0.0,
         at_km=round(middle, 3),
         source_ids=sources,
         span=StopSpan(
@@ -178,7 +178,7 @@ def purpose_reading(
     found: dict[tuple[str, int], Place] = {}
     for candidate in discovered.places:
         if candidate.category in categories and low <= candidate.at_km <= high:
-            found.setdefault((candidate.osm_type, candidate.osm_id), candidate)
+            found.setdefault(candidate.osm_key, candidate)
     counts: dict[str, int] = {}
     for candidate in found.values():
         counts[candidate.category] = counts.get(candidate.category, 0) + 1
@@ -204,7 +204,7 @@ def purpose_reading(
             StopAlternative(
                 name=survey.place_label(candidate, CATEGORIES[candidate.category]),
                 kind=kind,
-                duration_min=stop.get("duration_min") or 0.0,
+                minutes=stop.get("minutes") or 0.0,
                 at_km=round(candidate.at_km, 3),
                 source_ids=list(discovered.source_ids.get(candidate.category, [])),
                 notes=(

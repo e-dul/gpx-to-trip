@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.models.base import PlaceRef
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stages import StopFit
 from gpx_to_trip.reach import detour_min
@@ -27,8 +28,9 @@ __all__ = ["price_stops"]
 
 
 def _place(ref: str, places: Sequence[Place]) -> Place:
-    osm_type, _, osm_id = ref.partition("/")
-    found = next((p for p in places if p.osm_type == osm_type and p.osm_id == int(osm_id)), None)
+    parsed = PlaceRef.parse(ref)
+    key = parsed.osm_key if parsed is not None else None
+    found = next((p for p in places if p.osm_key == key), None)
     if found is None:
         raise Refusal(
             "fit_stop_place_unknown",

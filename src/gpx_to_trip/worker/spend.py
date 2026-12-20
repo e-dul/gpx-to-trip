@@ -37,7 +37,7 @@ def candidate_spend(
     since a retrieval that left no record is in neither.
     """
     if planned is None:
-        planned = [c.ref() for c in topic.candidates] if topic is not None else []
+        planned = [c.place_ref for c in topic.candidates] if topic is not None else []
     planned = list(planned)
     refs = list(dict.fromkeys([*planned, *(c.ref() for c in result.candidates)]))
     own = [source for source in result.sources if source.id not in carried]
@@ -134,7 +134,7 @@ def floor_issues(
     if starved and deepened:
         out_of_order.append({"deepened": deepened, "left_at_zero": starved})
 
-    riders = {c.ref() for c in topic.candidates if c.selected_by == "rider"}
+    riders = {c.place_ref for c in topic.candidates if c.selected_by == "rider"}
     rider_unresearched = [
         row["candidate_ref"]
         for row in planned_rows
@@ -208,7 +208,7 @@ def candidate_ref_issues(result: WorkerResult, topic: ResearchTopic | None) -> l
     """
     known = {c.ref() for c in result.candidates}
     if topic is not None:
-        known |= {c.ref() for c in topic.candidates}
+        known |= {c.place_ref for c in topic.candidates}
     named = [
         *(ref for source in result.sources for ref in source.candidate_refs),
         *(ref for entry in result.failed_research for ref in entry.candidate_refs),

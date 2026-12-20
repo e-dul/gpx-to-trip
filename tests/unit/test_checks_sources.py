@@ -77,7 +77,7 @@ def test_an_alternatives_or_a_backups_citation_must_resolve_too(where):
     backup = NearestCandidate(
         category="food", at_km=20.0, delta_km=0.0, offset_m=50.0, osm_type="node", osm_id=1
     )
-    alternative = StopAlternative(name="Bar", kind="meal", duration_min=30, at_km=20.0)
+    alternative = StopAlternative(name="Bar", kind="meal", minutes=30, at_km=20.0)
     cite = {"source_ids": ["osm-food-1"]}
     stop = PlannedStop(
         name="Lake",
@@ -201,7 +201,7 @@ def test_a_derived_stop_needs_no_source():
                     PlannedStop(
                         name="Rest stop",
                         kind="rest",
-                        duration_min=25.0,
+                        minutes=25.0,
                         at_km=11.0,
                         derived=True,
                     )
@@ -433,7 +433,7 @@ def test_a_derived_stop_is_not_a_claim_to_verify():
                     PlannedStop(
                         name="Rest stop",
                         kind="rest",
-                        duration_min=10.0,
+                        minutes=10.0,
                         at_km=20.0,
                         derived=True,
                         search=StopSearch(

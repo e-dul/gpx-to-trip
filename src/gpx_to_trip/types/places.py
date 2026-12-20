@@ -20,11 +20,12 @@ from math import ceil
 from typing import Any
 
 from gpx_to_trip.constants.places import DEFAULT_GAP_WARNING_KM
+from gpx_to_trip.models.base import OsmReferenced
 from gpx_to_trip.models.sources import Source
 
 
 @dataclass(frozen=True)
-class Place:
+class Place(OsmReferenced):
     """One place found near the route, positioned against it."""
 
     osm_type: str
@@ -109,7 +110,7 @@ class Discovered:
         """Each place a stop can name, by OSM reference; a kept place wins."""
         found: dict[tuple[str, int], Place] = {}
         for place in self.named:
-            found.setdefault((place.osm_type, place.osm_id), place)
+            found.setdefault(place.osm_key, place)
         return found
 
 

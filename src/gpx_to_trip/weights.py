@@ -139,7 +139,7 @@ def candidate_weight(
     # A stop's own prefer replaces the rider's trip-wide priority rather than
     # adding to it: the stop's words say what this stop is for, and the two
     # together lifted a sight twice over a shop the stop asked for.
-    ref = f"{place.osm_type}/{place.osm_id}"
+    ref = place.place_ref
     if interest_names(place.category, tags, ref) & set(priority) and not prefer:
         components.append("priority")
     if place.category in prefer:
@@ -165,4 +165,4 @@ def is_researched(place: Place, researched: Collection[tuple[str, int]]) -> bool
     joins on it (D-37): a name is the one field a worker can return folded or
     retyped, and a weight keyed on one would credit the wrong place.
     """
-    return (place.osm_type, place.osm_id) in researched
+    return place.osm_key in researched

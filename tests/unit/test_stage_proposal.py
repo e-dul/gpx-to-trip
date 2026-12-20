@@ -244,21 +244,30 @@ def test_the_riders_stop_adds_its_minutes_to_the_day_it_falls_in():
     visit = _candidate("Zamek Grodno", 20.0, minutes=120)
     unknown = _candidate("Bardo", 70.0)
     view = _view(100, {49: 2})
-    (variant,) = propose_variants(
-        DaySchedules(
-            view, _request(), PACING, candidates=[visit, unknown], pins=_pins(view, {1: 50.0})
-        ),
-        [2],
+    variant = next(
+        v
+        for v in propose_variants(
+            DaySchedules(
+                view,
+                _request(),
+                PACING,
+                candidates=[visit, unknown],
+                context=StopContext(_discovered()),
+                pins=_pins(view, {1: 50.0}),
+            ),
+            [2],
+        )
+        if not v.area_based
     )
 
     first, second = variant.days
     assert first.schedule["stop_addition_minutes"] == 120
     # Bardo, named without minutes, falls at the second day's 1 h mark: the rest
     # mark folds into it and Bardo keeps the break's minutes (D-85).
-    (addition,) = second.schedule["stop_additions"]
-    assert "counts as 0" in addition["placed_by"]
-    assert "rest" in addition["purposes"][1:]
-    assert second.schedule["stop_addition_minutes"] == addition["minutes"] > 0
+    (bardo,) = [s for s in second.stops if s.candidate_id == unknown.candidate_id]
+    assert bardo.minutes_origin == "effort"
+    assert "rest" in bardo.purposes[1:]
+    assert second.schedule["stop_addition_minutes"] == bardo.minutes > 0
 
 
 def test_without_a_pass_no_stop_is_placed_and_no_area_variant_is_added():
@@ -392,12 +401,19 @@ def test_a_stop_resolved_to_a_town_is_called_by_the_town():
         ),
         outcome=PositionResolution(at_km=44.6, settlement="Bielawa"),
     )
-    (variant,) = propose_variants(
-        DaySchedules(_view(80), _request(), PACING, candidates=[town]), [1]
+    variant = next(
+        v
+        for v in propose_variants(
+            DaySchedules(
+                _view(80), _request(), PACING, candidates=[town], context=StopContext(_discovered())
+            ),
+            [1],
+        )
+        if not v.area_based
     )
 
-    (addition,) = variant.days[0].schedule["stop_additions"]
-    assert addition["name"] == "Bielawa"
+    (stop,) = [s for s in variant.days[0].stops if s.candidate_id == town.candidate_id]
+    assert stop.name == "Bielawa"
 
 
 def test_a_rider_stop_absorbing_the_rest_beside_the_only_shop_is_a_finding():
@@ -670,15 +686,27 @@ def test_an_area_stop_is_the_arriving_days_evening():
     view = _view(120, {37: 1, 38: 1, 39: 3, 40: 1, 41: 1, 42: 1})
     walk = _candidate("Walk around the town centre, 60 min", 41.5, minutes=60)
 
-    (variant,) = propose_variants(
-        DaySchedules(view, _request(), PACING, [walk], pins=_pins(view, {1: 40.0})), [2]
+    variant = next(
+        v
+        for v in propose_variants(
+            DaySchedules(
+                view,
+                _request(),
+                PACING,
+                [walk],
+                StopContext(_discovered()),
+                pins=_pins(view, {1: 40.0}),
+            ),
+            [2],
+        )
+        if not v.area_based
     )
 
-    first, second = (day.schedule for day in variant.days)
-    assert variant.days[0].end_km == pytest.approx(40.0)
-    assert [a["ref"] for a in first["stop_additions"]] == [walk.candidate_id]
-    assert first["assumptions"]["off_ride"]["after_ride_minutes"] == 60
-    assert not second["stop_additions"]
+    first, second = variant.days
+    assert first.end_km == pytest.approx(40.0)
+    assert _parts(first) == [(walk.candidate_id, "after_ride")]
+    assert first.schedule["assumptions"]["off_ride"]["after_ride_minutes"] == 60
+    assert not _parts(second)
 
 
 def _read_as(candidate: StopCandidate, day_part: str) -> StopCandidate:
@@ -689,6 +717,7 @@ def _read_as(candidate: StopCandidate, day_part: str) -> StopCandidate:
 
 def _area_day(*stops: StopCandidate, context: StopContext | None = None):
     """Two days, the night at km 40 in the area km 37-43."""
+    context = context or StopContext(_discovered())
     view = _view(120, {37: 1, 38: 1, 39: 3, 40: 1, 41: 1, 42: 1})
     variants = propose_variants(
         DaySchedules(view, _request(), PACING, list(stops), context, pins=_pins(view, {1: 40.0})),
@@ -697,19 +726,20 @@ def _area_day(*stops: StopCandidate, context: StopContext | None = None):
     return next(v for v in variants if not v.area_based)
 
 
-def _parts(schedule) -> list[tuple[str, str]]:
-    return [(a["ref"], a["position"]) for a in schedule["stop_additions"]]
+def _parts(day) -> list[tuple[str, str]]:
+    """The day's rider stops (the additions, D-38) and the part of the day each is in."""
+    return [(s.candidate_id, s.day_part) for s in day.stops if s.candidate_id]
 
 
 def test_a_stop_in_the_area_before_the_night_is_the_evening_not_a_break():
     """The first run's walk was counted as riding where it lay before the night's km."""
     walk = _candidate("Walk, 60 min", 38.5, minutes=60)
 
-    first, second = (day.schedule for day in _area_day(walk).days)
+    first, second = _area_day(walk).days
 
     assert _parts(first) == [(walk.candidate_id, "after_ride")]
-    assert first["assumptions"]["off_ride"]["after_ride_minutes"] == 60
-    assert not second["stop_additions"]
+    assert first.schedule["assumptions"]["off_ride"]["after_ride_minutes"] == 60
+    assert not _parts(second)
 
 
 def test_before_the_ride_in_the_riders_words_is_the_next_mornings():
@@ -717,9 +747,9 @@ def test_before_the_ride_in_the_riders_words_is_the_next_mornings():
         _candidate("Castle before we ride on, 45 min", 41.5, minutes=45), "before_ride"
     )
 
-    first, second = (day.schedule for day in _area_day(castle).days)
+    first, second = _area_day(castle).days
 
-    assert not first["stop_additions"]
+    assert not _parts(first)
     assert _parts(second) == [(castle.candidate_id, "before_ride")]
 
 
@@ -728,11 +758,11 @@ def test_after_the_ride_in_the_riders_words_holds_outside_the_area():
     castle = _read_as(_candidate("Castle after the ride, 20 min", 30.0, minutes=20), "after_ride")
     plain = _candidate("Viewpoint, 10 min", 31.0, minutes=10)
 
-    first = _area_day(castle, plain).days[0].schedule
+    first = _area_day(castle, plain).days[0]
 
     assert dict(_parts(first)) == {
         castle.candidate_id: "after_ride",
-        plain.candidate_id: "in_ride",
+        plain.candidate_id: "ride",
     }
 
 
@@ -763,7 +793,7 @@ def test_an_evening_meal_in_the_nights_town_keeps_the_days_own_meal():
     first = _area_day(meal, context=context).days[0]
 
     ((name, minutes, position),) = [
-        (a["name"], a["minutes"], a["position"]) for a in first.schedule["stop_additions"]
+        (s.name, s.minutes, s.day_part) for s in first.stops if s.candidate_id
     ]
     assert (name, position) == ("Żmigród", "after_ride")
     assert minutes == 30  # no figure, no meal rhythm: A-12's meal

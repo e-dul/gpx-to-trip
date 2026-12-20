@@ -29,7 +29,7 @@ def _derived(at_km: float, kind: str = "meal") -> dict:
     return {
         "kind": kind,
         "name": "Meal stop",
-        "duration_min": 30,
+        "minutes": 30,
         "at_km": at_km,
         "after_h": 2.0,
         "derived": True,
@@ -41,7 +41,7 @@ def _decided(at_km: float | None, osm_id: int | None, **overrides) -> dict:
     stop = {
         "kind": "attraction",
         "name": "Fort Ostrog",
-        "duration_min": 40,
+        "minutes": 40,
         "at_km": at_km,
         "derived": False,
         "source_ids": ([f"osm-node-{osm_id}"] if osm_id is not None else []) + ["w-sights-1"],

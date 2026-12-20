@@ -38,7 +38,7 @@ def test_a_decided_stop_is_placed_by_the_same_arithmetic_and_keeps_its_place():
     assert stop["detour_min"] == pytest.approx(detour_min(fort, 16.0), abs=0.05)
     assert placement.within_stop_time is True
     assert placement.candidates_in_reach is None
-    assert stop["duration_min"] == 40
+    assert stop["minutes"] == 40
     assert stop["name"] == "Fort Ostrog"
     assert "osm-attraction-1" in stop["source_ids"]
 
@@ -46,7 +46,7 @@ def test_a_decided_stop_is_placed_by_the_same_arithmetic_and_keeps_its_place():
 def test_a_decided_stops_detour_longer_than_its_minutes_is_reported_and_not_refused():
     """The rider's judgement outranks the weight; the detour is on the wire (D-86)."""
     far = _candidate("Zamek", 30.0, offset_m=900.0, category="attraction")
-    stop = _decided(30.0, far.osm_id, duration_min=5)
+    stop = _decided(30.0, far.osm_id, minutes=5)
 
     _, issues = place_decided(stop, _discovered(far))
 
@@ -167,7 +167,7 @@ def test_a_decided_stop_names_its_place_with_an_osm_reference():
     stop = {
         "kind": "attraction",
         "name": "Fort Ostrog",
-        "duration_min": 40,
+        "minutes": 40,
         "at_km": 30.2,
         "osm_type": fort.osm_type,
         "osm_id": fort.osm_id,
@@ -192,7 +192,7 @@ def test_a_decided_stop_s_note_keeps_mapped_hours_apart_from_its_research():
     stop = {
         "kind": "attraction",
         "name": "Fort Ostrog",
-        "duration_min": 40,
+        "minutes": 40,
         "at_km": 30.2,
         "osm_type": fort.osm_type,
         "osm_id": fort.osm_id,
@@ -220,9 +220,9 @@ def test_a_decided_stop_s_arrival_counts_the_day_s_earlier_breaks():
         "day": 1,
         "riding_start_time": "09:00",
         "stops": [
-            {"kind": "rest", "name": "Rest stop", "duration_min": 14.0, "after_h": 1.0},
-            {"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0},
-            {"kind": "rest", "name": "Second rest", "duration_min": 14.0, "after_h": 3.0},
+            {"kind": "rest", "name": "Rest stop", "minutes": 14.0, "after_h": 1.0},
+            {"kind": "meal", "name": "Meal stop", "minutes": 30.0, "after_h": 2.0},
+            {"kind": "rest", "name": "Second rest", "minutes": 14.0, "after_h": 3.0},
         ],
     }
     stop = _decided(64.651, fort.osm_id, after_h=4.878)

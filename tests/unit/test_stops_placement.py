@@ -44,7 +44,7 @@ def _sixty_km_day(*visits: tuple[str, float, float], stops=(), start="09:00"):
         "stops": list(stops),
         "stop_additions": additions,
     }
-    entries = [{"name": n, "at_km": km, "duration_min": m} for n, km, m in visits]
+    entries = [{"name": n, "at_km": km, "minutes": m} for n, km, m in visits]
     return day, legs, times, [("stop-candidates", {"stops": entries})]
 
 
@@ -171,7 +171,7 @@ def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_i
     lunch = {
         "kind": "meal",
         "name": "Przystań. Tu",
-        "duration_min": 20,
+        "minutes": 20,
         "at_km": 39.94,
         "osm_type": lake.osm_type,
         "osm_id": lake.osm_id,
@@ -205,7 +205,7 @@ def test_a_break_on_a_riders_stop_comes_first_whatever_its_mark_rounds_to(km, ho
     rule = {
         "kind": "rest",
         "name": "Rest stop",
-        "duration_min": 10.0,
+        "minutes": 10.0,
         "at_km": mark_km,
         "after_h": mark_km / 15.0,
     }

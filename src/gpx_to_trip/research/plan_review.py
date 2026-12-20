@@ -300,7 +300,7 @@ def review_research_plan(
     """
     by_reference: dict[tuple[str, int], list[Place]] = {}
     for place in discovered:
-        by_reference.setdefault((place.osm_type, place.osm_id), []).append(place)
+        by_reference.setdefault(place.osm_key, []).append(place)
 
     issues: list[Issue] = []
     missing: list[str] = []
@@ -311,12 +311,12 @@ def review_research_plan(
         for candidate in topic.candidates:
             listed = candidate.claims if candidate.claims is not None else topic.claims
             outside.extend(
-                f"{topic.name}: {candidate.ref()} {c}" for c in listed if c not in topic.claims
+                f"{topic.name}: {candidate.place_ref} {c}" for c in listed if c not in topic.claims
             )
             candidate = candidate.model_copy(
                 update={"claims": sorted(listed, key=CLAIM_ORDER.index)}
             )
-            found = by_reference.get((candidate.osm_type, candidate.osm_id))
+            found = by_reference.get(candidate.osm_key)
             if not found:
                 missing.append(f"{topic.name}: {candidate.osm_type}/{candidate.osm_id}")
                 resolved.append(candidate)
@@ -596,10 +596,10 @@ def declined_issues(
     """
     refused = set(declined)
     carried = [
-        {"topic": topic.name, "candidate_ref": candidate.ref(), "name": candidate.name}
+        {"topic": topic.name, "candidate_ref": candidate.place_ref, "name": candidate.name}
         for topic in plan.topics
         for candidate in topic.candidates
-        if candidate.ref() in refused
+        if candidate.place_ref in refused
     ]
     if not carried:
         return []
@@ -707,5 +707,5 @@ def place_reference(
     """The discovered places by OSM reference, which is what a finding joins on."""
     by_reference: dict[tuple[str, int], list[Place]] = {}
     for place in discovered:
-        by_reference.setdefault((place.osm_type, place.osm_id), []).append(place)
+        by_reference.setdefault(place.osm_key, []).append(place)
     return by_reference

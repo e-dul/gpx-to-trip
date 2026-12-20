@@ -104,7 +104,7 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     """
     reading, outcome = candidate.reading, candidate.outcome
     if isinstance(outcome, PlaceResolution) and outcome.name:
-        mapped = (places or {}).get((outcome.osm_type, outcome.osm_id))
+        mapped = (places or {}).get(outcome.osm_key)
         if mapped is not None and mapped.name and outcome.name != mapped.name:
             return outcome.name
     if reading.name:
@@ -112,7 +112,7 @@ def _stop_name(candidate: StopCandidate, places: Places | None = None) -> str:
     if isinstance(outcome, PlaceResolution):
         if outcome.name:
             return outcome.name
-        place = (places or {}).get((outcome.osm_type, outcome.osm_id))
+        place = (places or {}).get(outcome.osm_key)
         if place is not None:
             return survey.place_label(place, CATEGORIES[place.category])
         return f"{outcome.category} at km {outcome.at_km:.1f}"
@@ -238,7 +238,7 @@ def _additions(
                 at_km=at_km,
                 source_ids=list(reading.minutes_source_ids),
                 kind=reading.kind,
-                ref=candidate.candidate_id,
+                candidate_id=candidate.candidate_id,
                 minutes_origin=origin,
                 day_part=part,
             )
@@ -381,7 +381,7 @@ def _decided(
     merge of marks (``merged``, the schedule's additions): the line's length
     (``_line_length``), or a folded mark's where D-85 has it win.
     """
-    by_ref = {str(a.get("ref")): a for a in merged if a.get("ref") is not None}
+    by_ref = {str(a["candidate_id"]): a for a in merged if a.get("candidate_id") is not None}
     places = discovered.by_reference()
     stops = []
     for candidate in candidates:
@@ -404,7 +404,7 @@ def _decided(
         stop: dict[str, Any] = {
             "name": _stop_name(candidate, places),
             "kind": reading.kind,
-            "duration_min": duration,
+            "minutes": duration,
             "minutes_origin": load.get("minutes_origin") or origin,
             "at_km": at_km,
             # Every rider's stop says its part: the words', the area's, else

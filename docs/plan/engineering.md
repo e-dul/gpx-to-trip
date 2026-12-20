@@ -109,23 +109,25 @@ is the right shape.
 
 **The outlook, with where each part stands** (checked 2026-12-18):
 
-1. **The stop lifecycle collapses into one shape: slice 11** (moved from
-   slice 12a with item 2, owner, 2026-12-19). Slice 10b moved
-   the five internal classes (`StopPlan`, `StopAddition`, `StopPosition`,
-   `StopMatch`, `DecidedStop`) into `types/stops.py` and left the shape: they
-   are still dataclasses beside `PlannedStop`, the working `dict` carries keys
-   `PlannedStop` lacks, and `StopAddition` is stored as `stop_additions` with
-   `minutes` where `PlannedStop` has `duration_min`. One shape changes stored
-   documents, so slice 11 builds it with the place reference as one schema
-   change (docs/plan/slice-11.md § *Tasks*, task 1). On the wire it is done: a `StopCandidate` on the
-   request side, a `PlannedStop` on the plan side, joined by `candidate_id`.
-2. **One place reference: slice 11.** A `PlaceRef` (`osm_type`, `osm_id`,
-   `category`) and a resolved `PlaceOnRoute` (label, `at_km`, `offset_m`,
-   always filled by code from the pass), carried by `Candidate`,
-   `ResearchCandidate`, `MergedCandidate`, `StopCandidate`'s place outcome and
-   `PlannedStop`'s join fields. Neither class exists yet. It renames fields on
-   the wire, a schema change and a minor version, so slice 10b left it to the
-   slice whose report reads places across documents. It removes C3.
+1. **The stop lifecycle collapses into one shape: stored, done at 0.70.0**
+   (slice 11 task 1). A stop addition is no longer stored beside the stop it
+   is (D-38, amended 2026-12-20), and a stop's minutes are `minutes` on every
+   stop shape (`PlannedStop`, `StopAlternative`, `StopAddition`,
+   `PricedStop`, `FitStop`). Left: the internal classes (`StopPlan`,
+   `StopAddition`, `StopPosition`, `StopMatch`, `DecidedStop`) and the
+   working `dict` stay dataclasses beside `PlannedStop`; none is stored.
+2. **One place reference: done at 0.70.0** (slice 11 task 1). `PlaceRef`
+   (`models/base.py`, the required `osm_type` and `osm_id`) is the base of
+   `RankedPlace`, `ResearchCandidate`, `ConsideredPlace`, `PlaceResolution`
+   and `NearestCandidate`; `Place` and `PrefetchAnswer` share its two forms
+   (`place_ref`, the text «node/123», and `osm_key`) through
+   `OsmReferenced`, and `PlaceRef.parse` reads the text. A planned stop names
+   its place by `placement.place_ref` (D-40), as it did. No `PlaceOnRoute`:
+   the classes differ in which of `name`, `at_km` and `offset_m` they
+   require, and a base would reorder three classes' stored fields
+   (docs/plan/slice-11.md § *Reopened at build*). `Candidate`,
+   `MergedCandidate` and `BreakAdjustment` hold an optional pair and declare
+   it themselves. C3 stands for the optional pairs only.
 3. **Until then, a new place-carrying model uses `Place`'s field names**, so
    the extraction is a move and not a rename. Kept as a rule; `StopCandidate`
    was the first.

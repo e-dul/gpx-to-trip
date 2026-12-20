@@ -69,7 +69,7 @@ def test_duration_limit_is_rechecked_from_the_plans_own_numbers():
                 end_km=85,
                 distance_km=85,
                 ascent_m=1200,
-                stops=[PlannedStop(name="Long lunch", duration_min=120)],
+                stops=[PlannedStop(name="Long lunch", minutes=120)],
                 schedule={"buffer_h": 1.0},
             )
         ],
@@ -88,7 +88,7 @@ def test_an_after_ride_activity_is_outside_the_rechecked_day_limit():
                 end_km=85,
                 distance_km=85,
                 ascent_m=1200,
-                stops=[PlannedStop(name="Fortress tour", duration_min=120, at_km=85.0)],
+                stops=[PlannedStop(name="Fortress tour", minutes=120, at_km=85.0)],
                 schedule={"buffer_h": 1.0},
             )
         ],
@@ -106,7 +106,7 @@ def test_a_stops_recorded_part_of_the_day_outranks_its_kilometre():
     """D-107: an evening walk inside the night's area, before the day's end km, is off the bike."""
 
     def walk(**part):
-        return PlannedStop(name="Town walk", duration_min=60, at_km=82.0, **part)
+        return PlannedStop(name="Town walk", minutes=60, at_km=82.0, **part)
 
     def checked(stop):
         plan = _plan(
@@ -128,7 +128,7 @@ def test_an_after_ride_activity_past_the_day_limit_is_reported_not_hidden():
                 end_km=85,
                 distance_km=85,
                 ascent_m=1200,
-                stops=[PlannedStop(name="Fortress tour", duration_min=120, at_km=85.0)],
+                stops=[PlannedStop(name="Fortress tour", minutes=120, at_km=85.0)],
                 schedule={"buffer_h": 1.0},
             )
         ],
@@ -151,7 +151,7 @@ def test_a_break_inside_the_ride_still_spends_the_day_limit():
                 end_km=85,
                 distance_km=85,
                 ascent_m=1200,
-                stops=[PlannedStop(name="Long lunch", duration_min=120, at_km=40.0)],
+                stops=[PlannedStop(name="Long lunch", minutes=120, at_km=40.0)],
                 schedule={"buffer_h": 1.0},
             )
         ],
@@ -173,7 +173,7 @@ def test_an_alternative_is_not_counted_into_the_day():
     def area(**overrides: object) -> dict[str, object]:
         return {
             "name": "Swidnica centre",
-            "duration_min": 60.0,
+            "minutes": 60.0,
             "at_km": 64.0,
             "source_ids": ["s1"],
             "span": StopSpan(
@@ -189,7 +189,7 @@ def test_an_alternative_is_not_counted_into_the_day():
 
     visit = PlannedStop(
         name="Kosciol Pokoju",
-        duration_min=40.0,
+        minutes=40.0,
         at_km=64.2,
         source_ids=["s1"],
         alternatives=[StopAlternative(**area())],
@@ -298,7 +298,7 @@ def test_with_no_preferred_distance_the_reason_check_says_it_does_not_apply():
 )
 def test_a_stops_detour_counts_in_the_rechecked_day(limits, code):
     """A recorded plan ended 16:47 and was checked as ending 16:39 (D-86)."""
-    stop = PlannedStop(name="Fort", at_km=30.0, duration_min=0, detour_min=7.8)
+    stop = PlannedStop(name="Fort", at_km=30.0, minutes=0, detour_min=7.8)
     detoured = _paced(_day(stops=[stop], schedule={"buffer_h": 1.0}), **limits)
     direct = _paced(
         _day(stops=[stop.model_copy(update={"detour_min": None})], schedule={"buffer_h": 1.0}),

@@ -2,7 +2,7 @@
 
 ``derive_stop_plan`` places the rest, meal and resupply stops through one
 merge with the rider's own (``stops.marks``, D-85) and budgets them. A stop's
-``duration_min`` is rounded to the minute and its ``at_km`` to the metre
+``minutes`` is rounded to the minute and its ``at_km`` to the metre
 (D-34), and ``total_minutes`` is recomputed from the rounded stops so a day's
 stop time is what its stops take; ``derived_total_minutes`` and ``rounding_min``
 keep the rule's figure, and a break that rounds to nothing raises
@@ -436,7 +436,7 @@ def derive_stop_plan(
     # day's own stop time at odds with the breaks inside it, and every check
     # recomputes the budget from the stops (hard_limits_respected).
     by_kind = {
-        kind: sum(stop["duration_min"] for stop in stops if stop["kind"] == kind)
+        kind: sum(stop["minutes"] for stop in stops if stop["kind"] == kind)
         for kind in ("rest", "meal", "resupply")
     }
     total = sum(by_kind.values())
@@ -503,16 +503,16 @@ def _floors(
     for stop in stops:
         held = rest_part.get(id(stop), 0.0)
         if stop["kind"] == "rest":
-            break_minutes += stop["duration_min"]
+            break_minutes += stop["minutes"]
         else:
-            food_minutes += stop["duration_min"] - held
+            food_minutes += stop["minutes"] - held
             break_minutes += held
         if stop["kind"] == "meal":
             meals.append(
                 {
                     "name": stop["name"],
                     "at_km": stop["at_km"],
-                    "minutes": stop["duration_min"] - held,
+                    "minutes": stop["minutes"] - held,
                     "minutes_origin": stop.get("minutes_origin"),
                     "kind": "meal",
                 }

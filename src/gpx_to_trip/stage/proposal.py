@@ -175,6 +175,9 @@ def build_variant(
                 )
                 schedule["stops"] = rule_stops
             schedule["placement"] = placement
+        # The additions are the day's working: each is one of its stops, with the
+        # same minutes, so the stored day holds them once, as stops (D-38).
+        schedule.pop("stop_additions", None)
         errors += sum(1 for v in violations if v.severity == "error")
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
         riding_days.append(schedule["riding_day_h"])
@@ -199,6 +202,7 @@ def build_variant(
                         area=area.label,
                         at_km=round(span.to_km, 3),
                         offset_m=area.night_offset_m,
+                        candidates=area.candidates,
                         source_ids=(
                             _area_sources(area, context.discovered.source_ids) if context else []
                         ),

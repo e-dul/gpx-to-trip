@@ -95,7 +95,7 @@ def test_an_area_stop_without_its_density_fails():
                     stops=[
                         PlannedStop(
                             name="Swidnica centre",
-                            duration_min=60.0,
+                            minutes=60.0,
                             at_km=64.0,
                             span=StopSpan(
                                 from_km=63.0,
@@ -124,7 +124,7 @@ def test_an_area_stop_that_states_its_measured_density_passes():
                     stops=[
                         PlannedStop(
                             name="Swidnica centre",
-                            duration_min=60.0,
+                            minutes=60.0,
                             at_km=64.0,
                             source_ids=["s1"],
                             span=StopSpan(
@@ -149,7 +149,7 @@ def test_an_area_stop_that_states_its_measured_density_passes():
 def test_a_stop_whose_mapped_hours_have_it_shut_on_arrival_is_reported():
     """The run holding data that contradicts its own plan and saying nothing."""
     stop = PlannedStop(
-        name="Restauracja", kind="meal", duration_min=30.0, at_km=20.0, placement=_placed("shut")
+        name="Restauracja", kind="meal", minutes=30.0, at_km=20.0, placement=_placed("shut")
     )
     plan = _plan(
         [_day(stops=[stop], date=date(2026, 11, 5))],
@@ -172,12 +172,12 @@ def test_a_stop_holding_a_declined_place_fails_and_one_elsewhere_passes():
     declined.preferences.declined_places = ["node/11221890615"]
     placement = StopPlacement(placed_by="effort", place_ref="node/11221890615")
     held = PlannedStop(
-        name="Platforma widokowa", kind="rest", duration_min=20.0, at_km=24.0, placement=placement
+        name="Platforma widokowa", kind="rest", minutes=20.0, at_km=24.0, placement=placement
     )
     elsewhere = PlannedStop(
         name="Rabat",
         kind="rest",
-        duration_min=20.0,
+        minutes=20.0,
         at_km=22.3,
         placement=StopPlacement(placed_by="effort", place_ref="way/397594555"),
     )
@@ -198,7 +198,7 @@ def test_a_stop_open_by_its_mapped_hours_passes_the_check():
     stop = PlannedStop(
         name="Bar Mleczny",
         kind="meal",
-        duration_min=30.0,
+        minutes=30.0,
         at_km=20.0,
         placement=_placed("open", reason="'Mo-Su 09:00-17:00' covers Thu 2026-11-05 11:30"),
     )
@@ -212,7 +212,7 @@ def test_a_stop_open_by_its_mapped_hours_passes_the_check():
 
 def test_unmapped_hours_pass_and_are_counted_as_unknown_not_open():
     """Where the route offers no readable value the check says so, not that it passed."""
-    stop = PlannedStop(name="Rest stop", kind="rest", duration_min=20.0, at_km=16.0, derived=True)
+    stop = PlannedStop(name="Rest stop", kind="rest", minutes=20.0, at_km=16.0, derived=True)
     plan = _plan([_day(stops=[stop])], sources=[Source(id="s1", title="Regional tourism board")])
 
     report = validate_plan(plan)

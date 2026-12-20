@@ -167,7 +167,7 @@ def _stop_row(stop: dict) -> str:
     """A stop as the proposal shows it: arrival, km, name, minutes and where they came from."""
     detour = stop.get("detour_min")
     head = f"stop {stop.get('arrival') or 'arrival unknown'}, km {stop.get('at_km')}: "
-    parts = [f"{head}{stop.get('name')}, {stop.get('duration_min')} min"]
+    parts = [f"{head}{stop.get('name')}, {stop.get('minutes')} min"]
     if stop.get("minutes_origin"):
         parts.append(f"minutes from {stop['minutes_origin']}")
     if detour:

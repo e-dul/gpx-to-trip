@@ -106,8 +106,8 @@ def _day_schedule(**overrides) -> dict:
         "finish_time": "14:00",
         "span": {"requested_from_km": 0.0, "requested_to_km": 60.0},
         "stops": [
-            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "at_km": 20.0},
-            {"kind": "rest", "name": "Second rest", "duration_min": 10.0, "at_km": 40.0},
+            {"kind": "rest", "name": "Rest stop", "minutes": 20.0, "at_km": 20.0},
+            {"kind": "rest", "name": "Second rest", "minutes": 10.0, "at_km": 40.0},
         ],
     }
     data.update(overrides)

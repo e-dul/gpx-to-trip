@@ -70,7 +70,7 @@ def _plan(hours: float, *rider_stops: StopAddition, **pacing):
 
 
 def _meals(plan) -> list[tuple[float, float]]:
-    return [(round(s["after_h"], 2), s["duration_min"]) for s in plan.stops if s["kind"] == "meal"]
+    return [(round(s["after_h"], 2), s["minutes"]) for s in plan.stops if s["kind"] == "meal"]
 
 
 def test_the_budget_is_ten_minutes_per_counted_hour():
@@ -89,14 +89,14 @@ def test_a_meal_sits_beside_the_budget_not_inside_it():
     assert plan.food_floor_minutes == pytest.approx(45.0)
     assert plan.meal_minutes == pytest.approx(45.0)
     assert plan.total_minutes == pytest.approx(75.0)
-    assert sum(stop["duration_min"] for stop in plan.stops) == pytest.approx(75.0)
+    assert sum(stop["minutes"] for stop in plan.stops) == pytest.approx(75.0)
 
 
 def test_three_counted_hours_are_two_breaks_around_the_meal():
     """The budget splits over the rest marks the meal leaves, not over the meal."""
     plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
     assert [stop["kind"] for stop in plan.stops] == ["rest", "meal", "rest"]
-    assert [stop["duration_min"] for stop in plan.stops] == [15.0, 45.0, 15.0]
+    assert [stop["minutes"] for stop in plan.stops] == [15.0, 45.0, 15.0]
 
 
 def test_a_stated_five_minutes_an_hour_are_breaks_not_the_meals_budget():
@@ -114,8 +114,8 @@ def test_a_stated_five_minutes_an_hour_are_breaks_not_the_meals_budget():
     meals = [stop for stop in plan.stops if stop["kind"] == "meal"]
     rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
     # The meal is the day's food, 15 a counted hour, out of nothing the breaks hold.
-    assert [stop["duration_min"] for stop in meals] == [round(15.0 * 3.3)]
-    assert [stop["duration_min"] for stop in rests] == [18.0, 18.0]
+    assert [stop["minutes"] for stop in meals] == [round(15.0 * 3.3)]
+    assert [stop["minutes"] for stop in rests] == [18.0, 18.0]
 
 
 def test_a_climbing_figure_of_zero_removes_the_surcharge():
@@ -130,7 +130,7 @@ def test_a_climbing_figure_of_zero_removes_the_surcharge():
 def test_a_mark_the_budget_cannot_pay_for_is_not_a_stop():
     """A break of no length is not a break, so it is left out."""
     plan = derive_stop_plan(_flat_legs(80), _pacing(_flat_model()))
-    assert all(stop["duration_min"] > 0 for stop in plan.stops)
+    assert all(stop["minutes"] > 0 for stop in plan.stops)
 
 
 def test_the_final_hour_carries_no_stop():
@@ -182,7 +182,7 @@ def test_the_meals_share_the_days_food():
     assert plan.break_budget_minutes == pytest.approx(50.0)
     assert plan.food_floor_minutes == pytest.approx(75.0)
     meals = [stop for stop in plan.stops if stop["kind"] == "meal"]
-    assert [stop["duration_min"] for stop in meals] == [38.0, 38.0]
+    assert [stop["minutes"] for stop in meals] == [38.0, 38.0]
 
 
 def test_a_meal_replaces_the_rest_stop_at_the_same_mark():
@@ -202,7 +202,7 @@ def test_a_hilly_days_breaks_grow_and_its_meal_does_not():
     """2,000 m counted: 100 minutes of breaks over three marks; the meals as on the flat."""
     legs = _flat_legs(120, ascent_m=20.0)
     plan = derive_stop_plan(legs, _pacing(_flat_model()))
-    by_kind = {stop["kind"]: stop["duration_min"] for stop in plan.stops}
+    by_kind = {stop["kind"]: stop["minutes"] for stop in plan.stops}
     assert by_kind["meal"] == 38.0
     assert by_kind["rest"] == 33.0
 
@@ -211,8 +211,8 @@ def test_the_rest_budget_is_spread_across_the_rest_stops():
     legs = _flat_legs(120, ascent_m=20.0)
     plan = derive_stop_plan(legs, _pacing(_flat_model()))
     rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
-    assert sum(stop["duration_min"] for stop in rests) == pytest.approx(plan.rest_minutes)
-    assert sum(stop["duration_min"] for stop in plan.stops) == pytest.approx(plan.total_minutes)
+    assert sum(stop["minutes"] for stop in rests) == pytest.approx(plan.rest_minutes)
+    assert sum(stop["minutes"] for stop in plan.stops) == pytest.approx(plan.total_minutes)
 
 
 def test_a_short_counted_stretch_still_gets_one_break_and_one_meal():
@@ -226,7 +226,7 @@ def test_a_short_counted_stretch_still_gets_one_break_and_one_meal():
     (stop,) = plan.stops
     assert stop["kind"] == "meal" and stop["purposes"] == ["meal", "rest"]
     assert stop["after_h"] == pytest.approx(0.25)
-    assert stop["duration_min"] == round(plan.break_budget_minutes) + round(7.5)
+    assert stop["minutes"] == round(plan.break_budget_minutes) + round(7.5)
     assert "the day's only break" in stop["notes"]
     codes = _codes(plan.findings)
     assert "stop_time_below_effort_floor" not in codes
@@ -257,9 +257,9 @@ def test_a_stop_duration_is_rounded_and_says_what_it_is():
     plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
     rests = [stop for stop in plan.stops if stop["kind"] == "rest"]
-    assert all(stop["duration_min"] == round(stop["duration_min"]) for stop in plan.stops)
+    assert all(stop["minutes"] == round(stop["minutes"]) for stop in plan.stops)
     assert "a share of a budget, not a recommended length" in rests[0]["notes"]
-    assert f"{rests[0]['duration_min']:.0f} minutes" in rests[0]["notes"]
+    assert f"{rests[0]['minutes']:.0f} minutes" in rests[0]["notes"]
 
 
 def test_the_days_stop_time_is_what_its_stops_take():
@@ -267,9 +267,9 @@ def test_the_days_stop_time_is_what_its_stops_take():
     legs = _flat_legs(120, ascent_m=20.0)
     plan = derive_stop_plan(legs, _pacing(_flat_model()))
 
-    assert plan.total_minutes == pytest.approx(sum(s["duration_min"] for s in plan.stops))
+    assert plan.total_minutes == pytest.approx(sum(s["minutes"] for s in plan.stops))
     assert plan.rest_minutes == pytest.approx(
-        sum(s["duration_min"] for s in plan.stops if s["kind"] == "rest")
+        sum(s["minutes"] for s in plan.stops if s["kind"] == "rest")
     )
     # And the rule's own figure is kept, so the derivation stays checkable.
     assert plan.derived_total_minutes == pytest.approx(100.0 + 75.0)
@@ -280,7 +280,7 @@ def test_a_meal_says_it_is_a_share_of_the_days_food():
     plan = derive_stop_plan(_flat_legs(120, ascent_m=20.0), _pacing(_flat_model()))
 
     meal = next(stop for stop in plan.stops if stop["kind"] == "meal")
-    assert meal["duration_min"] == pytest.approx(38.0)
+    assert meal["minutes"] == pytest.approx(38.0)
     assert "share of the food the effort model owes" in meal["notes"]
     assert meal["minutes_origin"] == "effort"
 
@@ -429,7 +429,7 @@ def test_a_small_budget_keeps_every_meal_whole():
     assert plan.counted_h == pytest.approx(5.0)
     meals = [stop for stop in plan.stops if stop["kind"] == "meal"]
     assert [stop["after_h"] for stop in meals] == [2.0, 4.0]
-    assert [stop["duration_min"] for stop in meals] == [38.0, 38.0]
+    assert [stop["minutes"] for stop in meals] == [38.0, 38.0]
     # 35 minutes over three breaks is 11.67 each, 12 once rounded, and 37.5
     # per meal 38 (D-34).
     assert plan.derived_total_minutes == pytest.approx(35.0 + 75.0)
@@ -441,7 +441,7 @@ def test_every_days_meals_take_its_food_and_no_more():
     """Across day lengths, the rule's meals share the food owed, never short of it."""
     for kilometres in range(60, 200, 10):
         plan = derive_stop_plan(_flat_legs(kilometres), _pacing(_flat_model()))
-        meals = [stop["duration_min"] for stop in plan.stops if stop["kind"] == "meal"]
+        meals = [stop["minutes"] for stop in plan.stops if stop["kind"] == "meal"]
         assert sum(meals) == pytest.approx(plan.food_floor_minutes, abs=0.5 * len(meals))
         assert "food_time_below_model" not in _codes(plan.findings)
 
@@ -452,7 +452,7 @@ def test_a_meal_rhythms_minutes_are_each_meals_and_a_shortfall_is_told():
     plan = derive_stop_plan(_flat_legs(80), replace(_pacing(_flat_model()), meal_every=rhythm))
 
     (meal,) = [stop for stop in plan.stops if stop["kind"] == "meal"]
-    assert (meal["duration_min"], meal["minutes_origin"], meal["rule"]) == (15.0, "rider", "rhythm")
+    assert (meal["minutes"], meal["minutes_origin"], meal["rule"]) == (15.0, "rider", "rhythm")
     (finding,) = [f for f in plan.findings if f.code == "food_time_below_model"]
     assert finding.severity == "warning"
     assert (finding.detail["food_minutes"], finding.detail["floor_minutes"]) == (15.0, 45.0)
@@ -545,7 +545,7 @@ def test_a_stop_holding_the_meal_counts_to_food_alone():
 
     assert "meal" in plan.additions[0].purposes
     rest = next(f for f in plan.findings if f.code == "stop_time_below_effort_floor")
-    rule_breaks = sum(s["duration_min"] for s in plan.stops if s["kind"] == "rest")
+    rule_breaks = sum(s["minutes"] for s in plan.stops if s["kind"] == "rest")
     assert rest.detail["break_minutes"] == rule_breaks
     assert "meals" not in rest.detail
     food = next(f for f in plan.findings if f.code == "food_time_below_model")
@@ -587,7 +587,7 @@ def test_a_short_stop_that_took_the_meal_mark_is_told_as_food_below_the_model():
 def test_the_floor_never_places_a_stop():
     rhythm = StopRhythm(every={"km": 28}, minutes=5)
     plan = _merged(break_every=rhythm)
-    assert {s["duration_min"] for s in plan.stops if s["kind"] == "rest"} == {5.0}
+    assert {s["minutes"] for s in plan.stops if s["kind"] == "rest"} == {5.0}
 
 
 def test_a_rider_meal_line_is_a_meal_of_its_own_figure():

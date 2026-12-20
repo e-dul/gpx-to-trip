@@ -269,7 +269,7 @@ def apply_match(
         + (f" Tagged {qualities}." if qualities else "")
         + f" Riding out to it and back takes about {detour:.0f} minutes at "
         f"{match.speed_kmh:.0f} km/h, a straight-line lower bound counted in the day "
-        f"beside its {float(stop.get('duration_min') or 0):.0f} minutes (D-86)"
+        f"beside its {float(stop.get('minutes') or 0):.0f} minutes (D-86)"
         + (
             f"; weighted {weight.value:.2f} for being {', '.join(weight.components)}"
             if weight is not None and weight.components
@@ -294,11 +294,11 @@ def _beyond_option(
 ) -> dict[str, Any]:
     """A better place whose detour is longer than the break: offered, never placed (D-86)."""
     detour = detour_min(place, match.speed_kmh)
-    minutes = float(stop.get("duration_min") or 0.0)
+    minutes = float(stop.get("minutes") or 0.0)
     return StopAlternative(
         name=survey.place_label(place, CATEGORIES[place.category]),
         kind=str(stop.get("kind", "other")),
-        duration_min=minutes,
+        minutes=minutes,
         at_km=round(place.at_km, 3),
         source_ids=list(discovered.source_ids.get(place.category, [])),
         notes=(
@@ -559,7 +559,7 @@ def match_placement(match: StopMatch, rule: str = "effort") -> StopPlacement | N
     return StopPlacement(
         placed_by="decision" if match.decided else rule,  # type: ignore[arg-type]
         position_at_km=match.stop.at_km,
-        place_ref=f"{match.place.osm_type}/{match.place.osm_id}",
+        place_ref=match.place.place_ref,
         within_stop_time=detour <= match.stop.minutes + 1e-9,
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=match.researched,

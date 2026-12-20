@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.result import Issue, Refusable
 from gpx_to_trip.types.stops import InReach
 
 
@@ -88,16 +88,11 @@ class Label:
 
 
 @dataclass(frozen=True)
-class RequestReview:
+class RequestReview(Refusable):
     """A request record and what is wrong with it."""
 
     record: RequestRecord
     issues: list[Issue]
-
-    @property
-    def refused(self) -> bool:
-        """Whether anything found makes the record unsaveable."""
-        return any(issue.severity == "error" for issue in self.issues)
 
 
 @dataclass(frozen=True)

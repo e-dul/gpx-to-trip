@@ -16,7 +16,7 @@ def _lunch_at(place: Place) -> tuple[str, dict]:
                 {
                     "kind": "meal",
                     "name": "Lunch by the lake",
-                    "duration_min": 30,
+                    "minutes": 30,
                     "at_km": place.at_km,
                     "osm_type": place.osm_type,
                     "osm_id": place.osm_id,

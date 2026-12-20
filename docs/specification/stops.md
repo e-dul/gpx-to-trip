@@ -141,7 +141,7 @@ moving the stop until it reached one, which distorts a schedule the riding
 time determined, or by naming a place nothing established. The outcome is an
 attempt; a stop that stays a position is a correct answer, and the recorded
 negative result is what a rider can act on. That is the point of the whole
-decision. A match leaves `duration_min` unchanged because otherwise every
+decision. A match leaves `minutes` unchanged because otherwise every
 success would inflate the day (A-12). The window is cut at its neighbours
 (owner, 2026-12-01).
 
@@ -152,7 +152,7 @@ success would inflate the day (A-12). The window is cut at its neighbours
 - A match rewrites the stop whole: `derived` becomes false, `source_ids` gain
   the category's discovery sources, `at_km` becomes the place's, the riding
   time it falls after is recomputed from that, it gains the `StopPlacement`
-  carrying the figures the choice was made on (D-40), and `duration_min` is
+  carrying the figures the choice was made on (D-40), and `minutes` is
   **unchanged**. Matching establishes what a stop is, never how long it lasts.
 - A stop with nothing in reach carries a `StopSearch`: the categories searched
   and at what radius, those the run has no answer for — never searched, or
@@ -255,16 +255,15 @@ On the single-day route a stop says:
 
 **Rule.** A day's stop time is a derived budget (D-14) and, beside it, one
 addition per stop the rule does not derive. The budget's own assumptions are
-untouched — counted hours, counted ascent, the excluded tail, the rounding —
-and each addition sits beside them carrying its name, its minutes and what
-placed it. The day's schedule reports the three figures separately:
-`stop_budget_minutes`, `stop_addition_minutes`, and the `stop_time_h` they sum
-to. An addition is a request line the rider approved, with its minutes,
-resolved by §3.1 into a stop candidate (D-60). `propose-stages` reads that one
-candidate for both the addition and the decided stop it places, so the minutes
-are stated once and read twice (D-02c), and the day's stop time covers the
-stops it holds by construction. The addition says what placed it — the rider's
-line — and one given no length counts as zero and says so.
+untouched — counted hours, counted ascent, the excluded tail, the rounding.
+The schedule reports `stop_budget_minutes`, `stop_addition_minutes` and the
+`stop_time_h` they sum to. An addition is a request line the rider approved,
+resolved by §3.1 into a stop candidate (D-60), and it is the day's stop that
+answers that line: its `candidate_id` names the line, its `placement` what
+placed it (D-40), its `minutes` the length, stored once. `propose-stages`
+reads the one candidate for the addition and the stop it places, so the
+minutes are stated once and read twice (D-02c). One given no length counts
+as zero and says so.
 
 **Why.** D-05. With two modes and not three, a day that gained a researched
 visit had to restate its whole stop time as stated — a recorded run passed 98
@@ -278,6 +277,11 @@ because every check recomputes the budget from the plan's own stops.
 **Detail.** What it does not decide: whether a stop with no riding after it
 belongs in the riding day's budget at all. That is the other half of §6's
 question and is open.
+
+Amended 2026-12-20 (0.70.0): until then each addition was also stored in
+the schedule's `stop_additions` beside the stop it is, a stop's minutes
+stored twice; over 435 recorded additions every one was one stop with the
+same minutes.
 
 ### D-39 — A stop with no riding on one side of it is not a break in the day
 
@@ -765,7 +769,7 @@ docs/plan/future/v3.md if a run shows the lower bound misleads.
 - **No reach limit beyond the category radius**: nothing past it is
   discovered. The ranking's cut on the offset goes with it.
 - The detour is `2 × offset_m / speed` out and back at the rider's
-  `avg_speed_kmh` or the flat speed, beside `duration_min` so the origin of
+  `avg_speed_kmh` or the flat speed, beside `minutes` so the origin of
   the stated minutes stays clean. A straight line, so a lower bound, and
   labelled so. The day table reads it as "XYZ 15 min (5 min detour)".
 - A candidate's arrival is the riding time to its own position, plus the

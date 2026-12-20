@@ -171,7 +171,7 @@ def test_a_rider_stop_whose_minutes_changed_is_asked_about():
         shown.days[0].model_copy(
             update={
                 "stops": [
-                    s.model_copy(update={"duration_min": stop.duration_min + 25.0})
+                    s.model_copy(update={"minutes": stop.minutes + 25.0})
                     if s.candidate_id == fortress.candidate_id
                     else s
                     for s in shown.days[0].stops
@@ -185,8 +185,8 @@ def test_a_rider_stop_whose_minutes_changed_is_asked_about():
 
     issue = _found(compared, "planned_stop_minutes_changed")
     assert issue["severity"] == "warning"
-    assert issue["detail"]["minutes_before"] == stop.duration_min + 25.0
-    assert issue["detail"]["minutes_after"] == stop.duration_min
+    assert issue["detail"]["minutes_before"] == stop.minutes + 25.0
+    assert issue["detail"]["minutes_after"] == stop.minutes
 
 
 def test_a_line_the_rider_changed_is_not_asked_back():

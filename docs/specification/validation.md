@@ -114,7 +114,7 @@ or research deliberately switched off. A waiver flag on the plan.
 
 ### D-34 — A derived figure is rounded to the precision the rule has, and says what it is
 
-**Rule.** A derived stop's `duration_min` is rounded to the minute and its
+**Rule.** A derived stop's `minutes` is rounded to the minute and its
 position to the metre, and its note states what the duration is: a share of
 a budget divided between the breaks that share it, or a share of the day's
 food divided between its meals, beside the budget (A-12). The day's stop

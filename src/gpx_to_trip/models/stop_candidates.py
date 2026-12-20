@@ -29,7 +29,7 @@ from gpx_to_trip.models.base import (
     CategoryName,
     DayPart,
     OneLine,
-    OsmType,
+    PlaceRef,
     StopKind,
     StrictModel,
 )
@@ -273,7 +273,7 @@ class StopReadings(StrictModel):
         return value
 
 
-class ConsideredPlace(StrictModel):
+class ConsideredPlace(PlaceRef):
     """A place a match considered and did not take, and why.
 
     The closest existing type is :class:`StopAlternative`, and it cannot hold
@@ -284,8 +284,6 @@ class ConsideredPlace(StrictModel):
     extract (D-37).
     """
 
-    osm_type: OsmType
-    osm_id: int
     category: CategoryName
     name: str | None = Field(default=None, description="Discovery's label for the place.")
     at_km: NonNegativeFloat
@@ -300,7 +298,7 @@ class ConsideredPlace(StrictModel):
     rejected_because: OneLine = Field(description="Why this place was not taken.")
 
 
-class PlaceResolution(StrictModel):
+class PlaceResolution(PlaceRef):
     """The line names a place the discovery pass found.
 
     The closest existing type is ``types.places.Place``, and it cannot hold the
@@ -310,8 +308,6 @@ class PlaceResolution(StrictModel):
     """
 
     resolution: Literal["place"] = "place"
-    osm_type: OsmType
-    osm_id: int
     category: CategoryName
     name: str | None = Field(default=None, description="Discovery's label for the place.")
     at_km: NonNegativeFloat

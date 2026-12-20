@@ -29,6 +29,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
@@ -165,7 +166,7 @@ def earlier_settles(
     for path, earlier in adjustments:
         for adjustment in earlier.adjustments:
             if adjustment.action == "settle":
-                settles[f"{adjustment.osm_type}/{adjustment.osm_id}"] = (path, adjustment)
+                settles[place_ref(adjustment.osm_type, adjustment.osm_id)] = (path, adjustment)
     return settles
 
 

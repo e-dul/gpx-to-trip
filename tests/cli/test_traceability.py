@@ -159,7 +159,7 @@ def test_a_published_arrival_re_derives_from_the_schedule_its_row_names(planned_
         at = clock.at(next(marks), detour / 2)
         if at is not None:
             re_derived.append(at.strftime("%H:%M"))
-        clock.passed(stop.get("duration_min") or 0.0, detour)
+        clock.passed(stop.get("minutes") or 0.0, detour)
 
     # Within the minute: the plan holds each detour to a tenth and each
     # arrival truncated to the minute.

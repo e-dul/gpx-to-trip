@@ -122,7 +122,7 @@ def place_decided(
         priority=priority,
     )
     detour = detour_min(place, speed_kmh)
-    minutes = float(stop.get("duration_min") or 0.0)
+    minutes = float(stop.get("minutes") or 0.0)
     within = detour <= minutes + 1e-9
     stop["at_km"] = place.at_km
     stop["derived"] = False
@@ -137,7 +137,7 @@ def place_decided(
     stop["placement"] = StopPlacement(
         placed_by="decision",
         position_at_km=at_km,
-        place_ref=f"{place.osm_type}/{place.osm_id}",
+        place_ref=place.place_ref,
         within_stop_time=within,
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=weighed,
@@ -228,7 +228,7 @@ def decided_place(stop: Mapping[str, Any], discovered: Discovered) -> Place | No
     """
     references = _stop_references(stop)
     for place in discovered.named:
-        if (place.osm_type, place.osm_id) in references:
+        if place.osm_key in references:
             return place
     return None
 

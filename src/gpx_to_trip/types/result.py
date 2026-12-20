@@ -112,6 +112,21 @@ def count_phrase(issues: list[Issue]) -> str:
     return ", ".join(parts)
 
 
+class Refusable:
+    """A review or a resolution whose ``issues`` decide whether it is saved.
+
+    A mixin with no fields: the record declares ``issues``, and one error
+    among them refuses it.
+    """
+
+    issues: list[Issue]
+
+    @property
+    def refused(self) -> bool:
+        """Whether anything found makes the record unsaveable."""
+        return any(issue.severity == "error" for issue in self.issues)
+
+
 @dataclass(frozen=True)
 class Result:
     """What a subcommand returns, ready to be serialised as the response."""

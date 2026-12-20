@@ -298,7 +298,7 @@ def day_contents(plan: Plan) -> list[DayContent]:
                     arrival=stop.arrival,
                     at_km=stop.at_km,
                     name=name,
-                    minutes=stop.duration_min,
+                    minutes=stop.minutes,
                     minutes_class=_MINUTES_CLASS.get(stop.minutes_origin or "", "origin unknown"),
                     detour_min=stop.detour_min,
                     riding=riding,

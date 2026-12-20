@@ -306,8 +306,9 @@ kilometres already says which they are.
 - **The route's density windows are stored once**, as the stage proposal's
   `windows`. A day passes the windows that overlap its kilometres, and keeps
   only its `settlements`, the windows grouped by name.
-- **A schedule's stop additions are listed once**, in `stop_additions`. The
-  assumption that explains the budget gives the totals only.
+- **A day's stop additions are its stops**, each the stop that answers a
+  rider's line (D-38), and not listed again in the schedule. The assumption
+  that explains the budget gives the totals only.
 - **A worker's brief names a place by its `ref` alone.** It carries no
   `osm_type` and `osm_id` beside it, no coordinates and no rank, a prefetched
   page's `extract` without its title and first line, and no copy of the

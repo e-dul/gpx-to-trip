@@ -313,14 +313,14 @@ def _written_plan() -> Plan:
                             "name": "Example Town walk",
                             "at_km": 0.0,
                             "arrival": "09:00",
-                            "duration_min": 30,
+                            "minutes": 30,
                             "minutes_origin": "rider",
                         },
                         {
                             "name": "Example | Castle",
                             "at_km": 19.6,
                             "arrival": "10:46",
-                            "duration_min": 25,
+                            "minutes": 25,
                             "minutes_origin": "source",
                             "detour_min": 0.3,
                             "source_ids": ["castle-official"],
@@ -329,7 +329,7 @@ def _written_plan() -> Plan:
                             "name": "Rest stop",
                             "at_km": 40.0,
                             "arrival": "12:30",
-                            "duration_min": 20,
+                            "minutes": 20,
                             "minutes_origin": "effort",
                             "derived": True,
                         },
@@ -337,7 +337,7 @@ def _written_plan() -> Plan:
                             "name": "Example Lake meal",
                             "at_km": 64.7,
                             "arrival": "14:45",
-                            "duration_min": 40,
+                            "minutes": 40,
                             "minutes_origin": "rider",
                         },
                     ],
@@ -386,7 +386,7 @@ def test_a_position_stop_is_named_by_what_it_is_for():
 
     plan = _written_plan()
     stops = plan.days[0].stops
-    town = {"name": "Świdnica", "at_km": 64.7, "resolution": "position", "duration_min": 30}
+    town = {"name": "Świdnica", "at_km": 64.7, "resolution": "position", "minutes": 30}
     stops[3] = stops[3].model_copy(update={**town, "kind": "meal"})
     stops.append(stops[3].model_copy(update={**town, "kind": "attraction", "arrival": "15:15"}))
 

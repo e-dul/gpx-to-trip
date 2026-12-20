@@ -128,7 +128,7 @@ def outcomes() -> dict[str, Any]:
         ]
         return {
             "off": round(
-                sum(s["duration_min"] for s in plan.stops) + sum(a.minutes for a in plan.additions),
+                sum(s["minutes"] for s in plan.stops) + sum(a.minutes for a in plan.additions),
                 3,
             ),
             "stop": mine[0].minutes if mine else None,

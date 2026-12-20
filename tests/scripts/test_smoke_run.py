@@ -77,7 +77,7 @@ def _day(number: int, end_km: float, start: str, *stops: tuple[str, int]) -> dic
         "day": number,
         "end_km": end_km,
         "start_time": start,
-        "stops": [{"name": name, "duration_min": minutes} for name, minutes in stops],
+        "stops": [{"name": name, "minutes": minutes} for name, minutes in stops],
     }
 
 

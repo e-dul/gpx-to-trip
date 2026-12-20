@@ -303,7 +303,7 @@ def _stops_on_days(stops_on: tuple[int, ...]) -> Plan:
                 day,
                 start_km=60.0 * (day - 1),
                 end_km=60.0 * day,
-                stops=[PlannedStop(name="Rynek", duration_min=20, at_km=60.0 * day - 30)]
+                stops=[PlannedStop(name="Rynek", minutes=20, at_km=60.0 * day - 30)]
                 if day in stops_on
                 else [],
             )

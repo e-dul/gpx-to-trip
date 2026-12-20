@@ -25,7 +25,7 @@ from typing import Any
 
 from gpx_to_trip.constants.research import CLAIM_ORDER, CLAIMS
 from gpx_to_trip.hours import schedule_unreadable
-from gpx_to_trip.models.base import StopKind
+from gpx_to_trip.models.base import StopKind, place_ref
 from gpx_to_trip.models.research import (
     Candidate,
     ClaimFinding,
@@ -224,7 +224,7 @@ def _repair_candidate(
         repairs.append(
             ResultRepair(
                 code="worker_reference_form_repaired",
-                candidate_ref=f"{osm_type}/{osm_id}",
+                candidate_ref=place_ref(osm_type, osm_id),
                 field="osm_type",
                 was=written_type,
                 now=osm_type,
@@ -235,7 +235,7 @@ def _repair_candidate(
         repairs.append(
             ResultRepair(
                 code="worker_reference_form_repaired",
-                candidate_ref=f"{osm_type}/{osm_id}",
+                candidate_ref=place_ref(osm_type, osm_id),
                 field="osm_id",
                 was=f'"{osm_id}"',
                 now=str(osm_id),
@@ -247,7 +247,7 @@ def _repair_candidate(
         repairs.append(
             ResultRepair(
                 code="worker_kind_outside_list",
-                candidate_ref=f"{osm_type}/{osm_id}" if osm_type else entry.get("name"),
+                candidate_ref=place_ref(osm_type, osm_id) if osm_type else entry.get("name"),
                 field="kind",
                 was=str(kind),
                 now="other",
@@ -256,7 +256,7 @@ def _repair_candidate(
     if not isinstance(osm_type, str) or not isinstance(osm_id, int):
         return repairs
 
-    ref = f"{osm_type}/{osm_id}"
+    ref = place_ref(osm_type, osm_id)
     found = references.get((osm_type, osm_id)) or []
     held = briefed.get(ref)
     name = held.name if held is not None else label_for(found) if found else None

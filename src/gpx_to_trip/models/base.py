@@ -186,3 +186,53 @@ InterestName = Literal[(*CATEGORIES, *ATTRACTION_CLASSES, *MINOR_KIND_NAMES)]  #
 
 # An OpenStreetMap object as a ranking and a research candidate name it.
 PLACE_REF_PATTERN = r"^(node|way|relation)/[1-9][0-9]*$"
+
+
+def place_ref(osm_type: str, osm_id: int) -> str:
+    """An OpenStreetMap object's text form, ``node/123``: what a ref names it by."""
+    return f"{osm_type}/{osm_id}"
+
+
+class OsmReferenced:
+    """What every record naming an OpenStreetMap object by ``osm_type`` and
+    ``osm_id`` reads it as: its text form and its key.
+
+    A mixin with no fields, so a dataclass (``types.places.Place``) and a
+    model (``PlaceRef``) share the two forms rather than each building them
+    inline.
+    """
+
+    osm_type: str
+    osm_id: int
+
+    @property
+    def place_ref(self) -> str:
+        """The object as text, ``node/123``."""
+        return place_ref(self.osm_type, self.osm_id)
+
+    @property
+    def osm_key(self) -> tuple[str, int]:
+        """The object as a key: places, findings and declines are matched on it."""
+        return (self.osm_type, self.osm_id)
+
+
+class PlaceRef(OsmReferenced, StrictModel):
+    """An OpenStreetMap object a record names, by its type and id.
+
+    The base of every model whose place is required: a reference is the join
+    to discovery, never a citation. A model whose reference may be absent
+    (a worker's candidate, an adjustment) declares the pair itself.
+    """
+
+    osm_type: OsmType = Field(
+        description="The place's OpenStreetMap element type, with osm_id: the join to it."
+    )
+    osm_id: int
+
+    @classmethod
+    def parse(cls, text: str) -> PlaceRef | None:
+        """``node/123`` as a reference, or None where the text is not one."""
+        osm_type, _, osm_id = text.partition("/")
+        if osm_type not in ("node", "way", "relation") or not osm_id.isdigit():
+            return None
+        return cls(osm_type=osm_type, osm_id=int(osm_id))

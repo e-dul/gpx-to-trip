@@ -59,7 +59,7 @@ def day_backups(
     cuts = _stop_cuts(stops, from_km, to_km)
     services: dict[str, Place] = {}
     for place in discovered.places:
-        ref = f"{place.osm_type}/{place.osm_id}"
+        ref = place.place_ref
         if place.category in BACKUP_CATEGORIES and ref not in taken:
             services.setdefault(ref, place)
     stretches = []
@@ -163,19 +163,17 @@ def only_service_removed(
     issues: list[Issue] = []
     seen: set[str] = set()
     for place, change in lost:
-        ref = f"{place.osm_type}/{place.osm_id}"
+        ref = place.place_ref
         if ref in taken or ref in seen or place.category not in BACKUP_CATEGORIES:
             continue
         lo = max((c for c in cuts if c < place.at_km), default=round(from_km, 3))
         hi = min((c for c in cuts if c > place.at_km), default=round(to_km, 3))
         alike = {
-            (p.osm_type, p.osm_id)
+            p.osm_key
             for p in discovered.places
-            if p.category == place.category
-            and lo < p.at_km < hi
-            and f"{p.osm_type}/{p.osm_id}" not in taken
+            if p.category == place.category and lo < p.at_km < hi and p.place_ref not in taken
         }
-        if alike != {(place.osm_type, place.osm_id)}:
+        if alike != {place.osm_key}:
             continue
         seen.add(ref)
         name = survey.place_label(place, CATEGORIES[place.category])
@@ -220,7 +218,7 @@ def meal_food_gap(
         return None
     own = stop.placement.place_ref if stop.placement is not None else None
     food = [p for p in discovered.places if p.category == "food"]
-    if own is not None and any(f"{p.osm_type}/{p.osm_id}" == own for p in food):
+    if own is not None and any(p.place_ref == own for p in food):
         return None
     lo, hi = stop.at_km - window_km, stop.at_km + window_km
     if any(lo <= p.at_km <= hi for p in food):
@@ -264,11 +262,7 @@ def rest_at_stop(stop: PlannedStop, discovered: Discovered) -> dict[str, Any] | 
     if place_ref is None or "rest" not in discovered.radius_m:
         return None
     own = next(
-        (
-            p
-            for p in discovered.places
-            if p.category == "natural" and f"{p.osm_type}/{p.osm_id}" == place_ref
-        ),
+        (p for p in discovered.places if p.category == "natural" and p.place_ref == place_ref),
         None,
     )
     if own is None:

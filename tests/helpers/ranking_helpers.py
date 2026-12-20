@@ -38,7 +38,7 @@ def _meal(at_km: float, place_ref: str | None = None, **extra) -> PlannedStop:
     return PlannedStop(
         name="Meal",
         kind="meal",
-        duration_min=30.0,
+        minutes=30.0,
         at_km=at_km,
         placement=StopPlacement(placed_by="effort", place_ref=place_ref) if place_ref else None,
         **extra,

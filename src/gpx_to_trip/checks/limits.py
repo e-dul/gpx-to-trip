@@ -84,7 +84,7 @@ def check_hard_limits(plan: Plan, pacing: TripPacing) -> CheckResult:
                 "stop": addition.name,
                 "at_km": addition.at_km,
                 "position": position,
-                "duration_min": addition.minutes,
+                "minutes": addition.minutes,
             }
             for addition, position in load.placed
             if position in ("before_ride", "after_ride")

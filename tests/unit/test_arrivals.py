@@ -15,7 +15,7 @@ def arrival_times(day: dict, date: dt.date) -> dict[int, dt.datetime | dt.time]:
         at = clock.at(stop.get("after_h"), stop.get("detour_min", 0.0) / 2)
         if at is not None:
             arrivals[index] = at
-        clock.passed(stop.get("duration_min", 0.0), stop.get("detour_min", 0.0))
+        clock.passed(stop.get("minutes", 0.0), stop.get("detour_min", 0.0))
     return arrivals
 
 
@@ -25,8 +25,8 @@ def test_the_arrival_counts_the_stops_the_rider_already_took():
         "day": 1,
         "riding_start_time": "09:00",
         "stops": [
-            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "after_h": 1.0},
-            {"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0},
+            {"kind": "rest", "name": "Rest stop", "minutes": 20.0, "after_h": 1.0},
+            {"kind": "meal", "name": "Meal stop", "minutes": 30.0, "after_h": 2.0},
         ],
     }
 
@@ -42,8 +42,8 @@ def test_the_arrival_counts_the_days_stop_additions_too():
         "day": 1,
         "riding_start_time": "09:00",
         "stops": [
-            {"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "after_h": 1.0},
-            {"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0},
+            {"kind": "rest", "name": "Rest stop", "minutes": 20.0, "after_h": 1.0},
+            {"kind": "meal", "name": "Meal stop", "minutes": 30.0, "after_h": 2.0},
         ],
         "stop_additions": [
             {
@@ -69,7 +69,7 @@ def test_an_addition_outside_the_ride_is_not_counted_twice():
     day = {
         "riding_start_time": "10:00",
         "start_time": "09:00",
-        "stops": [{"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "after_h": 1.0}],
+        "stops": [{"kind": "rest", "name": "Rest stop", "minutes": 20.0, "after_h": 1.0}],
         "stop_additions": [
             {
                 "name": "Museum",
@@ -95,7 +95,7 @@ def test_an_addition_at_the_same_mark_comes_after_the_break():
     """D-39: at one position the break is first, so the addition does not delay it."""
     day = {
         "riding_start_time": "09:00",
-        "stops": [{"kind": "meal", "name": "Meal stop", "duration_min": 30.0, "after_h": 2.0}],
+        "stops": [{"kind": "meal", "name": "Meal stop", "minutes": 30.0, "after_h": 2.0}],
         "stop_additions": [
             {
                 "name": "Fort",
@@ -114,7 +114,7 @@ def test_an_addition_nothing_places_makes_every_arrival_unknown():
     """The minutes are spent at a position nothing recorded (D-04)."""
     day = {
         "riding_start_time": "09:00",
-        "stops": [{"kind": "rest", "name": "Rest stop", "duration_min": 20.0, "after_h": 1.0}],
+        "stops": [{"kind": "rest", "name": "Rest stop", "minutes": 20.0, "after_h": 1.0}],
         "stop_additions": [
             {"name": "Fort", "minutes": 60.0, "placed_by": "Asked for.", "position": "in_ride"}
         ],
@@ -134,8 +134,8 @@ def test_the_arrival_counts_the_earlier_detours_and_half_its_own():
     day = {
         "riding_start_time": "09:00",
         "stops": [
-            {"kind": "rest", "duration_min": 10.0, "after_h": 1.0, "detour_min": 6.0},
-            {"kind": "meal", "duration_min": 30.0, "after_h": 2.0, "detour_min": 4.0},
+            {"kind": "rest", "minutes": 10.0, "after_h": 1.0, "detour_min": 6.0},
+            {"kind": "meal", "minutes": 30.0, "after_h": 2.0, "detour_min": 4.0},
         ],
     }
 

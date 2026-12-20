@@ -18,13 +18,13 @@ from gpx_to_trip.models.base import (
     Claim,
     DistinctList,
     OneLine,
-    OsmType,
+    PlaceRef,
     ResearchDepth,
     StrictModel,
 )
 
 
-class ResearchCandidate(StrictModel):
+class ResearchCandidate(PlaceRef):
     """One place a topic is to research, identified as discovery identified it.
 
     The caller gives the OSM reference and its own note. ``name``,
@@ -35,8 +35,6 @@ class ResearchCandidate(StrictModel):
     value a caller supplies in one of those fields is replaced.
     """
 
-    osm_type: OsmType
-    osm_id: int
     name: str | None = Field(
         default=None, description="Assigned from places.json; not for the caller to state."
     )
@@ -87,10 +85,6 @@ class ResearchCandidate(StrictModel):
             "so a town centre is researched as one candidate."
         ),
     )
-
-    def ref(self) -> str:
-        """How a worker's records name this candidate (``Source.candidate_refs``)."""
-        return f"{self.osm_type}/{self.osm_id}"
 
 
 class ResearchTopic(StrictModel):

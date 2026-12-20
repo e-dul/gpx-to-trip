@@ -66,7 +66,7 @@ def _visit(**overrides) -> PlannedStop:
     defaults = {
         "name": "Zamek",
         "kind": "attraction",
-        "duration_min": 40.0,
+        "minutes": 40.0,
         "at_km": 12.0,
         "source_ids": ["s2"],
     }

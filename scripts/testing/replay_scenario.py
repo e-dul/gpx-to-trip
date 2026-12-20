@@ -355,7 +355,7 @@ def figures(replayed: Replayed) -> dict[str, Any]:
                         "finish_time": (day.get("schedule") or {}).get("finish_time"),
                         "day_end_time": (day.get("schedule") or {}).get("day_end_time"),
                         "stops": [
-                            [round(s["at_km"], 2), s["duration_min"], s.get("minutes_origin")]
+                            [round(s["at_km"], 2), s["minutes"], s.get("minutes_origin")]
                             for s in day.get("stops") or []
                         ],
                     }

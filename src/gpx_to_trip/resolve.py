@@ -18,6 +18,7 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS, STOP_LINE_FIELDS
+from gpx_to_trip.models.base import PlaceRef
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -194,9 +195,7 @@ def check_candidates(
                         {"candidate_id": candidate.candidate_id},
                     )
                 )
-            on_place.setdefault((outcome.osm_type, outcome.osm_id), []).append(
-                candidate.candidate_id
-            )
+            on_place.setdefault(outcome.osm_key, []).append(candidate.candidate_id)
         elif isinstance(outcome, UnresolvedResolution):
             issues.append(
                 Issue(
@@ -322,12 +321,11 @@ def _declined_lines(candidates: Sequence[StopCandidate], request: TripRequest) -
         {
             "line": candidate.reading.line,
             "candidate_id": candidate.candidate_id,
-            "place_ref": f"{candidate.outcome.osm_type}/{candidate.outcome.osm_id}",
+            "place_ref": candidate.outcome.place_ref,
             "name": candidate.outcome.name,
         }
         for candidate in candidates
-        if isinstance(candidate.outcome, PlaceResolution)
-        and (candidate.outcome.osm_type, candidate.outcome.osm_id) in declined
+        if isinstance(candidate.outcome, PlaceResolution) and candidate.outcome.osm_key in declined
     ]
     if not clashes:
         return []
@@ -608,10 +606,10 @@ def revised_ids(previous: StopCandidates, revised: Sequence[StopCandidate]) -> l
 
 def parse_place_ref(text: str) -> tuple[str, int]:
     """``node/123`` as ``("node", 123)``, or the refusal that says it is not one."""
-    osm_type, _, osm_id = text.partition("/")
-    if osm_type not in ("node", "way", "relation") or not osm_id.isdigit():
+    ref = PlaceRef.parse(text)
+    if ref is None:
         raise Refusal("settle_place_invalid", f"--place {text!r} is not TYPE/ID, as in node/123.")
-    return osm_type, int(osm_id)
+    return ref.osm_key
 
 
 def settled_outcome(
@@ -636,7 +634,7 @@ def settled_outcome(
         return PositionResolution(at_km=position)
     assert place is not None
     named = f"{place[0]}/{place[1]}"
-    same = [p for p in places if (p.osm_type, p.osm_id) == place]
+    same = [p for p in places if p.osm_key == place]
     matching = [p for p in same if category is None or p.category == category]
     if len(matching) > 1:
         raise Refusal(
@@ -702,11 +700,7 @@ def named_by_research(
     named = []
     for candidate in candidates:
         outcome = candidate.outcome
-        title = (
-            names.get((outcome.osm_type, outcome.osm_id))
-            if isinstance(outcome, PlaceResolution)
-            else None
-        )
+        title = names.get(outcome.osm_key) if isinstance(outcome, PlaceResolution) else None
         if title is not None and title != outcome.name:
             candidate = candidate.model_copy(
                 update={"outcome": outcome.model_copy(update={"name": title})}

@@ -13,7 +13,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from gpx_to_trip.constants.places import ATTRACTION_CLASSES, CATEGORIES, MINOR_KIND_NAMES
 from gpx_to_trip.models import MODELS
-from gpx_to_trip.models.base import MAX_LINE_CHARS, MAX_LIST_ITEMS, MAX_TEXT_CHARS
+from gpx_to_trip.models.base import MAX_LINE_CHARS, MAX_LIST_ITEMS, MAX_TEXT_CHARS, PlaceRef
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.request import (
     DailyLimits,
@@ -27,7 +27,9 @@ from gpx_to_trip.models.research import Candidate, ClaimFinding, FailedResearch,
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchTopic
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import StageSelection
+from gpx_to_trip.models.stop_candidates import ConsideredPlace
 from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.types.places import Place
 
 
 def test_example_request_parses(example_request_path):
@@ -192,7 +194,7 @@ def test_plan_roundtrips_through_json():
                 end_km=60,
                 distance_km=60,
                 ascent_m=400,
-                stops=[PlannedStop(name="Castle", kind="attraction", duration_min=60)],
+                stops=[PlannedStop(name="Castle", kind="attraction", minutes=60)],
                 overnight=OvernightArea(area="Somewhere"),
             )
         ],
@@ -548,3 +550,31 @@ def test_recorded_words_publish_their_bound():
     assert bound.items() <= schema["$defs"]["LockRelease"]["properties"]["words"].items()
     for account in ("stated", "assumed"):
         assert bound.items() <= schema["properties"][account]["additionalProperties"].items()
+
+
+@pytest.mark.parametrize("text", ["node/123", "way/1", "relation/40"])
+def test_a_place_ref_parses_back_to_the_text_it_was_written_as(text):
+    ref = PlaceRef.parse(text)
+    assert ref is not None
+    assert ref.place_ref == text
+    assert ref.osm_key == (text.split("/")[0], int(text.split("/")[1]))
+
+
+@pytest.mark.parametrize("text", ["", "node", "node/", "node/x", "area/5", "Pałac"])
+def test_text_that_is_no_place_ref_parses_to_none(text):
+    assert PlaceRef.parse(text) is None
+
+
+def test_every_record_naming_a_place_gives_the_same_ref_and_key():
+    """One form for a dataclass and a model alike (D-37): the joins compare them."""
+    place = Place("way", 9, "attraction", "Zamek", 50.0, 16.0, 12.0, 40.0, {})
+    considered = ConsideredPlace(
+        osm_type="way",
+        osm_id=9,
+        category="attraction",
+        at_km=12.0,
+        offset_m=40.0,
+        rejected_because="farther",
+    )
+    assert place.place_ref == considered.place_ref == "way/9"
+    assert place.osm_key == considered.osm_key == ("way", 9)

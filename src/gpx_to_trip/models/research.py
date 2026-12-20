@@ -29,6 +29,7 @@ from gpx_to_trip.models.base import (
     ResearchDepth,
     StopKind,
     StrictModel,
+    place_ref,
 )
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import LocalFactCited
@@ -201,7 +202,7 @@ class Candidate(StrictModel):
 
     def ref(self) -> str:
         """How a ``Source`` or a failed search names this candidate (``candidate_refs``)."""
-        return f"{self.osm_type}/{self.osm_id}" if self.osm_type is not None else self.name
+        return place_ref(self.osm_type, self.osm_id) if self.osm_type is not None else self.name
 
 
 class CandidateFinding(StrictModel):

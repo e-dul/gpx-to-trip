@@ -292,7 +292,7 @@ def day_kept(run: Path, judge: dict, state: list[dict]) -> bool:
         if day is None:
             return None
         stops = day.get("stops") or []
-        minutes = [s.get("duration_min") for s in stops]
+        minutes = [s.get("minutes") for s in stops]
         names = _stop_names(stops, register)
         return (day.get("start_time"), day.get("end_km"), list(zip(names, minutes, strict=True)))
 

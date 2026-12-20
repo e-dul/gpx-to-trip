@@ -8,9 +8,8 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** task 1's sweep over every recorded plan (each stop addition
-one stop), then build task 1 (§ *Task 1's design*), then the tasks in
-order. Read § *Tasks*, § *Left to design* and the task's own design under
+**To pick up:** task 1 is built (0.70.0, 2026-12-20, § *Task 1 as built*);
+task 2 next, then the tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
 
@@ -397,7 +396,7 @@ below. What a build still settles, by the recommendations recorded:
 
 | Task | Its design | Settled at build |
 |---|---|---|
-| 1. `PlaceRef` and one stop shape | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes, by design.md rule 11 |
+| 1. `PlaceRef` and one stop shape (built, 0.70.0) | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes, by design.md rule 11 |
 | 2. The core as data (`ReportContent`) | § *The last design questions* (task 2's types) | the types' fields |
 | 3. The content fixes | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
 | 4. The agent's prose (`ReportProse`) | § *Task 4's and task 12's design* | the skill step's wording |
@@ -463,6 +462,179 @@ additions no longer stored, `placed_by` on the stop, D-38's text amended
 (an addition is a stop a decision placed, not a second record) and its rule
 kept; `duration_min` renamed `minutes` in the same schema change. A minor
 version.
+
+#### Reopened at build (2026-12-20): what the code holds already
+
+Read at the start of task 1's build, with the owner's ask to look for other
+field groups that would gain a common structure. Two premises above do not
+hold, so the stored shape is put to the owner again (§ *Task 1: decisions
+put, 2026-12-20*); nothing is built yet.
+
+- **A planned stop already holds its place.** `StopPlacement.place_ref`
+  (`models/stops.py`, «node/123», added 2026-11-19) is the discovered place
+  the stop took, written by every placement path: a match (`stops/match.py`),
+  a decided stop (`stops/decided.py`), a rider's resolved place
+  (`resolve.py`). Over the recorded plans since 2026-11-21 every stop has a
+  `placement`, and every stop that took a place has a `place_ref`: 271 of
+  271 (249 rider's places, 9 places a decision named with no request line,
+  among them «Miejsce Obsługi Rowerzystów» and «Delikatesy Centrum», and 13
+  rule-placed breaks); the 65 positions and 3 effort breaks that stayed a
+  position have none. In `20261215T133834Z-multi-day` plan-v3 all 14 place
+  stops carry it («Zamek Dunajec»: `way/166829010`). Only the nine runs before
+  2026-11-20 lack it (70 place stops). 18 modules read `place_ref`; the
+  backups (D-88) and rank-candidates' meal already join on it. *What the code
+  showed*'s first point read `PlannedStop`'s own fields and missed the
+  nested record.
+- **`placed_by` is already on the stop.** `placement.placed_by` is
+  `rhythm`, `effort` or `decision`; `StopAddition.placed_by` is a sentence
+  («the rider's line, resolved as stop-falsztyn-…»), and the stop's `notes`
+  already say the same («Placed by a decision, not by the stop rule»).
+- **D-38's figures are already computed from the stops.** `validate-plan`
+  recomputes each day's load from `day.stops` as additions
+  (`day/figures.py`, `plan_day_loads`, `placed_by="plan"`). The stored
+  `schedule.stop_additions` (plans and every proposal's variants,
+  `stages-v*.json`) are read back by no command: `place_stops` and
+  `DayClock` read them from the schedule record built in the same call
+  (`stage/proposal.py`, `day/stops.py`). So dropping them is a write-side
+  change; the in-memory `StopAddition` stays until the merge takes stops.
+- **`PlaceOnRoute` as one base does not fit the seven classes as they
+  are.** Which of the fields each requires:
+
+  | Class | `osm_type`/`osm_id` | `name` | `at_km` | `offset_m` | Kind |
+  |---|---|---|---|---|---|
+  | `Place` | required | optional | required | required | dataclass |
+  | `RankedPlace` | required | optional | required | required | model |
+  | `ConsideredPlace`, `PlaceResolution` | required | optional | required | required | model |
+  | `NearestCandidate` | required | optional | required | required | model |
+  | `ResearchCandidate` | required | filled by code | filled by code | filled by code | model |
+  | `MergedCandidate` | optional | required | optional | optional | model |
+  | `Candidate` | optional (both or neither) | required | optional | absent | model |
+  | `BreakAdjustment` | optional (decline, settle) | absent | for a move | absent | model |
+  | `PrefetchAnswer` | required | absent | absent | absent | dataclass |
+
+  One base with all four fields would be overridden in four classes and
+  cannot be inherited by the two dataclasses. The pair alone is required in
+  six; `name`, `at_km`, `offset_m` together and required in five.
+- **What a common structure would remove is behaviour, not fields.** The
+  string form is built inline 25 times in 18 modules
+  (`f"{p.osm_type}/{p.osm_id}"`), parsed 5 times (`partition("/")`:
+  `resolve.py`, `stops/fit.py`, `research/merge.py`, `models/request.py`,
+  `worker/intake.py`), and the pair used as a tuple key 36 times in 15
+  modules. Two classes have a method for it with different meanings:
+  `ResearchCandidate.ref()` the string, `Candidate.ref()` the string or the
+  name. Names are taken: `Place.key` is (type, id, category) for
+  deduplication, `RankedPlace.ref` a stored field.
+- **Other field groups seen**, each with what sharing it would give:
+  - *A stop's core* (`name`, `kind`, minutes, `at_km`, `source_ids`): on
+    `PlannedStop`, `StopAlternative`, `StopAddition`, `PricedStop` and
+    `FitStop`, with the minutes named `duration_min` on the first two,
+    `minutes` on the rest. `StopAlternative` says why it is not a
+    `PlannedStop` (no derived flag, search or alternatives); a shared base
+    of the five fields keeps that. Task 1's rename makes the five agree.
+  - *Hours read at a moment*: `types.stops.Verdict` (reading, reason, rule,
+    checked_at, local facts as objects) and `models.stops.StopHours` (the
+    same and `opening_hours`, local facts as ids), the second built from the
+    first (`hours.py`). One model would serve both; stored, so its own
+    question, not task 1's.
+  - *A km stretch* (`from_km`, `to_km`): `StopSpan`, `SettlementGroup`,
+    `StretchBackups`, `StageArea` and the route types, 80 declarations in
+    22 modules, most with their own invariant; nothing shared beyond two
+    fields, so left.
+  - *A clock time and its day offset*: `finish_time`/`…_date_offset_days`,
+    `day_end_time`, `end_arrival` on `DaySchedule`; a stored rename for no
+    reader's gain, so left.
+  - *`refused`*: the same property (`any(issue.severity == "error" …)`) on
+    five result types (`types/research.py` thrice, `types/runs.py`,
+    `types/stops.py`); a two-line mixin, mechanical, no wire change.
+
+#### Task 1: decisions put (2026-12-20)
+
+1. **Where a planned stop's place is stored.** Decided on 2026-12-19 as a
+   flat `osm_type`/`osm_id` pair added to `PlannedStop`, on the premise that
+   no field held it; `placement.place_ref` does, on 271 of 271 place stops.
+   - (a) Keep `placement.place_ref` as the join; the core reads it through
+     `PlaceRef.parse`. No stored change; the place sits with the record of
+     how it was taken. A stop with no placement has no place, which is true.
+   - (b) Lift the pair onto the stop and drop `place_ref`: one shape with
+     `Place`, a stored change read by 18 modules, the backups' and
+     rank-candidates' joins rewritten.
+   - (c) Both: one fact stored twice, which task 1 exists to remove.
+   - *Recommendation:* (a). The 2026-12-19 choice was between a flat and a
+     nested new field; with the field present, adding one is (c).
+2. **`placed_by` on the stop.** `placement.placed_by` holds it
+   (rhythm, effort, decision); the addition's sentence is in `notes`.
+   *Recommendation:* no new field; D-38 amended to say an addition is a stop
+   whose `placement.placed_by` is `decision`.
+3. **The place classes' common base.** Their optionality differs (the table
+   above).
+   - (a) A `PlaceRef` model (the required pair) inherited by the six
+     classes that require it; the string form and its parse in one place
+     (`PlaceRef.of(obj)`, `PlaceRef.parse(text)`, its text as the `ref`
+     strings are written today) used by the 25 builds, 5 parses and 36 tuple
+     keys, the two dataclasses and the classes with an optional pair
+     included. `PlaceOnRoute` only if, at build, the five classes that
+     require all four fields share it without reordering a stored field.
+   - (b) `PlaceOnRoute` on all seven, overriding optionality where it
+     differs: a base whose declared fields are untrue for four of them.
+   - *Recommendation:* (a). The duplication that costs readers is the
+     idioms, not the declarations; field order in the dumps is checked by
+     the replays.
+4. **What else task 1 takes.** *Recommendation:* the `refused` mixin (no
+   wire change) and the stop core's five fields named alike by the
+   `duration_min` → `minutes` rename already decided; the hours'
+   `Verdict`/`StopHours` merge noted as a row for slice 12a (a stored
+   shape, no reader of task 1 needs it); the km stretch and the clock pairs
+   left.
+
+**Answered (owner, 2026-12-20): the four recommendations.** One corrected
+while building: an addition is not every stop a decision placed (that also
+covers a break a decision settled, «Delikatesy Centrum»), but the stop that
+answers a rider's line. Over 212 recorded days since 2026-12-01, plans and
+proposals, `stop_addition_minutes` equals the minutes of the stops with a
+`candidate_id` on every one. D-38 is amended with that.
+
+#### Task 1 as built (0.70.0, 2026-12-20)
+
+- **`PlaceRef`** in `models/base.py`, beside `OsmType` and
+  `PLACE_REF_PATTERN`: the required pair, `place_ref` (the text) and
+  `osm_key` (the tuple) from a fieldless mixin, `OsmReferenced`, which the
+  dataclasses `Place` and `PrefetchAnswer` share, and `PlaceRef.parse`. The
+  base of `RankedPlace`, `ResearchCandidate`, `ConsideredPlace`,
+  `PlaceResolution` and `NearestCandidate`. `ResearchCandidate.ref()` gone
+  for `place_ref`; `Candidate.ref()` kept (the name where there is no pair).
+- **The idioms moved onto it:** 25 inline text forms, 4 of the 5 parses
+  (`resolve.parse_place_ref` keeps its refusal over `PlaceRef.parse`; the
+  worker intake's lenient repair stays its own) and 27 of the 36 tuple keys.
+  The 9 left are on classes whose pair is optional (`Candidate`,
+  `MergedCandidate`, `BreakAdjustment`), where a key may not exist.
+- **No `PlaceOnRoute`**, by decision 3's condition: pydantic puts a base's
+  fields first, so it would reorder `RankedPlace`'s, `PlaceResolution`'s and
+  `NearestCandidate`'s stored fields. `PlaceRef` reorders the pair in the
+  same three; the replays compare documents as JSON, so no reader sees it.
+- **`Refusable`** (`types/result.py`): the `refused` property of five
+  reviews and resolutions.
+- **Stored shape (minor version):** `duration_min` renamed `minutes` on
+  `PlannedStop`, `StopAlternative` and the schedule's rule marks;
+  `StopAddition.ref` is `candidate_id`; `schedule.stop_additions` no longer
+  stored in a proposal or a plan (the in-memory record still carries them
+  to placement and the clock, `stage/proposal.py`); `OvernightArea` gains
+  `candidates`, the places to stay mapped, from the proposal (§ *The last
+  design questions*, the overnight row's count). The assumption's `basis`
+  text names the stops with a `candidate_id`.
+- **Decided while building:** `scripts/testing/grade_run.py` reads
+  `minutes` or, on a run before 0.70.0, `duration_min`; the other scripts
+  read the current shape. D-34's *Why* keeps `duration_min` in its quote of
+  a recorded value.
+- **Tests:** `PlaceRef`'s parse and forms, one form across a dataclass and a
+  model (`test_models.py`); a stop at a place names the discovered place it
+  took (`test_day_stops.py`); the join to research is
+  `test_checks_run.py`'s existing stop-at-a-researched-place test. Tests
+  that read the stored additions read the day's stops.
+- **Documents:** D-38 amended (stops.md), runs.md's stored-once rule,
+  `minutes` in stops.md, validation.md and SKILL.md, engineering.md's
+  outlook items 1 and 2.
+- **Open, asked 2026-12-20:** whether `place_ref` moves to `utils`
+  (recommended: kept beside `OsmType`, `PLACE_REF_PATTERN` and the parse).
 
 **Before building:** the sweep over every recorded plan (each addition one
 stop; 74/74 on four runs so far). **Done when:** the replays pass with only
@@ -1024,6 +1196,12 @@ Moved from 10b's appendix and its *Dropped or moved* (owner, 2026-12-17):
 
 Rows this slice does not take, each naming the slice it would move to
 (design.md rule 3). They move when the owner asks.
+
+- **To slice 12a: one model for hours read at a moment** (2026-12-20, task
+  1's survey). `types.stops.Verdict` (reading, reason, rule, checked_at,
+  local facts as objects) and `models.stops.StopHours` (the same and
+  `opening_hours`, local facts as ids) are one record twice, the second
+  built from the first (`hours.py`). A stored shape, so not task 1's.
 
 
 - **To slice 11a: a draft on stdin** (owner, 2026-11-26; from the Overpass

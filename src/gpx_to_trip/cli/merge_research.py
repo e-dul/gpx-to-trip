@@ -455,7 +455,7 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
         name=args.name,
         refs=list(args.ref or []),
         status=args.status,
-        names={c.ref(): c.name for plan in plans for t in plan.topics for c in t.candidates},
+        names={c.place_ref: c.name for plan in plans for t in plan.topics for c in t.candidates},
         limit=MAX_REPORTED_ITEMS,
         on_day=_on_day(run, args.day) if args.day is not None else None,
     )

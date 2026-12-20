@@ -301,7 +301,7 @@ def rule_stop(
         leg_times,
         kind=mark.kind,
         name=_STOP_NAMES[mark.kind],
-        duration_min=minutes,
+        minutes=minutes,
         note=note,
         interval_h=pacing.rest.meal_interval_h,
     )
@@ -324,7 +324,7 @@ def _stop_at(
     *,
     kind: str,
     name: str,
-    duration_min: float,
+    minutes: float,
     note: str,
     interval_h: float,
 ) -> dict[str, Any]:
@@ -333,7 +333,7 @@ def _stop_at(
     return {
         "kind": kind,
         "name": name,
-        "duration_min": duration_min,
+        "minutes": minutes,
         # To the metre. The interpolation returns a float of the arithmetic's
         # own precision, and a stop at km 10.880017326017903 asserts a position
         # to the micrometre on a track recorded by GPS.

@@ -22,7 +22,7 @@ from gpx_to_trip.constants.stops import DEFAULT_STOP_TARGETS
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
-from gpx_to_trip.types.result import Issue
+from gpx_to_trip.types.result import Issue, Refusable
 from gpx_to_trip.utils.clock import Moment
 
 Reading = Literal["open", "shut", "unknown"]
@@ -99,7 +99,7 @@ class InReach:
 
 
 @dataclass(frozen=True)
-class Resolution:
+class Resolution(Refusable):
     """The candidates a call produced and what it found wrong with them.
 
     Empty candidates with an error among the issues means the call is refused
@@ -111,10 +111,6 @@ class Resolution:
     # The candidates whose decided outcome in the run's previous version this
     # call kept, by id (D-55).
     carried: list[str] = field(default_factory=list)
-
-    @property
-    def refused(self) -> bool:
-        return any(issue.severity == "error" for issue in self.issues)
 
     def counts(self) -> dict[str, int]:
         # "area" answers a pin (D-103), counted only where there is one.
@@ -268,7 +264,7 @@ class StopAddition:
     purposes: list[str] = field(default_factory=list)
     # The stop candidate the addition was resolved from, where there is one,
     # so the placement step finds its merged minutes without matching names.
-    ref: str | None = None
+    candidate_id: str | None = None
     # Where ``minutes`` came from (D-90): rider, source, effort or none. A
     # merge that gives the stop a folded mark's length gives it that mark's
     # origin. rider and source are stated: no effort mark competes with one

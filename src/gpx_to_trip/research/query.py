@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.research import (
     ClaimFinding,
     MergedCandidate,
@@ -22,7 +23,7 @@ __all__ = ["query_research"]
 def _merged_ref(candidate: MergedCandidate) -> str:
     if candidate.osm_type is None:
         return candidate.name
-    return f"{candidate.osm_type}/{candidate.osm_id}"
+    return place_ref(candidate.osm_type, candidate.osm_id)
 
 
 def _claim_rows(claims: Mapping[str, ClaimFinding]) -> dict[str, dict[str, Any]]:
@@ -133,7 +134,7 @@ def picked_refs(plans: Sequence[ResearchPlan]) -> tuple[str, ...]:
     for _, topic in current_topics(plans):
         for candidate in topic.candidates:
             if candidate.selected_by == "rider":
-                refs.setdefault(candidate.ref(), None)
+                refs.setdefault(candidate.place_ref, None)
     return tuple(refs)
 
 
@@ -146,7 +147,7 @@ def visit_minutes(merged: MergedCandidates, picks: Sequence[str]) -> dict[str, f
     """
     minutes: dict[str, float | None] = dict.fromkeys(picks)
     for candidate in merged.candidates:
-        ref = f"{candidate.osm_type}/{candidate.osm_id}"
+        ref = place_ref(candidate.osm_type, candidate.osm_id)
         claim = candidate.claims.get("visit_minutes")
         if ref in minutes and claim is not None and claim.status == "confirmed":
             value = claim.value
