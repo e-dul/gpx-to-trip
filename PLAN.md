@@ -70,7 +70,7 @@ left out of V1 is in docs/plan/future/.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
-| Report | 11 | complete MD report from a content core: map, timeline, short catalogue, source register, checklist, provenance classes as a legend plus exceptions; the agent's cuts and reasoning applied before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF | |
+| Report | 11 | complete MD report from a content core: map, timeline, source register, checklist, provenance classes as a legend plus exceptions; the agent's sections written before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF, the catalogue of planned sights (owner, 2026-12-19) | |
 | HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |

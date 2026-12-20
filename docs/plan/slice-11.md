@@ -1,34 +1,53 @@
 # Slice 11 — the report: a content core, the MD report and its map
 
-**Status: not started; scope agreed in outline (owner, 2026-11-22), design
-open in § *Not decided*.** PLAN.md § V1 scope is the scope and § Slice order
-its place.
+**Status: designed (2026-12-19); not built.** What is left to design is
+settled at each task's build by the recommendations recorded
+(§ *Left to design*). Part of the content core was built early by slice
+9e's item 5 (0.34.0): `report.py`'s `day_contents`, `DayContent`, `StopRow`
+with its `minutes_class`, the legend, the register's cited sources, the
+checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
+and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-## The design, as a starting point
+**To pick up:** task 1's sweep over every recorded plan (each stop addition
+one stop), then build task 1 (§ *Task 1's design*), then the tasks in
+order. Read § *Tasks*, § *Left to design* and the task's own design under
+§ *Decisions and what is left*; § *The design*, § *What it would hold* and
+the findings sections (§ *From …*) when a task names them.
+
+## The design
+
+As set on 2026-11-22 and revised at the scoping review of 2026-12-19
+(§ *Decided at the scoping review*).
 
 ```
-plan + evidence -> content core -> apply the agent's edits -> MD + map SVG
+plan + evidence -> content core -> + the agent's sections -> MD + map SVGs
                                                            -> HTML (slice 12)
 ```
 
 - **The content core says what the report holds, with no markup.** A renderer
-  lays it out and words nothing. The day's rows start from
-  `variants._day_row`, which lacks the overnight area, sunrise and dusk, and
-  the verified-or-lead marks from `Plan.researched_stops`. `backup_lines` and
-  `claim_lines` return Markdown today and are split into data and layout.
-- **The agent's edits are an input, applied before any rendering** (owner,
-  2026-11-22: matching edited text back to blocks "will generate a lot of
-  issues", marking it is "another can of worms"). A small file names the plan
-  version and does two things: `omit` a section that may be omitted, `add`
-  reasoning to a section. Another plan version, an unknown section or a
-  section that cannot be omitted is refused.
-- **With no edits the report is complete**: no `TO WRITE` marker. With edits
-  it is the next report version.
+  lays it out and words nothing. The day's rows start from `report.py`'s
+  `DayContent` and `StopRow` (slice 9e item 5), which carry sunrise and dusk
+  and the verified-or-lead text; the overnight area is a bare name there
+  (§ *From slice 10*). `backup_lines`, `claim_lines`, `source_lines`,
+  `assumption_lines` and `checklist_lines` return Markdown (checked
+  2026-12-19) and are split into data and layout.
+- **The agent's content is an input, written before the report and applied
+  before any rendering** (owner, 2026-11-22: matching edited text back to
+  blocks "will generate a lot of issues", marking it is "another can of
+  worms"). A file names the plan version and holds the agent's sections,
+  each scoped to what code cannot deliver and capped (§ *Decided at the
+  scoping review*). Another plan version or an unknown section is refused.
+  The 2026-11-22 design's edits file (`omit` a section, `add` reasoning to
+  one) is replaced by it; `omit` is dropped (owner, 2026-12-19).
+- **Without the agent's content the report is complete**: no `TO WRITE`
+  marker, the agent's sections absent.
 - **The output is never edited or parsed.** Text from the agent and from
   sources is escaped by each renderer.
-- **The map is an offline SVG** beside the MD: the track, and stops numbered as
-  in the timeline, markers that would overlap merged. A stop with no place is
-  put on the track at its `at_km`.
+- **The maps are offline SVGs** beside the MD, drawn from the GPX on a blank
+  ground: one of the whole trip, and one per day beside its day plan on a
+  multi-day plan; the track, stops numbered as in the timeline, markers
+  that would overlap merged, each day's end, town names, the attribution.
+  Every stop is put on the track at its `at_km`.
 
 A scratch prototype (2026-11-22, not kept) ran this over the three runs: eight
 of their touch-ups, picked and condensed, reached both formats, and all 21
@@ -39,12 +58,13 @@ the mechanism and the layout, not that the content is covered.
 ## What it would hold
 
 - **The report's content, from code:**
-  - the notice and a header without run id or paths;
+  - the notice and a header without run id or paths, which go to a
+    metadata section at the end;
   - the map, and a timeline per day: each arrival from the plan and
     buffer-free, the end of riding, the day's end with the buffer stated once,
     the sun's times from `schedule.daylight` (D-75), never recomputed;
-  - a short catalogue of planned places from research's `identity` claim, with
-    no new research or fetch;
+  - ~~a short catalogue of planned places~~: V2 (owner, 2026-12-19;
+    future/v2.md § *The report's wording*);
   - the source register, with failed research and what was not searched or
     failed (slice 8e task 14), kept visible (R-05, D-04);
   - assumptions, open questions and the checklist;
@@ -61,38 +81,139 @@ the mechanism and the layout, not that the content is covered.
   | calculated | distance, ascent, sun times | the tool that made the figure |
   | estimated | riding time, every arrival, detour, effort minutes | rests on A-05, A-12 or a straight line |
   | source-reported | what a place is, hours, visit length | the claim and its source |
-  | model recommendation | the planner's pick, the agent's added reasoning | the stop's placement, the edits file |
+  | model recommendation | the planner's pick, the agent's sections | the stop's origin, the agent's input file |
   | unverified | a lead, an unknown | D-29's verdict |
 
       Times are estimated from your 15 km/h. Distance, climbing: calculated.
       10:36  Twierdza Srebrna Góra   10 min (yours)      not verified
       11:45  Ostroszowice palace     18 min (estimated)  planner's pick
 
-- **What a correction changed is the agent's statement** (D-95; owner,
-  2026-11-22), added to the summary with the conflict that remains. Slice 8e
-  task 11's comparison at re-planning is its evidence. The summary is not a
-  section that can be omitted. No list of changes comes from code in V1.
+- **What a correction changed is not a report section** (owner, 2026-12-19,
+  amending D-95 of 2026-11-22, which put the agent's statement in the
+  report): it serves a comparison of plan versions, not a plan read on its
+  own. The conflict that remains goes into *Decisions and trade-offs*; the
+  header names the days a revision changed (D-109). No list of changes comes
+  from code in V1.
 - **No internal path, run id, requirement or decision id, or check code** in
   the report (§9).
-- **Backups a rider can choose between** (X-12, which slice 9c's register
-  reads as this slice's). On the three runs 41 of the 49 listed backups have a
-  detour under half a minute, so print "0 min out and back", and 18 have no
-  name. They are the nearest by A-20's order, so the detour is the wrong
-  figure to show. G-3 and G-8 there are the timeline and the register above.
-- **A multi-day plan loops over its days.** What slice 10 adds is § *To sync
-  with slice 10*.
+- **Backups a rider can choose between** (X-12: every backup in *Backups
+  between stops* reads "0 min out and back", which does not help a rider
+  choose; slice 8c's run register, which slice 9c's reads as this slice's). On
+  the three runs 41 of the 49 listed backups have a detour under half a
+  minute, so print "0 min out and back", and 18 have no name. They are the
+  nearest by A-20's order, so the detour is the wrong figure to show. Still
+  so in `20261215T133834Z-multi-day`'s report-v3 (raw tags such as
+  `shop=convenience` for names). G-3 (the plan's section written by hand) and
+  G-8 (worker sources for the register), slice 9e's register, are the
+  timeline and the register above.
+- **A multi-day plan loops over its days.** What slice 10 adds is § *From
+  slice 10 (closed 2026-12-15)*.
 - **The decisions and documents that follow when it is built:** D-16 (the
-  edits replace editing in place, the classes' form, the audit is V2),
-  procedure §9 (*code owns*, and *Done when* with a section omitted), the
-  skill, run-layout.md, tools.md, architecture.md. What slice 9e's item 5
-  left of the register, the checklist and the day table is this slice's, as
-  RP-1 and the classes above settle it: the plan's sources
-  alone are not every source consulted, a failed search is no register row
-  (source-records.md), and the pacing's `sources` give no §9 class.
+  agent's input file replaces editing in place, the classes' form, the audit
+  is V2), D-95 (amended above), procedure §9 (*code owns*, the agent's
+  sections, the planner not reviewing the rendered report), the skill,
+  run-layout.md, tools.md, architecture.md, A-20 (its flag struck, task 8),
+  D-38 (task 1), the register's instruction text
+  (`constants.result.SECTIONS`' "one row per retrieval"). What slice 9e's
+  item 5 left of the register, the checklist and the day table is this
+  slice's, as the register's decision and the classes above settle it: a
+  failed search is no register row (source-records.md), and the pacing's
+  `sources` give no §9 class.
 - **Tests:** properties on the core (every stop once, figures equal to the
   plan's, no internal content), completeness and escaping per renderer. A
   difference from a baseline report is shown and fails nothing
   (docs/development/testing/index.md § 4).
+
+## Tasks
+
+Scoped 2026-12-19 against 0.69.3 and report-v3 of
+`20261215T133834Z-multi-day`; in the order that makes each next one safe.
+Each is designed before it is built; its *Done when* is written then.
+Sizes are rough: S a day's work or less, M a few, L more.
+
+1. **One place reference and one stop shape** (L; schema change, minor
+   version). `PlaceRef` and `PlaceOnRoute` across `Candidate`,
+   `ResearchCandidate`, `MergedCandidate`, `StopCandidate`'s place outcome
+   and `PlannedStop`'s join fields (§ *From slice 10b*); with it, slice
+   12a's stop lifecycle in one shape: `StopPosition`, `StopMatch`,
+   `DecidedStop`, `StopAddition` and `StopPlan` (`types/stops.py`, 438
+   lines) and a day's stored working keys, `stop_additions`' `minutes`
+   against `PlannedStop`'s `duration_min` (owner, 2026-12-19: both in one
+   go). Size at 0.69.3: `StopAddition` 20 uses in 7 modules,
+   `stop_additions` 18, `duration_min` 44 in 17. Today a planned stop holds
+   no place: «Zamek Dunajec» reaches its research through `candidate_id` →
+   `stops/stop-candidates-v11.json`'s outcome → `osm_type`/`osm_id` →
+   `workers/merged-candidates-v3.json` (`20261215T133834Z-multi-day`). The replays pass with only the renames
+   differing (`replay_versions.py --expect`). First, because the core reads
+   places through it.
+2. **The content core as data** (M). Backups, claims, register rows,
+   assumptions and checklist become typed data beside `DayContent`; no
+   function of the core returns Markdown. Every value carries one of §9's
+   six classes, derived from where it sits (§ *What it would hold*). The
+   header's data holds no run id and no path, and counts stops in the
+   rider's terms (§ *The report names a column it lacks*). Property tests:
+   every stop once, figures equal to the plan's, nothing internal (a path,
+   a `D-`, `R-` or `A-` id, a check code, a tier code such as
+   `crowd_sourced`, "research plan 3").
+3. **What the runs found, fixed in the core** (M):
+   - a stop resolved to a position gets a short name and no prefix
+     (§ *A stop's name repeats the rider's line*; RP-6);
+   - the day's end once, at `day_end_time` with its buffer named; *Riding
+     ends* a row of the timeline, after-ride stops after it (§ *The day line
+     gives three end times*; RP-6);
+   - whose stop each is, the rider's or the planner's (§ *The report names
+     a column it lacks*);
+   - a stop's facts from the merged research's claims (§ *From slice 9e's
+     intermediate report*, *Facts in the stop table*);
+   - the overnight area's row: its name, source, the distance out to it and
+     back, and the area's uncertainties (§ *The ride out to a night*, § *From
+     slice 10*);
+   - a told floor shortfall per day, from break and food minutes `validate-plan`
+     adds to its `days` figures (§ *A told floor shortfall is not in the
+     report*).
+4. **The agent's content as an input document** (M; Q-1, the owner's
+   direction). Written by the agent before `save-report`, naming the plan
+   version, keyed by section: the prose passages with their requirements
+   and caps. No `omit` (owner, 2026-12-19). Another plan version or an
+   unknown section is refused; a missing section is no error. Applied before rendering; `save-report`
+   reads it and writes the next report version. The `TO WRITE` markers and
+   editing the report in place go. The sections are Q-1's candidate set; a
+   conflict a correction leaves goes into *Decisions and trade-offs*, and
+   what it changed is no section (owner, 2026-12-19).
+5. **The MD renderer** (M). Lays out the core: a timeline per day, the
+   legend with exceptions marked, every section rendered or named as
+   omitted, text from the agent and from sources escaped. Completeness and
+   escaping tests; a difference from a baseline report shown, failing
+   nothing.
+6. **The register over every retrieval** (M; RP-1). One row per distinct
+   source with its retrieval times, over discovery, prefetch and research;
+   failed searches and what was not searched apart. `constants.result.SECTIONS`'
+   "one row per retrieval" reworded with it.
+7. **The catalogue: moved to V2** (owner, 2026-12-19; future/v2.md § *The
+   report's wording*). The number is kept so the tasks' references hold.
+8. **Food gaps, and the backups reworked** (M; X-12, RP-5). Each day's
+   longest stretch with no shop and with no food, over the route; it
+   stands on its own. The backups stay, further down the report (owner,
+   2026-12-19), and lose the detour figure and
+   raw tags as names. A rule with interacting inputs: swept over the six
+   recorded runs before it is built.
+9. **The map SVG** (M–L). Offline, beside the MD: the track from the
+   input GPX, a map per day beside its day plan and one of the whole trip
+   (a single-day plan: the whole map only), each day's end marked, stops numbered as in
+   the timeline with overlapping markers merged, a stop with no place on the
+   track at its `at_km`, OpenStreetMap attribution. Tests: every stop drawn,
+   the SVG well-formed.
+10. **The day view in the chat** (S; Q-2, if this slice takes it). The core's
+    day rows printed by a command the skill quotes in the plan message; a run
+    review reads the same view (§ *From slice 10b*).
+11. **The documents** (M). D-16, procedure §9 (*code owns*, *Done when*
+    with a section omitted), SKILL.md step 9, run-layout.md (the edits file,
+    the map), tools.md, architecture.md (§ *What it would hold*, *The
+    decisions and documents that follow*).
+12. **The closing run** (needs the owner's go: live calls). Planner trials
+    generating a single-day and a multi-day report, then a multi-day run
+    with one correction, reviewed with `review-run`, against § *Done
+    when*.
 
 ## What it deliberately leaves out
 
@@ -148,7 +269,10 @@ slice 9e:
   slice's, and `constants.result.SECTIONS`' "one row per retrieval" is read against
   it then.
 - **Closed:** G-3 (the plan's section written by hand), G-8 (worker sources
-  for the register) and slice 9d #14 (below): in the two smoke runs since
+  for the register) and slice 9d #14 (the report's inputs had no query
+  command, so the coordinator read the plan, the sources and the worker
+  results by script; its text is at 8c0a966, § *From slice 9d*): in the two
+  smoke runs since
   item 5 (0.34.0, 0.35.0) the report took 2 turns, one read and the edits,
   with no projection of the plan or the sources (D-16's Reason). *Why it is
   a slice* reads them as done.
@@ -196,6 +320,9 @@ and 6; moved here by the owner, 2026-12-09.
   by 16:48, the day done by 18:28»: the 45 min buffer sits between riding
   and the rider's evening meal and walk, which the chat put as «day 1 ends
   18:29 with the buffer» (the chat's half is slice-11a.md).
+- **Still so at 0.69.3** (checked 2026-12-19): `DayContent` holds
+  `finish_time`, `day_end_time` and `buffer_min`, and `day_lines` writes all
+  three on one line (`report.py`, the *Arrival at the day's end* line).
 
 ## From slice 10's second multi-day run (2026-12-14)
 
@@ -208,7 +335,8 @@ the owner, 2026-12-14.
   plan and report 71.0 and 53.0, with no line for the 1.9 km out to the night
   and back, though the times include it. The area's uncertainties in the
   judgement (that distance, «one place to stay») are not in the report.
-- **Where it lands.** The overnight area's row (§ *To sync with slice 10*).
+- **Where it lands.** The overnight area's row (§ *From slice 10 (closed
+  2026-12-15)*).
 
 ## From slice 10's closing run (2026-12-15)
 
@@ -256,28 +384,593 @@ numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
 - The header's «Stops: 13 place(s), 0 area(s), 9 position(s)» counts in the
   code's terms, not the rider's.
 
-## Not decided
+## Decisions and what is left
 
-Its order against slices 9b and 10, which the owner is still to think about
-(2026-11-22). It comes after slice 9, whose single-day regression coverage it
-builds against (owner, 2026-11-16).
+Its place is settled: PLAN.md § Slice order puts it first, before 11a, 12,
+12a and 13 (slices 9b and 10 are closed). It builds against slice 9's
+single-day regression coverage (owner, 2026-11-16).
+
+### Left to design
+
+Nothing, as of 2026-12-19: every task is designed, each under its heading
+below. What a build still settles, by the recommendations recorded:
+
+| Task | Its design | Settled at build |
+|---|---|---|
+| 1. `PlaceRef` and one stop shape | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes, by design.md rule 11 |
+| 2. The core as data (`ReportContent`) | § *The last design questions* (task 2's types) | the types' fields |
+| 3. The content fixes | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
+| 4. The agent's prose (`ReportProse`) | § *Task 4's and task 12's design* | the skill step's wording |
+| 5. The MD renderer | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
+| 6. The register | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
+| 8. Food gaps | § *Task 8's food gaps and task 3's floors* | — |
+| 9. The maps | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
+| 10. The chat's day view | § *The scoping discussion*, Q-2 | — |
+| 11. The documents | § *What it would hold*, *The decisions and documents that follow* | the wording |
+| 12. *Done when* | § *Done when*; § *The last design questions* (what the tests are for) | — |
+
+### Task 1's design (owner, 2026-12-19: agreed)
+
+**What the code showed** (0.69.3):
+
+- *A planned stop keeps no place.* Stop placement, taking a discovered place
+  for a break, writes its name, km, detour and sources onto the stop and not
+  its OpenStreetMap pair (`stops/match.py`, the match branch of the function
+  that rewrites a stop); `PlannedStop` has no field for one. In
+  `20261215T133834Z-multi-day` plan-v3 none of the 13 place stops says which
+  place it is: the plan reaches research through `source_ids`
+  (`Plan.researched_stops`), a rider's line through `candidate_id` and the
+  stop candidates, a stop the planner placed («Miejsce Obsługi Rowerzystów»)
+  by name only.
+- *The place classes already share field names.* `osm_type` and `osm_id` are
+  carried by `Place`, `Candidate`, `ResearchCandidate`, `MergedCandidate`,
+  `ConsideredPlace`, `PlaceResolution` and `RankedPlace`, most with `name`,
+  `at_km` and `offset_m` (engineering.md's outlook, item 3: a new
+  place-carrying model uses `Place`'s names). The string form
+  `"way/166829010"` is `RankedPlace.ref`, the sources' `candidate_refs` and
+  the prefetch's `candidate_ref`. `StopAddition.ref` is something else: a
+  stop candidate's id.
+- *Every stop addition is a stop twice.* D-38's addition (minutes added
+  beside the derived budget, with what placed them) is stored beside the
+  stops, so a stop's minutes are stored twice. Over the last plan of the four
+  latest runs, 74 of 74 additions are exactly one stop with the same minutes
+  (19, 12, 19, 24). The addition holds nothing the stop could not but
+  `placed_by`.
+
+**The model changes:**
+
+1. `PlaceRef`: a base model of `osm_type` and `osm_id` only, its `key` the
+   string form. No category: a place has several (`categories` on
+   `MergedCandidate`, `RankedPlace`).
+2. `PlaceOnRoute(PlaceRef)`: adds `name`, `at_km`, `offset_m`. The seven
+   classes inherit from it rather than redeclaring; their stored fields keep
+   their names, so no wire change for them.
+3. `PlannedStop` gains `osm_type` and `osm_id`, optional, set wherever a stop
+   is put at a place (a match, a decided stop, a rider's place). Additive.
+4. One stop shape: `stop_additions` no longer stored; a stop carries
+   `placed_by`, and D-38's three figures (`stop_budget_minutes`,
+   `stop_addition_minutes`, `stop_time_h`) are computed from the stops.
+   `duration_min` becomes `minutes` everywhere (44 uses in 17 modules), the
+   request side's name. `StopAddition.ref` becomes `candidate_id`, as on
+   `PlannedStop`.
+5. The pass-internal classes (`StopPosition`, `StopMatch`, `DecidedStop`,
+   `StopPlan`), never stored: merged or kept at build by design.md rule 11,
+   no reader seeing a change.
+
+**Decided (owner, 2026-12-19), each a stored shape:** the flat pair, not a
+nested `place: {…}` (no renames; `PlannedStop` follows `Place`); stop
+additions no longer stored, `placed_by` on the stop, D-38's text amended
+(an addition is a stop a decision placed, not a second record) and its rule
+kept; `duration_min` renamed `minutes` in the same schema change. A minor
+version.
+
+**Before building:** the sweep over every recorded plan (each addition one
+stop; 74/74 on four runs so far). **Done when:** the replays pass with only
+the expected differences (`replay_versions.py --expect`: the new pair, the
+renamed minutes, the dropped additions); a matched stop's pair resolves to
+its discovered place and to its research (a test each); D-38 amended.
+Effort: the place reference S–M; most of the task is the stored stop shape.
+
+### The last design questions (owner, 2026-12-19: agreed)
+
+Task 1's sweep and the stored working keys are settled by evidence; the
+rest decided, items 2 and 5 to be adjusted after the first tests if needed.
+
+- **Task 1's sweep, done.** 435 of 435 stop additions over all 67 recorded
+  plans are one stop with the same minutes. Two, from 0.4.0 before an
+  addition carried a `ref`, matched by km rather than name: the rider's line
+  verbatim, at the km and minutes of the stop that took it (Biedronka at
+  64.5, Dino at 64.7). The premise holds.
+- **The working keys stay.** `rule`, `prefer` and `after_h` are on the
+  schedule's marks, the effort model's breaks before any place is taken
+  (the latest run's day 1: one «Rest stop» at riding hour 1.0), not on the
+  placed stops; `replan.py` and `stage/` read them back. They are the
+  derived budget's own record (D-38); only the stop additions go.
+- **The overnight row's count.** The stage proposal's night areas hold
+  `candidates` (places to stay mapped), `isolated` and the food and shop
+  counts (latest run: Nowy Targ 15, Waksmund 1, isolated); `OvernightArea`
+  does not copy them. `save-plan` copies `candidates` into it, as it does
+  the area's `at_km` and `offset_m`, in task 1's version. The row: name, km
+  off the track, «N places to stay mapped, none booked», the area's stored
+  `uncertainties`.
+- **A stop's facts replace *Verified and leads*.** Ride-date claim texts are
+  short (hours median 62 characters, max 112; access median 80, max 128),
+  too long for a cell. Under each day's table, a line per researched stop:
+  its verdict, the ride date's hours and access, what its research was done
+  for (D-109). The separate section, which retells the table's research
+  column in prose, goes.
+
+  ```
+  - Zamek Dunajec — verified (official page): Ride date Mon 3 May: 09:00–19:00 …; access: individual and guided visits.
+  - Červený kláštor — a lead (crowd-sourced): no hours or access found for 3 May.
+  ```
+- **The register's summary.** In `20261215T133834Z-multi-day`: 101 distinct
+  sources, 9 cited by their own URL (the other cited 6 share the Overpass
+  endpoint), 92 not: 75 summaries the prefetch fetched for ranked places,
+  16 pages research read, 1 inconclusive search. Grouped by where each came
+  from (the id's `prefetch-` or `research-`), then by tier:
+
+  ```
+  Also read and not cited (details in the run's data):
+  - 75 summaries fetched for ranked places (Wikipedia)
+  - 16 pages read by research: 2 official, 3 crowd-sourced, 11 of unknown standing
+  - 1 search with no conclusive result
+  ```
+- **An agent section not written** is left out, no empty heading; the
+  metadata says «The agent's content: none».
+- **The maps' build details.** A flat projection scaled at the route's
+  middle latitude, 800 px wide; `map-v<N>.svg` and `map-v<N>-day-<d>.svg`
+  beside the report; the MD embeds them as images, HTML inlines the same
+  files; markers closer than a marker's width merge into a range («3–5»),
+  checked by eye.
+- **Task 2's types** at build, by design.md rule 11: `DayContent` and
+  `StopRow` extended (the stop's origin and facts, rows for *Riding ends*
+  and the night, the floors, the food gaps), one type each for the backups,
+  the register, the assumptions and the metadata. The core is
+  `ReportContent`; the agent's input `ReportProse`.
+
+**What the tests are for.** Three things can be wrong, each with its own
+test; only the agent's part needs the planner:
+
+| What could be wrong | Test | Planner |
+|---|---|---|
+| code renders the plan wrongly: a figure differs, a stop missing or twice, something internal shown, a class wrong, text not escaped, a section missing | unit and property tests on the core and the renderer: every stop once, figures equal to the plan's, nothing internal outside the metadata, one of the six classes per value, completeness, escaping | no |
+| code computes a new figure wrongly: the food gaps, the floors, the overnight count, the map | unit tests: `gaps` per day on the swept figures, *short* exactly where the warning fires, every stop drawn and the SVG well-formed, a label once | no |
+| a stored shape changed beyond what was meant (task 1, the floors, the count) | the replays with `--expect` | no |
+| a real run's report reads wrong as a whole | `save-report` on scratch copies of the latest single-day and multi-day runs with a hand-written prose file, the difference from today's report shown (testing § 4: shown, failing nothing); the owner reads both and the maps | no |
+| the agent's prose is poor or the skill unheeded (code's content restated, figures retyped, the file skipped) | the two planner trials | yes |
+| the whole flow on a new request: the steps in order, a correction, the request served or named | one live run | yes |
+
+### The metadata, the map's labels, the day view (owner, 2026-12-19: agreed)
+
+**The header and the metadata (task 5).** Today's header splits by reader:
+
+| Today's header line | Goes to |
+|---|---|
+| Run id | the metadata |
+| Plan version and its path | the metadata; the version stays in the title («Trip report — version 3») |
+| «That plan was built from:» and the documents | the metadata |
+| «Changed since plan version 2: days 1, 2 and 3» | the top, under the intro: what the rider rereads |
+| A partial result's gap (a hard limit the plan breaks) | the top: the rider sees it first |
+| «Stops: 13 place(s), 0 area(s), 9 position(s)» | dropped: code's terms; the day tables carry the stops |
+
+The metadata section, last in the report, from what the run holds: the run
+id, the tool version (the manifest's `tool_version`), the time written, the
+plan version and its path, the validation it stands on (path and status),
+the documents the plan was built from, the agent's content file or none:
+
+```
+## About this report
+- Run 20261215T133834Z-multi-day, gpx-to-trip 0.63.5, written 2026-12-15 15:02 UTC
+- Plan version 3 (plans/plan-v3.json), validated: pass (validation/validation-003.json)
+- Built from: input/request-record-v10.json, stops/stop-candidates-v11.json, …
+- The agent's content: report-prose-v3.json
+```
+
+The planner model (the manifest's `planner_model`) was offered and not
+asked for; left out (assumed, 2026-12-19).
+
+**The map's labels (task 9).** Discovery records each settlement's
+OpenStreetMap kind:
+
+| Run | km | city / town | village | hamlet |
+|---|---|---|---|---|
+| route 1 (single day) | 65 | 4 (Bardo, Bielawa, Pieszyce, Świdnica) | 30 | 9 |
+| multi-day-short | 153 | 5 | 82 | 37 |
+| multi-day-alt | 189 | 7 | 90 | 233 |
+| multi-day | 181 | 9 | 95 | 749 |
+
+Decided: cities and towns are labelled (about one a 20 km; one to three on
+a day's map); each day's start and end is labelled whatever its kind (the
+latest run's second night, Gródek nad Dunajcem, is a village); a settlement
+mapped twice (Spišská Stará Ves, a point and an outline) is labelled once.
+
+**The chat's day view is this slice's task 10** (owner: it matches the
+report's content), as § *The scoping discussion*'s Q-2 outlines it.
+
+### Task 4's and task 12's design (owner, 2026-12-19: agreed)
+
+**The precedent.** The agent's prose per day already arrives as a checked
+document: `DayJudgement` (`models/plan.py`), a strict model of bounded text
+(`BoundedText` 4,000 characters, `OneLine` 300), written by the agent as
+`plans/day-<n>-judgement.json`, shown by `schema --model day-judgement
+--example`, checked and recorded by `save-plan --judgement FILE`; a field
+over its bound is refused, naming it.
+
+**`ReportProse`** (renamed from `ReportContent`, owner, 2026-12-19: the
+core keeps that name), in a module of its own (owner: it will grow soon;
+`models/report.py` assumed):
+
+| Field | Holds | Cap (from the measured words, about 6.5 characters a word) |
+|---|---|---|
+| `plan_version` | the plan version it is written for | the run's newest saved plan, else refused |
+| `intro` | the trip in 2–3 lines | about 400 characters |
+| `decisions` | decisions and trade-offs, a conflict a correction leaves included | about 1,300 |
+| `judgement` | the judgement of the trip (D-108) | about 1,000 |
+| `left_out` | considered and left out, a line each | up to 8 lines of 300 |
+
+Every field but `plan_version` optional. After `validate-plan` and step 8's
+judgement the agent writes it; `save-report --prose <file>` checks it,
+stores it as `report-prose-v<N>.json` beside `report-v<N>.md` (the tool's
+version, never overwritten) and renders. Without it the report renders
+without the agent's sections and an info issue says so. Over a cap it is
+refused, naming the field, and the agent shortens it: code never cuts or
+drops text the agent believes it wrote. The skill's step lists what code
+writes (the stops' owner, the research verdicts, what was not searched, the
+weather, the register, the checklist) and asks that none be restated.
+
+**The trial cases.** Both scenario scripts end `export-days`, `save-report`
+(multi-day steps 96–97, route-1 alike). `report-prose-single` (route-1)
+and `report-prose-multi` (multi-day) are cut at the step before
+`save-report`, with one rider message («Looks good — write up the
+report»). Labels: a new judge kind in `planner_trial.py`,
+`report_prose`: a content document saved for the newest plan version,
+intro, decisions, judgement and left out present, each within its cap; and
+model-judged: *decisions* names choices and their reasons and retypes no
+figure of the tables, *judgement* says how effort and stops are spread and
+whether the trip arrives somewhere, no section restates what code writes.
+Effort: the judge S, each case a scenario file and its labels.
+
+**Decided (owner, 2026-12-19):** the strict model in its own module, stored
+as `report-prose-v<N>.json`; caps in characters, enforced by refusal,
+revisited after the trials; the two trial cases and the judge.
+
+**No `refine` field** (owner, 2026-12-19). An area stop is a break the
+planner leaves as a stretch with ranked options rather than one place
+(`stops/placement.py`, `_area_stop`); a plan with one is offered to refine
+with the rider, and today's report adds *To refine with the rider*, a
+marker asking for the stretch, its count and categories, the options, the
+rough time and the choice put to the rider. Code holds all of it but the
+last line: it renders the area row whole with a fixed line («Your choice:
+one of these, or another in the stretch»). A reason to prefer one option
+(by the river, open on Sundays) is a decision, in *Decisions and trade-offs*.
+No recorded run had an area stop, so no trial would have exercised the
+field.
+
+### Task 8's food gaps and task 3's floors (owner, 2026-12-19: agreed)
+
+**Food gaps (RP-5).** The rule exists: `survey.gaps` measures each stretch
+with no place of a category, the one before the first place and the one
+after the last included, and discovery runs it over the whole route per
+category and for water (`places-*.json`'s `longest_gap`). The report runs
+the same function per day, over the day's km, for shops and for food. One
+consistent rule (owner).
+
+Swept over seven runs, twelve days (each day's longest stretch, km):
+
+| Run | Day | No shop | No food | A-20's flags (a stretch between stops with 0–1 backups) |
+|---|---|---|---|---|
+| single-day-alt (1202, 1203) | 1 | 25.6 (22.3–48.0) | 56.5 (24.6–81.1) | 3 each, among them 0.0–0.1 and 64.7–71.3 |
+| single-day (1207, 1209) | 1 | 15.6 | 16.0 | none / 3 (0.0–0.3, 34.4–35.4, 39.9–40.7) |
+| multi-day-short | 1 | 34.7 | 31.1 | 4, among them 78.0–78.0 |
+| multi-day-short | 2 | 20.2 | 40.0 | 6 |
+| multi-day-alt | 1 / 2 / 3 | 9.2 / 10.1 / 5.1 | 16.8 / 30.3 / 11.8 | 1 / 2 / 1 |
+| multi-day | 1 / 2 / 3 | 6.2 / 10.9 / 5.0 | 9.8 / 9.9 / 12.4 | 1 / 1 / none |
+
+A-20's flags mark short stretches between close stops (59.3–59.7, 78.0–78.0)
+and miss the 56.5 km with no food, split across stretches some of which have
+food just off them. With a place counted only within 500 m of the route,
+route 1's longest stretch with no shop is 22.3 km (0.5–22.8), RP-5's
+evidence, against 15.6 with everything discovery found; the latest run's
+day 3 11.9 against 5.0 for shops, 18.1 against 12.4 for food.
+
+**Decided:**
+
+1. Per day, `survey.gaps` over the day's km, for shops and for food.
+2. A place counts as far off as discovery searched (food 1.2 km, shops
+   1.5 km): no new figure; the line states the distance («longest without a
+   shop: 25.6 km; a shop within 1.5 km of the route counts»).
+3. Both figures every day; a stretch of `gap_warning_km` (30 km,
+   discovery's) or more is marked *consider*. On the sweep: 56.5, 40.0,
+   34.7, 31.1, 30.3.
+4. A-20's flag goes: its sentence «A stretch whose backups hold one option
+   or none is where the day turns on a service» is struck; the backup lists
+   stay.
+
+**The floors (task 3).** `_floors` (`stops/plan.py`) computes the break
+minutes, the effort floor, the food minutes, the food floor and the meals
+each time a day's stops are derived, and keeps them only in a warning's
+`detail`, only on a day short of a floor.
+
+**Decided:** `_floors` returns its figures always, stored in the day's
+`schedule` beside `violations` where they are computed; `validate-plan`'s
+`days[].load` carries them as it carries `breaks_h` and `riding_h`
+(`day/figures.py`); the report reads them from the recorded validation, as
+it reads the trip's table. *Short* is the warning's own test, tolerance and
+rounding share included, so the report says short exactly where the warning
+fires and *met* elsewhere (the latest run's day 1, 30 min against about 34,
+reads met). A stored shape: in task 1's minor version or the next.
+
+**Size** (2026-12-19, latest runs; files are compact JSON). The record for
+every day, with the break minutes, the food minutes, both floors, *short*,
+the meals and the stops counted: about 1.3 KB for the three days of
+`20261215T133834Z-multi-day` (plan-v3 93.0 KB, its validation 9.8 KB),
+0.65 KB for `20261209T160114Z-single-day` (52.7 KB, 8.1 KB). The plan grows
+by it, and so does the validation, which is `validate-plan`'s response
+(`report.to_dict()`): about 13% of the multi-day response, 8% of the
+single-day's. Task 1 drops the stored stop additions, 6.1 and 3.7 KB, so the
+plan shrinks overall. Most of the record is the names of the stops counted
+for breaks; leaving those out (the stops are in the day's own list) halves
+it, decided at build.
+
+### The scoping discussion (2026-12-19)
+
+Kept as the record behind § *Decided at the scoping review*, which answers
+every point marked open here.
+
+- **Q-1. Whether the agent's three prose passages stay optional.** Today
+  three `TO WRITE` markers ask the agent for prose no document holds: why
+  the plan is what it is (under the stop tables), step 8's judgement of the
+  trip (under *The trip as a whole*, D-108) and what was left out (under the
+  assumptions); `WRITTEN_MARKERS` and `TRIP_MARKER` in
+  `constants/result.py`. In report-v3 of `20261215T133834Z-multi-day` they
+  are about 450 words of 4,321. Under the edits file they become `add`
+  entries, and "with no edits the report is complete" makes them optional:
+  a report could reach the rider with no judgement.
+  - *Optional, the skill asking for them*: no rule in code; a report without
+    them is seen in the run review. The judgement is also in the chat (step
+    8).
+  - *Required `add`s*: `save-report` refuses or warns without them; a check
+    on prose presence, which is half of the audit V2 holds (future/v2.md
+    § *The audit agent*).
+  - *Recommendation:* optional, the skill asking for them; procedure §9's
+    *code owns* line reread with it.
+  - **Owner's direction (2026-12-19), replacing the recommendation:** the
+    agent is asked for this content *before* the report is generated, with
+    more specific requirements (an intro of 2–3 lines, then the general
+    judgement, with limits), saved to a file, and code renders it. It keeps
+    the agent's text as a document of the run and the flow simpler. Read
+    against the design: one input document keyed by section, naming the
+    plan version, carrying the edits file's `add` (and possibly `omit`), so
+    one input replaces two mechanisms. Code checks the plan version, every
+    expected key present and the limits; what the prose says stays
+    unchecked (V2 audit).
+  - *How many sections now* (0.69.3, 2026-12-19): three always (why the
+    plan is what it is; the trip's judgement, written for a single-day plan
+    too since slice 10, `cli/deliverables.py`'s `trip=`; what was left out),
+    a fourth on an area-level plan (*To refine with the rider*, one entry per
+    area stop; no recorded run had one). Words in
+    `20261215T133834Z-multi-day` report v1 → v3: why 160 → 237, judgement
+    189 → 207, left out 117 → 139, about 580 in all at v3; the why grew with
+    each correction. Single-day and short runs that label the why: 67–79
+    words. Reports before slice 10 label none, so they are not measured.
+  - *Answered:* caps from the measured figures; a missing section is no
+    error, the report renders without it.
+  - **More sections, each scoped to what code cannot deliver** (owner,
+    2026-12-19: more may be asked for, with a better defined scope). Part of
+    report-v3's why restates what code holds or will hold: «Your own stops
+    are the ones with a `rider` origin» (task 3's owner of each stop), «its
+    length is the model's, not yours» (the minutes' class), the nights'
+    names and day 2 the longest (the day figures and overnight rows). What
+    is left is decisions, trade-offs, the rider's choices and judgement. The
+    candidate set, one section per kind:
+
+    | # | Section | Scope: only what the agent knows | When | Evidence |
+    |---|---|---|---|---|
+    | 1 | Intro | the trip in 2–3 lines, in the rider's terms | always | owner, 2026-12-19 |
+    | 2 | Decisions and trade-offs | each choice that shaped the plan and why: day count, nights, the order of stops, what the rider decided; a conflict that remains after a correction. No figure: they are in the tables | always | v3's why: «three days, not two», «day 2 is the longest on purpose» |
+    | 3 | Judgement of the trip (D-108) | whether effort and stops are spread sensibly, whether the trip arrives somewhere; one proposal at most | always | v3: 207 words |
+    | 4 | Considered and left out | places and options offered or found and not taken, with the reason | always | v3: 139 words |
+    | 5 | To refine with the rider | per area stop, the choice put to the rider | an area-level plan | a marker today; dropped 2026-12-19, code renders it (§ *Task 4's and task 12's design*) |
+
+  - **What a correction changed is not a section** (owner, 2026-12-19): it
+    is useful when comparing plan versions, not for a plan read on its own;
+    the conflict that remains goes into *Decisions and trade-offs*. Code
+    already names the days a revision changed in the header (slice 10,
+    D-109). § *What it would hold*'s line on D-95 (the agent's statement
+    added to the summary, its evidence slice 8e task 11's comparison) is
+    reread against this at the design, and D-95 with it.
+  - *Questions put, answered at the review* (no note per stop; caps from
+    the measured figures; prose not checked by code):
+    1. **A note per stop** ("what this stop is for"), which today's why
+       marker asks for. It sits close to rewording a generated entry, out of
+       V1. Recommendation: left out unless the design finds a case
+       *Decisions and trade-offs* cannot carry.
+    2. **The limits**: a cap in words or lines per section, set from the
+       measured figures above.
+    3. **Whether "nothing code delivers" is testable in prose.** Code cannot
+       check content; it could refuse digits and times (refer to a figure,
+       never retype one), a rule to sweep over the recorded reports before it
+       is built.
+- **Q-2. Whether this slice builds the chat's day view.** The owner's
+  finding on slice 10's closing run: a day's stops take a different form in
+  almost every message (§ *A day's stops in one form*). The report's day rows
+  are that form; showing them in the chat needs a command that prints them
+  and a skill line that quotes it. The drafts before research are
+  slice-11a.md's (*A draft of every day before research*). Its outline is
+  agreed below; whether the task is this slice's is confirmed at its design
+  (§ *Left to design*).
+  - **Proposal, agreed in outline (owner, 2026-12-19).** One row type and
+    one text layout in the core, built from whichever document a call
+    makes: a proposal (`fit-stops`), an adjusted variant (`adjust-variant`),
+    a plan (`save-plan`, then the report). No new command: those responses
+    gain a `day_view` field, the rendered day, which the skill quotes as is
+    whenever a day is shown; one JSON envelope kept, no extra call. A cell a
+    stage does not hold yet reads "—", never a guess. The report's timeline
+    is the same layout with the plan's full row; slice 12's HTML renders
+    the row type. Slice 11a's drafts before research would use the
+    proposal's view as it stands.
+  - **A proposal shows no arrivals** (owner, 2026-12-19: drop the column
+    rather than complicate the core). `fit-stops` prices a draft (minutes,
+    detours, total against the day's room, D-68) and sets no arrival: it was
+    built to answer the room, not to schedule (`cli/adjust.py`,
+    `_handle_fit_stops`). Giving it arrivals was weighed and not taken. The
+    clock exists apart, `arrivals.DayClock` (checked 2026-12-19): it needs
+    the day's start, its stop additions, the route's legs and leg times, and
+    a caller that advances it stop by stop in order (`at` before a stop,
+    `passed` after, half the detour each way), as stop placement's pass does
+    (`stops/placement.py`, `place_day_stops`). `fit-stops` would repeat that
+    pass. The layout drops a column no row of the stage holds; arrivals
+    appear from `adjust-variant` on.
+  - **The research column stays in the chat's view** (owner, 2026-12-19:
+    assume the terminal fits it for now). It is each stop's verdict and
+    source tiers, «lead, not verified (crowd-sourced)», held only after
+    research, so a proposal and a variant drop it by the column rule above.
+    Revisited if a run shows the table wrapping.
+
+### Decided at the scoping review (owner, 2026-12-19)
+
+The answers to the 25 open items put on 2026-12-19, each standing for the
+item's recommendation unless it says otherwise. Every solution is to work
+for the HTML views of slice 12 with few changes (owner).
+
+- **The agent's sections.** Each section gets a cap, measured first; the
+  bigger *why* block may split in two, with a small intro. The report
+  renders complete without any of them, though having them adds value.
+  No note per stop. Prose is not checked by code: a sweep over the
+  recorded reports shows how heavy it is in figures, and the instructions
+  are tuned if it is; the V2 audit catches the rest. The planner does not
+  review the rendered report in V1.
+- **`omit` is dropped.** At worst code omits a section when it is not
+  needed or too long.
+- **D-95 is amended:** what a correction changed is not a report section;
+  the conflict that remains is in *Decisions and trade-offs*. (D-95 says
+  the agent states what changed, what was kept and the conflict left,
+  "to the rider and in the new version's report", resting on R-06, which
+  asks only to show consequences and remaining conflicts.)
+- **One origin per stop** derives the owner column, the minutes' class and
+  the *model recommendation* class.
+- **A position stop's short name** is its kind and its settlement.
+- **The day's end once; *Riding ends* a row,** dropped when it equals the
+  day's end.
+- **Facts per stop:** hours and entry, one line, researched stops only.
+- **Break and food minutes on every day,** against the model's floor: met
+  shown as information, short shown as something to consider; its style in
+  *The floors' style* below.
+- **The header** holds the agent's intro or nothing; paths and documents
+  move to a metadata section at the end of the report.
+- **The backups stay,** further down the report.
+- **The maps:** a map per day beside its day plan and one of the whole
+  trip; a single-day plan has the whole map only. The GPX is the source
+  (the route document holds no geometry: `route/profile-*.json` is bins
+  of km and elevation). Merged markers are checked by eye later.
+- **The *Done when* and its evidence:** planner trials generating a
+  single-day and a multi-day report, and one test run.
+- **The baseline:** the latest single-day and multi-day runs; recorded
+  anew or by a planner trial if needed.
+- **The report's order:** header, intro, notice, the whole-trip map, the
+  judgement of the trip, each day's content (its map, figures, timeline),
+  *Decisions and trade-offs*, everything else, the source register, the
+  metadata. *Why the plan looks like this* merges into *Decisions and
+  trade-offs*. The caps start from the measured figures below and are
+  reviewed after the tests.
+- **Names:** the research or Wikipedia name first, then the map's; never
+  filled from a settlement; a bare name shown with its category and km
+  («Pałac — a palace, km 71.3, 930 m off the route»). Merge's prefetch
+  already replaces a map name with the Wikipedia title (`name_from`), so the
+  case left is a bare name with no page.
+- **The overnight row** as proposed: a timeline row after *Riding ends*,
+  its distance off the track or out and back, the places to stay mapped,
+  none booked.
+- **The floors' style** as proposed: a line per day beside *Riding*,
+  «Food: 30 min, the model's floor 42 min — 12 min short; consider …»,
+  plain text, *consider* the only mark; a level in the core, styled by HTML.
+- **The register** sits just before the metadata, its structure kept. Full
+  rows only for the sources the plan's places rest on, the rest summarised:
+  the report does not list every retrieval, which is too much; the run's
+  data holds them (owner, 2026-12-19). In `20261215T133834Z-multi-day` the
+  plan cites 15 of about 101 distinct sources; 14 back a planned stop or
+  the nights, one (Visit Malopolska on Dębno church) none: it backs a
+  sentence of the plan's (the day 1 break moved off Dębno church, closed
+  12:00–13:00), and the plan's assumptions, uncertainties and verification
+  tasks are plain strings with no source ids, so no document links the two.
+  - *Options weighed:* (a) full rows for the sources a planned stop or the nights cite,
+    every other one summarised, Dębno's among them: no model change, a
+    sentence may rest on a source the register only counts; (b) the plan's
+    statements carry `source_ids`, so the sources they rest on get rows
+    too: a stored change to the plan. *Recommendation:* (a) for V1; (b) beside
+    the V2 audit, which reads what a sentence rests on. **Decided: (a)**
+    (owner, 2026-12-19).
+- **The map stays simple** (owner, 2026-12-19): the track, stops, days'
+  ends and attribution on a blank ground, no real map now. A real map is
+  the V2 viewer's (future/v2.md § *Planner dynamic UI*). **Labels: town names only** (owner, 2026-12-19,
+  the recommendation), from discovery's settlement query the run already
+  holds, for orientation on a blank ground; no fetch.
+- **The catalogue is V2** (owner: not critical now): PLAN.md § V1 scope and
+  future/v2.md § *The report's wording*, with what this scoping found.
+- **`PlaceRef` and the stop lifecycle in one go** (owner: to simplify the
+  core; it should not extend the scope much). Slice 12a's item *The stop
+  lifecycle collapsed into one shape* comes here, marked moved in
+  slice-12a.md (2026-12-19).
+- **The chat's day view:** checked 2026-12-19, nothing built since slice
+  10's run: no command prints a day's rows, and the skill fixes only the
+  day's end sentence (step 10, D-39).
+
+Measured for the caps (2026-12-19, every report since 0.34.0): the why
+160–415 words, of which the larger restate code (the stops' owner, a block
+on what research gave, which repeats the verdicts); the judgement 189–207
+(one run); what was left out 117–325, much of it the register's and the
+checklist's (not searched, weather, discovery's set-aside kinds). Two runs
+added a block on what the plan does not record, one an «Artwork to watch
+for» list, neither asked for. Figures in the prose: 1–13 per section,
+mostly times and km the rider gave; restating code's content weighs more
+than figures, so the instructions name what code writes.
+
+Proposed caps: intro 3 lines (about 60 words); *Decisions and trade-offs*
+about 200; the judgement about 150; *Considered and left out* about 150, a
+list; *To refine with the rider* about 50 per area stop (dropped with
+`refine`, 2026-12-19: code renders an area row whole).
+
+### The scope questions of 2026-11-22 (RP-1 to RP-6)
 
 Saved from the scope discussion (owner, 2026-11-22), each with its starting
-point.
+point; their state after the scoping review of 2026-12-19 is the table's
+last column. The starting points are hints, not decisions (owner,
+2026-12-19). RP-2's starting point is built (slice 9e item 5: the checklist is the
+plan's `verification_tasks`, written by code alone). X-32: a re-rank fetched
+the whole prefetch again (slice 8c's run register), so one source has several
+records. N-7: stops taken one after another arrive one after another (slice
+8e's register), so two rows can share an arrival.
 
-| Id | Question | Starting point |
-|---|---|---|
-| RP-1 | What is a register row? | One per distinct source, with its retrieval times, over discovery, prefetch and research; failed searches apart. The plan holds only cited sources, and the three runs' 42, 40 and 47 records are 28, 29 and 32 distinct ones, a re-rank fetching again (X-32). source-records.md says one record per retrieval, so the report groups and the records stay. |
-| RP-2 | Where do checklist items come from that code does not have? | The plan's `verification_tasks` before saving, a late one through `add`. All three reports had items the plan lacked (food and water, route access). |
-| RP-3 | Which sections can be omitted? | The catalogue and the backups only. |
-| RP-4 | What gets a catalogue card? | A planned sight, by the place's category and not the stop's kind, "not researched" shown. By `identity` alone run 2 gave two supermarket cards, and by kind run 3's fort and palace, both `rest` stops, are missed. 6 of the 10 attraction stops had an `identity`. |
-| RP-5 | Which food gap survives omitting the backups? | Each day's longest stretch with no shop and its longest with no food, read over the route and not between stops. A-20's rule (a stretch between stops with one option or none) fails on the three runs: it flags run 2's km 0–0.3 and 64.7–71.3, and misses km 22.3–48.0 without a shop there and km 0.5–22.8 in runs 1 and 3. |
-| RP-6 | How are after-ride stops and bare names shown? | After *Riding ends*: run 3's walk arrives 14:56 and riding ends 15:02, its detour counted as riding (D-86). A bare name with its km and its catalogue line, never completed from the stop's settlement: run 2's "Pałac" carries Kopiec, and research places it in Rzędziszowice. The shared arrival is slice 8e's N-7. |
+| Id | Question | Starting point | State, 2026-12-19 |
+|---|---|---|---|
+| RP-1 | What is a register row? | One per distinct source, with its retrieval times, over discovery, prefetch and research; failed searches apart. The plan holds only cited sources, and the three runs' 42, 40 and 47 records are 28, 29 and 32 distinct ones, a re-rank fetching again (X-32). source-records.md says one record per retrieval, so the report groups and the records stay. | decided: full rows for what stops and nights cite, the rest summarised; the records stay one per retrieval |
+| RP-2 | Where do checklist items come from that code does not have? | The plan's `verification_tasks` before saving, a late one through `add`. All three reports had items the plan lacked (food and water, route access). | built (slice 9e item 5) |
+| RP-3 | Which sections can be omitted? | The catalogue and the backups only. | void: `omit` dropped |
+| RP-4 | What gets a catalogue card? | A planned sight, by the place's category and not the stop's kind, "not researched" shown. By `identity` alone run 2 gave two supermarket cards, and by kind run 3's fort and palace, both `rest` stops, are missed. 6 of the 10 attraction stops had an `identity`. | V2, with the catalogue |
+| RP-5 | Which food gap survives omitting the backups? | Each day's longest stretch with no shop and its longest with no food, read over the route and not between stops. A-20's rule (a stretch between stops with one option or none) fails on the three runs: it flags run 2's km 0–0.3 and 64.7–71.3, and misses km 22.3–48.0 without a shop there and km 0.5–22.8 in runs 1 and 3. | decided: `survey.gaps` per day for shops and food, at discovery's distances (§ *Task 8's food gaps*) |
+| RP-6 | How are after-ride stops and bare names shown? | After *Riding ends*: run 3's walk arrives 14:56 and riding ends 15:02, its detour counted as riding (D-86). A bare name with its km and its catalogue line, never completed from the stop's settlement: run 2's "Pałac" carries Kopiec, and research places it in Rzędziszowice. The shared arrival is slice 8e's N-7. | decided: *Riding ends* a row, after-ride stops after it; names as § *Decided*, never from a settlement |
 
-Its *Done when*, to be refined: a driven run closes with a report whose
-figures, timeline, map, register and checklist are rendered from the run, no
-figure in them retyped, nothing internal in it, and what the rider asked for
-in it or named as not served.
+### Done when
+
+Decided 2026-12-19, checked in this order:
+
+1. The unit and property tests pass, and the replays pass with only the
+   expected differences (`replay_versions.py --expect`).
+2. Reports and maps regenerated offline from the latest single-day and
+   multi-day runs, with a prose file, are shown against their reports of
+   today; the owner has read them.
+3. The two report trial cases (`report-prose-single`,
+   `report-prose-multi`) meet their labels in 3 of 3 trials, run in two
+   rounds (owner, 2026-12-19, expecting problems early): one trial per case
+   (`--trials 1`), fixed until both pass, then two more per case
+   (`--trials 2`). A failure in the second round reopens the fix and both
+   rounds. Each round needs the owner's go (live calls).
+4. A driven multi-day run with one correction closes with a report and maps
+   whose figures, timeline, register and checklist are rendered from the
+   run, no figure retyped, nothing internal outside the metadata, the
+   agent's sections from its prose file, and what the rider asked for in it
+   or named as not served.
 
 Added 2026-12-18 (owner decided `PlaceRef` stays here): the place classes and
 `PlannedStop`'s join fields carry one place reference (`PlaceRef`,
@@ -287,7 +980,9 @@ schema's minor version bumped.
 
 ## From slice 10 (closed 2026-12-15)
 
-What slice 10 left for this slice's renderer, proposed, not decided:
+What slice 10 left for this slice's renderer; both decided at the scoping
+review (2026-12-19): the overnight row as a timeline row, a map per day and
+one of the whole trip.
 
 - The overnight area's row in the timeline, with its name and source (R-04):
   slice 10's report states the area per day («Overnight area: Szczawnica»)
@@ -310,112 +1005,37 @@ Moved from 10b's appendix and its *Dropped or moved* (owner, 2026-12-17):
   in a structure slice", 9c's note, asked which gives way); moved here
   because the report core reads places across documents. The rename of a
   stop's minutes (`duration_min` against `minutes`) that used to join it
-  went to slice 9c's task 12. Slice 12a's design reads whether this slice
-  made it.
+  went to slice 9c's task 12, then slice 12a's, and is this slice's with
+  the one stop shape since 2026-12-19 (task 1): `StopAddition` keeps
+  `minutes` where `PlannedStop` has `duration_min`, part of the one stop
+  shape (engineering.md § *Stop and place models — the outlook*, item 1;
+  `duration_min` has 44 uses in `src`, 2026-12-19). Slice 12a's design reads
+  whether this slice made it. Neither `PlaceRef` nor `PlaceOnRoute` is in
+  `src` (2026-12-19).
   **Decided 2026-12-18 (owner): it stays in this slice.** Built with the
-  core, as a schema change and a minor version; slice 12a's stop-lifecycle
-  change reads it as done.
+  core, as a schema change and a minor version; since 2026-12-19 with the
+  stop lifecycle in one shape, moved here from slice 12a (task 1).
 - **A plan's days and stops printed for a run review** (seen in the review of
   `20261214T082706Z-multi-day-alt` § 7: ad-hoc Python twice): the report's
   timeline is that view, and a review reads it there rather than from a
   printer of its own.
 
-## Stale, to review
+## Appendix: rows for other slices
 
-Notes from the 2026-12-18 read against the code (0.69.3). The sections below
-and these points in the main body above are unedited; each note says what is
-true now.
+Rows this slice does not take, each naming the slice it would move to
+(design.md rule 3). They move when the owner asks.
 
-Points left in the main body:
 
-- **The head's status line** ("not started; design open") is stale. Slice 9e
-  item 5 (0.34.0) built part of the core in `report.py`: `day_contents`,
-  `StopRow` with `minutes_class`, `legend_lines`, `source_lines`,
-  `checklist_lines`, and `report_trip.py`. § *What slice 11 takes from it*
-  says so.
-- **§ Not decided, first paragraph** (order against slices 9b and 10): both
-  are closed. PLAN.md § Slice order fixes 11, 11a, 12, 12a, 13. The file
-  also has no *To pick up* head, which AGENTS.md reads.
-- **§ From slice 10's second multi-day run** cites "§ *To sync with slice
-  10*", which no longer exists; the section is *From slice 10 (closed
-  2026-12-15)*.
-- **§ What it would hold** says the day's rows start from
-  `variants._day_row` and that `backup_lines` and `claim_lines` return
-  Markdown. `_day_row` exists, but § *What slice 11 takes from it* starts
-  the core from `report.py`'s `DayContent` and `StopRow`. The two
-  contradict each other; `backup_lines` and `claim_lines` are still
-  Markdown.
-- **§ From slice 9c's closing run, "The day line gives three end times"**:
-  `DayContent` holds `finish_time`, `day_end_time` and `buffer_min`, so it
-  may be built already. Recheck against a report before building.
-- **§ From slice 10b, `PlaceRef` / `PlaceOnRoute`**: neither name appears in
-  `src`, so the rename is unbuilt. `duration_min` still has 44 uses in `src`,
-  so slice 9c's task 12 rename (a stop's minutes) needs checking too.
-- **Ids with no definition left in the repository**: X-12, X-32, G-3, G-8
-  and N-7 appear only in slice-11.md and slice-11a.md (X-12). Their
-  registers were triaged away in slices 8e and 9c and are in git history.
-  Each needs a short description beside it (design.md rule 8) or a
-  replacement by what it named. RP-1 to RP-6 are defined in this file.
+- **To slice 11a: a draft on stdin** (owner, 2026-11-26; from the Overpass
+  review). `save-plan`, `select-variant`, `adjust-variant` and the other
+  commands that take a draft read it from a path, so the coordinator writes a
+  file first. A stray `cat >` in that step hung route 1's save for 120 s
+  (slice 9d's § 29, docs/plan/history.md; its fix is the skill's: the Write
+  tool). Accepting `-` for stdin removes the file for the coordinator. Open:
+  whether the run should still keep the draft as a document, since today the
+  file is what a reader of the run sees. A CLI change, not a report one;
+  `cli/` has no stdin handling (checked 2026-12-18).
 
-Sections moved here:
-
-- **Why it is a slice**: its first paragraph says the register, the
-  checklist and the day table are `TO WRITE` markers retyped by the agent.
-  Code writes all three since 0.34.0; the three markers left are the plan's
-  why, the trip's judgement and what was left out (SKILL.md § report,
-  `WRITTEN_MARKERS`, `TRIP_MARKER`). The 8c measurements in its list are
-  dated evidence and stay true as such.
-- **From the Overpass review**: the stdin draft (`-`) is a CLI change, not a
-  report one, and `cli/` has no stdin handling yet. Candidate home: slice
-  11a.
-- **From slice 9d**: #14 is marked closed in its own text (slice 9e item 5,
-  0.34.0), and its fix is the report's, so the section is history.
-
-### Why it is a slice
-
-§9 says code emits the source register and the verification checklist "so none
-of them can be omitted or paraphrased away". `save-report` writes the notice,
-the section skeleton (`constants.result.SECTIONS`), the backups and the verified-or-lead
-lines, and warns on an unvalidated plan (D-66). The register, the checklist and
-the day table are `TO WRITE` markers the agent fills by retyping figures from
-the plan. Retyping is where run 2 of slice 7e's arrival defect surfaced, and
-where slice 7f's run carried facts from model knowledge into prose that no
-check reads. Both runs on slice 8's route retyped the stop table and converted
-hours by hand.
-
-Read on slice 8c's three closing runs (2026-11-22):
-
-- 52–57% of a final report's words are in sections code can write whole.
-- Every report opens with the run id and run paths, and the lines code writes
-  carry D-11, D-84 and D-86, all of which §9 forbids.
-- The same figure gets a different class from one run to the next: riding time
-  is *estimated* in run 1 and *calculated* in run 3.
-- The day reads as dense text. A timeline and a map of the same data read at a
-  glance.
-
-### From the Overpass review (2026-11-26)
-
-- **A draft on stdin** (owner, 2026-11-26). `save-plan`, `select-variant`,
-  `adjust-variant` and the other commands that take a draft read it from a
-  path, so the coordinator writes a file first. A stray `cat >` in that step
-  hung route 1's save for 120 s (slice 9d's § 29, docs/plan/history.md; its fix is the skill's:
-  the Write tool). Accepting `-` for stdin removes the file for the
-  coordinator. Open: whether the run should still keep the draft as a
-  document, since today the file is what a reader of the run sees.
-
-### From slice 9d (2026-11-27)
-
-#### The report's inputs have no query command (slice 9d #14)
-
-- **What happens.** The report's prose needs the plan's stop rows, the
-  source register and the workers' `failed_research`; no command returns
-  them, so the coordinator reads `plans/plan-v1.json`,
-  `places/sources-001.json` and the worker results by script, against D-94.
-- **Case.** Four such reads in this run, about 17 KB.
-- **Cost.** The rule the skill states is broken by the step that needs it,
-  and the figures the report quotes pass through the agent's script.
-- **Fix.** Local: `query-plan` (day rows, stops, sources), or `save-report`
-  writing the register rows itself.
-- **Proposed home.** This slice (owner, 2026-11-27, from slice 9d): the report is rebuilt here, with the register and day tables `save-report` could write (slice 9e's G-3 and G-8).
-- **Closed** by slice 9e's item 5 (0.34.0): `save-report` writes the day
-  tables and the register, and the report window reads neither by script.
+*Why it is a slice* (the 8c measurements and the `TO WRITE` markers before
+0.34.0) and *From slice 9d* (#14, closed by slice 9e's item 5) were removed
+on 2026-12-19 as history; their text is at 8c0a966.

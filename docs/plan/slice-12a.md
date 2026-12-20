@@ -43,21 +43,11 @@ the tools 10b built (docs/plan/history.md has its row):
 
 ## Moved from slice 10b (owner, 2026-12-17)
 
-- **The stop lifecycle collapsed into one shape** (10b's batch 2 design,
-  *Decisions* 1; owner: «maybe 12a? with updated content?»). Slice 10b moves
-  the five stop classes (`StopPosition`, `StopMatch`, `DecidedStop`,
-  `StopAddition`, `StopPlan`) into the layers and leaves the shape: a day's
-  stops are stored with working keys `PlannedStop` lacks (`rule`, `prefer`,
-  `after_h`), and `StopAddition` is stored as `stop_additions` in stage and
-  plan documents with `minutes` where `PlannedStop` has `duration_min` (the
-  three multi-day runs of 12-12, 12-14 and 12-15). One shape changes stored
-  documents, so this slice's "changes no product behaviour" gains it as its
-  named exception: the rider sees nothing new, the documents' shape
-  changes, and the replays run with the differences expected
-  (`replay_versions.py --expect`). Its source: docs/plan/engineering.md
-  § *Stop and place models — the outlook*, item 1. Slice 11's place
-  reference (`PlaceRef`, `PlaceOnRoute`) is the same kind of change; this
-  slice's design reads whether 11 made it.
+- **The stop lifecycle collapsed into one shape: moved to slice 11**
+  (owner, 2026-12-19: built with the place reference `PlaceRef`, «to
+  simplify the core», as slice 11's task 1). Its text is slice 11's
+  § *Tasks*, task 1, and § *Left to design*; this item's earlier text is in
+  git history at 8c0a966. This slice's design reads it as done.
 - **The two costs, as slice 10b left them** (owner, 2026-12-15 and
   2026-12-17: «both are things to track and improve, lets work on their
   design later … Waiting for tests is sometimes annoying for me. Also
