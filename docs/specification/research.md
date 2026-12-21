@@ -148,8 +148,9 @@ spending, not adequacy).
   period. An overnight area is out of scope: it is not a dated claim, and the
   plan is careful never to assert that accommodation there exists. The check
   reports; what to do about a lead stays above the code (D-28).
-- **A lead is marked by code, and passes.** The report's *Verified and leads*
-  marks each researched stop from the check's own verdict, so the check
+- **A lead is marked by code, and passes.** The report's day plan marks each
+  researched stop, in its timeline and in the line under it with the stop's
+  hours and access, from the check's own verdict, so the check
   passes on leads and warns only on an untestable period. A position stop
   (`resolution: position`) makes no claim about a place and is left out of
   both source checks. Reason: every run warned here (3 of 4 stops in one)

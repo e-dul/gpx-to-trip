@@ -378,6 +378,28 @@ class StopMatch:
 
 
 @dataclass(frozen=True)
+class EffortModelMinutes:
+    """A day's break and food minutes against what the effort model owes each (D-14a).
+
+    The closest existing type is the shortfall warnings' ``detail``, and it
+    cannot hold the invariant this exists for: **the figures on every day, met
+    or short**, so a reader states a met figure as well as a short one.
+    ``breaks_short`` and ``food_short`` are the warnings' own test, tolerance
+    and rounding share included: short exactly where a warning fires.
+    """
+
+    break_minutes: float
+    break_owed_minutes: float
+    breaks_short: bool
+    food_minutes: float
+    food_owed_minutes: float
+    food_short: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
 class StopPlan:
     """Rest and meal stops derived for one day, and what produced them.
 
@@ -416,6 +438,8 @@ class StopPlan:
     # its purpose, and its length where D-85 has it win -- a line with no
     # minutes that names where a meal fell keeps the meal's, not the zero floor.
     additions: list[StopAddition] = field(default_factory=list)
+    # The day's break and food minutes against what the effort model owes, met or short.
+    effort_model_minutes: EffortModelMinutes | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

@@ -17,9 +17,11 @@ from typing import Any, Literal
 
 from gpx_to_trip.models.base import StopVerdict
 from gpx_to_trip.models.request import DailyLimits
+from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import LocalFactCited, StretchBackups
 from gpx_to_trip.types.research import DoneFor
+from gpx_to_trip.types.stops import EffortModelMinutes
 
 # §9's six provenance classes: every figure and statement in a report has one.
 Provenance = Literal[
@@ -43,10 +45,15 @@ class StopRow:
     only through the schedule's off-ride window.
 
     ``name`` is the plan's; ``kind``, ``position`` (a stop §3.1 resolved to a
-    position, named by its settlement) and ``span`` are what a renderer words
-    it with. ``minutes_origin`` is the plan's (D-90) and ``minutes_class`` its
-    class. ``verdict`` and ``tiers`` are a researched stop's D-29 verdict and
-    the tiers of the sources it cites; None and empty for one not researched.
+    position) and ``span`` are what a renderer words it with. A position is
+    called by its kind and ``settlement``, the town its name or the rider's
+    line gives, else by its kind and km: never by the rider's line, whose
+    text holds the minutes and the rider's notes (RP-6). ``owner`` is whose
+    stop it is: the rider's where it answers a request line (its
+    ``candidate_id``), else the planner's. ``minutes_origin`` is the plan's
+    (D-90) and ``minutes_class`` its class. ``verdict`` and ``tiers`` are a
+    researched stop's D-29 verdict and the tiers of the sources it cites;
+    None and empty for one not researched.
     """
 
     arrival: str | None
@@ -54,7 +61,9 @@ class StopRow:
     name: str
     kind: str
     position: bool
+    settlement: str | None
     span: tuple[float, float] | None
+    owner: Literal["rider", "planner"]
     minutes: float
     minutes_origin: str | None
     minutes_class: Provenance
@@ -65,6 +74,26 @@ class StopRow:
 
 
 @dataclass(frozen=True)
+class OvernightRow:
+    """The night a day ends at, as its timeline's last row (D-103).
+
+    The closest existing type is the plan's ``OvernightArea``, and it cannot
+    hold the invariant this exists for: **the night with what the rider
+    needs to judge it** -- the ride out to it and back (``offset_m``, the
+    straight line from the track), the places to stay mapped and none
+    booked, who published the sources it cites (a source's title where it
+    names no publisher), each once, and its uncertainties.
+    """
+
+    area: str
+    at_km: float | None
+    offset_m: float | None
+    candidates: int | None
+    sources: tuple[str, ...]
+    uncertainties: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class DayContent:
     """A day's figures as the report states them, read from the plan's day and schedule.
 
@@ -72,6 +101,13 @@ class DayContent:
     the invariant this exists for: **the figures a rider reads, each the
     schedule's own** -- a time is never derived here, only selected, so the
     report and the plan cannot disagree (D-13).
+
+    The day ends once, at ``day_end_time``, its buffer included.
+    ``riding_ends`` is the buffer-free arrival at the end of the ride, a row
+    of the timeline with the after-ride stops after it; None where nothing
+    follows the ride, so the riding's end is the day's. ``effort_model_minutes`` are the
+    day's break and food minutes against the effort model's, as the plan's
+    recorded validation holds them; None without one.
     """
 
     day: int
@@ -84,13 +120,14 @@ class DayContent:
     stop_time_h: float | None
     before_ride_min: float
     after_ride_min: float
-    end_arrival: str | None
+    riding_ends: str | None
     buffer_min: float | None
     finish_time: str | None
     day_end_time: str | None
     daylight: Mapping[str, Any] | None
     boundary_reason: str | None
-    overnight: str | None
+    overnight: OvernightRow | None
+    effort_model_minutes: EffortModelMinutes | None
     limits: DailyLimits
     stops: tuple[StopRow, ...]
 
@@ -147,7 +184,10 @@ class ResearchedStop:
     cannot hold the invariant this exists for: **the verdict a check reads
     beside the tiers and the dates a reader is shown**, so the report marks a
     lead exactly where ``claims_verified_or_leads`` finds one (D-109).
-    ``done_for`` is None where it was not worked out.
+    ``done_for`` is None where it was not worked out. ``hours`` and
+    ``access`` are the merged research's findings for the day's date, the
+    hours read from a schedule where no finding was for it
+    (``hours.claim_for``); None where nothing answered them.
     """
 
     day: int
@@ -157,6 +197,8 @@ class ResearchedStop:
     verdict: StopVerdict
     tiers: tuple[str, ...]
     done_for: DoneFor | None
+    hours: ClaimFinding | None = None
+    access: ClaimFinding | None = None
 
 
 @dataclass(frozen=True)

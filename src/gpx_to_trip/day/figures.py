@@ -136,6 +136,9 @@ def _load(day: DayPlan, load: DayLoad, legs_m: float, trip_start: Any) -> dict[s
         "day_h": round(load.total_h, 2) if known else None,
         "ends_at": day_ends_at(start, load.total_h) if known and start else None,
         "speed_model": load.pacing.speed.model_name,
+        # The break and food minutes against what the effort model owes, as the day's
+        # schedule recorded them when its stops were derived (D-14).
+        "effort_model_minutes": (day.schedule or {}).get("effort_model_minutes"),
     }
 
 

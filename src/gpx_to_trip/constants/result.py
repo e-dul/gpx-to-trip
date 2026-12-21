@@ -26,11 +26,7 @@ REGISTER_HEADING = "Source register"
 # (D-88, A-20). No marker, since no prose is asked for in it.
 BACKUPS_HEADING = "Backups between stops"
 
-# The section code writes whole after the backups: each researched stop marked
-# verified or a lead by the verdict validate-plan reads (D-29). No marker.
-CLAIMS_HEADING = "Verified and leads"
-
-# The section code writes after the verified-or-lead marks: §7's figures per
+# The section code writes after the backups: §7's figures per
 # day as the plan's recorded validation carries them, then a marker for the
 # planner's judgement of the trip as a sequence (D-108).
 TRIP_HEADING = "The trip as a whole"
@@ -123,20 +119,22 @@ FIELD_PROVENANCE: dict[str, str] = {
     "DayContent.stop_time_h": "estimated",
     "DayContent.before_ride_min": "estimated",
     "DayContent.after_ride_min": "estimated",
-    "DayContent.end_arrival": "estimated",
+    "DayContent.riding_ends": "estimated",
     "DayContent.buffer_min": "estimated",
     "DayContent.finish_time": "estimated",
     "DayContent.day_end_time": "estimated",
     "DayContent.daylight": "calculated",
     "DayContent.boundary_reason": "model recommendation",
-    "DayContent.overnight": "model recommendation",
+    "DayContent.effort_model_minutes": "estimated",
     "DayContent.limits": "user-provided",
     "StopRow.arrival": "estimated",
     "StopRow.at_km": "calculated",
     "StopRow.name": "source-reported",
     "StopRow.kind": "model recommendation",
     "StopRow.position": "calculated",
+    "StopRow.settlement": "calculated",
     "StopRow.span": "calculated",
+    "StopRow.owner": "calculated",
     "StopRow.minutes_origin": "calculated",
     "StopRow.detour_min": "estimated",
     "StopRow.riding": "calculated",
@@ -155,6 +153,14 @@ FIELD_PROVENANCE: dict[str, str] = {
     "ResearchedStop.verdict": "calculated",
     "ResearchedStop.tiers": "source-reported",
     "ResearchedStop.done_for": "calculated",
+    "ResearchedStop.hours": "source-reported",
+    "ResearchedStop.access": "source-reported",
+    "OvernightRow.area": "model recommendation",
+    "OvernightRow.at_km": "calculated",
+    "OvernightRow.offset_m": "calculated",
+    "OvernightRow.candidates": "calculated",
+    "OvernightRow.sources": "source-reported",
+    "OvernightRow.uncertainties": "model recommendation",
     "Register.sources": "source-reported",
     "Register.not_searched": "calculated",
     "Register.failed": "calculated",

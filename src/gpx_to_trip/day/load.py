@@ -189,6 +189,9 @@ def evaluate_day(
         stop_additions=[
             {**addition.to_dict(), "position": position} for addition, position in placed
         ],
+        effort_model_minutes=None
+        if stop_plan is None or stop_plan.effort_model_minutes is None
+        else stop_plan.effort_model_minutes.to_dict(),
         violations=list(load.violations),
     )
 

@@ -28,7 +28,7 @@ from gpx_to_trip.stops.marks import fold_or_place, merge_marks, rule_stop, state
 from gpx_to_trip.types.pacing import RestModel, TripPacing
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.types.stops import Mark, StopAddition, StopPlan
+from gpx_to_trip.types.stops import EffortModelMinutes, Mark, StopAddition, StopPlan
 from gpx_to_trip.utils.clock import duration_text
 from gpx_to_trip.utils.text import extend_distinct
 
@@ -416,20 +416,19 @@ def derive_stop_plan(
         )
         + len(holders)
     )
-    findings.extend(
-        _floors(
-            budget_minutes,
-            food_floor,
-            counted_h,
-            counted_ascent_m,
-            rest,
-            stops,
-            rest_part,
-            on_ride,
-            shared_rest,
-            len(sharers),
-        )
+    effort_minutes, floor_findings = _floors(
+        budget_minutes,
+        food_floor,
+        counted_h,
+        counted_ascent_m,
+        rest,
+        stops,
+        rest_part,
+        on_ride,
+        shared_rest,
+        len(sharers),
     )
+    findings.extend(floor_findings)
 
     # The day's figures are what the stops add up to, not what the rule
     # produced before rounding. Two figures that differ by seconds would put a
@@ -458,6 +457,7 @@ def derive_stop_plan(
         assumptions=rest.assumptions(),
         findings=findings,
         additions=merged,
+        effort_model_minutes=effort_minutes,
     )
 
 
@@ -477,7 +477,7 @@ def _floors(
     rider_stops: Sequence[tuple[StopAddition, float]],
     shared_rest: int,
     shared_food: int,
-) -> list[Issue]:
+) -> tuple[EffortModelMinutes, list[Issue]]:
     """The day's breaks and food against what the effort model owes each.
 
     D-14, D-85. Totals, read after the merge, so a fold costs nothing the
@@ -495,7 +495,8 @@ def _floors(
     their floor are put to the rider (D-14); food below its floor is told at
     the day's end and never asked, since only what the rider stated or placed
     makes it short (D-14). Neither names a stop to change, and the day's
-    stops stay as the merge left them.
+    stops stay as the merge left them. The figures are returned on every day,
+    met or short, for the day's schedule to keep (``EffortModelMinutes``).
     """
     break_minutes = 0.0
     food_minutes = 0.0
@@ -539,7 +540,8 @@ def _floors(
     riding_text = duration_text(round(counted_h * 60))
     tail_text = duration_text(round(rest.unbroken_tail_h * 60))
     shortfall = budget_minutes - break_minutes
-    if shortfall > max(0.5 * shared_rest + MARK_TOLERANCE_H, FLOOR_TOLD_PAST_MIN):
+    breaks_short = shortfall > max(0.5 * shared_rest + MARK_TOLERANCE_H, FLOOR_TOLD_PAST_MIN)
+    if breaks_short:
         total = round(budget_minutes)
         riding_part = round(rest.rest_minutes_per_hour * counted_h)
         found.append(
@@ -573,7 +575,8 @@ def _floors(
             )
         )
     food_short = food_floor - food_minutes
-    if food_short > max(0.5 * shared_food + MARK_TOLERANCE_H, FLOOR_TOLD_PAST_MIN):
+    food_is_short = food_short > max(0.5 * shared_food + MARK_TOLERANCE_H, FLOOR_TOLD_PAST_MIN)
+    if food_is_short:
         found.append(
             Issue(
                 code="food_time_below_model",
@@ -597,4 +600,12 @@ def _floors(
                 },
             )
         )
-    return found
+    effort_minutes = EffortModelMinutes(
+        break_minutes=round(break_minutes, 1),
+        break_owed_minutes=round(budget_minutes, 1),
+        breaks_short=breaks_short,
+        food_minutes=round(food_minutes, 1),
+        food_owed_minutes=round(food_floor, 1),
+        food_short=food_is_short,
+    )
+    return effort_minutes, found

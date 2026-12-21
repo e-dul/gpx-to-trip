@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from gpx_to_trip.constants.result import (
     BACKUPS_HEADING,
-    CLAIMS_HEADING,
     MARKER,
     REGISTER_HEADING,
     REQUIRED_NOTICE,
@@ -25,7 +24,6 @@ from gpx_to_trip.report.markdown import (
     assumption_lines,
     backup_lines,
     checklist_lines,
-    claim_lines,
     day_lines,
     source_lines,
     unanswered_lines,
@@ -123,13 +121,6 @@ def report_template(content: ReportContent) -> str:
         if heading == SECTIONS[0][0] and written:
             backups = backup_lines(content)
             lines += [f"## {BACKUPS_HEADING}", "", *(backups or ["- The plan has no days."]), ""]
-            claims = claim_lines(content.researched or ())
-            lines += [
-                f"## {CLAIMS_HEADING}",
-                "",
-                *(claims or ["- The plan has no researched stops."]),
-                "",
-            ]
             lines += [
                 f"## {TRIP_HEADING}",
                 "",
@@ -149,6 +140,6 @@ def report_sections(content: ReportContent) -> tuple[list[str], int]:
     sections = (
         [heading for heading, _ in SECTIONS]
         + (["To refine with the rider"] if areas else [])
-        + ([BACKUPS_HEADING, CLAIMS_HEADING, TRIP_HEADING] if written else [])
+        + ([BACKUPS_HEADING, TRIP_HEADING] if written else [])
     )
     return sections, markers + (1 if areas else 0) + (1 if written else 0)

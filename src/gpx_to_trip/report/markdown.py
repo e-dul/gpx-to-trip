@@ -13,9 +13,11 @@ from collections.abc import Sequence
 from typing import Any
 
 from gpx_to_trip.models.request import DailyLimits
+from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.types.report import (
     Assumptions,
     DayContent,
+    OvernightRow,
     Pace,
     Register,
     ReportContent,
@@ -56,17 +58,21 @@ _VERDICT_TEXT = {
     "unsourced": "no source cited",
 }
 
-# A position stop is named by its settlement, which says where and not what:
-# run 20261207T162340Z's table held "Świdnica" twice, a meal and a walk.
+# A position stop is called by what it is for and where: its settlement says
+# where and not what (run 20261207T162340Z's table held "Świdnica" twice, a
+# meal and a walk), and the rider's line says both with the minutes in it
+# («Meal in 40 min meal in Świdnica old town after the church», RP-6).
 _POSITION_PURPOSE = {
     "meal": "Meal",
     "food": "Food",
     "rest": "Break",
     "water": "Water",
     "resupply": "Shopping",
-    "attraction": "Time",
+    "attraction": "Sightseeing",
     "other": "Stop",
 }
+
+_OWNER_TEXT = {"rider": "yours", "planner": "planner's"}
 
 _OSM_ATTRIBUTION = (
     "Map data © OpenStreetMap contributors, available under the Open Database License "
@@ -146,17 +152,43 @@ def backup_lines(content: ReportContent) -> list[str]:
 
 
 def claim_lines(researched: Sequence[ResearchedStop]) -> list[str]:
-    """One line per researched stop, marked by D-29's verdict on its sources."""
+    """One line per researched stop: D-29's verdict, its hours and access on the day's date.
+
+    What the stop's research found for the ride date, beside the verdict on
+    the sources that found it, and what the research was done for (D-109).
+    """
     lines = []
     for stop in researched:
         at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
         lines.append(
-            f"- Day {stop.day}, {stop.name}{at}: {_VERDICT_TEXT[stop.verdict]}"
-            + (f"; cites {', '.join(stop.tiers)}" if stop.tiers else "")
-            + "."
+            f"- {stop.name}{at}: {_VERDICT_TEXT[stop.verdict]}"
+            + (f"; cites {', '.join(_TIER_TEXT[t] for t in stop.tiers)}" if stop.tiers else "")
+            + f". {_facts_text(stop)}"
             + (f" {_done_for_text(stop.done_for, stop.date)}" if stop.done_for else "")
         )
     return lines
+
+
+def _facts_text(stop: ResearchedStop) -> str:
+    """The stop's hours and access for the day's date, as its research found them."""
+    on = f"on {date_text(stop.date)}" if stop.date is not None else "for an undated day"
+    found = [
+        text
+        for label, claim in (("Hours", stop.hours), ("Access", stop.access))
+        if (text := _claim_text(label, claim)) is not None
+    ]
+    if not found:
+        return f"No hours or access found {on}."
+    return f"{on[0].upper()}{on[1:]}: " + "; ".join(found) + "."
+
+
+def _claim_text(label: str, claim: ClaimFinding | None) -> str | None:
+    if claim is None or claim.status in ("not_found", "not_applicable"):
+        return None
+    if claim.status == "contradicted":
+        return f"{label.lower()}: the sources disagree"
+    value = claim.value if isinstance(claim.value, str) else str(claim.value)
+    return f"{label.lower()}: {value.rstrip('.')}" + (" (a lead)" if claim.status == "lead" else "")
 
 
 def _done_for_text(done: DoneFor, day: Any) -> str:
@@ -234,6 +266,7 @@ def _limit_text(limits: DailyLimits) -> str | None:
 def day_lines(content: ReportContent) -> list[str]:
     """Each day's figures and its stop table."""
     lines = legend_lines(content.pace)
+    researched = content.researched or ()
     for day in content.days or ():
         limit = _limit_text(day.limits)
         lines += [f"### Day {day.day}" + (f" — {day.date}" if day.date else ""), ""]
@@ -259,23 +292,45 @@ def day_lines(content: ReportContent) -> list[str]:
             )
             + "."
         )
-        if day.end_arrival:
-            end = f"- **Arrival at the day's end:** {day.end_arrival}"
-            if day.buffer_min is not None:
-                end += (
-                    f". With the {round(day.buffer_min)}-min buffer: riding done by "
-                    f"{day.finish_time or 'unknown'}, the day done by "
-                    f"{day.day_end_time or 'unknown'}"
-                )
-            lines.append(end + ".")
+        lines += _effort_model_lines(day)
+        if day.day_end_time:
+            lines.append(
+                f"- **The day ends:** {day.day_end_time}"
+                + (f", its {round(day.buffer_min)}-min buffer included" if day.buffer_min else "")
+                + "."
+            )
         if limit:
             lines.append(f"- **Your limits:** {limit}.")
         lines.append(_daylight_line(day))
         if day.boundary_reason:
             lines.append(f"- **Why the day ends here:** {day.boundary_reason}")
-        if day.overnight:
-            lines.append(f"- **Overnight area:** {day.overnight}.")
         lines += ["", *_stop_table(day), ""]
+        if day.overnight is not None and day.overnight.uncertainties:
+            lines += [f"- The night: {u}" for u in day.overnight.uncertainties] + [""]
+        facts = claim_lines([stop for stop in researched if stop.day == day.day])
+        if facts:
+            lines += ["What research found for the day's stops:", "", *facts, ""]
+    return lines
+
+
+def _effort_model_lines(day: DayContent) -> list[str]:
+    """The day's breaks and food against what the effort model owes: met, or short to consider (D-14)."""
+    figures = day.effort_model_minutes
+    if figures is None:
+        return []
+    lines = []
+    for label, held, owed, short in (
+        ("Breaks", figures.break_minutes, figures.break_owed_minutes, figures.breaks_short),
+        ("Food", figures.food_minutes, figures.food_owed_minutes, figures.food_short),
+    ):
+        line = f"- **{label}:** {held:.0f} min, the effort model owes {owed:.0f} min"
+        if short:
+            line += f" — {owed - held:.0f} min short; consider " + (
+                "a longer break or another one." if label == "Breaks" else "a longer food stop."
+            )
+        else:
+            line += ": met."
+        lines.append(line)
     return lines
 
 
@@ -296,7 +351,11 @@ def _daylight_line(day: DayContent) -> str:
 def _stop_name(row: StopRow) -> str:
     name = row.name
     if row.position:
-        name = f"{_POSITION_PURPOSE.get(row.kind, 'Stop')} in {name}"
+        purpose = _POSITION_PURPOSE.get(row.kind, "Stop")
+        if row.settlement:
+            name = f"{purpose} in {row.settlement}"
+        elif row.at_km is not None:
+            name = f"{purpose} at km {row.at_km:.1f}"
     if row.span is not None:
         name = f"{name} (area, km {row.span[0]:.1f}–{row.span[1]:.1f})"
     return name
@@ -310,13 +369,18 @@ def _research(row: StopRow) -> str | None:
 
 
 def _stop_table(day: DayContent) -> list[str]:
-    if not day.stops:
+    """The day's timeline: its stops, the riding's end before the after-ride ones, the night."""
+    if not day.stops and day.overnight is None:
         return ["No stops are planned on this day."]
     lines = [
-        "| Arrive | km | Stop | Minutes | Detour | Research |",
-        "|---|---|---|---|---|---|",
+        "| Arrive | km | Stop | Whose | Minutes | Detour | Research |",
+        "|---|---|---|---|---|---|---|",
     ]
+    ends = day.riding_ends
     for row in day.stops:
+        if ends is not None and row.riding == "after":
+            lines.append(f"| {ends} | — | **Riding ends** | | | | |")
+            ends = None
         name = (
             _cell(_stop_name(row))
             + {
@@ -330,9 +394,33 @@ def _stop_table(day: DayContent) -> list[str]:
         detour = "—" if row.detour_min is None else f"{row.detour_min:.1f} min"
         lines.append(
             f"| {row.arrival or '—'} | {'—' if row.at_km is None else f'{row.at_km:.1f}'} "
-            f"| {name} | {minutes} | {detour} | {_research(row) or '—'} |"
+            f"| {name} | {_OWNER_TEXT[row.owner]} | {minutes} | {detour} "
+            f"| {_research(row) or '—'} |"
+        )
+    if ends is not None:
+        lines.append(f"| {ends} | — | **Riding ends** | | | | |")
+    night = day.overnight
+    if night is not None:
+        lines.append(
+            f"| — | {'—' if night.at_km is None else f'{night.at_km:.1f}'} "
+            f"| {_cell(_night_text(night))} | planner's | | | "
+            f"{_cell('; '.join(night.sources)) or '—'} |"
         )
     return lines
+
+
+def _night_text(night: OvernightRow) -> str:
+    """The night as a row: the area, the ride out and back, the places to stay mapped (D-103)."""
+    parts = [f"Night: {night.area}"]
+    if night.offset_m is not None:
+        parts.append(
+            "on the route"
+            if night.offset_m < 50
+            else f"{night.offset_m / 1000:.1f} km off the route, ridden out and back"
+        )
+    if night.candidates is not None:
+        parts.append(f"{night.candidates} places to stay mapped, none booked")
+    return ", ".join(parts)
 
 
 def _cell(text: str) -> str:

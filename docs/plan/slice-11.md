@@ -8,8 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 and 2 are built (0.70.0 and 0.70.1, 2026-12-20, § *Task 1 as
-built*, § *Task 2 as built*); task 3 next, then the tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
+**To pick up:** tasks 1 to 3 are built (0.70.0, 0.70.1 and 0.71.0,
+2026-12-20 and 21, § *Task 1 as built*, § *Task 2 as built*, § *Task 3 as
+built*); task 4 next, then the tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
 
@@ -398,7 +399,7 @@ below. What a build still settles, by the recommendations recorded:
 |---|---|---|
 | 1. `PlaceRef` and one stop shape (built, 0.70.0) | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes: moved to slice 12a |
 | 2. The core as data (`ReportContent`) (built, 2026-12-20) | § *The last design questions* (task 2's types) | the types' fields |
-| 3. The content fixes | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
+| 3. The content fixes (built, 0.71.0) | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
 | 4. The agent's prose (`ReportProse`) | § *Task 4's and task 12's design* | the skill step's wording |
 | 5. The MD renderer | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
 | 6. The register | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
@@ -689,6 +690,60 @@ written is byte for byte today's, so the wording waits for tasks 3 and 5.
 - **Verified:** the suite (3154 passed) and `replay_versions.py` against
   HEAD with no `--expect`: no document differs in any of the 14 scenarios,
   the reports included.
+
+### Task 3 as built (0.71.0, 2026-12-21)
+
+The six fixes are in the core, laid out by today's renderer; task 5
+replaces the layout, not the data.
+
+- **Short names.** `StopRow.settlement`: a position stop is called by its
+  kind and town («Meal in Świdnica»), else by its kind and km («Sightseeing
+  at km 59.7»), never by the rider's line. A plan saved before D-83, whose
+  stop name is the line verbatim, takes the town from the stop's
+  `settlements` that the line names. `attraction` reads *Sightseeing*, was
+  *Time*.
+- **The day's end once.** `DayContent.riding_ends` (was `end_arrival`) is
+  a timeline row, *Riding ends*, with the after-ride stops after it and
+  the night last; None where nothing follows the ride. The day line reads
+  «The day ends: 18:28, its 45-min buffer included».
+- **Whose stop.** `StopRow.owner`, a *Whose* column: *yours* for a stop
+  with a `candidate_id`, else *planner's*.
+- **Facts.** `ResearchedStop.hours` and `.access`, the newest merge's
+  claims for the day's date through the stop's `placement.place_ref`
+  (`hours.claim_for`, the schedule where no finding is dated). One line
+  per researched stop under its day's table; *Verified and leads*
+  (`CLAIMS_HEADING`) is gone, D-29's detail reworded.
+- **The night.** `OvernightRow`: area, km, `offset_m` («0.9 km off the
+  route, ridden out and back», or «on the route» under 50 m), the places
+  to stay mapped («none booked»), its sources' publishers once each; its
+  uncertainties a line each under the table.
+- **Breaks and food against the effort model.** `EffortModelMinutes`
+  (`types/stops.py`): the minutes held and owed for breaks and food, and
+  `breaks_short` / `food_short`, the warnings' own test. `_floors` returns
+  it on every day; the day's `schedule.effort_model_minutes` stores it,
+  `validate-plan`'s `days[].load.effort_model_minutes` carries it, the
+  report reads it from the recorded validation. *Decided while building:*
+  the counted stops' names are left out (the day's list holds them); the
+  name ties it to the effort model, *floor* being taken by the candidate
+  and worker floors, and the report's line says «the effort model owes»,
+  was «the model's floor» (owner, 2026-12-21).
+- **Decided while building:** a row's place in the ride is the schedule's
+  own rule, `day_part` first and the km against the ride's bounds without
+  one (D-107): by km alone, the latest run's day 1 put the Szczawnica meal
+  and walk (km 60.3, the night at 61.0) inside the ride.
+- **Verified:** the suite (2556 passed, 606 repository checks);
+  `replay_versions.py` against HEAD over the 14 scenarios: the plans and
+  stages gain `effort_model_minutes`, the validations
+  `load.effort_model_minutes`, the reports the changes above and nothing
+  else. On the multi-day scenario day 2 reads «Food: 30 min, the effort
+  model owes 36 min — 6 min short», the shortfall the closing run told and
+  the report lacked.
+- **Seen, not built.** route-2 reads *Riding ends* 15:47 above Żabka
+  *(after the ride)* at 15:45: the after-ride stop's 2.7-min detour is
+  counted as riding (D-86), so the ride's end includes the ride out to a
+  stop the timeline puts after it. The schedule's figure, not the
+  report's; moved to slice-11a.md § *From slice 11's task 3* to double
+  check (owner, 2026-12-21).
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

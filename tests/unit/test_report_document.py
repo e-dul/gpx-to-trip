@@ -8,7 +8,6 @@ from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.result import (
     BACKUPS_HEADING,
-    CLAIMS_HEADING,
     MARKER,
     SECTIONS,
     TRIP_HEADING,
@@ -82,7 +81,6 @@ def test_with_the_plan_read_only_the_prose_markers_are_left_in_the_template_orde
         "## Notice",
         f"## {SECTIONS[0][0]}",
         f"## {BACKUPS_HEADING}",
-        f"## {CLAIMS_HEADING}",
         f"## {TRIP_HEADING}",
         *(f"## {heading}" for heading, _ in SECTIONS[1:]),
     ]
@@ -90,7 +88,6 @@ def test_with_the_plan_read_only_the_prose_markers_are_left_in_the_template_orde
     assert sections == [
         *(heading for heading, _ in SECTIONS),
         BACKUPS_HEADING,
-        CLAIMS_HEADING,
         TRIP_HEADING,
     ]
     assert markers == len(WRITTEN_MARKERS) + 1

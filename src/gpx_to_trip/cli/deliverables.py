@@ -118,6 +118,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         discovery=discovery,
         backup_categories=tuple(BACKUP_CATEGORIES),
         done_for=parts.done_for,
+        merged=parts.merged_candidates,
         changed=changed,
         over_limits=over_limits,
         limit_words=_limit_words(run),
@@ -184,6 +185,7 @@ class _PlanParts:
     parsed: Plan | None = None
     merged: str | None = None
     done_for: list[DoneFor] | None = None
+    merged_candidates: MergedCandidates | None = None
 
 
 def _plan_parts(run: Run, plan_relative: str | None) -> _PlanParts:
@@ -197,7 +199,9 @@ def _plan_parts(run: Run, plan_relative: str | None) -> _PlanParts:
         return _PlanParts()
     parsed = Plan.model_validate(plan_document)
     merged, merged_path = _merged(run)
-    return _PlanParts(parsed, merged_path, research_done_for(parsed, merged, research_plans(run)))
+    return _PlanParts(
+        parsed, merged_path, research_done_for(parsed, merged, research_plans(run)), merged
+    )
 
 
 def _limit_words(run: Run) -> str | None:

@@ -72,6 +72,9 @@ class DaySchedule:
     assumptions: dict[str, Any]
     stops: list[dict[str, Any]] = field(default_factory=list)
     stop_additions: list[dict[str, Any]] = field(default_factory=list)
+    # The day's break and food minutes against what the effort model owes, met
+    # or short (``types.stops.EffortModelMinutes``); None where the stop time was stated.
+    effort_model_minutes: dict[str, Any] | None = None
     violations: list[Issue] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:

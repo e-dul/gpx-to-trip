@@ -51,7 +51,8 @@ def test_each_stop_is_one_row_with_the_plans_own_arrival_and_minutes():
     # An official page with no period cannot verify the day (D-29).
     assert (day.stops[1].verdict, day.stops[1].tiers) == ("untestable", ("official",))
     assert (day.stops[2].verdict, day.stops[2].tiers) == (None, ())  # a rule's stop claims nothing
-    assert (day.end_arrival, day.finish_time, day.day_end_time) == ("14:45", "14:55", "16:30")
+    # The riding ends at the buffer-free arrival, the day once, its buffer and evening included.
+    assert (day.riding_ends, day.finish_time, day.day_end_time) == ("14:45", "14:55", "16:30")
     assert day.limits.max_distance_km == 80
 
 
@@ -140,7 +141,7 @@ def test_every_stop_is_in_the_content_once_with_the_plans_figures():
         )
     for day, planned in zip(built.days, plan.days, strict=True):
         assert (day.distance_km, day.ascent_m) == (planned.distance_km, planned.ascent_m)
-        assert day.end_arrival == planned.schedule["end_arrival"]
+        assert day.riding_ends in (planned.schedule["end_arrival"], None)
         assert day.day_end_time == planned.schedule["day_end_time"]
 
 

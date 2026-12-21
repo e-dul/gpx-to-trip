@@ -581,6 +581,22 @@ Found reading PLAN.md and docs/plan/engineering.md against the slice files
   - **Recommendation.** A `D-` entry or a procedure line (design.md rule 13),
     then the note is deleted from engineering.md.
 
+### From slice 11's task 3 (2026-12-21)
+
+- **An after-ride stop's arrival before the ride's end: to double check**
+  (owner, 2026-12-21). Replayed on the route-2 scenario at 0.71.0, the
+  report's timeline reads *Riding ends* 15:47, then Żabka *(after the
+  ride)*, km 96.2, at 15:45. The ride's end (`schedule.end_arrival`)
+  counts Żabka's 2.7-min detour as riding (D-86); Żabka's `arrival` is the
+  riding time to it, before the ride's end. So the ride out to a stop the
+  day puts after the ride is counted in the ride, and the stop's time
+  comes before the ride ends. The report before 0.71.0 gave the same two
+  times, on separate lines.
+  - **To check.** Whether an after-ride stop's detour belongs to the ride
+    (D-86) or to the time off the bike after it (D-39, D-107), and which
+    arrival the timeline then shows. A figure of the schedule, not of the
+    report: the report selects the schedule's times (D-13).
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that

@@ -15,11 +15,19 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
+from gpx_to_trip.hours import claim_for
+from gpx_to_trip.legs import ride_position
+from gpx_to_trip.models.base import place_ref
+from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.types.report import (
     Assumptions,
     DayContent,
     Metadata,
+    OvernightRow,
     Pace,
     Provenance,
     Register,
@@ -29,6 +37,7 @@ from gpx_to_trip.types.report import (
     StopRow,
 )
 from gpx_to_trip.types.research import DoneFor
+from gpx_to_trip.types.stops import EffortModelMinutes
 from gpx_to_trip.utils.clock import date_text
 
 # A stop's minutes by where they came from (``minutes_origin``, D-90). A line
@@ -78,6 +87,7 @@ def report_content(
     discovery: Mapping[str, Any] | None,
     backup_categories: Sequence[str] = (),
     done_for: Sequence[DoneFor] | None = None,
+    merged: MergedCandidates | None = None,
     changed: tuple[int, Any] | None = None,
     over_limits: Sequence[Mapping[str, Any]] = (),
     limit_words: str | None = None,
@@ -89,7 +99,10 @@ def report_content(
     the metadata, the register's unanswered categories and the header's
     parts only. ``discovery`` is the plan's discovery pass, None where it was
     not found; ``backup_categories`` the categories a backup is drawn from,
-    whose failed queries leave a stretch unknown (D-04).
+    whose failed queries leave a stretch unknown (D-04). ``merged`` is the
+    run's newest merge, which a researched stop's hours and access are read
+    from; ``trip_figures`` the plan's recorded validation's figures, which
+    each day's effort-model minutes are read from.
     """
     failed = tuple(failed_searches(discovery)) if discovery is not None else ()
     register = Register(
@@ -111,12 +124,12 @@ def report_content(
         **header,
         stops=StopCounts.of(plan.model_dump(mode="json")),
         pace=pace(plan),
-        days=tuple(day_contents(plan)),
+        days=tuple(day_contents(plan, trip_figures)),
         backups=tuple(
             (day.day, None if day.backups is None else tuple(day.backups)) for day in plan.days
         ),
         backup_unknown=tuple(name for name, _ in failed if name in backup_categories),
-        researched=tuple(researched_stops(plan, done_for)),
+        researched=tuple(researched_stops(plan, done_for, merged)),
         trip_figures=trip_figures,
         assumptions=assumptions(plan),
         checklist=tuple(plan.verification_tasks),
@@ -135,25 +148,41 @@ def pace(plan: Plan) -> Pace:
     )
 
 
-def researched_stops(plan: Plan, done_for: Sequence[DoneFor] | None) -> list[ResearchedStop]:
+def researched_stops(
+    plan: Plan, done_for: Sequence[DoneFor] | None, merged: MergedCandidates | None = None
+) -> list[ResearchedStop]:
     """Each researched stop with D-29's verdict, the one ``claims_verified_or_leads`` reads.
 
     ``done_for`` is ``research.done_for``'s record per stop, in
-    ``Plan.researched_stops``' order (D-109); None leaves it out.
+    ``Plan.researched_stops``' order (D-109); None leaves it out. A stop's
+    hours and access on its day's date are the merge's candidate of the
+    stop's place (``placement.place_ref``, the join ``research.done_for``
+    makes); None without a merge or a place.
     """
     tiers = {source.id: source.tier for source in plan.sources}
-    return [
-        ResearchedStop(
-            day=day.day,
-            date=day.date,
-            name=stop.name,
-            at_km=stop.at_km,
-            verdict=verdict,
-            tiers=tuple(sorted({tiers[i] for i in stop.source_ids if i in tiers})),
-            done_for=done_for[index] if done_for else None,
+    by_ref = {
+        place_ref(c.osm_type, c.osm_id): c
+        for c in (merged.candidates if merged is not None else [])
+        if c.osm_type is not None and c.osm_id is not None
+    }
+    stops = []
+    for index, (day, stop, verdict) in enumerate(plan.researched_stops()):
+        ref = stop.placement.place_ref if stop.placement is not None else None
+        candidate = by_ref.get(ref) if ref else None
+        stops.append(
+            ResearchedStop(
+                day=day.day,
+                date=day.date,
+                name=stop.name,
+                at_km=stop.at_km,
+                verdict=verdict,
+                tiers=tuple(sorted({tiers[i] for i in stop.source_ids if i in tiers})),
+                done_for=done_for[index] if done_for else None,
+                hours=None if candidate is None else claim_for(candidate, "hours", day.date),
+                access=None if candidate is None else candidate.claim_on("access", day.date),
+            )
         )
-        for index, (day, stop, verdict) in enumerate(plan.researched_stops())
-    ]
+    return stops
 
 
 def _off_ride(schedule: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -162,25 +191,43 @@ def _off_ride(schedule: Mapping[str, Any]) -> Mapping[str, Any]:
     return off if isinstance(off, Mapping) else {}
 
 
-def day_contents(plan: Plan) -> list[DayContent]:
-    """Each day's figures and stop rows, read from the plan and never computed."""
+def day_contents(plan: Plan, trip_figures: Mapping[str, Any] | None = None) -> list[DayContent]:
+    """Each day's figures and stop rows, read from the plan and never computed.
+
+    The rows are in the day's order with the before-ride stops first and the
+    after-ride ones last, after the riding's end. A day's effort-model minutes are its
+    recorded validation's (``trip_figures``), None without one.
+    """
     tiers = {source.id: source.tier for source in plan.sources}
     verdicts = {id(stop): verdict for _, stop, verdict in plan.researched_stops()}
+    lines = {entry["candidate_id"]: entry["line"] for entry in stop_lines(plan.request)}
+    effort_minutes = _recorded_effort_minutes(trip_figures)
+    # A night cites a discovery pass's queries, one source per category with
+    # one publisher: who mapped it says more than each query's title.
+    titles = {source.id: source.publisher or source.title for source in plan.sources}
     days = []
     for day in plan.days:
         schedule: Mapping[str, Any] = day.schedule or {}
         off = _off_ride(schedule)
         before = float(off.get("before_ride_minutes") or 0)
         after = float(off.get("after_ride_minutes") or 0)
-        tolerance = float(off.get("tolerance_km") or 0.1)
+        tolerance = float(off.get("tolerance_km") or OFF_RIDE_TOLERANCE_KM)
         ride_from = float(off.get("ride_from_km", day.start_km))
         ride_to = float(off.get("ride_to_km", day.end_km))
         rows = []
         for stop in day.stops:
+            # The schedule's own rule: the stop's part decides where it has one,
+            # so a stop in the night's area is after the ride whatever its km
+            # (D-107); without one, its km against the ride's bounds.
+            part = (
+                stop.day_part
+                if stop.day_part is not None
+                else ride_position(stop.at_km, ride_from, ride_to, tolerance)
+            )
             riding: Literal["before", "during", "after"] = "during"
-            if stop.at_km is not None and before and stop.at_km <= ride_from + tolerance:
+            if before and part == "before_ride":
                 riding = "before"
-            elif stop.at_km is not None and after and stop.at_km >= ride_to - tolerance:
+            elif after and part == "after_ride":
                 riding = "after"
             verdict = verdicts.get(id(stop))
             rows.append(
@@ -190,7 +237,9 @@ def day_contents(plan: Plan) -> list[DayContent]:
                     name=stop.name,
                     kind=stop.kind,
                     position=stop.resolution == "position",
+                    settlement=_settlement(stop, lines),
                     span=None if stop.span is None else (stop.span.from_km, stop.span.to_km),
+                    owner="rider" if stop.candidate_id else "planner",
                     minutes=stop.minutes,
                     minutes_origin=stop.minutes_origin,
                     minutes_class=_MINUTES_CLASS.get(stop.minutes_origin or "", "unverified"),
@@ -202,8 +251,10 @@ def day_contents(plan: Plan) -> list[DayContent]:
                     else tuple(sorted({tiers[i] for i in stop.source_ids if i in tiers})),
                 )
             )
+        rows.sort(key=lambda row: _RIDING_ORDER[row.riding])
         buffer_h = schedule.get("buffer_h")
         daylight = schedule.get("daylight")
+        finish, day_end = _text(schedule.get("finish_time")), _text(schedule.get("day_end_time"))
         days.append(
             DayContent(
                 day=day.day,
@@ -216,18 +267,65 @@ def day_contents(plan: Plan) -> list[DayContent]:
                 stop_time_h=_number(schedule.get("stop_time_h")),
                 before_ride_min=before,
                 after_ride_min=after,
-                end_arrival=_text(schedule.get("end_arrival")),
+                riding_ends=_text(schedule.get("end_arrival")) if finish != day_end else None,
                 buffer_min=None if not isinstance(buffer_h, (int, float)) else buffer_h * 60,
-                finish_time=_text(schedule.get("finish_time")),
-                day_end_time=_text(schedule.get("day_end_time")),
+                finish_time=finish,
+                day_end_time=day_end,
                 daylight=daylight if isinstance(daylight, Mapping) else None,
                 boundary_reason=day.boundary_reason,
-                overnight=day.overnight.area if day.overnight is not None else None,
+                overnight=_overnight(day, titles),
+                effort_model_minutes=effort_minutes.get(day.day),
                 limits=plan.request.for_day(day.day).limits,
                 stops=tuple(rows),
             )
         )
     return days
+
+
+_RIDING_ORDER = {"before": 0, "during": 1, "after": 2}
+
+
+def _settlement(stop: PlannedStop, lines: Mapping[str, str]) -> str | None:
+    """The town a position stop is called by: its name, or one its line names.
+
+    A position in a town is named by the town (D-83); one whose name is the
+    rider's line verbatim, as plans before that rule were saved, is in a
+    town only where the line names one of its settlements. None for a stop
+    that is no position, and for one in no named town: a renderer calls it
+    by its km.
+    """
+    if stop.resolution != "position":
+        return None
+    line = lines.get(stop.candidate_id or "")
+    if line is None or stop.name != line:
+        return stop.name
+    return next((s for s in stop.settlements or () if s in line), None)
+
+
+def _overnight(day: DayPlan, titles: Mapping[str, str]) -> OvernightRow | None:
+    night = day.overnight
+    if night is None:
+        return None
+    return OvernightRow(
+        area=night.area,
+        at_km=night.at_km,
+        offset_m=night.offset_m,
+        candidates=night.candidates,
+        sources=tuple(dict.fromkeys(titles[i] for i in night.source_ids if i in titles)),
+        uncertainties=tuple(night.uncertainties),
+    )
+
+
+def _recorded_effort_minutes(
+    trip_figures: Mapping[str, Any] | None,
+) -> dict[int, EffortModelMinutes]:
+    """Each day's effort-model minutes as the recorded validation holds them, by day number."""
+    found = {}
+    for entry in (trip_figures or {}).get("days") or []:
+        recorded = (entry.get("load") or {}).get("effort_model_minutes")
+        if isinstance(recorded, Mapping):
+            found[entry["day"]] = EffortModelMinutes(**recorded)
+    return found
 
 
 def assumptions(plan: Plan) -> Assumptions:
