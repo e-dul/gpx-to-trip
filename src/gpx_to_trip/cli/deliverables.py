@@ -17,7 +17,6 @@ from gpx_to_trip.cli.support import (
     call_parameters,
     plan_pass,
     plan_versions,
-    read_model,
     research_plans,
 )
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
@@ -29,6 +28,7 @@ from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.report.content import report_content
 from gpx_to_trip.report.document import report_sections, report_template
+from gpx_to_trip.report.prose import plain, plain_line
 from gpx_to_trip.report.verdict import recorded_verdict, report_issues
 from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
@@ -120,7 +120,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     versions = plan_versions(run.path)
     plan_version = versions[-1] if versions else None
     plan_relative = f"plans/plan-v{plan_version}.json" if plan_version is not None else None
-    prose = _read_prose(args.prose, plan_version)
+    prose, unmarked = _read_prose(args.prose, plan_version)
     plan_row = next(
         (row for row in run.documents("plan") if row.get("path") == plan_relative),
         None,
@@ -138,7 +138,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     changed = _changed_since(run, plan_version, parts.parsed)
     over_limits = (validation or {}).get("over_limits") or []
 
-    stored = _store_prose(run, prose, plan_relative, issues)
+    stored = _store_prose(run, prose, unmarked, plan_relative, issues)
 
     version = len(run.documents("report")) + 1
     now = datetime.now(UTC)
@@ -326,9 +326,27 @@ def _stop_counts(stops: StopCounts | None) -> dict[str, Any] | None:
 
 
 def _store_prose(
-    run: Run, prose: ReportProse | None, plan_relative: str | None, issues: list[Issue]
+    run: Run,
+    prose: ReportProse | None,
+    unmarked: list[str],
+    plan_relative: str | None,
+    issues: list[Issue],
 ) -> Document | None:
-    """The prose kept as ``report-prose-v<N>.json``; without any, an info issue says so."""
+    """The prose kept as ``report-prose-v<N>.json``, as the report shows it; an info issue
+    names the sections whose markup was taken out, or says there is no prose."""
+    if unmarked:
+        issues.append(
+            Issue(
+                code="report_prose_unmarked",
+                severity="info",
+                message=(
+                    f"Markup was taken out of the prose's {', '.join(unmarked)}: the report "
+                    "shows plain text, its paragraphs, line breaks and lists kept, and the "
+                    "stored prose is what it shows. Write the prose as plain text."
+                ),
+                detail={"sections": unmarked},
+            )
+        )
     if prose is not None:
         return run.write_revision(
             "report-prose",
@@ -351,16 +369,38 @@ def _store_prose(
     return None
 
 
-def _read_prose(path: str | None, plan_version: int | None) -> ReportProse | None:
-    """The agent's prose at ``path``, refused unless it names the newest saved plan version.
+def _read_prose(path: str | None, plan_version: int | None) -> tuple[ReportProse | None, list[str]]:
+    """The agent's prose at ``path`` as plain text, refused unless it names the newest saved plan.
 
-    Prose written about another version would sit beside figures it never
-    saw; a section the model does not know, or one over its cap, is refused
-    by the model itself, naming it. Code never cuts the agent's text.
+    Ingest takes the markup out of each section (``report.prose``), then the
+    model checks it: so a cap counts what the report shows. Prose written
+    about another version would sit beside figures it never saw; a section
+    the model does not know, or one over its cap, is refused by the model
+    itself, naming it. Code never cuts the agent's text. Also returns the
+    sections whose markup was taken out.
     """
     if path is None:
-        return None
-    prose = read_model(Path(path), ReportProse, "report_prose_unreadable", f"the prose {path}")
+        return None, []
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise Refusal("report_prose_unreadable", f"Could not read the prose {path}: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise Refusal("report_prose_unreadable", f"The prose {path} is not a JSON object.")
+    unmarked = []
+    for section in ("intro", "decisions", "judgement"):
+        if isinstance(raw.get(section), str):
+            text = plain(raw[section])
+            unmarked += [section] if text != raw[section].strip() else []
+            raw[section] = text
+    if isinstance(raw.get("left_out"), list) and all(isinstance(x, str) for x in raw["left_out"]):
+        lines = [plain_line(line) for line in raw["left_out"]]
+        unmarked += ["left_out"] if lines != [" ".join(x.split()) for x in raw["left_out"]] else []
+        raw["left_out"] = lines
+    try:
+        prose = ReportProse.model_validate(raw)
+    except ValueError as exc:
+        raise Refusal("report_prose_unreadable", f"Could not read the prose {path}: {exc}") from exc
     if prose.plan_version != plan_version:
         raise Refusal(
             "report_prose_other_plan",
@@ -373,7 +413,7 @@ def _read_prose(path: str | None, plan_version: int | None) -> ReportProse | Non
             + ". Write it for the newest plan version, and save the report again.",
             detail={"prose_plan_version": prose.plan_version, "plan_version": plan_version},
         )
-    return prose
+    return prose, unmarked
 
 
 def _add_export_days(subparsers: Any) -> None:

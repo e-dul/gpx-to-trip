@@ -401,6 +401,44 @@ def test_prose_for_another_plan_version_is_refused_and_nothing_written(capsys, t
     assert not (Path(run) / "report-prose-v1.json").exists()
 
 
+def test_markup_is_taken_out_on_ingest_and_the_stored_prose_is_what_the_report_shows(
+    capsys, tmp_path
+):
+    """Only markup goes: every word stays, the cap counts the plain text, an info issue says so."""
+    run, _ = _validated_run(capsys, tmp_path)
+    decisions = "## Why\n**Three days**, not two:\n* the castle\n* the lake"
+    prose = _prose(
+        tmp_path,
+        intro="*" * 2 + "x" * 399 + "*" * 2,
+        decisions=decisions,
+        judgement="Plain, as asked.",
+        left_out=["- `Frydman manor`: private."],
+    )
+
+    code, envelope = _run(capsys, "save-report", "--prose", prose, "--run", run)
+
+    assert code == EXIT_OK
+    assert _issue(envelope, "report_prose_unmarked")["detail"] == {
+        "sections": ["intro", "decisions", "left_out"]
+    }
+    stored = json.loads((Path(run) / "report-prose-v1.json").read_text("utf-8"))
+    assert stored["intro"] == "x" * 399
+    assert stored["decisions"] == "Why\nThree days, not two:\n- the castle\n- the lake"
+    assert stored["left_out"] == ["Frydman manor: private."]
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "Why\\\nThree days, not two:\n\n- the castle\n- the lake" in written
+    assert "**" not in written.split("## Notice")[0]
+
+
+def test_plain_prose_is_stored_as_written_with_no_issue(capsys, tmp_path):
+    run, _ = _validated_run(capsys, tmp_path)
+    prose = _prose(tmp_path, decisions="Three days.\n\nDay 2:\n- the castle\n- the lake")
+
+    _, envelope = _run(capsys, "save-report", "--prose", prose, "--run", run)
+
+    assert "report_prose_unmarked" not in _issue_codes(envelope)
+
+
 @pytest.mark.parametrize(
     ("fields", "named"),
     [

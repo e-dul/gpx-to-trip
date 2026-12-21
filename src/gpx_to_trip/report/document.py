@@ -41,6 +41,7 @@ from gpx_to_trip.report.markdown import (
     source_lines,
     unanswered_lines,
 )
+from gpx_to_trip.report.prose import plain_line
 from gpx_to_trip.report.trip import changed_lines, partial_lines, trip_lines
 from gpx_to_trip.types.report import Metadata, ReportContent
 
@@ -140,7 +141,9 @@ def _sections(content: ReportContent) -> list[tuple[str, list[str]]]:
         (ASSUMPTIONS_HEADING, assumption_lines(content.assumptions)),
     ]
     if text.left_out:
-        sections.append((LEFT_OUT_HEADING, [f"- {inline(line)}" for line in text.left_out]))
+        sections.append(
+            (LEFT_OUT_HEADING, [f"- {inline(plain_line(line))}" for line in text.left_out])
+        )
     sections += [
         (CHECKLIST_HEADING, checklist_lines(content.checklist or ())),
         (REGISTER_HEADING, [*unanswered_lines(content.register), *source_lines(content.register)]),

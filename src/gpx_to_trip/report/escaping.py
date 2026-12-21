@@ -7,13 +7,16 @@ holds a ``*``, a ``|``, a ``<tag>`` or a ``#`` at a line's start, so the
 renderer escapes every such text and words nothing (§9: the output is never
 edited or parsed).
 
-The agent's prose is plain text: paragraphs apart by a blank line, a line
-opening with ``- `` an item of a list. Nothing else in it is markup.
+The agent's prose arrives as plain text, its markup taken out on ingest
+(``report.prose.plain``); its paragraphs and lists are laid out here from
+``report.prose.prose_blocks``.
 """
 
 from __future__ import annotations
 
 import re
+
+from gpx_to_trip.report.prose import prose_blocks
 
 # CommonMark lets a backslash escape any ASCII punctuation; these are the
 # ones that open markup inside a line (GFM's ``~`` and ``|`` included), and
@@ -26,8 +29,6 @@ _INLINE = re.compile(r"([\\`*_\[\]<>|#~]|&(?=#?\w+;))")
 _LINE_START = re.compile(r"^(\s*)([-+=])")
 _NUMBERED = re.compile(r"^(\s*\d+)([.)])")
 
-_ITEM = re.compile(r"^\s*[-*]\s+")
-
 
 def inline(text: str) -> str:
     """``text`` on one line, every character that would open markup escaped.
@@ -38,23 +39,25 @@ def inline(text: str) -> str:
 
 
 def prose(text: str) -> list[str]:
-    """The agent's ``text`` as Markdown lines: its paragraphs and list items, escaped.
+    """The agent's ``text`` as Markdown lines: its paragraphs and lists, escaped.
 
-    A paragraph's lines are kept as written, each escaped where it would
-    open a block; a list item keeps its marker and loses everything else
-    markup would read. Paragraphs are apart by one blank line.
+    The structure is ``report.prose.prose_blocks``'. A paragraph's lines are
+    kept apart by a hard break (a trailing backslash), each escaped where it
+    would open a block; a list's items are escaped whole. Blocks are apart
+    by one blank line.
     """
     lines: list[str] = []
-    for paragraph in re.split(r"\n\s*\n", text.strip()):
+    for block in prose_blocks(text):
         if lines:
             lines.append("")
-        for line in paragraph.splitlines():
-            if not line.strip():
-                continue
-            item = _ITEM.match(line)
-            if item:
-                lines.append("- " + inline(line[item.end() :]))
-            else:
-                escaped = _LINE_START.sub(r"\1\\\2", inline(line))
-                lines.append(_NUMBERED.sub(r"\1\\\2", escaped))
+        if block.kind == "bullets":
+            lines += [f"- {inline(item)}" for item in block.lines]
+        elif block.kind == "numbered":
+            lines += [f"{block.start + n}. {inline(item)}" for n, item in enumerate(block.lines)]
+        else:
+            escaped = [
+                _NUMBERED.sub(r"\1\\\2", _LINE_START.sub(r"\1\\\2", inline(line)))
+                for line in block.lines
+            ]
+            lines += [line + "\\" for line in escaped[:-1]] + escaped[-1:]
     return lines

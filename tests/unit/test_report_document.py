@@ -190,26 +190,29 @@ def test_the_metadata_closes_the_report_and_nothing_before_it_names_the_run():
     ]
 
 
-def test_the_agents_text_is_escaped_so_it_reads_as_written():
-    """A heading, a table pipe, a tag or emphasis in the prose is shown, not rendered."""
+def test_the_agents_text_is_shown_as_written_and_its_lists_kept():
+    """Markup left in the prose is taken out or escaped: no heading, tag or table cell opens."""
     prose = ReportProse(
         plan_version=1,
         intro="# Not a heading | <b>bold</b> *really*",
-        decisions="1. First, the castle.\n- The lake: _later_.\n\nA second paragraph.",
+        decisions="Two reasons:\n1. First, the castle.\n- The lake: _later_.\n\nA second paragraph.",
         left_out=["[a link](http://x) and `code`"],
     )
 
     text = report_template(content(written_plan(), prose=prose))
 
-    assert "\\# Not a heading \\| \\<b\\>bold\\</b\\> \\*really\\*" in text
+    assert "Not a heading \\| \\<b\\>bold\\</b\\> really" in text
     decisions = text.split(f"## {DECISIONS_HEADING}", 1)[1].split("\n## ", 1)[0]
     assert decisions.strip().splitlines() == [
-        "1\\. First, the castle.",
-        "- The lake: \\_later\\_.",
+        "Two reasons:",
+        "",
+        "1. First, the castle.",
+        "",
+        "- The lake: later.",
         "",
         "A second paragraph.",
     ]
-    assert "- \\[a link\\](http://x) and \\`code\\`" in text
+    assert "- a link (http://x) and code" in text
     assert [line for line in text.splitlines() if line.startswith("#")] == [
         line for line in text.splitlines() if line.startswith(("# Trip", "## ", "### "))
     ]

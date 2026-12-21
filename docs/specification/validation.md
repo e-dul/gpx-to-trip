@@ -13,8 +13,8 @@ depends on the agent remembering it; `save-report` writes them and every
 figure the plan holds. The agent's prose — an intro, the decisions and
 trade-offs, the trip's judgement, what was left out — is a document of its
 own for one plan version, each section optional and capped, refused rather
-than cut; code renders it as plain text, escaped like every text the report
-quotes, and a section not written is left out and named in the metadata.
+than cut; code renders it as plain text, and a section not written is left
+out.
 Whether the resulting plan and report make sense *to a rider* is judgement:
 a delegated audit pass's, not a deterministic check, and until there is one
 it rests on the agent following procedure §9.
@@ -52,7 +52,11 @@ naming the run, the tool version, the plan version with its verdict, the
 documents it was built from and the agent's prose document (2026-12-21). An
 area-level plan says at the top that it is a proposition to refine, and
 each area stop is written whole: its stretch, its count, its options and
-the choice put to the rider. The figures are
+the choice put to the rider. The prose is plain text: markup is taken out
+as `save-report` reads it, every word kept, before the caps are checked;
+paragraphs, line breaks and lists stay, and it is escaped like every text
+the report quotes. A section not written is named in the metadata
+(2026-12-21). The figures are
 each day's distance, ascent, times, limits, sun times and `boundary_reason`,
 the stop table with each stop's research verdict and source tiers, the plan's
 assumptions, open questions, verification tasks and uncertainties, and the

@@ -1088,7 +1088,9 @@ to `<run>/report-prose.json` for the newest plan version (`schema --model
 report-prose --example`): `intro`, the trip in two or three lines;
 `decisions`, the choices that shaped the plan and why, a conflict a
 correction left included; `judgement`, step 8.1's; `left_out`, what was
-considered and left out, a line each. Each is optional and capped: one over
+considered and left out, a line each. Write plain text: paragraphs, line
+breaks and `- ` or `1.` lists are kept, other markup is taken out
+(`report_prose_unmarked`). Each is optional and capped: one over
 its cap is refused, naming it, and you shorten it. Code writes the stops'
 owners, the research verdicts, what was not searched, the register and the
 checklist: restate none of them, and refer to a figure, never retype one. A

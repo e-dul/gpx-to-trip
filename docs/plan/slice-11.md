@@ -10,8 +10,7 @@ and § Slice order its place: first, before 11a, 12, 12a and 13.
 
 **To pick up:** tasks 1 to 5 are built (0.70.0 to 0.73.0, 2026-12-20 and
 21, § *Task 1 as built* to § *Task 5 as built*); task 6 next, then the
-tasks in order. An ingest step for the agent's prose is open (§ *Task 5 as
-built*). The scenarios' baselines differ from task 4 on and are
+tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -834,13 +833,23 @@ gives, the maps (task 9) aside.
 - **Documents** made true with it: D-16's rule and detail, procedure §9's
   *code owns* and *done when* (nothing internal outside the metadata),
   run-layout.md's report row, SKILL.md step 8's pointer, architecture.md.
-- **Verified:** the suite (3185 passed); `replay_versions.py` against HEAD
-  over the 14 scenarios: the reports differ and nothing else (13 of 14;
-  route-1-nothing-retrieved writes none).
-- **Open: an ingest step for the agent's prose** (owner, 2026-12-21, to
-  consider). Today the prose is checked and stored as written and escaped
-  at render, so Markdown the agent writes (`**bold**`, a heading) reaches
-  the rider as literal characters.
+- **Verified:** the suite (3199 passed with the ingest); `replay_versions.py`
+  against HEAD over the 14 scenarios: the reports differ and nothing else
+  (13 of 14; route-1-nothing-retrieved writes none).
+- **The prose's ingest** (owner, 2026-12-21: the agent writes Markdown,
+  which escaping alone shows as literal asterisks). `report.prose.plain`
+  takes markup out as `save-report --prose` reads it, before the caps are
+  checked: emphasis, code, strike and heading markers, a quote's marker, a
+  rule line; a link keeps its text and address. Every word stays, and so
+  do paragraphs, line breaks and two kinds of list (`- `, `1.`); headings
+  are not kept, the report's sections being the hierarchy (owner: not
+  needed). The stored `report-prose-v<N>.json` is what the report shows;
+  the info issue `report_prose_unmarked` names the sections changed.
+  `prose_blocks` reads the structure once into `types.report.ProseBlock`
+  for every renderer, so slice 12's HTML parses no Markdown; the MD
+  renderer writes a paragraph's line breaks as hard breaks. The skill's
+  step 9 asks for plain text; D-16's detail and the model's descriptions
+  say it.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

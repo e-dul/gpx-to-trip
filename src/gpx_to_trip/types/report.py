@@ -289,6 +289,23 @@ class Metadata:
 
 
 @dataclass(frozen=True)
+class ProseBlock:
+    """One block of the agent's prose: a paragraph, or a list of either kind.
+
+    The closest existing type is the prose's own text, and it cannot hold
+    the invariant this exists for: **the prose's structure read once, for
+    every renderer** -- a paragraph's lines kept apart as the agent broke
+    them, a list's items without their markers, a numbered list's first
+    number -- so no renderer parses text the agent wrote
+    (``report.prose.prose_blocks``).
+    """
+
+    kind: Literal["paragraph", "bullets", "numbered"]
+    lines: tuple[str, ...]
+    start: int = 1
+
+
+@dataclass(frozen=True)
 class Pace:
     """The pace the plan's times are estimated from, as the legend states it."""
 

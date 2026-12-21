@@ -3,7 +3,10 @@
 ``ReportProse`` is written by the agent after the plan is validated and
 judged, and ``save-report --prose`` checks it, stores it and renders it
 beside what code writes. Code never cuts or drops the agent's text: a section
-over its cap is refused, naming it, and the agent shortens it.
+over its cap is refused, naming it, and the agent shortens it. It is plain
+text: ``save-report`` takes markup out before the caps are checked
+(``report.prose.plain``), keeping paragraphs, line breaks and ``- `` and
+``1.`` lists.
 """
 
 from __future__ import annotations
@@ -37,7 +40,11 @@ class ReportProse(StrictModel):
     )
     intro: capped_text(INTRO_CHARS) | None = Field(  # type: ignore[valid-type]
         default=None,
-        description="The trip in two or three lines, for the top of the report.",
+        description=(
+            "The trip in two or three lines, for the top of the report. Plain text, as "
+            "every section: paragraphs, line breaks and '- ' or '1.' lists are kept, other "
+            "markup is taken out."
+        ),
     )
     decisions: capped_text(DECISIONS_CHARS) | None = Field(  # type: ignore[valid-type]
         default=None,

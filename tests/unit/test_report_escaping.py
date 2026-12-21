@@ -24,22 +24,24 @@ def test_inline_escapes_what_opens_markup_and_keeps_one_line(text, shown):
     assert inline(text) == shown
 
 
-def test_a_line_that_would_open_a_block_is_escaped_at_its_start():
-    assert prose("# Title\n> quote\n+ plus\n2) two\n10. ten\n===") == [
-        "\\# Title",
-        "\\> quote",
-        "\\+ plus",
-        "2\\) two",
-        "10\\. ten",
-        "\\===",
+def test_a_paragraphs_lines_keep_their_breaks_and_a_list_its_items():
+    text = "We ride east.\nThe castle first.\n\n- the lake\n* the chapel\n\n3) Stary Sącz\n4. Nowy Sącz"
+
+    assert prose(text) == [
+        "We ride east.\\",
+        "The castle first.",
+        "",
+        "- the lake",
+        "- the chapel",
+        "",
+        "3. Stary Sącz",
+        "4. Nowy Sącz",
     ]
 
 
-def test_list_items_and_paragraphs_are_kept():
-    assert prose("  First paragraph.\n- an item\n* another\n\n\n  Second.  ") == [
-        "First paragraph.",
-        "- an item",
-        "- another",
-        "",
-        "Second.",
+def test_what_is_left_of_markup_is_escaped_and_a_line_opening_a_block_too():
+    assert prose("a <b>tag</b> | pipe\n=== under\n[x] box") == [
+        "a \\<b\\>tag\\</b\\> \\| pipe\\",
+        "\\=== under\\",
+        "\\[x\\] box",
     ]
