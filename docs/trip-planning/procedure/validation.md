@@ -123,12 +123,15 @@ the first one did. Say which days the validated version changed.
   saved and not from a second telling. The agent's part is written for the
   rider — the only output that is — in their terms: a check code, a
   requirement id, or an internal path belongs in the run, not in the report.
+  The rendered report is not the agent's to review or edit: a change is new
+  prose or a new plan, and the report written again.
 - **Not settled here:** the notice, the register, and the checklist are not the
   agent's to rewrite, shorten, or leave out.
 - **Done when:** the plan version is persisted outside conversation history,
   and every material claim in the report carries the class assigned where its
   value arose. The notice, the source register and the checklist are present
-  as they stand, every section the template asks for is written, and the
+  as they stand, every section of code's is written, an agent's section not
+  written is left out and named in the closing metadata, and the
   supported exports are emitted, one per riding day. Where the plan was
   revised, the report says which days the revision changed, and which stops
   rest on research done for another date or an earlier version, or on none. Nothing internal

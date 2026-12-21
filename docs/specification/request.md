@@ -474,10 +474,11 @@ at 10:00"`, or by a day whole, `day_terms.2` (D-105).
 
 ### D-95 — What a correction changed is the agent's to state
 
-**Rule.** Owner, 2026-11-22. After a correction the agent states what changed
-and why, what was preserved and the conflict that remains (procedure §10,
-R-06), to the rider and in the new version's report. No code compares two plan
-versions, so whether that statement is complete is judgement. What code says
+**Rule.** Owner, 2026-11-22. After a correction the agent states what
+changed and why, what was preserved and the conflict that remains (procedure
+§10, R-06), to the rider. The report states no list of changes: the conflict
+that remains is among its decisions and trade-offs, and its header names the
+days the revision changed (D-16). No code compares two plan versions, so whether that statement is complete is judgement. What code says
 about a single change as it is made (D-72, D-89) is the agent's evidence for
 it.
 
@@ -489,6 +490,11 @@ change the rider asked for.
 code, and a full comparison of two plans.
 
 **Rests on.** R-06.
+
+**Detail.** Amended 2026-12-19 (owner): until then the agent's statement was
+also a section of the new version's report. It serves a comparison of plan
+versions, not a plan read on its own, so the report keeps only the conflict
+and the days changed.
 
 ### D-98 — The rider's turn comes before what it decides
 

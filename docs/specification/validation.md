@@ -43,7 +43,11 @@ report, and a report could reach the rider with a marker left.
 
 **Rests on.** D-13.
 
-**Detail.** The template holds the notice and the section headings in the
+**Detail.** The audit pass is V2's (docs/plan/future/v2.md § *The audit
+agent*). The provenance classes are a legend plus exceptions (owner,
+2026-11-22): the legend gives the class of each kind of figure that has
+one, and a value is marked only where its class varies, a stop's minutes.
+The template holds the notice and the section headings in the
 rider's order: the intro, the days a revision changed and a partial
 result's gap, the notice, the trip as a whole with its judgement, each day,
 the decisions, then the backups, the assumptions, what was left out, the

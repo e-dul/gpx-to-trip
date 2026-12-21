@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 6, 8 to 10 and 9a are built (0.70.0 to 0.77.0,
-2026-12-20 and 21, § *Task 1 as built* to § *Task 10 as built*; 7 moved to
-V2), and 9a; task 11 next, then the tasks in order. The scenarios' baselines differ from task 4 on and are
+**To pick up:** tasks 1 to 6, 8 to 11 and 9a are built (0.70.0 to 0.77.0,
+2026-12-20 and 21, § *Task 1 as built* to § *Task 11 as built*; 7 moved to
+V2), and 9a; task 12 next, the closing run (needs the owner's go), then the tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -414,7 +414,7 @@ below. What a build still settles, by the recommendations recorded:
 | 9. The maps (built, 0.76.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
 | 9a. `render_svgs.py` (built, 0.76.1) | § *Task 9 as built* | — |
 | 10. The chat's day view (built, 0.77.0) | § *The scoping discussion*, Q-2 | — |
-| 11. The documents | § *What it would hold*, *The decisions and documents that follow* | the wording |
+| 11. The documents (built, 2026-12-21) | § *What it would hold*, *The decisions and documents that follow* | the wording |
 | 12. *Done when* | § *Done when*; § *The last design questions* (what the tests are for) | — |
 
 ### Task 1's design (owner, 2026-12-19: agreed)
@@ -1008,6 +1008,32 @@ Q-2's outline as agreed, with one more response and one point settled.
   against HEAD: no document differs but the report's time stamp. On the
   multi-day replay, `adjust-variant`'s view of the three days read as the
   report's timelines without the research column.
+
+### Task 11 as built (2026-12-21)
+
+Each task wrote its own documents as it was built (§ *Task 1 as built*
+on); this task read § *What it would hold*'s list of what follows against
+them and wrote what was left.
+
+- **Already written by the tasks:** D-16's rule (the agent's prose
+  document, plain text) and detail (the order, the register, the maps, the
+  day view); procedure §9 *Code owns*; run-layout.md (the prose document,
+  the maps and profiles); architecture.md's rows; D-38 (task 1); A-20 kept,
+  not struck (task 8, with D-88's detail); the register's instruction text
+  (no «one row per retrieval» left); source-records.md (a failed search is
+  no row). The tests the section names exist: every stop once with the
+  plan's figures and nothing internal (`test_report_content`,
+  `test_report_document`), escaping per renderer (`test_report_escaping`).
+- **Written now:** D-95 amended (the report holds no statement of what a
+  correction changed: the conflict among the decisions, the days changed
+  in the header; the amendment in its detail); D-16's detail (the classes
+  as a legend plus exceptions; the audit pass V2's); procedure §9 (the
+  rendered report not the agent's to review or edit; *Done when* with an
+  agent's section left out and named in the metadata); SKILL.md step 9
+  (the register, the maps and profiles, `maps`); docs/development/tools.md
+  (`save-report`'s prose is a *Save*).
+- **No version bump:** no command, artifact or response changed.
+- **Verified:** the repository checks (606 passed).
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

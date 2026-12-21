@@ -194,7 +194,7 @@ it.
 
 | Variant | The agent writes | The command | Writes | Today |
 |---|---|---|---|---|
-| **Save** | the whole draft | checks it and refuses a value nothing accounts for; fills nothing in | a revision, `-v<N>` | `save-request` |
+| **Save** | the whole draft | checks it and refuses a value nothing accounts for; fills nothing in | a revision, `-v<N>` | `save-request`; `save-report`'s prose, with the report written from it |
 | **Save and fill** | a draft naming references | resolves each reference against the run — a name and a position come from the discovery pass, never from the draft — and refuses one the run never produced | a revision, or a numbered call where each answers a different question (D-44) | `save-plan`, `save-research-plan`, `save-worker-result` |
 | **Compute, then revise** | the readings the computation takes | computes the outcome; the agent changes it through a save command, which revises the outcome and fills a place from the pass | `-v1`, then each revision `-v<N>` | `resolve-stops` → `save-stop-candidates` or `settle-stop` (D-55) |
 

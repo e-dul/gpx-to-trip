@@ -1085,8 +1085,10 @@ plan, the days it changed, each day's figures and timeline (whose stop each
 is, arrivals buffer-free, the day's end once, sun times, the provenance
 legend), each researched stop's verdict, hours and access and what its
 research was done for (D-109), the backups, §7's figures, the plan's
-assumptions, open questions and uncertainties, the sources it cites, and the
-checklist from its `verification_tasks`. **None of it is yours to retype,
+assumptions, open questions and uncertainties, the register of the sources
+it rests on, the checklist from its `verification_tasks`, and beside it a map
+and a height profile of the trip and of each day, which it embeds (`maps`
+lists them). **None of it is yours to retype,
 reword or recompute** (D-13): a figure in it that is wrong is a plan to
 correct and save again, then `save-report` again.
 
