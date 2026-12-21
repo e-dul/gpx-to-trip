@@ -588,10 +588,10 @@ not from a calendar. The ride's country is on the request beside its zone, as
 it is unknown (D-04), and the places a trading ban covers read unknown, the
 reading naming why, on a ban day, an early-closing day, and wherever the
 status is unknown. Where no rule is stored, an unknown ban reads the supplies
-shops unknown rather than open. A chain's facts are leads, never verified. A
-plan cites each local fact its day's hours readings rest on as a day
-assumption, never as a source of the run. The store grows by extraction only,
-never while a run plans.
+shops unknown rather than open. A chain's facts are leads, never verified; one
+about a single date is read for that date only. A plan cites each local fact
+its day's hours readings rest on as a day assumption, never as a source of
+the run. The store grows by extraction only, never while a run plans.
 
 **Why.** `opening_hours` knew no calendar. A `PH` value read unknown on every
 day, so Auchan's `Mo-Sa 08:00-22:00; Su 09:00-21:00; PH off` lost an ordinary

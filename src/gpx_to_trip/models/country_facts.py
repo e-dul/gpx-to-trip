@@ -174,7 +174,22 @@ class ChainFact(StrictModel):
     """
 
     statement: str = Field(min_length=1)
+    on: dt.date | None = Field(
+        default=None,
+        description=(
+            "The one date the statement is about («its markets open 08:30-20:30 on Sunday 6 "
+            "December»): cited only for a ride on it. None for a standing rule of the chain."
+        ),
+    )
     source: FactSource
+
+    def holds_on(self, day: dt.date | None) -> bool:
+        """Whether the fact is about ``day``: a standing rule always, a dated one on its date.
+
+        With no date to read against, a dated fact is not cited: it says nothing
+        about a day nobody named.
+        """
+        return self.on is None or self.on == day
 
 
 class ChainFacts(StrictModel):

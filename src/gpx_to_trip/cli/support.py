@@ -13,6 +13,7 @@ module that imports it.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 from collections.abc import Sequence
@@ -22,12 +23,12 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from gpx_to_trip.constants.research import PREFETCH, RANKING, RESEARCH_PLAN, WORKER_RESULT
+from gpx_to_trip.constants.research import BRIEF, PREFETCH, RANKING, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.gpx_io import GpxError, load_track
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
-from gpx_to_trip.models.research import MergedCandidates, WorkerResult
+from gpx_to_trip.models.research import MergedCandidates, WorkerBrief, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import (
@@ -40,6 +41,7 @@ from gpx_to_trip.models.stages import (
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.place_rules import discovered_places
 from gpx_to_trip.research import merge
+from gpx_to_trip.research.merge import brief_dates
 from gpx_to_trip.research.query import picked_refs, visit_minutes
 from gpx_to_trip.run_inputs import document_read, nearest_document
 from gpx_to_trip.runs import Run
@@ -599,3 +601,22 @@ def plan_pass(run: Run, built_from: Sequence[str]) -> dict[str, Any] | None:
         return json.loads((run.path / str(found["path"])).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def run_brief_dates(run: Run) -> dict[tuple[str, int, str | None], list[dt.date]]:
+    """The dates the run's briefs asked (D-109).
+
+    A brief that does not read names none, and the merge reports its findings'
+    dated claims as undated.
+    """
+    briefs = []
+    for row in run.documents(BRIEF):
+        try:
+            briefs.append(
+                WorkerBrief.model_validate_json(
+                    (run.path / str(row["path"])).read_text(encoding="utf-8")
+                )
+            )
+        except (OSError, ValueError):
+            continue
+    return brief_dates(briefs)

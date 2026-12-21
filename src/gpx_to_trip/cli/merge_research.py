@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -20,16 +19,16 @@ from gpx_to_trip.cli.support import (
     recorded_sources,
     research_plans,
     revision_unchanged,
+    run_brief_dates,
     worker_result_paths,
 )
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, PREFETCH, RESEARCH_PLAN
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.prefetch import Prefetch
-from gpx_to_trip.models.research import MergedCandidates, OpenPlan, WorkerBrief, WorkerResult
+from gpx_to_trip.models.research import MergedCandidates, OpenPlan, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.ranking.selection import day_membership
 from gpx_to_trip.research.merge import (
-    brief_dates,
     claim_counts,
     merge_counts,
     merge_worker_results,
@@ -68,25 +67,6 @@ def _plans_prefetch_answers(run: Run) -> list[PrefetchAnswer]:
         if document.research_plan is not None:
             read.append((document, versions.get(document.research_plan)))
     return prefetch_answers(read)
-
-
-def _brief_dates(run: Run) -> dict[tuple[str, int, str | None], list[dt.date]]:
-    """The dates the run's briefs asked (D-109).
-
-    A brief that does not read names none, and the merge reports its findings'
-    dated claims as undated.
-    """
-    briefs = []
-    for row in run.documents(BRIEF):
-        try:
-            briefs.append(
-                WorkerBrief.model_validate_json(
-                    (run.path / str(row["path"])).read_text(encoding="utf-8")
-                )
-            )
-        except (OSError, ValueError):
-            continue
-    return brief_dates(briefs)
 
 
 def _open_issue(open_plans: list[OpenPlan]) -> list[Issue]:
@@ -196,7 +176,7 @@ def _handle_merge_research(args: argparse.Namespace) -> Result:
     } | _prefetched_source_ids(run)
     spend, spend_findings = spend_report(results, inputs.plans, register)
     merge = merge_worker_results(
-        results, inputs.plans, inputs.discovered, _plans_prefetch_answers(run), _brief_dates(run)
+        results, inputs.plans, inputs.discovered, _plans_prefetch_answers(run), run_brief_dates(run)
     )
     if merge.refused:
         return Result.from_issues(

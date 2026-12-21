@@ -251,8 +251,12 @@ def example_plan() -> dict[str, Any]:
         "assumptions": ["Time zone Europe/Warsaw: the route is in Poland, the rider named none."],
         "open_questions": [],
         "verification_tasks": [
-            "Check the weather forecast for Saturday 6 June 2026.",
-            "Example Castle: confirm its June hours on the operator's page.",
+            {"text": "Check the weather forecast for Saturday 6 June 2026."},
+            {
+                "day": 1,
+                "stop": "Example Castle",
+                "text": "Confirm its June hours on the operator's page.",
+            },
         ],
     }
 

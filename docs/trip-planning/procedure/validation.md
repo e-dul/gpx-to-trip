@@ -141,7 +141,7 @@ the first one did. Say which days the validated version changed.
 What each section carries is stated once: code's sections by the template,
 written from the plan and the run's documents, and the agent's by the model
 of its prose document, which caps each; this step states the
-obligations and the template the detail. Three of them have cost a run a
+obligations and the template the detail. These have cost a run a
 wrong figure or a misread plan, and are why the template says what it says:
 
 - **A class is assigned where the value arises**, not at report time: a bare
@@ -152,6 +152,15 @@ wrong figure or a misread plan, and are why the template says what it says:
   unanswered preference or decision is presented as the question it is, with
   the answer's consequence; an unsettled fact is a verification task naming
   what would settle it.
+- **A verification task names its day and the stop it is about, and no time
+  the schedule holds**: code orders the checklist by day and stop and writes
+  the stop's arrival beside it (D-16). Written as text, a revised plan's
+  checklist put each correction's tasks last and carried arrivals of an
+  earlier version; a day's assumption likewise belongs to its day.
+- **A wish the plan holds only as an assumption is named as not served** in
+  the decisions and trade-offs: a rider's short stop after each climb, read
+  as the model's default rest, changed nothing, and the report said so only
+  in an assumption.
 - **A published time is buffer-free, and the buffer is stated once**, beside
   the end of the day it bounds. A table mixing the two conventions published an
   arrival an hour early with every figure in it individually correct. A day's

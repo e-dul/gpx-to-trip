@@ -20,6 +20,7 @@ from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.types.report import (
     Assumptions,
+    ChecklistItem,
     CitedSource,
     DayContent,
     Pace,
@@ -113,7 +114,10 @@ def backup_lines(content: ReportContent) -> list[str]:
                 for place in stretch.places
             ]
             if not stretch.found:
-                lines.append(f"- Day {number}, {span}: no food or supplies discovered.")
+                # Two stops at one kilometre, an after-ride stop placed at the
+                # day's end, leave a stretch of no length: nothing to say of it.
+                if f"{stretch.from_km:.1f}" != f"{stretch.to_km:.1f}":
+                    lines.append(f"- Day {number}, {span}: no food or supplies discovered.")
                 continue
             more = stretch.found - len(listed)
             lines.append(
@@ -189,6 +193,18 @@ def _done_for_text(done: DoneFor, day: Any) -> str:
     if not done.researched:
         return "No research was done for it."
     dates = ", ".join(str(date_text(d)) for d in done.dates)
+    if done.nothing_found:
+        return (
+            "Researched "
+            + (
+                "for this date"
+                if done.on_the_date
+                else f"for {dates}"
+                if dates
+                else "for the place"
+            )
+            + ": nothing found."
+        )
     if done.on_the_date:
         when = "for this date"
     elif not done.dates:
@@ -264,7 +280,13 @@ def day_lines(
         lines += [f"### Day {day.day}" + (f" — {day.date}" if day.date else ""), ""]
         lines += image_lines((images or {}).get(day.day, ()))
         climbing = f", {day.ascent_m:.0f} m of climbing" if day.ascent_m is not None else ""
-        lines.append(f"- **Distance:** {day.distance_km:.1f} km{climbing}.")
+        legs = day.overnight_legs_km
+        out = (
+            f" on the route and {legs:.1f} km to and from the night"
+            if legs is not None and round(legs, 1) > 0
+            else ""
+        )
+        lines.append(f"- **Distance:** {day.distance_km:.1f} km{out}{climbing}.")
         if day.start_time:
             start = f"- **Start:** {day.start_time}"
             if day.riding_start_time and day.riding_start_time != day.start_time:
@@ -403,16 +425,22 @@ def assumption_lines(held: Assumptions) -> list[str]:
     def dayed(day: int, text: str) -> str:
         return f"- Day {day}: {inline(text)}" if held.several_days else f"- {inline(text)}"
 
-    assumptions = (
-        [f"- {inline(a)}" for a in held.plan]
-        + [dayed(d, a) for d, a in held.days]
-        # A local fact the day's hours readings rest on: package data, cited
-        # with its page and the day it was read (D-101).
-        + [
-            dayed(d, f"{f.statement} (local facts: {f.title}, {f.url}, read {f.retrieved}).")
-            for d, f in held.local_facts
-        ]
-    )
+    # The plan's own, then each day's with the local facts its hours readings
+    # rest on beside them: package data, cited with its page and the day it
+    # was read (D-101).
+    days = sorted({d for d, _ in held.days} | {d for d, _ in held.local_facts})
+    assumptions = [f"- {inline(a)}" for a in held.plan] + [
+        line
+        for day in days
+        for line in (
+            *(dayed(d, a) for d, a in held.days if d == day),
+            *(
+                dayed(d, f"{f.statement} (local facts: {f.title}, {f.url}, read {f.retrieved}).")
+                for d, f in held.local_facts
+                if d == day
+            ),
+        )
+    ]
     uncertainties = [dayed(d, u) for d, u in held.uncertainties]
     unresolved = [f"- {inline(reason)}" for reason in held.unresolved]
     return [
@@ -507,11 +535,22 @@ def _link(url: str) -> str:
     return inline(url)
 
 
-def checklist_lines(checklist: Sequence[str]) -> list[str]:
-    """The plan's verification tasks, one checkbox each."""
-    return [f"- [ ] {inline(task)}" for task in checklist] or [
+def checklist_lines(checklist: Sequence[ChecklistItem], several_days: bool = True) -> list[str]:
+    """The plan's verification tasks, one checkbox each, led by the day and stop it is about.
+
+    The stop's arrival is the schedule's, written beside the agent's text
+    (D-16); a plan of one day names no day.
+    """
+    return [f"- [ ] {_checklist_text(item, several_days)}" for item in checklist] or [
         (
             "- [ ] The plan records no verification task: check hours, access and the "
             "forecast before riding."
         )
     ]
+
+
+def _checklist_text(item: ChecklistItem, several_days: bool) -> str:
+    lead = [f"Day {item.day}"] if item.day is not None and several_days else []
+    if item.stop is not None:
+        lead.append(item.stop + (f" (arrives {item.arrival})" if item.arrival else ""))
+    return (inline(", ".join(lead)) + ": " if lead else "") + inline(item.text)

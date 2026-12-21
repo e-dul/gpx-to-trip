@@ -16,8 +16,11 @@ regenerated reports. Task 12's trial cases and judges are built and
 their trials closed by the owner (§ *Task 12's trial cases as built*);
 the closing run (`20261221T143734Z-multi-day-alt`, 0.78.0, plan v3
 accepted) is reviewed: Done when item 4 partial, its findings for this
-slice in § *From slice 11's closing run*; next those, then the slice's
-close. The
+slice in § *From slice 11's closing run*, designed as tasks 13 to 18
+(§ *The closing run's findings*, 2026-12-21), its three decisions taken as
+recommended (owner, 2026-12-21), and built (0.79.0, § *Tasks 13 to 18 as
+built*); item 4 checked offline on a scratch copy of the closing run, for
+the owner's reading; next that reading, then the slice's close. The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
 `report_prose_absent`, nothing else; route-1's and route-2's
@@ -231,6 +234,26 @@ Sizes are rough: S a day's work or less, M a few, L more.
     generating a single-day and a multi-day report, then a multi-day run
     with one correction, reviewed with `review-run`, against § *Done
     when*.
+
+From the closing run (§ *From slice 11's closing run*), designed
+2026-12-21 under § *The closing run's findings: tasks 13 to 18*:
+
+13. **The report's small wording** (S): the research column's undated
+    official source and tier words, plurals, a zero-length backup
+    stretch, a Wikipedia title's disambiguation, the day's distance with
+    its ride out to the night.
+14. **A planner's stop says what it is for** (S): its *Whose* cell names
+    the purpose, in the chat and the report.
+15. **A position stop's name** (S): the reading's name where it has one,
+    purpose and settlement only for a settlement.
+16. **The trip table's rider lines** (S): a count in the cell, the lines
+    not kept under the table.
+17. **A place researched with nothing found** (S): `DoneFor` counts the
+    worker's unsuccessful searches that name the place.
+18. **The agent's lists by day, and no time retyped** (M; a stored shape):
+    a checklist entry names its day and stop, the core orders the
+    entries and writes the stop's arrival; a dated local fact cited on its
+    date only; the skill's lines for the agent's text.
 
 ## What it deliberately leaves out
 
@@ -542,6 +565,316 @@ below. What a build still settles, by the recommendations recorded:
 | 10. The chat's day view (built, 0.77.0) | § *The scoping discussion*, Q-2 | — |
 | 11. The documents (built, 2026-12-21) | § *What it would hold*, *The decisions and documents that follow* | the wording |
 | 12. *Done when* | § *Done when*; § *The last design questions* (what the tests are for) | — |
+| 13 to 18. The closing run's findings (built, 0.79.0) | § *The closing run's findings: tasks 13 to 18* | 18's stop reference: the stop's name in the day's plan |
+
+### The closing run's findings: tasks 13 to 18 (designed 2026-12-21)
+
+Designed from § *From slice 11's closing run*, against 0.78.0 and
+`20261221T143734Z-multi-day-alt` (plan v3, report v2), read-only. Tasks 13
+to 17 are wording or a local fix (AGENTS.md § Working approach: a test, a
+replay); task 18 changes a stored shape and is put to the owner below
+(§ *Decisions put*). Each changes the reports, so the scenarios' baselines
+are rewritten once after all of them, as for the three fixes before the
+closing run.
+
+**13. The report's small wording** (S). Each is a line the core or the
+renderer writes:
+
+- *The research column.* `untestable` (D-29: an official source with no
+  period stated) reads «period not stated» in the timeline
+  (`report/day_view.py`, `_RESEARCH_TEXT`), weaker than «lead, not
+  verified» though it is the stronger evidence: Zamek w Olsztynie's
+  operator page gave «Daily 09:00-20:00 (grounds)». It becomes «official,
+  undated». `SOURCE_TIER_TEXT["unknown"]` (`constants/result.py`) reads
+  «unknown tier», a code term; it becomes «unknown standing», the words the
+  register's counts already use (`_TIER_COUNTED`, «of unknown standing»).
+- *Plurals.* The trip table's *Stops* cell (`report/trip.py`, `_stops`)
+  joins the count to the kind: «5 attraction (75 min)», «2 meal (70
+  min)». A word per kind, singular and plural: attraction(s), meal(s),
+  rest(s), resupply stop(s), water stop(s), food stop(s), other stop(s).
+- *A zero-length stretch.* `backup_lines` writes «Day 1, km 68.0–68.0: no
+  food or supplies discovered», the stretch between the day's end and an
+  after-ride stop placed at it. A stretch whose ends round to the same
+  tenth of a km is left out.
+- *A Wikipedia title's disambiguation.* «Zamek w Olsztynie (województwo
+  śląskie)»: the name is the Wikipedia title (`name_from`, § *Decided at
+  the scoping review*, *Names*). A name taken from a Wikipedia title drops
+  a trailing parenthesis; the title stays in the register's row. Where the
+  name is chosen (the merge or the prefetch's `name_from`) is found at
+  build; the stored name changes from the next merge on, not in old runs.
+- *The day's distance.* The trip table states «69.1 km, 1.1 of it to or
+  from a night» (the validation's `overnight_legs_km`), the day section
+  «Distance: 68.0 km» (`DayPlan.distance_km`, the track). The day line
+  gains the ride out: «68.0 km on the route and 1.1 km to and from the
+  night, 69.1 km in all», read from the same validation figures through
+  `DayContent` (a field beside `effort_model_minutes`, read the same way).
+  Both say the legs only where they round to 0.1 km or more, which also
+  settles *Done when* item 2's «0.0 of it to or from a night».
+
+*Done when:* the multi-day scenario's report holds none of the five
+(a test per line on the content core's fixtures); the replays differ only
+in the reports.
+
+**14. A planner's stop says what it is for** (S). In each first day
+draft the rule's meal was a bare place, «Złota Perła | planner's | 36
+*(estimated)*», and the rider asked for every meal on their own (owner:
+«I didn't notice meal suggestions»). `StopRow` already holds the stop's
+`kind` (`report/content.py`), used today only to name a position stop. The
+*Whose* cell of a planner's stop names its purpose: «planner's meal»,
+«planner's rest», «planner's resupply stop»; a rider's stop stays
+«yours», since the rider knows what they asked for. The same row in the
+variant view (`adjust-variant`, `save-plan`) and the report, so the chat
+and the report say it alike. Rejected: a *For* column on every row, a
+column that says nothing new on the rider's own stops, which are most of
+them.
+
+*Done when:* a planner's rule break reads its kind in *Whose* in the
+`day_view` of a variant and in the report (a test); the multi-day
+scenario's first variant view shows it.
+
+**15. A position stop's name** (S). Two names lost their subject:
+
+- «Sightseeing in Piaseczno» for the line «Okiennik Wielki at Piaseczno,
+  10 min»: the reading held `settlement: Piaseczno` and `name: null`
+  (`stops/stop-candidates-v21.json`), so the stop was named by its town
+  (D-83) and the renderer put the purpose before it. The chat draft's
+  «Sightseeing in Piaseczno (Okiennik Wielki)» (15:25:13) was the
+  planner's own edit of the tool's view.
+- «Sightseeing in Góra Zborów»: the reading held `name: Góra Zborów` and
+  no settlement; `_settlement` (`report/content.py`) returns the stop's
+  name for any position stop whose name is not the line, so a hill reads
+  as a town.
+
+**The rule:** a position stop is called by the reading's name where it
+has one, with its settlement after it where it has one too («Okiennik
+Wielki, Piaseczno»); by purpose and settlement only where the reading
+names a settlement and nothing else («Meal in Szczawnica»); by purpose and
+km where it names neither. The reading's name reaches the stop: where
+`resolve-stops` gives a position stop its name is found at build. One
+rule in place of `_settlement`'s two cases (a name, or a settlement found
+in the line for plans saved before D-83); the old case stays only if an
+old plan the replays read needs it.
+
+*Done when:* the three forms on the content core's fixtures (a test);
+the multi-day replays differ only in the reports.
+
+**16. The trip table's rider lines** (S). The *Your stops* cell joins the
+rider's lines with commas the lines themselves contain: «Zamek w
+Olsztynie, 15 min look from outside, 40 min meal in Złoty Potok, …»; day
+2's cell holds ten. It also puts the rider's words beside the timeline's
+research names, «Zamek Bobolice» against «Zamek w Bobolicach». The cell
+becomes a count, «5 kept», or «9 kept, 1 not kept»; each line not kept is
+listed under the table with its reason, as *Your stops on no day* already
+is. The lines kept are in each day's timeline, marked «yours». Rejected:
+the lines in quotes, each one delimited («Zamek w Olsztynie, 15 min look
+from outside»), which reads and still repeats the timeline in other
+words.
+
+*Done when:* the cell holds counts and the lines not kept are listed (a
+test on a plan with a line not kept).
+
+**17. A place researched with nothing found** (S). «Restauracja Zamkowa
+(km 156.8): … No research was done for it.» Services plan 7 researched
+it and found nothing: `worker-result-research-services-004.json` returns
+no candidate, five `failed_research` entries each naming
+`candidate_refs: ["node/8354211352"]`, and its budget note says the
+candidate was «left out rather than returned as not_found». The merge
+keeps findings only, so `research_done_for` (`research/done_for.py`) sees
+none and `DoneFor.researched` is false. `research/query.py` already reads
+`failed_research` per reference from the workers' results. `DoneFor`
+counts a research plan whose worker's unsuccessful searches name the
+place: it is researched, for the plan's dates, with nothing found; the
+claim line reads «Researched for this date: nothing found.» The research
+plan's dates are its brief's, as for a finding. Góra Zborów, researched by
+sights plan 11 and shown with research «—», is not this case: its stop
+was settled to a position with no place (slice-11a.md § *From slice 11's
+closing run*), so it is in no researched stop.
+
+*Done when:* a stop whose place only a worker's unsuccessful searches name
+reads researched with nothing found (a test from that worker result); the
+multi-day replays differ only where a scenario holds such a stop.
+
+**18. The agent's lists by day, and no time retyped** (M; a stored
+shape). Three findings with one cause: the agent's lists in the plan are
+free text, written as each version is saved and carried to the next.
+
+- *Order.* `Plan.verification_tasks` is `list[str]`; the checklist is
+  rendered in the order written, so each correction's items come at the
+  end: day 1 ×4, day 2 ×4, day 3 ×4, the stays, then day 1, 2, 2, 1, 2.
+  The plan's `assumptions` held day-level lines («Day 3 starts at 09:30»
+  as well as the day's own «Day 3: Day 3 starts at 09:30 …»).
+- *Stale times.* The open question's «the latest at 16:27» was written at
+  plan v2 (day 1 then ended 16:27; v3 16:47), and three checklist items
+  carry arrivals of an earlier version: Stodoła «the plan arrives at
+  10:41» (timeline 10:51, the day's uncertainty the same), Rabsztyn «the
+  plan arrives 14:01» (14:33), Restauracja Zamkowa «open at 10:59»
+  (11:29). Found while designing; not in the review.
+- *A local fact out of its dates.* «Dino: its markets open 08:30-20:30 on
+  Sunday 6 December (2026's trading Sunday)» in a July 2027 trip's
+  assumptions. The store's chain facts (`data/local-facts/PL.json`,
+  `chains.Dino.facts`) are statements with no date, and a reading cites
+  every fact of its chain.
+
+**A check was tried and rejected.** A sweep (2026-12-21) over the newest
+plan of each of the 36 recorded runs for clock times in the agent's text
+(`verification_tasks`, `open_questions`, `assumptions`, the days'
+`assumptions` and `uncertainties`) that stand alone, not in a range, and
+match no time in the plan's schedules, stops or request: 103 in 21 runs,
+nearly all opening hours and entry slots quoted from sources («closes at
+15:00», «10:00, 11:30, 13:00»). This run's three stale arrivals are found;
+its open question's 16:27 is not, because day 3 holds a 16:27 too. A check
+on the text misses in both directions.
+
+**The design.** The figure is written by code beside the agent's words, so
+the agent has none to retype:
+
+- A checklist entry is `{day, stop, text}`: `day` a day number or none
+  for the trip, `stop` the stop it is about or none. `save-plan` refuses a
+  stop not on that day. The core orders the checklist: the trip's entries
+  first, then each day's, a day's entries in its stops' order, entries
+  with no stop after them; it writes «Day 2, Stodoła (arrives 10:51):»
+  before the text from the plan's schedule. A plan saved before reads each
+  string as an entry of no day, in its order (the report stays as today).
+- The assumptions are grouped by day in the same way: the plan's own, then
+  each day's; the core does not dedupe text. The skill's step 7 says a
+  day's assumption goes in its day's judgement, and that the agent's lists
+  name no time or distance the schedule holds: a stop's arrival is the
+  core's, beside the entry. The open question that compares days (the
+  16:27) is the agent's text; the line is its only guard, and the closing
+  run's next review reads it.
+- A dated local fact carries its date in the store (`on`), and a reading
+  cites it only on that date; an undated one as today. The Dino and
+  Biedronka trading-Sunday facts gain theirs; `extract-local-facts` writes
+  `on` where a statement is about one date.
+
+The stop reference (its name as the day view shows it, or the stop's
+`candidate_id`/`break_id`) is settled at build: ids change when a line is
+edited (`stop_line_not_in_request` in the closing run), names when a stop
+is re-resolved.
+
+*Done when:* the multi-day scenario's plan saved with entries renders its
+checklist in day and stop order with each stop's arrival from the
+schedule (a test); a plan of strings renders as before (a test); a dated
+fact is cited on its date only (a test); the replays differ only in the
+reports and, for a scenario whose plan the replay saves, the checklist's
+shape.
+
+**Decisions** (owner, 2026-12-21: all three as recommended — the checklist
+entry a record, dated local facts, item 4 checked offline):
+
+1. **The checklist entry becomes a record with its day and stop** (task
+   18): `Plan.verification_tasks` from a list of strings to entries of
+   day, stop and text, a stored shape and a schema minor version.
+   Recommended: it orders the list and removes the retyped arrival with
+   one field each; the alternative, a skill line asking the agent to
+   rewrite the list in order at each save, is the guard that failed here
+   (the agent appended at each correction).
+2. **Dated local facts** (task 18): the store's chain facts gain an
+   optional date. Recommended: two of the store's four chain facts (Dino's
+   and Biedronka's 6 December 2026) are about one date, and every
+   trading-Sunday fact it will hold is; without the date the core cannot
+   tell them from a standing rule. The alternative, dropping dated
+   statements from the store, loses them for a ride on that day.
+3. **How *Done when* item 4 is checked again** after tasks 13 to 18.
+   Recommended: the report regenerated offline from a scratch copy of the
+   closing run, its plan saved again with entries, read by the owner; no
+   new live run, since the run's findings are all in the report's
+   rendering and the plan's text. The rider's climb wish (item 4's other
+   gap) is held by future/v2.md § *A stop serving several needs*, so item
+   4 is met when the report names it as not served. Nothing asks for that
+   today (SKILL.md and the procedure searched for it, 2026-12-21): a line
+   in step 9, that *Decisions and trade-offs* names each wish the plan
+   holds only as an assumption, is the smallest guard; a wish the request
+   records with no stop is in no field code reads, so a core line would
+   need the request to hold it first (11a's or V2's, not this slice's).
+   Taken with the step 9 line (owner, 2026-12-21: offline, as
+   recommended); the line is built with task 18's skill lines.
+
+#### Tasks 13 to 18 as built (0.79.0, 2026-12-21)
+
+All six in one version (minor: the plan's `verification_tasks`, a
+`PlannedStop` field and the local-facts store change shape).
+
+- *13.* `_RESEARCH_TEXT["untestable"]` «official, undated»;
+  `SOURCE_TIER_TEXT["unknown"]` «unknown standing», in the column, the
+  claim lines and the register. `STOP_KIND_WORDS` (`constants/result.py`),
+  one and several per kind, read by the trip table's count and task 14's
+  cell. A backup stretch with nothing found whose ends print alike is left
+  out; *decided while building:* one with places found is kept, so no
+  backup is hidden. `research.merge.article_name` drops a title's trailing
+  parenthesis where the prefetch names a place (D-41 amended: the name is
+  the title less it, the source keeps the whole title). `DayContent`
+  gains `overnight_legs_km`, read from the recorded validation like the
+  effort-model minutes; the day line reads «68.0 km on the route and 1.1
+  km to and from the night», *decided while building* without a sum, so
+  the renderer computes nothing (the trip table holds the total). Legs that
+  round to 0.0 are said nowhere.
+- *14.* `day_view._whose`: «planner's» with the kind's word, none for
+  `other`; a rider's stop «yours».
+- *15.* A town position was told from a subject-named one only by
+  comparing the stop's name with the rider's line, which every caller of
+  the day view lacks the run's discovery pass to do better. *Decided while
+  building* (rule 12, a stored field): `PlannedStop.town`, set in
+  `day/stops.py` where `resolve-stops` resolved the line to a town and the
+  reading names nothing in it; `StopRow.position` now means a position with
+  no name of its own. A plan saved before reads a stop as in a town where
+  its name is one of its `settlements`, else by the line as before. The
+  reading in the closing run named only the town, so the skill's §3 gains
+  a line: «Okiennik Wielki at Piaseczno» is `name` and `settlement`, and a
+  position settled for it keeps the name.
+- *17.* `research_done_for` takes the run's worker results and the briefs'
+  dates (`run_brief_dates`, moved to `cli/support.py` from
+  `merge_research.py`); a stop whose place has no finding and whose
+  worker's `failed_research` names it is researched, `DoneFor.nothing_found`,
+  for the plan's dates: «Researched for this date: nothing found.»
+- *18.* `models.plan.VerificationTask` (`day`, `stop`, `text`); a string
+  reads as an item of no day. `save-plan` refuses `checklist_stop_unknown`
+  (a stop its day does not hold, or a day the plan lacks).
+  `types.report.ChecklistItem` carries the stop's arrival; the core orders
+  the trip's first, then by day and the stop's place in it, the day's own
+  items after its stops. The assumptions are grouped by day, each day's
+  local facts beside its assumptions. `ChainFact.on`, cited only on its
+  date (`chain_leads(…, on)`, in the hours reading and the brief); the
+  store's Dino and Biedronka 6 December facts dated; D-101 and the
+  extract-local-facts skill say so. D-16's detail and procedure §9 state
+  the checklist's order and arrival and the wish named as not served; the
+  skill's step 7 the items and «no time the schedule holds», its step 9
+  the wish.
+- *Checked:* 3276 passed, ruff clean. `replay_versions.py --ref HEAD`:
+  every scenario held under both; differences only `town` on every stop
+  (null where unset), the reports' wording above, «Biała Skała
+  (Bystrzyk)» named «Biała Skała» from the merge on (multi-day), the 6
+  December Dino fact gone from route-2's 4 December day (its local facts 4
+  → 3, a brief's chain facts 2 → 1, a backup's note), and route-2's Pałac
+  w Skarszynie «Researched for Friday 4 December 2026: nothing found» (its
+  worker's two searches name it). No baseline holds any of these, so none
+  was rewritten.
+- *After the owner's reading:* the prefetch read a chain as held by the
+  store only when it had a fact for the date (`chain_leads`), so a chain
+  whose facts are all dated was fetched again; `local_facts.store_chain`
+  answers whether the store holds the chain at all, and `store_homepage`
+  reads it. Four paths the replay alone covered gained tests: `town` set
+  where a line resolves to a town and names nothing else
+  (`test_day_stops`), a brief given only its ride date's dated facts
+  (`test_brief`), «nothing found» through `save-report` from a saved
+  result's `failed_research` (`test_cli_worker_results`), and a plan whose
+  `verification_tasks` are sentences reported (`test_cli_deliverables`).
+  3280 passed, ruff clean.
+- *Done when item 4, offline* (decision 3): a scratch copy of the closing
+  run, reopened, its plan saved again with the checklist as items (the
+  draft written as the new skill lines ask: day and stop, no arrival in the
+  text, the open question without its figure), validated (21 of 23, warn,
+  as before) and reported with its prose: report-v4 against report-v2
+  differs only as above. Left as the run's 0.78.0 documents hold them:
+  «Zamek w Olsztynie (województwo śląskie)» (the merge before
+  `article_name`) and «Sightseeing in Piaseczno» (the reading named only
+  the town; the skill's new line is the guard).
+- *Tool candidates:* the replay's differences cut values at about 80
+  characters, also in `--json`, so a changed note (route-2's backup) could
+  not be read whole: needed once here; a `--full` would replace finding the
+  value by hand. A plan draft from a saved plan (the tool fields left out)
+  for an offline re-save: once here, at each offline check of a report.
+  Both rows of § *Appendix: rows for other slices*, for slice 12a.
 
 ### Task 1's design (owner, 2026-12-19: agreed)
 
@@ -1921,6 +2254,12 @@ Decided 2026-12-19, checked in this order:
    in the open question*); the rider's «after main evelation gains add 5min
    stop» neither served as a stop nor named as not served, only an
    assumption line (future/v2.md § *A stop serving several needs*).
+   **Rechecked offline (0.79.0, 2026-12-21)** after tasks 13 to 18, on a
+   scratch copy of the same run (§ *Tasks 13 to 18 as built*): the
+   checklist ordered with each arrival from the schedule, the open
+   question with no figure; for the owner's reading. The climb wish named
+   as not served rests on the skill's step 9 line, which only a new run's
+   prose shows.
 
 Added 2026-12-18 (owner decided `PlaceRef` stays here): the place classes and
 `PlannedStop`'s join fields carry one place reference (`PlaceRef`,
@@ -1975,6 +2314,16 @@ Moved from 10b's appendix and its *Dropped or moved* (owner, 2026-12-17):
 Rows this slice does not take, each naming the slice it would move to
 (design.md rule 3). They move when the owner asks.
 
+- **To slice 12a: the replay's differences whole** (tasks 13 to 18's build,
+  2026-12-21). `replay_versions.py` cuts a changed value at about 80
+  characters, in `--json` too: route-2's backup note changed at 0.79.0 and
+  its whole value had to be reasoned out from the other differences. A
+  `--full` (or the values whole in `--json`) would replace it. Needed once.
+- **To slice 12a: a plan draft from a saved plan** (the same build). An
+  offline re-save of a recorded run's plan, as *Done when* item 4's check
+  did, needs the saved plan less the fields `save-plan` fills
+  (`PLAN_TOOL_FIELDS`), written by hand each time. Needed once here, and at
+  each offline check of a report after a change to the plan's shape.
 
 
 - **To slice 11a: a draft on stdin** (owner, 2026-11-26; from the Overpass

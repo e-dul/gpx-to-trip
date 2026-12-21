@@ -407,7 +407,11 @@ uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>
   route makes one candidate clearly the one meant; the rider's where several
   stay plausible (offer them as options) or none matched (ask where it is)
   (procedure §3.1, D-98). Record either with `settle-stop <candidate_id>
-  --place TYPE/ID` (or `--position KM`). A better reading or a
+  --place TYPE/ID` (or `--position KM`). A position keeps the reading's
+  `name`, and the plan calls the stop by it: read *"Window Rock at
+  Millbrook"* as `name: "Window Rock", settlement: "Millbrook"` even where
+  the pass holds no such place, never as the town alone, which names the
+  stop «Sightseeing in Millbrook». A better reading or a
   newer request is a new `resolve-stops` call instead; it keeps what you
   decided for a line read the same way, or edited only in its words or minutes
   (`carried`, `stop_decision_carried_across_edit`, D-55), and
@@ -1003,6 +1007,15 @@ uv run gpx-to-trip save-plan <draft.json> \
   distance, short or long, the last included — the climbing that pays for a
   short day, the overnight area a long one had to reach, the route's end.
   `off_preferred_days_give_a_reason` warns on one without it.
+- **`verification_tasks` are items, each with its `day` and the `stop` it is
+  about** by its name in the day's plan, or none for the trip or the day as a
+  whole (`schema --model plan --example`); `checklist_stop_unknown` refuses a
+  stop the day does not hold. The report orders them and writes the stop's
+  arrival beside each, so an item's `text` names no time or distance the
+  schedule holds, nor does an open question or an uncertainty: name the
+  stop or the limit («before your finish limit», not the latest end time).
+  A day's assumption goes in its day's judgement, never in the plan's own as
+  well. A revised plan's draft is written again whole, not appended to.
 - **The overnight is an area**, never a property, a price or a booking.
 - **A visit with no riding after it is not a break in the day** (D-39): its
   minutes are `off_ride_time_h`, and the day ends at `day_end_time`. Say in the
@@ -1098,7 +1111,9 @@ correct and save again, then `save-report` again.
 to `<run>/report/report-prose.json` for the newest plan version (`schema --model
 report-prose --example`): `intro`, the trip in two or three lines;
 `decisions`, the choices that shaped the plan and why, a conflict a
-correction left included; `judgement`, step 8.1's; `left_out`, what was
+correction left included, and each wish of the rider's the plan holds only as
+an assumption named as not served (a stop after each climb, read as the
+model's rest per climb and no stop of its own); `judgement`, step 8.1's; `left_out`, what was
 considered and left out, a line each. Write plain text: paragraphs, line
 breaks and `- ` or `1.` lists are kept, other markup is taken out
 (`report_prose_unmarked`). Each is optional and capped: one over

@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.result import STOP_KIND_WORDS
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.utils.clock import duration_text
 
@@ -22,7 +23,7 @@ from gpx_to_trip.utils.clock import duration_text
 def trip_lines(
     figures: Mapping[str, Any] | None, day_ends: Mapping[int, str | None] | None = None
 ) -> list[str]:
-    """One table row per day, then the rider's lines on no day; a line saying so without figures.
+    """One table row per day, then the rider's lines not kept and on no day; a line saying so without figures.
 
     ``figures`` is the recorded validation's ``days`` and ``lines_on_no_day``.
     None, or a validation recorded before it carried them, is no figures.
@@ -61,6 +62,13 @@ def trip_lines(
             )
             + " |"
         )
+    missed = [
+        f"day {day['day']}: {_unanswered(row)}"
+        for day in days
+        for row in (day["lines"] or {}).get("not_answered") or []
+    ]
+    if missed:
+        lines += ["", "Your stops not kept: " + inline("; ".join(missed)) + "."]
     unplaced = (figures or {}).get("lines_on_no_day") or []
     if unplaced:
         lines += [
@@ -129,7 +137,8 @@ def _clock(load: Mapping[str, Any], day_end: str | None) -> str:
 def _distance(load: Mapping[str, Any]) -> str:
     text = f"{load['distance_km']:.1f} km"
     legs = load["overnight_legs_km"]
-    return text + (f", {legs:.1f} of it to or from a night" if legs else "")
+    # Legs that round to nothing are not said: «0.0 of it» reads as a figure.
+    return text + (f", {legs:.1f} of it to or from a night" if legs and round(legs, 1) > 0 else "")
 
 
 def _hours(hours: float) -> str:
@@ -137,18 +146,34 @@ def _hours(hours: float) -> str:
 
 
 def _stops(stops: Sequence[Mapping[str, Any]]) -> str:
-    return ", ".join(f"{s['count']} {s['kind']} ({s['minutes']:.0f} min)" for s in stops) or "none"
+    return (
+        ", ".join(
+            f"{s['count']} {_kind_words(s['kind'], s['count'])} ({s['minutes']:.0f} min)"
+            for s in stops
+        )
+        or "none"
+    )
+
+
+def _kind_words(kind: str, count: int) -> str:
+    one, many = STOP_KIND_WORDS.get(kind, (kind, kind))
+    return one if count == 1 else many
 
 
 def _lines(lines: Mapping[str, Any] | None) -> str:
+    """The day's rider lines as counts: those kept are the timeline's «yours» rows.
+
+    The lines themselves hold commas, so a cell joining them could not be
+    split (run 20261221T143734Z: ten lines in one cell); those not kept are
+    listed under the table with their reasons.
+    """
     if lines is None:
         return "not read"
-    answered = [row["line"] for row in lines["answered"]]
-    missed = [_unanswered(row) for row in lines["not_answered"]]
-    parts = [", ".join(answered)] if answered else []
+    kept, missed = len(lines["answered"]), len(lines["not_answered"])
+    parts = [f"{kept} kept"] if kept else []
     if missed:
-        parts.append("not kept: " + ", ".join(missed))
-    return "; ".join(parts) or "none"
+        parts.append(f"{missed} not kept")
+    return ", ".join(parts) or "none"
 
 
 def _unanswered(row: Mapping[str, Any]) -> str:

@@ -623,6 +623,28 @@ def test_save_plan_warns_about_a_plan_with_no_days(capsys, tmp_path):
     assert "plan_has_no_days" in _issue_codes(envelope)
 
 
+def test_a_checklist_item_naming_a_stop_its_day_does_not_hold_is_refused(capsys, tmp_path):
+    """D-16: the report writes the stop's arrival beside the item, so the stop must be the day's."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["verification_tasks"] = [
+        "Check the forecast.",
+        {"day": 1, "text": "Bring lights."},
+        {"day": 1, "stop": "Nowhere Inn", "text": "Phone it."},
+    ]
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    _record_request(run, str(plan_path))
+    code, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert "Nothing was saved" in envelope["message"]
+    issue = _issue(envelope, "checklist_stop_unknown")
+    assert issue["detail"] == {"index": 2, "day": 1, "stop": "Nowhere Inn"}
+    assert not list((Path(run) / "plans").glob("plan-v*.json"))
+
+
 def test_save_plan_stamps_the_time_it_was_saved(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     plan_path = tmp_path / "plan.json"

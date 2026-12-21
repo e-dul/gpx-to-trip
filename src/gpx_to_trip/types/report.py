@@ -64,11 +64,12 @@ class StopRow:
     only through the schedule's off-ride window.
 
     ``name`` is the plan's; ``kind`` and ``position`` (a stop §3.1 resolved
-    to a position) are what a renderer words it with, and ``area`` what an
-    area stop's stretch offers. A position is
-    called by its kind and ``settlement``, the town its name or the rider's
-    line gives, else by its kind and km: never by the rider's line, whose
-    text holds the minutes and the rider's notes (RP-6). ``owner`` is whose
+    to a position with no name of its own) are what a renderer words it
+    with, and ``area`` what an area stop's stretch offers. Such a position is
+    called by its kind and ``settlement``, the town the rider's line placed it
+    in, else by its kind and km: never by the rider's line, whose text holds
+    the minutes and the rider's notes (RP-6). A position the reading named by
+    its subject («Window Rock») is called by that name, as a place is. ``owner`` is whose
     stop it is: the rider's where it answers a request line (its
     ``candidate_id``), else the planner's. ``minutes_origin`` is the plan's
     (D-90) and ``minutes_class`` its class. ``verdict`` and ``tiers`` are a
@@ -184,6 +185,9 @@ class DayContent:
     # The day's longest stretches with no shop and with no food, None where
     # the discovery pass behind the plan was not found.
     service_gaps: tuple[ServiceGap, ...] | None = None
+    # The ride out to the night and back, beside the route's distance, as the
+    # recorded validation counts it in the day's (D-103); None without one.
+    overnight_legs_km: float | None = None
 
 
 @dataclass(frozen=True)
@@ -317,6 +321,24 @@ class Register:
     uncited: tuple[UncitedSources, ...] | None = None
     inconclusive: int = 0
     wikipedia: bool = False
+
+
+@dataclass(frozen=True)
+class ChecklistItem:
+    """One item of the rider's checklist, with the arrival at the stop it is about.
+
+    The closest existing type is ``models.plan.VerificationTask``, the item as
+    the agent wrote it, and it cannot hold the invariant this exists for:
+    **the stop's arrival is the schedule's, read when the report is
+    written**, so a revised plan's checklist never carries an arrival of a
+    version before (D-16). ``arrival`` is None for an item about no stop, and
+    for a stop with no arrival of its own.
+    """
+
+    day: int | None
+    stop: str | None
+    arrival: str | None
+    text: str
 
 
 @dataclass(frozen=True)
@@ -488,7 +510,7 @@ class ReportContent:
     researched: tuple[ResearchedStop, ...] | None = None
     trip_figures: Mapping[str, Any] | None = None
     assumptions: Assumptions | None = None
-    checklist: tuple[str, ...] | None = None
+    checklist: tuple[ChecklistItem, ...] | None = None
     prose: ReportProse | None = None
     # The whole trip's map, then one per day on a plan of several days; empty
     # where the run's track could not be read.

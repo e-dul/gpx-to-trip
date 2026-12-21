@@ -290,7 +290,9 @@ that resolves in neither is refused exactly as before: the rule widens where a
 citation may resolve, never whether it has to (D-17). A worker's own record of
 the same id wins and is never overwritten, and nothing is rewritten in that
 register (D-22). A place the prefetch reached by its own tag is named by its
-article's title, discovery's name kept in `osm_name`.
+article's title less a trailing parenthesis, which tells Wikipedia's
+articles apart and not the route's places; discovery's name is kept in
+`osm_name`, the whole title in the source's.
 
 **Why.** Procedure §5 requires a brief to hand a discovered opening time over
 *carrying the discovery query's source id*, so the worker does not spend a

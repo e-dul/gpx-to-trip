@@ -22,7 +22,7 @@ from collections.abc import Sequence
 
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.local_facts_store import load, store_countries
-from gpx_to_trip.models.country_facts import CountryFacts, DateList
+from gpx_to_trip.models.country_facts import ChainFacts, CountryFacts, DateList
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.types.local_facts import DayFacts, LocalFacts
@@ -152,22 +152,40 @@ def covered(place: Place, day: DayFacts) -> bool:
     )
 
 
-def chain_leads(place: Place, country: str | None) -> list[LocalFactCited]:
-    """What the store knows about ``place``'s chain: leads, never verified (D-101).
+def store_chain(place: Place, country: str | None) -> ChainFacts | None:
+    """The store's chain of ``place``, whatever its facts' dates; None where it holds none (D-101).
 
     Matched on OSM's ``brand``, and on ``brand:wikidata`` where both are mapped.
     """
     brand = place.tags.get("brand")
     facts = load(country) if country else None
     if not brand or facts is None:
-        return []
+        return None
     chain = facts.chains.get(brand)
     if chain is None:
-        return []
+        return None
     mapped = place.tags.get("brand:wikidata")
     if mapped and chain.brand_wikidata and mapped != chain.brand_wikidata:
+        return None
+    return chain
+
+
+def chain_leads(
+    place: Place, country: str | None, on: dt.date | None = None
+) -> list[LocalFactCited]:
+    """What the store knows about ``place``'s chain on ``on``: leads, never verified (D-101).
+
+    A fact about one date is cited for that date only (``ChainFact.on``).
+    """
+    chain = store_chain(place, country)
+    if chain is None:
         return []
-    return [LocalFactCited.of(f"{brand}: {fact.statement}", fact.source) for fact in chain.facts]
+    brand = place.tags["brand"]
+    return [
+        LocalFactCited.of(f"{brand}: {fact.statement}", fact.source)
+        for fact in chain.facts
+        if fact.holds_on(on)
+    ]
 
 
 def run_days(request: TripRequest) -> list[dict[str, object]]:

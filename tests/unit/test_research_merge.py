@@ -20,6 +20,7 @@ from gpx_to_trip.models.research import (
 )
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.research.merge import (
+    article_name,
     current_topics,
     merge_claims,
     researched,
@@ -549,3 +550,11 @@ def test_a_candidate_asked_for_two_dates_files_its_answer_under_each():
     assert candidate.findings[0].on == [saturday, sunday]
     assert candidate.claim_on("hours", saturday).value == "10:00-16:00"
     assert candidate.claim_on("hours", sunday).value == "10:00-16:00"
+
+
+def test_an_articles_title_names_a_place_without_its_disambiguation():
+    """D-41: the parenthesis tells Wikipedia's articles apart, not the route's places."""
+    assert article_name("Example Castle (Example Province)") == "Example Castle"
+    assert article_name("Window Rock (Millbrook)") == "Window Rock"
+    assert article_name("Example Castle") == "Example Castle"
+    assert article_name("(Untitled)") == "(Untitled)"

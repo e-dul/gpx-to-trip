@@ -410,6 +410,37 @@ def test_a_stop_resolved_to_a_town_cites_the_source_its_node_came_from():
     assert stop.detour_min == 0.0  # over a settlement the stop is on the route (D-86)
 
 
+def test_a_town_position_names_its_town_only_when_the_line_names_no_subject():
+    """D-83: a line placed at a town holds the town; one naming its own subject keeps that name."""
+    town = _place(0.52, "settlement", 9, name="Bardo", tags={"place": "town"})
+    lines = {"30min in Bardo to see the Town": None, "Window Rock at Bardo": "Window Rock"}
+    candidates = [
+        StopCandidate(
+            candidate_id=candidate_id("mandatory_stops", line),
+            reading=StopReading(
+                field="mandatory_stops",
+                line=line,
+                name=name,
+                kind="attraction",
+                settlement="Bardo",
+                at_km=0.0,
+            ),
+            outcome=PositionResolution(at_km=0.0, settlement="Bardo"),
+        )
+        for line, name in lines.items()
+    ]
+
+    named, _ = propose_variants(
+        DaySchedules(_view(80), _request(), PACING, candidates, StopContext(_discovered(town))),
+        [1],
+    )
+
+    by_id = {s.candidate_id: s for s in named.days[0].stops}
+    walk, rock = (by_id[c.candidate_id] for c in candidates)
+    assert (walk.name, walk.town) == ("Bardo", "Bardo")
+    assert (rock.name, rock.town) == ("Window Rock", None)
+
+
 def test_the_days_riding_time_holds_the_detours_to_its_stops():
     """D-86: a stop's time is its minutes plus the ride out and back."""
     near = StopContext(_discovered(_food(40.3, 1, name="Bar", offset_m=20.0)))

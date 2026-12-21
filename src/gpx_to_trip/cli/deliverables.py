@@ -18,7 +18,9 @@ from gpx_to_trip.cli.support import (
     plan_pass,
     plan_versions,
     research_plans,
+    run_brief_dates,
     run_source_records,
+    worker_results,
 )
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
@@ -336,7 +338,12 @@ def _plan_parts(run: Run, plan_relative: str | None) -> _PlanParts:
     parsed = Plan.model_validate(plan_document)
     merged, merged_path = _merged(run)
     return _PlanParts(
-        parsed, merged_path, research_done_for(parsed, merged, research_plans(run)), merged
+        parsed,
+        merged_path,
+        research_done_for(
+            parsed, merged, research_plans(run), worker_results(run), run_brief_dates(run)
+        ),
+        merged,
     )
 
 

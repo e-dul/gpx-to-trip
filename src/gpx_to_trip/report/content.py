@@ -32,6 +32,7 @@ from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.types.report import (
     AreaOffer,
     Assumptions,
+    ChecklistItem,
     DayContent,
     Metadata,
     OvernightRow,
@@ -151,7 +152,7 @@ def report_content(
         researched=tuple(researched_stops(plan, done_for, merged)),
         trip_figures=trip_figures,
         assumptions=assumptions(plan),
-        checklist=tuple(plan.verification_tasks),
+        checklist=checklist(plan),
         prose=prose,
         maps=report_maps(plan, days, track or (), discovery),
     )
@@ -235,6 +236,7 @@ def day_contents(
         titles={source.id: source.publisher or source.title for source in plan.sources},
         effort_minutes=_recorded_effort_minutes(trip_figures),
         discovery=discovery,
+        legs_km=_recorded_legs_km(trip_figures),
     )
 
 
@@ -244,7 +246,7 @@ def stage_day_contents(days: Sequence[DayPlan], request: TripRequest) -> list[Da
     The same rows the report will hold, for the chat's view of a day before
     the plan is saved (``report.day_view``).
     """
-    return _day_contents(days, request, {}, {}, {}, {}, None)
+    return _day_contents(days, request, {}, {}, {}, {}, None, {})
 
 
 def proposed_rows(stops: Sequence[PricedStop]) -> tuple[StopRow, ...]:
@@ -285,6 +287,7 @@ def _day_contents(
     titles: Mapping[str, str],
     effort_minutes: Mapping[int, EffortModelMinutes],
     discovery: Mapping[str, Any] | None,
+    legs_km: Mapping[int, float],
 ) -> list[DayContent]:
     lines = {entry["candidate_id"]: entry["line"] for entry in stop_lines(request)}
     days = []
@@ -312,14 +315,15 @@ def _day_contents(
             elif after and part == "after_ride":
                 riding = "after"
             verdict = verdicts.get(id(stop))
+            town = _settlement(stop, lines)
             rows.append(
                 StopRow(
                     arrival=stop.arrival,
                     at_km=stop.at_km,
                     name=stop.name,
                     kind=stop.kind,
-                    position=stop.resolution == "position",
-                    settlement=_settlement(stop, lines),
+                    position=_unnamed_position(stop, town, lines),
+                    settlement=town,
                     area=_area(stop),
                     owner="rider" if stop.candidate_id else "planner",
                     minutes=stop.minutes,
@@ -360,6 +364,7 @@ def _day_contents(
                 limits=request.for_day(day.day).limits,
                 stops=tuple(rows),
                 service_gaps=day_service_gaps(discovery, day.start_km, day.end_km),
+                overnight_legs_km=legs_km.get(day.day),
             )
         )
     return days
@@ -383,20 +388,33 @@ def _area(stop: PlannedStop) -> AreaOffer | None:
 
 
 def _settlement(stop: PlannedStop, lines: Mapping[str, str]) -> str | None:
-    """The town a position stop is called by: its name, or one its line names.
+    """The town a position stop is called by, with what it is for; None where its name says it.
 
-    A position in a town is named by the town (D-83); one whose name is the
-    rider's line verbatim, as plans before that rule were saved, is in a
-    town only where the line names one of its settlements. None for a stop
-    that is no position, and for one in no named town: a renderer calls it
-    by its km.
+    A position the rider's line placed in a town is called by the town
+    (``town``, D-83): «Meal in Millbrook». One the reading named by its
+    subject is called by that name as it stands («Window Rock»), never as a
+    town. A plan saved before ``town`` was recorded named a town position
+    by its name or by the rider's line verbatim: it is in a town where
+    that name, or a settlement the line names, is one of the stop's
+    settlements. None for a stop that is no position, and for one in no named
+    town: a renderer calls it by its name, else its km.
     """
     if stop.resolution != "position":
         return None
+    if stop.town is not None:
+        return stop.town
+    settlements = stop.settlements or ()
     line = lines.get(stop.candidate_id or "")
     if line is None or stop.name != line:
-        return stop.name
-    return next((s for s in stop.settlements or () if s in line), None)
+        return stop.name if stop.name in settlements else None
+    return next((s for s in settlements if s in line), None)
+
+
+def _unnamed_position(stop: PlannedStop, town: str | None, lines: Mapping[str, str]) -> bool:
+    """A position with no name of its own: in a town, or named by the rider's whole line."""
+    if stop.resolution != "position":
+        return False
+    return town is not None or stop.name == lines.get(stop.candidate_id or "")
 
 
 def _overnight(day: DayPlan, titles: Mapping[str, str]) -> OvernightRow | None:
@@ -413,6 +431,16 @@ def _overnight(day: DayPlan, titles: Mapping[str, str]) -> OvernightRow | None:
     )
 
 
+def _recorded_legs_km(trip_figures: Mapping[str, Any] | None) -> dict[int, float]:
+    """Each day's ride out to a night and back as the recorded validation holds it, by day."""
+    found = {}
+    for entry in (trip_figures or {}).get("days") or []:
+        legs = (entry.get("load") or {}).get("overnight_legs_km")
+        if isinstance(legs, (int, float)):
+            found[entry["day"]] = float(legs)
+    return found
+
+
 def _recorded_effort_minutes(
     trip_figures: Mapping[str, Any] | None,
 ) -> dict[int, EffortModelMinutes]:
@@ -423,6 +451,27 @@ def _recorded_effort_minutes(
         if isinstance(recorded, Mapping):
             found[entry["day"]] = EffortModelMinutes(**recorded)
     return found
+
+
+def checklist(plan: Plan) -> tuple[ChecklistItem, ...]:
+    """The plan's checklist in the rider's order, each stop's arrival from its day's schedule.
+
+    The trip's items first, then each day's: a day's items about its stops
+    in the stops' order, those about the day as a whole after them; items
+    about one stop, and a plan's items saved as lines with no day, in the
+    order written (D-16).
+    """
+    stops = {
+        (day.day, stop.name): (index, stop.arrival)
+        for day in plan.days
+        for index, stop in enumerate(day.stops)
+    }
+    items = []
+    for written, task in enumerate(plan.verification_tasks):
+        index, arrival = stops.get((task.day, task.stop or ""), (len(stops), None))
+        key = (-1 if task.day is None else task.day, index, written)
+        items.append((key, ChecklistItem(task.day, task.stop, arrival, task.text)))
+    return tuple(item for _, item in sorted(items, key=lambda pair: pair[0]))
 
 
 def assumptions(plan: Plan) -> Assumptions:

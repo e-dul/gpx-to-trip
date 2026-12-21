@@ -13,25 +13,41 @@ briefed once, in one day's plan, for both days' dates.
 
 A stop with no finding for its day's date is still done for it where the
 place's hours are read from a schedule for that date (``hours.claim_for``).
+
+A worker that searched for a place and found nothing returns no finding,
+only its unsuccessful searches naming the place (``failed_research``); the
+merge keeps findings only. Those searches are research done for the place,
+for the dates its brief asked, with nothing found: not research never done
+(run 20261221T143734Z: a restaurant a worker searched five times).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from datetime import date
 
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import Plan
-from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.research.merge import current_topics
 from gpx_to_trip.types.research import DoneFor
 
 
 def research_done_for(
-    plan: Plan, merged: MergedCandidates | None, research_plans: Sequence[ResearchPlan]
+    plan: Plan,
+    merged: MergedCandidates | None,
+    research_plans: Sequence[ResearchPlan],
+    results: Sequence[WorkerResult] = (),
+    asked: Mapping[tuple[str, int, str | None], Sequence[date]] | None = None,
 ) -> list[DoneFor]:
-    """One record per ``Plan.researched_stops``, in its order; none researched without a merge."""
+    """One record per ``Plan.researched_stops``, in its order; none researched without a merge.
+
+    ``results`` are the run's worker results, whose unsuccessful searches
+    name the places they were for; ``asked`` the dates each brief asked, by
+    worker, plan version and place (``research.merge.brief_dates``).
+    """
     plan_day = {p.version: p.day for p in research_plans}
     current = {(p.day, t.worker): p.version for p, t in current_topics(research_plans)}
     by_ref = {
@@ -39,6 +55,13 @@ def research_done_for(
         for c in (merged.candidates if merged is not None else [])
         if c.osm_type is not None and c.osm_id is not None
     }
+    fruitless: dict[str, list[tuple[str, int]]] = {}
+    for result in results:
+        if result.research_plan_version is None:
+            continue
+        for entry in result.failed_research:
+            for ref in entry.candidate_refs:
+                fruitless.setdefault(ref, []).append((result.worker, result.research_plan_version))
     done = []
     for day, stop, _ in plan.researched_stops():
         ref = stop.placement.place_ref if stop.placement is not None else None
@@ -61,6 +84,14 @@ def research_done_for(
                         briefed_again[version] = later
             if day.date is not None and candidate.claim_on("hours", day.date) is None:
                 from_schedule = claim_for(candidate, "hours", day.date) is not None
+        searched = [] if candidate is not None and candidate.findings else fruitless.get(ref, [])
+        for worker, version in searched if ref else []:
+            plans.add(version)
+            dates.update((asked or {}).get((worker, version, ref)) or ())
+            dates.update((asked or {}).get((worker, version, None)) or ())
+            later = current.get((plan_day.get(version), worker))
+            if later is not None and later != version:
+                briefed_again[version] = later
         on_the_date = day.date is not None and day.date in dates
         done.append(
             DoneFor(
@@ -70,6 +101,7 @@ def research_done_for(
                 plans=sorted(plans),
                 briefed_again=dict(sorted(briefed_again.items())),
                 unnamed_plan=unnamed,
+                nothing_found=bool(searched),
             )
         )
     return done

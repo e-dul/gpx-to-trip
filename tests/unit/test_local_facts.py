@@ -67,7 +67,14 @@ def _store(**overrides) -> CountryFacts:
         "chains": {
             "Żabka": {
                 "brand_wikidata": "Q2589061",
-                "facts": [{"statement": "most shops open on Sundays", "source": _SOURCE}],
+                "facts": [
+                    {"statement": "most shops open on Sundays", "source": _SOURCE},
+                    {
+                        "statement": "its shops open 08:00-20:00 on Sunday 13 December",
+                        "on": "2026-12-13",
+                        "source": _SOURCE,
+                    },
+                ],
             }
         },
     }
@@ -222,6 +229,18 @@ def test_a_chain_fact_is_a_lead_never_a_verdict(store):
             _place(10.0, "supplies", tags=other), dt.datetime(2026, 11, 22, 12), _local()
         ).reason
     )
+
+
+def test_a_chain_fact_about_one_date_is_cited_on_that_date_only(store):
+    """Run 20261221T143734Z: a trading Sunday of December cited for a July Tuesday."""
+    zabka = {"shop": "convenience", "brand": "Żabka"}
+
+    def leads(when: dt.datetime) -> str:
+        return read_place(_place(10.0, "supplies", tags=zabka), when, _local()).reason
+
+    assert "08:00-20:00 on Sunday 13 December" in leads(dt.datetime(2026, 12, 13, 12))
+    assert "08:00-20:00" not in leads(dt.datetime(2026, 11, 22, 12))
+    assert "most shops open on Sundays" in leads(dt.datetime(2026, 11, 22, 12))
 
 
 def test_a_fact_has_one_id_wherever_it_is_read(store):

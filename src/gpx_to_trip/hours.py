@@ -479,7 +479,7 @@ def read_place(place: Place, when: Moment | None, local_facts: LocalFacts | None
         day.holiday is not None and bool(value) and "ph" in value.lower().replace(",", " ").split()
     )
     restricted = covered(place, day) and day.restricts
-    leads = tuple(chain_leads(place, day.country)) if restricted or not value else ()
+    leads = tuple(chain_leads(place, day.country, on)) if restricted or not value else ()
     lead_words = "".join(
         f" A lead about its chain, not verified: {lead.statement} ({lead.title}, "
         f"retrieved {lead.retrieved})."

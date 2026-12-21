@@ -7,9 +7,10 @@ import dataclasses
 from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.stops import MANDATORY_STOPS
-from gpx_to_trip.models.plan import OvernightArea, Plan
+from gpx_to_trip.models.country_facts import FactSource
+from gpx_to_trip.models.plan import OvernightArea, Plan, VerificationTask
 from gpx_to_trip.models.research import ClaimFinding
-from gpx_to_trip.models.stops import StopAlternative, StopSpan, candidate_id
+from gpx_to_trip.models.stops import LocalFactCited, StopAlternative, StopSpan, candidate_id
 from gpx_to_trip.report.markdown import (
     assumption_lines,
     backup_lines,
@@ -19,7 +20,13 @@ from gpx_to_trip.report.markdown import (
     service_gap_lines,
     source_lines,
 )
-from gpx_to_trip.types.report import CitedSource, ResearchedStop, ServiceGap, UncitedSources
+from gpx_to_trip.types.report import (
+    Assumptions,
+    CitedSource,
+    ResearchedStop,
+    ServiceGap,
+    UncitedSources,
+)
 
 _STRETCHES = [
     {
@@ -77,6 +84,16 @@ def test_the_backups_are_written_per_stretch_and_unknown_stays_unknown():
     assert lines[2].startswith("- Day 2: not computed") and "unknown, not none" in lines[2]
 
 
+def test_a_stretch_of_no_length_with_nothing_on_it_is_not_said():
+    """Two stops at one kilometre, an after-ride stop at the day's end: «km 68.0–68.0»."""
+    plan = _with_backups([*_STRETCHES, {"from_km": 64.7, "to_km": 64.72, "found": 0}], [])
+
+    lines = backup_lines(content(plan))
+
+    assert not any("64.7–64.7" in line for line in lines)
+    assert any("31.5–64.7" in line for line in lines)
+
+
 def test_the_backups_say_a_failed_category_is_unknown_not_none():
     plan = _with_backups([{"from_km": 0, "to_km": 9, "found": 0}], [])
     failed = {"categories": {"food": {"status": "failed"}}}
@@ -97,7 +114,7 @@ def test_the_plan_section_quotes_the_figures_and_escapes_a_cell():
     assert "at most 80 km; done by 16:40" in text
     assert "civil dusk 16:31" in text and "after civil dusk" not in text
     assert "| 10:46 | 19.6 | Example \\| Castle | planner's | 25 *(source-reported)* |" in text
-    assert "| period not stated (official) |" in text
+    assert "| official, undated (official) |" in text
     assert "Example Lake meal *(after the ride)*" in text
 
 
@@ -105,7 +122,13 @@ def test_a_position_stop_is_named_by_what_it_is_for():
     """Run 20261207T162340Z: a meal and a walk both read "Świdnica" in the table."""
     plan = written_plan()
     stops = plan.days[0].stops
-    town = {"name": "Świdnica", "at_km": 64.7, "resolution": "position", "minutes": 30}
+    town = {
+        "name": "Świdnica",
+        "at_km": 64.7,
+        "resolution": "position",
+        "minutes": 30,
+        "town": "Świdnica",
+    }
     stops[3] = stops[3].model_copy(update={**town, "kind": "meal"})
     stops.append(stops[3].model_copy(update={**town, "kind": "attraction", "arrival": "15:15"}))
 
@@ -113,6 +136,18 @@ def test_a_position_stop_is_named_by_what_it_is_for():
 
     assert "| Meal in Świdnica *(after the ride)* |" in text
     assert "| Sightseeing in Świdnica *(after the ride)* |" in text
+
+
+def test_a_position_named_by_its_subject_reads_as_that_name():
+    plan = written_plan()
+    stops = plan.days[0].stops
+    hill = {"name": "Window Rock", "kind": "attraction", "resolution": "position"}
+    stops[3] = stops[3].model_copy(update=hill)
+
+    text = "\n".join(day_lines(content(plan)))
+
+    assert "| Window Rock *(after the ride)* |" in text
+    assert "Sightseeing" not in text
 
 
 def test_a_position_named_by_the_riders_line_is_called_by_its_kind_and_town_or_km():
@@ -222,6 +257,21 @@ def test_the_floors_are_met_or_short_to_consider():
     assert "**Breaks:**" not in "\n".join(day_lines(content(written_plan())))
 
 
+def test_the_days_distance_says_its_ride_out_to_the_night_as_the_trip_table_does():
+    """D-103: the legs the validation counts in the day are said where the day's figures are."""
+
+    def distance(legs):
+        figures = {"days": [{"day": 1, "load": {"overnight_legs_km": legs}}]}
+        text = day_lines(content(written_plan(), trip_figures=figures))
+        return next(line for line in text if line.startswith("- **Distance:**"))
+
+    assert distance(1.1) == (
+        "- **Distance:** 64.7 km on the route and 1.1 km to and from the night, 838 m of climbing."
+    )
+    assert distance(0.04) == "- **Distance:** 64.7 km, 838 m of climbing."
+    assert distance(None) == distance(0.0)
+
+
 def test_a_researched_stop_says_its_hours_and_access_on_the_day():
     found = ClaimFinding(status="confirmed", source_ids=["s"], value="09:00–19:00.")
     lead = ClaimFinding(status="lead", source_ids=["s"], value="guided visits only")
@@ -257,6 +307,67 @@ def test_the_other_sections_are_the_plans_own():
     )
 
 
+def test_the_checklist_is_in_day_and_stop_order_with_each_stops_arrival_from_the_schedule():
+    """D-16, run 20261221T143734Z: a correction's items came last, with arrivals two versions old."""
+    plan = written_plan()
+    plan.verification_tasks = [
+        VerificationTask(day=1, stop="Example Lake meal", text="Phone to book."),
+        VerificationTask(day=1, text="Bring lights."),
+        VerificationTask(day=1, stop="Example | Castle", text="Confirm the hours."),
+        VerificationTask(text="Check the forecast."),
+    ]
+    several = Plan.model_validate(
+        {**plan.model_dump(mode="json"), "days": [plan.days[0].model_dump(mode="json")] * 2}
+    )
+
+    one_day = checklist_lines(content(plan).checklist, several_days=False)
+    two_days = checklist_lines(content(several).checklist)
+
+    assert one_day == [
+        "- [ ] Check the forecast.",
+        "- [ ] Example \\| Castle (arrives 10:46): Confirm the hours.",
+        "- [ ] Example Lake meal (arrives 14:45): Phone to book.",
+        "- [ ] Bring lights.",
+    ]
+    assert two_days[1] == "- [ ] Day 1, Example \\| Castle (arrives 10:46): Confirm the hours."
+    assert two_days[3] == "- [ ] Day 1: Bring lights."
+
+
+def test_a_days_local_facts_stand_with_its_assumptions():
+    """Run 20261221T143734Z: day 2's local facts came after day 3's assumptions."""
+    fact = LocalFactCited.of(
+        "Example Mart: standard hours 06:00-22:30",
+        FactSource(
+            url="https://example.org",
+            title="Example Mart",
+            retrieved="2026-11-23",
+            extracted_from="a-run",
+            quote="6:00 - 22:30",
+        ),
+    )
+    held = Assumptions(
+        several_days=True,
+        plan=("Trip-wide.",),
+        days=((2, "Day two."), (3, "Day three.")),
+        local_facts=((2, fact),),
+        uncertainties=(),
+        open_questions=(),
+        unresolved=(),
+    )
+
+    lines = assumption_lines(held)
+
+    assert lines[2:6] == [
+        "- Trip-wide.",
+        "- Day 2: Day two.",
+        (
+            "- Day 2: Example Mart: standard hours 06:00-22:30 (local facts: Example Mart, "
+            "https://example.org/, read 2026-11-23)."
+        ),
+        "- Day 3: Day three.",
+    ]
+
+
 def test_no_tier_code_reaches_the_text():
     """§9: «crowd_sourced» is the code's word; the rider reads «crowd-sourced»."""
     plan = written_plan()
@@ -265,6 +376,8 @@ def test_no_tier_code_reaches_the_text():
     text = "\n".join(day_lines(content(plan)))
 
     assert "crowd-sourced" in text and "crowd_sourced" not in text
+    plan.sources[0].tier = "unknown"
+    assert "unknown standing" in "\n".join(day_lines(content(plan)))
 
 
 def test_an_area_stop_is_written_whole_with_the_choice_put_to_the_rider():

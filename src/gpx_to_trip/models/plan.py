@@ -10,6 +10,7 @@ from pydantic import (
     NonNegativeFloat,
     NonNegativeInt,
     PositiveInt,
+    model_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
 
@@ -158,6 +159,38 @@ class UnresolvedStop(StrictModel):
     )
 
 
+class VerificationTask(StrictModel):
+    """One item of the rider's checklist: what to check, and the day and stop it is about.
+
+    The closest existing type is a plain line of text, as a plan held its
+    checklist before, and it cannot hold the invariant this exists for:
+    **the day and the stop an item is about, as data**, so code orders the
+    checklist by day and by stop and writes the stop's arrival from the
+    schedule beside the agent's words (D-16): text written at one plan
+    version and carried to the next held an arrival two versions old.
+    """
+
+    day: PositiveInt | None = Field(
+        default=None, description="The day it is about; none for the whole trip."
+    )
+    stop: OneLine | None = Field(
+        default=None,
+        description=(
+            "The stop it is about, by its name in the day's plan; none for the day as a whole. "
+            "Its arrival is written beside the text by the report: the text names no time "
+            "or distance the schedule holds."
+        ),
+    )
+    text: BoundedText = Field(description="What to check, and what would settle it.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_text(cls, value: Any) -> Any:
+        # A plan saved before the record held its checklist as lines: each one
+        # is an item of no day.
+        return {"text": value} if isinstance(value, str) else value
+
+
 class Plan(StrictModel):
     """A versioned trip plan.
 
@@ -194,7 +227,14 @@ class Plan(StrictModel):
             "would settle it."
         ),
     )
-    verification_tasks: list[str] = Field(default_factory=list)
+    verification_tasks: list[VerificationTask] = Field(
+        default_factory=list,
+        description=(
+            "The rider's checklist: each item with the day and the stop it is about, where it "
+            "is about one. The report orders it, the trip's first, then each day's in its "
+            "stops' order."
+        ),
+    )
     unresolved_stops: list[UnresolvedStop] = Field(
         default_factory=list,
         description=(

@@ -640,3 +640,38 @@ def test_a_cost_of_zero_is_not_an_unreported_one(capsys, tmp_path):
 
     assert "worker_spend_unreported" not in _issue_codes(envelope)
     assert envelope["data"]["cost"]["retrievals_spent"] == 0
+
+
+def test_the_report_says_a_stop_whose_searches_found_nothing_was_researched(capsys, tmp_path):
+    """D-109: a fruitless search is research done, so the report says nothing was found."""
+    from helpers.cli_helpers import _record_request, _sound_plan
+
+    from gpx_to_trip.models.stops import PlannedStop, StopPlacement
+
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())
+    result = _worker_result(
+        failed_research=[FailedResearch(what="Nothing on the castle", candidate_refs=["node/11"])],
+        uncertainties=["Whether the castle is open is unknown."],
+    )
+    code, _ = _run(capsys, "save-worker-result", str(_write_result(tmp_path, result)), "--run", run)
+    assert code == EXIT_OK
+    plan = _sound_plan()
+    plan.days[0].stops = [
+        PlannedStop(
+            name="Zamek",
+            kind="attraction",
+            at_km=12.0,
+            source_ids=["s1"],
+            placement=StopPlacement(placed_by="decision", place_ref="node/11"),
+        )
+    ]
+    document = _write(tmp_path / "plan.json", plan.model_dump(mode="json"))
+    _record_request(run, document)
+    _run(capsys, "save-plan", document, "--run", run)
+
+    code, envelope = _run(capsys, "save-report", "--run", run)
+
+    assert code == EXIT_OK
+    written = Path(envelope["data"]["path"]).read_text(encoding="utf-8")
+    assert "Researched for the place: nothing found." in written

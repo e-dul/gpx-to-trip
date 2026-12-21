@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from helpers.prefetch_helpers import _ranked
 
+from gpx_to_trip import local_facts
+from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.ranking import CandidateRanking, TopicRanking
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.prefetch.fetch import store_homepage
@@ -50,6 +52,39 @@ def test_a_shops_own_page_a_new_brand_and_an_unknown_country_are_fetched():
         store_homepage(None)(_shop("https://www.marketdino.pl/"), "https://www.marketdino.pl/")
         is None
     )
+
+
+def test_a_chain_whose_only_facts_are_dated_is_still_one_the_store_holds(monkeypatch):
+    """D-101: a fact for one date is cited on it only, and the chain is the store's whatever the date."""
+    source = {
+        "url": "https://example.org/",
+        "title": "Example Mart",
+        "retrieved": "2026-12-02",
+        "extracted_from": "a-run",
+        "quote": "open on Sunday 6 December",
+    }
+    held = CountryFacts.model_validate(
+        {
+            "country": "PL",
+            "chains": {
+                "Example Mart": {
+                    "facts": [
+                        {
+                            "statement": "open on Sunday 6 December",
+                            "on": "2026-12-06",
+                            "source": source,
+                        }
+                    ]
+                }
+            },
+        }
+    )
+    monkeypatch.setattr(local_facts, "load", lambda country: held if country == "PL" else None)
+    why = store_homepage(_Route("PL"))  # type: ignore[arg-type]
+
+    reason = why(_shop("https://example.org/", brand="Example Mart"), "https://example.org/")
+
+    assert reason is not None and "Example Mart" in reason
 
 
 def test_the_top_up_reads_a_candidate_the_ranking_lacks_from_discovery():

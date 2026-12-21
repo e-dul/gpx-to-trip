@@ -489,3 +489,21 @@ def test_an_unknown_section_or_one_over_its_cap_is_refused_naming_it(
 
     assert code == EXIT_INPUT_ERROR
     assert named in _issue(envelope, "report_prose_unreadable")["message"]
+
+
+def test_a_plan_saved_with_its_checklist_as_sentences_still_reports(capsys, tmp_path):
+    """D-16: a plan saved before checklist items named a day and stop reads as trip-wide items."""
+    run = _new_run(capsys, tmp_path)
+    three_day = _three_day_plan(tmp_path)
+    _record_request(run, three_day)
+    _run(capsys, "save-plan", three_day, "--run", run)
+    saved = Path(run) / "plans/plan-v1.json"
+    document = json.loads(saved.read_text(encoding="utf-8"))
+    document["verification_tasks"] = ["Phone the hostel the day before."]
+    saved.write_text(json.dumps(document), encoding="utf-8")
+
+    code, _ = _run(capsys, "save-report", "--run", run)
+
+    assert code == EXIT_OK
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
+    assert "- [ ] Phone the hostel the day before.\n" in written

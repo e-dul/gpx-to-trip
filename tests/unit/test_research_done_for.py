@@ -9,8 +9,10 @@ from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.research import (
     CandidateFinding,
     ClaimFinding,
+    FailedResearch,
     MergedCandidate,
     MergedCandidates,
+    WorkerResult,
 )
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.sources import Source
@@ -207,3 +209,33 @@ def test_the_days_changed_since_the_previous_plan_are_named():
         "- Changed since plan version 1: no day."
     ]
     assert days_compared(before.days, after.days[:2]) is None
+
+
+def test_a_place_a_worker_searched_and_found_nothing_on_was_researched():
+    """Run 20261221T143734Z: five searches for a restaurant read «No research was done for it»."""
+    plan = _plan((1, SATURDAY, ["shop"]))
+    merged = MergedCandidates(candidates=[_place("castle", [SATURDAY], 1)])
+    result = WorkerResult.model_validate(
+        {
+            "worker": "research-services",
+            "task": "the shop's hours",
+            "candidates": [],
+            "sources": [],
+            "failed_research": [
+                FailedResearch(what="no page names it", candidate_refs=["node/4"]).model_dump()
+            ],
+            "research_plan_version": 1,
+        }
+    )
+    asked = {("research-services", 1, None): [SATURDAY]}
+
+    (done,) = research_done_for(plan, merged, [_research_plan(1, 1)], [result], asked)
+    (unasked,) = research_done_for(plan, merged, [_research_plan(1, 1)], [result])
+
+    assert (done.researched, done.nothing_found, done.on_the_date) == (True, True, True)
+    assert claim_lines(researched_stops(plan, [done]))[0].endswith(
+        "Researched for this date: nothing found."
+    )
+    assert claim_lines(researched_stops(plan, [unasked]))[0].endswith(
+        "Researched for the place: nothing found."
+    )

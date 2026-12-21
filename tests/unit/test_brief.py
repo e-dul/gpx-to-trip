@@ -324,7 +324,16 @@ def test_a_shop_the_ride_dates_rule_may_close_carries_why_and_its_chains_leads(m
     store = CountryFacts.model_validate(
         {
             "country": "PL",
-            "chains": {"Żabka": {"facts": [{"statement": "opens on Sundays", "source": source}]}},
+            "chains": {
+                "Żabka": {
+                    "facts": [
+                        {"statement": "opens on Sundays", "source": source},
+                        # D-101: a dated fact is given for its date only.
+                        {"statement": "closes at 14:00", "on": "2026-11-22", "source": source},
+                        {"statement": "closes at 12:00", "on": "2026-11-29", "source": source},
+                    ]
+                }
+            },
         }
     )
     monkeypatch.setattr(local_facts, "load", lambda country: store if country == "PL" else None)
@@ -366,7 +375,8 @@ def test_a_shop_the_ride_dates_rule_may_close_carries_why_and_its_chains_leads(m
     assert "is unknown" in candidate.trading_day
     assert "settle its hours on the date" in candidate.trading_day
     assert [(f.statement, f.url) for f in candidate.chain_facts] == [
-        ("Żabka: opens on Sundays", "https://example.org/zabka")
+        ("Żabka: opens on Sundays", "https://example.org/zabka"),
+        ("Żabka: closes at 14:00", "https://example.org/zabka"),
     ]
 
 

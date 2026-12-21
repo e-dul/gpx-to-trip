@@ -33,7 +33,7 @@ def test_a_day_is_one_row_of_the_verdicts_figures():
     rows = trip_lines({"days": [_day(1)], "lines_on_no_day": []})
     assert rows[2] == (
         "| 1 | 09:00 to 13:36 (4 h 36 min) | 62.0 km, 2.0 of it to or from a night | 300 m "
-        "| 3 h 6 min | 1 attraction (40 min) | Zamek | Lgotka \\| Kroczyce, km 60.0, "
+        "| 3 h 6 min | 1 attraction (40 min) | 1 kept | Lgotka \\| Kroczyce, km 60.0, "
         "2.0 km off the track |"
     )
     assert len(rows) == 3
@@ -65,10 +65,30 @@ def test_what_is_unknown_or_missed_is_said():
     cells = rows[2].split(" | ")
     assert cells[1] == "09:00 to unknown (no buffer recorded)"
     assert cells[3] == "unknown"
-    assert cells[5:] == ["none", "not kept: Jaskinia (shut)", "arrival, km 180.0 |"]
-    assert rows[-1] == "Your stops on no day: Somewhere."
+    assert cells[5:] == ["none", "1 not kept", "arrival, km 180.0 |"]
+    assert rows[-3:] == [
+        "Your stops not kept: day 2: Jaskinia (shut).",
+        "",
+        "Your stops on no day: Somewhere.",
+    ]
 
 
 def test_lines_nobody_read_are_not_read():
     rows = trip_lines({"days": [_day(1, lines=None)], "lines_on_no_day": None})
     assert "| not read |" in rows[2]
+
+
+def test_a_count_of_stops_is_worded_as_a_count_and_legs_of_nothing_are_not_said():
+    day = _day(
+        1,
+        load={**_day(1)["load"], "overnight_legs_km": 0.04},
+        stops=[
+            {"kind": "attraction", "count": 5, "minutes": 75.0},
+            {"kind": "meal", "count": 1, "minutes": 40.0},
+            {"kind": "resupply", "count": 2, "minutes": 20.0},
+        ],
+    )
+    cells = trip_lines({"days": [day], "lines_on_no_day": []})[2].split(" | ")
+
+    assert cells[2] == "62.0 km"
+    assert cells[5] == "5 attractions (75 min), 1 meal (40 min), 2 resupply stops (20 min)"

@@ -203,7 +203,9 @@ class DoneFor:
     findings answered, and ``briefed_again`` each of them whose worker a later
     plan of its day briefed again, with that plan's version (D-71: a plan for
     another topic replaces nothing); ``unnamed_plan`` a finding whose
-    result names no plan. No findings is neither.
+    result names no plan. No findings is neither, unless a worker's
+    unsuccessful searches name the place: then ``nothing_found``, with those
+    searches' plans and dates.
     """
 
     dates: list[date] = field(default_factory=list)
@@ -212,6 +214,9 @@ class DoneFor:
     plans: list[int] = field(default_factory=list)
     briefed_again: dict[int, int] = field(default_factory=dict)
     unnamed_plan: bool = False
+    # Researched with nothing found: the plans are those whose worker's
+    # unsuccessful searches name the place, which has no finding.
+    nothing_found: bool = False
 
     @property
     def researched(self) -> bool:

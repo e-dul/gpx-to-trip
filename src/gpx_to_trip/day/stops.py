@@ -429,6 +429,8 @@ def _decided(
             stop["osm_id"] = outcome.osm_id
         elif isinstance(outcome, PositionResolution) and outcome.settlement:
             stop["source_ids"] += list(discovered.source_ids.get("settlement", []))
+            if not reading.name:
+                stop["town"] = outcome.settlement
             # Over a settlement the stop is on the route: no detour (D-83, D-86).
             stop["detour_min"] = 0.0
         stops.append(stop)

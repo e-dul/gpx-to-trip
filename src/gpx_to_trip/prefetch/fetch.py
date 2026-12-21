@@ -42,7 +42,7 @@ from gpx_to_trip.constants.network import (
     USER_AGENT,
     WIKIMEDIA_IN_FLIGHT,
 )
-from gpx_to_trip.local_facts import chain_leads
+from gpx_to_trip.local_facts import store_chain
 from gpx_to_trip.models.prefetch import Geosearch, GeosearchAttempt
 from gpx_to_trip.models.ranking import CandidateRanking, RankedPlace, TopicRanking
 from gpx_to_trip.prefetch.geosearch import (
@@ -570,7 +570,9 @@ def store_homepage(local_facts: LocalFacts | None) -> Callable[[RankedPlace, str
         if not homepage(url):
             return None
         country = local_facts.country_at(place.at_km)
-        if not chain_leads(place, country):  # type: ignore[arg-type]
+        # Any fact of the chain, whatever its date: the homepage is the
+        # chain's, and the store holds it.
+        if store_chain(place, country) is None:  # type: ignore[arg-type]
             return None
         return (
             f"the homepage of {place.tags.get('brand')}, whose facts the store holds for {country}"

@@ -265,6 +265,38 @@ def saved_plan_issues(submitted_version: int | None, plan: Plan) -> list[Issue]:
     return issues
 
 
+def checklist_issues(plan: Plan) -> list[Issue]:
+    """Each checklist item naming a stop its day does not hold: refused, nothing saved (D-16).
+
+    The report writes the stop's arrival beside the item from the day's
+    schedule, so an item about a stop must name one the day plans, by the
+    name the plan gives it, and its day.
+    """
+    stops = {(day.day, stop.name) for day in plan.days for stop in day.stops}
+    days = {day.day for day in plan.days}
+    issues = []
+    for index, task in enumerate(plan.verification_tasks):
+        if task.stop is None and (task.day is None or task.day in days):
+            continue
+        if task.stop is not None and (task.day, task.stop) in stops:
+            continue
+        where = "no day" if task.day is None else f"day {task.day}"
+        named = f"stop {task.stop!r} on {where}" if task.stop is not None else f"{where}"
+        issues.append(
+            Issue(
+                code="checklist_stop_unknown",
+                severity="error",
+                message=(
+                    f"Checklist item {index} names {named}, which the plan does not hold. "
+                    "Name the day it is about and, for a stop, its name as the day's plan "
+                    "gives it, or leave the stop out."
+                ),
+                detail={"index": index, "day": task.day, "stop": task.stop},
+            )
+        )
+    return issues
+
+
 def plan_boundaries(plan: Plan) -> list[float]:
     """The day boundaries a plan's days were decided at: each day's ``end_km`` but the last's.
 

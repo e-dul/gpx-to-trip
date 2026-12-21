@@ -59,7 +59,9 @@ def test_each_stop_is_one_row_with_the_plans_own_arrival_and_minutes():
 def test_a_position_stop_keeps_its_name_and_says_it_is_a_position():
     plan = written_plan()
     stops = plan.days[0].stops
-    stops[3] = stops[3].model_copy(update={"name": "Świdnica", "resolution": "position"})
+    stops[3] = stops[3].model_copy(
+        update={"name": "Świdnica", "resolution": "position", "town": "Świdnica"}
+    )
 
     (day,) = day_contents(plan)
 
@@ -68,7 +70,31 @@ def test_a_position_stop_keeps_its_name_and_says_it_is_a_position():
         True,
         "other",
     )
+    assert day.stops[3].settlement == "Świdnica"
     assert not day.stops[1].position
+
+
+def test_a_position_named_by_its_subject_is_called_by_it_and_never_as_a_town():
+    """Run 20261221T143734Z: a hill named by the reading read «Sightseeing in» it, as a town."""
+    plan = written_plan()
+    stops = plan.days[0].stops
+    hill = {"name": "Window Rock", "resolution": "position", "settlements": ["Example Hamlet"]}
+    stops[3] = stops[3].model_copy(update=hill)
+
+    (day,) = day_contents(plan)
+
+    assert (day.stops[3].position, day.stops[3].settlement) == (False, None)
+
+
+def test_a_town_position_saved_before_its_town_was_recorded_is_still_a_town():
+    plan = written_plan()
+    stops = plan.days[0].stops
+    old = {"name": "Millbrook", "resolution": "position", "settlements": ["Millbrook"]}
+    stops[3] = stops[3].model_copy(update=old)
+
+    (day,) = day_contents(plan)
+
+    assert (day.stops[3].position, day.stops[3].settlement) == (True, "Millbrook")
 
 
 def test_each_researched_stop_carries_the_checks_verdict():

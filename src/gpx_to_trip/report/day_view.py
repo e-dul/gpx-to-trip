@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Literal
 
-from gpx_to_trip.constants.result import SOURCE_TIER_TEXT
+from gpx_to_trip.constants.result import SOURCE_TIER_TEXT, STOP_KIND_WORDS
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.types.report import DayContent, OvernightRow, StopRow
 
@@ -29,7 +29,7 @@ _MINUTES_TEXT = {
 _RESEARCH_TEXT = {
     "verified": "verified",
     "lead": "lead, not verified",
-    "untestable": "period not stated",
+    "untestable": "official, undated",
     "unsourced": "no source",
 }
 
@@ -137,11 +137,24 @@ def _stop_cells(number: int, stop: StopRow) -> dict[str, str]:
         "Arrive": stop.arrival or "—",
         "km": "—" if stop.at_km is None else f"{stop.at_km:.1f}",
         "Stop": name,
-        "Whose": _OWNER_TEXT[stop.owner],
+        "Whose": _whose(stop),
         "Minutes": _minutes(stop.minutes) + (f" *({mark})*" if mark else ""),
         "Detour": "—" if stop.detour_min is None else f"{stop.detour_min:.1f} min",
         "Research": _research(stop) or "—",
     }
+
+
+def _whose(stop: StopRow) -> str:
+    """«yours», or «planner's» with what the stop is for: the rider knows what they asked for.
+
+    A rule's meal read as a bare place in each first draft, and the rider asked
+    for every meal on their own (owner, 2026-12-21: «I didn't notice meal
+    suggestions»).
+    """
+    if stop.owner == "rider":
+        return _OWNER_TEXT["rider"]
+    purpose = None if stop.kind == "other" else STOP_KIND_WORDS.get(stop.kind, (None,))[0]
+    return _OWNER_TEXT["planner"] + (f" {purpose}" if purpose else "")
 
 
 _RIDING_TEXT = {"before": " *(before the ride)*", "during": "", "after": " *(after the ride)*"}

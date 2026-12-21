@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path
@@ -377,7 +378,11 @@ def merge_worker_results(
         ):
             continue
         merged[key] = existing.model_copy(
-            update={"name": answer.title, "name_from": "prefetch", "osm_name": existing.name}
+            update={
+                "name": article_name(answer.title),
+                "name_from": "prefetch",
+                "osm_name": existing.name,
+            }
         )
 
     if missing:
@@ -615,6 +620,17 @@ def brief_dates(
                 key = (brief.worker, brief.research_plan_version, candidate.ref)
                 dates[key] = list(candidate.dates)
     return dates
+
+
+def article_name(title: str) -> str:
+    """An article's title as a place's name: its trailing parenthesis left out (D-41).
+
+    The parenthesis tells Wikipedia's articles apart («Example Castle
+    (Example Province)»), not the places on a route; the source's own
+    title keeps it. A title that is only a parenthesis stays as it is.
+    """
+    name = re.sub(r"\s*\([^()]*\)\s*$", "", title)
+    return name or title
 
 
 def prefetch_names(merged: MergedCandidates) -> dict[tuple[str, int], str]:

@@ -59,3 +59,20 @@ def test_a_proposal_lists_its_stops_in_the_order_proposed_with_no_arrival():
 
 def test_a_day_with_nothing_on_it_says_so():
     assert timeline_lines((), stage="variant") == ["No stops are planned on this day."]
+
+
+def test_a_planners_stop_says_what_it_is_for_and_a_riders_does_not():
+    """The rule's meal read as a bare place; the rider asked for every meal on their own."""
+    plan = written_plan()
+    stops = plan.days[0].stops
+    stops[1] = stops[1].model_copy(update={"kind": "meal", "candidate_id": None})
+    stops[2] = stops[2].model_copy(update={"kind": "rest", "candidate_id": None})
+
+    (staged,) = stage_day_contents(plan.days, plan.request)
+    (planned,) = day_contents(plan)
+
+    for day, stage in ((staged, "variant"), (planned, "plan")):
+        rows = timeline_lines(day.stops, day.riding_ends, day.overnight, stage)
+        whose = [row.split(" | ")[4] for row in rows[2:] if not row.startswith("| | ")]
+        assert whose[1:3] == ["planner's meal", "planner's rest"]
+        assert whose[0] in ("yours", "planner's")

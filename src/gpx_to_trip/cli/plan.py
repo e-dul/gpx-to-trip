@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.assemble import (
+    checklist_issues,
     cite_research,
     earlier_settles,
     fill_sources,
@@ -141,6 +142,7 @@ def _handle_save_plan(args: argparse.Namespace) -> Result:
         answers.candidates_request,
     )
     refused += spare_time_issues(answers.record.request, answers.submitted.days)
+    refused += checklist_issues(answers.submitted)
     if refused:
         return Result.from_issues(
             "save-plan", f"Refused: {refused[0].message} Nothing was saved.", None, refused

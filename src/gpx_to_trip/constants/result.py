@@ -91,6 +91,7 @@ FIELD_PROVENANCE: dict[str, str] = {
     "DayContent.daylight": "calculated",
     "DayContent.boundary_reason": "model recommendation",
     "DayContent.effort_model_minutes": "estimated",
+    "DayContent.overnight_legs_km": "calculated",
     "DayContent.limits": "user-provided",
     "ServiceGap.category": "calculated",
     "ServiceGap.status": "calculated",
@@ -173,7 +174,10 @@ FIELD_PROVENANCE: dict[str, str] = {
     "ReportContent.backups": "source-reported",
     "ReportContent.backup_unknown": "calculated",
     "ReportContent.trip_figures": "estimated",
-    "ReportContent.checklist": "model recommendation",
+    "ChecklistItem.day": "model recommendation",
+    "ChecklistItem.stop": "model recommendation",
+    "ChecklistItem.arrival": "estimated",
+    "ChecklistItem.text": "model recommendation",
     "ReportContent.prose": "model recommendation",
     "MapContent.day": "calculated",
     "MapContent.lines": "calculated",
@@ -193,11 +197,23 @@ FIELD_PROVENANCE: dict[str, str] = {
     "MapLabel.emphasis": "calculated",
 }
 
+# A stop's kind as the report words it, one and several: a count of stops,
+# and what a planner's stop is for.
+STOP_KIND_WORDS = {
+    "attraction": ("attraction", "attractions"),
+    "meal": ("meal", "meals"),
+    "food": ("food stop", "food stops"),
+    "rest": ("rest", "rests"),
+    "resupply": ("resupply stop", "resupply stops"),
+    "water": ("water stop", "water stops"),
+    "other": ("other stop", "other stops"),
+}
+
 # A source's tier as the report words it.
 SOURCE_TIER_TEXT = {
     "official": "official",
     "crowd_sourced": "crowd-sourced",
     "editorial": "editorial",
     "derived": "derived",
-    "unknown": "unknown tier",
+    "unknown": "unknown standing",
 }

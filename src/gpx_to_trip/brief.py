@@ -161,7 +161,7 @@ def _candidate(
     if inputs.local_facts is not None and found:
         place = found[0]
         country = inputs.local_facts.country_at(place.at_km)
-        chain_facts = chain_leads(place, country)
+        chain_facts = chain_leads(place, country, inputs.ride_date)
         if inputs.ride_date is not None:
             day = day_at(inputs.local_facts, place.at_km, inputs.ride_date)
             if any(covered(p, day) for p in found) and day.restricts:

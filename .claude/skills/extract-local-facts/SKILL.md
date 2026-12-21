@@ -68,7 +68,9 @@ One of:
    - `chains.<brand>`: keyed by the exact OSM `brand` value, with
      `brand_wikidata` where the page or OSM gives it; each fact a statement
      with its source. A chain fact is a lead about its shops, so state it as
-     the page does, never as a shop's verified hours.
+     the page does, never as a shop's verified hours. A statement about one
+     date (a trading Sunday's hours) carries that date in `on`, so it is
+     cited for a ride on that day only.
 5. **Write the draft**, never the store: a `country-facts` document holding
    only the facts to propose, in your scratchpad. Copy its shape from
    `uv run gpx-to-trip schema --model country-facts --example`. Each fact's

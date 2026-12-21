@@ -18,6 +18,7 @@ from pydantic import (
 from gpx_to_trip.models.base import (
     PLACE_REF_PATTERN,
     DayPart,
+    OneLine,
     PlaceRef,
     StopKind,
     StrictModel,
@@ -440,6 +441,14 @@ class PlannedStop(StrictModel):
             "between a rider-named line and the plan, so neither a check nor a reader has "
             "to match names. Written by the agent in the stop document; None for a stop no "
             "request line asked for."
+        ),
+    )
+    town: OneLine | None = Field(
+        default=None,
+        description=(
+            "The settlement a position stop stands for, where the rider's line named a town "
+            "and no place in it: the stop is called by what it is for in the town (D-83). "
+            "None for any other stop, a position the reading named by its subject included."
         ),
     )
     resolution: Literal["place", "position"] | None = Field(

@@ -150,7 +150,10 @@ def _sections(
     if text.decisions:
         sections.append((DECISIONS_HEADING, prose(text.decisions)))
     sections += [
-        (CHECKLIST_HEADING, checklist_lines(content.checklist or ())),
+        (
+            CHECKLIST_HEADING,
+            checklist_lines(content.checklist or (), len(content.days or ()) > 1),
+        ),
         (ASSUMPTIONS_HEADING, assumption_lines(content.assumptions)),
     ]
     if text.left_out:

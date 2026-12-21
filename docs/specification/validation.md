@@ -66,7 +66,9 @@ the report quotes. A section not written is named in the metadata
 (2026-12-21). The figures are
 each day's distance, ascent, times, limits, sun times and `boundary_reason`,
 the stop table with each stop's research verdict and source tiers, the plan's
-assumptions, open questions, verification tasks and uncertainties, and the
+assumptions, open questions, verification tasks and uncertainties (a task with
+the day and stop it is about, ordered by them, the stop's arrival written
+beside it; 2026-12-21), and the
 register with fixed attribution for OpenStreetMap and Wikipedia (owner,
 2026-11-28): a row per distinct source a place the report shows rests on,
 with each time the run read it, and every other record the run holds counted
