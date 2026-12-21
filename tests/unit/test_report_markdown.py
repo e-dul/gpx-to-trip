@@ -18,7 +18,7 @@ from gpx_to_trip.report.markdown import (
     day_lines,
     source_lines,
 )
-from gpx_to_trip.types.report import ResearchedStop
+from gpx_to_trip.types.report import CitedSource, ResearchedStop, UncitedSources
 
 _STRETCHES = [
     {
@@ -291,11 +291,16 @@ def test_an_area_stop_is_written_whole_with_the_choice_put_to_the_rider():
 
 def test_a_sources_text_is_escaped_and_its_address_linked_only_when_it_is_one():
     built = content(written_plan())
-    (source,) = built.register.sources[:1]
+    (row,) = built.register.cited[:1]
     odd = dataclasses.replace(
         built.register,
-        sources=(
-            source.model_copy(update={"title": "*Castle* <tours>", "url": "see the leaflet"}),
+        cited=(
+            CitedSource(
+                row.source.model_copy(
+                    update={"title": "*Castle* <tours>", "url": "see the leaflet"}
+                ),
+                (),
+            ),
         ),
     )
 
@@ -303,4 +308,24 @@ def test_a_sources_text_is_escaped_and_its_address_linked_only_when_it_is_one():
 
     assert line.startswith("- \\*Castle\\* \\<tours\\>;")
     assert line.endswith("— see the leaflet")
-    assert any(line.endswith(f"<{source.url}>") for line in source_lines(built.register))
+    assert any(line.endswith(f"<{row.source.url}>") for line in source_lines(built.register))
+
+
+def test_what_was_read_and_not_cited_is_counted_by_origin_and_tier():
+    register = dataclasses.replace(
+        content(written_plan()).register,
+        uncited=(
+            UncitedSources("prefetch", 79, (("crowd_sourced", 74), ("unknown", 5)), 0),
+            UncitedSources("research", 1, (("editorial", 1),), 1),
+        ),
+        inconclusive=1,
+    )
+
+    lines = source_lines(register)
+
+    read = lines[lines.index("Also read and not cited (details in the run's data):") :]
+    assert read[2:5] == [
+        "- 79 pages fetched for ranked places: 74 crowd-sourced, 5 of unknown standing",
+        "- 1 page read by research: 1 editorial (1 conflicting)",
+        "- 1 search with no conclusive result",
+    ]

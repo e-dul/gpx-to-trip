@@ -127,6 +127,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch.records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
 | `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
+| `report.register` | The report's source register (R-05, RP-1): a row per distinct source a place the report shows rests on, with each time the run read it, and every other record the run holds counted by where it was read and by tier; `types.report.Register` |
 | `report.content` | The report's content core (procedure §9): the plan, its discovery pass, its research and its recorded verdict read into `types.report.ReportContent`, each value with its provenance class (`constants.result.FIELD_PROVENANCE`); nothing worded (D-13, D-16) |
 | `report.verdict` | What a report cannot stand on: no saved plan, or a plan version with no verdict that passed (D-66); what the report reads of a recorded validation |
 | `report.prose` | The agent's prose as plain text: its markup taken out on ingest, every word kept (`plain`), and its paragraphs, line breaks and lists read once for every renderer (`prose_blocks`, `types.report.ProseBlock`) |

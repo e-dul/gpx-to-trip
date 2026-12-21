@@ -45,6 +45,7 @@ from gpx_to_trip.run_inputs import document_read, nearest_document
 from gpx_to_trip.runs import Run
 from gpx_to_trip.stage.selected import adjusted_variant
 from gpx_to_trip.types.places import Discovered
+from gpx_to_trip.types.report import SourceOrigin
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
@@ -363,6 +364,38 @@ def worker_results(run: Run) -> list[WorkerResult]:
     return results
 
 
+def run_source_records(run: Run) -> list[tuple[SourceOrigin, Source]]:
+    """Every source record the run holds, each with where it was read, in reading order.
+
+    Discovery's registers first, then the prefetch's records, then the
+    workers'. Every record is kept, a repeated id included: the report's
+    register counts what was read (``report.register``), and a caller that
+    resolves ids keeps the first (``run_sources``).
+    """
+    found: list[tuple[SourceOrigin, Source]] = []
+    for row in run.documents("sources"):
+        try:
+            records = json.loads((run.path / str(row["path"])).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for record in records if isinstance(records, list) else []:
+            try:
+                found.append(("discovery", Source.model_validate(record)))
+            except ValueError:
+                continue
+    for row in run.documents(PREFETCH):
+        try:
+            prefetch = Prefetch.model_validate_json(
+                (run.path / str(row["path"])).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        found += [("prefetch", source) for source in prefetch.sources]
+    for result in worker_results(run):
+        found += [("research", source) for source in result.sources]
+    return found
+
+
 def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
     """Every source record the run holds, by id, and the ids a worker marked conflicting.
 
@@ -377,37 +410,11 @@ def run_sources(run: Run) -> tuple[dict[str, Source], set[str]]:
     read twice rather than two claims under one name.
     """
     found: dict[str, Source] = {}
-    paths = [run.path / str(row["path"]) for row in run.documents("sources")]
-    for path in paths:
-        try:
-            records = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for record in records if isinstance(records, list) else []:
-            try:
-                source = Source.model_validate(record)
-            except ValueError:
-                continue
-            found.setdefault(source.id, source)
-    for row in run.documents(PREFETCH):
-        try:
-            prefetch = Prefetch.model_validate_json(
-                (run.path / str(row["path"])).read_text(encoding="utf-8")
-            )
-        except (OSError, ValueError):
-            continue
-        for source in prefetch.sources:
-            found.setdefault(source.id, source)
     conflicting: set[str] = set()
-    for path in worker_result_paths(run):
-        try:
-            result = WorkerResult.model_validate_json(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for source in result.sources:
-            found.setdefault(source.id, source)
-            if source.status == "conflicting":
-                conflicting.add(source.id)
+    for origin, source in run_source_records(run):
+        found.setdefault(source.id, source)
+        if origin == "research" and source.status == "conflicting":
+            conflicting.add(source.id)
     return found, conflicting
 
 

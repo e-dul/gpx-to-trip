@@ -22,7 +22,9 @@ from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
+from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.report.register import source_register
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.types.report import (
     AreaOffer,
@@ -32,9 +34,9 @@ from gpx_to_trip.types.report import (
     OvernightRow,
     Pace,
     Provenance,
-    Register,
     ReportContent,
     ResearchedStop,
+    SourceOrigin,
     StopCounts,
     StopRow,
 )
@@ -95,6 +97,7 @@ def report_content(
     limit_words: str | None = None,
     trip_figures: Mapping[str, Any] | None = None,
     prose: ReportProse | None = None,
+    retrievals: Sequence[tuple[SourceOrigin, Source]] | None = None,
 ) -> ReportContent:
     """One report version's content, from the plan and what the run holds beside it.
 
@@ -107,13 +110,16 @@ def report_content(
     from; ``trip_figures`` the plan's recorded validation's figures, which
     each day's effort-model minutes are read from. ``prose`` is the agent's
     part, already checked against the plan version; with no plan it has
-    nothing to stand beside and is left out.
+    nothing to stand beside and is left out. ``retrievals`` are every source
+    record the run holds with where it was read, which the register counts
+    beside the rows it gives the cited ones; None where they were not read.
     """
     failed = tuple(failed_searches(discovery)) if discovery is not None else ()
-    register = Register(
-        sources=tuple(plan.sources) if plan is not None else (),
-        not_searched=None if discovery is None else tuple(not_searched(discovery)),
-        failed=failed,
+    register = source_register(
+        plan,
+        retrievals,
+        None if discovery is None else tuple(not_searched(discovery)),
+        failed,
     )
     header = {
         "version": version,

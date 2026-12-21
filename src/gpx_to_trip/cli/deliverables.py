@@ -18,6 +18,7 @@ from gpx_to_trip.cli.support import (
     plan_pass,
     plan_versions,
     research_plans,
+    run_source_records,
 )
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
@@ -33,7 +34,7 @@ from gpx_to_trip.report.verdict import recorded_verdict, report_issues
 from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.types.report import Metadata, StopCounts
+from gpx_to_trip.types.report import Metadata, Register, StopCounts
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document
@@ -155,6 +156,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         limit_words=_limit_words(run),
         trip_figures=(validation or {}).get("figures"),
         prose=prose,
+        retrievals=run_source_records(run),
     )
     document = run.write_revision(
         "report",
@@ -184,6 +186,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         if register.not_searched is None
         else [name for name, _ in register.not_searched],
         "failed_searches": None if discovery is None else [name for name, _ in register.failed],
+        "register": _register_counts(register),
         "sections": sections,
         "prose": None
         if stored is None or prose is None
@@ -222,6 +225,15 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         )
     )
     return Result.from_issues("save-report", message, data, issues)
+
+
+def _register_counts(register: Register) -> dict[str, int]:
+    """The register in figures: its rows, what else was read, the searches with no result."""
+    return {
+        "rows": len(register.cited),
+        "read_not_cited": sum(group.count for group in register.uncited or ()),
+        "inconclusive": register.inconclusive,
+    }
 
 
 def _metadata(

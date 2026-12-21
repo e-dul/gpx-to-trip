@@ -60,8 +60,11 @@ the report quotes. A section not written is named in the metadata
 each day's distance, ascent, times, limits, sun times and `boundary_reason`,
 the stop table with each stop's research verdict and source tiers, the plan's
 assumptions, open questions, verification tasks and uncertainties, and the
-sources with fixed attribution for OpenStreetMap and Wikipedia (owner,
-2026-11-28).
+register with fixed attribution for OpenStreetMap and Wikipedia (owner,
+2026-11-28): a row per distinct source a place the report shows rests on,
+with each time the run read it, and every other record the run holds counted
+by where it was read and by tier, so what was read and not cited stays
+visible without being listed (2026-12-21).
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

@@ -18,6 +18,7 @@ from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.types.report import (
     Assumptions,
+    CitedSource,
     DayContent,
     OvernightRow,
     Pace,
@@ -25,6 +26,7 @@ from gpx_to_trip.types.report import (
     ReportContent,
     ResearchedStop,
     StopRow,
+    UncitedSources,
 )
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.utils.clock import clock_text, date_text, duration_text
@@ -488,29 +490,71 @@ def assumption_lines(held: Assumptions) -> list[str]:
 
 
 def source_lines(register: Register) -> list[str]:
-    """The attribution, then each source the plan cites, one line each as the plan holds it."""
+    """The attribution, a row per distinct source a place rests on, then what else was read.
+
+    A row is the plan's record with every day the run read it; what was read
+    and not cited is counted by where it was read and by tier, the searches
+    with no conclusive result apart (R-05).
+    """
     lines = [
         f"- {_OSM_ATTRIBUTION}",
         *([f"- {_WIKIPEDIA_ATTRIBUTION}"] if register.wikipedia else []),
         "",
     ]
-    if not register.sources:
-        return [*lines, "The plan cites no source.", ""]
-    lines += ["The sources this plan cites:", ""]
-    for source in register.sources:
-        parts = [inline(source.title)]
-        if source.publisher:
-            parts.append(inline(source.publisher))
-        parts.append(_TIER_TEXT[source.tier])
-        if source.retrieved_at is not None:
-            parts.append(f"retrieved {source.retrieved_at.date().isoformat()}")
-        if source.status != "used":
-            parts.append(source.status)
-        line = "- " + "; ".join(parts)
-        if source.url:
-            line += f" — {_link(source.url)}"
-        lines.append(line)
-    return [*lines, ""]
+    if register.cited:
+        lines += ["The sources the plan's places rest on:", ""]
+        lines += [_cited_line(row) for row in register.cited]
+    else:
+        lines.append("No place in the plan rests on a source.")
+    lines.append("")
+    read = [_uncited_line(group) for group in register.uncited or ()]
+    if register.inconclusive:
+        n = register.inconclusive
+        read.append(f"- {n} search{'es' if n > 1 else ''} with no conclusive result")
+    if read:
+        lines += ["Also read and not cited (details in the run's data):", "", *read, ""]
+    return lines
+
+
+def _cited_line(row: CitedSource) -> str:
+    source = row.source
+    parts = [inline(source.title)]
+    if source.publisher:
+        parts.append(inline(source.publisher))
+    parts.append(_TIER_TEXT[source.tier])
+    days = sorted({at.date().isoformat() for at in row.retrieved})
+    if days:
+        parts.append("retrieved " + ", ".join(days))
+    if source.status != "used":
+        parts.append(source.status)
+    line = "- " + "; ".join(parts)
+    if source.url:
+        line += f" — {_link(source.url)}"
+    return line
+
+
+# What each origin's sources are, as the register counts them.
+_ORIGIN_TEXT = {
+    "discovery": ("map query", "map queries"),
+    "prefetch": ("page fetched for ranked places", "pages fetched for ranked places"),
+    "research": ("page read by research", "pages read by research"),
+    "plan": ("source the plan records", "sources the plan records"),
+}
+
+_TIER_COUNTED = {
+    "official": "official",
+    "editorial": "editorial",
+    "crowd_sourced": "crowd-sourced",
+    "derived": "derived",
+    "unknown": "of unknown standing",
+}
+
+
+def _uncited_line(group: UncitedSources) -> str:
+    one, many = _ORIGIN_TEXT[group.origin]
+    tiers = ", ".join(f"{n} {_TIER_COUNTED[tier]}" for tier, n in group.tiers)
+    conflicting = f" ({group.conflicting} conflicting)" if group.conflicting else ""
+    return f"- {group.count} {one if group.count == 1 else many}: {tiers}{conflicting}"
 
 
 def _link(url: str) -> str:

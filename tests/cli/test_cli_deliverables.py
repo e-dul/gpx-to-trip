@@ -218,6 +218,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert "TO WRITE" not in written
     assert envelope["data"]["prose"] is None
     assert "report_prose_absent" in _issue_codes(envelope)
+    assert set(envelope["data"]["register"]) == {"rows", "read_not_cited", "inconclusive"}
     assert "## The trip as a whole" in written
     assert "No recorded validation of this plan version gives its figures" in written
     assert "### Day 1" in written and "### Day 2" in written

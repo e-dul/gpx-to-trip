@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 5 are built (0.70.0 to 0.73.0, 2026-12-20 and
-21, § *Task 1 as built* to § *Task 5 as built*); task 6 next, then the
-tasks in order. The scenarios' baselines differ from task 4 on and are
+**To pick up:** tasks 1 to 6 are built (0.70.0 to 0.74.0, 2026-12-20 and
+21, § *Task 1 as built* to § *Task 6 as built*); task 8 next (7 moved to
+V2), then the tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -403,7 +403,7 @@ below. What a build still settles, by the recommendations recorded:
 | 3. The content fixes (built, 0.71.0) | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
 | 4. The agent's prose (`ReportProse`) (built, 0.72.0) | § *Task 4's and task 12's design* | the skill step's wording |
 | 5. The MD renderer (built, 0.73.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
-| 6. The register | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
+| 6. The register (built, 0.74.0) | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
 | 8. Food gaps | § *Task 8's food gaps and task 3's floors* | — |
 | 9. The maps | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
 | 10. The chat's day view | § *The scoping discussion*, Q-2 | — |
@@ -850,6 +850,40 @@ gives, the maps (task 9) aside.
   renderer writes a paragraph's line breaks as hard breaks. The skill's
   step 9 asks for plain text; D-16's detail and the model's descriptions
   say it.
+
+### Task 6 as built (0.74.0, 2026-12-21)
+
+The register gives rows to what the places rest on and counts the rest,
+option (a) of § *Decided at the scoping review*.
+
+- **Every retrieval read.** `cli.support.run_source_records`: each record
+  the run holds with where it was read (discovery's registers, the
+  prefetch's documents, the workers' results), repeats kept;
+  `run_sources` is built on it, unchanged. The origin is the document's,
+  not the id's prefix: workers name their records freely (`rs-…` beside
+  `research-…` in the latest run).
+- **Rows** (`report.register.source_register`, `CitedSource`): one per
+  distinct source, its address and title, that a place the report shows
+  rests on, with every day the run read it. *Decided while building:* the
+  places are `DayPlan.cited_source_ids`, the stops, their spans and
+  options, the backups and the night, so the map queries the backups rest
+  on keep their rows; the design's «a planned stop or the nights» left
+  them out on the single-day run.
+- **The rest counted** (`UncitedSources`): per origin, by tier, the
+  conflicting ones named, the searches with no conclusive result apart; a
+  record only the plan holds counts as the plan's. «Also read and not
+  cited (details in the run's data)». `save-report`'s response gains
+  `register` (`rows`, `read_not_cited`, `inconclusive`).
+- **On the latest run** (the multi-day scenario replayed): 14 rows, then
+  «79 pages fetched for ranked places: 74 crowd-sourced, 5 of unknown
+  standing», «13 pages read by research: 4 official, 4 editorial, 3
+  crowd-sourced, 2 of unknown standing (1 conflicting)» (Dębno's Visit
+  Malopolska page, cited by the plan and by no place), «1 search with no
+  conclusive result». The design's 101 distinct sources measured 107 here.
+- **Documents:** D-16's detail, source-records.md (the report groups the
+  records), run-layout.md's report row, architecture.md.
+- **Verified:** the suite (3207 passed); `replay_versions.py` against HEAD
+  over the 14 scenarios: only the reports differ.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

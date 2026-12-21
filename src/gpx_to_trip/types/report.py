@@ -221,25 +221,68 @@ class ResearchedStop:
     access: ClaimFinding | None = None
 
 
+# Where the run read a source: discovery's map queries, the prefetch's pages
+# for ranked places, a research worker's pages, or the plan alone (a record
+# the planner copied in that no document of the run holds).
+SourceOrigin = Literal["discovery", "prefetch", "research", "plan"]
+
+
+@dataclass(frozen=True)
+class CitedSource:
+    """One source a place in the plan rests on, with every retrieval of it the run holds.
+
+    The closest existing type is the plan's ``Source``, one record per
+    retrieval, and it cannot hold the invariant this exists for: **one row
+    per distinct source** (the same address and title) with its retrieval
+    times, so a page fetched again by a re-rank is one row read twice, not
+    two sources.
+    """
+
+    source: Source
+    retrieved: tuple[dt.datetime, ...]
+
+
+@dataclass(frozen=True)
+class UncitedSources:
+    """The distinct sources of one origin the run read and no place cites, counted by tier.
+
+    The closest existing type is the run's records themselves, and it cannot
+    hold the invariant this exists for: **every retrieval accounted for in a
+    line**, so a report states how much was read beside what it cites
+    without listing it; the run's data holds each record.
+    """
+
+    origin: SourceOrigin
+    count: int
+    tiers: tuple[tuple[str, int], ...]
+    conflicting: int
+
+
 @dataclass(frozen=True)
 class Register:
-    """The sources a report rests on, and what the discovery pass did not answer.
+    """The sources a report rests on, what else was read, and what the discovery pass did not answer.
 
     The closest existing type is the plan's ``sources``, and it cannot hold
     the invariant this exists for: **what was not searched beside what was
     cited** (R-05, D-04, D-84) -- a category not searched or failed is
     unknown along the route, never none found. ``not_searched`` is None where
     the pass behind the plan was not found in the run.
+
+    ``cited`` are the distinct sources a place the report shows rests on (a
+    stop, an area's options, a backup, the night: ``DayPlan.cited_source_ids``);
+    ``uncited`` every other distinct source the run read, by origin, None
+    where the run's records were not read; ``inconclusive`` the searches
+    among them with no conclusive result, counted apart. ``wikipedia`` is
+    whether a source the plan records is Wikipedia's, so its licence is
+    attributed (D-11).
     """
 
-    sources: tuple[Source, ...]
+    cited: tuple[CitedSource, ...]
     not_searched: tuple[tuple[str, str], ...] | None
     failed: tuple[tuple[str, str], ...]
-
-    @property
-    def wikipedia(self) -> bool:
-        """Whether a source is Wikipedia's, so its licence is attributed (D-11)."""
-        return any("wikipedia" in (s.publisher or "").lower() for s in self.sources)
+    uncited: tuple[UncitedSources, ...] | None = None
+    inconclusive: int = 0
+    wikipedia: bool = False
 
 
 @dataclass(frozen=True)

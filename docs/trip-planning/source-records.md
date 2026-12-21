@@ -27,6 +27,9 @@ One record per retrieval, not per claim. `claim` says what planning role that
 retrieval served; which day or stop rests on it is the `source_ids` list on
 that stop or overnight area. Splitting one page into a record per claim
 inflates the register and makes independent sources impossible to count.
+The report groups the records: a row per distinct source (its address and
+title) that a place in the plan rests on, with each time the run read it,
+and every other record counted by where it was read and by tier.
 
 `status` and `tier` answer different questions, and conflating them loses both.
 `status` is what this plan did with the source: a superseded record is still an
