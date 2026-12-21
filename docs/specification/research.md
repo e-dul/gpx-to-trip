@@ -1244,7 +1244,8 @@ place moved to another date is read again, not researched again, where its
 claim has a schedule covering the new date and its sources' stated periods do
 not exclude it. A claim that depends on the date says which, and
 findings for different dates are not compared. A stop names what its research
-was done for, the date and the plan version.
+was done for, the date; the research plan that asked for it is the run's data,
+not the report's (§9, 2026-12-21).
 
 **Why.** A re-pin or a correction changes a day's span, and research filed by
 day no longer matches its days; what research describes is a place (owner,

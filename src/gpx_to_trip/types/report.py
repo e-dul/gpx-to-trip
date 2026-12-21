@@ -267,7 +267,13 @@ class Metadata:
 
     The closest existing type is the report's old header, which put these
     first. They are for a reader tracing a figure, never the rider's: no
-    other part of ``ReportContent`` holds a run id or a path (§9).
+    other part of ``ReportContent`` holds a run id or a path (§9), and a
+    renderer lays them out last.
+
+    ``tool_version`` is the code that wrote the report and ``written_at``
+    when, as its manifest row records it. ``validation_path`` and
+    ``validation_status`` are the plan's newest recorded verdict, None
+    where it has none.
     """
 
     run_id: str
@@ -276,6 +282,10 @@ class Metadata:
     derived_from: tuple[str, ...]
     # The agent's prose document this version renders, None where it has none.
     prose_path: str | None = None
+    tool_version: str | None = None
+    written_at: dt.datetime | None = None
+    validation_path: str | None = None
+    validation_status: str | None = None
 
 
 @dataclass(frozen=True)

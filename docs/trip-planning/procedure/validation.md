@@ -104,8 +104,11 @@ the first one did. Say which days the validated version changed.
   readable report, its source register, the preparation and verification
   checklist, the required notice, and the supported exports.
 - **Code owns:** persistence and versioning; the report's template — the
-  notice, the header naming the plan version and counting its places, areas and
-  positions, the sections and what each must carry, an area stop written
+  notice, the days a revision changed and a partial result's gaps at the top,
+  the sections in the rider's order and what each must carry, the text
+  quoted from the plan, the rider and sources escaped, the metadata last
+  (the plan version, its verdict, the documents it was built from), an
+  area stop written
   whole with the choice it puts to the rider — the exports, so none of them can
   be omitted or paraphrased away, and whether the plan version the report names
   has a verdict that passed (D-66). Where a statement came from is derived from
@@ -129,7 +132,7 @@ the first one did. Say which days the validated version changed.
   revised, the report says which days the revision changed, and which stops
   rest on research done for another date or an earlier version, or on none. Nothing internal
   to the project — a check code, a requirement id, a path — appears in the
-  report.
+  report outside its closing metadata.
 
 What each section carries is stated once: code's sections by the template,
 written from the plan and the run's documents, and the agent's by the model

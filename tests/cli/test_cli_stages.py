@@ -597,7 +597,8 @@ def test_a_report_on_the_area_based_variant_says_it_is_a_proposition_to_refine(
     # Code writes each area stop whole, its options and the choice put to the rider.
     assert "Bar (km 40.3)" in text and "Bistro (km 40.8)" in text
     assert "Your choice: one of these, or another in the stretch." in text
-    assert "- Stops: " in text
+    # The stops are counted in the day tables, not in code's terms at the top.
+    assert "- Stops: " not in text
 
 
 def test_propose_stages_reads_the_suns_times_at_the_request_tracks_positions(

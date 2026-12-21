@@ -3,17 +3,19 @@
 Every figure is the content core's, laid out and never computed here (D-13).
 A figure's provenance class (procedure §9) is a legend for the kinds of
 figure that have one class, and a mark only on a value whose class varies,
-a stop's minutes. Text from the plan is escaped where a table cell would
-break on it.
+a stop's minutes. Text from the plan, the rider and sources is escaped
+(``report.escaping``), so it reads as written.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
+from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.types.report import (
     Assumptions,
     DayContent,
@@ -82,7 +84,7 @@ _WIKIPEDIA_ATTRIBUTION = "Summaries from Wikipedia, under CC BY-SA 4.0."
 
 
 def unanswered_lines(register: Register) -> list[str]:
-    """The register's first rows: what the discovery pass did not search, and what failed."""
+    """The register's first rows: what the discovery pass did not search, and what failed (D-84)."""
     if register.not_searched is None:
         return [
             (
@@ -92,10 +94,10 @@ def unanswered_lines(register: Register) -> list[str]:
             "",
         ]
     lines = [
-        f"- Not searched: {name} ({what}). Unknown along the route, never none found (D-84)."
+        f"- Not searched: {name} ({what}). Unknown along the route, never none found."
         for name, what in register.not_searched
     ] + [
-        f"- Search failed: {name} ({what}). Unknown along the route, never none found (D-84)."
+        f"- Search failed: {name} ({what}). Unknown along the route, never none found."
         for name, what in register.failed
     ]
     return lines + ([""] if lines else [])
@@ -105,7 +107,9 @@ def backup_lines(content: ReportContent) -> list[str]:
     """One line per stretch between a day's stops, with the backups it lists.
 
     A day whose backups nothing computed says so rather than reading as one
-    without any, and a failed backup category is said so (D-04).
+    without any, and a failed backup category is said so (D-04). A backup
+    is mapped, not verified open (D-11), and its detour a straight-line
+    lower bound (D-86).
     """
     lines = []
     for number, stretches in content.backups or ():
@@ -118,7 +122,7 @@ def backup_lines(content: ReportContent) -> list[str]:
         for stretch in stretches:
             span = f"km {stretch.from_km:g}–{stretch.to_km:g}"
             listed = [
-                f"{place.name or place.what or 'unnamed ' + place.category} "
+                f"{inline(place.name or place.what or 'unnamed ' + place.category)} "
                 f"({place.category}, km {place.at_km:.1f}"
                 + (
                     f", {place.detour_min:.0f} min out and back"
@@ -141,12 +145,12 @@ def backup_lines(content: ReportContent) -> list[str]:
     if lines and content.backup_unknown:
         lines.append(
             f"- The search failed for {' and '.join(content.backup_unknown)}: a stretch listed "
-            "without one is unknown, not known to have none (D-04)."
+            "without one is unknown, not known to have none."
         )
     if lines:
         lines.append(
-            "- Mapped in OpenStreetMap, not verified open (D-11); a backup takes no time in "
-            "the day, and the detour is a straight-line lower bound (D-86)."
+            "- Mapped in OpenStreetMap, not verified open; a backup takes no time in "
+            "the day, and the detour is a straight-line lower bound."
         )
     return lines
 
@@ -161,7 +165,7 @@ def claim_lines(researched: Sequence[ResearchedStop]) -> list[str]:
     for stop in researched:
         at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
         lines.append(
-            f"- {stop.name}{at}: {_VERDICT_TEXT[stop.verdict]}"
+            f"- {inline(stop.name)}{at}: {_VERDICT_TEXT[stop.verdict]}"
             + (f"; cites {', '.join(_TIER_TEXT[t] for t in stop.tiers)}" if stop.tiers else "")
             + f". {_facts_text(stop)}"
             + (f" {_done_for_text(stop.done_for, stop.date)}" if stop.done_for else "")
@@ -188,11 +192,17 @@ def _claim_text(label: str, claim: ClaimFinding | None) -> str | None:
     if claim.status == "contradicted":
         return f"{label.lower()}: the sources disagree"
     value = claim.value if isinstance(claim.value, str) else str(claim.value)
-    return f"{label.lower()}: {value.rstrip('.')}" + (" (a lead)" if claim.status == "lead" else "")
+    return f"{label.lower()}: {inline(value.rstrip('.'))}" + (
+        " (a lead)" if claim.status == "lead" else ""
+    )
 
 
 def _done_for_text(done: DoneFor, day: Any) -> str:
-    """What the stop's research was done for, as one sentence (D-109)."""
+    """What the stop's research was done for, as one sentence (D-109).
+
+    The research plan that asked for it is the run's, not the rider's (§9):
+    ``done.plans`` stays in the run's data and ``save-report``'s response.
+    """
     if not done.researched:
         return "No research was done for it."
     dates = ", ".join(str(date_text(d)) for d in done.dates)
@@ -206,11 +216,7 @@ def _done_for_text(done: DoneFor, day: Any) -> str:
         when = f"for {dates}; the day has no date"
     else:
         when = f"for {dates}, not this date"
-    plans = [
-        f"{v}, briefed again in plan {done.briefed_again[v]}" if v in done.briefed_again else str(v)
-        for v in done.plans
-    ] + (["a result naming none"] if done.unnamed_plan else [])
-    return f"Research done {when}; research plan {'; '.join(plans)}."
+    return f"Research done {when}."
 
 
 def _duration(hours: float | None) -> str:
@@ -303,13 +309,13 @@ def day_lines(content: ReportContent) -> list[str]:
             lines.append(f"- **Your limits:** {limit}.")
         lines.append(_daylight_line(day))
         if day.boundary_reason:
-            lines.append(f"- **Why the day ends here:** {day.boundary_reason}")
+            lines.append(f"- **Why the day ends here:** {inline(day.boundary_reason)}")
         lines += ["", *_stop_table(day), ""]
         areas = _area_lines(day)
         if areas:
             lines += [*areas, ""]
         if day.overnight is not None and day.overnight.uncertainties:
-            lines += [f"- The night: {u}" for u in day.overnight.uncertainties] + [""]
+            lines += [f"- The night: {inline(u)}" for u in day.overnight.uncertainties] + [""]
         facts = claim_lines([stop for stop in researched if stop.day == day.day])
         if facts:
             lines += ["What research found for the day's stops:", "", *facts, ""]
@@ -372,10 +378,11 @@ def _area_lines(day: DayContent) -> list[str]:
         if area is None:
             continue
         options = ", ".join(
-            name if at_km is None else f"{name} (km {at_km:.1f})" for name, at_km in area.options
+            inline(name) if at_km is None else f"{inline(name)} (km {at_km:.1f})"
+            for name, at_km in area.options
         )
         lines.append(
-            f"- {row.name}: {area.count} {area.category.replace('_', ' ')} place(s) between "
+            f"- {inline(row.name)}: {area.count} {area.category.replace('_', ' ')} place(s) between "
             f"km {area.from_km:.1f} and {area.to_km:.1f}"
             + (f"; the options: {options}" if options else "")
             + ". Your choice: one of these, or another in the stretch."
@@ -404,7 +411,7 @@ def _stop_table(day: DayContent) -> list[str]:
             lines.append(f"| {ends} | — | **Riding ends** | | | | |")
             ends = None
         name = (
-            _cell(_stop_name(row))
+            inline(_stop_name(row))
             + {
                 "before": " *(before the ride)*",
                 "during": "",
@@ -425,8 +432,8 @@ def _stop_table(day: DayContent) -> list[str]:
     if night is not None:
         lines.append(
             f"| — | {'—' if night.at_km is None else f'{night.at_km:.1f}'} "
-            f"| {_cell(_night_text(night))} | planner's | | | "
-            f"{_cell('; '.join(night.sources)) or '—'} |"
+            f"| {inline(_night_text(night))} | planner's | | | "
+            f"{inline('; '.join(night.sources)) or '—'} |"
         )
     return lines
 
@@ -445,19 +452,14 @@ def _night_text(night: OvernightRow) -> str:
     return ", ".join(parts)
 
 
-def _cell(text: str) -> str:
-    """Text inside a table cell: a pipe or a line break would end the row."""
-    return text.replace("|", "\\|").replace("\n", " ")
-
-
 def assumption_lines(held: Assumptions) -> list[str]:
     """The plan's assumptions, open questions and uncertainties, as the plan holds them."""
 
     def dayed(day: int, text: str) -> str:
-        return f"- Day {day}: {text}" if held.several_days else f"- {text}"
+        return f"- Day {day}: {inline(text)}" if held.several_days else f"- {inline(text)}"
 
     assumptions = (
-        [f"- {a}" for a in held.plan]
+        [f"- {inline(a)}" for a in held.plan]
         + [dayed(d, a) for d, a in held.days]
         # A local fact the day's hours readings rest on: package data, cited
         # with its page and the day it was read (D-101).
@@ -467,7 +469,7 @@ def assumption_lines(held: Assumptions) -> list[str]:
         ]
     )
     uncertainties = [dayed(d, u) for d, u in held.uncertainties]
-    unresolved = [f"- {reason}" for reason in held.unresolved]
+    unresolved = [f"- {inline(reason)}" for reason in held.unresolved]
     return [
         "**Assumptions**",
         "",
@@ -475,7 +477,7 @@ def assumption_lines(held: Assumptions) -> list[str]:
         "",
         "**Open questions**",
         "",
-        *([f"- {q}" for q in held.open_questions] or ["- None left open."]),
+        *([f"- {inline(q)}" for q in held.open_questions] or ["- None left open."]),
         "",
         "**What research could not settle**",
         "",
@@ -496,9 +498,9 @@ def source_lines(register: Register) -> list[str]:
         return [*lines, "The plan cites no source.", ""]
     lines += ["The sources this plan cites:", ""]
     for source in register.sources:
-        parts = [source.title]
+        parts = [inline(source.title)]
         if source.publisher:
-            parts.append(source.publisher)
+            parts.append(inline(source.publisher))
         parts.append(_TIER_TEXT[source.tier])
         if source.retrieved_at is not None:
             parts.append(f"retrieved {source.retrieved_at.date().isoformat()}")
@@ -506,14 +508,21 @@ def source_lines(register: Register) -> list[str]:
             parts.append(source.status)
         line = "- " + "; ".join(parts)
         if source.url:
-            line += f" — <{source.url}>"
+            line += f" — {_link(source.url)}"
         lines.append(line)
     return [*lines, ""]
 
 
+def _link(url: str) -> str:
+    """A source's address as a link where it is one, else as escaped text."""
+    if re.fullmatch(r"https?://[^\s<>]+", url):
+        return f"<{url}>"
+    return inline(url)
+
+
 def checklist_lines(checklist: Sequence[str]) -> list[str]:
     """The plan's verification tasks, one checkbox each."""
-    return [f"- [ ] {task}" for task in checklist] or [
+    return [f"- [ ] {inline(task)}" for task in checklist] or [
         (
             "- [ ] The plan records no verification task: check hours, access and the "
             "forecast before riding."

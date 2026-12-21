@@ -113,7 +113,7 @@ def test_research_for_the_old_date_after_a_date_change_is_named_as_another_date(
     assert (done.dates, done.on_the_date, done.from_schedule) == ([SATURDAY], False, False)
     assert not done.current
     assert claim_lines(researched_stops(plan, [done]))[0].endswith(
-        "Research done for Saturday 12 June 2027, not this date; research plan 2."
+        "Research done for Saturday 12 June 2027, not this date."
     )
 
 
@@ -156,7 +156,7 @@ def test_a_worker_briefed_again_for_its_day_is_named_with_the_later_brief():
     assert (castle.briefed_again, castle.current) == ({1: 3}, False)
     assert (lake.briefed_again, lake.current) == ({}, True)
     assert claim_lines(researched_stops(plan, [castle, lake]))[0].endswith(
-        "Research done for this date; research plan 1, briefed again in plan 3."
+        "Research done for this date."
     )
 
 
@@ -169,9 +169,7 @@ def test_a_later_plan_for_the_other_topic_replaces_nothing():
     (castle,) = research_done_for(plan, merged, plans)
 
     assert (castle.briefed_again, castle.current) == ({}, True)
-    assert claim_lines(researched_stops(plan, [castle]))[0].endswith(
-        "Research done for this date; research plan 3."
-    )
+    assert claim_lines(researched_stops(plan, [castle]))[0].endswith("Research done for this date.")
 
 
 def test_research_asked_for_no_date_says_what_it_was_for():
@@ -181,7 +179,7 @@ def test_research_asked_for_no_date_says_what_it_was_for():
     (castle,) = research_done_for(plan, merged, [_research_plan(1, 1)])
 
     assert claim_lines(researched_stops(plan, [castle]))[0].endswith(
-        "Research done for what the place is, not for a date; research plan 1."
+        "Research done for what the place is, not for a date."
     )
 
 

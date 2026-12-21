@@ -6,9 +6,11 @@ import argparse
 import itertools
 import json
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip import __version__
 from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
@@ -139,15 +141,10 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     stored = _store_prose(run, prose, plan_relative, issues)
 
     version = len(run.documents("report")) + 1
+    now = datetime.now(UTC)
     content = report_content(
         version,
-        Metadata(
-            run.run_id,
-            plan_version,
-            plan_relative,
-            tuple(built_from),
-            None if stored is None else stored.relative,
-        ),
+        _metadata(run, plan_version, plan_relative, built_from, stored, verdict, now),
         parts.parsed,
         discovery=discovery,
         backup_categories=tuple(BACKUP_CATEGORIES),
@@ -164,6 +161,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         text=report_template(content),
         directory="",
         suffix=".md",
+        now=now,
         derived_from=[
             plan_relative,
             *([validation["path"]] if validation else []),
@@ -224,6 +222,29 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         )
     )
     return Result.from_issues("save-report", message, data, issues)
+
+
+def _metadata(
+    run: Run,
+    plan_version: int | None,
+    plan_relative: str | None,
+    built_from: list[str],
+    stored: Document | None,
+    verdict: dict[str, Any] | None,
+    now: datetime,
+) -> Metadata:
+    """What the report closes on: the run, this code, the plan, its verdict and documents."""
+    return Metadata(
+        run.run_id,
+        plan_version,
+        plan_relative,
+        tuple(built_from),
+        None if stored is None else stored.relative,
+        tool_version=__version__,
+        written_at=now,
+        validation_path=None if verdict is None else verdict["path"],
+        validation_status=None if verdict is None else verdict["status"],
+    )
 
 
 @dataclass(frozen=True)

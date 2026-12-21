@@ -1,15 +1,21 @@
-"""The whole report: header, notice, code's sections, and the agent's where its prose holds them (D-16)."""
+"""The whole report: header, notice, code's sections, the agent's where its prose holds them, metadata last (D-16)."""
 
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
+import re
 
 from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.result import (
+    ABOUT_HEADING,
+    ASSUMPTIONS_HEADING,
     BACKUPS_HEADING,
+    CHECKLIST_HEADING,
     DECISIONS_HEADING,
     LEFT_OUT_HEADING,
+    PLAN_HEADING,
     REGISTER_HEADING,
     SECTIONS,
     TRIP_HEADING,
@@ -29,8 +35,9 @@ def _counted(counts: StopCounts):
 def test_the_header_states_the_granularity_and_an_area_plan_says_what_it_is():
     text = report_template(_counted(StopCounts(areas=1)))
 
-    assert "- Stops: 0 place(s), 1 area(s), 0 position(s)" in text
+    assert "- Stops: " not in text
     assert "An area-level recommendation, offered as a starting point" in text
+    assert text.index("area-level") < text.index("## Notice")
     # Code writes an area stop whole under its day: no section asks the agent for it.
     assert "To refine with the rider" not in text
 
@@ -43,6 +50,7 @@ def test_a_plan_with_no_area_has_no_refine_section():
     assert [line for line in text.splitlines() if line.startswith("## ")] == [
         "## Notice",
         *(f"## {heading}" for heading in SECTIONS),
+        f"## {ABOUT_HEADING}",
     ]
 
 
@@ -73,12 +81,13 @@ def test_a_register_whose_pass_is_not_found_says_so_rather_than_naming_none():
 
 
 _CODES = [
-    SECTIONS[0],
-    BACKUPS_HEADING,
     TRIP_HEADING,
-    SECTIONS[1],
+    PLAN_HEADING,
+    BACKUPS_HEADING,
+    ASSUMPTIONS_HEADING,
+    CHECKLIST_HEADING,
     REGISTER_HEADING,
-    SECTIONS[3],
+    ABOUT_HEADING,
 ]
 
 
@@ -94,7 +103,7 @@ def test_without_prose_the_report_is_codes_sections_and_nothing_to_edit():
     assert "TO WRITE" not in text and "<!--" not in text
     assert _headings(text) == ["Notice", *_CODES]
     assert report_sections(built) == _CODES
-    assert "- The agent's content: none" in text
+    assert text.rstrip().endswith("- The agent's content: none.")
 
 
 def test_the_agents_sections_stand_where_its_prose_holds_them():
@@ -113,19 +122,20 @@ def test_the_agents_sections_stand_where_its_prose_holds_them():
     text = report_template(built)
 
     sections = [
-        SECTIONS[0],
+        TRIP_HEADING,
+        PLAN_HEADING,
         DECISIONS_HEADING,
         BACKUPS_HEADING,
-        TRIP_HEADING,
-        SECTIONS[1],
+        ASSUMPTIONS_HEADING,
         LEFT_OUT_HEADING,
+        CHECKLIST_HEADING,
         REGISTER_HEADING,
-        SECTIONS[3],
+        ABOUT_HEADING,
     ]
     assert _headings(text) == ["Notice", *sections]
     assert report_sections(built) == sections
     assert text.index("A day to the lake.") < text.index("## Notice")
-    assert "- The agent's content: `report-prose-v1.json`" in text
+    assert "- The agent's content: `report-prose-v1.json`." in text
     trip = text.split(f"## {TRIP_HEADING}", 1)[1].split("\n## ", 1)[0]
     assert trip.rstrip().endswith("It arrives somewhere.")
     assert "- The chapel: a steep climb." in text
@@ -140,5 +150,75 @@ def test_a_section_the_prose_leaves_out_has_no_heading():
 def test_a_report_on_no_plan_says_each_section_has_nothing_to_show():
     text = report_template(_UNREAD)
 
-    assert report_sections(_UNREAD) == list(SECTIONS)
+    assert report_sections(_UNREAD) == [*SECTIONS, ABOUT_HEADING]
     assert text.count("Nothing to show") == len(SECTIONS)
+
+
+def test_the_metadata_closes_the_report_and_nothing_before_it_names_the_run():
+    """§9: no run id, path or tool version where the rider reads."""
+    built = dataclasses.replace(
+        content(written_plan(), prose=ReportProse(plan_version=1, intro="A day out.")),
+        metadata=Metadata(
+            "20261221T100000Z-route",
+            1,
+            "plans/plan-v1.json",
+            ("input/request-record-v1.json",),
+            "report-prose-v2.json",
+            tool_version="9.9.9",
+            written_at=dt.datetime(2026, 12, 21, 15, 2, tzinfo=dt.UTC),
+            validation_path="validation/validation-001.json",
+            validation_status="pass",
+        ),
+    )
+
+    text = report_template(built)
+
+    rider, about = text.split(f"## {ABOUT_HEADING}")
+    for internal in ("20261221T100000Z-route", "plans/", "validation/", "input/", "9.9.9", ".json"):
+        assert internal not in rider, internal
+    assert about.strip().splitlines() == [
+        "- Run `20261221T100000Z-route`, written by gpx-to-trip 9.9.9 on 2026-12-21 15:02 UTC.",
+        (
+            "- Plan version 1 (`plans/plan-v1.json`), validated: pass "
+            "(`validation/validation-001.json`)."
+        ),
+        "- Built from: `input/request-record-v1.json`.",
+        (
+            "- The agent's content: `report-prose-v2.json`; not written: the decisions and "
+            "trade-offs, the judgement of the trip, what was considered and left out."
+        ),
+    ]
+
+
+def test_the_agents_text_is_escaped_so_it_reads_as_written():
+    """A heading, a table pipe, a tag or emphasis in the prose is shown, not rendered."""
+    prose = ReportProse(
+        plan_version=1,
+        intro="# Not a heading | <b>bold</b> *really*",
+        decisions="1. First, the castle.\n- The lake: _later_.\n\nA second paragraph.",
+        left_out=["[a link](http://x) and `code`"],
+    )
+
+    text = report_template(content(written_plan(), prose=prose))
+
+    assert "\\# Not a heading \\| \\<b\\>bold\\</b\\> \\*really\\*" in text
+    decisions = text.split(f"## {DECISIONS_HEADING}", 1)[1].split("\n## ", 1)[0]
+    assert decisions.strip().splitlines() == [
+        "1\\. First, the castle.",
+        "- The lake: \\_later\\_.",
+        "",
+        "A second paragraph.",
+    ]
+    assert "- \\[a link\\](http://x) and \\`code\\`" in text
+    assert [line for line in text.splitlines() if line.startswith("#")] == [
+        line for line in text.splitlines() if line.startswith(("# Trip", "## ", "### "))
+    ]
+
+
+def test_nothing_internal_reaches_the_riders_part_of_the_report():
+    """§9: no decision id, tier code or research plan number before the metadata."""
+    text = report_template(content(written_plan()))
+    rider = text.split(f"## {ABOUT_HEADING}")[0]
+
+    assert not re.findall(r"\b[DRAL]-\d+\b", rider)
+    assert not re.findall(r"crowd_sourced|research plan \d|\.json\b", rider)

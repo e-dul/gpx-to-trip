@@ -41,15 +41,24 @@ BACKUPS_HEADING = "Backups between stops"
 # trip as a sequence where its prose holds one (D-108).
 TRIP_HEADING = "The trip as a whole"
 
-# The sections every report carries, in order. Their contents are code's,
-# from the plan and the run's documents; the agent's sections stand beside
-# them only where its prose holds one (``models.report.ReportProse``).
+PLAN_HEADING = "The plan"
+ASSUMPTIONS_HEADING = "Assumptions and open questions"
+CHECKLIST_HEADING = "Preparation and verification"
+
+# The sections every report carries, in the report's order. Their contents
+# are code's, from the plan and the run's documents; the agent's sections
+# stand beside them only where its prose holds one
+# (``models.report.ReportProse``), and code's others only on a plan read.
 SECTIONS: tuple[str, ...] = (
-    "The plan",
-    "Assumptions and open questions",
+    PLAN_HEADING,
+    ASSUMPTIONS_HEADING,
+    CHECKLIST_HEADING,
     REGISTER_HEADING,
-    "Preparation and verification",
 )
+
+# The last section of every report: the run, the code and the documents it
+# was written from, for a reader tracing a figure, never the rider's (§9).
+ABOUT_HEADING = "About this report"
 
 
 # The report's legend (procedure §9): the provenance class of each kind of
@@ -130,6 +139,10 @@ FIELD_PROVENANCE: dict[str, str] = {
     "Metadata.plan_path": "calculated",
     "Metadata.derived_from": "calculated",
     "Metadata.prose_path": "calculated",
+    "Metadata.tool_version": "calculated",
+    "Metadata.written_at": "calculated",
+    "Metadata.validation_path": "calculated",
+    "Metadata.validation_status": "calculated",
     "ReportContent.version": "calculated",
     "ReportContent.changed": "calculated",
     "ReportContent.over_limits": "calculated",

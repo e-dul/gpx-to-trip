@@ -13,7 +13,8 @@ depends on the agent remembering it; `save-report` writes them and every
 figure the plan holds. The agent's prose — an intro, the decisions and
 trade-offs, the trip's judgement, what was left out — is a document of its
 own for one plan version, each section optional and capped, refused rather
-than cut; code renders it, and a section not written is left out.
+than cut; code renders it as plain text, escaped like every text the report
+quotes, and a section not written is left out and named in the metadata.
 Whether the resulting plan and report make sense *to a rider* is judgement:
 a delegated audit pass's, not a deterministic check, and until there is one
 it rests on the agent following procedure §9.
@@ -42,11 +43,16 @@ report, and a report could reach the rider with a marker left.
 
 **Rests on.** D-13.
 
-**Detail.** The template holds the notice, the section headings and a header
-naming the plan version and stating its granularity (places, areas,
-positions; an area-level plan says it is a proposition to refine), each
-area stop written whole: its stretch, its count, its options and the choice
-put to the rider. The figures are
+**Detail.** The template holds the notice and the section headings in the
+rider's order: the intro, the days a revision changed and a partial
+result's gap, the notice, the trip as a whole with its judgement, each day,
+the decisions, then the backups, the assumptions, what was left out, the
+checklist, the register, and last *About this report*, the one section
+naming the run, the tool version, the plan version with its verdict, the
+documents it was built from and the agent's prose document (2026-12-21). An
+area-level plan says at the top that it is a proposition to refine, and
+each area stop is written whole: its stretch, its count, its options and
+the choice put to the rider. The figures are
 each day's distance, ascent, times, limits, sun times and `boundary_reason`,
 the stop table with each stop's research verdict and source tiers, the plan's
 assumptions, open questions, verification tasks and uncertainties, and the

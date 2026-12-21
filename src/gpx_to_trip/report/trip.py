@@ -6,7 +6,8 @@ a partial result's gap, the hard limits it breaks (D-57).
 The figures are those the plan's recorded validation carries
 (``day.figures.trip_figures``), never recomputed here. So the report states
 what the checks read, and a figure in it is the verdict's own (D-13, D-108).
-The judgement is the planner's, left to a marker.
+The judgement is the agent's, from its prose (``models.report.ReportProse``).
+Text the rider or a source wrote is escaped (``report.escaping``).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.utils.clock import duration_text
 
 
@@ -40,7 +42,7 @@ def trip_lines(figures: Mapping[str, Any] | None) -> list[str]:
         lines.append(
             "| "
             + " | ".join(
-                cell.replace("|", "\\|")
+                inline(cell)
                 for cell in (
                     str(day["day"]),
                     _clock(load),
@@ -58,7 +60,9 @@ def trip_lines(figures: Mapping[str, Any] | None) -> list[str]:
     if unplaced:
         lines += [
             "",
-            "Your stops on no day: " + "; ".join(_unanswered(row) for row in unplaced) + ".",
+            "Your stops on no day: "
+            + inline("; ".join(_unanswered(row) for row in unplaced))
+            + ".",
         ]
     return lines
 
@@ -89,7 +93,7 @@ def partial_lines(violations: Sequence[Mapping[str, Any]], words: str | None) ->
     """
     if not violations:
         return []
-    kept = f", kept on your word: «{words}»" if words else ""
+    kept = f", kept on your word: «{inline(words)}»" if words else ""
     return [
         f"- A partial result: the plan breaks a hard limit{kept}.",
         *(f"  - Day {v.get('day')}: {v.get('message')}" for v in violations),

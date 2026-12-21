@@ -212,7 +212,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert envelope["data"]["plan"] == "plans/plan-v1.json"
     assert envelope["data"]["plan_version"] == 1
     written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
-    assert "Plan version: 1 (`plans/plan-v1.json`)" in written
+    assert "Plan version 1 (`plans/plan-v1.json`)" in written
     assert REQUIRED_NOTICE.splitlines()[0] in written
     # Written whole: nothing is left in the file for the agent to edit.
     assert "TO WRITE" not in written
@@ -222,8 +222,10 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert "No recorded validation of this plan version gives its figures" in written
     assert "### Day 1" in written and "### Day 2" in written
     assert "Map data © OpenStreetMap contributors" in written
-    body = written.split("## Notice", 1)[1]
+    # A path is the metadata's alone, the report's last section (§9).
+    body, about = written.split("## Notice", 1)[1].split("## About this report")
     assert "docs/" not in body and "plans/" not in body
+    assert "docs/" not in about and "`plans/plan-v1.json`" in about
     # A second report is a revision, and says what it supersedes.
     _, second = _run(capsys, "save-report", "--run", run)
     assert second["data"]["version"] == 2

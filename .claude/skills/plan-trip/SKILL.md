@@ -1016,7 +1016,7 @@ constraints is not fixed: put the conflict to the rider (procedure §8). A
 plan that still fails is a partial result naming its gaps, reported as one
 (step 10). A plan on a split the rider kept over a hard limit
 (`over_limit_accepted`, step 4) fails `hard_limits_respected` by design: do
-not revise it back, go on to step 9, whose report header names each day and
+not revise it back, go on to step 9, whose report opens by naming each day and
 limit it breaks. Exit `1` means the call itself failed. With `--run` the verdict is
 recorded against that plan version (D-66). Never relax a hard limit or edit a
 check to get to `0` (R-02).

@@ -8,9 +8,11 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 4 are built (0.70.0 to 0.72.0, 2026-12-20 and
-21, § *Task 1 as built* to § *Task 4 as built*); task 5 next, then the
-tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
+**To pick up:** tasks 1 to 5 are built (0.70.0 to 0.73.0, 2026-12-20 and
+21, § *Task 1 as built* to § *Task 5 as built*); task 6 next, then the
+tasks in order. An ingest step for the agent's prose is open (§ *Task 5 as
+built*). The scenarios' baselines differ from task 4 on and are
+rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
 
@@ -401,7 +403,7 @@ below. What a build still settles, by the recommendations recorded:
 | 2. The core as data (`ReportContent`) (built, 2026-12-20) | § *The last design questions* (task 2's types) | the types' fields |
 | 3. The content fixes (built, 0.71.0) | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
 | 4. The agent's prose (`ReportProse`) (built, 0.72.0) | § *Task 4's and task 12's design* | the skill step's wording |
-| 5. The MD renderer | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
+| 5. The MD renderer (built, 0.73.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
 | 6. The register | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
 | 8. Food gaps | § *Task 8's food gaps and task 3's floors* | — |
 | 9. The maps | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
@@ -787,8 +789,58 @@ written; the report is written whole and never edited.
   against 5a79410: one document differs, the report, by the three markers
   gone and the header's line. The scenarios' baseline differs where each
   `save-report` gains `report_prose_absent` (multi-day steps 67, 76, 97):
-  reported, not failed, and not rewritten, a reviewed change (testing § 8).
+  reported, not failed. The baselines are rewritten once, later in this
+  slice when more of its changes are in, not per task (owner, 2026-12-21).
 - **Not built here:** the trial cases and their judge (task 12).
+
+### Task 5 as built (0.73.0, 2026-12-21)
+
+The report is laid out in the order § *Decided at the scoping review*
+gives, the maps (task 9) aside.
+
+- **The order.** The title; the agent's intro; the days a revision
+  changed, a partial result's gap and an area-level plan's statement; the
+  notice; *The trip as a whole* (§7's table, then the judgement); *The
+  plan* (the legend, each day); *Decisions and trade-offs*; the backups;
+  the assumptions; *Considered and left out*; the checklist; the register;
+  *About this report*. `SECTIONS` is in that order, with
+  `PLAN_HEADING`, `ASSUMPTIONS_HEADING`, `CHECKLIST_HEADING` and
+  `ABOUT_HEADING` named; a report on no plan has the four and the
+  metadata.
+- **The metadata, last.** `Metadata` gains `tool_version`, `written_at`
+  (the manifest row's own time), `validation_path` and
+  `validation_status`. «Run `…`, written by gpx-to-trip 0.73.0 on
+  2026-12-21 09:08 UTC», the plan version with its verdict, *Built from*
+  on one line, the agent's prose document and the sections it did not
+  write («none» without one). The *Stops: N place(s) …* line is dropped.
+  *Decided while building:* the version is the code that wrote the report,
+  not the manifest's `tool_version`, which names the code that started the
+  run; a run spanning an upgrade would otherwise name a renderer that did
+  not write it.
+- **Escaping** (`report.escaping`): `inline` escapes what opens markup
+  inside a line (an `&` only where it starts an entity, so «Bistro&Food»
+  stays readable) and keeps one line, so it is also a table cell; `prose`
+  keeps the agent's paragraphs and `- ` list items, and escapes a line that
+  would open a block (`#`, `>`, `1.`). Applied to the agent's sections and
+  every text the report quotes: stop and place names, claims, the plan's
+  assumptions, questions and uncertainties, the checklist, sources, the
+  rider's lines and words.
+- **Nothing internal before the metadata.** The rendered decision ids go
+  («(D-84)», «(D-04)», «(D-11)», «(D-86)», now in the docstrings), and so
+  does «research plan N» in a researched stop's line: D-109's «and the plan
+  version» is corrected to the run's data, the slice's internal list being
+  later and agreed (2026-12-19). A test reads the rendered report for ids,
+  tier codes, plan numbers and paths.
+- **Documents** made true with it: D-16's rule and detail, procedure §9's
+  *code owns* and *done when* (nothing internal outside the metadata),
+  run-layout.md's report row, SKILL.md step 8's pointer, architecture.md.
+- **Verified:** the suite (3185 passed); `replay_versions.py` against HEAD
+  over the 14 scenarios: the reports differ and nothing else (13 of 14;
+  route-1-nothing-retrieved writes none).
+- **Open: an ingest step for the agent's prose** (owner, 2026-12-21, to
+  consider). Today the prose is checked and stored as written and escaped
+  at render, so Markdown the agent writes (`**bold**`, a heading) reaches
+  the rider as literal characters.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

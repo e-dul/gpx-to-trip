@@ -287,3 +287,20 @@ def test_an_area_stop_is_written_whole_with_the_choice_put_to_the_rider():
         "(km 38.2), Pizzeria Roma (km 41.0). Your choice: one of these, or another in the "
         "stretch."
     ) in text
+
+
+def test_a_sources_text_is_escaped_and_its_address_linked_only_when_it_is_one():
+    built = content(written_plan())
+    (source,) = built.register.sources[:1]
+    odd = dataclasses.replace(
+        built.register,
+        sources=(
+            source.model_copy(update={"title": "*Castle* <tours>", "url": "see the leaflet"}),
+        ),
+    )
+
+    (line,) = [line for line in source_lines(odd) if "Castle" in line]
+
+    assert line.startswith("- \\*Castle\\* \\<tours\\>;")
+    assert line.endswith("— see the leaflet")
+    assert any(line.endswith(f"<{source.url}>") for line in source_lines(built.register))
