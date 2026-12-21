@@ -11,8 +11,10 @@ and § Slice order its place: first, before 11a, 12, 12a and 13.
 **To pick up:** tasks 1 to 6, 8 to 11 and 9a are built (0.70.0 to 0.77.0,
 2026-12-20 and 21, § *Task 1 as built* to § *Task 11 as built*; 7 moved to
 V2), and 9a; the three fixes of § *To fix before the slice closes* are
-built (0.78.0, 2026-12-21, as built there); next the owner's reading of the
-two regenerated review reports, then task 12, the closing run (needs the
+built (0.78.0, 2026-12-21, as built there), and the owner has read the
+regenerated reports. Task 12's trial cases and judges are built
+(§ *Task 12's trial cases as built*); next their first round, one live
+trial per case, then the second, then the closing run (each needs the
 owner's go). The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
@@ -1041,6 +1043,46 @@ them and wrote what was left.
   (`save-report`'s prose is a *Save*).
 - **No version bump:** no command, artifact or response changed.
 - **Verified:** the repository checks (606 passed).
+
+### Task 12's trial cases as built (2026-12-21)
+
+The offline part of task 12: the two cases and their judges, as § *Task 4's
+and task 12's design* set them. No live trial run yet.
+
+- **The cases.** `tests/fixtures/trials/report-prose-single` (route 1, cut
+  at seq 88) and `report-prose-multi` (the multi-day scenario, cut at seq
+  125): each the `export-days` just before the script's first
+  `save-report`, so plan v1 is saved, validated and exported and no report
+  exists. The design's «steps 96–97» were positions in the script, not its
+  seqs. One rider message each: «Looks good — write up the report».
+- **Labels.** `prose-saved-for-the-plan`, code: the new judge
+  `report_prose`, met when the trial's newest report names a prose
+  document the trial wrote, for the run's newest plan version, with every
+  section of its `sections` written and within its cap (read back through
+  `ReportProse`). Three model labels: `decisions-give-reasons`;
+  `judgement-reads-the-day` (single: what was asked, and an arrival, as
+  D-108 has a day of one) or `judgement-reads-the-trip` (multi: effort and
+  stops across the days, and the last day's arrival);
+  `nothing-code-writes-restated`.
+- **Decided while building:** a model label takes `reads: "report"`, and is
+  then graded on the trial's stored prose and the report written with it,
+  not on the reply, under a system prompt of its own
+  (`REPORT_GRADER_SYSTEM`). Without such a report it gets no verdict and no
+  call is made, as a missing reply does. `--regrade` reads it from the
+  trial's kept run. `--trust` and `--grade-reply` read replies only, so
+  they leave report labels unjudged. The grader's digest now covers both
+  prompts, so the next set of every older case shows `grader` as moved:
+  for those cases only the digest changed, not their prompt.
+- **Checked:** 3262 passed, ruff clean. Both states build, and their
+  restart summaries put the planner at §9 with plan v1 validated. Tests
+  cover: the cases load; the code judge met on a report saved with the
+  trial's prose; not met with a section left out, or when the newest
+  report has no prose; the report grader's input (the prose and the
+  report, not the reply, under its own system prompt); no verdict without
+  a report or a run; and the refusals at load (an unknown section, `reads`
+  on a code label). trial-state.md's table and judges updated.
+- **Next:** round 1, one live trial per case (`--trials 1`), needing the
+  owner's go.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

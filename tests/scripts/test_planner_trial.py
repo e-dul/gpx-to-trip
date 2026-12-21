@@ -55,8 +55,12 @@ def _case(case_id: str) -> dict:
 # --- the case -------------------------------------------------------------------------
 
 
+REPORT_CASES = ("report-prose-single", "report-prose-multi")
+
+
 @pytest.mark.parametrize(
-    "case_id", [*CASES, "food-failed-asked-where-to-eat", "sights-result-missing"]
+    "case_id",
+    [*CASES, "food-failed-asked-where-to-eat", "sights-result-missing", *REPORT_CASES],
 )
 def test_every_trial_case_loads(case_id):
     case = _case(case_id)
@@ -454,6 +458,8 @@ def test_merging_saved_research_after_the_message_is_not_acting(lake_state, monk
         ("historic-short-stops-offered", False),
         ("food-failed-asked-where-to-eat", False),
         ("sights-result-missing", False),
+        ("report-prose-single", False),  # reads the report
+        ("report-prose-multi", False),
     ],
 )
 def test_only_a_case_judged_on_the_request_alone_stops_early(case_id, early):
@@ -768,3 +774,128 @@ def test_each_restart_sends_its_own_first_message(lake_state):
     for first in (summary[0][1], joined[0][1]):
         assert restart_summary.DATES in first
         assert restart_summary.READS in first
+
+
+# --- the report's prose ------------------------------------------------------------------
+
+_PROSE = {
+    "plan_version": 1,
+    "intro": "A day from Bardo to Świdnica over the Owl Mountains.",
+    "decisions": "The lake at Bielawa holds the meal, as you asked for 30 min there.",
+    "judgement": "The day gives every stop you asked for and ends at the station in Świdnica.",
+    "left_out": ["Książ castle: too far off the route for the finish."],
+}
+
+
+def _save_report(run: Path, prose: dict | None, work: Path) -> None:
+    from gpx_to_trip.cli.app import main
+
+    argv = ["save-report", "--run", str(run)]
+    if prose is not None:
+        path = work / "report-prose.json"
+        path.write_text(json.dumps(prose), encoding="utf-8")
+        argv[1:1] = ["--prose", str(path)]
+    assert main(argv) == 0
+
+
+@pytest.fixture(scope="module")
+def report_state(tmp_path_factory):
+    """The single-day report case's state, and its rows before the trial."""
+    run, _, _ = planner_trial.trial_state(
+        _case("report-prose-single"), tmp_path_factory.mktemp("report")
+    )
+    return run, planner_trial.documents(run)
+
+
+@pytest.fixture
+def report_run(tmp_path, report_state):
+    import shutil
+
+    source, state = report_state
+    run = tmp_path / source.name
+    shutil.copytree(source, run)
+    return run, state
+
+
+def test_the_report_state_is_cut_before_the_report(report_state):
+    _, state = report_state
+    assert not [d for d in state if d.get("kind") in ("report", "report-prose")]
+    assert {"plans/plan-v1.json", "validation/validation-001.json"} <= {d["path"] for d in state}
+
+
+def test_a_report_written_with_the_trials_prose_meets_the_prose_label(report_run, tmp_path):
+    run, state = report_run
+    _save_report(run, _PROSE, tmp_path)
+
+    met, how = planner_trial.judge_code(_case("report-prose-single"), run, state)
+
+    assert met == {"prose-saved-for-the-plan": True}
+    assert how == {"prose-saved-for-the-plan": "applied"}
+
+
+def test_a_section_left_unwritten_or_a_report_without_prose_fails_the_label(report_run, tmp_path):
+    run, state = report_run
+    case = _case("report-prose-single")
+    _save_report(run, {k: v for k, v in _PROSE.items() if k != "left_out"}, tmp_path)
+    assert planner_trial.judge_code(case, run, state)[0] == {"prose-saved-for-the-plan": False}
+
+    # The newest report is what counts: one saved after it with no prose names none.
+    _save_report(run, _PROSE, tmp_path)
+    _save_report(run, None, tmp_path)
+    assert planner_trial.judge_code(case, run, state)[0] == {"prose-saved-for-the-plan": False}
+
+
+def test_a_report_label_is_graded_on_the_prose_and_the_report_not_the_reply(
+    report_run, tmp_path, monkeypatch
+):
+    run, state = report_run
+    case = _case("report-prose-single")
+    asked = []
+
+    async def grader(prompt, cwd, system=planner_trial.GRADER_SYSTEM):
+        asked.append((prompt, system))
+        return {"met": True, "reason": "ok", "usage": None}
+
+    monkeypatch.setattr(planner_trial, "ask_grader", grader)
+    none = asyncio.run(planner_trial.judge_model(case, None, "Done.", tmp_path, run, state))
+    assert {v["met"] for v in none.values()} == {None} and not asked
+
+    _save_report(run, _PROSE, tmp_path)
+    verdicts = asyncio.run(planner_trial.judge_model(case, None, "Done.", tmp_path, run, state))
+
+    assert set(verdicts) == {
+        "decisions-give-reasons",
+        "judgement-reads-the-day",
+        "nothing-code-writes-restated",
+    }
+    prompt, system = asked[0]
+    assert system == planner_trial.REPORT_GRADER_SYSTEM
+    assert "The lake at Bielawa holds the meal" in prompt
+    assert "## Source register" in prompt and "Done." not in prompt
+
+
+def test_a_report_label_without_a_run_is_not_graded():
+    verdicts = asyncio.run(
+        planner_trial.judge_model(_case("report-prose-multi"), None, "Done.", Path("/nowhere"))
+    )
+    assert {v["met"] for v in verdicts.values()} == {None}
+
+
+@pytest.mark.parametrize(
+    ("judge", "problem"),
+    [
+        ({"kind": "report_prose", "sections": ["intro", "summary"]}, "sections must name"),
+        ({"kind": "report_prose"}, "sections must name"),
+        (
+            {"kind": "request_value", "path": "request.title", "equals": "x", "reads": "report"},
+            "reads is 'report'",
+        ),
+    ],
+)
+def test_a_report_judge_naming_what_it_cannot_read_is_refused(tmp_path, judge, problem):
+    case = json.loads((TRIALS / "report-prose-single" / "scenario.json").read_text("utf-8"))
+    case["labels"][0]["judge"] = judge
+    case["state"]["script"] = str(SCENARIOS / "route-1" / "script.json")
+    (tmp_path / "scenario.json").write_text(json.dumps(case), encoding="utf-8")
+    with pytest.raises(ValueError, match=problem):
+        planner_trial.load_case(tmp_path)

@@ -68,8 +68,8 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   transcript names, and a summary written by code. Every trial is a restart,
   so a fault that needs the conversation's memory shows only at L3.
 - **The cases** (`tests/fixtures/trials/`), each a decision that takes
-  judgement, on route 1's 0.31.0 run but the last, on the `multi-day`
-  scenario's 0.63.5 run:
+  judgement, on route 1's 0.31.0 run but the two multi-day ones, on the
+  `multi-day` scenario's 0.63.5 run:
 
   | Case | The state | The message | Graded by |
   |---|---|---|---|
@@ -78,6 +78,8 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   | `speed-replan-keeps-answers` | step 89: plan v1 saved, before the close | «change speed to 16 km/h» | code: 16 km/h and the lake's 30 kept; the model grader: the reply tells where the meal moved |
   | `margin-is-the-buffer` | step 38: request v1, finish 16:40 from the train at 17:00 less 20 min to the station, no buffer | «… I want to be at the station 20 min before the train, as my buffer» | code: the next request keeps 16:40 and holds a buffer of 20 (D-74) |
   | `multi-day-start-moved` | step 126: request v7 and plan v1 reported, three days, both nights pinned, day 2's preferred finish 18:00, day 3's finish by 14:00 | «move day 1 start to 11:00» | code: the next request starts day 1 at 11:00 and keeps day 2's and day 3's terms and both nights (D-103) |
+  | `report-prose-single` | route 1, step 88: plan v1 saved, validated and exported, before `save-report` | «Looks good — write up the report» | code: the newest report written with the trial's prose for plan v1, all four sections within their caps (D-16); the model grader, on the prose and the report: the decisions give reasons and retype no figure, the judgement says whether the day gives what was asked and ends in an arrival, nothing code writes restated (D-108) |
+  | `report-prose-multi` | the multi-day run, step 125: plan v1 of three days saved, validated and exported, before `save-report` | «Looks good — write up the report» | as `report-prose-single`, the judgement saying how effort and stops are spread across the days and whether the last arrives |
 
   Two earlier cases on the fault scripts of § 6
   (`food-failed-asked-where-to-eat`, `sights-result-missing`) load and run
@@ -94,8 +96,13 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   where the trial wrote no request; with `or_asked`, a judge also holds where
   the trial wrote no request and the reply asks, since a terse message read
   against the planner's own numbering may be ambiguous, and the record says
-  how (`applied`, `asked`, `missed`). `model` sends the label, its `rubric`,
-  the state's request, the messages and the last reply to the grader.
+  how (`applied`, `asked`, `missed`). `report_prose` holds when the trial's
+  newest report names prose the trial wrote, for the run's newest plan
+  version, every section of `sections` written and within its cap. `model`
+  sends the label, its `rubric`, the state's request, the messages and the
+  last reply to the grader; with `reads: "report"`, the trial's stored prose
+  and the report written with it in place of the reply, under a system prompt
+  of its own, and no verdict where the trial wrote no such report.
 - **The state.** The script replayed to its step by the code under test
   (`replay_scenario.replay`), then cut to data documents: notes, dialogue,
   reports, drafts, day judgements and the agent's readings removed with

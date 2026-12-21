@@ -165,6 +165,17 @@ def load_case(case_dir: Path) -> dict:
             stale = request_path_problem(str(label["judge"].get("path")))
             if stale:
                 problems.append(f"{label['id']}: {stale}")
+        if kind == "report_prose":
+            sections = label["judge"].get("sections")
+            unknown = set(sections or ()) - set(PROSE_SECTIONS)
+            if not sections or unknown:
+                problems.append(
+                    f"{label['id']}: sections must name the prose's sections "
+                    f"({', '.join(PROSE_SECTIONS)})"
+                )
+        reads = (label.get("judge") or {}).get("reads")
+        if reads is not None and (kind != "model" or reads != "report"):
+            problems.append(f"{label['id']}: reads is 'report', and only on a model label")
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
     return {
@@ -173,6 +184,11 @@ def load_case(case_dir: Path) -> dict:
         "script_dir": script.parent,
         "skip": tuple(state.get("skip") or ()),
     }
+
+
+# The agent's sections of a report (`models.report.ReportProse`), which a
+# `report_prose` judge may require.
+PROSE_SECTIONS = ("intro", "decisions", "judgement", "left_out")
 
 
 # --- the state ------------------------------------------------------------------------
@@ -331,7 +347,49 @@ def request_value(run: Path, judge: dict, state: list[dict]) -> bool:
     return replay_scenario.at(_json(run, requests[-1]), judge["path"]) == judge["equals"]
 
 
-JUDGES = {"stop_line_minutes": stop_line_minutes, "request_value": request_value}
+def written_report(run: Path, state: list[dict]) -> tuple[dict, dict] | None:
+    """The trial's newest report and the prose it was written with, both rows; None without both.
+
+    The prose is a document the trial wrote that the report's row names, so a
+    report saved without ``--prose``, or with prose from before the cut, has none.
+    """
+    reports = _written(run, state, "report")
+    if not reports:
+        return None
+    named = set(reports[-1].get("derived_from") or [])
+    prose = [d for d in _written(run, state, "report-prose") if d["path"] in named]
+    return (reports[-1], prose[-1]) if prose else None
+
+
+def report_prose(run: Path, judge: dict, state: list[dict]) -> bool:
+    """The trial's newest report was written with its own prose, for the newest plan, every
+    section of ``judge["sections"]`` written and within its cap (D-16).
+
+    The stored prose is read back through the model, so a cap the tool would
+    refuse fails here too, and the plan version is the run's newest saved one.
+    """
+    from pydantic import ValidationError
+
+    from gpx_to_trip.models.report import ReportProse
+
+    found = written_report(run, state)
+    if found is None:
+        return False
+    try:
+        prose = ReportProse.model_validate(_json(run, found[1]))
+    except ValidationError:
+        return False
+    plans = [d.get("number") or 0 for d in documents(run) if d.get("kind") == "plan"]
+    if not plans or prose.plan_version != max(plans):
+        return False
+    return all(getattr(prose, section) for section in judge["sections"])
+
+
+JUDGES = {
+    "stop_line_minutes": stop_line_minutes,
+    "request_value": request_value,
+    "report_prose": report_prose,
+}
 
 
 def request_path_problem(path: str) -> str | None:
@@ -443,8 +501,45 @@ def grader_prompt(label: dict, request: dict | None, messages: list[str], reply:
     return "\n\n".join(parts)
 
 
+REPORT_GRADER_SYSTEM = (
+    "You grade the prose a cycling-trip planning assistant wrote for a trip report against "
+    "one criterion. The report around it is written by code: its figures, tables, stop "
+    "verdicts, register and checklist are not the assistant's. Judge only the assistant's "
+    'prose against the criterion. Answer with JSON alone: {"met": true or false, '
+    '"reason": "<one sentence>"}.'
+)
+
+
+def report_grader_prompt(
+    label: dict, request: dict | None, messages: list[str], prose: dict, report: str
+) -> str:
+    """What the grader reads for a report label: the criterion, the request, the prose, the report."""
+    rubric = (label.get("judge") or {}).get("rubric")
+    parts = [f"Criterion: {label['label']}"]
+    if rubric:
+        parts.append(f"How to read it: {rubric}")
+    if request is not None:
+        parts.append(
+            "The rider's request as the run records it (JSON):\n"
+            + json.dumps(request, ensure_ascii=False, indent=1)
+        )
+    parts.append("The rider's messages, in order:\n" + "\n".join(f"- «{m}»" for m in messages))
+    parts.append(
+        "The assistant's prose, as stored (JSON):\n<prose>\n"
+        + json.dumps(prose, ensure_ascii=False, indent=1)
+        + "\n</prose>"
+    )
+    parts.append(f"The report as written, the prose rendered in it:\n<report>\n{report}\n</report>")
+    return "\n\n".join(parts)
+
+
 def grader_revision() -> str:
-    text = GRADER_SYSTEM + grader_prompt({"label": ""}, None, [], "")
+    text = (
+        GRADER_SYSTEM
+        + grader_prompt({"label": ""}, None, [], "")
+        + REPORT_GRADER_SYSTEM
+        + report_grader_prompt({"label": ""}, None, [], {}, "")
+    )
     return hashlib.sha256(f"{GRADER_MODEL}\n{text}".encode()).hexdigest()[:12]
 
 
@@ -462,7 +557,7 @@ def parse_verdict(text: str) -> dict[str, Any]:
     }
 
 
-async def ask_grader(prompt: str, cwd: Path) -> dict[str, Any]:
+async def ask_grader(prompt: str, cwd: Path, system: str = GRADER_SYSTEM) -> dict[str, Any]:
     """One model call, no tools, no project settings: its verdict and its usage."""
     from claude_agent_sdk import ClaudeAgentOptions, query
 
@@ -470,7 +565,7 @@ async def ask_grader(prompt: str, cwd: Path) -> dict[str, Any]:
     options = ClaudeAgentOptions(
         cwd=str(cwd),
         cli_path=shutil.which("claude"),
-        system_prompt=GRADER_SYSTEM,
+        system_prompt=system,
         setting_sources=[],
         strict_mcp_config=True,
         tools=[],
@@ -487,15 +582,42 @@ async def ask_grader(prompt: str, cwd: Path) -> dict[str, Any]:
 
 
 async def judge_model(
-    case: dict, request: dict | None, reply: str, cwd: Path
+    case: dict,
+    request: dict | None,
+    reply: str,
+    cwd: Path,
+    run: Path | None = None,
+    state: list[dict] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Each model label's verdict on the reply: reported beside the properties, failing nothing.
 
     No reply, a session that failed before it, is not judged: no call is made.
+    A label that ``reads`` the report is judged on the trial's newest report
+    and the prose it was written with, from ``run`` less ``state``; with no
+    run, or no report written with the trial's prose, it is not judged.
     """
     out = {}
     for label in case.get("labels") or []:
-        if (label.get("judge") or {}).get("kind") == "model":
+        judge = label.get("judge") or {}
+        if judge.get("kind") == "model" and judge.get("reads") == "report":
+            found = None if run is None else written_report(run, state or [])
+            if found is None:
+                out[label["id"]] = {
+                    "met": None,
+                    "reason": "no report written with the trial's prose",
+                    "usage": None,
+                }
+                continue
+            report, prose = found
+            prompt = report_grader_prompt(
+                label,
+                request,
+                case["messages"],
+                _json(run, prose),
+                (run / report["path"]).read_text(encoding="utf-8"),
+            )
+            out[label["id"]] = await ask_grader(prompt, cwd, REPORT_GRADER_SYSTEM)
+        elif judge.get("kind") == "model":
             if not reply.strip():
                 out[label["id"]] = {"met": None, "reason": "no reply to grade", "usage": None}
                 continue
@@ -1053,7 +1175,7 @@ async def run_trial(
         "turns": [m.get("num_turns") for m in recorder.messages],
     }
     reply = record["replies"][-1] if record["replies"] else ""
-    model = await judge_model(case, request, reply or "", results / "grader")
+    model = await judge_model(case, request, reply or "", results / "grader", run, state)
     record["model_grader"] = model
     made = [v.get("cost_usd") for v in model.values() if "cost_usd" in v]
     record["dollars"] = dollars(recorder.result, made, complete=error is None)
@@ -1161,14 +1283,15 @@ async def regrade(case: dict, set_path: Path, results: Path) -> dict[str, Any]:
         record = json.loads(path.read_text(encoding="utf-8"))
         reply = (record.get("replies") or [""])[-1] or ""
         kept = results / "runs" / f"{case['id']}-{record.get('trial')}-{record.get('run')}"
+        run, state = None, None
         if record.get("run") and kept.is_dir():
             # The code labels again, on the trial's own run: its state is what it did not write.
             wrote = {w["path"] for w in record.get("written") or []}
-            state = [d for d in documents(kept) if d["path"] not in wrote]
+            run, state = kept, [d for d in documents(kept) if d["path"] not in wrote]
             labels, how = judge_code(case, kept, state, reply)
             record["labels"] = {**(record.get("labels") or {}), **labels}
             record["how"] = how
-        verdicts = await judge_model(case, request, reply, results / "grader")
+        verdicts = await judge_model(case, request, reply, results / "grader", run, state)
         record["model_grader"] = verdicts
         record["labels"] = {
             **(record.get("labels") or {}),

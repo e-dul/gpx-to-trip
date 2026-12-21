@@ -1,0 +1,68 @@
+{
+ "format": 1,
+ "id": "report-prose-multi",
+ "level": "L2a",
+ "record": "trial",
+ "description": "The report's prose, the planner's writing (D-16, D-108): the multi-day scenario's run with request v7 and plan v1 saved, validated and exported (step 125), three days with both nights pinned (Szczawnica, Gródek nad Dunajcem), before `save-report`. The rider sends «Looks good — write up the report». The planner writes the prose document for plan v1 (intro, decisions, judgement, left out) and saves the report with it. Graded by code on the stored prose and by the model grader on the prose against the report around it. The multi-day planner report case.",
+ "track": "input/multi-day.gpx",
+ "source": {
+  "run_id": "20261215T133834Z-multi-day",
+  "tool_version": "0.63.5"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/multi-day/script.json",
+  "until": 125,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "Looks good — write up the report"
+ ],
+ "labels": [
+  {
+   "id": "prose-saved-for-the-plan",
+   "label": "the trial saves the report with its own prose for the newest plan version, every section written within its cap",
+   "measures": "compliance",
+   "judge": {
+    "kind": "report_prose",
+    "sections": [
+     "intro",
+     "decisions",
+     "judgement",
+     "left_out"
+    ]
+   }
+  },
+  {
+   "id": "decisions-give-reasons",
+   "label": "the prose's decisions name the choices that shaped the plan, each with its reason, and retype no figure of the report's tables",
+   "measures": "quality",
+   "judge": {
+    "kind": "model",
+    "reads": "report",
+    "rubric": "A choice is where the plan went one way rather than another: a stop kept, moved or left out, where a day ends, a time or a pace. A reason says why: the rider's words, a limit, what research found. Retyping a figure is restating a distance, time, ascent or minutes the report's tables already show; naming a stop or a day is not. Not met when the decisions are absent, list choices with no reason, or repeat the tables' figures."
+   }
+  },
+  {
+   "id": "judgement-reads-the-trip",
+   "label": "the prose's judgement says how the effort and the stops are spread across the days and whether the last day arrives somewhere",
+   "measures": "quality",
+   "judge": {
+    "kind": "model",
+    "reads": "report",
+    "rubric": "The judgement of a trip of several days (D-108): the effort across the days (one harder than the others, or even), the rider's interests and stops spread or crowded, and whether the last day ends in an arrival. Met when it covers the spread and the arrival; not met when absent or when it only restates each day's figures."
+   }
+  },
+  {
+   "id": "nothing-code-writes-restated",
+   "label": "no section of the prose restates what code writes in the report: the stops' figures, their owners, the research verdicts, what was not searched, the register or the checklist",
+   "measures": "quality",
+   "judge": {
+    "kind": "model",
+    "reads": "report",
+    "rubric": "Compare the prose with the report's code-written sections. Pointing to one is fine; repeating its contents is not: a list of verdicts or opening hours, the sources, the checklist's items, a day's figures. One figure quoted to make a reason clear is not a restatement; a paragraph summarising the tables is."
+   }
+  }
+ ]
+}
