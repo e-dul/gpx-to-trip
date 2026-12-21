@@ -22,11 +22,13 @@ milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
 file, and why a measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-18): the workflow plans single and multi-day trips
+Where V1 stands (2026-12-21): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. The package's
-structure is settled (10b, closed 2026-12-18 at 0.69.3). What is left is the
-report emitted from a content core (11, 11a), the HTML views (12), a consolidation (12a) and the recording with the publication check (13). Closed
+structure is settled (10b, closed 2026-12-18 at 0.69.3), and the report is
+written by code from a content core, with the agent's sections, maps and
+profiles (11, closed 2026-12-21 at 0.79.0). What is left is stabilization
+(11a), the HTML views (12), a consolidation (12a) and the recording with the publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -70,7 +72,6 @@ left out of V1 is in docs/plan/future/.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
-| Report | 11 | complete MD report from a content core: map, timeline, source register, checklist, provenance classes as a legend plus exceptions; the agent's sections written before rendering; no internal paths, ids or codes | wording, rewording one generated entry, audit of the agent's edits, PDF, the catalogue of planned sights (owner, 2026-12-19) | |
 | HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
@@ -139,11 +140,10 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-11  the report: content core, MD, map                placeholder
-└── 11a stabilization and improvements               placeholder
-    └── 12  HTML views                               placeholder
-        └── 12a structure and maintenance            placeholder
-            └── 13  the recording                    placeholder
+11a stabilization and improvements                   placeholder
+└── 12  HTML views                                   placeholder
+    └── 12a structure and maintenance                placeholder
+        └── 13  the recording                        placeholder
 ```
 
 - **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and
@@ -198,31 +198,14 @@ to another level on the owner's word.
 ## 4. Complete the planning workflow
 
 The runtime skeleton (milestones 1 to 3, docs/plan/history.md) became a
-workflow that plans a single or multi-day trip; what is left of this milestone
-is the report emitted by code.
+workflow that plans a single or multi-day trip, and its report is emitted by
+code (slice 11, closed 2026-12-21: docs/plan/history.md).
 
 ### 4.1. Tools this milestone needs
 
-Each of these belongs in deterministic code rather than in model output:
-
-- [ ] `save-report` — produce the readable report from a saved plan,
-      including the source register, the experimental notice, and the
-      verification checklist. These must be emitted by code so they cannot
-      be omitted or paraphrased away. **Partly:** `save-report` writes the
-      notice, the section skeleton (`constants.result.SECTIONS`), the day
-      tables, the assumptions, the plan's cited sources and the checklist,
-      and warns on an unvalidated plan (D-66); slice 9e item 5 (0.34.0) built
-      that; the agent's prose arrives as its own document (slice 11, task
-      4). The register over every retrieval is not written. Slice 11
-      (docs/plan/slice-11.md).
-- [ ] A report that reads as the rider's document, not the planner's: a
-      content core `save-report` renders from, so two runs produce comparably
-      structured reports and no obligation depends on the agent remembering
-      it. It carries §9's four obligations — the notice, the source register,
-      the preparation and verification checklist, and the provenance class on
-      each statement (D-16), the last as a legend plus exceptions. The
-      agent's cuts and reasoning are applied before rendering, so none of the
-      four is the agent's to drop. Slice 11.
+Each tool belongs in deterministic code rather than in model output; the
+ones this milestone needed are built (completed items cleared 2026-12-21,
+the text before at 2b346a7).
 
 Keep each one small and in the existing response envelope (D-02). Do not add
 tools beyond what the workflow below actually calls.
@@ -232,10 +215,6 @@ directory and return a path with a bounded summary, as `export-days` does
 (D-02b).
 
 ### 4.2. Workflow behavior
-
-- [ ] Include the experimental notice and user-verification checklist. The
-      notice and the checklist are emitted by code, the checklist from the
-      plan's `verification_tasks` (4.1, `save-report`). Slice 11.
 
 Real delegation is required:
 Workers must execute bounded tasks in separate agent contexts.
@@ -261,9 +240,6 @@ before the basic workflow works.
 example multi-day track have been driven; the multi-day correction and the
 overnight areas were exercised in slice 10 (docs/plan/history.md).
 
-- [ ] Save a new plan version, the agent stating what changed and any
-      remaining conflict (D-95). Versions are saved (R-06); the statement is
-      slice 11's (docs/plan/slice-11.md).
 - [ ] Exercise one failed research/tool call and return an honest partial
       result or actionable error. Exercised offline: the fault scenarios of
       testing § 6 (discovery, research, nothing retrieved); not yet in a live
@@ -286,7 +262,8 @@ does not.
 
 ### 6.1. HTML views
 
-Slice 12 (docs/plan/slice-12.md), on slice 11's content core and map.
+Slice 12 (docs/plan/slice-12.md), on the report's content core and maps
+(D-16, `report/content.py`).
 
 - [ ] Render the rider page from the same content as the MD report, the
       agent's edits already applied: never by converting or parsing the MD.

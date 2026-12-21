@@ -16,8 +16,8 @@ something to show, and development gets a run it can inspect.
 - **The report and the views divide by reader.** What the rider needs to
   decide, ride or verify is report content, on the rider page. How the planner
   got there is the dev page's.
-- **The rider page is a second renderer on docs/plan/slice-11.md's content
-  core**, after the agent's edits are applied. It shares the map SVG, adds
+- **The rider page is a second renderer on the report's content core**
+  (`report/content.py`, D-16; slice 11, docs/plan/history.md), after the agent's edits are applied. It shares the map SVG, adds
   layout and no content, and never converts or parses the MD.
 - **The dev page is a separate file**, never a hidden part of the rider page,
   whose source would then carry ids and paths (§9). It is read-only and is

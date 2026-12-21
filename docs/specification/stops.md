@@ -119,6 +119,10 @@ meals, a rule rest does not have.
 
 - A meal folded into a sight names the stop instead ("The meal falls at the
   palace, a 5-min stop.").
+- **Every day's figures are kept** (owner, 2026-12-19) in
+  `schedule.effort_model_minutes` and `validate-plan`'s `days[].load`, and
+  the report says *short* where the warning fires, *met* elsewhere: a run's
+  told 6-min food shortfall had been in no report (2026-12-15).
 
 ### D-25 — A stop takes a place in reach of its position, or records the search
 
@@ -883,6 +887,11 @@ holding five shops while nothing listed the shops a rider could fall back on.
 Across 14 runs web research settled a service only from a chain's standard
 hours and the Sunday-trading calendar, so it is worth spending where one place
 is all the stretch has, and on the meal.
+
+The day's food gaps are the report's: over seven runs, twelve days
+(2026-12-19), a stretch whose backups hold one option or none marked short
+stretches (km 78.0–78.0) and missed a 56.5 km day stretch with no food; at
+`gap_warning_km` five days are marked, 30.3 to 56.5 km.
 
 **Rejected.** D-82, which this entry supersedes (owner, 2026-11-19): its
 triggers kept beside these (two rules, and the agent would still take

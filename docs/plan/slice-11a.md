@@ -241,7 +241,8 @@ was.
     plan proposition doesn't say anything about place».
   - **Proposal.** Each place in a proposal says its kind from its tags (a
     peak, a pond, a palace), with its first line where the ranking holds
-    one. The report's side is slice 11's RP-6 (§ *Bare names*).
+    one. The report's side was slice 11's RP-6 (its text at 2b346a7,
+    docs/plan/history.md).
 - **Stops proposed for a gap fall in the gap.**
   - **The problem.** The planner asked about the shop gaps (day 1 km
     3–37.6, day 2 km 119–139); the rider answered «plan around carry enough
@@ -251,9 +252,8 @@ was.
     reached the report only as one checklist line, beside *Backups between
     stops*.
   - **Proposal.** A stop proposed for a stated gap is chosen inside it, or
-    the message says none is. Alternatives a rider can choose between stay
-    slice 11's (X-12, § *Backups a rider can choose between*) and R-04's,
-    V2.
+    the message says none is. Alternatives a rider can choose between are
+    the report's backup lists (D-88, kept by slice 11) and R-04's, V2.
 - **`export-days` writes a file only when it differs.**
   - **The problem.** Plans v2, v3 and v4 share the boundary at km 78.0.
     `exports/day-1-00{1,2,3}.gpx` are byte-identical, as are
@@ -319,8 +319,8 @@ Dialogue numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
   and on the review: «I would like to see what proposition is, it's
   probably also impacted by overall mess. It also applies to listing day
   stops». D-106 orders a day's rounds, then its research; nothing shows
-  every day's draft first. The draft's form is slice-11.md's *A day's stops
-  in one form*.
+  every day's draft first. The draft's form is the chat's day view, one
+  layout at every stage (D-16's detail, built by slice 11).
 - **The evening and the buffer in one unclear sentence.** «Szczawnica: 40
   min meal from 16:04, then a 1 h walk until 16:44 + 1 h. Both are locked,
   and day 1 ends 18:29 with the buffer. Day 1 has no finish time.» [36].
@@ -328,8 +328,8 @@ Dialogue numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
   rider's lines; «16:44 + 1 h» is a sum left undone; «no finish time» means
   no limit to check the end against; and the 45 min buffer sits between the
   ride's end and the evening (report: «riding done by 16:48, the day done by
-  18:28»), which the sentence does not say. The report's half is
-  slice-11.md § *The day line gives three end times*.
+  18:28»), which the sentence does not say. The report's half was slice
+  11's, built: the day's end once, at `day_end_time` with its buffer named.
 - **A 27-min break 2 km before a 30-min meal** (minor; owner: «could be
   fixed but no major problem»). Day 1 v3: the rule's break at km 22.2
   (12:10, 27 min), then the rider's Margo pizzeria at km 24.3 (12:44, 30
@@ -638,6 +638,23 @@ Found reading PLAN.md and docs/plan/engineering.md against the slice files
     then the old-town hour 14:45 with its 17.1-min detour. On day 3 the
     18-min gap is the ride out to the old town, counted in the ride and
     shown after a meal that the timeline puts before it.
+  - **Seen again** (slice 11's *Done when* item 2, placed here by the
+    owner at the close, 2026-12-21): the single-day report regenerated
+    offline from a scratch copy of `20261209T160114Z-single-day` (0.57.0
+    schedule) put the after-ride church at 14:43 and *Riding ends* at
+    14:45.
+
+### From slice 11's appendix (moved at its close, 2026-12-21)
+
+- **A draft on stdin** (owner, 2026-11-26; from the Overpass review).
+  `save-plan`, `select-variant`, `adjust-variant` and the other commands
+  that take a draft read it from a path, so the coordinator writes a file
+  first. A stray `cat >` in that step hung route 1's save for 120 s (slice
+  9d's § 29, docs/plan/history.md; its fix is the skill's: the Write
+  tool). Accepting `-` for stdin removes the file for the coordinator.
+  Open: whether the run should still keep the draft as a document, since
+  today the file is what a reader of the run sees. A CLI change; `cli/`
+  has no stdin handling (checked 2026-12-18).
 
 ### From slice 11's closing run (2026-12-21)
 
@@ -724,20 +741,6 @@ on the owner's word.
     call of its own, after its status is read; or `append-note` reading the
     run's last event status.
 
-### From slice 11's Done when item 2 (2026-12-21)
-
-Placed by the owner at slice 11's close, 2026-12-21.
-
-- **An after-ride stop before the riding ends.** The report regenerated
-  offline from a scratch copy of `20261209T160114Z-single-day` (0.57.0)
-  put the after-ride church at 14:43 and **Riding ends** at 14:45. The
-  schedule is the run's 0.57 one, saved before the stops' day parts and
-  slice 11's day line; no replay at 0.77.0 to 0.79.0 showed it.
-  - **First.** Check on a schedule the current version saves (that run's
-    plan saved again, or a scenario with an after-ride stop) whether an
-    after-ride stop can still start before the riding ends; if not, drop
-    the item.
-
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that
@@ -745,4 +748,8 @@ Placed by the owner at slice 11's close, 2026-12-21.
 
 ## Done when
 
-To be written when the slice is designed.
+To be written when the slice is designed. Its closing run's report is
+also read for one line slice 11 could only check offline (closed
+2026-12-21): *Decisions and trade-offs* names each wish the plan holds
+only as an assumption as not served (SKILL.md step 9; the rider's «after
+main evelation gains add 5min stop» in `20261221T143734Z-multi-day-alt`).

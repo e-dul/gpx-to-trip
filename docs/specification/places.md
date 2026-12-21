@@ -599,6 +599,10 @@ Friday's verdict, and a value without one read a Dino open on a non-trading
 Sunday the law closed it. The sweep (owner's design rounds, 2026-12-01) found
 the ban works on data the runs hold, and the `PH` fix needs a whole year's
 holidays. Decided by the owner, 2026-12-01; point 4 of the detail, 2026-12-02.
+A fact gained its date (owner, 2026-12-21) when two of the store's four chain
+facts, Dino's and Biedronka's hours on Sunday 6 December 2026, were cited in a
+July 2027 trip's assumptions (`20261221T143734Z-multi-day-alt`): with no date
+the reading could not tell them from a standing rule.
 
 **Rejected.** A calendar computed from the statute's rule, or kept by hand; the
 country from OSM's boundaries (a new query and data layer) or from the zone

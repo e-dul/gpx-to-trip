@@ -35,11 +35,19 @@ projections of the plan and the sources; with code writing them, 2 turns and
 The prose is asked for before the report, as a document, so the agent's text
 stays a record of the run and the flow has one step (owner, 2026-12-19). A
 cap is refused and never cut: code does not drop text the agent believes it
-wrote.
+wrote. The caps are the reports' since 0.34.0 (2026-12-19: the why 160–415
+words, the judgement 189–207, left out 117–325), at 6.5 characters a word.
+Full register rows only for what the places rest on: one run read about 101
+distinct sources and cited 15, 75 of the rest prefetch summaries. A checklist
+item names its day and stop because, appended at each correction, a run's
+list ran day 1, 2, 3, 1, 2, 2, 1, 2 with three arrivals stale (2026-12-21).
 
 **Rejected.** Markers in the written report for the agent to replace by
 editing the file in place: the agent's text was kept nowhere but in the
-report, and a report could reach the rider with a marker left.
+report, and a report could reach the rider with a marker left. A skill line
+to rewrite the checklist in order at each save, the guard that run failed; a
+check for retyped times, which over 36 runs' plans flagged 103 times in 21,
+nearly all quoted opening hours, and missed a stale one matching another day.
 
 **Rests on.** D-13.
 

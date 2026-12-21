@@ -151,6 +151,22 @@ item 3, points here.
   its whole message, whether the same call followed. It would replace the
   first two scripts; the dialogue as text is a separate candidate, not
   proposed until a second review needs it.
+- **The replay's differences whole** (slice 11's tasks 13 to 18, 0.79.0,
+  2026-12-21; moved at its close). `replay_versions.py` cuts a changed
+  value at about 80 characters, in `--json` too: route-2's backup note
+  changed at 0.79.0 and its whole value had to be reasoned out from the
+  other differences. A `--full` (or the values whole in `--json`) would
+  replace it. Needed once.
+- **A plan draft from a saved plan** (the same build). An offline re-save
+  of a recorded run's plan, as slice 11's last *Done when* check did, needs
+  the saved plan less the fields `save-plan` fills (`PLAN_TOOL_FIELDS`),
+  written by hand each time. Needed once there, and at each offline check
+  of a report after a change to the plan's shape.
+- **An old run's reports in two places** (slice 11, 0.78.0, seen and not
+  built). A run from before 0.78.0 that gets a new report numbers it from
+  1 in `report/` while its old ones stay at the top (report-v9 at the top,
+  then `report/report-v1.md`). Only a replay or review on an old run's
+  copy meets it; a live run is written by one version.
 
 ## What it deliberately leaves out
 
