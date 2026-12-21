@@ -127,6 +127,9 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch.records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
 | `runs` | Run directories and manifests |
 | `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
+| `report.map` | The report's maps as data (`types.report.MapContent`): the whole trip's and, on a plan of several days, each day's; the track per day thinned for drawing, each stop at its km on the track numbered as its day's timeline, each day's end, towns and cities from discovery's settlements and each day's start and end named |
+| `report.svg` | A report's map drawn as SVG from `MapContent`: a flat projection 800 px wide, each day's colour, markers that would overlap merged («3–5»), the attribution; no position computed |
+| `report.profile` | A report's height profile drawn as SVG from `MapContent`: height against km in each day's colour, the stops pinned above the line as on the map, the towns named on pins at their km |
 | `report.gaps` | Each day's longest stretch with no shop and with no food (RP-5): `survey.stretch_gaps` over the day's km on the discovery pass's own places, at the distance it searched; a category not searched or failed said so; `types.report.ServiceGap` |
 | `report.register` | The report's source register (R-05, RP-1): a row per distinct source a place the report shows rests on, with each time the run read it, and every other record the run holds counted by where it was read and by tier; `types.report.Register` |
 | `report.content` | The report's content core (procedure §9): the plan, its discovery pass, its research and its recorded verdict read into `types.report.ReportContent`, each value with its provenance class (`constants.result.FIELD_PROVENANCE`); nothing worded (D-13, D-16) |

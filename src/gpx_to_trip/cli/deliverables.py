@@ -29,16 +29,18 @@ from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.report.content import report_content
 from gpx_to_trip.report.document import report_sections, report_template
+from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.report.prose import plain, plain_line
+from gpx_to_trip.report.svg import map_svg
 from gpx_to_trip.report.verdict import recorded_verdict, report_issues
 from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.types.report import Metadata, Register, StopCounts
+from gpx_to_trip.types.report import Metadata, Register, ReportContent, StopCounts
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document
-from gpx_to_trip.utils.geo import path_length_m
+from gpx_to_trip.utils.geo import Point, path_length_m
 
 __all__ = ["add_subcommands"]
 
@@ -157,10 +159,13 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         trip_figures=(validation or {}).get("figures"),
         prose=prose,
         retrievals=run_source_records(run),
+        track=_run_track(run),
     )
+    images = _write_maps(run, content, plan_relative)
+    maps = [path for pairs in images.values() for _, path in pairs]
     document = run.write_revision(
         "report",
-        text=report_template(content),
+        text=report_template(content, images),
         directory="",
         suffix=".md",
         now=now,
@@ -169,6 +174,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             *([validation["path"]] if validation else []),
             *([parts.merged] if parts.merged else []),
             *([stored.relative] if stored else []),
+            *maps,
         ]
         if plan_relative
         else [],
@@ -188,6 +194,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "failed_searches": None if discovery is None else [name for name, _ in register.failed],
         "register": _register_counts(register),
         "sections": sections,
+        "maps": maps,
         "prose": None
         if stored is None or prose is None
         else {
@@ -225,6 +232,48 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         )
     )
     return Result.from_issues("save-report", message, data, issues)
+
+
+def _run_track(run: Run) -> list[Point] | None:
+    """The run's own copy of its track, which the plan's km are measured on; None if unreadable."""
+    try:
+        manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
+        return load_track(run.path / manifest["inputs"]["track"]).points
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _write_maps(
+    run: Run, content: ReportContent, plan_relative: str | None
+) -> dict[int | None, list[tuple[str, str]]]:
+    """Each map of the report and its height profile as SVGs beside it: alt texts and paths.
+
+    The whole trip's first, then each day's; a profile only where the track
+    records heights.
+    """
+    written: dict[int | None, list[tuple[str, str]]] = {}
+    for view in content.maps:
+        scope = "the trip" if view.day is None else f"day {view.day}"
+        for kind, alt, text in (
+            ("map", f"Map of {scope}", map_svg(view, f"Map of {scope}")),
+            ("profile", f"Height profile of {scope}", profile_svg(view, f"Height of {scope}")),
+        ):
+            if not text:
+                continue
+            written.setdefault(view.day, []).append(
+                (
+                    alt,
+                    run.write_revision(
+                        kind,
+                        text=text,
+                        directory="",
+                        discriminator=None if view.day is None else f"day-{view.day}",
+                        suffix=".svg",
+                        derived_from=[plan_relative] if plan_relative else [],
+                    ).relative,
+                )
+            )
+    return written
 
 
 def _register_counts(register: Register) -> dict[str, int]:

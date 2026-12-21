@@ -61,6 +61,13 @@ SECTIONS: tuple[str, ...] = (
 ABOUT_HEADING = "About this report"
 
 
+# The maps' and height profiles' drawing (``report.svg``, ``report.profile``):
+# each day's colour on a drawing of several, and the attribution every one
+# carries, its place names being OpenStreetMap's (D-11).
+MAP_DAY_COLOURS = ("#c0392b", "#2c6fbb", "#27864a", "#8e44ad", "#d35400", "#16a085")
+MAP_ATTRIBUTION = "Track: your GPX. Places: © OpenStreetMap contributors (ODbL)."
+
+
 # The report's legend (procedure §9): the provenance class of each kind of
 # value the content core holds whose class does not vary, by ``Type.field``
 # of ``types.report``. A value whose class varies carries its own beside it
@@ -168,4 +175,20 @@ FIELD_PROVENANCE: dict[str, str] = {
     "ReportContent.trip_figures": "estimated",
     "ReportContent.checklist": "model recommendation",
     "ReportContent.prose": "model recommendation",
+    "MapContent.day": "calculated",
+    "MapContent.lines": "calculated",
+    "MapContent.profile": "calculated",
+    "MapStop.at_km": "calculated",
+    "MapEnd.at_km": "calculated",
+    "MapLabel.at_km": "calculated",
+    "MapStop.number": "calculated",
+    "MapStop.lat": "calculated",
+    "MapStop.lon": "calculated",
+    "MapEnd.day": "calculated",
+    "MapEnd.lat": "calculated",
+    "MapEnd.lon": "calculated",
+    "MapLabel.name": "source-reported",
+    "MapLabel.lat": "calculated",
+    "MapLabel.lon": "calculated",
+    "MapLabel.emphasis": "calculated",
 }

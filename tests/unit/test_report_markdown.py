@@ -165,10 +165,12 @@ def test_the_riding_ends_as_a_row_before_the_after_ride_stops_and_the_night_is_l
     lines = day_lines(content(plan))
 
     rows = [line for line in lines if line.startswith("| ") and "Arrive" not in line]
-    assert rows[-3].startswith("| 14:45 | — | **Riding ends** |")
+    # The riding's end and the night are rows of the timeline with no number of their own.
+    assert rows[-3].startswith("| | 14:45 | — | **Riding ends** |")
+    assert rows[-2].startswith("| 4 | 14:45 |")
     assert "Example Lake meal *(after the ride)*" in rows[-2]
     assert rows[-1] == (
-        "| — | 64.7 | Night: Example Lake, 0.9 km off the route, ridden out and back, "
+        "| | — | 64.7 | Night: Example Lake, 0.9 km off the route, ridden out and back, "
         "15 places to stay mapped, none booked | planner's | | | example.org |"
     )
     assert "- The night: One inn." in lines

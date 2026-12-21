@@ -393,6 +393,67 @@ class Pace:
 
 
 @dataclass(frozen=True)
+class MapStop:
+    """A stop on a map, at its km on the track, numbered as the day's timeline numbers it.
+
+    ``number`` is None on a map of several days, where each day numbers its
+    own stops and a number would name two.
+    """
+
+    number: int | None
+    lat: float
+    lon: float
+    at_km: float
+
+
+@dataclass(frozen=True)
+class MapEnd:
+    """Where a day's riding ends on the track: its night, or the trip's arrival."""
+
+    day: int
+    lat: float
+    lon: float
+    at_km: float
+
+
+@dataclass(frozen=True)
+class MapLabel:
+    """A place named on a map for orientation: a town, or a day's start or end (``emphasis``)."""
+
+    name: str
+    lat: float
+    lon: float
+    emphasis: bool
+    # Where it is along the route: the day's km for a start or an end, the
+    # settlement's nearest point for a town (discovery's ``at_km``).
+    at_km: float
+
+
+@dataclass(frozen=True)
+class MapContent:
+    """One map of the report: the whole trip (``day`` None) or one day, with no drawing.
+
+    The closest existing type is the input ``Track``, and it cannot hold the
+    invariant this exists for: **every stop of the map's days drawn where its
+    km falls on the track**, beside each day's end and the towns that orient
+    a rider on a blank ground, so a renderer lays out the same map in SVG or
+    HTML and computes no position. ``lines`` is the track per day, thinned
+    for drawing, as (day, ((lat, lon), ...)); ``profile`` the same points'
+    height along the route, as (day, ((km, metres), ...)), a day split into
+    several entries where a stretch records no heights, and empty where the
+    track records too few. Each stop, end and label carries its km too, so the
+    height profile is drawn from the same content as the map.
+    """
+
+    day: int | None
+    lines: tuple[tuple[int, tuple[tuple[float, float], ...]], ...]
+    stops: tuple[MapStop, ...]
+    ends: tuple[MapEnd, ...]
+    labels: tuple[MapLabel, ...]
+    profile: tuple[tuple[int, tuple[tuple[float, float], ...]], ...] = ()
+
+
+@dataclass(frozen=True)
 class ReportContent:
     """Everything a report version holds, read from the run's documents, with no markup.
 
@@ -429,6 +490,9 @@ class ReportContent:
     assumptions: Assumptions | None = None
     checklist: tuple[str, ...] | None = None
     prose: ReportProse | None = None
+    # The whole trip's map, then one per day on a plan of several days; empty
+    # where the run's track could not be read.
+    maps: tuple[MapContent, ...] = ()
 
     @property
     def from_plan(self) -> bool:

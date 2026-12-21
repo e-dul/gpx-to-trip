@@ -18,6 +18,8 @@ names a run, a path or the code.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from gpx_to_trip.constants.result import (
     ABOUT_HEADING,
     ASSUMPTIONS_HEADING,
@@ -38,6 +40,7 @@ from gpx_to_trip.report.markdown import (
     backup_lines,
     checklist_lines,
     day_lines,
+    image_lines,
     source_lines,
     unanswered_lines,
 )
@@ -57,7 +60,9 @@ _PROSE_NAMES = {
 }
 
 
-def report_template(content: ReportContent) -> str:
+def report_template(
+    content: ReportContent, images: Mapping[int | None, Sequence[tuple[str, str]]] | None = None
+) -> str:
     """The report as the tool writes it: code's sections, and the agent's where it wrote them.
 
     The top holds what the rider reads first: the agent's intro, the days
@@ -67,7 +72,9 @@ def report_template(content: ReportContent) -> str:
     (D-84). An agent's section not written is left out, with no empty
     heading, and the metadata names it. The metadata closes the report: the
     plan version, its verdict and the documents it was built from, so a
-    figure can be traced to the artifact it came from.
+    figure can be traced to the artifact it came from. ``images`` are the
+    maps and height profiles written beside the report, (alt text, path) by
+    day, None the whole trip's: each is embedded where its map belongs.
     """
     lines = [f"# Trip report — version {content.version}", ""]
     text = content.prose
@@ -90,7 +97,7 @@ def report_template(content: ReportContent) -> str:
         *(f"> {line}" for line in REQUIRED_NOTICE.split("\n")),
         "",
     ]
-    for heading, block in _sections(content):
+    for heading, block in _sections(content, images or {}):
         lines += [f"## {heading}", "", *block]
         if lines[-1] != "":
             lines.append("")
@@ -99,10 +106,12 @@ def report_template(content: ReportContent) -> str:
 
 def report_sections(content: ReportContent) -> list[str]:
     """The headings a report version is written with, in order, the agent's included."""
-    return [heading for heading, _ in _sections(content)]
+    return [heading for heading, _ in _sections(content, {})]
 
 
-def _sections(content: ReportContent) -> list[tuple[str, list[str]]]:
+def _sections(
+    content: ReportContent, images: Mapping[int | None, Sequence[tuple[str, str]]]
+) -> list[tuple[str, list[str]]]:
     """Each section in the report's order with its lines: code's always, the agent's where written."""
     about = (ABOUT_HEADING, metadata_lines(content.metadata, content.prose))
     if not content.from_plan or content.assumptions is None:
@@ -128,11 +137,15 @@ def _sections(content: ReportContent) -> list[tuple[str, list[str]]]:
         (
             TRIP_HEADING,
             [
+                *image_lines(images.get(None, ())),
                 *trip_lines(content.trip_figures),
                 *(["", *prose(text.judgement)] if text.judgement else []),
             ],
         ),
-        (PLAN_HEADING, day_lines(content)),
+        (
+            PLAN_HEADING,
+            day_lines(content, {d: path for d, path in images.items() if d is not None}),
+        ),
     ]
     if text.decisions:
         sections.append((DECISIONS_HEADING, prose(text.decisions)))

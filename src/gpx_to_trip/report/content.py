@@ -25,6 +25,7 @@ from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.report.gaps import day_service_gaps
+from gpx_to_trip.report.map import report_maps
 from gpx_to_trip.report.register import source_register
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.types.report import (
@@ -44,6 +45,7 @@ from gpx_to_trip.types.report import (
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.stops import EffortModelMinutes
 from gpx_to_trip.utils.clock import date_text
+from gpx_to_trip.utils.geo import Point
 
 # A stop's minutes by where they came from (``minutes_origin``, D-90). A line
 # with no figure is ridden past at zero by the rule's reading of the rider's
@@ -99,6 +101,7 @@ def report_content(
     trip_figures: Mapping[str, Any] | None = None,
     prose: ReportProse | None = None,
     retrievals: Sequence[tuple[SourceOrigin, Source]] | None = None,
+    track: Sequence[Point] | None = None,
 ) -> ReportContent:
     """One report version's content, from the plan and what the run holds beside it.
 
@@ -114,6 +117,8 @@ def report_content(
     nothing to stand beside and is left out. ``retrievals`` are every source
     record the run holds with where it was read, which the register counts
     beside the rows it gives the cited ones; None where they were not read.
+    ``track`` is the run's track the plan's km are measured on, which the
+    maps are drawn from; without it the report has none.
     """
     failed = tuple(failed_searches(discovery)) if discovery is not None else ()
     register = source_register(
@@ -132,11 +137,12 @@ def report_content(
     }
     if plan is None:
         return ReportContent(**header)
+    days = tuple(day_contents(plan, trip_figures, discovery))
     return ReportContent(
         **header,
         stops=StopCounts.of(plan.model_dump(mode="json")),
         pace=pace(plan),
-        days=tuple(day_contents(plan, trip_figures, discovery)),
+        days=days,
         backups=tuple(
             (day.day, None if day.backups is None else tuple(day.backups)) for day in plan.days
         ),
@@ -146,6 +152,7 @@ def report_content(
         assumptions=assumptions(plan),
         checklist=tuple(plan.verification_tasks),
         prose=prose,
+        maps=report_maps(plan, days, track or (), discovery),
     )
 
 

@@ -109,7 +109,8 @@ the first one did. Say which days the validated version changed.
   quoted from the plan, the rider and sources escaped, the metadata last
   (the plan version, its verdict, the documents it was built from), an
   area stop written
-  whole with the choice it puts to the rider — the exports, so none of them can
+  whole with the choice it puts to the rider, the maps and height profiles —
+  the exports, so none of them can
   be omitted or paraphrased away, and whether the plan version the report names
   has a verdict that passed (D-66). Where a statement came from is derived from
   where its value sits in the plan, not asserted after the fact.

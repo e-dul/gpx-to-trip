@@ -64,7 +64,13 @@ register with fixed attribution for OpenStreetMap and Wikipedia (owner,
 2026-11-28): a row per distinct source a place the report shows rests on,
 with each time the run read it, and every other record the run holds counted
 by where it was read and by tier, so what was read and not cited stays
-visible without being listed (2026-12-21).
+visible without being listed (2026-12-21). Beside the report,
+`save-report` draws the maps and height profiles as SVGs the report embeds:
+one of the whole trip and, on a plan of several days, one per day under the
+day's heading; the track from the input GPX, each stop numbered as its day's
+timeline, each day's end, the towns from discovery, OpenStreetMap
+attribution. A profile is drawn only where the track records heights
+(2026-12-21).
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

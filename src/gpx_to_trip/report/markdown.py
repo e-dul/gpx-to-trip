@@ -10,7 +10,7 @@ a stop's minutes. Text from the plan, the rider and sources is escaped
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.models.request import DailyLimits
@@ -287,13 +287,21 @@ def _limit_text(limits: DailyLimits) -> str | None:
     return "; ".join(parts) or None
 
 
-def day_lines(content: ReportContent) -> list[str]:
-    """Each day's figures and its stop table."""
+def image_lines(images: Sequence[tuple[str, str]]) -> list[str]:
+    """Drawings embedded by their (alt text, path), a blank line after each."""
+    return [line for alt, path in images for line in (f"![{alt}]({path})", "")]
+
+
+def day_lines(
+    content: ReportContent, images: Mapping[int, Sequence[tuple[str, str]]] | None = None
+) -> list[str]:
+    """Each day's map where it has one of its own (``images``, by day), figures and stop table."""
     lines = legend_lines(content.pace)
     researched = content.researched or ()
     for day in content.days or ():
         limit = _limit_text(day.limits)
         lines += [f"### Day {day.day}" + (f" — {day.date}" if day.date else ""), ""]
+        lines += image_lines((images or {}).get(day.day, ()))
         climbing = f", {day.ascent_m:.0f} m of climbing" if day.ascent_m is not None else ""
         lines.append(f"- **Distance:** {day.distance_km:.1f} km{climbing}.")
         if day.start_time:
@@ -453,13 +461,14 @@ def _stop_table(day: DayContent) -> list[str]:
     if not day.stops and day.overnight is None:
         return ["No stops are planned on this day."]
     lines = [
-        "| Arrive | km | Stop | Whose | Minutes | Detour | Research |",
-        "|---|---|---|---|---|---|---|",
+        "| # | Arrive | km | Stop | Whose | Minutes | Detour | Research |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     ends = day.riding_ends
-    for row in day.stops:
+    # Numbered as the day's map numbers its markers (``report.map``).
+    for number, row in enumerate(day.stops, start=1):
         if ends is not None and row.riding == "after":
-            lines.append(f"| {ends} | — | **Riding ends** | | | | |")
+            lines.append(f"| | {ends} | — | **Riding ends** | | | | |")
             ends = None
         name = (
             inline(_stop_name(row))
@@ -473,16 +482,17 @@ def _stop_table(day: DayContent) -> list[str]:
         minutes = _minutes(row.minutes) + (f" *({mark})*" if mark else "")
         detour = "—" if row.detour_min is None else f"{row.detour_min:.1f} min"
         lines.append(
-            f"| {row.arrival or '—'} | {'—' if row.at_km is None else f'{row.at_km:.1f}'} "
+            f"| {number} | {row.arrival or '—'} "
+            f"| {'—' if row.at_km is None else f'{row.at_km:.1f}'} "
             f"| {name} | {_OWNER_TEXT[row.owner]} | {minutes} | {detour} "
             f"| {_research(row) or '—'} |"
         )
     if ends is not None:
-        lines.append(f"| {ends} | — | **Riding ends** | | | | |")
+        lines.append(f"| | {ends} | — | **Riding ends** | | | | |")
     night = day.overnight
     if night is not None:
         lines.append(
-            f"| — | {'—' if night.at_km is None else f'{night.at_km:.1f}'} "
+            f"| | — | {'—' if night.at_km is None else f'{night.at_km:.1f}'} "
             f"| {inline(_night_text(night))} | planner's | | | "
             f"{inline('; '.join(night.sources)) or '—'} |"
         )

@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 6 and 8 are built (0.70.0 to 0.75.0,
-2026-12-20 and 21, § *Task 1 as built* to § *Task 8 as built*; 7 moved to
-V2); task 9 next, then the tasks in order. The scenarios' baselines differ from task 4 on and are
+**To pick up:** tasks 1 to 6, 8 and 9 are built (0.70.0 to 0.76.0,
+2026-12-20 and 21, § *Task 1 as built* to § *Task 9 as built*; 7 moved to
+V2); task 9a next, then 10, then the tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -204,6 +204,12 @@ Sizes are rough: S a day's work or less, M a few, L more.
    the timeline with overlapping markers merged, a stop with no place on the
    track at its `at_km`, OpenStreetMap attribution. Tests: every stop drawn,
    the SVG well-formed.
+9a. **`scripts/testing/render_svgs.py`** (S). A run's maps and height
+    profiles, every version or the newest, rendered to PNG in a folder
+    given (cairosvg through `uv run --with`, no new dependency), so they
+    are checked by eye in one command: done by hand six times at task 9's
+    build, and needed again when the owner reads a run's maps (§ *What the
+    tests are for*) and at task 12. Listed in the dev skill's commands.
 10. **The day view in the chat** (S; Q-2, if this slice takes it). The core's
     day rows printed by a command the skill quotes in the plan message; a run
     review reads the same view (§ *From slice 10b*).
@@ -405,7 +411,8 @@ below. What a build still settles, by the recommendations recorded:
 | 5. The MD renderer (built, 0.73.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
 | 6. The register (built, 0.74.0) | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
 | 8. Food gaps (built, 0.75.0) | § *Task 8's food gaps and task 3's floors* | — |
-| 9. The maps | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
+| 9. The maps (built, 0.76.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
+| 9a. `render_svgs.py` | § *Task 9 as built* | — |
 | 10. The chat's day view | § *The scoping discussion*, Q-2 | — |
 | 11. The documents | § *What it would hold*, *The decisions and documents that follow* | the wording |
 | 12. *Done when* | § *Done when*; § *The last design questions* (what the tests are for) | — |
@@ -918,6 +925,44 @@ agreed; point 4 not as written.
   report row, architecture.md.
 - **Verified:** the suite (3215 passed); `replay_versions.py` against HEAD
   over the 14 scenarios: only the reports differ.
+
+### Task 9 as built (0.76.0, 2026-12-21)
+
+The maps as § *The last design questions* set them, with a height profile
+beside each, added at the owner's request (2026-12-21: «height profile with
+settlements and stops marked as pins, similar style to map»).
+
+- **The content.** `report.map.report_maps` gives `MapContent` per map
+  (`ReportContent.maps`): the track per day thinned to about 800 points,
+  each stop at its `at_km` on the track, each day's end, towns and cities
+  from discovery's settlements once by name, each day's start and end named
+  (day 1's start the nearest settlement within 3 km, a later day's the
+  previous night's area; an end the overnight area, else the nearest
+  settlement), and the heights per day as (km, metres). `save-report` reads
+  the track from the run's manifest.
+- **The drawings.** `report.svg.map_svg` (800 px wide, flat projection,
+  each day's colour, markers within 18 px merged into «3–5», attribution)
+  and `report.profile.profile_svg` (800×280: height against km, the stops
+  pinned 16 px above the line with the map's markers, towns on dashed pins
+  with slanted names, rising to the left near the right edge). A name's
+  white halo is a text of its own: cairosvg ignores `paint-order`.
+- **The report** embeds the whole trip's map and profile at the start of
+  *The trip as a whole*, each day's under its heading; the timeline gains a
+  first column `#` with the numbers the maps show.
+- **Not as written.** The files follow the run's naming
+  (`map-day-<d>-v<N>.svg`, `profile-…`), not `map-v<N>-day-<d>.svg`. On a
+  plan of several days the trip map shows the stops unnumbered: the
+  numbers restart each day, and each day's own map carries them. No profile
+  where under half a day's points have heights; a stretch with none is a
+  break, never a straight line.
+- **On the multi-day scenario** (checked by eye as PNGs): four maps and
+  four profiles; save-report about 0.35 s a call.
+- **Documents:** D-16's detail, procedure §9 *Code owns*, run-layout.md's
+  map and profile rows, architecture.md.
+- **Verified:** the suite (3235 passed); `replay_versions.py` against HEAD
+  over the 14 scenarios: only the reports differ.
+- **Left over:** the PNGs were rendered by hand, six times; a script to
+  render a run's SVGs is task 9a.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 
