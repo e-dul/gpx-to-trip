@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 6, 8 and 9 are built (0.70.0 to 0.76.0,
+**To pick up:** tasks 1 to 6, 8, 9 and 9a are built (0.70.0 to 0.76.1,
 2026-12-20 and 21, § *Task 1 as built* to § *Task 9 as built*; 7 moved to
-V2); task 9a next, then 10, then the tasks in order. The scenarios' baselines differ from task 4 on and are
+V2), and 9a; task 10 next, then the tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -412,7 +412,7 @@ below. What a build still settles, by the recommendations recorded:
 | 6. The register (built, 0.74.0) | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
 | 8. Food gaps (built, 0.75.0) | § *Task 8's food gaps and task 3's floors* | — |
 | 9. The maps (built, 0.76.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
-| 9a. `render_svgs.py` | § *Task 9 as built* | — |
+| 9a. `render_svgs.py` (built, 0.76.1) | § *Task 9 as built* | — |
 | 10. The chat's day view | § *The scoping discussion*, Q-2 | — |
 | 11. The documents | § *What it would hold*, *The decisions and documents that follow* | the wording |
 | 12. *Done when* | § *Done when*; § *The last design questions* (what the tests are for) | — |
@@ -962,7 +962,13 @@ settlements and stops marked as pins, similar style to map»).
 - **Verified:** the suite (3235 passed); `replay_versions.py` against HEAD
   over the 14 scenarios: only the reports differ.
 - **Left over:** the PNGs were rendered by hand, six times; a script to
-  render a run's SVGs is task 9a.
+  render a run's SVGs is task 9a, built the same day:
+  `render_svgs.py RUN [--out DIR] [--all] [--width PX]` renders each
+  family's newest version (by number: `map-v10` after `map-v2`), or every
+  version, into a new temporary folder unless `--out` names one, never into
+  the run; without cairosvg it says to run through `uv run --with`.
+  Tested in `tests/scripts/test_render_svgs.py`; on the multi-day replay it
+  rendered the four maps and four profiles. 0.76.1.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 
