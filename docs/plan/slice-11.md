@@ -19,8 +19,11 @@ accepted) is reviewed: Done when item 4 partial, its findings for this
 slice in § *From slice 11's closing run*, designed as tasks 13 to 18
 (§ *The closing run's findings*, 2026-12-21), its three decisions taken as
 recommended (owner, 2026-12-21), and built (0.79.0, § *Tasks 13 to 18 as
-built*); item 4 checked offline on a scratch copy of the closing run, for
-the owner's reading; next that reading, then the slice's close. The
+built*); item 4 checked offline on a scratch copy of the closing run, and
+item 4 accepted on it, the single-day church moved to slice 11a (owner,
+2026-12-21): every *Done when* item met; next the owner's commit of
+0.79.0, then the slice's close (docs/documentation.md § *A slice closes by
+emptying its file*). The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
 `report_prose_absent`, nothing else; route-1's and route-2's
@@ -2232,6 +2235,9 @@ Decided 2026-12-19, checked in this order:
    «No research was done for it»; the single-day plan's after-ride church
    at 14:43 before **Riding ends** at 14:45 (from its 0.57 schedule, not
    seen in the replays).
+   **Met (owner, 2026-12-21):** the first two fixed by tasks 13 and 17
+   (0.79.0); the church moved to slice-11a.md § *From slice 11's Done when
+   item 2*.
 3. The two report trial cases (`report-prose-single`,
    `report-prose-multi`) meet their labels in 3 of 3 trials, run in two
    rounds (owner, 2026-12-19, expecting problems early): one trial per case
@@ -2260,6 +2266,8 @@ Decided 2026-12-19, checked in this order:
    question with no figure; for the owner's reading. The climb wish named
    as not served rests on the skill's step 9 line, which only a new run's
    prose shows.
+   **Met (owner, 2026-12-21)** on the offline recheck; the step 9 line is
+   left for slice 11a's closing run to show.
 
 Added 2026-12-18 (owner decided `PlaceRef` stays here): the place classes and
 `PlannedStop`'s join fields carry one place reference (`PlaceRef`,

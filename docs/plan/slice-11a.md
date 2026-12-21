@@ -724,6 +724,20 @@ on the owner's word.
     call of its own, after its status is read; or `append-note` reading the
     run's last event status.
 
+### From slice 11's Done when item 2 (2026-12-21)
+
+Placed by the owner at slice 11's close, 2026-12-21.
+
+- **An after-ride stop before the riding ends.** The report regenerated
+  offline from a scratch copy of `20261209T160114Z-single-day` (0.57.0)
+  put the after-ride church at 14:43 and **Riding ends** at 14:45. The
+  schedule is the run's 0.57 one, saved before the stops' day parts and
+  slice 11's day line; no replay at 0.77.0 to 0.79.0 showed it.
+  - **First.** Check on a schedule the current version saves (that run's
+    plan saved again, or a scenario with an after-ride stop) whether an
+    after-ride stop can still start before the riding ends; if not, drop
+    the item.
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told: those go to the slice that
