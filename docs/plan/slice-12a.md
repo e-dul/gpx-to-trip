@@ -135,6 +135,22 @@ item 3, points here.
   numbers and ids of a file's old text its rewrite lacks. Used on 10b's
   specification rewrite, where it found only build records and place names
   dropped, as intended. This slice's register triage uses it.
+- **A run's errors with their messages** (slice 11's closing run's review,
+  `20261221T143734Z-multi-day-alt`, 2026-12-21, § 7; placed by the owner).
+  The review's table of errors (call, error, retried, how it ended) needed
+  each failed call's message, and the tools give less:
+  `transcript_stats.py`'s *Failed calls* gives a code or the message's
+  first line, and `run_stats.py` counts statuses only. The review pulled
+  the messages from the session transcript and the run's `events.jsonl` by
+  two ad-hoc python scripts, and rendered `dialogue.jsonl` to text by a
+  third. In that run the messages carried the finding: `field_unknown` ×6
+  named the fields available at the level guessed, `amend_invalid` named
+  the two lines in two `spare_time_taken` entries, `invalid_plan` the four
+  `extra_forbidden` fields. **Proposal:** `transcript_stats.py --errors`,
+  one row per failed call, the worker's ones included: the call, its code,
+  its whole message, whether the same call followed. It would replace the
+  first two scripts; the dialogue as text is a separate candidate, not
+  proposed until a second review needs it.
 
 ## What it deliberately leaves out
 

@@ -140,12 +140,26 @@ slice's triage.
       `resolve-stops`, 17 `fit-stops`, 12 `rank-candidates` calls; 192
       turns, a 367k-token peak. No direction yet: read with the inventory
       above.
+      - *Seen again on three days* (`20261221T143734Z-multi-day-alt`, slice
+        11's closing run, 2026-12-21, 0.78.0): 22 rider messages, 16
+        request versions, 21 stop-candidate versions, 22 `propose-stages`
+        (3.9 MB of stage proposals), 17 `select-variant`, 21
+        `rank-candidates`, 17 `resolve-stops`, 3 plans; 239 turns, a
+        365k-token peak, 58 min 24 s (model 29 min, idle 26 min). Owner:
+        «process is long for 3 days but less chaotic than before».
     - *A query over the stage proposal.* About 30 python calls read a saved
       `propose-stages` response or a run document (`stages*.json`,
       `ranking-v2.json`, `plan-v1.json`) for a proposal's days, stops and
       room; one took 72 s. A candidate: `query-stages`, or `--field` on
       `propose-stages`. Slice 11's `query-plan` (§ *The report's inputs
       have no query command*) was closed for the report only.
+      - *Seen again* (slice 11's closing run, 2026-12-21): 11 python calls
+        and 15 reads of saved responses (`$TMPDIR/ps*.json`, `sel*.json`,
+        `sp*.json`, `vp.json`); one failed on the proposal's shape
+        (`TypeError: object of type 'int' has no len()` over
+        `outline_areas`). At the close the planner called `query-plan`
+        (`invalid_arguments`: «invalid choice: 'query-plan'») and read
+        `plans/plan-v3.json` by python instead.
 
 - **One name for a ranking's list** (review § 2 issue 11).
   - **The problem.** `rank-candidates` calls it `top`, and `query-ranking`
@@ -153,6 +167,12 @@ slice's triage.
     `query-ranking` after using it on `rank-candidates`, and got
     `field_unknown`.
   - **Proposal.** One name in both responses.
+  - **Seen again** (slice 11's closing run, 2026-12-21):
+    `query-ranking --field 'topics.0.top.*.rank'` refused, «'topics.0.top'
+    is not a field … Available at that level: entries, listed, matched,
+    next_rank, ranked, worker»; with `ranked.*.rank` and four other guessed
+    paths, six `field_unknown` in the run (`query-ranking` 2,
+    `rank-candidates` 1, `query-places` 3), each retried.
 - **A brief's paths all absolute, or all run-relative** (review § 2 issue
   13).
   - **Taken by slice 10a, step 14** (2026-12-16, 0.67.0): all absolute. The
@@ -345,6 +365,12 @@ Dialogue numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
   contract by the worker-paths hook first: *A brief's paths* above, a fifth
   sighting (three workers, four reads of
   `/home/emil/gpx-to-trip/workers/contract/…`).
+  - *Seen again* (slice 11's closing run, 2026-12-21): sights plan 8 (the
+    Żarki stone barns) refused, `invalid_plan`, 4 × `extra_forbidden`
+    (`candidates.0.cluster` None, `candidates.0.dates` [], two more, all
+    null or empty). The planner saved
+    `research-sights-plan-8-repair-1.json` beside it with only those
+    dropped (D-96 kept). No path refusal this time.
 - **`--field` guessed and refused**, five times (`propose-stages`,
   `query-places`, `resolve-stops` twice, `query-ranking`): seen again for
   *`--field` rows over nested lists* and *One name for a ranking's list*.
@@ -353,9 +379,18 @@ Dialogue numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
   planner then edited `stops/readings.json` by python, twice, to drop them.
   The refusal could name the lines to drop, or the reading skip locked
   lines itself.
+  - *Seen again* (slice 11's closing run, 2026-12-21): `stops/readings.json`
+    edited by python twice, to drop readings and to change one
+    (`d['readings']=[r for r in d['readings'] if …]`). Beside it
+    `stop_line_not_in_request` after an edit (as designed: «a line edited
+    since has a new id», the version's lines listed), retried with the
+    listed ids.
 - **Several places by name.** `query-places` takes one name; the planner
   looped it in python three times, for Szczawnica's walk options and
   Niedzica's neighbours. Several names, or a category within a span.
+  - *Seen again* (slice 11's closing run, 2026-12-21): three shell loops,
+    `query-places --name` over «Złoty Jeleń», «Pstrągarnia», and
+    `query-ranking` over five Żarki names and five Olkusz names.
 - **A saved ranking read by script.** The planner saved `rank-candidates`'
   response and read it by python per day, where `query-ranking` answers it:
   a line in the skill's step 5.
@@ -596,6 +631,98 @@ Found reading PLAN.md and docs/plan/engineering.md against the slice files
     (D-86) or to the time off the bike after it (D-39, D-107), and which
     arrival the timeline then shows. A figure of the schedule, not of the
     report: the report selects the schedule's times (D-13).
+  - **Seen on every day with an after-ride stop** (slice 11's closing run,
+    `20261221T143734Z-multi-day-alt`, 2026-12-21, 0.78.0, report v2). Day
+    1: *Riding ends* 16:07, Góra Zborów *(after the ride)* 16:04; day 2:
+    15:05, the Olkusz hour 15:01; day 3: 14:14, the Kraków meal 13:56,
+    then the old-town hour 14:45 with its 17.1-min detour. On day 3 the
+    18-min gap is the ride out to the old town, counted in the ride and
+    shown after a meal that the timeline puts before it.
+
+### From slice 11's closing run (2026-12-21)
+
+Run review of `20261221T143734Z-multi-day-alt` (0.78.0, Sonnet 5.5 high,
+workers Haiku 5.5 medium; plan v3 accepted), its § 2 issues 1, 2, 3, 5 and
+10; placed by the owner, 2026-12-21. Times are rows of the run's
+`dialogue.jsonl` (UTC). Issues 1 and 2 change what a rider is asked, which
+§ *What it deliberately leaves out* sends to the owning slice; placed here
+on the owner's word.
+
+- **The set-aside question was not understood.** The opening message
+  (14:38:53) listed «Set aside unless you ask: wayside crosses (199),
+  wayside shrines (356), memorials (519), markers (8), exhibits (23) and
+  artwork (236)» and asked «Should I rank any of them with the castles and
+  historic sites? Say which, or "none"»; asked again at 14:39:47. The
+  rider: «2. I don't understand your question» (14:41:35). The plain-words
+  version (14:42:04: «The route passes thousands of small roadside things
+  that I haven't searched for, because they would flood the list of
+  sights…») was answered at once: «nope ignore them, castles and some
+  sights in bigger towns should be enough». One rider turn.
+  - **What differs.** The first form names the kinds as the pass's
+    categories with counts and says what happens to them («set aside»); the
+    second says what they are to a rider and why they are left out, and
+    offers «none» as safe.
+  - **Where it lands.** Procedure §1's report of the kinds the pass set
+    aside (request.md) and the skill's wording of it (SKILL.md, the kinds
+    «set aside with its `description`»); to be read at design.
+- **No answer on a proposed fill, read two ways.** Day 2 (14:52:21) asked
+  «Do you want these four [castle looks], other stops, a different length,
+  or the time left free?»; the rider answered «add ogrodzieniec 15min»
+  (14:53:35), read as accepting the four too: «I read "add Ogrodzieniec" as
+  in addition to my four castle looks, the same way I read day 1». Day 3
+  (15:02:59) asked the same of three looks; the rider's answer said
+  nothing of them (15:05:41), read as declining: «you didn't take up my
+  three castle looks, so I'm not adding them as stops». Both readings were
+  stated to the rider and neither was corrected, so no plan was wrong; the
+  same answer shape still gave opposite plans (day 2: 75 min of planner's
+  looks taken as the rider's; day 3: none).
+  - **Options.** Silence on a proposal is no (the rider adds what they
+    want); or it is asked again in the next message's *How I read your
+    answers*. Procedure §1 makes an unanswered request question a labelled
+    assumption or an open question (request.md); nothing found says how an
+    unanswered fill proposal reads (procedure and SKILL.md searched,
+    2026-12-21).
+  - **Where it lands.** The fill's rule in procedure §4.1 and its step in
+    the skill; a sweep of the recorded runs' fill answers first.
+  - **Beside it, an answer split wrongly** (same run, review § 2 issue 3;
+    evidence for how a rider's answer is read, no task of its own, owner
+    2026-12-21). One line answered two questions: «2. propose meal around
+    half way.; 3. yes add 40min meal(no specifi proposition needed) then 1h
+    in Kraków old town» (15:05:41). It was saved as a 40-min halfway meal
+    with no place, the «no proposition» of answer 3 attached to answer 2's
+    meal. The rider: «no specific place in Krk for meal, the half way point
+    meal needs a specific place» (15:07:09). The planner's «Your answers
+    read as follows» showed the misreading at once, as designed; it cost
+    one rider turn and request v11.
+- **An after-ride place just past the day's end goes to the next day.**
+  The rider after plan v2: «also add to day 1 post ride activity góra
+  zaborow» (15:23:37). Góra Zborów (`node/1895203318`) is at km 68.2,
+  0.2 km past day 1's end at km 68.0; `resolve-stops` resolved the line to
+  the place and the stop fell on day 2, after the Olkusz hour (15:24:15:
+  «The tool put Góra Zborów after the Olkusz hour on day 2, which is
+  wrong»). The planner settled it to position km 67.95 so it lands on day
+  1, so the plan counts no detour though the hill is 430 m off the route
+  (about 2.6 min), and research plan 11's findings on it reach the report's
+  checklist but not its timeline row (research «—»).
+  - **The rule in question.** A stop's day is the day whose span holds its
+    km. The saved line is «Góra Zborów after the ride, 20 min»: the
+    rider's «to day 1» is in no field, and «after the ride» does not keep
+    it on the day it follows. A rule question (design.md rule 10), not a
+    case fix: whether a line carries the day the rider named, which of
+    that day, its part and the place's km decides, and what is told when
+    they disagree.
+- **A note recorded what had failed.** The planner chained `save-report
+  --prose … ; append-note … "report saved"` in one call (15:26:57): the
+  report was refused (`report_prose_unreadable`: `judgement` «String should
+  have at most 1000 characters») and the note was written anyway. A
+  correcting note followed (15:27:10: «Correction to the previous note:
+  the report was not saved then»). The chat said so too (15:27:00). Beside
+  *The run closed without its dialogue or its lesson* (§ *From slice 10's
+  closing run*), where `&&` skipped the export: a note's command chained to
+  the one it records.
+  - **Options.** A skill line: a note follows the call it records, in a
+    call of its own, after its status is read; or `append-note` reading the
+    run's last event status.
 
 ## What it deliberately leaves out
 

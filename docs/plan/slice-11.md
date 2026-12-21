@@ -14,8 +14,10 @@ V2), and 9a; the three fixes of § *To fix before the slice closes* are
 built (0.78.0, 2026-12-21, as built there), and the owner has read the
 regenerated reports. Task 12's trial cases and judges are built and
 their trials closed by the owner (§ *Task 12's trial cases as built*);
-next the closing run, a driven multi-day run with one correction reviewed
-with `review-run` (Done when item 4; needs the owner's go). The
+the closing run (`20261221T143734Z-multi-day-alt`, 0.78.0, plan v3
+accepted) is reviewed: Done when item 4 partial, its findings for this
+slice in § *From slice 11's closing run*; next those, then the slice's
+close. The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
 `report_prose_absent`, nothing else; route-1's and route-2's
@@ -398,6 +400,122 @@ numbers are rows of `runs/20261215T133834Z-multi-day-dialogue.jsonl`.
   *(estimated)*; no column says whose a stop is.
 - The header's «Stops: 13 place(s), 0 area(s), 9 position(s)» counts in the
   code's terms, not the rider's.
+
+## From slice 11's closing run (2026-12-21)
+
+Run review of `20261221T143734Z-multi-day-alt` (0.78.0, Sonnet 5.5 high,
+workers Haiku 5.5 medium; plan v3 accepted, report v2), its § 2 issues 6
+and 12 to 19; placed by the owner, 2026-12-21. Report lines are
+`report/report-v2.md`'s; chat times are rows of the run's `dialogue.jsonl`
+(UTC). The owner on the report: «report is nice»; on the chat: «days and
+research formatting in chat was nice and consistent» (task 10).
+
+### A planner's stop does not say what it is for
+
+- **What happens.** The first draft of each day (task 10's `day_view`)
+  held the rule's meal as a bare place: «Złota Perła | planner's | 36
+  *(estimated)*» (day 1, 14:46:24), «Odido | planner's | 30
+  *(estimated)*» (day 2, 14:52:21), «TEXAS GRILL & BBQ | planner's | 31
+  *(estimated)*» (day 3, 15:02:59). Nothing in the row says it is the
+  day's meal; the rider then asked for every meal on their own. Owner:
+  «I didn't notice meal suggestions, both day start and end was defined».
+  The report: day 3's «Kościół pw. Nawiedzenia Maryi Panny w
+  Paczółtowicach | planner's | 31 *(estimated)*» is the rule's rest; only
+  the trip table's «1 rest (31 min)» and the checklist's «a planner's stop
+  with no access or hours researched» say so.
+- **Why.** The row carries the stop's origin (*Whose*, task 3) and its
+  minutes' class, not its purpose (meal, rest, resupply), which the
+  schedule holds per stop.
+- **Where it lands.** The content core's stop row, so the chat and the
+  report show it alike (§ *A day's stops in one form*).
+
+### A researched place reads «No research was done for it»
+
+- Left for the owner's reading at § *Done when* item 2 (the regenerated
+  multi-day report). Seen in this run: «Restauracja Zamkowa (km 156.8): a
+  lead, not verified for the day; cites crowd-sourced. No hours or access
+  found on Wednesday 7 July 2027. No research was done for it.» Services
+  plan 7 researched it and found nothing (15:11:38: «The worker found no
+  page matching the name, address or phone»). The same run's Góra Zborów,
+  researched by sights plan 11, shows research «—» in its row
+  (slice-11a.md § *From slice 11's closing run*, the after-ride place).
+
+### The checklist and the assumptions in the order they were appended
+
+- **What happens.** *Preparation and verification* runs: weather; day 1
+  ×4; day 2 ×4; day 3 ×4; the stays; then day 1 (Żarki), day 2
+  (Okiennik), day 2 (Dino), day 1 (Góra Zborów), day 2 (Okiennik Wielki),
+  the items of the corrections after plan v1 at the end. Owner:
+  «"Preparation and verification" could be better organized, now it's
+  mixed imho». *Assumptions* say «Day 3 starts at 09:30» twice (once
+  trip-level, once «Day 3:»), Góra Zborów's placing twice, Okiennik twice,
+  with trip-level and «Day N:» lines interleaved, and carry «Dino: its
+  markets open 08:30-20:30 on Sunday 6 December (2026's trading Sunday)»
+  into a July trip.
+- **Why.** Both are the agent's lists in the plan (`verification_tasks`,
+  `assumptions`) and the day judgements', rendered in the order written;
+  each correction appends. The Dino lines are local facts copied whole.
+- **Where it lands.** Task 2's checklist and assumptions as data: ordered
+  by day and kind, the plan's and the judgements' lines once each; local
+  facts kept to the trip's dates.
+
+### A stale figure in the open question
+
+- **What happens.** *Open questions*: «Is the 17:00 finish firm? All three
+  days end well before it (the latest at 16:27, buffer included)». Day 1
+  ends 16:47 in plan v3. The text is the agent's `open_questions` in the
+  plan draft, written at v2 (day 1 then ended 16:27) and carried to v3.
+  A retyped figure, *Done when* item 4's «no figure retyped».
+- **Where it lands.** The skill's step 7 (the plan's open questions name
+  no figure code holds) or the core rendering the figure; to be decided at
+  the fix.
+
+### Two distances for one day
+
+- **What happens.** The trip table: day 1 «69.1 km, 1.1 of it to or from a
+  night», day 2 «61.3 km, 1.3 of it …», day 3 «61.7 km, 0.2 of it …»; the
+  day sections: «Distance: 68.0 km», 60.0, 61.5. The ride out to a night
+  is said in one place (task 3, § *The ride out to a night is counted and
+  not said*) and not the other, so a rider reads two distances. *Done
+  when* item 2 left «0.0 of it to or from a night» for the owner's
+  reading; this is its other half.
+
+### The trip table's *Your stops* cell cannot be split
+
+- **What happens.** Day 1: «Zamek w Olsztynie, 15 min look from outside,
+  40 min meal in Złoty Potok, Zabytkowe Kamienne Stodoły w Żarkach, 10 min
+  look, Zamek w Mirowie, 15 min look from outside, Zamek Bobolice, 15 min
+  look from outside, Góra Zborów after the ride, 20 min». The rider's lines
+  joined by commas the lines contain; day 2's cell holds ten lines.
+
+### Names a rider cannot match
+
+- «Sightseeing in Piaseczno» for the line «Okiennik Wielki at Piaseczno»:
+  the short name (task 3, § *A stop's name repeats the rider's line*)
+  keeps the settlement and loses the subject. The chat draft at 15:25:13
+  still read «Sightseeing in Piaseczno (Okiennik Wielki)».
+- «Sightseeing in Góra Zborów»: a hill named as a settlement.
+- «Zamek w Olsztynie (województwo śląskie)»: the Wikipedia title's
+  disambiguation kept in the name (`name_from`, § *Decided at
+  the scoping review*, *Names*).
+- *Your stops* «Zamek Bobolice» against the timeline's «Zamek w
+  Bobolicach»: the rider's line beside the research name, for one stop.
+
+### The research column's wording
+
+- «period not stated (crowd-sourced, official, unknown tier)» for Zamek w
+  Olsztynie, whose operator page gave «Daily 09:00-20:00 (grounds)»: the
+  day's best-sourced stop reads weaker than «lead, not verified». «unknown
+  tier» is the code's tier term (task 2: nothing internal). Rabsztyn, on
+  the same evidence with a period, reads «verified (crowd-sourced,
+  official)».
+
+### Small wording
+
+- «5 attraction (75 min), 1 meal (40 min)», «2 meal (70 min)»: no plural.
+- *Backups between stops*: «Day 1, km 68.0–68.0: no food or supplies
+  discovered», a zero-length segment between the day's end and an
+  after-ride stop placed at it.
 
 ## Decisions and what is left
 
@@ -1795,6 +1913,14 @@ Decided 2026-12-19, checked in this order:
    run, no figure retyped, nothing internal outside the metadata, the
    agent's sections from its prose file, and what the rider asked for in it
    or named as not served.
+   **Partial (2026-12-21)** on `20261221T143734Z-multi-day-alt` (0.78.0,
+   plan v3, report v2, after corrections to plan v1): figures, timeline,
+   register and checklist rendered from the run, and the agent's sections
+   from `report/report-prose-v2.json`. Not met: a figure retyped and stale
+   in the open question (§ *From slice 11's closing run*, *A stale figure
+   in the open question*); the rider's «after main evelation gains add 5min
+   stop» neither served as a stop nor named as not served, only an
+   assumption line (future/v2.md § *A stop serving several needs*).
 
 Added 2026-12-18 (owner decided `PlaceRef` stays here): the place classes and
 `PlannedStop`'s join fields carry one place reference (`PlaceRef`,
