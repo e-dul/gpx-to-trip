@@ -105,13 +105,36 @@ def unanswered_lines(register: Register) -> list[str]:
     return lines + ([""] if lines else [])
 
 
+_BACKUP_CATEGORY = {"supplies": "shop", "food": "food"}
+
+# What an unnamed backup is, by the tag value its category matched on
+# (``constants.places.CATEGORIES``); another value is written as its words.
+_UNNAMED_KIND = {
+    "fast_food": "fast-food place",
+    "cafe": "café",
+    "convenience": "convenience shop",
+    "marketplace": "market",
+}
+
+
+def _backup_name(name: str | None, what: str | None, category: str) -> str:
+    """A backup's name, else what it is in words: «unnamed convenience shop», never ``shop=convenience``."""
+    if name:
+        return inline(name)
+    value = (what or "").split(",")[0].partition("=")[2].strip()
+    kind = _UNNAMED_KIND.get(value, value.replace("_", " ")) if value else None
+    return "unnamed " + (kind or _BACKUP_CATEGORY.get(category, category))
+
+
 def backup_lines(content: ReportContent) -> list[str]:
     """One line per stretch between a day's stops, with the backups it lists.
 
     A day whose backups nothing computed says so rather than reading as one
     without any, and a failed backup category is said so (D-04). A backup
-    is mapped, not verified open (D-11), and its detour a straight-line
-    lower bound (D-86).
+    is mapped, not verified open (D-11). Its detour is left out: nearly every
+    backup is beside the track, so it read «0 min out and back» and helped
+    no choice (X-12); an unnamed one is called by what it is, never by its
+    tags.
     """
     lines = []
     for number, stretches in content.backups or ():
@@ -122,16 +145,10 @@ def backup_lines(content: ReportContent) -> list[str]:
             )
             continue
         for stretch in stretches:
-            span = f"km {stretch.from_km:g}–{stretch.to_km:g}"
+            span = f"km {stretch.from_km:.1f}–{stretch.to_km:.1f}"
             listed = [
-                f"{inline(place.name or place.what or 'unnamed ' + place.category)} "
-                f"({place.category}, km {place.at_km:.1f}"
-                + (
-                    f", {place.detour_min:.0f} min out and back"
-                    if place.detour_min is not None
-                    else ""
-                )
-                + ")"
+                f"{_backup_name(place.name, place.what, place.category)} "
+                f"({_BACKUP_CATEGORY.get(place.category, place.category)}, km {place.at_km:.1f})"
                 for place in stretch.places
             ]
             if not stretch.found:
@@ -151,8 +168,7 @@ def backup_lines(content: ReportContent) -> list[str]:
         )
     if lines:
         lines.append(
-            "- Mapped in OpenStreetMap, not verified open; a backup takes no time in "
-            "the day, and the detour is a straight-line lower bound."
+            "- Mapped in OpenStreetMap, not verified open; a backup takes no time in the day."
         )
     return lines
 
@@ -301,6 +317,7 @@ def day_lines(content: ReportContent) -> list[str]:
             + "."
         )
         lines += _effort_model_lines(day)
+        lines += service_gap_lines(day)
         if day.day_end_time:
             lines.append(
                 f"- **The day ends:** {day.day_end_time}"
@@ -321,6 +338,38 @@ def day_lines(content: ReportContent) -> list[str]:
         facts = claim_lines([stop for stop in researched if stop.day == day.day])
         if facts:
             lines += ["What research found for the day's stops:", "", *facts, ""]
+    return lines
+
+
+# A day's gaps by category: what is missing, what counts, and what to consider.
+_GAP_TEXT = {
+    "supplies": ("a shop", "shops", "stocking up before km {km}"),
+    "food": ("food", "places to eat", "carrying food from before km {km}"),
+}
+
+
+def service_gap_lines(day: DayContent) -> list[str]:
+    """The day's longest stretch with no shop and with no food: a figure, else why it is unknown."""
+    lines = []
+    for gap in day.service_gaps or ():
+        missing, plural, advice = _GAP_TEXT[gap.category]
+        label = f"- **Longest without {missing}:** "
+        if gap.status == "not_searched":
+            lines.append(label + f"unknown: {plural} were not searched along the route.")
+            continue
+        if gap.status == "failed":
+            lines.append(label + f"unknown: the search for {plural} failed.")
+            continue
+        if gap.from_km is None or gap.to_km is None:
+            continue
+        one = "a shop" if gap.category == "supplies" else "a place to eat"
+        line = (
+            label + f"{gap.to_km - gap.from_km:.1f} km, km {gap.from_km:.1f}–{gap.to_km:.1f} "
+            f"({one} within {(gap.radius_m or 0) / 1000:g} km of the route counts)"
+        )
+        if gap.consider:
+            line += " — consider " + advice.format(km=f"{gap.from_km:.1f}")
+        lines.append(line + ".")
     return lines
 
 

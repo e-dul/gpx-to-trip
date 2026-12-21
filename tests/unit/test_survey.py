@@ -23,6 +23,7 @@ from gpx_to_trip.survey import (
     longest_gap,
     place_from_element,
     query_places,
+    stretch_gaps,
     survey_dict,
     tag_breakdown,
     water_summary,
@@ -585,3 +586,16 @@ def test_water_points_join_the_water_row_once_fetched_and_have_no_gap_of_their_o
     assert water["unknown_categories"] == []
     assert category_summary(survey)["water"]["found"] == 1
     assert "longest_gap" not in category_summary(survey)["water"]
+
+
+def test_a_stretchs_gaps_are_bounded_by_its_own_ends_and_ignore_places_outside():
+    found = stretch_gaps([5.0, 62.0, 70.0, 90.0, 120.0], 60.0, 100.0)
+
+    assert [(g.from_km, g.to_km) for g in found] == [
+        (60.0, 62.0),
+        (62.0, 70.0),
+        (70.0, 90.0),
+        (90.0, 100.0),
+    ]
+    assert stretch_gaps([], 60.0, 100.0)[0].length_km == 40.0
+    assert stretch_gaps([1.0], 50.0, 50.0) == []

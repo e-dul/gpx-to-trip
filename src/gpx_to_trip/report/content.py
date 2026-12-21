@@ -24,6 +24,7 @@ from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.report.gaps import day_service_gaps
 from gpx_to_trip.report.register import source_register
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.types.report import (
@@ -135,7 +136,7 @@ def report_content(
         **header,
         stops=StopCounts.of(plan.model_dump(mode="json")),
         pace=pace(plan),
-        days=tuple(day_contents(plan, trip_figures)),
+        days=tuple(day_contents(plan, trip_figures, discovery)),
         backups=tuple(
             (day.day, None if day.backups is None else tuple(day.backups)) for day in plan.days
         ),
@@ -203,12 +204,18 @@ def _off_ride(schedule: Mapping[str, Any]) -> Mapping[str, Any]:
     return off if isinstance(off, Mapping) else {}
 
 
-def day_contents(plan: Plan, trip_figures: Mapping[str, Any] | None = None) -> list[DayContent]:
+def day_contents(
+    plan: Plan,
+    trip_figures: Mapping[str, Any] | None = None,
+    discovery: Mapping[str, Any] | None = None,
+) -> list[DayContent]:
     """Each day's figures and stop rows, read from the plan and never computed.
 
     The rows are in the day's order with the before-ride stops first and the
     after-ride ones last, after the riding's end. A day's effort-model minutes are its
-    recorded validation's (``trip_figures``), None without one.
+    recorded validation's (``trip_figures``), None without one. Its longest
+    stretches with no shop and no food are read from the plan's discovery
+    pass (``report.gaps``), None without one.
     """
     tiers = {source.id: source.tier for source in plan.sources}
     verdicts = {id(stop): verdict for _, stop, verdict in plan.researched_stops()}
@@ -289,6 +296,7 @@ def day_contents(plan: Plan, trip_figures: Mapping[str, Any] | None = None) -> l
                 effort_model_minutes=effort_minutes.get(day.day),
                 limits=plan.request.for_day(day.day).limits,
                 stops=tuple(rows),
+                service_gaps=day_service_gaps(discovery, day.start_km, day.end_km),
             )
         )
     return days

@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 6 are built (0.70.0 to 0.74.0, 2026-12-20 and
-21, § *Task 1 as built* to § *Task 6 as built*); task 8 next (7 moved to
-V2), then the tasks in order. The scenarios' baselines differ from task 4 on and are
+**To pick up:** tasks 1 to 6 and 8 are built (0.70.0 to 0.75.0,
+2026-12-20 and 21, § *Task 1 as built* to § *Task 8 as built*; 7 moved to
+V2); task 9 next, then the tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -404,7 +404,7 @@ below. What a build still settles, by the recommendations recorded:
 | 4. The agent's prose (`ReportProse`) (built, 0.72.0) | § *Task 4's and task 12's design* | the skill step's wording |
 | 5. The MD renderer (built, 0.73.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
 | 6. The register (built, 0.74.0) | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
-| 8. Food gaps | § *Task 8's food gaps and task 3's floors* | — |
+| 8. Food gaps (built, 0.75.0) | § *Task 8's food gaps and task 3's floors* | — |
 | 9. The maps | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
 | 10. The chat's day view | § *The scoping discussion*, Q-2 | — |
 | 11. The documents | § *What it would hold*, *The decisions and documents that follow* | the wording |
@@ -883,6 +883,40 @@ option (a) of § *Decided at the scoping review*.
 - **Documents:** D-16's detail, source-records.md (the report groups the
   records), run-layout.md's report row, architecture.md.
 - **Verified:** the suite (3207 passed); `replay_versions.py` against HEAD
+  over the 14 scenarios: only the reports differ.
+
+### Task 8 as built (0.75.0, 2026-12-21)
+
+Decided points 1 to 3 of § *Task 8's food gaps and task 3's floors* as
+agreed; point 4 not as written.
+
+- **The gaps.** `survey.stretch_gaps` (`gaps` now built on it) runs the
+  route's rule over a day's km; `report.gaps.day_service_gaps` reads the
+  plan's discovery pass, its `supplies` and `food` places and their radii,
+  into `ServiceGap` per category (`DayContent.service_gaps`). Two lines a
+  day beside the breaks and food: «Longest without a shop: 25.7 km, km
+  22.3–48.0 (a shop within 1.5 km of the route counts)», and from
+  `gap_warning_km` (30) on «— consider stocking up before km 22.3» or
+  «carrying food from before km 24.6». A category not searched or failed
+  reads unknown; without the pass, no lines.
+- **On the multi-day scenario** the lines read the sweep's figures: shops
+  6.2, 10.9, 5.0 km; food 9.8, 9.9, 12.4 km.
+- **The backups** lose the detour and the raw tags: «Gama (shop, km
+  1.1)», «unnamed convenience shop (shop, km 16.3)», «unnamed fast-food
+  place (food, km 38.2)»; a stretch's km at one decimal. The section stays
+  where task 5 put it.
+- **Not as written: A-20's sentence stays.** «A stretch whose backups hold
+  one option or none is where the day turns on a service» is the trigger
+  of D-88's services funnel (`ranking.cut._thin_stretches`, the *sole
+  backup*), still in use; striking it would leave that code with no
+  statement. The report never used it as a flag; D-88's detail now says
+  the funnel's trigger is no report flag and why the day's gaps replace
+  it there. Whether the funnel should read the day's gaps too: moved to
+  future/v2.md § *Where services research starts* (owner, 2026-12-21).
+- **Documents:** D-88's detail (the backups' wording, the day's gaps;
+  stops.md, already over its budget, 12 lines longer), run-layout.md's
+  report row, architecture.md.
+- **Verified:** the suite (3215 passed); `replay_versions.py` against HEAD
   over the 14 scenarios: only the reports differ.
 
 ### The last design questions (owner, 2026-12-19: agreed)

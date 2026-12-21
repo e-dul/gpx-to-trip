@@ -899,8 +899,20 @@ already answered).
   first and capped by A-20, with the count past the cap. Computed by the
   placement step in `propose-stages` and again in `adjust-variant`, so a move
   or a settle moves the stretches; carried into the plan unchanged (D-57);
-  listed by `save-report` under its own heading. None is a day nothing
-  computed, never one without backups.
+  listed by `save-report` under its own heading, each by its name, else by
+  what it is in words, and its km, with no detour: nearly every backup is
+  beside the track, so the detour read «0 min out and back» and helped no
+  choice (X-12). None is a day nothing computed, never one without backups.
+- **A day's food gaps in the report.** Beside the backups, which are
+  between stops, the report states each day's longest stretch with no
+  `supplies` place and with no `food` place, read over the day's km on the
+  pass's own places with `survey`'s gap rule (RP-5, 2026-12-21): a place
+  counts as far off as discovery searched, the line says how far, and a
+  stretch of `gap_warning_km` or more is marked to consider. A category not
+  searched or failed is unknown, never none (D-04). A stretch whose backups
+  hold one option or none stays the services funnel's trigger above, not a
+  report flag: it marks short stretches between close stops and misses a
+  day's longest stretch with no food.
 - **What the services funnel ranks first.** `rank-candidates` ranks the
   selected variant's day; its span is the day's, not a flag. Its services
   rank, ahead of the spread: the rider's own stops at a service, a stop line's

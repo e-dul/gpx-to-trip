@@ -114,6 +114,37 @@ class OvernightRow:
 
 
 @dataclass(frozen=True)
+class ServiceGap:
+    """A day's longest stretch with no place of one category: no shop, or nowhere to eat.
+
+    The closest existing type is ``types.places.Gap``, one stretch of the
+    whole route, and it cannot hold the invariant this exists for: **a day's
+    longest stretch read over the route at discovery's own distance**, not
+    between its stops, with what the search did -- a category not searched
+    or failed is unknown along the day, never none (D-04, D-84). ``from_km``
+    and ``to_km`` are None unless it was searched; ``radius_m`` is how far
+    off the route a place counts, the search's own; ``warning_km`` the
+    length from which a stretch is one to consider, discovery's.
+    """
+
+    category: Literal["supplies", "food"]
+    status: Literal["searched", "not_searched", "failed"]
+    radius_m: float | None
+    from_km: float | None
+    to_km: float | None
+    warning_km: float
+
+    @property
+    def consider(self) -> bool:
+        """Whether the stretch is as long as discovery warns about."""
+        return (
+            self.from_km is not None
+            and self.to_km is not None
+            and self.to_km - self.from_km >= self.warning_km
+        )
+
+
+@dataclass(frozen=True)
 class DayContent:
     """A day's figures as the report states them, read from the plan's day and schedule.
 
@@ -150,6 +181,9 @@ class DayContent:
     effort_model_minutes: EffortModelMinutes | None
     limits: DailyLimits
     stops: tuple[StopRow, ...]
+    # The day's longest stretches with no shop and with no food, None where
+    # the discovery pass behind the plan was not found.
+    service_gaps: tuple[ServiceGap, ...] | None = None
 
 
 @dataclass(frozen=True)

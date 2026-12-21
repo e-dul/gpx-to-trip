@@ -16,9 +16,10 @@ from gpx_to_trip.report.markdown import (
     checklist_lines,
     claim_lines,
     day_lines,
+    service_gap_lines,
     source_lines,
 )
-from gpx_to_trip.types.report import CitedSource, ResearchedStop, UncitedSources
+from gpx_to_trip.types.report import CitedSource, ResearchedStop, ServiceGap, UncitedSources
 
 _STRETCHES = [
     {
@@ -69,8 +70,8 @@ def test_the_backups_are_written_per_stretch_and_unknown_stays_unknown():
     lines = backup_lines(content(_with_backups(_STRETCHES)))
 
     assert lines[0] == (
-        "- Day 1, km 0–31.5: 4 found — Dino (supplies, km 22.3, 1 min out and back); "
-        "amenity=cafe (food, km 24.0); and 2 more."
+        "- Day 1, km 0.0–31.5: 4 found — Dino (shop, km 22.3); "
+        "unnamed café (food, km 24.0); and 2 more."
     )
     assert lines[1] == "- Day 1, km 31.5–64.7: no food or supplies discovered."
     assert lines[2].startswith("- Day 2: not computed") and "unknown, not none" in lines[2]
@@ -328,4 +329,29 @@ def test_what_was_read_and_not_cited_is_counted_by_origin_and_tier():
         "- 79 pages fetched for ranked places: 74 crowd-sourced, 5 of unknown standing",
         "- 1 page read by research: 1 editorial (1 conflicting)",
         "- 1 search with no conclusive result",
+    ]
+
+
+def test_a_days_gaps_say_what_counts_and_consider_only_past_the_warning():
+    day = content(written_plan()).days[0]
+    gaps = (
+        ServiceGap("supplies", "searched", 1500.0, 22.3, 48.0, 30.0),
+        ServiceGap("food", "searched", 1200.0, 24.6, 81.1, 30.0),
+    )
+    unknown = (ServiceGap("supplies", "failed", None, None, None, 30.0),)
+
+    lines = service_gap_lines(dataclasses.replace(day, service_gaps=gaps))
+
+    assert lines == [
+        (
+            "- **Longest without a shop:** 25.7 km, km 22.3–48.0 "
+            "(a shop within 1.5 km of the route counts)."
+        ),
+        (
+            "- **Longest without food:** 56.5 km, km 24.6–81.1 (a place to eat within 1.2 km "
+            "of the route counts) — consider carrying food from before km 24.6."
+        ),
+    ]
+    assert service_gap_lines(dataclasses.replace(day, service_gaps=unknown)) == [
+        "- **Longest without a shop:** unknown: the search for shops failed."
     ]

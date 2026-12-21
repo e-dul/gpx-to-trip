@@ -270,17 +270,22 @@ def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:
     only the stretches between places would miss exactly the ones a rider
     starts and finishes on.
     """
-    if length_km <= 0:
-        return []
-    if not places:
-        return [Gap(from_km=0.0, to_km=length_km)]
+    return stretch_gaps([p.at_km for p in places], 0.0, length_km)
 
-    marks = sorted({min(max(p.at_km, 0.0), length_km) for p in places})
-    edges = [0.0, *marks, length_km]
-    found = [
+
+def stretch_gaps(at_km: Sequence[float], from_km: float, to_km: float) -> list[Gap]:
+    """``gaps`` over one stretch of the route, its km the route's: a day's, for the report.
+
+    A place outside the stretch is left out; the stretch's own ends bound the
+    first gap and the last, as the route's do for ``gaps``.
+    """
+    if to_km <= from_km:
+        return []
+    marks = sorted({km for km in at_km if from_km <= km <= to_km})
+    edges = [from_km, *marks, to_km]
+    return [
         Gap(from_km=start, to_km=end) for start, end in itertools.pairwise(edges) if end > start
     ]
-    return found
 
 
 def longest_gap(found: Sequence[Gap]) -> Gap | None:

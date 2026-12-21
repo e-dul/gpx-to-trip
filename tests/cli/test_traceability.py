@@ -201,4 +201,4 @@ def test_the_plans_backups_are_the_proposals_and_the_report_lists_them(planned_r
     ]
     report = (Path(planned_run) / "report-v1.md").read_text(encoding="utf-8")
     assert "## Backups between stops" in report
-    assert "- Day 1, km 20–40.3: no food or supplies discovered." in report
+    assert "- Day 1, km 20.0–40.3: no food or supplies discovered." in report
