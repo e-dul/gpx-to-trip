@@ -1,4 +1,4 @@
-"""The whole report: header, notice, headings, and a marker only where prose must answer (D-16)."""
+"""The whole report: header, notice, code's sections, and the agent's where its prose holds them (D-16)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,13 @@ from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.result import (
     BACKUPS_HEADING,
-    MARKER,
+    DECISIONS_HEADING,
+    LEFT_OUT_HEADING,
+    REGISTER_HEADING,
     SECTIONS,
     TRIP_HEADING,
-    WRITTEN_MARKERS,
 )
+from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.report.document import report_sections, report_template
 from gpx_to_trip.types.report import Metadata, StopCounts
 
@@ -29,7 +31,8 @@ def test_the_header_states_the_granularity_and_an_area_plan_says_what_it_is():
 
     assert "- Stops: 0 place(s), 1 area(s), 0 position(s)" in text
     assert "An area-level recommendation, offered as a starting point" in text
-    assert "## To refine with the rider" in text
+    # Code writes an area stop whole under its day: no section asks the agent for it.
+    assert "To refine with the rider" not in text
 
 
 def test_a_plan_with_no_area_has_no_refine_section():
@@ -39,7 +42,7 @@ def test_a_plan_with_no_area_has_no_refine_section():
     assert "area-level" not in text
     assert [line for line in text.splitlines() if line.startswith("## ")] == [
         "## Notice",
-        *(f"## {heading}" for heading, _ in SECTIONS),
+        *(f"## {heading}" for heading in SECTIONS),
     ]
 
 
@@ -69,29 +72,73 @@ def test_a_register_whose_pass_is_not_found_says_so_rather_than_naming_none():
     assert "- Plan version: none saved" in text
 
 
-def test_with_the_plan_read_only_the_prose_markers_are_left_in_the_template_order():
+_CODES = [
+    SECTIONS[0],
+    BACKUPS_HEADING,
+    TRIP_HEADING,
+    SECTIONS[1],
+    REGISTER_HEADING,
+    SECTIONS[3],
+]
+
+
+def _headings(text: str) -> list[str]:
+    return [line[3:] for line in text.splitlines() if line.startswith("## ")]
+
+
+def test_without_prose_the_report_is_codes_sections_and_nothing_to_edit():
     built = content(written_plan())
 
     text = report_template(built)
 
-    assert text.count("TO WRITE") == len(WRITTEN_MARKERS) + 1
-    for intent in WRITTEN_MARKERS.values():
-        assert MARKER.format(intent) in text
-    assert [line for line in text.splitlines() if line.startswith("## ")] == [
-        "## Notice",
-        f"## {SECTIONS[0][0]}",
-        f"## {BACKUPS_HEADING}",
-        f"## {TRIP_HEADING}",
-        *(f"## {heading}" for heading, _ in SECTIONS[1:]),
-    ]
-    sections, markers = report_sections(built)
-    assert sections == [
-        *(heading for heading, _ in SECTIONS),
+    assert "TO WRITE" not in text and "<!--" not in text
+    assert _headings(text) == ["Notice", *_CODES]
+    assert report_sections(built) == _CODES
+    assert "- The agent's content: none" in text
+
+
+def test_the_agents_sections_stand_where_its_prose_holds_them():
+    prose = ReportProse(
+        plan_version=1,
+        intro="A day to the lake.",
+        decisions="The castle before lunch.",
+        judgement="It arrives somewhere.",
+        left_out=["The chapel: a steep climb."],
+    )
+    built = dataclasses.replace(
+        content(written_plan(), prose=prose),
+        metadata=Metadata("run", 1, "plans/plan-v1.json", (), "report-prose-v1.json"),
+    )
+
+    text = report_template(built)
+
+    sections = [
+        SECTIONS[0],
+        DECISIONS_HEADING,
         BACKUPS_HEADING,
         TRIP_HEADING,
+        SECTIONS[1],
+        LEFT_OUT_HEADING,
+        REGISTER_HEADING,
+        SECTIONS[3],
     ]
-    assert markers == len(WRITTEN_MARKERS) + 1
+    assert _headings(text) == ["Notice", *sections]
+    assert report_sections(built) == sections
+    assert text.index("A day to the lake.") < text.index("## Notice")
+    assert "- The agent's content: `report-prose-v1.json`" in text
+    trip = text.split(f"## {TRIP_HEADING}", 1)[1].split("\n## ", 1)[0]
+    assert trip.rstrip().endswith("It arrives somewhere.")
+    assert "- The chapel: a steep climb." in text
 
 
-def test_a_report_on_no_plan_marks_every_section():
-    assert report_sections(_UNREAD) == ([h for h, _ in SECTIONS], len(SECTIONS))
+def test_a_section_the_prose_leaves_out_has_no_heading():
+    built = content(written_plan(), prose=ReportProse(plan_version=1, judgement="Fine."))
+
+    assert report_sections(built) == _CODES
+
+
+def test_a_report_on_no_plan_says_each_section_has_nothing_to_show():
+    text = report_template(_UNREAD)
+
+    assert report_sections(_UNREAD) == list(SECTIONS)
+    assert text.count("Nothing to show") == len(SECTIONS)

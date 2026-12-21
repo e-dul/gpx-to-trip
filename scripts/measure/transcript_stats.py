@@ -566,15 +566,16 @@ def agent_stats(
 
 
 # What names the report in a call: its command or one of its versions.
-REPORT_MARKS = ("save-report", "report-v")
+REPORT_MARKS = ("save-report", "report-v", "report-prose")
 
 
 def report_window(stats: AgentStats) -> dict[str, int] | None:
     """The turns spent on the report: from the first call naming it to the last.
 
-    A call names the report where its summary or a path holds ``save-report``
-    or a ``report-v<N>.md``: the save, the read of its markers, each edit and
-    the check that none is left. The turns between are counted whole, so a
+    A call names the report where its summary or a path holds ``save-report``,
+    a ``report-v<N>.md`` or the agent's ``report-prose``: the prose written,
+    the save, and in a run before the prose document, the read of the
+    report's markers, each edit and the check that none is left. The turns between are counted whole, so a
     projection of the plan for the report's prose is in the window. None where
     no call names the report, a run that never wrote one.
     """

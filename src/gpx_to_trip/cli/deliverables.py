@@ -6,16 +6,24 @@ import argparse
 import itertools
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.assemble import check_boundaries, parse_boundaries, plan_boundaries
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import call_parameters, plan_pass, plan_versions, research_plans
+from gpx_to_trip.cli.support import (
+    call_parameters,
+    plan_pass,
+    plan_versions,
+    read_model,
+    research_plans,
+)
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.correction_reach import days_compared
 from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
 from gpx_to_trip.models.plan import Plan
+from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.report.content import report_content
 from gpx_to_trip.report.document import report_sections, report_template
@@ -25,7 +33,8 @@ from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.report import Metadata, StopCounts
 from gpx_to_trip.types.research import DoneFor
-from gpx_to_trip.types.result import Result
+from gpx_to_trip.types.result import Issue, Refusal, Result
+from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.geo import path_length_m
 
 __all__ = ["add_subcommands"]
@@ -72,27 +81,44 @@ def _add_save_report(subparsers: Any) -> None:
         "save-report",
         "Write the next version of the run's report: the notice, the headings, and the "
         "plan it is about.",
-        reads="the newest plan, the one before it, its verdict, its discovery pass and the newest merge",
-        writes="report-v<N>.md",
+        reads=(
+            "the newest plan, the one before it, its verdict, its discovery pass, the newest "
+            "merge, and the agent's prose (--prose)"
+        ),
+        writes="report-v<N>.md, report-prose-v<N>.json",
         decisions="D-16, D-35, D-66, D-84, D-109",
+    )
+    parser.add_argument(
+        "--prose",
+        default=None,
+        help=(
+            "The agent's prose for the report, a report-prose document (schema --model "
+            "report-prose --example) naming the newest saved plan version: an intro, the "
+            "decisions and trade-offs, the trip's judgement and what was left out, each "
+            "optional and capped. Refused for another plan version, an unknown section or a "
+            "section over its cap; stored as report-prose-v<N>.json and rendered. Omit it and "
+            "the report is written without the agent's sections."
+        ),
     )
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_save_report)
 
 
 def _handle_save_report(args: argparse.Namespace) -> Result:
-    """Assign the report a version and write the parts code owns (D-16).
+    """Assign the report a version and write it whole: code's sections and the agent's prose (D-16).
 
     The report was the last unversioned document in the chain, and the only one
     whose path and required contents lived in a skill's prose rather than in a
-    tool. The body stays the agent's: it edits the file in place. What this
-    buys beyond a version is run-to-run comparability, because the structure
-    is identical across runs.
+    tool. The agent's prose arrives as its own document, checked against the
+    plan version and stored before the report is written, so the file is never
+    edited after: what this buys beyond a version is run-to-run comparability,
+    because the structure is identical across runs.
     """
     run = open_run(args.run)
     versions = plan_versions(run.path)
     plan_version = versions[-1] if versions else None
     plan_relative = f"plans/plan-v{plan_version}.json" if plan_version is not None else None
+    prose = _read_prose(args.prose, plan_version)
     plan_row = next(
         (row for row in run.documents("plan") if row.get("path") == plan_relative),
         None,
@@ -110,10 +136,18 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     changed = _changed_since(run, plan_version, parts.parsed)
     over_limits = (validation or {}).get("over_limits") or []
 
+    stored = _store_prose(run, prose, plan_relative, issues)
+
     version = len(run.documents("report")) + 1
     content = report_content(
         version,
-        Metadata(run.run_id, plan_version, plan_relative, tuple(built_from)),
+        Metadata(
+            run.run_id,
+            plan_version,
+            plan_relative,
+            tuple(built_from),
+            None if stored is None else stored.relative,
+        ),
         parts.parsed,
         discovery=discovery,
         backup_categories=tuple(BACKUP_CATEGORIES),
@@ -123,6 +157,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         over_limits=over_limits,
         limit_words=_limit_words(run),
         trip_figures=(validation or {}).get("figures"),
+        prose=prose,
     )
     document = run.write_revision(
         "report",
@@ -133,11 +168,12 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             plan_relative,
             *([validation["path"]] if validation else []),
             *([parts.merged] if parts.merged else []),
+            *([stored.relative] if stored else []),
         ]
         if plan_relative
         else [],
     )
-    sections, markers = report_sections(content)
+    sections = report_sections(content)
     register = content.register
     data = {
         "path": str(document.path),
@@ -151,7 +187,16 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         else [name for name, _ in register.not_searched],
         "failed_searches": None if discovery is None else [name for name, _ in register.failed],
         "sections": sections,
-        "markers": markers,
+        "prose": None
+        if stored is None or prose is None
+        else {
+            "path": stored.relative,
+            "written": [
+                name
+                for name in ("intro", "decisions", "judgement", "left_out")
+                if getattr(prose, name)
+            ],
+        },
         "stops": _stop_counts(content.stops),
         "changed_since": None
         if changed is None
@@ -164,7 +209,6 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "over_hard_limits": [
             {key: v.get(key) for key in ("day", "code", "detail")} for v in over_limits
         ],
-        "note": _report_note(content.from_plan),
     }
     message = (
         f"Wrote version {document.number} of the report to {document.relative}, naming "
@@ -173,7 +217,11 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
             if plan_version is not None
             else "no plan version"
         )
-        + f". {markers} marker(s) are left for the prose."
+        + (
+            f", with the agent's prose from {stored.relative}."
+            if stored is not None
+            else ", without the agent's prose."
+        )
     )
     return Result.from_issues("save-report", message, data, issues)
 
@@ -256,17 +304,55 @@ def _stop_counts(stops: StopCounts | None) -> dict[str, Any] | None:
     }
 
 
-def _report_note(from_the_plan: bool) -> str:
-    return (
-        "The notice, the header, the plan's figures and stop table, its assumptions, "
-        "the sources and the checklist are written from the plan. The prose is yours: "
-        "edit the file in place and replace each TO WRITE marker, without retyping a "
-        "figure. Nothing here establishes anything about the plan."
-        if from_the_plan
-        else "The notice, the headings and the header are written. The prose is yours: "
-        "edit the file in place and replace each TO WRITE marker. Nothing here "
-        "establishes anything about the plan."
+def _store_prose(
+    run: Run, prose: ReportProse | None, plan_relative: str | None, issues: list[Issue]
+) -> Document | None:
+    """The prose kept as ``report-prose-v<N>.json``; without any, an info issue says so."""
+    if prose is not None:
+        return run.write_revision(
+            "report-prose",
+            prose.model_dump(mode="json", exclude_none=True),
+            directory="",
+            derived_from=[plan_relative] if plan_relative else [],
+        )
+    issues.append(
+        Issue(
+            code="report_prose_absent",
+            severity="info",
+            message=(
+                "No prose was given, so the report has no intro, no decisions and "
+                "trade-offs, no judgement of the trip and nothing on what was left out. "
+                "Write a report-prose document and save the report again with --prose."
+            ),
+            detail={},
+        )
     )
+    return None
+
+
+def _read_prose(path: str | None, plan_version: int | None) -> ReportProse | None:
+    """The agent's prose at ``path``, refused unless it names the newest saved plan version.
+
+    Prose written about another version would sit beside figures it never
+    saw; a section the model does not know, or one over its cap, is refused
+    by the model itself, naming it. Code never cuts the agent's text.
+    """
+    if path is None:
+        return None
+    prose = read_model(Path(path), ReportProse, "report_prose_unreadable", f"the prose {path}")
+    if prose.plan_version != plan_version:
+        raise Refusal(
+            "report_prose_other_plan",
+            f"The prose names plan version {prose.plan_version}, and "
+            + (
+                f"the run's newest saved plan is version {plan_version}"
+                if plan_version is not None
+                else "the run holds no saved plan"
+            )
+            + ". Write it for the newest plan version, and save the report again.",
+            detail={"prose_plan_version": prose.plan_version, "plan_version": plan_version},
+        )
+    return prose
 
 
 def _add_export_days(subparsers: Any) -> None:

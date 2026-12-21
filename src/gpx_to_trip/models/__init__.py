@@ -23,6 +23,7 @@ from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.manifest import ManifestDocument, RunManifest
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.ranking import CandidateRanking
+from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.request_record import RequestAmendment, RequestRecord
 from gpx_to_trip.models.research import (
@@ -81,6 +82,7 @@ MODELS: dict[str, type[StrictModel]] = {
     "manifest-document": ManifestDocument,
     "request-amendment": RequestAmendment,
     "request-record": RequestRecord,
+    "report-prose": ReportProse,
     "research-plan": ResearchPlan,
     # The two of the seven unpublished contracts the agent writes itself.
     "research-topic": ResearchTopic,

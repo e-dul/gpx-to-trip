@@ -214,15 +214,13 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
     assert "Plan version: 1 (`plans/plan-v1.json`)" in written
     assert REQUIRED_NOTICE.splitlines()[0] in written
-    assert written.count("TO WRITE") == envelope["data"]["markers"]
-    # The plan's sections are written from it: only the prose no document
-    # holds is left, three markers, each asking for it: §7's judgement among
-    # them, under a line saying no recorded validation gives its figures.
-    assert envelope["data"]["markers"] == 3
+    # Written whole: nothing is left in the file for the agent to edit.
+    assert "TO WRITE" not in written
+    assert envelope["data"]["prose"] is None
+    assert "report_prose_absent" in _issue_codes(envelope)
     assert "## The trip as a whole" in written
     assert "No recorded validation of this plan version gives its figures" in written
     assert "### Day 1" in written and "### Day 2" in written
-    assert "never retype or recompute" in written
     assert "Map data © OpenStreetMap contributors" in written
     body = written.split("## Notice", 1)[1]
     assert "docs/" not in body and "plans/" not in body
@@ -322,7 +320,6 @@ def test_the_report_lays_out_the_figures_its_validation_recorded(capsys, tmp_pat
     assert len(rows) == 2
     assert "09:00 to unknown (no buffer recorded)" in rows[0]
     assert "arrival, km 120.0" in rows[1]
-    assert "TO WRITE: §7's judgement" in section
     assert report["data"]["validation"] == {
         "path": "validation/validation-001.json",
         "status": recorded["status"],
@@ -346,3 +343,80 @@ def test_a_failed_verdict_does_not_cover_the_plan(capsys, tmp_path):
         "path": "validation/validation-001.json",
         "status": "fail",
     }
+
+
+# --- save-report --prose -----------------------------------------------------
+
+
+def _prose(tmp_path, **fields) -> str:
+    return _write(tmp_path / "report-prose.json", {"plan_version": 1, **fields})
+
+
+def test_the_prose_is_stored_beside_the_report_and_rendered(capsys, tmp_path):
+    """D-16: the agent's part arrives as a document, checked and stored before the report."""
+    run, _ = _validated_run(capsys, tmp_path)
+    prose = _prose(tmp_path, intro="Two days to the lake.", judgement="It arrives somewhere.")
+
+    code, envelope = _run(capsys, "save-report", "--prose", prose, "--run", run)
+
+    assert code == EXIT_OK
+    assert "report_prose_absent" not in _issue_codes(envelope)
+    assert envelope["data"]["prose"] == {
+        "path": "report-prose-v1.json",
+        "written": ["intro", "judgement"],
+    }
+    stored = json.loads((Path(run) / "report-prose-v1.json").read_text("utf-8"))
+    assert stored == {
+        "plan_version": 1,
+        "intro": "Two days to the lake.",
+        "judgement": "It arrives somewhere.",
+        "left_out": [],
+    }
+    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    assert "Two days to the lake." in written and "It arrives somewhere." in written
+    assert "- The agent's content: `report-prose-v1.json`" in written
+    row = next(
+        row
+        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
+        if row["kind"] == "report"
+    )
+    assert row["derived_from"][-1] == "report-prose-v1.json"
+
+
+def test_prose_for_another_plan_version_is_refused_and_nothing_written(capsys, tmp_path):
+    run, _ = _validated_run(capsys, tmp_path)
+
+    code, envelope = _run(
+        capsys, "save-report", "--prose", _prose(tmp_path, plan_version=2), "--run", run
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert _issue(envelope, "report_prose_other_plan")["detail"] == {
+        "prose_plan_version": 2,
+        "plan_version": 1,
+    }
+    assert not (Path(run) / "report-v1.md").exists()
+    assert not (Path(run) / "report-prose-v1.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("fields", "named"),
+    [
+        ({"why": "Because."}, "why"),
+        ({"intro": "x" * 401}, "intro"),
+        ({"left_out": ["a line"] * 9}, "left_out"),
+    ],
+    ids=["unknown section", "over its cap", "too many lines"],
+)
+def test_an_unknown_section_or_one_over_its_cap_is_refused_naming_it(
+    capsys, tmp_path, fields, named
+):
+    """Code never cuts the agent's text: the agent shortens it."""
+    run, _ = _validated_run(capsys, tmp_path)
+
+    code, envelope = _run(
+        capsys, "save-report", "--prose", _prose(tmp_path, **fields), "--run", run
+    )
+
+    assert code == EXIT_INPUT_ERROR
+    assert named in _issue(envelope, "report_prose_unreadable")["message"]

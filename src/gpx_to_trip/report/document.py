@@ -4,21 +4,21 @@ A report used to be the one document in a run that nothing wrote: its
 structure varied run to run and its required contents were held in
 instructions rather than in a tool. The notice and the headings §9 asks for
 are ``constants.result``'s; the sections are laid out from the content core
-(``report.markdown``, ``report.trip``), and only the prose no document holds
-is left to a marker (``constants.result.WRITTEN_MARKERS``).
+(``report.markdown``, ``report.trip``), and the agent's prose from its own
+document (``models.report.ReportProse``), each section of it only where it
+was written. Nothing is left for the agent to edit in the file.
 """
 
 from __future__ import annotations
 
 from gpx_to_trip.constants.result import (
     BACKUPS_HEADING,
-    MARKER,
+    DECISIONS_HEADING,
+    LEFT_OUT_HEADING,
     REGISTER_HEADING,
     REQUIRED_NOTICE,
     SECTIONS,
     TRIP_HEADING,
-    TRIP_MARKER,
-    WRITTEN_MARKERS,
 )
 from gpx_to_trip.report.markdown import (
     assumption_lines,
@@ -31,29 +31,21 @@ from gpx_to_trip.report.markdown import (
 from gpx_to_trip.report.trip import changed_lines, partial_lines, trip_lines
 from gpx_to_trip.types.report import ReportContent
 
-# The section an area-level plan adds: its choices put to the rider rather
-# than left out of a plan that reads as specific (procedure § Completion, D-16).
-_REFINE_SECTION = (
-    "To refine with the rider",
-    (
-        "per area stop: the stretch, what it offers -- the count and the categories -- the "
-        "options named, the rough time, and the choice the rider is asked to make. Worded as "
-        "a proposition to sharpen, never as a place already chosen"
-    ),
-)
+# What a section of code's says where the plan could not be read.
+_UNREAD = "Nothing to show: this report names no plan that could be read."
 
 
 def report_template(content: ReportContent) -> str:
-    """The report as the tool writes it, with the prose left to the agent.
+    """The report as the tool writes it: code's sections, and the agent's where it wrote them.
 
-    The header names the plan version this report is about and the documents
-    that version was built from, so a figure can be traced to the artifact it
-    came from; the plan's granularity, so an area-level plan is stated as one
-    by code and gains the section that puts its choices to the rider (D-16);
-    the days changed since the previous plan version and a partial result's
-    gap. The register's first rows are what the discovery pass did not search
-    and what failed (D-84). Where the plan could not be read, every section
-    is a marker.
+    The header names the plan version this report is about, the documents
+    that version was built from and the agent's prose document, so a figure
+    or a passage can be traced to the artifact it came from; the plan's
+    granularity, an area-level plan stated as one by code (D-16); the days
+    changed since the previous plan version and a partial result's gap. The
+    register's first rows are what the discovery pass did not search and
+    what failed (D-84). An agent's section not written is left out, with no
+    empty heading.
     """
     meta = content.metadata
     lines = [
@@ -71,6 +63,9 @@ def report_template(content: ReportContent) -> str:
             "- That plan names no documents it was built from, so no figure in this "
             "report can be traced to one."
         )
+    lines.append(
+        "- The agent's content: " + (f"`{meta.prose_path}`" if meta.prose_path else "none")
+    )
     if content.changed is not None:
         lines += changed_lines(*content.changed)
     lines += partial_lines(content.over_limits, content.limit_words)
@@ -85,6 +80,9 @@ def report_template(content: ReportContent) -> str:
                 "- An area-level recommendation, offered as a starting point to refine with "
                 "the rider (procedure § Completion)"
             )
+    prose = content.prose
+    if prose is not None and prose.intro:
+        lines += ["", prose.intro]
     lines += [
         "",
         "## Notice",
@@ -92,54 +90,50 @@ def report_template(content: ReportContent) -> str:
         *(f"> {line}" for line in REQUIRED_NOTICE.split("\n")),
         "",
     ]
-    sections = list(SECTIONS)
-    if stops is not None and stops.areas:
-        sections.insert(1, _REFINE_SECTION)
-    written = content.from_plan
-    body = (
-        {
-            SECTIONS[0][0]: day_lines(content),
-            SECTIONS[1][0]: assumption_lines(content.assumptions),
-            REGISTER_HEADING: source_lines(content.register),
-            SECTIONS[3][0]: checklist_lines(content.checklist or ()),
-        }
-        if written and content.assumptions is not None
-        else {}
-    )
-    for heading, intent in sections:
-        lines += [f"## {heading}", ""]
-        if heading == REGISTER_HEADING:
-            lines += unanswered_lines(content.register)
-        if heading in body:
-            lines += body[heading]
-            if lines[-1] != "":
-                lines.append("")
-            if heading in WRITTEN_MARKERS:
-                lines += [MARKER.format(WRITTEN_MARKERS[heading]), ""]
-        else:
-            lines += [MARKER.format(intent), ""]
-        if heading == SECTIONS[0][0] and written:
-            backups = backup_lines(content)
-            lines += [f"## {BACKUPS_HEADING}", "", *(backups or ["- The plan has no days."]), ""]
-            lines += [
-                f"## {TRIP_HEADING}",
-                "",
-                *trip_lines(content.trip_figures),
-                "",
-                MARKER.format(TRIP_MARKER),
-                "",
-            ]
+    for heading, block in _sections(content):
+        lines += [f"## {heading}", "", *block]
+        if lines[-1] != "":
+            lines.append("")
     return "\n".join(lines)
 
 
-def report_sections(content: ReportContent) -> tuple[list[str], int]:
-    """The headings a report version is written with, and how many carry a TO WRITE marker."""
-    areas = content.stops is not None and bool(content.stops.areas)
-    written = content.from_plan
-    markers = len(WRITTEN_MARKERS) if written else len(SECTIONS)
-    sections = (
-        [heading for heading, _ in SECTIONS]
-        + (["To refine with the rider"] if areas else [])
-        + ([BACKUPS_HEADING, TRIP_HEADING] if written else [])
-    )
-    return sections, markers + (1 if areas else 0) + (1 if written else 0)
+def report_sections(content: ReportContent) -> list[str]:
+    """The headings a report version is written with, in order, the agent's included."""
+    return [heading for heading, _ in _sections(content)]
+
+
+def _sections(content: ReportContent) -> list[tuple[str, list[str]]]:
+    """Each section in the report's order with its lines: code's always, the agent's where written."""
+    prose = content.prose
+    if not content.from_plan or content.assumptions is None:
+        return [
+            (
+                heading,
+                [
+                    *(unanswered_lines(content.register) if heading == REGISTER_HEADING else []),
+                    _UNREAD,
+                ],
+            )
+            for heading in SECTIONS
+        ]
+    sections = [(SECTIONS[0], day_lines(content))]
+    if prose is not None and prose.decisions:
+        sections.append((DECISIONS_HEADING, [prose.decisions]))
+    sections += [
+        (BACKUPS_HEADING, backup_lines(content) or ["- The plan has no days."]),
+        (
+            TRIP_HEADING,
+            [
+                *trip_lines(content.trip_figures),
+                *(["", prose.judgement] if prose is not None and prose.judgement else []),
+            ],
+        ),
+        (SECTIONS[1], assumption_lines(content.assumptions)),
+    ]
+    if prose is not None and prose.left_out:
+        sections.append((LEFT_OUT_HEADING, [f"- {line}" for line in prose.left_out]))
+    sections += [
+        (REGISTER_HEADING, [*unanswered_lines(content.register), *source_lines(content.register)]),
+        (SECTIONS[3], checklist_lines(content.checklist or ())),
+    ]
+    return sections

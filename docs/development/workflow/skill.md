@@ -50,7 +50,7 @@ flowchart TB
     K6["6 §6 · adjust-variant · query-break"]
     K7["7 §9 · save-plan with a judgement per day"]
     K8["8 §8 · validate-plan"]
-    K9["9 §9 · export-days · save-report · the two TO WRITE markers"]
+    K9["9 §9 · export-days · the report's prose · save-report --prose"]
     K10["10 §10 · export_dialogue.py · close-run"]
   end
 
@@ -253,7 +253,7 @@ flowchart TB
     P7["§9 the plan's draft and one judgement per day: the area named (none on the last), why the day ends there"]
     P8["§8 fix the plan, never a check"]
     P7r["§7 judge the trip on the verdict's figures; a change found proposed, never applied"]
-    P9["§9 write the three TO WRITE markers in the report"]
+    P9["§9 write the report's prose: intro, decisions, judgement, left out"]
     P9p["§10 present the plan"]
   end
   subgraph K["Commands"]

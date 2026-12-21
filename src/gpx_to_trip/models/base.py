@@ -155,6 +155,22 @@ BoundedTextList = Annotated[
 ]
 # The same checks with no bound in the schema, the refusal naming the field.
 BoundedEntries = Annotated[list[str], AfterValidator(_entries_field)]
+
+
+def capped_text(limit: int) -> Any:
+    """``BoundedText`` with a tighter cap of its own, stated in the schema."""
+    return Annotated[str, Field(max_length=limit), AfterValidator(_text_field)]
+
+
+def capped_lines(items: int) -> Any:
+    """``OneLineList`` holding at most ``items`` lines, stated in the schema."""
+    return Annotated[
+        list[Annotated[str, Field(max_length=MAX_LINE_CHARS)]],
+        Field(max_length=items),
+        AfterValidator(_lines_field),
+    ]
+
+
 # For a field whose own validator calls ``check_bounded_text``: the schema
 # states the length that validator enforces.
 STATES_TEXT_BOUND = Field(json_schema_extra={"maxLength": MAX_TEXT_CHARS})

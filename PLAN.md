@@ -212,8 +212,8 @@ Each of these belongs in deterministic code rather than in model output:
       notice, the section skeleton (`constants.result.SECTIONS`), the day
       tables, the assumptions, the plan's cited sources and the checklist,
       and warns on an unvalidated plan (D-66); slice 9e item 5 (0.34.0) built
-      that. Three `TO WRITE` markers remain for the agent's prose, and the
-      register over every retrieval is not written. Slice 11
+      that; the agent's prose arrives as its own document (slice 11, task
+      4). The register over every retrieval is not written. Slice 11
       (docs/plan/slice-11.md).
 - [ ] A report that reads as the rider's document, not the planner's: a
       content core `save-report` renders from, so two runs produce comparably

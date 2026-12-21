@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 3 are built (0.70.0, 0.70.1 and 0.71.0,
-2026-12-20 and 21, § *Task 1 as built*, § *Task 2 as built*, § *Task 3 as
-built*); task 4 next, then the tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
+**To pick up:** tasks 1 to 4 are built (0.70.0 to 0.72.0, 2026-12-20 and
+21, § *Task 1 as built* to § *Task 4 as built*); task 5 next, then the
+tasks in order. Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
 
@@ -187,8 +187,8 @@ Sizes are rough: S a day's work or less, M a few, L more.
    nothing.
 6. **The register over every retrieval** (M; RP-1). One row per distinct
    source with its retrieval times, over discovery, prefetch and research;
-   failed searches and what was not searched apart. `constants.result.SECTIONS`'
-   "one row per retrieval" reworded with it.
+   failed searches and what was not searched apart. (`SECTIONS`' "one row
+   per retrieval", the register's marker text, went with task 4's markers.)
 7. **The catalogue: moved to V2** (owner, 2026-12-19; future/v2.md § *The
    report's wording*). The number is kept so the tasks' references hold.
 8. **Food gaps, and the backups reworked** (M; X-12, RP-5). Each day's
@@ -400,7 +400,7 @@ below. What a build still settles, by the recommendations recorded:
 | 1. `PlaceRef` and one stop shape (built, 0.70.0) | § *Task 1's design*; § *The last design questions* (the sweep, the working keys, the overnight count) | the pass-internal classes: moved to slice 12a |
 | 2. The core as data (`ReportContent`) (built, 2026-12-20) | § *The last design questions* (task 2's types) | the types' fields |
 | 3. The content fixes (built, 0.71.0) | § *Decided at the scoping review*; § *Task 8's food gaps and task 3's floors*; § *The last design questions* (overnight row, facts) | the wording of each line |
-| 4. The agent's prose (`ReportProse`) | § *Task 4's and task 12's design* | the skill step's wording |
+| 4. The agent's prose (`ReportProse`) (built, 0.72.0) | § *Task 4's and task 12's design* | the skill step's wording |
 | 5. The MD renderer | § *The metadata, the map's labels, the day view*; § *The last design questions* (an absent section) | — |
 | 6. The register | § *Decided at the scoping review*; § *The last design questions* (the summary) | — |
 | 8. Food gaps | § *Task 8's food gaps and task 3's floors* | — |
@@ -744,6 +744,51 @@ replaces the layout, not the data.
   stop the timeline puts after it. The schedule's figure, not the
   report's; moved to slice-11a.md § *From slice 11's task 3* to double
   check (owner, 2026-12-21).
+
+### Task 4 as built (0.72.0, 2026-12-21)
+
+The agent's prose is a document, checked and stored before the report is
+written; the report is written whole and never edited.
+
+- **The model.** `ReportProse` (`models/report.py`, `schema --model
+  report-prose --example`): `plan_version`, and optional `intro` (400
+  characters), `decisions` (1,300), `judgement` (1,000), `left_out` (8
+  lines of 300). The caps are `constants.result`'s; `models.base` gains
+  `capped_text` and `capped_lines`, the bounded types with a cap of their
+  own in the schema. An unknown section, one over its cap or too many lines
+  is refused by the model, naming it (`report_prose_unreadable`).
+- **The command.** `save-report --prose FILE`: prose naming another plan
+  version than the newest saved, or any with no plan saved, is
+  `report_prose_other_plan`, refused before anything is written. Stored as
+  `report-prose-v<N>.json`, which the report's row lists in its
+  `derived_from` and its header names («The agent's content: …», «none»
+  without it). Without `--prose`, the info issue `report_prose_absent`. The
+  response's `markers` became `prose` (its path and the sections written).
+- **The markers are gone:** `MARKER`, `WRITTEN_MARKERS`, `TRIP_MARKER`
+  and the intents in `SECTIONS`, now a tuple of headings. An area stop is
+  written whole under its day's table (`AreaOffer`, which replaces
+  `StopRow.span`): its stretch, its category's count, the options by name
+  and km, «Your choice: one of these, or another in the stretch»; *To
+  refine with the rider* is gone. A report on no plan says under each
+  heading that it has nothing to show.
+- **Decided while building:** the prose's version is the tool's own, so
+  `report-prose-v<N>` and `report-v<N>` need not share a number; the
+  report's row and header name the one it used. Until task 5's order, the
+  intro stands between the header and the notice, *Decisions and
+  trade-offs* after *The plan*, the judgement closes *The trip as a whole*,
+  *Considered and left out* follows the assumptions. The agent's text is
+  rendered as given: escaping it is task 5's.
+- **Documents** made true with it, task 11 rewriting them whole: D-16's
+  rule, why and rejected; procedure §9's *code owns* and *agent owns*;
+  SKILL.md steps 8.1, 9 and *Done when* (5 lines longer, the file already
+  over budget: slice 11a); run-layout.md (`report-prose.json`, the stored
+  version); the workflow diagram's step 9; architecture.md; PLAN.md.
+- **Verified:** the suite (3171 passed); `replay_versions.py` on route-1
+  against 5a79410: one document differs, the report, by the three markers
+  gone and the header's line. The scenarios' baseline differs where each
+  `save-report` gains `report_prose_absent` (multi-day steps 67, 76, 97):
+  reported, not failed, and not rewritten, a reviewed change (testing § 8).
+- **Not built here:** the trial cases and their judge (task 12).
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

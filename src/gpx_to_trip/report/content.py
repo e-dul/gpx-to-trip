@@ -20,10 +20,12 @@ from gpx_to_trip.hours import claim_for
 from gpx_to_trip.legs import ride_position
 from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayPlan, Plan
+from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.types.report import (
+    AreaOffer,
     Assumptions,
     DayContent,
     Metadata,
@@ -92,6 +94,7 @@ def report_content(
     over_limits: Sequence[Mapping[str, Any]] = (),
     limit_words: str | None = None,
     trip_figures: Mapping[str, Any] | None = None,
+    prose: ReportProse | None = None,
 ) -> ReportContent:
     """One report version's content, from the plan and what the run holds beside it.
 
@@ -102,7 +105,9 @@ def report_content(
     whose failed queries leave a stretch unknown (D-04). ``merged`` is the
     run's newest merge, which a researched stop's hours and access are read
     from; ``trip_figures`` the plan's recorded validation's figures, which
-    each day's effort-model minutes are read from.
+    each day's effort-model minutes are read from. ``prose`` is the agent's
+    part, already checked against the plan version; with no plan it has
+    nothing to stand beside and is left out.
     """
     failed = tuple(failed_searches(discovery)) if discovery is not None else ()
     register = Register(
@@ -133,6 +138,7 @@ def report_content(
         trip_figures=trip_figures,
         assumptions=assumptions(plan),
         checklist=tuple(plan.verification_tasks),
+        prose=prose,
     )
 
 
@@ -238,7 +244,7 @@ def day_contents(plan: Plan, trip_figures: Mapping[str, Any] | None = None) -> l
                     kind=stop.kind,
                     position=stop.resolution == "position",
                     settlement=_settlement(stop, lines),
-                    span=None if stop.span is None else (stop.span.from_km, stop.span.to_km),
+                    area=_area(stop),
                     owner="rider" if stop.candidate_id else "planner",
                     minutes=stop.minutes,
                     minutes_origin=stop.minutes_origin,
@@ -283,6 +289,20 @@ def day_contents(plan: Plan, trip_figures: Mapping[str, Any] | None = None) -> l
 
 
 _RIDING_ORDER = {"before": 0, "during": 1, "after": 2}
+
+
+def _area(stop: PlannedStop) -> AreaOffer | None:
+    """An area stop's stretch, its category's count and its options in the plan's order."""
+    span = stop.span
+    if span is None:
+        return None
+    return AreaOffer(
+        from_km=span.from_km,
+        to_km=span.to_km,
+        category=span.category,
+        count=span.count,
+        options=tuple((option.name, option.at_km) for option in stop.alternatives),
+    )
 
 
 def _settlement(stop: PlannedStop, lines: Mapping[str, str]) -> str | None:

@@ -10,8 +10,10 @@ of decisions, are in [index.md](index.md).
 verification checklist, and the per-statement provenance classes are emitted
 from a report template rather than reproduced by the agent, so none of them
 depends on the agent remembering it; `save-report` writes them and every
-figure the plan holds. The agent writes two marked passages, why the plan is
-what it is and what it left out, and `report_issues` counts a marker left.
+figure the plan holds. The agent's prose — an intro, the decisions and
+trade-offs, the trip's judgement, what was left out — is a document of its
+own for one plan version, each section optional and capped, refused rather
+than cut; code renders it, and a section not written is left out.
 Whether the resulting plan and report make sense *to a rider* is judgement:
 a delegated audit pass's, not a deterministic check, and until there is one
 it rests on the agent following procedure §9.
@@ -29,12 +31,22 @@ turns and 0.73–1.05M tokens of context in three smoke runs, 2–3 of the turns
 projections of the plan and the sources; with code writing them, 2 turns and
 0.30M in two runs (0.34.0, 0.35.0), and no projection.
 
+The prose is asked for before the report, as a document, so the agent's text
+stays a record of the run and the flow has one step (owner, 2026-12-19). A
+cap is refused and never cut: code does not drop text the agent believes it
+wrote.
+
+**Rejected.** Markers in the written report for the agent to replace by
+editing the file in place: the agent's text was kept nowhere but in the
+report, and a report could reach the rider with a marker left.
+
 **Rests on.** D-13.
 
 **Detail.** The template holds the notice, the section headings and a header
 naming the plan version and stating its granularity (places, areas,
-positions; an area-level plan says it is a proposition to refine), with *To
-refine with the rider* added where the plan holds an area. The figures are
+positions; an area-level plan says it is a proposition to refine), each
+area stop written whole: its stretch, its count, its options and the choice
+put to the rider. The figures are
 each day's distance, ascent, times, limits, sun times and `boundary_reason`,
 the stop table with each stop's research verdict and source tiers, the plan's
 assumptions, open questions, verification tasks and uncertainties, and the

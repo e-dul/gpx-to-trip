@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from gpx_to_trip.models.base import StopVerdict
+from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.models.sources import Source
@@ -35,6 +36,24 @@ Provenance = Literal[
 
 
 @dataclass(frozen=True)
+class AreaOffer:
+    """What an area stop's stretch offers, put to the rider as a choice (D-16).
+
+    The closest existing type is the plan's ``StopSpan`` with the stop's
+    ``alternatives``, and it cannot hold the invariant this exists for: **the
+    area stop whole, with no prose asked for it** -- the stretch, the count
+    of its category and the options ranked, each by name and km, so a
+    renderer writes the choice without the agent.
+    """
+
+    from_km: float
+    to_km: float
+    category: str
+    count: int
+    options: tuple[tuple[str, float | None], ...]
+
+
+@dataclass(frozen=True)
 class StopRow:
     """One stop of a day as the report lists it, every value read from the plan.
 
@@ -44,8 +63,9 @@ class StopRow:
     whether the stop falls before or after the riding, which the plan says
     only through the schedule's off-ride window.
 
-    ``name`` is the plan's; ``kind``, ``position`` (a stop §3.1 resolved to a
-    position) and ``span`` are what a renderer words it with. A position is
+    ``name`` is the plan's; ``kind`` and ``position`` (a stop §3.1 resolved
+    to a position) are what a renderer words it with, and ``area`` what an
+    area stop's stretch offers. A position is
     called by its kind and ``settlement``, the town its name or the rider's
     line gives, else by its kind and km: never by the rider's line, whose
     text holds the minutes and the rider's notes (RP-6). ``owner`` is whose
@@ -62,7 +82,7 @@ class StopRow:
     kind: str
     position: bool
     settlement: str | None
-    span: tuple[float, float] | None
+    area: AreaOffer | None
     owner: Literal["rider", "planner"]
     minutes: float
     minutes_origin: str | None
@@ -254,6 +274,8 @@ class Metadata:
     plan_version: int | None
     plan_path: str | None
     derived_from: tuple[str, ...]
+    # The agent's prose document this version renders, None where it has none.
+    prose_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -274,7 +296,7 @@ class ReportContent:
     hold the invariant this exists for: **content separated from its layout**,
     so a second renderer (an HTML view) lays out the same values and words
     none of them. Each part is None where the plan could not be read as one:
-    the renderer then writes the section's marker.
+    the renderer then says the section has nothing to show.
 
     ``changed`` is the previous plan version and the days that differ and
     that were kept, ``(previous, None)`` where they could not be compared.
@@ -283,6 +305,8 @@ class ReportContent:
     the plan's recorded validation holds them (D-108). ``backups`` are each
     day's stretches, None for a day placed without a discovery pass;
     ``backup_unknown`` the backup categories whose query failed (D-04).
+    ``prose`` is the agent's part, checked against the plan version; None
+    where none was given, and then the agent's sections are left out.
     """
 
     version: int
@@ -300,6 +324,7 @@ class ReportContent:
     trip_figures: Mapping[str, Any] | None = None
     assumptions: Assumptions | None = None
     checklist: tuple[str, ...] | None = None
+    prose: ReportProse | None = None
 
     @property
     def from_plan(self) -> bool:

@@ -9,7 +9,7 @@ from helpers.report_helpers import content, written_plan
 from gpx_to_trip.constants.stops import MANDATORY_STOPS
 from gpx_to_trip.models.plan import OvernightArea, Plan
 from gpx_to_trip.models.research import ClaimFinding
-from gpx_to_trip.models.stops import candidate_id
+from gpx_to_trip.models.stops import StopAlternative, StopSpan, candidate_id
 from gpx_to_trip.report.markdown import (
     assumption_lines,
     backup_lines,
@@ -262,3 +262,28 @@ def test_no_tier_code_reaches_the_text():
     text = "\n".join(day_lines(content(plan)))
 
     assert "crowd-sourced" in text and "crowd_sourced" not in text
+
+
+def test_an_area_stop_is_written_whole_with_the_choice_put_to_the_rider():
+    """D-16: code holds the stretch, its count and the options; no prose is asked for it."""
+    plan = written_plan()
+    stops = plan.days[0].stops
+    stops[2] = stops[2].model_copy(
+        update={
+            "name": "Meal break",
+            "span": StopSpan(from_km=35.0, to_km=45.0, category="food", count=3),
+            "alternatives": [
+                StopAlternative(name="Bar Mleczny", at_km=38.2),
+                StopAlternative(name="Pizzeria Roma", at_km=41.0),
+            ],
+        }
+    )
+
+    text = "\n".join(day_lines(content(plan)))
+
+    assert "| Meal break (area, km 35.0–45.0) |" in text
+    assert (
+        "- Meal break: 3 food place(s) between km 35.0 and 45.0; the options: Bar Mleczny "
+        "(km 38.2), Pizzeria Roma (km 41.0). Your choice: one of these, or another in the "
+        "stretch."
+    ) in text

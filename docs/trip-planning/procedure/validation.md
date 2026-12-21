@@ -105,14 +105,16 @@ the first one did. Say which days the validated version changed.
   checklist, the required notice, and the supported exports.
 - **Code owns:** persistence and versioning; the report's template — the
   notice, the header naming the plan version and counting its places, areas and
-  positions, the sections and what each must carry (and the refine section an
-  area-level plan adds) — the exports, so none of them can
+  positions, the sections and what each must carry, an area stop written
+  whole with the choice it puts to the rider — the exports, so none of them can
   be omitted or paraphrased away, and whether the plan version the report names
   has a verdict that passed (D-66). Where a statement came from is derived from
   where its value sits in the plan, not asserted after the fact.
-- **Agent owns:** what no saved document holds — the reasoning behind the
-  plan and what it left out — written into the report code produced, never
-  over what code wrote. Code writes as much of the report as the plan and the
+- **Agent owns:** what no saved document holds — an introduction, the
+  decisions and trade-offs behind the plan, the judgement of the trip as a
+  whole and what it left out — written as a document of its own for the plan
+  version it is about, which code checks, caps and renders beside what code
+  wrote, never over it. Code writes as much of the report as the plan and the
   run's documents hold, so a figure or a fact reaches it from where it was
   saved and not from a second telling. The agent's part is written for the
   rider — the only output that is — in their terms: a check code, a
@@ -129,9 +131,9 @@ the first one did. Say which days the validated version changed.
   to the project — a check code, a requirement id, a path — appears in the
   report.
 
-What each section carries is stated once, by the template: written from the
-plan where a document holds it, and otherwise in the template's own markers,
-written into the report's file with its sections; this step states the
+What each section carries is stated once: code's sections by the template,
+written from the plan and the run's documents, and the agent's by the model
+of its prose document, which caps each; this step states the
 obligations and the template the detail. Three of them have cost a run a
 wrong figure or a misread plan, and are why the template says what it says:
 

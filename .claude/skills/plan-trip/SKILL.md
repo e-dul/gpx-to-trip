@@ -1060,37 +1060,41 @@ rider with what it gains and costs, never applied; their yes is a correction
 
 Tell the rider the plan, the checks' outcome and the judgement in one
 message, each day's end in a sentence. The judgement is recorded in the
-report, under *The trip as a whole* (step 9).
+report's prose (step 9).
 
 ### 9. Export and report — §9
 
 ```bash
 uv run gpx-to-trip export-days <track.gpx> --run <run>
-uv run gpx-to-trip save-report --run <run>
+uv run gpx-to-trip save-report --prose <run>/report-prose.json --run <run>
 ```
 
 `export-days` takes the days' boundaries from the run's current plan version
 (D-93). Exported distances differ slightly from those requested (D-07).
 
-`save-report` assigns `report-v<N>.md` and writes it from the saved plan:
-the experimental-use notice, a header naming the plan version and, on a
-revised plan, the days it changed since the previous version, each day's
-figures and stop table (arrivals buffer-free, the buffer stated once, sun
-times, the provenance legend), the backups, the verified-or-lead marks with
-what each stop's research was done for (this date and research plan,
-another, or none: D-109), the
-plan's assumptions, open questions and uncertainties, the sources it cites,
-and the checklist from its `verification_tasks`. **None of it is yours to
-retype, reword or recompute** (D-13): a figure in it that is wrong is a plan
-to correct and save again, then `save-report` again.
+`save-report` writes `report-v<N>.md` whole from the saved plan: the
+experimental-use notice, a header naming the plan version and, on a revised
+plan, the days it changed, each day's figures and timeline (whose stop each
+is, arrivals buffer-free, the day's end once, sun times, the provenance
+legend), each researched stop's verdict, hours and access and what its
+research was done for (D-109), the backups, §7's figures, the plan's
+assumptions, open questions and uncertainties, the sources it cites, and the
+checklist from its `verification_tasks`. **None of it is yours to retype,
+reword or recompute** (D-13): a figure in it that is wrong is a plan to
+correct and save again, then `save-report` again.
 
-**Three `TO WRITE` markers are left, for the prose no document holds**: why
-the plan is what it is, under the stop table; step 8's judgement of the trip,
-under *The trip as a whole*, whose table is the verdict's figures; and what
-was left out, under the assumptions. Each says what it asks; replace all
-three by editing the file in place, with the Edit tool, in one call. Refer to a figure above, never retype
-one. A check before riding or an assumption the plan lacks goes into the
-plan's draft and `save-plan` before the report, not into the prose.
+**Your part is the prose no document holds**, written before `save-report`
+to `<run>/report-prose.json` for the newest plan version (`schema --model
+report-prose --example`): `intro`, the trip in two or three lines;
+`decisions`, the choices that shaped the plan and why, a conflict a
+correction left included; `judgement`, step 8.1's; `left_out`, what was
+considered and left out, a line each. Each is optional and capped: one over
+its cap is refused, naming it, and you shorten it. Code writes the stops'
+owners, the research verdicts, what was not searched, the register and the
+checklist: restate none of them, and refer to a figure, never retype one. A
+check before riding or an assumption the plan lacks goes into the plan's
+draft and `save-plan`, not into the prose. The report file is never edited:
+a change is new prose or a new plan, then `save-report` again.
 
 Weather is not checked (procedure § V1 boundaries): the plan's verification
 tasks carry "check the forecast for <date>".
@@ -1160,7 +1164,8 @@ an inventory of it.
 - `<run>/workers/` holds the research plan, **one validated result per
   topic** — a worker's, or `save-research-plan`'s not-delegated outcome for a
   topic with no candidates — and the merged candidate list.
-- `<run>/report-v<N>.md` has every TO WRITE marker replaced.
+- `<run>/report-v<N>.md` names the agent's prose it was written with
+  (`report-prose-v<N>.json`).
 - Anything a run taught about plan quality is a `lesson` note. It stays in the
   run until a person promotes it into docs/trip-planning/lessons.md.
 

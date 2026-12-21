@@ -305,6 +305,9 @@ def day_lines(content: ReportContent) -> list[str]:
         if day.boundary_reason:
             lines.append(f"- **Why the day ends here:** {day.boundary_reason}")
         lines += ["", *_stop_table(day), ""]
+        areas = _area_lines(day)
+        if areas:
+            lines += [*areas, ""]
         if day.overnight is not None and day.overnight.uncertainties:
             lines += [f"- The night: {u}" for u in day.overnight.uncertainties] + [""]
         facts = claim_lines([stop for stop in researched if stop.day == day.day])
@@ -356,9 +359,28 @@ def _stop_name(row: StopRow) -> str:
             name = f"{purpose} in {row.settlement}"
         elif row.at_km is not None:
             name = f"{purpose} at km {row.at_km:.1f}"
-    if row.span is not None:
-        name = f"{name} (area, km {row.span[0]:.1f}–{row.span[1]:.1f})"
+    if row.area is not None:
+        name = f"{name} (area, km {row.area.from_km:.1f}–{row.area.to_km:.1f})"
     return name
+
+
+def _area_lines(day: DayContent) -> list[str]:
+    """Each area stop whole: its stretch, what it offers and the choice put to the rider (D-16)."""
+    lines = []
+    for row in day.stops:
+        area = row.area
+        if area is None:
+            continue
+        options = ", ".join(
+            name if at_km is None else f"{name} (km {at_km:.1f})" for name, at_km in area.options
+        )
+        lines.append(
+            f"- {row.name}: {area.count} {area.category.replace('_', ' ')} place(s) between "
+            f"km {area.from_km:.1f} and {area.to_km:.1f}"
+            + (f"; the options: {options}" if options else "")
+            + ". Your choice: one of these, or another in the stretch."
+        )
+    return lines
 
 
 def _research(row: StopRow) -> str | None:

@@ -20,6 +20,7 @@ from gpx_to_trip.constants.runs import EXAMPLE_STOP_LINES
 from gpx_to_trip.constants.stops import MANDATORY_STOPS
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.models.plan import DayJudgement, OvernightArea
+from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.request_record import RequestAmendment
 from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, ResearchTopic
 from gpx_to_trip.models.stages import (
@@ -214,6 +215,29 @@ def example_day_judgement() -> dict[str, Any]:
     )
     # Every field, provisional's default included: a day's whole judgement.
     return judgement.model_dump(mode="json", exclude_none=True)
+
+
+def example_report_prose() -> dict[str, Any]:
+    """The agent's prose for a report: what no document holds, no figure retyped."""
+    prose = ReportProse(
+        plan_version=2,
+        intro=(
+            "A day from Example Town to Example Lake along the river, with the castle you "
+            "asked for at mid-morning and lunch by the lake."
+        ),
+        decisions=(
+            "The castle comes before lunch, not after: its last entry is early on Saturdays, "
+            "and the lake café opens late. The climb after the castle is taken before the meal "
+            "rather than on a full stomach. You kept the longer day over a second night."
+        ),
+        judgement=(
+            "One day, arriving at the lake rather than stopping where the distance ran out. "
+            "The effort sits in the morning climb; the afternoon is flat. It answers what "
+            "you asked: the castle, the lake and a meal there."
+        ),
+        left_out=["The ruined chapel above the town: a steep climb on gravel, for a short view."],
+    )
+    return prose.model_dump(mode="json", exclude_none=True)
 
 
 def example_plan() -> dict[str, Any]:

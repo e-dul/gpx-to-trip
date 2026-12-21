@@ -592,9 +592,11 @@ def test_a_report_on_the_area_based_variant_says_it_is_a_proposition_to_refine(
     _, report = _run(capsys, "save-report", "--run", run)
 
     assert report["data"]["stops"]["areas"] >= 1
-    assert "To refine with the rider" in report["data"]["sections"]
     text = Path(report["data"]["path"]).read_text(encoding="utf-8")
-    assert "## To refine with the rider" in text
+    assert "An area-level recommendation, offered as a starting point" in text
+    # Code writes each area stop whole, its options and the choice put to the rider.
+    assert "Bar (km 40.3)" in text and "Bistro (km 40.8)" in text
+    assert "Your choice: one of these, or another in the stretch." in text
     assert "- Stops: " in text
 
 
