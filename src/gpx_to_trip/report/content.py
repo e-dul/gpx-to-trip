@@ -18,9 +18,10 @@ from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.legs import ride_position
-from gpx_to_trip.models.base import place_ref
+from gpx_to_trip.models.base import StopVerdict, place_ref
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.report import ReportProse
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
@@ -43,7 +44,7 @@ from gpx_to_trip.types.report import (
     StopRow,
 )
 from gpx_to_trip.types.research import DoneFor
-from gpx_to_trip.types.stops import EffortModelMinutes
+from gpx_to_trip.types.stops import EffortModelMinutes, PricedStop
 from gpx_to_trip.utils.clock import date_text
 from gpx_to_trip.utils.geo import Point
 
@@ -224,15 +225,70 @@ def day_contents(
     stretches with no shop and no food are read from the plan's discovery
     pass (``report.gaps``), None without one.
     """
-    tiers = {source.id: source.tier for source in plan.sources}
-    verdicts = {id(stop): verdict for _, stop, verdict in plan.researched_stops()}
-    lines = {entry["candidate_id"]: entry["line"] for entry in stop_lines(plan.request)}
-    effort_minutes = _recorded_effort_minutes(trip_figures)
     # A night cites a discovery pass's queries, one source per category with
     # one publisher: who mapped it says more than each query's title.
-    titles = {source.id: source.publisher or source.title for source in plan.sources}
+    return _day_contents(
+        plan.days,
+        plan.request,
+        tiers={source.id: source.tier for source in plan.sources},
+        verdicts={id(stop): verdict for _, stop, verdict in plan.researched_stops()},
+        titles={source.id: source.publisher or source.title for source in plan.sources},
+        effort_minutes=_recorded_effort_minutes(trip_figures),
+        discovery=discovery,
+    )
+
+
+def stage_day_contents(days: Sequence[DayPlan], request: TripRequest) -> list[DayContent]:
+    """A selected or adjusted variant's days as ``day_contents`` reads a plan's: no research yet.
+
+    The same rows the report will hold, for the chat's view of a day before
+    the plan is saved (``report.day_view``).
+    """
+    return _day_contents(days, request, {}, {}, {}, {}, None)
+
+
+def proposed_rows(stops: Sequence[PricedStop]) -> tuple[StopRow, ...]:
+    """A ``fit-stops`` draft's priced stops as timeline rows, in the order proposed.
+
+    The order is the draft's, for the fill the ranking's: the order the fill
+    counts what fits in, so the rows read as the response's count. Nothing is
+    scheduled yet, so no arrival; the minutes are the figure put to the rider,
+    and a stop at a kilometre with no name is called by its km.
+    """
+    return tuple(
+        StopRow(
+            arrival=None,
+            at_km=stop.at_km,
+            name=stop.name or "",
+            kind="other",
+            position=not stop.name,
+            settlement=None,
+            area=None,
+            owner="planner",
+            minutes=stop.minutes,
+            minutes_origin="rider",
+            minutes_class=_MINUTES_CLASS["rider"],
+            detour_min=stop.detour_min,
+            riding="during",
+            verdict=None,
+            tiers=(),
+        )
+        for stop in stops
+    )
+
+
+def _day_contents(
+    plan_days: Sequence[DayPlan],
+    request: TripRequest,
+    tiers: Mapping[str, str],
+    verdicts: Mapping[int, StopVerdict],
+    titles: Mapping[str, str],
+    effort_minutes: Mapping[int, EffortModelMinutes],
+    discovery: Mapping[str, Any] | None,
+) -> list[DayContent]:
+    lines = {entry["candidate_id"]: entry["line"] for entry in stop_lines(request)}
     days = []
-    for day in plan.days:
+    for day in plan_days:
         schedule: Mapping[str, Any] = day.schedule or {}
         off = _off_ride(schedule)
         before = float(off.get("before_ride_minutes") or 0)
@@ -301,7 +357,7 @@ def day_contents(
                 boundary_reason=day.boundary_reason,
                 overnight=_overnight(day, titles),
                 effort_model_minutes=effort_minutes.get(day.day),
-                limits=plan.request.for_day(day.day).limits,
+                limits=request.for_day(day.day).limits,
                 stops=tuple(rows),
                 service_gaps=day_service_gaps(discovery, day.start_km, day.end_km),
             )

@@ -19,7 +19,8 @@ needs and the table of steps.
   (D-88); where a request silent on resupply leaves a day a supplies gap
   longer than its stop rhythm (D-88); each day's room and whether it is put to
   the rider (D-68); what a draft of stops costs the day and how many fit its
-  room (D-68); the readings of a rider's stop whose place does not serve
+  room (D-68); a day's stops in one form, the report's timeline, at every
+  stage (D-16); the readings of a rider's stop whose place does not serve
   its purpose, and what is at a rider's rest stop (D-65); a meal whose window
   holds no food (D-88) and a merge that left a stretch's only shop to no stop
   (D-89); each day whose breaks or food fall below the effort floor, with the

@@ -65,6 +65,13 @@ takes every item of a list, and two paths under one `*` come back as rows, so
 lists the keys at that level, so one deliberate miss reads a response's
 shape; the call itself has run, so do not call it again.
 
+**A day's stops are shown in one form: the response's `day_view`**, quoted
+as is, a day's block whole — `select-variant`'s and `adjust-variant`'s for
+the variant, `fit-stops`' for the stops it priced, `save-plan`'s for the plan;
+the report's timeline is the same table. Never a list of your own or its rows
+retyped: a recorded run showed a day's stops in a different form in almost
+every message.
+
 Prefix each with `uv run`. If `uv` is missing,
 `export PATH="$HOME/.local/bin:$PATH"`.
 
@@ -576,8 +583,8 @@ a word). Judgement; nothing checks it.
 with `fit-stops` while it runs.
 
 **Open each round with each selected day's stops**, before any question:
-arrival, km, name and minutes of every stop, read from the proposal's response
-as step 4 reads it, then the day's end against its deadline. The questions
+the day's block of the newest `day_view` (`select-variant`'s, or
+`adjust-variant`'s once one ran), then the day's end against its deadline. The questions
 below are about these stops; a recorded rider, told of "two 5 min breaks" of a
 day never shown, asked how the figure was known before any stop was set.
 
@@ -843,7 +850,7 @@ found, a contradiction of their interests first — a visit the day cannot
 afford in full asked with both forms, the reduced one and the full one, each
 with its minutes from a source or from the rider and what the reduced form
 does not establish (procedure §6) — and for a day they agreed to
-fill, each stop by name and kilometre with its minutes, then the riding off
+fill, its stops as `fit-stops`' `day_view` gives them, then the riding off
 the route and the total as `fit-stops` prices them (D-68), never your sum.
 A place the rider added at 4.1 that no stop takes comes back as a `readings`
 entry with `reading: research_pick` in `fit-stops`' response (and
@@ -1127,8 +1134,8 @@ reported with its gaps stated — a check it could not pass, a conflict left to
 the rider — is a partial result (procedure § Completion): present it as one,
 and close it `complete` on their acceptance; a run stopped before any plan is
 `abandoned`. An «ok» or «close» given
-before that `save-plan` does not cover it: present the saved plan and wait
-(D-98). Present each day's end as step 4 says it, in one sentence at
+before that `save-plan` does not cover it: present the saved plan, its
+days as `save-plan`'s `day_view`, and wait (D-98). Present each day's end as step 4 says it, in one sentence at
 `day_end_time`: the buffer named once, a visit after the ride named as such
 (D-39).
 

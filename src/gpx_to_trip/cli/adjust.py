@@ -23,6 +23,8 @@ from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import StageAdjustment, StageVariant, StopFit
+from gpx_to_trip.report.content import proposed_rows, stage_day_contents
+from gpx_to_trip.report.day_view import day_view, proposal_view
 from gpx_to_trip.research import merge
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
@@ -159,6 +161,8 @@ def _handle_adjust_variant(args: argparse.Namespace) -> Result:
         ),
         "spare_time": spare_time(adjusted, request),
         "days": day_rows(adjusted),
+        # Each day as the chat shows it and the report will: quoted as is.
+        "day_view": day_view(stage_day_contents(adjusted.days, request), "variant"),
     }
     return Result.from_issues(
         ADJUST,
@@ -342,6 +346,8 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
         "read_from": adjustment or str(selected.selection_read.row["path"]),
         "request_record": selected.proposal.request_record,
         **pricing.to_dict(),
+        # The stops as the chat shows them, in the order proposed: quoted as is.
+        "day_view": proposal_view(day.day, proposed_rows(pricing.stops)),
         # The message that carries the fill proposal also carries the places the
         # rider picked for research that no stop of the day takes (D-67).
         "readings": [

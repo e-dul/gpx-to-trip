@@ -34,7 +34,8 @@ script's `--help` before its first call.
    - `uv run python scripts/testing/grade_run.py <copy>`
    - the run's `notes.md` (its `lesson` notes first) and `dialogue.jsonl`,
      the rider's messages read in full;
-   - the last `report-v<N>.md`, read as the rider reads it.
+   - the last `report-v<N>.md`, read as the rider reads it; its day
+     timelines are the plan's days and stops, so no script prints them.
 2. **Check each issue against the plan.** Search `docs/plan/slice-*.md`,
    docs/plan/engineering.md and docs/plan/future/ for it. An issue held
    there is *held*, with the file and section; anything else is *new*.

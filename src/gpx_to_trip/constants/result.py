@@ -192,3 +192,12 @@ FIELD_PROVENANCE: dict[str, str] = {
     "MapLabel.lon": "calculated",
     "MapLabel.emphasis": "calculated",
 }
+
+# A source's tier as the report words it.
+SOURCE_TIER_TEXT = {
+    "official": "official",
+    "crowd_sourced": "crowd-sourced",
+    "editorial": "editorial",
+    "derived": "derived",
+    "unknown": "unknown tier",
+}

@@ -32,6 +32,8 @@ from gpx_to_trip.models.stages import (
 )
 from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.replan import changes_from_plan
+from gpx_to_trip.report.content import stage_day_contents
+from gpx_to_trip.report.day_view import day_view
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.stage.outline import outline_summary
@@ -539,8 +541,21 @@ def _handle_select_variant(args: argparse.Namespace) -> Result:
         "day_count": chosen.day_count,
         "meets_hard_limits": chosen.meets_hard_limits,
         "area_based": chosen.area_based,
+        # Each chosen day as the chat shows it and the report will: quoted as is.
+        "day_view": _selected_view(run, proposal, chosen),
     }
     return Result.from_issues(SELECT, message, data, [*issues, *revision_unchanged(written)])
+
+
+def _selected_view(run: Run, proposal: StageProposal, chosen: StageVariant) -> str | None:
+    """The chosen variant's days as ``report.day_view`` lays them out; None where its request is unreadable."""
+    try:
+        request = RequestRecord.model_validate_json(
+            (run.path / proposal.request_record).read_text(encoding="utf-8")
+        ).request
+    except (OSError, ValueError):
+        return None
+    return day_view(stage_day_contents(chosen.days, request), "variant")
 
 
 def add_subcommands(subparsers: Any) -> None:

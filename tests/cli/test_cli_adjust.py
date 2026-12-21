@@ -110,6 +110,15 @@ def test_adjust_variant_writes_the_adjusted_variant_and_save_plan_builds_from_it
     plan = json.loads(Path(saved["data"]["path"]).read_text())
     names = [stop["name"] for stop in plan["days"][0]["stops"]]
     assert "Bistro" in names and "Bar" not in names
+    # The day as the chat shows it, one layout at each stage: the variant's
+    # without research, the plan's with it, the same stops in both.
+    variant_view, plan_view = envelope["data"]["day_view"], saved["data"]["day_view"]
+    assert variant_view.startswith("**Day 1**") and "| Research |" not in variant_view
+    assert "| Research |" in plan_view
+    assert "Bistro" in variant_view and "Bar |" not in variant_view
+    assert [
+        line.split("|")[4] for line in variant_view.splitlines() if line.startswith("| 1 ")
+    ] == [line.split("|")[4] for line in plan_view.splitlines() if line.startswith("| 1 ")]
 
 
 def test_adjust_variant_applies_nothing_when_one_adjustment_is_wrong(
@@ -395,6 +404,12 @@ def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
     assert data["room_minutes"] == room
     assert data["room_left_min"] == round(room - data["total_min"], 1)
     assert data["fit_count"] == 2
+    assert data["day_view"].splitlines()[2:] == [
+        "| # | km | Stop | Minutes | Detour |",
+        "|---|---|---|---|---|",
+        f"| 1 | {rynek['at_km']:.1f} | Rynek | 10 | {rynek['detour_min']:.1f} min |",
+        "| 2 | 30.0 | Church B | 5 | 0.0 min |",
+    ]
 
 
 def test_fit_stops_counts_the_stops_that_fit_the_room_in_order(capsys, tmp_path, single_day_gpx):

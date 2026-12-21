@@ -40,7 +40,8 @@ from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
 from gpx_to_trip.models.stop_candidates import StopCandidates
 from gpx_to_trip.pacing import trip_pacing
-from gpx_to_trip.report.content import failed_searches
+from gpx_to_trip.report.content import day_contents, failed_searches
+from gpx_to_trip.report.day_view import day_view
 from gpx_to_trip.request.review import plan_input_issues, spare_time_issues
 from gpx_to_trip.research.merge import researched, unanswered_topics
 from gpx_to_trip.run_inputs import document_read, inputs_outside, superseded_inputs
@@ -349,6 +350,8 @@ def _saved_data(
         "request_record": answers.request_read.to_dict(),
         "stop_candidates": answers.candidates_read.to_dict(),
         "sources_filled": answers.sources_filled,
+        # Each day as the chat shows it and the report will: quoted as is.
+        "day_view": day_view(day_contents(plan), "plan"),
         "note": (
             "Saving checks the plan's structure, not its truth. Run validate-plan for the "
             "constraint and consistency checks."

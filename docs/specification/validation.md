@@ -71,6 +71,11 @@ day's heading; the track from the input GPX, each stop numbered as its day's
 timeline, each day's end, the towns from discovery, OpenStreetMap
 attribution. A profile is drawn only where the track records heights
 (2026-12-21).
+The timeline is also how a day's stops are shown in the chat, in one
+layout at every stage, code's and quoted as is: the stops a draft proposes,
+priced and not scheduled (no arrival); the selected or adjusted variant's,
+before research (no research column); the saved plan's (owner, 2026-12-19;
+2026-12-21).
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

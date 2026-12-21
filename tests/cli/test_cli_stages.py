@@ -304,6 +304,10 @@ def test_select_variant_records_the_choice_against_the_newest_proposal(
     assert "alternative_not_in_proposal" in _issue_codes(envelope)
     row = open_run(run).latest_document("selection")
     assert row["derived_from"] == ["stages/stages-v1.json"]
+    # The chosen days as the chat shows them, before anything is asked (§4.1).
+    view = envelope["data"]["day_view"]
+    assert view.startswith("**Day 1**")
+    assert "| # | Arrive | km | Stop | Whose | Minutes | Detour |" in view
 
 
 def test_select_variant_refuses_an_id_the_proposal_does_not_hold(capsys, tmp_path, single_day_gpx):

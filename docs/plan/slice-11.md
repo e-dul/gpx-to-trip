@@ -8,9 +8,9 @@ with its `minutes_class`, the legend, the register's cited sources, the
 checklist (§ *What slice 11 takes from it*). PLAN.md § V1 scope is the scope
 and § Slice order its place: first, before 11a, 12, 12a and 13.
 
-**To pick up:** tasks 1 to 6, 8, 9 and 9a are built (0.70.0 to 0.76.1,
-2026-12-20 and 21, § *Task 1 as built* to § *Task 9 as built*; 7 moved to
-V2), and 9a; task 10 next, then the tasks in order. The scenarios' baselines differ from task 4 on and are
+**To pick up:** tasks 1 to 6, 8 to 10 and 9a are built (0.70.0 to 0.77.0,
+2026-12-20 and 21, § *Task 1 as built* to § *Task 10 as built*; 7 moved to
+V2), and 9a; task 11 next, then the tasks in order. The scenarios' baselines differ from task 4 on and are
 rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
@@ -413,7 +413,7 @@ below. What a build still settles, by the recommendations recorded:
 | 8. Food gaps (built, 0.75.0) | § *Task 8's food gaps and task 3's floors* | — |
 | 9. The maps (built, 0.76.0) | § *The metadata, the map's labels, the day view*; § *The last design questions* (build details) | adjusted after the first tests |
 | 9a. `render_svgs.py` (built, 0.76.1) | § *Task 9 as built* | — |
-| 10. The chat's day view | § *The scoping discussion*, Q-2 | — |
+| 10. The chat's day view (built, 0.77.0) | § *The scoping discussion*, Q-2 | — |
 | 11. The documents | § *What it would hold*, *The decisions and documents that follow* | the wording |
 | 12. *Done when* | § *Done when*; § *The last design questions* (what the tests are for) | — |
 
@@ -969,6 +969,45 @@ settlements and stops marked as pins, similar style to map»).
   the run; without cairosvg it says to run through `uv run --with`.
   Tested in `tests/scripts/test_render_svgs.py`; on the multi-day replay it
   rendered the four maps and four profiles. 0.76.1.
+
+### Task 10 as built (0.77.0, 2026-12-21)
+
+Q-2's outline as agreed, with one more response and one point settled.
+
+- **One row type, one layout.** The report's timeline table moved to
+  `report.day_view`: `timeline_lines(stops, riding_ends, night, stage)`
+  keeps the columns the stage holds — a proposal `# | km | Stop | Minutes
+  | Detour`, a variant adds *Arrive* and *Whose*, a plan adds *Research*;
+  a cell a row does not hold reads «—». Chosen by the stage, not the data,
+  so a plan day with no research keeps its column. The report's text is
+  byte for byte as before (`replay_versions.py`: only the time stamp).
+- **The rows.** `report.content.stage_day_contents(days, request)` reads a
+  variant's days as `day_contents` reads a plan's, with no research;
+  `proposed_rows` turns `fit-stops`' priced stops into rows, in the order
+  proposed (the order the fill counts what fits in), a nameless stop called
+  by its km.
+- **The responses** gain `day_view`: `fit-stops` (the stops it priced,
+  headed «Day N: the stops proposed»), `adjust-variant` and `save-plan`
+  (every day, a line of its figures above its table), and, beyond the
+  outline, **`select-variant`**: §4.1 opens each round with the chosen
+  days, the messages the owner found «very random» ([15], [19]), and
+  without it that first view had no `day_view` to quote. No short view
+  cuts it.
+- **Settled at build: what a proposal shows.** Only the stops the draft
+  prices, not merged into the variant's day: a draft can name a place a
+  stop already takes, and merging would show it twice; the proposition is
+  what the rider is asked about.
+- **The skill**: one rule under *Every call* (a day's stops are the
+  response's `day_view`, quoted whole, never retyped), pointed to from
+  §4.1's opening, 5c's fill and the plan presented at step 10. The
+  procedure's §4.1 *Code owns* and D-16's detail say the same without the
+  key. `review-run` reads the report's timelines for the days (§ *From
+  slice 10b*).
+- **Verified:** the suite (3242 passed); the four commands' tests assert
+  the view (the variant's and the plan's stops alike); `replay_versions.py`
+  against HEAD: no document differs but the report's time stamp. On the
+  multi-day replay, `adjust-variant`'s view of the three days read as the
+  report's timelines without the research column.
 
 ### The last design questions (owner, 2026-12-19: agreed)
 

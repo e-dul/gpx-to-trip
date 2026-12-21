@@ -1,0 +1,61 @@
+"""A day's stops in one layout at every stage: the columns the stage holds, the cells as the core gives them."""
+
+from __future__ import annotations
+
+from helpers.report_helpers import written_plan
+
+from gpx_to_trip.report.content import day_contents, proposed_rows, stage_day_contents
+from gpx_to_trip.report.day_view import day_view, proposal_view, timeline_lines
+from gpx_to_trip.types.stops import PricedStop
+
+
+def test_each_stage_keeps_the_columns_it_holds():
+    plan = written_plan()
+    (day,) = day_contents(plan)
+
+    headers = {
+        stage: timeline_lines(day.stops, day.riding_ends, day.overnight, stage)[0]
+        for stage in ("proposal", "variant", "plan")
+    }
+
+    assert headers["proposal"] == "| # | km | Stop | Minutes | Detour |"
+    assert headers["variant"] == "| # | Arrive | km | Stop | Whose | Minutes | Detour |"
+    assert headers["plan"] == "| # | Arrive | km | Stop | Whose | Minutes | Detour | Research |"
+
+
+def test_a_variant_reads_as_the_plan_without_its_research():
+    plan = written_plan()
+    (planned,) = day_contents(plan)
+    (staged,) = stage_day_contents(plan.days, plan.request)
+
+    assert [(r.name, r.arrival, r.at_km, r.minutes) for r in staged.stops] == [
+        (r.name, r.arrival, r.at_km, r.minutes) for r in planned.stops
+    ]
+    assert all(row.verdict is None for row in staged.stops)
+    view = day_view([staged], "variant")
+    assert view.startswith(f"**Day 1** — {planned.date}: {planned.distance_km:.1f} km")
+    assert "Research" not in view
+    for number, row in enumerate(planned.stops, start=1):
+        assert f"| {number} | {row.arrival or '—'} |" in view
+
+
+def test_a_proposal_lists_its_stops_in_the_order_proposed_with_no_arrival():
+    stops = [
+        PricedStop("Bakery", "node/1", 30.2, 20, 3.5),
+        PricedStop(None, None, 12.0, 15, 0.0),
+    ]
+
+    view = proposal_view(2, proposed_rows(stops))
+
+    assert view.splitlines() == [
+        "**Day 2: the stops proposed**",
+        "",
+        "| # | km | Stop | Minutes | Detour |",
+        "|---|---|---|---|---|",
+        "| 1 | 30.2 | Bakery | 20 | 3.5 min |",
+        "| 2 | 12.0 | Stop at km 12.0 | 15 | 0.0 min |",
+    ]
+
+
+def test_a_day_with_nothing_on_it_says_so():
+    assert timeline_lines((), stage="variant") == ["No stops are planned on this day."]

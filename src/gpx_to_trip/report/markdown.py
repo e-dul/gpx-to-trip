@@ -13,47 +13,23 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.result import SOURCE_TIER_TEXT
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
+from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.types.report import (
     Assumptions,
     CitedSource,
     DayContent,
-    OvernightRow,
     Pace,
     Register,
     ReportContent,
     ResearchedStop,
-    StopRow,
     UncitedSources,
 )
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.utils.clock import clock_text, date_text, duration_text
-
-# A stop's minutes by where they came from (``minutes_origin``): the rider's
-# carry no mark, which the legend says.
-_MINUTES_TEXT = {
-    "rider": None,
-    "source": "source-reported",
-    "effort": "estimated",
-    "none": "no minutes of its own",
-}
-
-_TIER_TEXT = {
-    "official": "official",
-    "crowd_sourced": "crowd-sourced",
-    "editorial": "editorial",
-    "derived": "derived",
-    "unknown": "unknown tier",
-}
-
-_RESEARCH_TEXT = {
-    "verified": "verified",
-    "lead": "lead, not verified",
-    "untestable": "period not stated",
-    "unsourced": "no source",
-}
 
 _VERDICT_TEXT = {
     "verified": "verified for the day by an official source",
@@ -62,21 +38,6 @@ _VERDICT_TEXT = {
     "unsourced": "no source cited",
 }
 
-# A position stop is called by what it is for and where: its settlement says
-# where and not what (run 20261207T162340Z's table held "Świdnica" twice, a
-# meal and a walk), and the rider's line says both with the minutes in it
-# («Meal in 40 min meal in Świdnica old town after the church», RP-6).
-_POSITION_PURPOSE = {
-    "meal": "Meal",
-    "food": "Food",
-    "rest": "Break",
-    "water": "Water",
-    "resupply": "Shopping",
-    "attraction": "Sightseeing",
-    "other": "Stop",
-}
-
-_OWNER_TEXT = {"rider": "yours", "planner": "planner's"}
 
 _OSM_ATTRIBUTION = (
     "Map data © OpenStreetMap contributors, available under the Open Database License "
@@ -184,7 +145,11 @@ def claim_lines(researched: Sequence[ResearchedStop]) -> list[str]:
         at = f" (km {stop.at_km:.1f})" if stop.at_km is not None else ""
         lines.append(
             f"- {inline(stop.name)}{at}: {_VERDICT_TEXT[stop.verdict]}"
-            + (f"; cites {', '.join(_TIER_TEXT[t] for t in stop.tiers)}" if stop.tiers else "")
+            + (
+                f"; cites {', '.join(SOURCE_TIER_TEXT[t] for t in stop.tiers)}"
+                if stop.tiers
+                else ""
+            )
             + f". {_facts_text(stop)}"
             + (f" {_done_for_text(stop.done_for, stop.date)}" if stop.done_for else "")
         )
@@ -239,10 +204,6 @@ def _done_for_text(done: DoneFor, day: Any) -> str:
 
 def _duration(hours: float | None) -> str:
     return "unknown" if hours is None else duration_text(round(hours * 60))
-
-
-def _minutes(value: float) -> str:
-    return f"{value:.0f}" if value == round(value) else f"{value:.1f}"
 
 
 def legend_lines(pace: Pace | None) -> list[str]:
@@ -337,7 +298,7 @@ def day_lines(
         lines.append(_daylight_line(day))
         if day.boundary_reason:
             lines.append(f"- **Why the day ends here:** {inline(day.boundary_reason)}")
-        lines += ["", *_stop_table(day), ""]
+        lines += ["", *timeline_lines(day.stops, day.riding_ends, day.overnight), ""]
         areas = _area_lines(day)
         if areas:
             lines += [*areas, ""]
@@ -416,19 +377,6 @@ def _daylight_line(day: DayContent) -> str:
     return line
 
 
-def _stop_name(row: StopRow) -> str:
-    name = row.name
-    if row.position:
-        purpose = _POSITION_PURPOSE.get(row.kind, "Stop")
-        if row.settlement:
-            name = f"{purpose} in {row.settlement}"
-        elif row.at_km is not None:
-            name = f"{purpose} at km {row.at_km:.1f}"
-    if row.area is not None:
-        name = f"{name} (area, km {row.area.from_km:.1f}–{row.area.to_km:.1f})"
-    return name
-
-
 def _area_lines(day: DayContent) -> list[str]:
     """Each area stop whole: its stretch, what it offers and the choice put to the rider (D-16)."""
     lines = []
@@ -447,70 +395,6 @@ def _area_lines(day: DayContent) -> list[str]:
             + ". Your choice: one of these, or another in the stretch."
         )
     return lines
-
-
-def _research(row: StopRow) -> str | None:
-    if row.verdict is None:
-        return None
-    cited = sorted({_TIER_TEXT[tier] for tier in row.tiers})
-    return _RESEARCH_TEXT[row.verdict] + (f" ({', '.join(cited)})" if cited else "")
-
-
-def _stop_table(day: DayContent) -> list[str]:
-    """The day's timeline: its stops, the riding's end before the after-ride ones, the night."""
-    if not day.stops and day.overnight is None:
-        return ["No stops are planned on this day."]
-    lines = [
-        "| # | Arrive | km | Stop | Whose | Minutes | Detour | Research |",
-        "|---|---|---|---|---|---|---|---|",
-    ]
-    ends = day.riding_ends
-    # Numbered as the day's map numbers its markers (``report.map``).
-    for number, row in enumerate(day.stops, start=1):
-        if ends is not None and row.riding == "after":
-            lines.append(f"| | {ends} | — | **Riding ends** | | | | |")
-            ends = None
-        name = (
-            inline(_stop_name(row))
-            + {
-                "before": " *(before the ride)*",
-                "during": "",
-                "after": " *(after the ride)*",
-            }[row.riding]
-        )
-        mark = _MINUTES_TEXT.get(row.minutes_origin or "", "origin unknown")
-        minutes = _minutes(row.minutes) + (f" *({mark})*" if mark else "")
-        detour = "—" if row.detour_min is None else f"{row.detour_min:.1f} min"
-        lines.append(
-            f"| {number} | {row.arrival or '—'} "
-            f"| {'—' if row.at_km is None else f'{row.at_km:.1f}'} "
-            f"| {name} | {_OWNER_TEXT[row.owner]} | {minutes} | {detour} "
-            f"| {_research(row) or '—'} |"
-        )
-    if ends is not None:
-        lines.append(f"| | {ends} | — | **Riding ends** | | | | |")
-    night = day.overnight
-    if night is not None:
-        lines.append(
-            f"| | — | {'—' if night.at_km is None else f'{night.at_km:.1f}'} "
-            f"| {inline(_night_text(night))} | planner's | | | "
-            f"{inline('; '.join(night.sources)) or '—'} |"
-        )
-    return lines
-
-
-def _night_text(night: OvernightRow) -> str:
-    """The night as a row: the area, the ride out and back, the places to stay mapped (D-103)."""
-    parts = [f"Night: {night.area}"]
-    if night.offset_m is not None:
-        parts.append(
-            "on the route"
-            if night.offset_m < 50
-            else f"{night.offset_m / 1000:.1f} km off the route, ridden out and back"
-        )
-    if night.candidates is not None:
-        parts.append(f"{night.candidates} places to stay mapped, none booked")
-    return ", ".join(parts)
 
 
 def assumption_lines(held: Assumptions) -> list[str]:
@@ -580,7 +464,7 @@ def _cited_line(row: CitedSource) -> str:
     parts = [inline(source.title)]
     if source.publisher:
         parts.append(inline(source.publisher))
-    parts.append(_TIER_TEXT[source.tier])
+    parts.append(SOURCE_TIER_TEXT[source.tier])
     days = sorted({at.date().isoformat() for at in row.retrieved})
     if days:
         parts.append("retrieved " + ", ".join(days))
