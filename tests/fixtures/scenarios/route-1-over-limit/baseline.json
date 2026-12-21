@@ -271,7 +271,9 @@
    89,
    "save-report",
    "ok",
-   []
+   [
+    "report_prose_absent"
+   ]
   ],
   [
    1001,
@@ -339,19 +341,22 @@
    "save-report",
    "warning",
    [
-    "report_plan_unvalidated"
+    "report_plan_unvalidated",
+    "report_prose_absent"
    ]
   ]
  ],
  "documents": {
   "brief": 2,
   "exports": 2,
+  "map": 2,
   "merged-candidates": 1,
   "places": 1,
   "plan": 2,
   "prefetch": 4,
   "prefetch-raw": 36,
   "prefetch-text": 3,
+  "profile": 2,
   "query": 6,
   "ranking": 3,
   "raw": 6,

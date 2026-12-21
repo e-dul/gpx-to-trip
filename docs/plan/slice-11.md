@@ -10,8 +10,11 @@ and § Slice order its place: first, before 11a, 12, 12a and 13.
 
 **To pick up:** tasks 1 to 6, 8 to 11 and 9a are built (0.70.0 to 0.77.0,
 2026-12-20 and 21, § *Task 1 as built* to § *Task 11 as built*; 7 moved to
-V2), and 9a; task 12 next, the closing run (needs the owner's go), then the tasks in order. The scenarios' baselines differ from task 4 on and are
-rewritten once, later in the slice (`run_benchmark.py --write-baseline`). Read § *Tasks*, § *Left to design* and the task's own design under
+V2), and 9a; task 12 next, the closing run (needs the owner's go). The
+scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
+`baseline.json` gains the maps and profiles and `save-report`'s
+`report_prose_absent`, nothing else; route-1's and route-2's
+`benchmark.json` replay sections (their session and recorded run kept). Read § *Tasks*, § *Left to design* and the task's own design under
 § *Decisions and what is left*; § *The design*, § *What it would hold* and
 the findings sections (§ *From …*) when a task names them.
 
@@ -796,7 +799,8 @@ written; the report is written whole and never edited.
   gone and the header's line. The scenarios' baseline differs where each
   `save-report` gains `report_prose_absent` (multi-day steps 67, 76, 97):
   reported, not failed. The baselines are rewritten once, later in this
-  slice when more of its changes are in, not per task (owner, 2026-12-21).
+  slice when more of its changes are in, not per task (owner, 2026-12-21);
+  done at 0.77.0 (§ *To pick up*).
 - **Not built here:** the trial cases and their judge (task 12).
 
 ### Task 5 as built (0.73.0, 2026-12-21)

@@ -314,18 +314,22 @@
    86,
    "save-report",
    "ok",
-   []
+   [
+    "report_prose_absent"
+   ]
   ]
  ],
  "documents": {
   "brief": 2,
   "exports": 1,
+  "map": 1,
   "merged-candidates": 1,
   "places": 1,
   "plan": 1,
   "prefetch": 3,
   "prefetch-raw": 30,
   "prefetch-text": 1,
+  "profile": 1,
   "query": 6,
   "ranking": 2,
   "raw": 6,

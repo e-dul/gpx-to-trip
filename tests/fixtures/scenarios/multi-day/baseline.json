@@ -505,7 +505,9 @@
    126,
    "save-report",
    "ok",
-   []
+   [
+    "report_prose_absent"
+   ]
   ],
   [
    127,
@@ -567,7 +569,9 @@
    135,
    "save-report",
    "ok",
-   []
+   [
+    "report_prose_absent"
+   ]
   ],
   [
    136,
@@ -717,19 +721,23 @@
    170,
    "save-report",
    "ok",
-   []
+   [
+    "report_prose_absent"
+   ]
   ]
  ],
  "documents": {
   "adjustment": 4,
   "brief": 6,
   "exports": 3,
+  "map": 12,
   "merged-candidates": 3,
   "places": 1,
   "plan": 3,
   "prefetch": 9,
   "prefetch-raw": 94,
   "prefetch-text": 5,
+  "profile": 12,
   "query": 7,
   "ranking": 11,
   "raw": 7,

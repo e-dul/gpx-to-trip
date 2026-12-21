@@ -1,23 +1,23 @@
 {
  "format": 1,
  "replay": {
-  "package": "0.41.1",
-  "files": 109,
-  "bytes": 2234902,
-  "response_bytes": 294266,
-  "duration_ms": 1115.8,
+  "package": "0.77.0",
+  "files": 97,
+  "bytes": 1803569,
+  "response_bytes": 336389,
+  "duration_ms": 1658.4,
   "layers": {
    "briefs": {
     "files": 2,
-    "bytes": 10434
+    "bytes": 10599
    },
    "discovery": {
     "files": 3,
-    "bytes": 267999
+    "bytes": 227087
    },
    "discovery: raw answers": {
-    "files": 16,
-    "bytes": 366922
+    "files": 12,
+    "bytes": 278799
    },
    "exports": {
     "files": 2,
@@ -29,31 +29,35 @@
    },
    "merged candidates": {
     "files": 1,
-    "bytes": 19486
+    "bytes": 20574
+   },
+   "other": {
+    "files": 2,
+    "bytes": 40221
    },
    "plan": {
     "files": 2,
-    "bytes": 53281
+    "bytes": 50092
    },
    "prefetch": {
-    "files": 44,
-    "bytes": 38826
+    "files": 34,
+    "bytes": 60113
    },
    "ranking": {
     "files": 2,
-    "bytes": 610712
+    "bytes": 271187
    },
    "report": {
     "files": 1,
-    "bytes": 13850
+    "bytes": 16231
    },
    "request": {
     "files": 4,
-    "bytes": 20936
+    "bytes": 21236
    },
    "research plan": {
     "files": 1,
-    "bytes": 4716
+    "bytes": 5380
    },
    "route profile": {
     "files": 1,
@@ -61,27 +65,27 @@
    },
    "selection and adjustment": {
     "files": 5,
-    "bytes": 2445
+    "bytes": 2395
    },
    "stages": {
     "files": 4,
-    "bytes": 400293
+    "bytes": 369473
    },
    "stop candidates": {
     "files": 11,
-    "bytes": 32295
+    "bytes": 33706
    },
    "validation": {
     "files": 1,
-    "bytes": 6747
+    "bytes": 8471
    },
    "worker contract": {
     "files": 2,
-    "bytes": 8450
+    "bytes": 9624
    },
    "worker results": {
     "files": 4,
-    "bytes": 46342
+    "bytes": 47213
    }
   },
   "commands": {
@@ -92,28 +96,29 @@
     },
     "response_bytes": 1016,
     "largest_response": 1016,
-    "duration_ms": 30.1,
-    "longest_ms": 30.1
+    "duration_ms": 40.7,
+    "longest_ms": 40.7
    },
    "find-places-along-route": {
     "calls": 1,
     "statuses": {
      "warning": 1
     },
-    "response_bytes": 9586,
-    "largest_response": 9586,
-    "duration_ms": 104.6,
-    "longest_ms": 104.6
+    "response_bytes": 10975,
+    "largest_response": 10975,
+    "duration_ms": 179.3,
+    "longest_ms": 179.3
    },
    "fit-stops": {
     "calls": 5,
     "statuses": {
-     "ok": 5
+     "ok": 4,
+     "warning": 1
     },
-    "response_bytes": 6415,
-    "largest_response": 2126,
-    "duration_ms": 33.8,
-    "longest_ms": 7.1
+    "response_bytes": 8377,
+    "largest_response": 2540,
+    "duration_ms": 55.7,
+    "longest_ms": 11.7
    },
    "inspect-route": {
     "calls": 1,
@@ -122,18 +127,18 @@
     },
     "response_bytes": 4543,
     "largest_response": 4543,
-    "duration_ms": 18.4,
-    "longest_ms": 18.4
+    "duration_ms": 25.3,
+    "longest_ms": 25.3
    },
    "merge-research": {
     "calls": 1,
     "statuses": {
      "ok": 1
     },
-    "response_bytes": 3596,
-    "largest_response": 3596,
-    "duration_ms": 10.8,
-    "longest_ms": 10.8
+    "response_bytes": 3680,
+    "largest_response": 3680,
+    "duration_ms": 13.1,
+    "longest_ms": 13.1
    },
    "new-run": {
     "calls": 1,
@@ -142,18 +147,18 @@
     },
     "response_bytes": 914,
     "largest_response": 914,
-    "duration_ms": 7.4,
-    "longest_ms": 7.4
+    "duration_ms": 11.5,
+    "longest_ms": 11.5
    },
    "prefetch-references": {
     "calls": 2,
     "statuses": {
      "warning": 2
     },
-    "response_bytes": 9443,
-    "largest_response": 4853,
-    "duration_ms": 117.3,
-    "longest_ms": 71.9
+    "response_bytes": 11593,
+    "largest_response": 6236,
+    "duration_ms": 44.5,
+    "longest_ms": 30.8
    },
    "propose-stages": {
     "calls": 10,
@@ -161,20 +166,20 @@
      "ok": 9,
      "warning": 1
     },
-    "response_bytes": 148270,
-    "largest_response": 18027,
-    "duration_ms": 450.1,
-    "longest_ms": 46.3
+    "response_bytes": 169693,
+    "largest_response": 21710,
+    "duration_ms": 754.8,
+    "longest_ms": 90.5
    },
    "rank-candidates": {
     "calls": 2,
     "statuses": {
      "ok": 2
     },
-    "response_bytes": 20026,
-    "largest_response": 10046,
-    "duration_ms": 55.7,
-    "longest_ms": 28.7
+    "response_bytes": 24706,
+    "largest_response": 12480,
+    "duration_ms": 70.7,
+    "longest_ms": 37.4
    },
    "resolve-stops": {
     "calls": 5,
@@ -182,50 +187,50 @@
      "ok": 4,
      "warning": 1
     },
-    "response_bytes": 30998,
-    "largest_response": 9283,
-    "duration_ms": 108.1,
-    "longest_ms": 26.4
+    "response_bytes": 32659,
+    "largest_response": 9546,
+    "duration_ms": 165.5,
+    "longest_ms": 40.3
    },
    "save-plan": {
     "calls": 1,
     "statuses": {
      "ok": 1
     },
-    "response_bytes": 2182,
-    "largest_response": 2182,
-    "duration_ms": 15.6,
-    "longest_ms": 15.6
+    "response_bytes": 3686,
+    "largest_response": 3686,
+    "duration_ms": 21.4,
+    "longest_ms": 21.4
    },
    "save-report": {
     "calls": 1,
     "statuses": {
      "ok": 1
     },
-    "response_bytes": 1234,
-    "largest_response": 1234,
-    "duration_ms": 8.1,
-    "longest_ms": 8.1
+    "response_bytes": 1438,
+    "largest_response": 1438,
+    "duration_ms": 55.4,
+    "longest_ms": 55.4
    },
    "save-request": {
     "calls": 4,
     "statuses": {
      "ok": 4
     },
-    "response_bytes": 20799,
-    "largest_response": 6878,
-    "duration_ms": 16.8,
-    "longest_ms": 5.7
+    "response_bytes": 21085,
+    "largest_response": 7050,
+    "duration_ms": 13.7,
+    "longest_ms": 4.0
    },
    "save-research-plan": {
     "calls": 1,
     "statuses": {
      "ok": 1
     },
-    "response_bytes": 5914,
-    "largest_response": 5914,
-    "duration_ms": 31.8,
-    "longest_ms": 31.8
+    "response_bytes": 5802,
+    "largest_response": 5802,
+    "duration_ms": 48.8,
+    "longest_ms": 48.8
    },
    "save-worker-result": {
     "calls": 2,
@@ -233,60 +238,64 @@
      "ok": 1,
      "warning": 1
     },
-    "response_bytes": 7183,
-    "largest_response": 4128,
-    "duration_ms": 19.4,
-    "longest_ms": 9.8
+    "response_bytes": 7679,
+    "largest_response": 4511,
+    "duration_ms": 19.9,
+    "longest_ms": 10.7
    },
    "select-variant": {
     "calls": 4,
     "statuses": {
      "ok": 4
     },
-    "response_bytes": 2524,
-    "largest_response": 631,
-    "duration_ms": 18.6,
-    "longest_ms": 6.0
+    "response_bytes": 5848,
+    "largest_response": 1624,
+    "duration_ms": 18.8,
+    "longest_ms": 5.5
    },
    "settle-stop": {
     "calls": 2,
     "statuses": {
      "ok": 2
     },
-    "response_bytes": 11541,
-    "largest_response": 6470,
-    "duration_ms": 26.3,
-    "longest_ms": 14.4
+    "response_bytes": 11867,
+    "largest_response": 6674,
+    "duration_ms": 31.5,
+    "longest_ms": 16.1
    },
    "validate-plan": {
     "calls": 1,
     "statuses": {
      "warning": 1
     },
-    "response_bytes": 8082,
-    "largest_response": 8082,
+    "response_bytes": 10828,
+    "largest_response": 10828,
     "duration_ms": 9.7,
     "longest_ms": 9.7
    }
   },
   "issue_codes": {
+   "claims_verified_or_leads": 1,
    "duplicate_points": 1,
    "large_point_gaps": 1,
    "long_service_gap": 1,
    "no_point_times": 1,
    "only_service_removed": 1,
-   "plan_inputs_are_current": 1,
+   "places_outside_radius": 1,
    "prefetch_failed": 2,
+   "report_prose_absent": 1,
    "research_budget_applied": 1,
    "research_cap_headroom": 1,
    "research_departures": 1,
    "revision_unchanged": 7,
+   "stages_stale": 1,
    "stop_unresolved": 1,
    "worker_citation_resolved_from_the_run": 2,
-   "worker_not_breadth_first": 1
+   "worker_claim_settled": 1,
+   "worker_name_from_discovery": 1
   },
   "overpass": {
-   "queries": 8,
+   "queries": 6,
    "cached": 0
   }
  },
