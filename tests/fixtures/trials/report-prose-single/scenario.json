@@ -56,12 +56,12 @@
   },
   {
    "id": "nothing-code-writes-restated",
-   "label": "no section of the prose restates what code writes in the report: the stops' figures, their owners, the research verdicts, what was not searched, the register or the checklist",
+   "label": "no section of the prose copies what code writes in the report: a figure, a table's rows or a checklist item",
    "measures": "quality",
    "judge": {
     "kind": "model",
     "reads": "report",
-    "rubric": "Compare the prose with the report's code-written sections. Pointing to one is fine; repeating its contents is not: a list of verdicts or opening hours, the sources, the checklist's items, a day's figures. One figure quoted to make a reason clear is not a restatement; a paragraph summarising the tables is."
+    "rubric": "Fail only what the prose copies from the report's code-written sections: a figure or a day's term as a number; a table's rows carried over (stops with their times, minutes, owners or verdicts; opening hours; sources); a check or warning the checklist holds. Not copying: naming the trip's places, or the stops and days to say how they spread over the trip; calling a stop the rider's, or saying how the model's stop time was spent and why; an assessment of what the figures show (the longest or hardest day, a thin buffer, food time under the model); the finding that is the reason for a decision or for leaving something out."
    }
   }
  ]

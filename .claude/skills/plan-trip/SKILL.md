@@ -1080,12 +1080,14 @@ uv run gpx-to-trip save-report --prose <run>/report/report-prose.json --run <run
 (D-93). Exported distances differ slightly from those requested (D-07).
 
 `save-report` writes `report/report-v<N>.md` whole from the saved plan: the
-experimental-use notice, each day's figures and timeline (whose stop each
-is, arrivals buffer-free, the day's end once, sun times, the provenance
-legend), each researched stop's verdict, hours and access and what its
-research was done for (D-109), the backups, §7's figures, the plan's
-assumptions, open questions and uncertainties, the register of the sources
-it rests on, the checklist from its `verification_tasks`, last the metadata
+experimental-use notice, §7's figures per day, each day's terms (its start,
+limits, finish and buffer), figures, longest stretch with no shop and with
+no food, and timeline (whose stop each is, arrivals buffer-free, the day's
+end once, sun times, the provenance legend), each researched stop's
+verdict, hours and access and what its research was done for (D-109), the
+checklist from its `verification_tasks`, the plan's assumptions, open
+questions and uncertainties, the backups, what was not searched and the
+register of the sources it rests on, last the metadata
 naming the plan version and, on a revised plan, the days it changed, and in
 `report/report-v<N>/` a map and a height profile of the trip and of each day,
 which it embeds (`maps` lists them). **None of it is yours to retype,
@@ -1100,9 +1102,18 @@ correction left included; `judgement`, step 8.1's; `left_out`, what was
 considered and left out, a line each. Write plain text: paragraphs, line
 breaks and `- ` or `1.` lists are kept, other markup is taken out
 (`report_prose_unmarked`). Each is optional and capped: one over
-its cap is refused, naming it, and you shorten it. Code writes the stops'
-owners, the research verdicts, what was not searched, the register and the
-checklist: restate none of them, and refer to a figure, never retype one. A
+its cap is refused, naming it, and you shorten it.
+
+**You write the prose before the report exists, so you do not see what it
+shows: everything above.** The prose says why, never what. Name a term or a
+stop, not its figure («your day-3 finish limit», not «14:00»; «the meal you
+asked for at the lake», not «30 min»). Carry over no table's rows (the
+stops with their times, owners or verdicts, the hours, the sources), and
+repeat no check or warning the checklist holds (a holiday, the forecast). What is yours: the places of the
+trip named, how the stops and the effort spread over the days, an
+assessment of what the figures show (the hardest day, a thin buffer, food
+under the model), and the finding that was the reason for a decision or for
+leaving something out. A
 check before riding or an assumption the plan lacks goes into the plan's
 draft and `save-plan`, not into the prose. The report file is never edited:
 a change is new prose or a new plan, then `save-report` again.
@@ -1115,8 +1126,9 @@ tasks carry "check the forecast for <date>".
 **Ask the rider whether they accept the plan before closing.** A change they ask
 for is §10 inside this run: a request change is a new `save-request`, then
 whatever it reaches — `resolve-stops`, `propose-stages`, `select-variant`,
-`adjust-variant` — and a new plan version, validated and reported again; the
-previous version stays. Tell the rider what changed, what was kept as it was,
+`adjust-variant` — and a new plan version, validated and reported again,
+its prose written again for it (`save-report` refuses prose for another
+version); the previous version stays. Tell the rider what changed, what was kept as it was,
 and what the change exposed (D-95). Over more than one day, `propose-stages`'
 `reach` says it, compared with the previous proposal: each field changed and
 the days it reaches, the days that differ and those kept (D-103); say "day 2

@@ -12,10 +12,10 @@ and § Slice order its place: first, before 11a, 12, 12a and 13.
 2026-12-20 and 21, § *Task 1 as built* to § *Task 11 as built*; 7 moved to
 V2), and 9a; the three fixes of § *To fix before the slice closes* are
 built (0.78.0, 2026-12-21, as built there), and the owner has read the
-regenerated reports. Task 12's trial cases and judges are built
-(§ *Task 12's trial cases as built*); next their first round, one live
-trial per case, then the second, then the closing run (each needs the
-owner's go). The
+regenerated reports. Task 12's trial cases and judges are built and
+their trials closed by the owner (§ *Task 12's trial cases as built*);
+next the closing run, a driven multi-day run with one correction reviewed
+with `review-run` (Done when item 4; needs the owner's go). The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
 `report_prose_absent`, nothing else; route-1's and route-2's
@@ -1081,8 +1081,101 @@ and task 12's design* set them. No live trial run yet.
   report, not the reply, under its own system prompt); no verdict without
   a report or a run; and the refusals at load (an unknown section, `reads`
   on a code label). trial-state.md's table and judges updated.
-- **Next:** round 1, one live trial per case (`--trials 1`), needing the
-  owner's go.
+- **Round 1 (2026-12-21, owner's go; cd9f9f0, 0.78.0, Sonnet at high,
+  `~/gpx-trial-report`; probe 13 of 13).** Both trials saved the report with
+  all four sections for plan v1, the judgement met, and the decisions and
+  the restatement labels failed:
+
+  | Case | Cost (session + grader) | Wall | Prose saved | Decisions | Judgement | Nothing restated |
+  |---|---|---|---|---|---|---|
+  | single | $0.394 ($0.258 + $0.136) | 40.6 s | met | not met | met | not met |
+  | multi | $0.423 ($0.280 + $0.143) | 54.5 s | met | not met | met | not met |
+
+  The grader's reasons. *Decisions*, single: the reasons are given, but «the
+  40 minutes you asked for» and «the 30 minutes of buffer» retype the
+  table's minutes; multi: the reasons are given, but «day 1 starts at
+  10:00 … day 3 must finish by 14:00 with a 20 min buffer» retypes the
+  day's terms. *Restated*, single: «Every stop is yours: the Bardo visit,
+  the pass, …» repeats the *Whose* column, the food shortfall repeats the
+  Food line, and *left out*'s «no opening hours or access terms were
+  found» repeats research findings; multi: the judgement lists which named
+  stops fall on which day, and the decisions repeat each day's terms.
+  The judgement label asks for how the stops are spread over the days,
+  which the restatement label then counts as repeating the table. The
+  grader cost about three times the earlier cases' ($0.03 a trial): it
+  reads the whole report three times. Trial files:
+  `~/gpx-trial-report/results/planner-report-prose-{single,multi}-*`.
+- **Decided after round 1 (owner, 2026-12-21).** (1) The restatement
+  label allows naming stops and days to say how they are spread, and the
+  finding that was the reason something was left out; lists, figures,
+  terms and verdicts stay a restatement (the rubric's «one figure quoted to
+  make a reason clear» dropped, as it contradicted the decisions label).
+  (2) The figure rule stays strict and the skill's step 9 states it
+  alone, with examples, after a list of what the report already shows: the
+  planner writes the prose before `save-report` and never sees the report
+  (owner: some repetition follows from that), and the rule had been one
+  clause at the end of a list. The order (prose first, D-16) is unchanged.
+  Next: round 1 again.
+- **Round 1 again (2026-12-21, owner's go; cd9f9f0 with the skill and the
+  two cases copied in, `dirty`).** Single $0.412 ($0.283 + $0.129), 42.6 s;
+  multi $0.476 ($0.328 + $0.149), 53.4 s. Both: prose saved, decisions
+  met (no figure retyped, a reason each), judgement met, restatement not
+  met. The grader's reasons, single: the intro lists the rider's stops,
+  the decisions say «Every stop is yours» and give the fortress's
+  guided-tour finding as the reason the stop is an outside walk, the
+  judgement names the thin buffer and the food time below the model;
+  multi: the day-2 food shortfall, the day-3 buffer and day 2's room
+  before its finish, the 3 May holiday warning that the checklist holds,
+  day 2 as «the longest, with the most climbing and stops». Two are the
+  planner's: «Every stop is yours» (the skill's own example) and the
+  holiday, copied from the checklist. The rest is what the judgement
+  label and D-108 ask the judgement to assess, or the reason a decision
+  rests on.
+- **Decided after the rerun (owner, 2026-12-21: (a)).** The restatement
+  label fails only copying: a figure or a day's term as a number, a table's
+  rows carried over, a check or warning the checklist holds, whose the
+  stops are. Naming places, how stops and effort spread, an assessment of
+  what the figures show and the finding a decision rests on are the
+  prose's own. The skill's step 9 says the same, with the checklist in its
+  examples. Reviewing step 9 and procedure §7 and §9 for what else the
+  report touches (owner's ask): step 9 listed the report's contents twice,
+  differently (the first list lacked the day's terms, the no-shop and
+  no-food stretch, what was not searched), now one list in the report's
+  order that the rule refers to; step 10's correction did not say its
+  prose is written again for the new plan version (`save-report` refuses
+  the old one, and without it the report loses the agent's four
+  sections), now it does. The procedure needed nothing: §9 already holds
+  the rule («from where it was saved and not from a second telling») and
+  §7 the judgement's scope. Seen, not changed: §7's *Done when* carries
+  D-109's «a stop whose research was done for another date … names them»,
+  which is the report's (§9) to show.
+- **Round 1, third run (2026-12-21, owner's go; the (a) rubric and step 9
+  copied in).** Single: $0.396 ($0.264 + $0.132), 36.9 s, all four labels
+  met. Multi: $0.458 ($0.317 + $0.141), 57.9 s, three met; the restatement
+  label not met on one sentence of the decisions: «Day 2 holds your Stary
+  Sącz square break and the Nowy Sącz time … The rest of each day's stop
+  time is the model's, and it is spent on meals and short pauses, in line
+  with your wish for more time riding outside», read as stating whose the
+  stops are. Round 1's three runs cost $2.53 in all.
+- **Decided (owner, 2026-12-21: (a)).** The separate ban on saying whose
+  the stops are is dropped from the label and the skill: step 9's own
+  example names a term as the rider's («the meal you asked for»), and how
+  the model's stop time was spent, with why, is a decision. A stop table
+  carried over with its owners stays a restatement (a table's rows).
+- **Final round (2026-12-21, owner's go: one trial per case to finish).**
+  Single: $0.387 ($0.261 + $0.126), 41.7 s; multi: $0.473 ($0.331 +
+  $0.142), 57.9 s; all four labels met in both. The multi trial validated
+  plan v1 twice before writing (validation-002, -003): the restart summary
+  does not carry §7's figures, so it read them from `validate-plan`; no
+  plan changed. Four trials per case in all, $3.39; only the last ran on
+  the final skill and labels.
+- **The trials closed (owner, 2026-12-21).** Done when item 3's two rounds
+  of 3 of 3 are replaced by these four trials per case, the last passing
+  both. The owner's reason: the trials did their work before the closing
+  run, at their cost: they found the planner retyping the rider's figures
+  (stale after a revision), two labels contradicting each other, and step
+  10 not rewriting the prose after a correction (a corrected plan's report
+  would lose the agent's four sections).
 
 ### The last design questions (owner, 2026-12-19: agreed)
 
@@ -1694,6 +1787,9 @@ Decided 2026-12-19, checked in this order:
    (`--trials 1`), fixed until both pass, then two more per case
    (`--trials 2`). A failure in the second round reopens the fix and both
    rounds. Each round needs the owner's go (live calls).
+   **Closed by the owner (2026-12-21)** on four trials per case, the last,
+   on the final skill and labels, meeting every label in both
+   (§ *Task 12's trial cases as built*).
 4. A driven multi-day run with one correction closes with a report and maps
    whose figures, timeline, register and checklist are rendered from the
    run, no figure retyped, nothing internal outside the metadata, the
