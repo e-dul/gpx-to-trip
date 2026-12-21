@@ -10,8 +10,10 @@ and § Slice order its place: first, before 11a, 12, 12a and 13.
 
 **To pick up:** tasks 1 to 6, 8 to 11 and 9a are built (0.70.0 to 0.77.0,
 2026-12-20 and 21, § *Task 1 as built* to § *Task 11 as built*; 7 moved to
-V2), and 9a; next the three fixes of § *To fix before the slice closes*,
-then task 12, the closing run (needs the owner's go). The
+V2), and 9a; the three fixes of § *To fix before the slice closes* are
+built (0.78.0, 2026-12-21, as built there); next the owner's reading of the
+two regenerated review reports, then task 12, the closing run (needs the
+owner's go). The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
 `report_prose_absent`, nothing else; route-1's and route-2's
@@ -1561,6 +1563,54 @@ Fixed before task 12's closing run.
 
 Each changes the reports, so the scenarios' baselines are rewritten once
 after all three, and the two review reports regenerated.
+
+**As built (0.78.0, 2026-12-21).** All three, in `save-report`
+(cli/deliverables.py), `report/document.py` and `constants/result.py`.
+
+- *The folder.* The report's version is assigned first
+  (`Run.next_number` in `report/`), so its drawings are written into
+  `report/report-v<N>/` under it, named `map.svg`, `map-day-<d>.svg`,
+  `profile.svg`, `profile-day-<d>.svg`, and linked relative to the report
+  (`report-v<N>/map.svg`). The prose's stored copies go to `report/` too.
+  `--prose` has no default; its help and SKILL.md step 9 name
+  `report/report-prose.json`.
+- *Decided while building:* the drawings are written as plain files with
+  no manifest rows of their own; the report's row names them in its
+  `derived_from`, as before, and `close_run`'s artifact list holds them.
+  They are the report's parts and have no version of their own, so a
+  `map`/`profile` row would repeat the report's. The report's own text
+  names its version and time, so D-44's dedupe never fired for a report
+  and the shared version changes nothing there.
+- *Decided while building:* «Changed since …» is the line under the plan
+  version in *About this report*.
+- *Seen, not built:* a run from before 0.78.0 that gets a new report
+  numbers it from 1 in `report/` while its old ones stay at the top
+  (report-v9 at the top, then `report/report-v1.md`). Only a replay or
+  review on an old run's copy meets it; a live run is written by one
+  version.
+- *Readers changed:* `render_svgs.py` renders the newest
+  `report/report-v<N>/` (every one with `--all`), PNGs named
+  `report-v<N>-<name>.png`; the old top-level layout is no longer read.
+  `run_stats.py` counts `report/` in the report layer;
+  `planner_trial.py`'s cut strips `report/report-*.md`.
+  `transcript_stats.py`'s marks (`report-v`, `report-prose`) still match.
+  Docs: run-layout.md's rows (an old run's top-level layout noted), D-16's
+  detail (the order, the metadata, the folder), procedure §9's *Code owns*,
+  README.
+- *Checked:* 3248 passed, ruff clean; a test of the folder, names, links
+  and rows (`test_the_reports_drawings_share_its_version_in_its_own_folder`).
+  Every scenario replays with no mismatched step and every property
+  passing; the baselines rewritten: only the `map` and `profile` row
+  counts removed (13 files). `replay_versions.py --ref HEAD` (2ff7583)
+  reports only the reports' paths (`report-v*.md` only before,
+  `report/report-v*.md` only after), which hides their text, so
+  multi-day and route-1-over-limit were replayed under both and their
+  reports diffed: only the image links, the checklist and assumptions
+  moved ahead of the backups, and «Changed since» moved to the metadata.
+- *The two review reports* regenerated on fresh copies of the 2026-12-21
+  review copies, with their prose files: single-day and multi-day each
+  have `report/report-v1.md`, all headings in the new order, the drawings
+  rendered with `render_svgs.py`.
 
 ### Done when
 

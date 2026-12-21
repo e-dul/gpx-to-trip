@@ -44,6 +44,9 @@ from gpx_to_trip.utils.geo import Point, path_length_m
 
 __all__ = ["add_subcommands"]
 
+# Where the report, its drawings and its prose live in a run.
+REPORT_FOLDER = "report"
+
 
 def _plan_boundaries(run: Run) -> tuple[list[float] | None, str | None]:
     """The day boundaries of the run's current plan version, and which version that is.
@@ -90,7 +93,8 @@ def _add_save_report(subparsers: Any) -> None:
             "the newest plan, the one before it, its verdict, its discovery pass, the newest "
             "merge, and the agent's prose (--prose)"
         ),
-        writes="report-v<N>.md, report-prose-v<N>.json",
+        writes="report/report-v<N>.md, its drawings in report/report-v<N>/, "
+        "report/report-prose-v<N>.json",
         decisions="D-16, D-35, D-66, D-84, D-109",
     )
     parser.add_argument(
@@ -98,10 +102,12 @@ def _add_save_report(subparsers: Any) -> None:
         default=None,
         help=(
             "The agent's prose for the report, a report-prose document (schema --model "
-            "report-prose --example) naming the newest saved plan version: an intro, the "
+            "report-prose --example), written to report/report-prose.json, naming the "
+            "newest saved plan version: an intro, the "
             "decisions and trade-offs, the trip's judgement and what was left out, each "
             "optional and capped. Refused for another plan version, an unknown section or a "
-            "section over its cap; stored as report-prose-v<N>.json and rendered. Omit it and "
+            "section over its cap; stored as report/report-prose-v<N>.json and rendered. Omit "
+            "it and "
             "the report is written without the agent's sections."
         ),
     )
@@ -143,7 +149,10 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
 
     stored = _store_prose(run, prose, unmarked, plan_relative, issues)
 
-    version = len(run.documents("report")) + 1
+    # The drawings share the report's version, so it is assigned first: the
+    # report's text names its own version and time, so it never equals the
+    # last and is always written under this number (D-44).
+    version = run.next_number("report", directory=REPORT_FOLDER, numbering="version", suffix=".md")
     now = datetime.now(UTC)
     content = report_content(
         version,
@@ -161,12 +170,16 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         retrievals=run_source_records(run),
         track=_run_track(run),
     )
-    images = _write_maps(run, content, plan_relative)
+    images = _write_maps(run, content, version)
     maps = [path for pairs in images.values() for _, path in pairs]
+    links = {
+        day: [(alt, path.removeprefix(f"{REPORT_FOLDER}/")) for alt, path in pairs]
+        for day, pairs in images.items()
+    }
     document = run.write_revision(
         "report",
-        text=report_template(content, images),
-        directory="",
+        text=report_template(content, links),
+        directory=REPORT_FOLDER,
         suffix=".md",
         now=now,
         derived_from=[
@@ -244,12 +257,14 @@ def _run_track(run: Run) -> list[Point] | None:
 
 
 def _write_maps(
-    run: Run, content: ReportContent, plan_relative: str | None
+    run: Run, content: ReportContent, version: int
 ) -> dict[int | None, list[tuple[str, str]]]:
-    """Each map of the report and its height profile as SVGs beside it: alt texts and paths.
+    """Each map of the report and its height profile as SVGs: alt texts and run paths.
 
     The whole trip's first, then each day's; a profile only where the track
-    records heights.
+    records heights. They are the report's own parts, in ``report-v<N>/``
+    beside it under its version, so they have no rows of their own: the
+    report's row names them.
     """
     written: dict[int | None, list[tuple[str, str]]] = {}
     for view in content.maps:
@@ -260,19 +275,10 @@ def _write_maps(
         ):
             if not text:
                 continue
-            written.setdefault(view.day, []).append(
-                (
-                    alt,
-                    run.write_revision(
-                        kind,
-                        text=text,
-                        directory="",
-                        discriminator=None if view.day is None else f"day-{view.day}",
-                        suffix=".svg",
-                        derived_from=[plan_relative] if plan_relative else [],
-                    ).relative,
-                )
-            )
+            name = kind if view.day is None else f"{kind}-day-{view.day}"
+            relative = f"{REPORT_FOLDER}/report-v{version}/{name}.svg"
+            run.write_text(relative, text)
+            written.setdefault(view.day, []).append((alt, relative))
     return written
 
 
@@ -412,7 +418,7 @@ def _store_prose(
         return run.write_revision(
             "report-prose",
             prose.model_dump(mode="json", exclude_none=True),
-            directory="",
+            directory=REPORT_FOLDER,
             derived_from=[plan_relative] if plan_relative else [],
         )
     issues.append(

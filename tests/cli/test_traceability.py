@@ -95,12 +95,12 @@ def _variant_day(run: str) -> dict:
 
 def test_the_report_names_the_plan_and_the_plan_names_what_it_was_built_from(planned_run):
     """The chain a reader walks, with nothing known outside the run."""
-    report = (Path(planned_run) / "report-v1.md").read_text(encoding="utf-8")
+    report = (Path(planned_run) / "report/report-v1.md").read_text(encoding="utf-8")
     rows = _rows(planned_run)
 
     # The report says which plan version it is about, and the row agrees.
     assert "Plan version 1 (`plans/plan-v1.json`)" in report
-    assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows["report/report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
 
     # plan -> selection -> proposal -> the pass and the table it was built on.
     built_from = rows["plans/plan-v1.json"]["derived_from"]
@@ -113,7 +113,7 @@ def test_the_report_names_the_plan_and_the_plan_names_what_it_was_built_from(pla
         "places/route-bins-001.json",
     ]
     # Every document in the chain exists where its row says it does.
-    for path in ["report-v1.md", *built_from, "stages/stages-v1.json", *proposal_sources]:
+    for path in ["report/report-v1.md", *built_from, "stages/stages-v1.json", *proposal_sources]:
         assert (Path(planned_run) / path).is_file(), path
 
 
@@ -199,6 +199,6 @@ def test_the_plans_backups_are_the_proposals_and_the_report_lists_them(planned_r
         (20.0, 40.3, 0),
         (40.3, 60.0, 0),
     ]
-    report = (Path(planned_run) / "report-v1.md").read_text(encoding="utf-8")
+    report = (Path(planned_run) / "report/report-v1.md").read_text(encoding="utf-8")
     assert "## Backups between stops" in report
     assert "- Day 1, km 20.0–40.3: no food or supplies discovered." in report

@@ -48,12 +48,15 @@ agent*). The provenance classes are a legend plus exceptions (owner,
 2026-11-22): the legend gives the class of each kind of figure that has
 one, and a value is marked only where its class varies, a stop's minutes.
 The template holds the notice and the section headings in the
-rider's order: the intro, the days a revision changed and a partial
-result's gap, the notice, the trip as a whole with its judgement, each day,
-the decisions, then the backups, the assumptions, what was left out, the
-checklist, the register, and last *About this report*, the one section
-naming the run, the tool version, the plan version with its verdict, the
-documents it was built from and the agent's prose document (2026-12-21). An
+rider's order: the intro and a partial result's gap, the notice, the trip
+as a whole with its judgement, each day, the decisions, then the checklist,
+the assumptions, what was left out, the backups, the register, and last
+*About this report*, the one section naming the run, the tool version, the
+plan version with its verdict, the days a revision changed, the documents
+it was built from and the agent's prose document (2026-12-21). The report,
+the agent's prose and its stored copies live in the run's `report/`, and a
+report's maps and profiles in `report/report-v<N>/` under its version: they
+are its parts, with no versions of their own (2026-12-21). An
 area-level plan says at the top that it is a proposition to refine, and
 each area stop is written whole: its stretch, its count, its options and
 the choice put to the rider. The prose is plain text: markup is taken out

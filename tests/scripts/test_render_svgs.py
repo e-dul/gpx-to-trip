@@ -13,23 +13,15 @@ render = importlib.util.module_from_spec(_spec)
 sys.modules["render_svgs"] = render
 _spec.loader.exec_module(render)
 
-NAMES = [
-    "map-v1.svg",
-    "map-v2.svg",
-    "map-v10.svg",
-    "map-day-1-v2.svg",
-    "map-day-1-v3.svg",
-    "profile-day-1-v3.svg",
-    "logo.svg",
-]
+FOLDERS = ["report-v2", "report-v10", "report-v9", "report-prose-v3.json", "other"]
 
 
-def test_each_familys_newest_version_by_number_not_by_text():
-    assert render.chosen(NAMES) == ["map-day-1-v3.svg", "map-v10.svg", "profile-day-1-v3.svg"]
+def test_the_newest_reports_drawings_by_number_not_by_text():
+    assert render.chosen(FOLDERS) == ["report-v10"]
 
 
-def test_every_version_on_request_and_a_name_without_one_left_out():
-    assert render.chosen(NAMES, every=True) == sorted(set(NAMES) - {"logo.svg"})
+def test_every_reports_drawings_on_request_and_other_names_left_out():
+    assert render.chosen(FOLDERS, every=True) == ["report-v2", "report-v9", "report-v10"]
 
 
 def test_a_run_with_no_svg_is_refused_and_nothing_written(tmp_path, capsys):

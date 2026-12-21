@@ -101,6 +101,8 @@ def test_every_file_of_a_recorded_layout_has_a_layer():
         "workers/prefetch/prefetch-raw-website-1-2-001.html",
         "validation/validation-001.json",
         "report-v1.md",
+        "report/report-v2.md",
+        "report/report-v2/map-day-1.svg",
         "notes.md",
     ):
         assert stats_module.layer_of(path) != "other", path

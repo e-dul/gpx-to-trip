@@ -83,9 +83,9 @@ def test_a_register_whose_pass_is_not_found_says_so_rather_than_naming_none():
 _CODES = [
     TRIP_HEADING,
     PLAN_HEADING,
-    BACKUPS_HEADING,
-    ASSUMPTIONS_HEADING,
     CHECKLIST_HEADING,
+    ASSUMPTIONS_HEADING,
+    BACKUPS_HEADING,
     REGISTER_HEADING,
     ABOUT_HEADING,
 ]
@@ -125,10 +125,10 @@ def test_the_agents_sections_stand_where_its_prose_holds_them():
         TRIP_HEADING,
         PLAN_HEADING,
         DECISIONS_HEADING,
-        BACKUPS_HEADING,
+        CHECKLIST_HEADING,
         ASSUMPTIONS_HEADING,
         LEFT_OUT_HEADING,
-        CHECKLIST_HEADING,
+        BACKUPS_HEADING,
         REGISTER_HEADING,
         ABOUT_HEADING,
     ]

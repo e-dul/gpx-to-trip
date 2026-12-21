@@ -181,7 +181,7 @@ def load_case(case_dir: Path) -> dict:
 STRIPPED = (
     "notes.md",
     "dialogue.jsonl",
-    "report-*.md",
+    "report/report-*.md",
     "*-draft.json",
     "*/*-draft.json",
     "plans/day-*-judgement.json",

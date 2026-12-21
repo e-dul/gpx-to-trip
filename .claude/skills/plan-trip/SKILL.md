@@ -36,7 +36,7 @@ If the request needs any of these, say so plainly and plan what is left.
 Every call takes `--run <run dir>`, so the run records it. A call without it
 goes unrecorded and did not happen as far as the run is concerned.
 
-**Read only this run.** Another run's `plans/`, `report-v<N>.md`, `notes.md`
+**Read only this run.** Another run's `plans/`, `report/`, `notes.md`
 and `workers/` are never inputs, however close its track (D-06d).
 
 **One command per call, and a non-zero exit stops the step.** A command chained
@@ -1073,27 +1073,27 @@ report's prose (step 9).
 
 ```bash
 uv run gpx-to-trip export-days <track.gpx> --run <run>
-uv run gpx-to-trip save-report --prose <run>/report-prose.json --run <run>
+uv run gpx-to-trip save-report --prose <run>/report/report-prose.json --run <run>
 ```
 
 `export-days` takes the days' boundaries from the run's current plan version
 (D-93). Exported distances differ slightly from those requested (D-07).
 
-`save-report` writes `report-v<N>.md` whole from the saved plan: the
-experimental-use notice, a header naming the plan version and, on a revised
-plan, the days it changed, each day's figures and timeline (whose stop each
+`save-report` writes `report/report-v<N>.md` whole from the saved plan: the
+experimental-use notice, each day's figures and timeline (whose stop each
 is, arrivals buffer-free, the day's end once, sun times, the provenance
 legend), each researched stop's verdict, hours and access and what its
 research was done for (D-109), the backups, §7's figures, the plan's
 assumptions, open questions and uncertainties, the register of the sources
-it rests on, the checklist from its `verification_tasks`, and beside it a map
-and a height profile of the trip and of each day, which it embeds (`maps`
-lists them). **None of it is yours to retype,
+it rests on, the checklist from its `verification_tasks`, last the metadata
+naming the plan version and, on a revised plan, the days it changed, and in
+`report/report-v<N>/` a map and a height profile of the trip and of each day,
+which it embeds (`maps` lists them). **None of it is yours to retype,
 reword or recompute** (D-13): a figure in it that is wrong is a plan to
 correct and save again, then `save-report` again.
 
 **Your part is the prose no document holds**, written before `save-report`
-to `<run>/report-prose.json` for the newest plan version (`schema --model
+to `<run>/report/report-prose.json` for the newest plan version (`schema --model
 report-prose --example`): `intro`, the trip in two or three lines;
 `decisions`, the choices that shaped the plan and why, a conflict a
 correction left included; `judgement`, step 8.1's; `left_out`, what was
@@ -1175,8 +1175,8 @@ an inventory of it.
 - `<run>/workers/` holds the research plan, **one validated result per
   topic** — a worker's, or `save-research-plan`'s not-delegated outcome for a
   topic with no candidates — and the merged candidate list.
-- `<run>/report-v<N>.md` names the agent's prose it was written with
-  (`report-prose-v<N>.json`).
+- `<run>/report/report-v<N>.md` names the agent's prose it was written with
+  (`report/report-prose-v<N>.json`).
 - Anything a run taught about plan quality is a `lesson` note. It stays in the
   run until a person promotes it into docs/trip-planning/lessons.md.
 

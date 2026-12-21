@@ -104,10 +104,10 @@ the first one did. Say which days the validated version changed.
   readable report, its source register, the preparation and verification
   checklist, the required notice, and the supported exports.
 - **Code owns:** persistence and versioning; the report's template — the
-  notice, the days a revision changed and a partial result's gaps at the top,
-  the sections in the rider's order and what each must carry, the text
-  quoted from the plan, the rider and sources escaped, the metadata last
-  (the plan version, its verdict, the documents it was built from), an
+  notice, a partial result's gaps at the top, the sections in the rider's
+  order and what each must carry, the text quoted from the plan, the rider
+  and sources escaped, the metadata last (the plan version, its verdict, the
+  days a revision changed, the documents it was built from), an
   area stop written
   whole with the choice it puts to the rider, the maps and height profiles —
   the exports, so none of them can

@@ -401,7 +401,7 @@ def test_no_reply_is_not_sent_to_the_grader():
 def test_the_replan_state_keeps_the_plans_judgement_and_names_what_it_removed(tmp_path):
     run, _, removed = planner_trial.trial_state(_case(CASES[2]), tmp_path)
     assert (run / "plans" / "day-1-judgement.json").is_file()
-    assert "report-v1.md" in removed and not (run / "report-v1.md").exists()
+    assert "report/report-v1.md" in removed and not (run / "report" / "report-v1.md").exists()
     rows = planner_trial.documents(run)
     held = {d["path"] for d in rows}
     assert all(p in held or (run / p).is_file() for d in rows for p in d.get("derived_from") or [])

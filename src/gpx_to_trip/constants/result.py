@@ -32,11 +32,11 @@ LEFT_OUT_HEADING = "Considered and left out"
 # The register's heading, which the rows code owns are written under.
 REGISTER_HEADING = "Source register"
 
-# The section code writes whole, after the plan's: the backups between stops
-# (D-88, A-20).
+# The section code writes whole, after the plan's, the checklist and the
+# assumptions: the backups between stops (D-88, A-20).
 BACKUPS_HEADING = "Backups between stops"
 
-# The section code writes after the backups: §7's figures per day as the
+# The section code writes first, after the notice: §7's figures per day as the
 # plan's recorded validation carries them, then the agent's judgement of the
 # trip as a sequence where its prose holds one (D-108).
 TRIP_HEADING = "The trip as a whole"
@@ -51,8 +51,8 @@ CHECKLIST_HEADING = "Preparation and verification"
 # (``models.report.ReportProse``), and code's others only on a plan read.
 SECTIONS: tuple[str, ...] = (
     PLAN_HEADING,
-    ASSUMPTIONS_HEADING,
     CHECKLIST_HEADING,
+    ASSUMPTIONS_HEADING,
     REGISTER_HEADING,
 )
 

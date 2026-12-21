@@ -211,7 +211,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     assert envelope["data"]["version"] == 1
     assert envelope["data"]["plan"] == "plans/plan-v1.json"
     assert envelope["data"]["plan_version"] == 1
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
     assert "Plan version 1 (`plans/plan-v1.json`)" in written
     assert REQUIRED_NOTICE.splitlines()[0] in written
     # Written whole: nothing is left in the file for the agent to edit.
@@ -230,7 +230,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     # A second report is a revision, and says what it supersedes.
     _, second = _run(capsys, "save-report", "--run", run)
     assert second["data"]["version"] == 2
-    assert (Path(run) / "report-v1.md").is_file()
+    assert (Path(run) / "report/report-v1.md").is_file()
     rows = [
         row
         for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
@@ -238,8 +238,33 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
         ]
         if row["kind"] == "report"
     ]
-    assert rows[1]["supersedes"] == "report-v1.md"
+    assert rows[1]["supersedes"] == "report/report-v1.md"
     assert rows[1]["derived_from"] == ["plans/plan-v1.json"]
+
+
+def test_the_reports_drawings_share_its_version_in_its_own_folder(capsys, tmp_path, multi_day_gpx):
+    """The report, its prose and its drawings live in report/; the drawings in
+    report-v<N>/ under the report's version, named by the report's row."""
+    run = _new_run(capsys, tmp_path, "--track", str(multi_day_gpx))
+    plan = _three_day_plan(tmp_path)
+    _record_request(run, plan)
+    _run(capsys, "save-plan", plan, "--run", run)
+    _run(capsys, "save-report", "--run", run)
+
+    _, second = _run(capsys, "save-report", "--run", run)
+
+    assert second["data"]["path"].endswith("report/report-v2.md")
+    maps = second["data"]["maps"]
+    assert maps[:2] == ["report/report-v2/map.svg", "report/report-v2/profile.svg"]
+    assert "report/report-v2/map-day-2.svg" in maps
+    assert all((Path(run) / path).is_file() for path in maps)
+    assert (Path(run) / "report/report-v1/map.svg").is_file()
+    written = (Path(run) / "report/report-v2.md").read_text(encoding="utf-8")
+    assert "![Map of the trip](report-v2/map.svg)" in written
+    rows = json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
+    assert not [row for row in rows if row["path"].endswith(".svg")]
+    report = next(row for row in rows if row["path"] == "report/report-v2.md")
+    assert report["derived_from"][-len(maps) :] == maps
 
 
 def test_a_report_on_a_validated_plan_names_its_verdict(capsys, tmp_path):
@@ -304,8 +329,11 @@ def test_a_revised_plan_names_the_days_it_changed(capsys, tmp_path):
         "another_date_or_plan": 0,
         "none": 0,
     }
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
-    assert "- Changed since plan version 1: day 2; day 1 as it was." in written
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
+    # The metadata names it, under the plan version, not the report's top.
+    head, about = written.split("## About this report")
+    assert "Changed since" not in head
+    assert "- Changed since plan version 1: day 2; day 1 as it was." in about
 
 
 def test_the_report_lays_out_the_figures_its_validation_recorded(capsys, tmp_path):
@@ -317,7 +345,7 @@ def test_the_report_lays_out_the_figures_its_validation_recorded(capsys, tmp_pat
 
     _, report = _run(capsys, "save-report", "--run", run)
 
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
     section = written.split("## The trip as a whole", 1)[1].split("\n## ", 1)[0]
     rows = [line for line in section.splitlines() if line.startswith(("| 1 ", "| 2 "))]
     assert len(rows) == 2
@@ -365,25 +393,25 @@ def test_the_prose_is_stored_beside_the_report_and_rendered(capsys, tmp_path):
     assert code == EXIT_OK
     assert "report_prose_absent" not in _issue_codes(envelope)
     assert envelope["data"]["prose"] == {
-        "path": "report-prose-v1.json",
+        "path": "report/report-prose-v1.json",
         "written": ["intro", "judgement"],
     }
-    stored = json.loads((Path(run) / "report-prose-v1.json").read_text("utf-8"))
+    stored = json.loads((Path(run) / "report/report-prose-v1.json").read_text("utf-8"))
     assert stored == {
         "plan_version": 1,
         "intro": "Two days to the lake.",
         "judgement": "It arrives somewhere.",
         "left_out": [],
     }
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
     assert "Two days to the lake." in written and "It arrives somewhere." in written
-    assert "- The agent's content: `report-prose-v1.json`" in written
+    assert "- The agent's content: `report/report-prose-v1.json`" in written
     row = next(
         row
         for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
         if row["kind"] == "report"
     )
-    assert row["derived_from"][-1] == "report-prose-v1.json"
+    assert row["derived_from"][-1] == "report/report-prose-v1.json"
 
 
 def test_prose_for_another_plan_version_is_refused_and_nothing_written(capsys, tmp_path):
@@ -398,8 +426,8 @@ def test_prose_for_another_plan_version_is_refused_and_nothing_written(capsys, t
         "prose_plan_version": 2,
         "plan_version": 1,
     }
-    assert not (Path(run) / "report-v1.md").exists()
-    assert not (Path(run) / "report-prose-v1.json").exists()
+    assert not (Path(run) / "report/report-v1.md").exists()
+    assert not (Path(run) / "report/report-prose-v1.json").exists()
 
 
 def test_markup_is_taken_out_on_ingest_and_the_stored_prose_is_what_the_report_shows(
@@ -422,11 +450,11 @@ def test_markup_is_taken_out_on_ingest_and_the_stored_prose_is_what_the_report_s
     assert _issue(envelope, "report_prose_unmarked")["detail"] == {
         "sections": ["intro", "decisions", "left_out"]
     }
-    stored = json.loads((Path(run) / "report-prose-v1.json").read_text("utf-8"))
+    stored = json.loads((Path(run) / "report/report-prose-v1.json").read_text("utf-8"))
     assert stored["intro"] == "x" * 399
     assert stored["decisions"] == "Why\nThree days, not two:\n- the castle\n- the lake"
     assert stored["left_out"] == ["Frydman manor: private."]
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
     assert "Why\\\nThree days, not two:\n\n- the castle\n- the lake" in written
     assert "**" not in written.split("## Notice")[0]
 

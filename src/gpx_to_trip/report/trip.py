@@ -72,8 +72,8 @@ def trip_lines(
     return lines
 
 
-def changed_lines(previous: int, compared: tuple[list[int], list[int]] | None) -> list[str]:
-    """The header's line naming the days changed since plan version ``previous`` (D-109).
+def changed_lines(previous: int, compared: tuple[Sequence[int], Sequence[int]] | None) -> list[str]:
+    """The metadata's line naming the days changed since plan version ``previous`` (D-109).
 
     ``compared`` is ``correction_reach.days_compared``'s, each day compared
     whole; None where the two versions hold different days.

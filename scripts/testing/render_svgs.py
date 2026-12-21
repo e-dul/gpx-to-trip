@@ -3,11 +3,11 @@
     uv run --with cairosvg python scripts/testing/render_svgs.py RUN [--out DIR] [--all]
         [--width PX]
 
-The SVGs `save-report` writes beside the report (`map-v<N>.svg`,
-`map-day-<d>-v<N>.svg`, `profile-…`): by default the newest version of each,
-with `--all` every version. Each becomes `<name>.png` in `--out` (default: a
-new temporary folder); the PNGs' paths are printed, one a line. Nothing is
-written into the run.
+The SVGs `save-report` draws for a report, in `report/report-v<N>/` beside
+it (`map.svg`, `map-day-<d>.svg`, `profile…`): by default the newest
+report's, with `--all` every report's. Each becomes `report-v<N>-<name>.png`
+in `--out` (default: a new temporary folder); the PNGs' paths are printed, one
+a line. Nothing is written into the run.
 
 cairosvg is not a project dependency: run the script through `uv run --with
 cairosvg`. Exit codes: 0 rendered; 1 not rendered, the reason on stderr.
@@ -23,29 +23,21 @@ from collections.abc import Iterable
 from pathlib import Path
 
 EXIT_OK, EXIT_FAILED = 0, 1
-_REVISION = re.compile(r"^(?P<family>.+)-v(?P<version>\d+)\.svg$")
+_REPORT = re.compile(r"^report-v(?P<version>\d+)$")
 
 
-def chosen(names: Iterable[str], every: bool = False) -> list[str]:
-    """The SVG names to render, sorted: each family's newest version, or every version.
+def chosen(folders: Iterable[str], every: bool = False) -> list[str]:
+    """The report folders whose drawings to render: the newest by number, or every one.
 
-    A family is the name without its version (`map-day-2`); a name with no
-    version is left out.
+    A folder not named `report-v<N>` is left out.
     """
-    newest: dict[str, tuple[int, str]] = {}
-    picked = []
-    for name in names:
-        match = _REVISION.match(name)
-        if match is None:
-            continue
-        if every:
-            picked.append(name)
-            continue
-        version = int(match["version"])
-        family = match["family"]
-        if family not in newest or newest[family][0] < version:
-            newest[family] = (version, name)
-    return sorted(picked if every else (name for _, name in newest.values()))
+    versions = sorted(
+        (int(match["version"]), name)
+        for name in folders
+        if (match := _REPORT.match(name)) is not None
+    )
+    picked = versions if every else versions[-1:]
+    return [name for _, name in picked]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,7 +51,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.run.is_dir():
         print(f"render_svgs: no run folder at {args.run}", file=sys.stderr)
         return EXIT_FAILED
-    names = chosen((path.name for path in args.run.glob("*.svg")), every=args.all)
+    report = args.run / "report"
+    folders = chosen(
+        (path.name for path in report.glob("report-v*") if path.is_dir()), every=args.all
+    )
+    names = [
+        f"{folder}/{svg.name}"
+        for folder in folders
+        for svg in sorted((report / folder).glob("*.svg"))
+    ]
     if not names:
         print(f"render_svgs: no map or profile SVG in {args.run}", file=sys.stderr)
         return EXIT_FAILED
@@ -73,8 +73,8 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out or Path(tempfile.mkdtemp(prefix="render-svgs-"))
     out.mkdir(parents=True, exist_ok=True)
     for name in names:
-        target = out / (Path(name).stem + ".png")
-        cairosvg.svg2png(url=str(args.run / name), write_to=str(target), output_width=args.width)
+        target = out / (name.removesuffix(".svg").replace("/", "-") + ".png")
+        cairosvg.svg2png(url=str(report / name), write_to=str(target), output_width=args.width)
         print(target)
     return EXIT_OK
 

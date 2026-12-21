@@ -65,13 +65,13 @@ def report_template(
 ) -> str:
     """The report as the tool writes it: code's sections, and the agent's where it wrote them.
 
-    The top holds what the rider reads first: the agent's intro, the days
-    changed since the previous plan version (D-109), a partial result's gap
-    (D-57), and an area-level plan stated as one (D-16). The register's
-    first rows are what the discovery pass did not search and what failed
-    (D-84). An agent's section not written is left out, with no empty
-    heading, and the metadata names it. The metadata closes the report: the
-    plan version, its verdict and the documents it was built from, so a
+    The top holds what the rider reads first: the agent's intro, a partial
+    result's gap (D-57), and an area-level plan stated as one (D-16). The
+    register's first rows are what the discovery pass did not search and
+    what failed (D-84). An agent's section not written is left out, with no
+    empty heading, and the metadata names it. The metadata closes the
+    report: the plan version, its verdict, the days changed since the
+    previous version (D-109) and the documents it was built from, so a
     figure can be traced to the artifact it came from. ``images`` are the
     maps and height profiles written beside the report, (alt text, path) by
     day, None the whole trip's: each is embedded where its map belongs.
@@ -80,10 +80,7 @@ def report_template(
     text = content.prose
     if text is not None and text.intro:
         lines += [*prose(text.intro), ""]
-    top = []
-    if content.changed is not None:
-        top += changed_lines(*content.changed)
-    top += partial_lines(content.over_limits, content.limit_words)
+    top = partial_lines(content.over_limits, content.limit_words)
     if content.stops is not None and content.stops.area_level:
         top.append(
             "- An area-level recommendation, offered as a starting point to refine with you: "
@@ -113,7 +110,7 @@ def _sections(
     content: ReportContent, images: Mapping[int | None, Sequence[tuple[str, str]]]
 ) -> list[tuple[str, list[str]]]:
     """Each section in the report's order with its lines: code's always, the agent's where written."""
-    about = (ABOUT_HEADING, metadata_lines(content.metadata, content.prose))
+    about = (ABOUT_HEADING, metadata_lines(content.metadata, content.prose, content.changed))
     if not content.from_plan or content.assumptions is None:
         return [
             *(
@@ -153,7 +150,7 @@ def _sections(
     if text.decisions:
         sections.append((DECISIONS_HEADING, prose(text.decisions)))
     sections += [
-        (BACKUPS_HEADING, backup_lines(content) or ["- The plan has no days."]),
+        (CHECKLIST_HEADING, checklist_lines(content.checklist or ())),
         (ASSUMPTIONS_HEADING, assumption_lines(content.assumptions)),
     ]
     if text.left_out:
@@ -161,15 +158,23 @@ def _sections(
             (LEFT_OUT_HEADING, [f"- {inline(plain_line(line))}" for line in text.left_out])
         )
     sections += [
-        (CHECKLIST_HEADING, checklist_lines(content.checklist or ())),
+        (BACKUPS_HEADING, backup_lines(content) or ["- The plan has no days."]),
         (REGISTER_HEADING, [*unanswered_lines(content.register), *source_lines(content.register)]),
         about,
     ]
     return sections
 
 
-def metadata_lines(meta: Metadata, text: ReportProse | None) -> list[str]:
-    """What the report was written from, for a reader tracing a figure: run, code, plan, documents."""
+def metadata_lines(
+    meta: Metadata,
+    text: ReportProse | None,
+    changed: tuple[int, tuple[Sequence[int], Sequence[int]] | None] | None = None,
+) -> list[str]:
+    """What the report was written from, for a reader tracing a figure: run, code, plan, documents.
+
+    ``changed`` is the previous plan version and the days compared with it,
+    named under the plan version (D-109).
+    """
     written = f"- Run `{meta.run_id}`"
     if meta.tool_version is not None:
         written += f", written by gpx-to-trip {meta.tool_version}"
@@ -189,6 +194,8 @@ def metadata_lines(meta: Metadata, text: ReportProse | None) -> list[str]:
         else:
             plan += ", with no recorded validation"
         lines.append(plan + ".")
+    if changed is not None:
+        lines += changed_lines(*changed)
     if meta.derived_from:
         lines.append(
             "- Built from: " + ", ".join(f"`{entry}`" for entry in meta.derived_from) + "."

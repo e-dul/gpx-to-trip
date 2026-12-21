@@ -365,7 +365,7 @@ def test_a_split_over_a_hard_limit_kept_on_the_riders_words_is_a_partial_result(
     assert [(v["day"], v["code"]) for v in report["data"]["over_hard_limits"]] == [
         (1, "max_distance_exceeded")
     ]
-    written = (Path(run) / "report-v1.md").read_text(encoding="utf-8")
+    written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
     assert f"- A partial result: the plan breaks a hard limit, kept on your word: «{words}»." in (
         written
     )
@@ -443,7 +443,7 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     _, report = _run(capsys, "save-report", "--run", run)
 
     rows = {row["path"]: row for row in open_run(run).documents()}
-    assert rows["report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows["report/report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
     # The pin's candidates are read by the proposal and answered by the plan.
     assert rows["plans/plan-v1.json"]["derived_from"] == [
         "input/request-record-v1.json",

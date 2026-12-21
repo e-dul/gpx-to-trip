@@ -62,7 +62,7 @@ LAYERS: tuple[tuple[str, str], ...] = (
     (r"^workers/merged-candidates", "merged candidates"),
     (r"^plans/", "plan"),
     (r"^validation/", "validation"),
-    (r"^report-", "report"),
+    (r"^report[-/]", "report"),
     (r"^exports/", "exports"),
     (r"^(events\.jsonl|manifest\.json|notes\.md)$", "run record"),
 )
