@@ -39,6 +39,17 @@ def test_a_day_is_one_row_of_the_verdicts_figures():
     assert len(rows) == 3
 
 
+def test_the_day_ends_at_the_schedules_time_as_the_days_own_line_does():
+    # The validation rounds its end up for the limit it checks (D-74): 13:36
+    # where the schedule, and the day's line, say 13:35; its 4.595 h rounds
+    # to 4 h 36 min, which the two times shown would contradict.
+    day = _day(1, load={**_day(1)["load"], "day_h": 4.595})
+
+    row = trip_lines({"days": [day], "lines_on_no_day": []}, {1: "13:35"})[2]
+
+    assert row.startswith("| 1 | 09:00 to 13:35 (4 h 35 min) |")
+
+
 def test_what_is_unknown_or_missed_is_said():
     day = _day(
         2,

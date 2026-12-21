@@ -111,6 +111,21 @@ item 3, points here.
   facts as ids) are one record twice, the second built from the first
   (`hours.py`). A stored shape: `StopHours` is in every placed stop's
   `placement.hours`.
+- **The replay's time across slice 11** (owner, 2026-12-21). At 0.77.0,
+  `replay_versions.py --ref 7731e8d` (the last commit before slice 11), one
+  replay per version, took 38.1 s against 30.4 s, with every command about
+  15–25 % slower, ones slice 11 did not touch included: `propose-stages`
+  8.54 → 10.22 s, `resolve-stops` 3.78 → 4.55 s,
+  `find-places-along-route` 3.61 → 4.30 s, `rank-candidates` 2.29 → 2.78
+  s. Each task's own replay against the commit before it showed no such
+  step, and a uniform slowdown may be machine load. **Check again** with
+  `--repeat 3` (medians, alternating) against 7731e8d and against the
+  slice's last commit; if it holds, find which commit brought it
+  (`replay_versions.py --ref` on each of slice 11's commits) and what
+  changed in a path every command takes (the run's event log, the stored
+  shapes read and written, the models' validation, `effort_model_minutes`
+  added to every schedule). Only `save-report` was meant to grow (0.35 s a
+  call on the multi-day scenario: the maps and profiles).
 
 ## Tool candidates
 

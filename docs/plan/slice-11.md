@@ -10,7 +10,8 @@ and § Slice order its place: first, before 11a, 12, 12a and 13.
 
 **To pick up:** tasks 1 to 6, 8 to 11 and 9a are built (0.70.0 to 0.77.0,
 2026-12-20 and 21, § *Task 1 as built* to § *Task 11 as built*; 7 moved to
-V2), and 9a; task 12 next, the closing run (needs the owner's go). The
+V2), and 9a; next the three fixes of § *To fix before the slice closes*,
+then task 12, the closing run (needs the owner's go). The
 scenarios' baselines were rewritten at 0.77.0 (2026-12-21): each
 `baseline.json` gains the maps and profiles and `save-report`'s
 `report_prose_absent`, nothing else; route-1's and route-2's
@@ -1519,15 +1520,82 @@ records. N-7: stops taken one after another arrive one after another (slice
 | RP-5 | Which food gap survives omitting the backups? | Each day's longest stretch with no shop and its longest with no food, read over the route and not between stops. A-20's rule (a stretch between stops with one option or none) fails on the three runs: it flags run 2's km 0–0.3 and 64.7–71.3, and misses km 22.3–48.0 without a shop there and km 0.5–22.8 in runs 1 and 3. | decided: `survey.gaps` per day for shops and food, at discovery's distances (§ *Task 8's food gaps*) |
 | RP-6 | How are after-ride stops and bare names shown? | After *Riding ends*: run 3's walk arrives 14:56 and riding ends 15:02, its detour counted as riding (D-86). A bare name with its km and its catalogue line, never completed from the stop's settlement: run 2's "Pałac" carries Kopiec, and research places it in Rzędziszowice. The shared arrival is slice 8e's N-7. | decided: *Riding ends* a row, after-ride stops after it; names as § *Decided*, never from a settlement |
 
+### To fix before the slice closes (owner, 2026-12-21)
+
+From the owner's reading of the regenerated reports (Done when, item 2).
+Fixed before task 12's closing run.
+
+1. **The report and its drawings leave the run's top folder** (owner,
+   2026-12-21: agreed). Every other kind already has a folder; the report
+   gets `report/`:
+
+   ```text
+   report/
+     report-prose.json        the agent's input (was at the top)
+     report-prose-v<N>.json   the prose as checked, kept by the tool
+     report-v<N>.md
+     report-v<N>/             the drawings that report shows
+       map.svg  map-day-<d>.svg  profile.svg  profile-day-<d>.svg
+   ```
+
+   The report keeps its name, so its numbering and dedupe (D-44) are
+   unchanged: only the directory is new. Its drawings share its version,
+   which settles the naming: today report-v9 embeds map-v2, and the
+   design's `map-v<N>-day-<d>` differs from the built
+   `map-day-<d>-v<N>`. Rejected: one folder per version holding
+   `report.md` (`report/v<N>/`), easier to hand on whole but a new naming
+   for one kind. Old runs keep their top-level files; they are found
+   through the manifest's paths. Touches `save-report` and `_write_maps`
+   (cli/deliverables.py), the image links, the manifest's `derived_from`,
+   the response's `maps`, `--prose`'s default path; the agent's path in
+   SKILL.md step 9, procedure §9 and the trial cases; `render_svgs.py`
+   (reads `*.svg` at the top level only); the replays' `--expect` pattern
+   (`*/report-v*.md::*`); run-layout.md's rows; D-16's detail.
+2. **«Changed since plan version X» moves to the metadata.** Low value in
+   the header; it goes into *About this report*.
+3. **The sections after the days are reordered:** Decisions and
+   trade-offs, Preparation and verification (the checklist), Assumptions
+   and open questions, Considered and left out, Backups between stops; the
+   register and *About this report* stay last. Touches the section order
+   in constants and document.py's `_sections`, D-16's detail.
+
+Each changes the reports, so the scenarios' baselines are rewritten once
+after all three, and the two review reports regenerated.
+
 ### Done when
 
 Decided 2026-12-19, checked in this order:
 
 1. The unit and property tests pass, and the replays pass with only the
    expected differences (`replay_versions.py --expect`).
+   **Met at 0.77.0 (2026-12-21):** 3242 passed; against 7731e8d, the last
+   commit before the slice, all 14 scenarios held under both versions and
+   nothing differs beyond `--expect '*/effort_model_minutes: added'` (393
+   lines: task 3's floors in the schedules, the stages and the validation)
+   and `--expect 'report-v*.md::*'` (3219 lines: the reports, read by the
+   owner at item 2).
 2. Reports and maps regenerated offline from the latest single-day and
    multi-day runs, with a prose file, are shown against their reports of
    today; the owner has read them.
+   **Regenerated 2026-12-21** on scratch copies of
+   `20261209T160114Z-single-day` (0.57.0) and `20261215T133834Z-multi-day`
+   (0.63.5), each with a prose file written from its own records. The
+   copies needed what their age asks: `duration_min` renamed `minutes`
+   (task 1), the single-day merge redone (written before 0.62.5) and its
+   plan validated again (its validation predates the trip's figures).
+   Reading them found four defects, fixed in 0.77.1: the trip table's day
+   end a minute past the day's own line (the validation rounds up for its
+   limit, D-74; the table now states the schedule's `day_end_time` and the
+   span between its two times); town dots and end squares painted over
+   stop markers (now dots, squares, markers, names; a marker at a day's
+   end stands above its square; a name moves clear of a marker); a marker
+   cut at the profile's edge (kept inside); the end town unnamed on a
+   profile whose last height falls metres short of the day's end (50 m
+   tolerance). Left for the owner's reading: «0.0 of it to or from a
+   night» in the trip table; a researched place with nothing found reading
+   «No research was done for it»; the single-day plan's after-ride church
+   at 14:43 before **Riding ends** at 14:45 (from its 0.57 schedule, not
+   seen in the replays).
 3. The two report trial cases (`report-prose-single`,
    `report-prose-multi`) meet their labels in 3 of 3 trials, run in two
    rounds (owner, 2026-12-19, expecting problems early): one trial per case

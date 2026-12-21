@@ -66,3 +66,20 @@ def test_a_name_that_would_run_past_the_right_edge_rises_to_the_left():
     (name,) = [t for t in root.iter(f"{_NS}text") if t.text == "Gródek nad Dunajcem"]
 
     assert name.get("text-anchor") == "end" and name.get("transform").startswith("rotate(35 ")
+
+
+def test_a_days_end_a_few_metres_past_the_last_height_is_still_named():
+    end = MapLabel("End Town", 50.0, 17.0, True, 70.03)
+
+    texts = _texts(profile_svg(_view(labels=(end,)), "Height of day 1"))
+
+    assert "End Town" in texts
+
+
+def test_a_marker_at_the_profiles_end_is_kept_whole_inside_it():
+    stops = tuple(MapStop(n, 50.0, 17.0, 70.0) for n in range(10, 13))
+    root = ET.fromstring(profile_svg(_view(stops=stops), "Height of day 1"))
+
+    (marker,) = [r for r in root.iter(f"{_NS}rect") if r.get("rx")]
+
+    assert float(marker.get("x")) + float(marker.get("width")) <= 800

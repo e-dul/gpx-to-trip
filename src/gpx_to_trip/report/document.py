@@ -138,7 +138,10 @@ def _sections(
             TRIP_HEADING,
             [
                 *image_lines(images.get(None, ())),
-                *trip_lines(content.trip_figures),
+                *trip_lines(
+                    content.trip_figures,
+                    {day.day: day.day_end_time for day in content.days or ()},
+                ),
                 *(["", *prose(text.judgement)] if text.judgement else []),
             ],
         ),

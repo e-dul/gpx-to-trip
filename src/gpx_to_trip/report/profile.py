@@ -22,6 +22,7 @@ _LEFT, _RIGHT = 56, 16
 _TOP, _BOTTOM = 96, 226
 _PIN_TOP = 84
 _MIN_RISE_M = 50.0
+_EDGE_KM = 0.05
 _TICK_STEPS = (1, 2, 5, 10, 20, 25, 50, 100, 200)
 
 
@@ -68,8 +69,11 @@ def profile_svg(content: MapContent, title: str) -> str:
             ),
         ]
     for label in content.labels:
-        if first <= label.at_km <= last:
-            out += _name_pin(label.name, x(label.at_km), y(height_at(label.at_km)), label.emphasis)
+        # A day's end is its own km, a few metres past the last height
+        # sampled: within the tolerance it is pinned at the profile's edge.
+        if first - _EDGE_KM <= label.at_km <= last + _EDGE_KM:
+            km = min(max(label.at_km, first), last)
+            out += _name_pin(label.name, x(km), y(height_at(km)), label.emphasis)
     for end in content.ends:
         ex, ey = x(end.at_km), y(height_at(end.at_km))
         out.append(

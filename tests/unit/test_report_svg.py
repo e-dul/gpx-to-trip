@@ -61,3 +61,46 @@ def test_unnumbered_stops_are_dots():
 )
 def test_merged_numbers_read_as_ranges(numbers, text):
     assert number_ranges(numbers) == text
+
+
+def _drawn(svg: str) -> list[ET.Element]:
+    return list(ET.fromstring(svg))
+
+
+def test_no_town_dot_or_end_square_is_painted_over_a_marker():
+    # A stop at the trip's end, in a town named there: the order is dot,
+    # square, marker, name, and the marker stands above the square.
+    stops = [MapStop(9, 50.0, 17.0, 71.7)]
+    labels = [MapLabel("End Town", 50.0, 17.0, True, 71.7)]
+
+    elements = _drawn(map_svg(_view(stops, labels), "The trip"))
+
+    kinds = [
+        "dot"
+        if e.tag == f"{_NS}circle"
+        else "end"
+        if e.tag == f"{_NS}rect" and e.get("width") == "10"
+        else "marker"
+        if e.tag == f"{_NS}rect" and e.get("rx")
+        else "name"
+        if e.tag == f"{_NS}text" and e.text == "End Town"
+        else None
+        for e in elements
+    ]
+    order = [k for k in kinds if k]
+    assert order == ["dot", "end", "marker", "name", "name"]
+    end = next(e for e, k in zip(elements, kinds, strict=True) if k == "end")
+    marker = next(e for e, k in zip(elements, kinds, strict=True) if k == "marker")
+    assert float(marker.get("y")) + 18 <= float(end.get("y"))
+
+
+def test_a_name_moves_clear_of_a_marker_it_would_cross_and_a_marker_stays_inside():
+    stops = [MapStop(n, 50.0, 16.0 + n * 0.0001, 0.0) for n in range(10, 13)]
+    labels = [MapLabel("Start Town", 50.0, 16.0, True, 0.0)]
+
+    elements = _drawn(map_svg(_view(stops, labels), "The trip"))
+
+    marker = next(e for e in elements if e.tag == f"{_NS}rect" and e.get("rx"))
+    name = next(e for e in elements if e.tag == f"{_NS}text" and e.text == "Start Town")
+    left, width = float(marker.get("x")), float(marker.get("width"))
+    assert left >= 0 and float(name.get("x")) >= left + width

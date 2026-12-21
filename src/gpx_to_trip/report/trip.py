@@ -19,11 +19,16 @@ from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.utils.clock import duration_text
 
 
-def trip_lines(figures: Mapping[str, Any] | None) -> list[str]:
+def trip_lines(
+    figures: Mapping[str, Any] | None, day_ends: Mapping[int, str | None] | None = None
+) -> list[str]:
     """One table row per day, then the rider's lines on no day; a line saying so without figures.
 
     ``figures`` is the recorded validation's ``days`` and ``lines_on_no_day``.
     None, or a validation recorded before it carried them, is no figures.
+    ``day_ends`` is each day's ``day_end_time`` from its schedule, the time
+    the day's own line states: the validation's ``ends_at`` is rounded up
+    for the limit it checks (D-74), and would read a minute later.
     """
     days: Sequence[Mapping[str, Any]] = (figures or {}).get("days") or []
     if not days:
@@ -45,7 +50,7 @@ def trip_lines(figures: Mapping[str, Any] | None) -> list[str]:
                 inline(cell)
                 for cell in (
                     str(day["day"]),
-                    _clock(load),
+                    _clock(load, (day_ends or {}).get(day["day"])),
                     _distance(load),
                     "unknown" if load["ascent_m"] is None else f"{load['ascent_m']:.0f} m",
                     _hours(load["riding_h"]),
@@ -107,9 +112,15 @@ def _days(days: Sequence[int]) -> str:
     return "days " + ", ".join(str(d) for d in days[:-1]) + f" and {days[-1]}"
 
 
-def _clock(load: Mapping[str, Any]) -> str:
+def _clock(load: Mapping[str, Any], day_end: str | None) -> str:
     if load["start"] is None:
         return "start unknown"
+    if day_end is not None and ":" in day_end and "+" not in day_end:
+        # The span between the two times the cell states, so it reads as one.
+        start_h, start_m = (int(part) for part in str(load["start"]).split(":")[:2])
+        end_h, end_m = (int(part) for part in day_end.split(":")[:2])
+        span = (end_h * 60 + end_m) - (start_h * 60 + start_m)
+        return f"{load['start']} to {day_end} ({duration_text(span)})"
     if load["ends_at"] is None:
         return f"{load['start']} to unknown (no buffer recorded)"
     return f"{load['start']} to {load['ends_at']} ({_hours(load['day_h'])})"
