@@ -78,6 +78,8 @@ Prefix each with `uv run`. If `uv` is missing,
 
 **Note as you go**: what a step left open, what was looked for and what came
 back, why one option was taken over another. Each step below names its phase.
+A note is a call of its own, made after the status of the call it records is
+read: a recorded run chained one to a refused save and noted «report saved».
 
 ```bash
 uv run gpx-to-trip append-note --run <run> --phase <phase> --text "..."

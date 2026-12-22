@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.88.0): tasks 0 and 2 to 11 built;
-tasks 12 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.88.0): tasks 0 and 2 to 12 built;
+tasks 13 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 12 (task 0's trial rule, design.md § Design
+**To pick up:** task 13 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 13 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 14 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -998,6 +998,19 @@ in the task's table, counted as the entry it amends):
 **12. A note is a call of its own** (S; SKILL.md line). After the status
 of the call it records is read. *Done when:* no chained `append-note` in
 the closing run.
+
+*Built* (2026-12-22, 0.88.0, no version change: the skill's wording only).
+Two lines under SKILL.md's *Note as you go*: a note is a call of its own,
+made after the status of the call it records is read, with 12-21's «report
+saved» after a refused save as the reason. Step 10 already makes the
+export and the close two calls and the last note come before the close;
+nothing there changed. No D- entry: the rule is the planner's, not the
+tool's (the triage's first option; `append-note` reading the last event's
+status was not taken). SKILL.md 1258 → 1260 lines (task 17 budgets it).
+
+*Done when:* open until the closing run (task 18), checked there by
+`transcript_stats.py --calls`: no `append-note` in a call with another
+command.
 
 **13. An empty category checked against `/status`** (S; D-20 amended,
 minor version). After a second empty answer the tool reads `/status`; a
