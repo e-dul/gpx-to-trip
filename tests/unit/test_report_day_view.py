@@ -5,7 +5,8 @@ from __future__ import annotations
 from helpers.report_helpers import written_plan
 
 from gpx_to_trip.report.content import day_contents, proposed_rows, stage_day_contents
-from gpx_to_trip.report.day_view import day_view, proposal_view, timeline_lines
+from gpx_to_trip.report.day_view import day_view, place_kind, proposal_view, timeline_lines
+from gpx_to_trip.types.report import StopRow
 from gpx_to_trip.types.stops import PricedStop
 
 
@@ -76,3 +77,52 @@ def test_a_planners_stop_says_what_it_is_for_and_a_riders_does_not():
         whose = [row.split(" | ")[4] for row in rows[2:] if not row.startswith("| | ")]
         assert whose[1:3] == ["planner's meal", "planner's rest"]
         assert whose[0] in ("yours", "planner's")
+
+
+# --- what a stop's place is (D-88) ---------------------------------------
+
+
+def _row(name: str, what: str | None, position: bool = False) -> StopRow:
+    return StopRow(
+        arrival="12:00",
+        at_km=30.0,
+        name=name,
+        kind="meal",
+        position=position,
+        what=what,
+        settlement=None,
+        area=None,
+        owner="planner",
+        minutes=30.0,
+        minutes_origin="effort",
+        minutes_class="estimated",
+        detour_min=0.5,
+        riding="during",
+        verdict=None,
+        tiers=(),
+    )
+
+
+def test_a_place_is_worded_from_its_tags_a_yes_by_its_key():
+    """The 12-21 run's day table: «Złota Perła», «Odido», «Wieża starościńska» carried none."""
+    assert place_kind("amenity=restaurant") == "restaurant"
+    assert place_kind("shop=convenience") == "convenience shop"
+    assert place_kind("historic=yes") == "historic place"
+    assert place_kind("tourism=attraction, historic=castle") == "attraction"
+    assert place_kind(None) is None
+
+
+def test_a_stop_row_says_what_its_place_is_unless_its_name_does():
+    rows = [
+        _row("Złota Perła", "amenity=restaurant"),
+        _row("Fast food (unnamed, OSM node/7)", "amenity=fast_food"),
+        _row("Meal in Olkusz", None, position=True),
+    ]
+
+    cells = [line.split(" | ")[3] for line in timeline_lines(rows)[2:]]
+
+    assert cells == [
+        "Złota Perła (restaurant)",
+        "Fast food (unnamed, OSM node/7)",
+        "Meal at km 30.0",
+    ]

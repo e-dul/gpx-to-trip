@@ -394,6 +394,16 @@ def _services_run(capsys, tmp_path) -> tuple[str, dict]:
     return run, _selected(capsys, tmp_path, run)
 
 
+def test_a_stop_that_took_a_place_carries_what_it_is(capsys, tmp_path):
+    """D-88: read before the ref is stripped, so a stop row can say it."""
+    _, day = _services_run(capsys, tmp_path)
+
+    assert [(s["name"], s["what"]) for s in day["stops"]] == [
+        ("Ławka", "leisure=picnic_table"),
+        ("Bar", "amenity=restaurant"),
+    ]
+
+
 def test_the_services_rank_each_sole_backup_and_the_meal_triggers_nothing(capsys, tmp_path):
     """Research only where the day turns on a service (D-88): the meal's place
     is the rider's pick at §4.1, so the ranking researches none unasked."""

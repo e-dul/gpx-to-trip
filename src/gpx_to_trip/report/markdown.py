@@ -16,7 +16,7 @@ from typing import Any
 from gpx_to_trip.constants.result import SOURCE_TIER_TEXT
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
-from gpx_to_trip.report.day_view import timeline_lines
+from gpx_to_trip.report.day_view import place_kind, timeline_lines
 from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.types.report import (
     Assumptions,
@@ -69,23 +69,12 @@ def unanswered_lines(register: Register) -> list[str]:
 
 _BACKUP_CATEGORY = {"supplies": "shop", "food": "food"}
 
-# What an unnamed backup is, by the tag value its category matched on
-# (``constants.places.CATEGORIES``); another value is written as its words.
-_UNNAMED_KIND = {
-    "fast_food": "fast-food place",
-    "cafe": "café",
-    "convenience": "convenience shop",
-    "marketplace": "market",
-}
-
 
 def _backup_name(name: str | None, what: str | None, category: str) -> str:
     """A backup's name, else what it is in words: «unnamed convenience shop», never ``shop=convenience``."""
     if name:
         return inline(name)
-    value = (what or "").split(",")[0].partition("=")[2].strip()
-    kind = _UNNAMED_KIND.get(value, value.replace("_", " ")) if value else None
-    return "unnamed " + (kind or _BACKUP_CATEGORY.get(category, category))
+    return "unnamed " + (place_kind(what) or _BACKUP_CATEGORY.get(category, category))
 
 
 def backup_lines(content: ReportContent) -> list[str]:

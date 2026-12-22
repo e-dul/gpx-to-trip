@@ -28,6 +28,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from gpx_to_trip.constants.places import (
+    CATEGORIES,
     CENTRE_TOLERANCE_FRACTION,
     LABEL_CATEGORIES,
     Category,
@@ -239,6 +240,16 @@ def identifying_tags(place: Place, category: Category) -> dict[str, str]:
         for key, values in category.tags
         if key in place.tags and (values is None or place.tags[key] in values)
     }
+
+
+def identifying_what(place: Place) -> str | None:
+    """``identifying_tags`` as one string, ``amenity=restaurant``; None where none matched.
+
+    What a backup's and a planned stop's ``what`` hold, so a reader words both
+    alike (D-88).
+    """
+    tags = identifying_tags(place, CATEGORIES[place.category])
+    return ", ".join(f"{key}={value}" for key, value in tags.items()) or None
 
 
 def place_label(place: Place, category: Category) -> str:

@@ -104,6 +104,7 @@ FIELD_PROVENANCE: dict[str, str] = {
     "StopRow.name": "source-reported",
     "StopRow.kind": "model recommendation",
     "StopRow.position": "calculated",
+    "StopRow.what": "source-reported",
     "StopRow.settlement": "calculated",
     "AreaOffer.from_km": "calculated",
     "AreaOffer.to_km": "calculated",

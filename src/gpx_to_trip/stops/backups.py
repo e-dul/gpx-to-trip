@@ -83,13 +83,7 @@ def day_backups(
                     NearestCandidate(
                         category=place.category,
                         name=place.name,
-                        what=", ".join(
-                            f"{key}={value}"
-                            for key, value in survey.identifying_tags(
-                                place, CATEGORIES[place.category]
-                            ).items()
-                        )
-                        or None,
+                        what=survey.identifying_what(place),
                         at_km=place.at_km,
                         delta_km=round(place.at_km - lo, 3),
                         offset_m=place.offset_m,

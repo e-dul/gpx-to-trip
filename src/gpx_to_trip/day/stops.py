@@ -78,6 +78,19 @@ def label_stops(stops: Sequence[PlannedStop], discovered: Discovered) -> list[Pl
     return labelled
 
 
+def _place_what(stop: Mapping[str, Any], by_ref: Mapping[str, Place]) -> str | None:
+    """What the discovered place a scheduled stop took is, before its ref is stripped.
+
+    The place is its placement's, the rule's or a decision's; else the one a
+    decided stop names by ``osm_type``/``osm_id``. None for a position or an area.
+    """
+    ref = (stop.get("placement") or {}).get("place_ref")
+    if ref is None and stop.get("osm_type") and stop.get("osm_id") is not None:
+        ref = f"{stop['osm_type']}/{stop['osm_id']}"
+    place = by_ref.get(ref) if ref else None
+    return survey.identifying_what(place) if place is not None else None
+
+
 def _candidate_km(candidate: StopCandidate) -> float | None:
     outcome = candidate.outcome
     if isinstance(outcome, (PlaceResolution, PositionResolution)):
@@ -522,10 +535,13 @@ def place_stops(
         # item is reached when that riding ends.
         overnight_h=pacing.speed.riding_time_h(float(schedule.get("detour_m") or 0.0) / 1000, 0.0),
     )
+    by_ref = {p.place_ref: p for p in context.discovered.places}
     stops = label_stops(
         [
             PlannedStop.model_validate(
                 {k: v for k, v in stop.items() if k not in SCHEDULE_ONLY_STOP_FIELDS}
+                # What its place is, read while the stop still names it (D-88).
+                | {"what": _place_what(stop, by_ref)}
             )
             for stop in placed.stops
         ],

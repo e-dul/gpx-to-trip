@@ -443,6 +443,15 @@ class PlannedStop(StrictModel):
             "request line asked for."
         ),
     )
+    what: str | None = Field(
+        default=None,
+        description=(
+            "What the discovered place the stop took is, as a backup's what holds it: the "
+            "tags its category matched on ('amenity=restaurant'), which a stop row words "
+            "beside the name (D-88). None for a position, an area and a town stop, which "
+            "town and settlements describe, and for a plan saved before it."
+        ),
+    )
     town: OneLine | None = Field(
         default=None,
         description=(

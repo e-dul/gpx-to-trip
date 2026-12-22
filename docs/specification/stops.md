@@ -939,6 +939,11 @@ hidden Stodoła.
   what it is in words, and its km, with no detour: nearly every backup is
   beside the track, so the detour read «0 min out and back» and helped no
   choice (X-12). None is a day nothing computed, never one without backups.
+  The same words say what a stop's place is beside its name in a day's
+  table (`PlannedStop.what`, its tags read when the stop took it; a `yes`
+  read by its key, «historic place»), unless the name says it: 12-21's
+  table named «Złota Perła» and «Odido» with nothing to tell a restaurant
+  from a shop.
 - **A day's food gaps in the report.** Beside the backups, which are
   between stops, the report states each day's longest stretch with no
   `supplies` place and with no `food` place, read over the day's km on the

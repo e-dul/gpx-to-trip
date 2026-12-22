@@ -71,7 +71,9 @@ class StopRow:
     the minutes and the rider's notes (RP-6). A position the reading named by
     its subject («Window Rock») is called by that name, as a place is. ``owner`` is whose
     stop it is: the rider's where it answers a request line (its
-    ``candidate_id``), else the planner's. ``minutes_origin`` is the plan's
+    ``candidate_id``), else the planner's. ``what`` is what the stop's place
+    is as its tags say (``PlannedStop.what``), worded beside the name.
+    ``minutes_origin`` is the plan's
     (D-90) and ``minutes_class`` its class. ``verdict`` and ``tiers`` are a
     researched stop's D-29 verdict and the tiers of the sources it cites;
     None and empty for one not researched.
@@ -82,6 +84,7 @@ class StopRow:
     name: str
     kind: str
     position: bool
+    what: str | None
     settlement: str | None
     area: AreaOffer | None
     owner: Literal["rider", "planner"]

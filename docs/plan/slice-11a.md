@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.87.0): tasks 0 and 2 to 10 built;
-tasks 11 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.88.0): tasks 0 and 2 to 11 built;
+tasks 12 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 11 (task 0's trial rule, design.md § Design
+**To pick up:** task 12 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 12 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 13 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -937,6 +937,61 @@ shared with the backups, which reads a `yes` value as its key's word;
 minor version. *Done when:* «Złota Perła»,
 «Odido» and «Wieża starościńska» each carry a kind in the multi-day
 scenario's view.
+
+*Built (2026-12-22, 0.88.0).* `PlannedStop.what` (optional), filled in
+`day/stops.py` before `SCHEDULE_ONLY_STOP_FIELDS` strips the ref, from
+`survey.identifying_what`, the string the backups' `what` already held
+(now one function for both). `StopRow.what` carries it
+(`source-reported`); `report/day_view.place_kind` words it for the stop row
+and for the backups (`_backup_name`; `_UNNAMED_KIND` moved and renamed
+`_PLACE_KIND`), and reads a `yes` value as its key's word («historic
+place»). D-88's backups bullet gains the clause. Tests: the words, the row
+(a named place, an unnamed one, a position), the fill over
+`rank-candidates`' services run. Minor version (a stored field).
+
+*Decided while building* (overrulable):
+
+- *The place is the placement's.* The design named `osm_type`/`osm_id`,
+  but only a decided stop carries them; a rule stop that took a place
+  (Delikatesy Centrum, a planner's meal) records it in
+  `placement.place_ref`. The fill reads that first, then the decided
+  stop's ref.
+- *No kind where the name says it.* A rule stop on an unnamed place is
+  named by its tag («Fast food (unnamed, OSM …)»), so the row adds nothing
+  when the name holds the kind's words or the tag value's. A position
+  (`position`) carries none, as designed.
+- *The words module.* `report/day_view`, which the report's Markdown
+  already imports, so the backups and the rows read one table.
+
+*Done when, checked:* the multi-day scenario is the Velo Dunajec route, not
+12-21's, so the three names were checked on a scratch copy of
+`20261221T143734Z-multi-day-alt`, reopened and re-proposed from request v4
+and stop candidates v3 (stages v5's inputs), then selected: «Wieża
+starościńska (sołtysia) (historic place)», «Złota Perła (restaurant)»,
+«Odido (supermarket)» (its tags say `shop=supermarket`, not the design's
+«convenience shop»). Over the newest request: «Stodoła (restaurant)»,
+«Restauracja Zamkowa (restaurant)». In the scenario: «Delikatesy Centrum
+(supermarket)», «Biała Skała (peak)», «Relikty … (archaeological site)».
+
+*Seen, not built:* `tourism=attraction` comes first among an attraction's
+matched tags, so a castle or a pavilion reads «(attraction)» («Zamek
+Dunajec», «Pawilon parkowy z wieżą widokową») where `historic=castle`
+would say more. That is the category's filter order
+(`constants.places.CATEGORIES`), which the backups share; reordering it is
+a change to what identifies a place, not this task's.
+
+*Replays:* `replay_versions.py` against 47cf894 (task 10 uncommitted,
+its differences subtracted by path): every scenario held, nothing failing;
+added `what` on the stops of stages (1342) and plans (272); the reports'
+stop rows gain a kind (146 rows over the scenarios). Full suite 3327
+passed, 1 skipped; ruff clean.
+
+*Counts* (`decision_counts.py D-88`, before at 0.87.0, after at 0.88.0; not
+in the task's table, counted as the entry it amends):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-88 | 101 → 106 | 9 → 9 | 4 → 4 | 3 → 3 | 2 → 2 |
 
 ### Topic E, the run's boundary checks
 

@@ -49,6 +49,32 @@ _POSITION_PURPOSE = {
 
 _OWNER_TEXT = {"rider": "yours", "planner": "planner's"}
 
+# What a place is, by the tag value its category matched on
+# (``constants.places.CATEGORIES``); another value is written as its words,
+# and a ``yes`` as its key's (``historic=yes``, «historic place»).
+_PLACE_KIND = {
+    "fast_food": "fast-food place",
+    "cafe": "café",
+    "convenience": "convenience shop",
+    "marketplace": "market",
+}
+
+
+def _tag_words(what: str | None) -> str:
+    """The first identifying tag's value as words: ``fast_food`` «fast food»."""
+    return (what or "").split(",")[0].partition("=")[2].strip().replace("_", " ")
+
+
+def place_kind(what: str | None) -> str | None:
+    """What a place is in words, from its ``what`` (D-88): «convenience shop», never its tags."""
+    key, _, value = (what or "").split(",")[0].partition("=")
+    key, value = key.strip(), value.strip()
+    if not value:
+        return None
+    if value == "yes":
+        return f"{key.replace('_', ' ')} place"
+    return _PLACE_KIND.get(value, value.replace("_", " "))
+
 
 def _minutes(value: float) -> str:
     return f"{value:.0f}" if value == round(value) else f"{value:.1f}"
@@ -62,6 +88,12 @@ def _stop_name(row: StopRow) -> str:
             name = f"{purpose} in {row.settlement}"
         elif row.at_km is not None:
             name = f"{purpose} at km {row.at_km:.1f}"
+    # What the place is, unless the name says it already: an unnamed place is
+    # named by its tag's words («Fast food (unnamed, OSM …)»).
+    kind = place_kind(row.what)
+    said = {kind, _tag_words(row.what)} if kind else set()
+    if kind and not row.position and not any(w and w.lower() in name.lower() for w in said):
+        name = f"{name} ({kind})"
     if row.area is not None:
         name = f"{name} (area, km {row.area.from_km:.1f}–{row.area.to_km:.1f})"
     return name
