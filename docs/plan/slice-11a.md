@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.90.0): tasks 0 and 2 to 14 built;
-tasks 15 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.91.0): tasks 0 and 2 to 15 built;
+tasks 16 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 15 (task 0's trial rule, design.md § Design
+**To pick up:** task 16 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 16 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 17 and 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -1161,6 +1161,54 @@ recorded routes: climbs a day gets at 20, 40, 60, 80 m.
 
 *Done when:* the `D-` entry, written by task 0's rule, its counts
 recorded; tests on a synthetic profile; the 12-21 route's day 2 listed.
+
+*Built (2026-12-22, 0.91.0).* D-110 in route.md; `climbs` (the rule),
+`types.route.Climb`, the figures in `constants.route`; `inspect-route
+--climbs` with `--order score|route|gain|grade`, `--top`, `--from-km`/`--to-km`
+and `--min-prominence-m`. Tests: `tests/unit/test_climbs.py` (12, synthetic
+profiles), `tests/cli/test_cli_route.py` (single-day by score, the 12-21
+route's day 2, a span ending before it starts).
+The planner reads it: the skill's `stop_preferences` bullet sends words
+tied to climbs to `inspect-route --climbs` per day, and procedure
+stops.md says a stop tied to climbs takes them from the day's listing
+(owner, 2026-12-22).
+
+*The design changed at building* (owner, 2026-12-22), read against the
+report's height profile of every recorded route, each detection variant a
+lane under it, the owner comparing with a GPX viewer:
+
+- a climb ends at a top of 20 m prominence (`scipy.signal.find_peaks`'
+  measure, written in the package and checked identical), not a rise above
+  a gain floor: the floor sweep gave way to the prominence sweep, 10 and
+  20 m;
+- no noise threshold and no smoothing: the 3 m threshold and a 200 m moving
+  average moved starts earlier and found nothing the raw heights missed (the
+  table's first row is dropped: the ascent keeps its threshold, the climbs
+  have none);
+- level road (the next 1 km gaining under 10 m) cuts a climb where 2 km or
+  more of it lies inside, and trims its start; a climb rising to the span's
+  end is a climb;
+- the order is gain × the steepest 500 m's grade (`score`), not gain:
+  average grade put short ramps first, gain × average grade a 1.4 km ramp
+  over a 4 km climb with a steeper stretch; `(gain × grade) / length` is
+  the average grade's order;
+- a day's climbs are the route's cut at the span's ends, so a day and the
+  route agree on a climb.
+
+*The 12-21 route's day 2* (km 68–128 of `multi-day-alt.gpx`): 14 climbs;
+the first three km 70.1–72.2 (84 m, 4.0%, 9.1% at its steepest), 101.3–102.5
+(63 m, 5.6%, 9.5%) and 114.7–117.3 (68 m, 2.6%, 6.7%).
+
+*Known:* a trimmed start lies up to 0.9 km into the level road before the
+rise, the window's reach (`multi-day.gpx` km 30.1, the rise from about km 30.9);
+a start at the last lowest point would end that; good enough for now,
+tracked in future/v2.md § *From slice 11a's climbs* (owner, 2026-12-22). `multi-day-short.gpx` has no climb at 20 m.
+
+*Counts* (`decision_counts.py D-110`; before: none, a new entry):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-110 | — → 38 | — → 2 | — → 0 | — → 1 | — → 1 |
 
 **16. Run-review tools** (S; Q-8). Rows two and three of § *Scope* F's
 candidates table (the first, a `grade_run.py` property on needless

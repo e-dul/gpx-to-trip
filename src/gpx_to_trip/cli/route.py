@@ -9,7 +9,14 @@ from typing import Any
 
 from gpx_to_trip.brief import example_result
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.constants.route import DEFAULT_GAP_THRESHOLD_M, SUMMARY_PROFILE_BINS
+from gpx_to_trip.climbs import find_climbs, ordered
+from gpx_to_trip.constants.route import (
+    CLIMB_MIN_PROMINENCE_M,
+    CLIMB_ORDERS,
+    CLIMB_TOP,
+    DEFAULT_GAP_THRESHOLD_M,
+    SUMMARY_PROFILE_BINS,
+)
 from gpx_to_trip.examples import (
     example_asked_splits,
     example_country_facts,
@@ -31,7 +38,7 @@ from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.route import inspect_route
 from gpx_to_trip.runs import open_run, slug_for_track
 from gpx_to_trip.types.result import Issue, Result
-from gpx_to_trip.types.route import RouteSummary
+from gpx_to_trip.types.route import RouteSummary, Track
 from gpx_to_trip.utils.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
 from gpx_to_trip.utils.output import dumps
 
@@ -197,6 +204,49 @@ def _add_inspect_route(subparsers: Any) -> None:
             "route/profile-<track>.json inside the run when --run is given."
         ),
     )
+    parser.add_argument(
+        "--climbs",
+        action="store_true",
+        help=(
+            "List the route's climbs (D-110): each a rise from a low to a top standing "
+            "--min-prominence-m above its surroundings, cut at level road, with its gain, "
+            "length, average grade and steepest 500 m."
+        ),
+    )
+    parser.add_argument(
+        "--order",
+        choices=CLIMB_ORDERS,
+        default=CLIMB_ORDERS[0],
+        help=(
+            "With --climbs: score (gain x the steepest 500 m's grade), route (in route "
+            "order), gain or grade (average), the largest first (default: score)."
+        ),
+    )
+    parser.add_argument(
+        "--top",
+        type=int,
+        default=CLIMB_TOP,
+        help=f"With --climbs: how many to list (default: {CLIMB_TOP}).",
+    )
+    parser.add_argument(
+        "--from-km",
+        type=float,
+        help="With --climbs: the span's start, a day's; a climb crossing it is cut to its part after.",
+    )
+    parser.add_argument(
+        "--to-km",
+        type=float,
+        help="With --climbs: the span's end, a day's; a climb crossing it is cut to its part before.",
+    )
+    parser.add_argument(
+        "--min-prominence-m",
+        type=float,
+        default=CLIMB_MIN_PROMINENCE_M,
+        help=(
+            "With --climbs: how far a top must stand above its surroundings to end a "
+            f"climb, and the least gain listed (default: {CLIMB_MIN_PROMINENCE_M:g})."
+        ),
+    )
     add_run_option(parser)
     parser.set_defaults(handler=_handle_inspect_route)
 
@@ -231,7 +281,41 @@ def _handle_inspect_route(args: argparse.Namespace) -> Result:
         f"{summary.name or 'Route'}: {summary.distance_km:.1f} km, {ascent},"
         f"{shape}, {summary.point_count} points."
     )
+    if args.climbs:
+        climbs, climbs_message = _climbs(track, args)
+        if climbs is None:
+            return Result.input_error("inspect-route", "bad_span", climbs_message)
+        data["climbs"] = climbs
+        message += f" {climbs_message}"
     return Result.from_issues("inspect-route", message, data, issues)
+
+
+def _climbs(track: Track, args: argparse.Namespace) -> tuple[dict[str, Any] | None, str]:
+    """``--climbs``' listing and its sentence; None and the reason for a span that is none."""
+    from_km, to_km = args.from_km, args.to_km
+    if from_km is not None and to_km is not None and to_km <= from_km:
+        return None, f"--to-km {to_km:g} is not past --from-km {from_km:g}."
+    found = find_climbs(
+        track.points, min_prominence_m=args.min_prominence_m, from_km=from_km, to_km=to_km
+    )
+    listed = None if found is None else ordered(found, args.order, args.top)
+    climbs = {
+        "min_prominence_m": args.min_prominence_m,
+        "order": args.order,
+        "from_km": from_km,
+        "to_km": to_km,
+        "found": None if found is None else len(found),
+        "listed": None if listed is None else [c.to_dict() for c in listed],
+    }
+    if found is None:
+        return climbs, "Climbs unknown: the track has no elevation."
+    span = (
+        ""
+        if from_km is None and to_km is None
+        else (f" between km {from_km or 0:g} and {'the end' if to_km is None else f'km {to_km:g}'}")
+    )
+    shown = f", the first {len(listed)} by {args.order} listed" if listed else ""
+    return climbs, f"{len(found)} climbs{span}{shown}."
 
 
 def _write_profile(

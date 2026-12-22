@@ -226,7 +226,7 @@ by its bare id; the table below says which file holds it, and
 |---|---|---|
 | [tools.md](tools.md) | Tools and the envelope | 14 |
 | [runs.md](runs.md) | Runs and their documents | 12 |
-| [route.md](route.md) | The route and its terrain | 4 |
+| [route.md](route.md) | The route and its terrain | 5 |
 | [places.md](places.md) | Place discovery | 12 |
 | [research.md](research.md) | Research | 19 |
 | [request.md](request.md) | The request | 11 |
@@ -362,6 +362,7 @@ by its bare id; the table below says which file holds it, and
 | D-107 | A rider's stop is on the day and in the part the plan read | [stops.md](stops.md) |
 | D-108 | §7 is code's figures across the days and the planner's judgement, shown with the plan | [validation.md](validation.md) |
 | D-109 | Research belongs to the place, for the whole trip | [research.md](research.md) |
+| D-110 | A climb runs from a low to a top of 20 m prominence, cut at level road, listed by gain times its steepest grade | [route.md](route.md) |
 
 ## 10. Retired ids
 

@@ -271,6 +271,8 @@ edit of that line needs the release (`request_locked_stop_edited`).
 - **`preferences.stop_preferences` is what the rider wants out of the stops**,
   in their own words; no tool reads it, `save-research-plan` echoes it. A
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
+  Words tied to climbs (*"after bigger climbs"*) read `inspect-route --climbs
+  --from-km --to-km` per day; say which listed climbs they were taken as (D-110).
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
   plan's `assumptions` and not only in the notes.
 - **`stretches` holds the route's country and IANA zone**, one entry

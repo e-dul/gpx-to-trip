@@ -36,3 +36,25 @@ SUMMARY_PROFILE_BINS = 12
 # kilometre or two from the next is one stretch to a rider; five kilometres
 # with nothing is where "no shop" starts to matter. A starting figure.
 STRETCH_BREAK_KM = 5.0
+
+
+# A route's climbs (D-110). First figures, read against the recorded routes'
+# profiles (2026-12-22); each is here to be tuned against a GPX viewer.
+#
+# How far a top must stand above its surroundings to end a climb. At 10 m the
+# recorded routes' small bumps each made a climb (single-day.gpx: 12 at 10 m,
+# 6 at 20 m), and the main climbs were the same at both.
+CLIMB_MIN_PROMINENCE_M = 20.0
+# Level road: a point where the next CLIMB_LEVEL_WINDOW_KM gains under
+# CLIMB_LEVEL_GAIN_M (1%). A climb's start moves past level road.
+CLIMB_LEVEL_WINDOW_KM = 1.0
+CLIMB_LEVEL_GAIN_M = 10.0
+# A climb is cut in two at level road inside it spanning this far: 1 km cut a
+# stepped climb into five (multi-day-alt.gpx km 35-45), 2 km into its two steps.
+CLIMB_SPLIT_LEVEL_KM = 2.0
+# The stretch a climb's steepest grade is measured over.
+CLIMB_STEEPEST_WINDOW_M = 500.0
+# How many climbs a listing holds by default.
+CLIMB_TOP = 10
+# How a listing is ordered: ``score`` (gain times the steepest grade), first.
+CLIMB_ORDERS = ("score", "route", "gain", "grade")

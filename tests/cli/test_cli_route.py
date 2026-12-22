@@ -269,3 +269,47 @@ def test_a_flat_profile_without_elevation(capsys, tmp_path):
     assert envelope["data"]["profile"]["ascent_m"] == 0.0
     assert envelope["data"]["profile"]["elevation_coverage"] == 0.0
     assert envelope["data"]["ascent_m"] == 0.0
+
+
+def test_inspect_route_lists_the_climbs_by_score(capsys, single_day_gpx):
+    """single-day.gpx: the long climb from km 2.4 first, then the steep one from 18.5 (D-110)."""
+    from helpers.cli_helpers import _run
+
+    _, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--climbs", "--top", "2")
+
+    climbs = envelope["data"]["climbs"]
+    assert climbs["found"] == 6 and climbs["order"] == "score"
+    assert [
+        (c["start_km"], c["end_km"], c["average_grade_pct"], c["steepest_grade_pct"])
+        for c in climbs["listed"]
+    ] == [(2.4, 11.85, 3.5, 9.0), (18.46, 20.05, 7.0, 10.1)]
+    assert "6 climbs, the first 2 by score listed" in envelope["message"]
+
+
+def test_inspect_route_lists_a_days_climbs(capsys, example_dir):
+    """The 12-21 run's day 2, km 68 to 128 of multi-day-alt.gpx: its climbs are the route's."""
+    from helpers.cli_helpers import _run
+
+    gpx = str(example_dir / "multi-day-alt.gpx")
+    _, day = _run(capsys, "inspect-route", gpx, "--climbs", "--from-km", "68", "--to-km", "128")
+    _, route = _run(capsys, "inspect-route", gpx, "--climbs", "--order", "route", "--top", "99")
+
+    listed = day["data"]["climbs"]["listed"]
+    assert [(c["start_km"], c["gain_m"]) for c in listed[:3]] == [
+        (70.1, 83.8),
+        (101.34, 63.4),
+        (114.67, 67.8),
+    ]
+    inside = {c["start_km"] for c in route["data"]["climbs"]["listed"] if 68 <= c["start_km"] < 128}
+    assert {c["start_km"] for c in listed} <= inside
+    assert "between km 68 and km 128" in day["message"]
+
+
+def test_inspect_route_refuses_a_span_ending_before_it_starts(capsys, single_day_gpx):
+    from helpers.cli_helpers import _run
+
+    _, envelope = _run(
+        capsys, "inspect-route", str(single_day_gpx), "--climbs", "--from-km", "10", "--to-km", "5"
+    )
+    assert envelope["status"] == "error"
+    assert envelope["issues"][0]["code"] == "bad_span"

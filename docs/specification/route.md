@@ -111,3 +111,42 @@ project's default pacing, which is wrong for a rider with a stated pace
   `covered=yes`. A picnic site is frequently roofed and nothing in its tags
   says so, and a bus stop silent about a shelter is unknown rather than open
   to the sky, so neither is counted.
+
+### D-110 — A climb runs from a low to a top of 20 m prominence, cut at level road, listed by gain times its steepest grade
+
+**Rule.** `inspect-route --climbs` lists climbs over the heights as
+recorded: each from the lowest point since the last climb to a top of 20 m
+prominence (`--min-prominence-m`), or to the track's end where it still
+rises that much. Level road, where the next 1 km gains under 10 m, cuts a
+climb where 2 km or more of it lies inside, and its start moves past it. A
+climb gaining under the prominence is not listed. Each carries its km,
+gain, length, average grade and steepest 500 m; the listing is ordered by
+gain × that grade (`--order`), first 10 (`--top`). A span (`--from-km`,
+`--to-km`) cuts the route's climbs at its ends (`cut_at`). The tool
+defines and orders; the planner says which climbs a rider's words mean.
+`climbs` holds the details.
+
+**Why.** Before it, the planner picked climbs by hand from 1 km bins
+(12-14) or held «after main elevation gains» as an assumption (12-21).
+Each figure was read by the owner against the report's height profile of
+every recorded route (owner, 2026-12-22). At 10 m prominence small bumps
+listed as climbs. Smoothing or the 3 m ascent threshold moved climbs'
+starts and found no climb the raw heights missed. A rise across a long
+plateau listed as one 0.4% climb (`single-day-alt-loop.gpx` km 17–36)
+until cut at level road; at 1 km of level road a stepped climb split in
+five (`multi-day-alt.gpx` km 35–45), at 2 km in its two steps. A level
+lead-in was counted until trimmed (`multi-day.gpx` km 29.1–32.9 at 2.8%,
+trimmed 30.1–32.9 at 3.5%). The average hides a climb's hard part (km
+119.4–122.1 averages 5.2%, 12.4% at its steepest): ordered by average
+grade, short ramps came first; by gain × average grade, a 1.4 km ramp
+ranked above a 4 km climb with a steeper stretch (`multi-day-alt.gpx` km
+145.4 against 170.9). `(gain × grade) / length` orders as grade does. A
+day's climbs cut from the route's keep one climb one extent, where a
+day's own track would end them elsewhere (km 170.9–173.1 against
+170.9–174.9).
+
+**Rejected.** A new command: the profile's command holds it. The ascent's
+noise threshold as the climbs' filter, as first designed: it moved starts
+earlier and split none.
+
+**Rests on.** R-07, D-09.

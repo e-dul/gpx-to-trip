@@ -6,6 +6,7 @@ calculates of it. ``Leg`` is a stretch of riding with its climbing.
 pace (D-23), ``Span`` a run of the latter. ``DensityBin``, ``DensityBinScore``,
 ``DensityWindow`` and ``DensityScan`` are the density rule's input and what it
 decided (D-58); ``ServiceStretch`` is a run with or without a service (D-67).
+``Climb`` is one rise from its low to its top (D-110).
 """
 
 from __future__ import annotations
@@ -516,3 +517,55 @@ class StretchView:
                 },
             )
         ]
+
+
+@dataclass(frozen=True)
+class Climb:
+    """One rise of the route, from its low to its top (D-110).
+
+    ``steepest_grade_pct`` is the steepest stretch's grade, measured by
+    ``climbs`` from the track, since the two ends cannot give it.
+    ``cut_at`` names an end the asked span cut: ``start``, ``end`` or both.
+    """
+
+    start_km: float
+    end_km: float
+    start_ele_m: float
+    end_ele_m: float
+    steepest_grade_pct: float
+    start: Point
+    end: Point
+    cut_at: tuple[str, ...] = ()
+
+    @property
+    def gain_m(self) -> float:
+        return self.end_ele_m - self.start_ele_m
+
+    @property
+    def length_km(self) -> float:
+        return self.end_km - self.start_km
+
+    @property
+    def average_grade_pct(self) -> float:
+        return self.gain_m / (self.length_km * 1000.0) * 100.0 if self.length_km else 0.0
+
+    @property
+    def score(self) -> float:
+        """Gain in metres times the steepest grade in per cent: what a listing is ordered by."""
+        return self.gain_m * self.steepest_grade_pct
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "start_km": round(self.start_km, 2),
+            "end_km": round(self.end_km, 2),
+            "gain_m": round(self.gain_m, 1),
+            "length_km": round(self.length_km, 2),
+            "average_grade_pct": round(self.average_grade_pct, 1),
+            "steepest_grade_pct": round(self.steepest_grade_pct, 1),
+            "score": round(self.score),
+            "start_ele_m": round(self.start_ele_m, 1),
+            "end_ele_m": round(self.end_ele_m, 1),
+            "start": {"lat": self.start.lat, "lon": self.start.lon},
+            "end": {"lat": self.end.lat, "lon": self.end.lon},
+            "cut_at": list(self.cut_at),
+        }
