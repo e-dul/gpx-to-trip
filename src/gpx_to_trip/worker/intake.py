@@ -23,6 +23,8 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
+from pydantic import ValidationError
+
 from gpx_to_trip.constants.research import CLAIM_ORDER, CLAIMS
 from gpx_to_trip.hours import schedule_unreadable
 from gpx_to_trip.models.base import StopKind, place_ref
@@ -111,6 +113,7 @@ def read_worker_result(
             if isinstance(entry, dict):
                 repairs.extend(_repair_candidate(entry, briefed, references))
 
+    repairs.extend(_drop_empty_extras(payload))
     result = WorkerResult.model_validate(payload)
     sources = {**recorded, **{s.id: s for s in result.sources}}
     ride_date = brief.ride_date if brief is not None else None
@@ -125,6 +128,46 @@ def read_worker_result(
         repairs.extend(fixed)
     result = result.model_copy(update={"repairs": repairs})
     return Intake(result=result, issues=[*_issues(repairs), *_unreadable_schedules(result)])
+
+
+def _drop_empty_extras(payload: Any) -> list[ResultRepair]:
+    """Each field outside the model whose value is null or empty, dropped (D-96).
+
+    Such a field carries nothing, so dropping it changes no value the worker
+    gave. The fields are the model's own report (``extra_forbidden``), located
+    in ``payload`` by its path; one whose path does not lead to it, or that
+    holds a value, is left for the model to refuse.
+    """
+    try:
+        WorkerResult.model_validate(payload)
+        return []
+    except ValidationError as exc:
+        errors = exc.errors()
+    repairs: list[ResultRepair] = []
+    for error in errors:
+        if error["type"] != "extra_forbidden" or error["input"] not in (None, "", [], {}):
+            continue
+        *parents, key = error["loc"]
+        holder: Any = payload
+        for step in parents:
+            fits = isinstance(holder, dict) and step in holder
+            fits = fits or (
+                isinstance(holder, list) and isinstance(step, int) and step < len(holder)
+            )
+            if not fits:
+                holder = None
+                break
+            holder = holder[step]
+        if isinstance(holder, dict) and key in holder and holder[key] in (None, "", [], {}):
+            del holder[key]
+            repairs.append(
+                ResultRepair(
+                    code="worker_empty_extra_dropped",
+                    field=".".join(str(step) for step in error["loc"]),
+                    was=json.dumps(error["input"]),
+                )
+            )
+    return repairs
 
 
 def _unreadable_schedules(result: WorkerResult) -> list[Issue]:
@@ -425,6 +468,10 @@ _MESSAGES = {
     "worker_retrieved_at_outside_the_run": (
         "{n} sources were dated outside the brief's day and the save's, and were given the "
         "save's time: {refs}."
+    ),
+    "worker_empty_extra_dropped": (
+        "{n} fields outside the result's model held null or an empty value and were dropped: "
+        "{refs}."
     ),
     "worker_claim_never_reached": (
         "{n} claims of returned candidates were left unwritten and were saved as never "

@@ -391,8 +391,11 @@ resolves to Millbrook itself, its food places listed for the choice (D-83).
 ]}
 ```
 
-An id the request version does not hold is refused: a line edited since has a
-new id, in the new version's `stop_lines`.
+After a correction the file may hold every line or only the lines that
+changed: a line unchanged since the last stop candidates keeps its reading,
+and a reading of a line the rider replaced is dropped, each said as an info
+(D-96). A line edited since has a new id, in the new version's `stop_lines`,
+and is read anew; an id the run never held is refused.
 
 ```bash
 uv run gpx-to-trip resolve-stops <run>/stops/readings.json --run <run>

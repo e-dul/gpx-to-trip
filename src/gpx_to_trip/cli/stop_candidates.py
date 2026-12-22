@@ -36,6 +36,7 @@ from gpx_to_trip.resolve import (
     revised_ids,
     settled,
     settled_outcome,
+    stop_lines,
 )
 from gpx_to_trip.resolve_match import stop_window_km
 from gpx_to_trip.route_table import density_bins_from_rows, pass_areas
@@ -204,6 +205,24 @@ def _research_names(run: Run) -> tuple[DocumentRead, dict[tuple[str, int], str]]
             "research_unreadable", f"Could not read the run's research from {read.path}: {exc}."
         ) from exc
     return read, prefetch_names(merged)
+
+
+def _held_line_ids(run: Run) -> set[str]:
+    """The id of every stop line any request version of the run holds.
+
+    What tells a reading of a line edited or dropped since, which a readings
+    draft's repair drops, from an id the run never held, which is refused (D-96).
+    """
+    ids: set[str] = set()
+    for row in run.documents("request-record"):
+        record = read_model(
+            run.path / str(row.get("path")),
+            RequestRecord,
+            "request_unreadable",
+            f"the request record {row.get('path')}, whose lines a reading may still name",
+        )
+        ids.update(line["candidate_id"] for line in stop_lines(record.request))
+    return ids
 
 
 def _previous_candidates(run: Run) -> tuple[DocumentRead | None, StopCandidates | None]:
@@ -430,13 +449,18 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         return Result.from_issues(command, "Nothing was resolved.", None, containment)
 
     request_read, trip = _read_request(run, args.request)
-    readings, unread = read_lines(drafts.readings, trip)
-    held, _ = run_sources(run)
-    refused = unread or minutes_source_issues(readings, held)
+    previous_read, previous = _previous_candidates(run)
+    readings, read_issues = read_lines(
+        drafts.readings, trip, held=_held_line_ids(run), previous=previous
+    )
+    sources, _ = run_sources(run)
+    refused = [i for i in read_issues if i.severity == "error"] or minutes_source_issues(
+        readings, sources
+    )
     if refused:
         return Result.from_issues(command, "Nothing was resolved.", None, refused)
+    repairs = read_issues
     places_read, discovered = _read_pass(run, args.places)
-    previous_read, previous = _previous_candidates(run)
     rows = _pass_rows(run, places_read)
 
     successors = _line_successors(run, previous, request_read)
@@ -452,6 +476,7 @@ def _handle_resolve_stops(args: argparse.Namespace) -> Result:
         aside=discovered.set_aside,
         areas=pass_areas(rows, discovered, trip),
     )
+    resolution = replace(resolution, issues=[*resolution.issues, *repairs])
     return _write_candidates(
         command,
         run,

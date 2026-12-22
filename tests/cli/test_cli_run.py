@@ -636,6 +636,33 @@ def test_an_amendment_changes_only_what_it_names_and_each_change_carries_its_wor
     assert row["derived_from"] == ["input/request-record-v1.json"]
 
 
+def test_an_amendment_field_given_inside_request_is_moved_to_its_place(capsys, tmp_path):
+    """D-96 for the amendment draft: a recorded run put open_questions inside request."""
+    run = _new_run(capsys, tmp_path)
+    first = {**_record_document(), "open_questions": ["Is the train firm?"]}
+    code, saved = _run(capsys, "save-request", _write(tmp_path / "v1.json", first), "--run", run)
+    assert code != EXIT_CHECKS_FAILED, saved
+    draft = {"request": {"open_questions": []}}
+    path = _write(tmp_path / "amend-open.json", draft)
+
+    code, envelope = _run(capsys, "save-request", path, "--amend", "--run", run)
+
+    assert code == EXIT_OK, envelope
+    moved = next(i for i in envelope["issues"] if i["code"] == "amend_field_moved")
+    assert moved["severity"] == "info"
+    assert moved["detail"]["fields"] == ["open_questions"]
+    assert envelope["data"]["open_questions"] == []
+    assert json.loads(Path(path).read_text(encoding="utf-8")) == draft
+
+    # Given in both places with different values, the agent chooses: refused as before.
+    both = {"request": {"open_questions": ["Is the train firm?"]}, "open_questions": []}
+    code, envelope = _run(
+        capsys, "save-request", _write(tmp_path / "both.json", both), "--amend", "--run", run
+    )
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue_codes(envelope) == {"amend_field_unknown"}
+
+
 def test_an_amendment_needs_a_request_to_amend(capsys, tmp_path):
     run = _new_run(capsys, tmp_path)
     path = _write(tmp_path / "a.json", {"request": {"notes": None}})

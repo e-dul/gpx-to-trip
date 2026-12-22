@@ -316,16 +316,20 @@ be a paraphrase passing for the rider's decision.
 
 **Rests on.** R-06, D-42.
 
-**Detail.** **A lock on a stop line is that line** (owner, 2026-11-22): the
-rider's "exactly lock that" of a proposed stop is a `locked_decisions` line
-identical to its `mandatory_stops` line. It locks that stop, which
-`resolve-stops` reads once, from `mandatory_stops`; a reading of the lock
-beside it is refused (`stop_lock_read_twice`). A version that edits or drops
-the stop line while the lock stays is refused (`request_locked_stop_edited`):
-changing it needs the release, and the new line is locked again only on the
-rider's word. A locked line naming a place no stop line holds is read as a
-stop; a stop line with no minutes takes the length D-90 gives it, and D-85's
-lock case keeps a folded mark's minutes instead.
+**Detail.**
+
+- **A lock on a stop line is that line** (owner, 2026-11-22): the rider's
+  "exactly lock that" of a proposed stop is a `locked_decisions` line
+  identical to its `mandatory_stops` line. It locks that stop, which
+  `resolve-stops` reads once, from `mandatory_stops`: a reading of the lock in
+  a readings draft is dropped (D-96), and a stored candidate reading it is
+  refused (`stop_lock_read_twice`).
+- A version that edits or drops the stop line while the lock stays is refused
+  (`request_locked_stop_edited`): changing it needs the release, and the new
+  line is locked again only on the rider's word.
+- A locked line naming a place no stop line holds is read as a stop; a stop
+  line with no minutes takes the length D-90 gives it, and D-85's lock case
+  keeps a folded mark's minutes instead.
 
 ### D-74 — A finish the rider gives is a clock time, not a duration
 

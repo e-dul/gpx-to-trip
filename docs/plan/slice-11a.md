@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22): task 0 built; tasks 2 to 18
-not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.80.0): tasks 0 and 2 built; tasks 3
+to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 2 (task 0's trial rule, design.md § Design
+**To pick up:** task 3 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 3 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 4 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -306,6 +306,88 @@ draft file stays as written.
 the 12-21 readings file of seq 135 saved with its stale reading dropped
 (a replay on a scratch copy); D-96 and D-72 rewritten by task 0's rule,
 their counts before and after recorded.
+
+*Built (2026-12-22, 0.80.0).* `resolve.read_lines` repairs the readings
+draft from the run (`stop_reading_line_gone`, `stop_reading_lock_is_stop`,
+`stop_reading_carried`, each info, naming the ids); the handler reads every
+request version's line ids (`_held_line_ids`) and the newest stop
+candidates before it. `_line_issues` keeps its three refusals as the
+structural check a stored revision runs. `request/draft._amendment_fields_moved`
+moves an amendment field written inside `request` (`amend_field_moved`), and
+`save-request` now returns a draft's repairs beside its review.
+`worker/intake._drop_empty_extras` drops a field outside the model holding
+null or an empty value, located by the model's own `extra_forbidden` report
+(`worker_empty_extra_dropped`, in the result's `repairs`). No stored shape
+changed. Tests: the sweep below; `test_a_repaired_draft_names_each_line_it_repaired`;
+two `resolve-stops` CLI tests (dropped and carried with the draft unchanged on
+disk; an edited line left unread still refused); the amendment move and its
+refusal where both places differ; the empty extras dropped and a valued one
+refused.
+
+*The sweep* (`test_a_readings_draft_is_repaired_where_the_run_determines_it`),
+each line state by whether the draft reads it and whether the previous
+candidates store its reading; every case as designed:
+
+| Line | Draft reads it | Stored | Outcome |
+|---|---|---|---|
+| a stop line of this version | yes | either | the draft's reading |
+| a stop line of this version | no | yes | carried, `stop_reading_carried` |
+| a stop line of this version | no | no | refused, `mandatory_stop_unread` |
+| a lock of this version | yes | yes | the draft's reading |
+| a lock of this version | no | yes | carried |
+| a lock of this version | no | no | not read (a lock need not be) |
+| a lock identical to a stop line | yes | — | dropped, `stop_reading_lock_is_stop` |
+| a line an earlier version held | yes | either | dropped, `stop_reading_line_gone` |
+| a line an earlier version held | no | yes | nothing: not carried |
+| an id the run never held | yes | — | refused, `stop_line_not_in_request` |
+
+*Replays* (scratch copies cut back to the call by the manifest's
+`written_at`, the draft rebuilt from the candidates the planner's fixed file
+wrote):
+
+| Call | Recorded | Now |
+|---|---|---|
+| 12-21 seq 135, two castle lines edited 15 → 20 min, the old ids kept | `stop_line_not_in_request` | refused, `mandatory_stop_unread` naming the two new ids, the old readings `stop_reading_line_gone` |
+| 12-21 15:07, the halfway meal line replaced, the file kept whole | fixed by python, then saved | saved, the stale reading dropped; the 16 candidates equal the recorded v13's, readings and outcomes |
+| the same, the file holding only the two changed lines | — | saved, 14 lines carried; equal to v13 |
+| 12-15 seq 158, two locks read beside their stop lines | `stop_lock_read_twice` × 2 | saved, both dropped; candidates equal to seq 159's v10 |
+| 12-12 seq 195, `open_questions` inside `request` | `amend_field_unknown` | saved in one call, `amend_field_moved` |
+| 12-21 seq 246, sights plan 8 with four null or empty extras | `invalid_plan` | saved; the result equal to the hand repair's (seq 251) but for the save's time and `repairs`; the raw file unchanged |
+
+`replay_versions.py` over the 14 scenarios: every one held under both
+versions; no document differs beyond the report's minute-stamped line
+(`--expect '*written by gpx-to-trip*'`).
+
+*Differs from the design:* seq 135 was not a stale reading but two edited
+lines read under their old ids, so it is still refused, now naming the
+lines to read; the stale-reading case is 12-21's 15:07 correction, replayed
+above. Carrying the old reading through `replaces` was rejected: it would
+put «15 min» on «Zamek w Smoleniu, 20 min» (D-96 *Rejected*). *Decided
+while building:* a lock unchanged since is carried like a stop line (the
+procedure reads every lock naming a place, so leaving one out is never the
+agent's choice); the drop of a gone line holds only for an id some request
+version of the run held, an id never held is refused as before; a field
+given both inside `request` and at the amendment's top level with another
+value is refused, the choice being the agent's; on a refusal the repairs
+made are listed beside it. Also touched: D-55a's structural-check bullet
+(«a reading of the old line is refused»), and the skill's § 3.1 line.
+
+*Counts* (`decision_counts.py`, before at 0.79.0, after at 0.80.0; D-55a
+was not in task 0's baseline and was counted before its edit):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-96 | 49 → 88 | 3 → 5 | 1 → 3 | 3 → 4 | 2 → 1 |
+| D-72 | 33 → 37 | 4 → 5 | 6 → 7 | 1 → 1 | 1 → 1 |
+| D-55a | 47 → 47 | 3 → 4 | 0 → 0 | 1 → 1 | 1 → 1 |
+
+D-96 grew by its two new drafts' cases and the evidence for them; its rule
+stays one rule (the worker-only wording replaced, no dated paragraph
+added), and its *Detail* became one block per draft. The *owner* column
+counts only the standalone `(owner, <date>)` form: D-96's owner dates are
+3 before (12-05, 12-07, 12-18) and 4 after (with 12-21), two of them now
+inline in the rule's scope. D-72's *Detail* became three bullets, its one
+change the lock's reading dropped from a draft.
 
 ### Topic A, responses and queries
 

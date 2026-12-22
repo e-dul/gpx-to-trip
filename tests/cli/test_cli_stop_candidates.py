@@ -177,6 +177,69 @@ def test_resolve_stops_refuses_an_id_the_request_does_not_hold_and_writes_nothin
     assert open_run(run).latest_document("stop-candidates") is None
 
 
+def test_resolve_stops_drops_a_reading_of_a_line_gone_and_carries_an_unchanged_one(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-96 for the readings draft: the file kept whole across a correction is saved."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _resolve(capsys, tmp_path, run)
+    _save_request(capsys, tmp_path, run, ["Zamek Grodno", "Biedronka, 10 min"], name="v2")
+    # The file as the planner kept it: Grodno's reading, the old Biedronka line's, and
+    # the edited line read anew.
+    readings = _readings(
+        tmp_path,
+        [
+            {
+                "field": "mandatory_stops",
+                "line": "Biedronka",
+                "name": "Biedronka",
+                "kind": "resupply",
+            },
+            {
+                "field": "mandatory_stops",
+                "line": "Biedronka, 10 min",
+                "name": "Biedronka",
+                "kind": "resupply",
+                "minutes": 10,
+            },
+        ],
+        name="kept",
+    )
+    before = Path(readings).read_text(encoding="utf-8")
+
+    code, envelope = _run(capsys, "resolve-stops", readings, "--run", run)
+
+    assert code == EXIT_OK, envelope
+    assert Path(readings).read_text(encoding="utf-8") == before
+    issues = {i["code"]: i for i in envelope["issues"]}
+    assert issues["stop_reading_line_gone"]["severity"] == "info"
+    assert issues["stop_reading_line_gone"]["detail"]["candidate_ids"] == [
+        candidate_id("mandatory_stops", "Biedronka")
+    ]
+    assert issues["stop_reading_carried"]["detail"]["candidate_ids"] == [
+        candidate_id("mandatory_stops", "Zamek Grodno")
+    ]
+    written = json.loads(Path(envelope["data"]["path"]).read_text(encoding="utf-8"))
+    assert [c["reading"]["line"] for c in written["candidates"]] == [
+        "Zamek Grodno",
+        "Biedronka, 10 min",
+    ]
+
+
+def test_resolve_stops_still_refuses_an_edited_line_left_unread(capsys, tmp_path, single_day_gpx):
+    """The run cannot read an edited line: its old reading is dropped, not carried onto it."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+    _resolve(capsys, tmp_path, run)
+    _save_request(capsys, tmp_path, run, ["Zamek Grodno", "Biedronka, 10 min"], name="v2")
+
+    code, envelope = _resolve(capsys, tmp_path, run)
+
+    assert code == EXIT_CHECKS_FAILED
+    assert _issue_codes(envelope) == {"mandatory_stop_unread", "stop_reading_line_gone"}
+    issue = _issue(envelope, "mandatory_stop_unread")
+    assert issue["detail"]["candidate_id"] == candidate_id("mandatory_stops", "Biedronka, 10 min")
+
+
 def test_save_stop_candidates_records_the_choice_against_what_v1_read(
     capsys, tmp_path, single_day_gpx
 ):

@@ -348,7 +348,7 @@ by its bare id; the table below says which file holds it, and
 | D-93 | A day's GPX is exported into the run, at the plan's boundaries | [stages.md](stages.md) |
 | D-94 | A run stores the decisions and what they read; a view is computed when asked | [runs.md](runs.md) |
 | D-95 | What a correction changed is the agent's to state | [request.md](request.md) |
-| D-96 | A worker's raw result is never edited; a repair is the tool's, the coordinator's the fallback | [research.md](research.md) |
+| D-96 | A tool repairs a draft only where the run determines the repair; the draft stays as written | [research.md](research.md) |
 | D-97 | A run keeps its dialogue | [runs.md](runs.md) |
 | D-98 | The rider's turn comes before what it decides | [request.md](request.md) |
 | D-99 | Each list item keeps its own quotes, and an edit names the line it replaces | [request.md](request.md) |

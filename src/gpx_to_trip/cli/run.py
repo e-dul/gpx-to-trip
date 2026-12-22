@@ -313,10 +313,10 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
         previous = RequestRecord.model_validate(
             json.loads((run.path / previous_path).read_text(encoding="utf-8"))
         )
-    record, refused = drafted_record(payload, str(args.record), previous, args.amend)
+    record, drafted = drafted_record(payload, str(args.record), previous, args.amend)
     if record is None:
         return Result.from_issues(
-            "save-request", "Refused to amend the request. Nothing was written.", None, refused
+            "save-request", "Refused to amend the request. Nothing was written.", None, drafted
         )
 
     # Whether the track resolves is decided here, where the filesystem is, and
@@ -325,7 +325,8 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     # has spent a query or a retrieval on it.
     track = Path(record.request.track)
     resolved = track if track.is_absolute() else Path.cwd() / track
-    issues = save_issues(record, previous, previous_path, resolved.is_file())
+    # The draft's repairs (D-96) are said beside what the review finds.
+    issues = [*drafted, *save_issues(record, previous, previous_path, resolved.is_file())]
     if any(issue.severity == "error" for issue in issues):
         return Result.from_issues(
             "save-request",

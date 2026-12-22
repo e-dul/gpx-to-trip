@@ -273,9 +273,9 @@ def drafted_record(
                 "amend_without_request",
                 "This run holds no request record to amend. Save the whole record first.",
             )
-        return amend_record(
-            previous, RequestAmendment.model_validate(_without_empty_renamed(payload))
-        )
+        payload, moved = _amendment_fields_moved(_without_empty_renamed(payload))
+        record, issues = amend_record(previous, RequestAmendment.model_validate(payload))
+        return record, [*moved, *issues]
     if isinstance(payload, dict) and "request" not in payload:
         payload = {"request": payload, "source": source}
     payload = _without_empty_renamed(payload)
@@ -298,6 +298,41 @@ def drafted_record(
             )
         ]
     return RequestRecord.model_validate(payload), []
+
+
+def _amendment_fields_moved(payload: Any) -> tuple[Any, list[Issue]]:
+    """An amendment's own field written inside ``request`` moved to its place (D-96).
+
+    A key under ``request`` that is no request field and is one of the
+    amendment's (``open_questions``, ``stated``, ``released``...) has one valid
+    place, so it is moved there, with an info issue. One the amendment also
+    gives at its top level with another value is left, and refused as an
+    unknown request field: choosing between the two is the agent's.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("request"), dict):
+        return payload, []
+    own = set(RequestAmendment.model_fields) - {"request"} - set(TripRequest.model_fields)
+    request = dict(payload["request"])
+    moved = [
+        key
+        for key in sorted(own & set(request))
+        if key not in payload or payload[key] == request[key]
+    ]
+    if not moved:
+        return payload, []
+    payload = {**payload, **{key: request.pop(key) for key in moved}, "request": request}
+    return payload, [
+        Issue(
+            code="amend_field_moved",
+            severity="info",
+            message=(
+                f"{', '.join(moved)} {'was' if len(moved) == 1 else 'were'} given inside request "
+                f"and {'belongs' if len(moved) == 1 else 'belong'} to the amendment itself; "
+                "moved there."
+            ),
+            detail={"fields": moved},
+        )
+    ]
 
 
 def _without_empty_renamed(payload: Any) -> Any:

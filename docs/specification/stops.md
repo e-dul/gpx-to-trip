@@ -550,9 +550,9 @@ change a reading, so nothing adjusts the rider's minutes.
 
 **Detail.**
 
-- **Structural checks, run on creation and on every revision**: each reading's
-  id names a line of the request version read (an edited line has a new id,
-  so a reading of the old line is refused), every
+- **Structural checks, run on creation and on every revision**: each reading
+  names a line of the request version read (an edited line has a new id; a
+  creation's draft is repaired first, D-96), every
   `mandatory_stops` line has a reading, every place is in the pass by OSM
   reference, and two lines on one place is a warning. A revision changes
   outcomes, not readings; a better reading is a new `resolve-stops` call.

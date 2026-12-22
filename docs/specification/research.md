@@ -1143,17 +1143,19 @@ open (an interrupted run would block every later run's workers).
   the other's brief names for the same worker and plan version. Binding a
   worker to its run is V2's (docs/plan/future/v2.md).
 
-### D-96 — A worker's raw result is never edited; a repair is the tool's, the coordinator's the fallback
+### D-96 — A tool repairs a draft only where the run determines the repair; the draft stays as written
 
-**Rule.** A worker's raw result is never edited. Routine repairs are
-`save-worker-result`'s (owner, 2026-12-05): it reads the worker's file
-leniently, repairs what the run determines, and saves the repaired result; the
-raw file stays as written, and each repair is an issue of its own, listed in
-the result's `repairs`. What the run does not determine is refused, and the
-coordinator repairs it: it writes a new file beside the raw one in the run's
-inbox, `<worker>-plan-<v>-repair-<k>.json`, and saves that through
-`save-worker-result`. That is a procedure obligation, since no check can tell
-an edited raw file from an untouched one.
+**Rule.** A draft a tool saves (a worker's result, owner, 2026-12-05; the
+agent's stop readings and request amendment, owner, 2026-12-21) is read
+leniently and repaired where the run determines the repair, and the file stays
+as written. A repair only drops what refers to
+something the run no longer holds, holds twice or that carries nothing, takes
+a value the run already stores for the same thing, or moves a field to its one
+valid place. It never chooses between values, changes a value the draft gave
+or adds a figure, and a value the draft gives wins over one carried. Each
+repair is an issue of its own. What the run does not determine is refused, and
+the draft's author repairs it: the coordinator, for a worker's result, in a new
+file beside the raw one.
 
 **Why.** In a recorded run the coordinator ran `sed -i` on the services result
 before saving it, and nothing in the run said what the worker had returned.
@@ -1164,34 +1166,71 @@ the smoke run on 0.47.0 dated pages after the run had ended. A citation
 resolving nowhere is refused because the tool cannot tell a typo from an
 invention.
 
+The agent's drafts were refused for what the run determines, and the planner
+repaired each by hand: on 12-21 it edited `stops/readings.json` by python nine
+times, two of them to drop the reading of a line the rider had replaced (two
+more re-keyed a reading onto an edited line, which stays the agent's), on 12-15
+twice to drop locks it had read beside their stop lines, and on 12-12
+an amendment's `open_questions` written inside `request` cost three calls and
+a request version. On 12-21 a sights result was refused for four null or empty
+extra fields. Replayed with the repairs on copies of those runs cut back to
+the call: the 12-21 readings, kept whole or holding only the changed lines,
+and the 12-15 readings with the locks left in each write the candidates the
+hand-edited file wrote; the sights result saves what its hand repair saved;
+the 12-12 amendment saves in one call. The owner's bound: «my only concern is code restricting planner
+too much or just fix simple errors».
+
 **Rejected.** A candidate that looks invented dropped and the rest saved
 (unseen, and the coordinator is the fallback); an unresolved citation removed
-with its claim made `not_found`.
+with its claim made `not_found`. An edited stop line given its old reading
+through the request's `replaces`: it puts the old line's figures on a line
+that states others (12-21: «15 min» onto «Zamek w Smoleniu, 20 min»).
 
-**Rests on.** D-17, D-29, D-77.
+**Rests on.** D-17, D-29, D-55, D-72, D-77.
 
 **Detail.**
 
-- **Repaired by the tool**: a candidate's `name` and `at_km`, from the brief
-  and discovery (the worker's name kept as `name_as_returned`; a find with no
-  reference keeps its own), a reference in another form, a control character
-  inside a string, a `kind` outside the list (as `other`), and a `confirmed`
-  claim on no source its bar admits, or on sources whose stated period
-  excludes the ride date, saved as a `lead` so a later brief asks it again; a
-  source stating no period leaves it `confirmed` (D-29). The claims a returned
-  candidate left unwritten are filled as D-77 says. A source's `retrieved_at`
-  written as a date alone, as the contract asks, is given the save's time,
-  which no fetch comes after: silently where the date is the brief's day, the
-  save's or one between, and as a repair otherwise
-  (`worker_retrieved_at_outside_the_run`); a time the worker wrote is kept
-  (owner, 2026-12-07). Nothing reads order from it: the save's breadth check
-  reads the counts (D-77). Value-shape repairs are not made until a case
-  (`"45 min"`, a missing `tier`, a value over 300 characters).
-- **Refused, the coordinator's to repair**: a file not readable as JSON, a
-  field outside the model, a line break in a one-line field (a claim's `value`
-  or `schedule`: folding it is a value-shape repair, not made yet; owner,
-  2026-12-18), a result naming another brief, a citation resolving nowhere, a
-  reference discovery never found or a position without one.
+- **A worker's result** (`save-worker-result`), its repairs listed in the
+  result's `repairs`:
+  - *Repaired*: a candidate's `name` and `at_km`, from the brief and discovery
+    (the worker's name kept as `name_as_returned`; a find with no reference
+    keeps its own), a reference in another form, a control character inside a
+    string, a `kind` outside the list (as `other`), a field outside the model
+    holding null or an empty value (dropped), and a `confirmed` claim on no
+    source its bar admits, or on sources whose stated period excludes the ride
+    date, saved as a `lead` so a later brief asks it again; a source stating no
+    period leaves it `confirmed` (D-29). The claims a returned candidate left
+    unwritten are filled as D-77 says. A source's `retrieved_at` written as a
+    date alone, as the contract asks, is given the save's time, which no fetch
+    comes after: silently where the date is the brief's day, the save's or one
+    between, and as a repair otherwise (`worker_retrieved_at_outside_the_run`);
+    a time the worker wrote is kept (owner, 2026-12-07). Nothing reads order
+    from it: the save's breadth check reads the counts (D-77). Value-shape
+    repairs are not made until a case (`"45 min"`, a missing `tier`, a value
+    over 300 characters).
+  - *Refused*: a file not readable as JSON, a field outside the model holding a
+    value, a line break in a one-line field (a claim's `value` or `schedule`:
+    folding it is a value-shape repair, not made yet; owner, 2026-12-18), a
+    result naming another brief, a citation resolving nowhere, a reference
+    discovery never found or a position without one.
+  - *The coordinator's repair* is a new file beside the raw one in the run's
+    inbox, `<worker>-plan-<v>-repair-<k>.json`, saved through
+    `save-worker-result`. That is a procedure obligation, since no check can
+    tell an edited raw file from an untouched one.
+- **The stop readings** (`resolve-stops`), a line named by its id (D-55):
+  - *Repaired*: a reading of a line an earlier request version held and this
+    one does not is dropped (`stop_reading_line_gone`); a reading of a lock
+    identical to a stop line is dropped, the stop read once from its stop line
+    (`stop_reading_lock_is_stop`, D-72); a line unchanged since the run's newest
+    stop candidates with no reading takes the reading stored there
+    (`stop_reading_carried`). The file may hold every line or only the lines a
+    correction changed.
+  - *Refused*: an id no request version of the run held, and a new or edited
+    `mandatory_stops` line with no reading: the reading is the agent's.
+- **A request amendment** (`save-request --amend`): a field of the amendment
+  written inside `request` is moved to its place (`amend_field_moved`); one
+  given in both places with different values is refused as an unknown request
+  field.
 
 ### D-106 — The days are worked through in order, and an answer for the trip covers them
 

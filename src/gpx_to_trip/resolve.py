@@ -69,15 +69,44 @@ def stop_lines(request: TripRequest) -> list[dict[str, str]]:
 
 
 def read_lines(
-    drafts: Sequence[LineReading | DayEndLineReading], request: TripRequest
+    drafts: Sequence[LineReading | DayEndLineReading],
+    request: TripRequest,
+    *,
+    held: Collection[str] = (),
+    previous: StopCandidates | None = None,
 ) -> tuple[list[StopReading | DayEndReading], list[Issue]]:
     """Each draft reading with its line written in from ``request``, or why one has none.
 
     A reading names its line by id, and the line stored is the request's, so
-    it is never retyped. An id the version does not hold -- a line edited
-    since, or one never there -- is refused, with the version's lines and ids.
+    it is never retyped. The draft is repaired where the run determines the
+    repair (D-96), each repair an info issue: a reading of a line the run held
+    and this version no longer does (``held``, every earlier version's line
+    ids) is dropped, and so is a lock's reading where the lock is a stop line,
+    read once from ``mandatory_stops`` (D-72). A line ``previous`` read under
+    the same id, unchanged since, with no reading here takes the reading
+    stored there. An id the run never held is refused, with the version's
+    lines and ids; a new or edited line with no reading is left to
+    ``_line_issues``, which refuses a mandatory one.
     """
     lines = {row["candidate_id"]: row for row in stop_lines(request)}
+    gone = [
+        d.candidate_id for d in drafts if d.candidate_id not in lines and d.candidate_id in held
+    ]
+    twice = [
+        d.candidate_id
+        for d in drafts
+        if d.candidate_id in lines
+        and lines[d.candidate_id]["field"] == LOCKED_DECISIONS
+        and lines[d.candidate_id]["line"] in request.mandatory_stops
+    ]
+    drafts = [d for d in drafts if d.candidate_id not in {*gone, *twice}]
+    read = {d.candidate_id for d in drafts}
+    carried = [
+        c.reading
+        for c in (previous.candidates if previous is not None else [])
+        if c.candidate_id in lines and c.candidate_id not in read and c.candidate_id not in twice
+    ]
+    repairs = _reading_repairs(gone, twice, [candidate_id(r.field, r.line) for r in carried])
     unknown = [d.candidate_id for d in drafts if d.candidate_id not in lines]
     if unknown:
         listed = "; ".join(f"{i} = {row['line']!r}" for i, row in lines.items()) or "none"
@@ -107,13 +136,43 @@ def read_lines(
             )
         ]
     return [
-        (DayEndReading if isinstance(d, DayEndLineReading) else StopReading)(
-            field=lines[d.candidate_id]["field"],
-            line=lines[d.candidate_id]["line"],
-            **d.model_dump(exclude={"candidate_id"}, exclude_defaults=True),
-        )
-        for d in drafts
-    ], []
+        *(
+            (DayEndReading if isinstance(d, DayEndLineReading) else StopReading)(
+                field=lines[d.candidate_id]["field"],
+                line=lines[d.candidate_id]["line"],
+                **d.model_dump(exclude={"candidate_id"}, exclude_defaults=True),
+            )
+            for d in drafts
+        ),
+        *carried,
+    ], repairs
+
+
+# Each repair of a readings draft (D-96): its code, and what the message says was done.
+_REPAIRS = {
+    "stop_reading_line_gone": (
+        "{ids}: a reading of a line an earlier request version held and this one does not "
+        "(a line edited since has a new id); dropped."
+    ),
+    "stop_reading_lock_is_stop": (
+        "{ids}: a reading of a locked_decisions line identical to a mandatory_stops line, "
+        "which locks that stop and is read once, from mandatory_stops (D-72); dropped."
+    ),
+    "stop_reading_carried": (
+        "{ids}: no reading given for a line unchanged since the previous stop candidates; "
+        "the reading stored there is carried."
+    ),
+}
+
+
+def _reading_repairs(gone: list[str], twice: list[str], carried: list[str]) -> list[Issue]:
+    """One info issue per kind of repair made, naming the lines' ids."""
+    made = dict(zip(_REPAIRS, (gone, twice, carried), strict=True))
+    return [
+        Issue(code, "info", _REPAIRS[code].format(ids=", ".join(ids)), {"candidate_ids": ids})
+        for code, ids in made.items()
+        if ids
+    ]
 
 
 # --- the checks both paths run ------------------------------------------------
@@ -156,10 +215,16 @@ def _line_issues(
                 Issue(
                     "mandatory_stop_unread",
                     "error",
-                    f"mandatory_stops line {line!r} has no reading. Every mandatory stop is "
-                    "read; one that names no place is read with no name, and comes back "
+                    f"mandatory_stops line {line!r} ({candidate_id(MANDATORY_STOPS, line)}) "
+                    "has no reading. Every mandatory stop is read; a line new or edited "
+                    "since the previous stop candidates has a new id and no reading to carry. "
+                    "One that names no place is read with no name, and comes back "
                     "unresolved for the agent to settle.",
-                    {"field": MANDATORY_STOPS, "line": line},
+                    {
+                        "field": MANDATORY_STOPS,
+                        "line": line,
+                        "candidate_id": candidate_id(MANDATORY_STOPS, line),
+                    },
                 )
             )
     return issues

@@ -406,3 +406,28 @@ def test_a_schedule_the_tool_cannot_read_is_kept_and_warned(schedule, warned):
 
     assert intake.result.candidates[0].claims["hours"].schedule == schedule
     assert ("worker_schedule_unreadable" in _codes(intake)) == warned
+
+
+def test_a_field_outside_the_model_holding_nothing_is_dropped_and_one_holding_a_value_refused():
+    """D-96: a recorded run's sights result was refused for four null or empty extras."""
+    payload = {
+        "worker": "research-sights",
+        "task": "t",
+        "extra_note": None,
+        "candidates": [_candidate(cluster=None, dates=[], notes_extra="")],
+    }
+
+    intake = _read(payload)
+
+    dropped = [r for r in intake.result.repairs if r.code == "worker_empty_extra_dropped"]
+    assert sorted(r.field for r in dropped) == [
+        "candidates.0.cluster",
+        "candidates.0.dates",
+        "candidates.0.notes_extra",
+        "extra_note",
+    ]
+    issue = next(i for i in intake.issues if i.code == "worker_empty_extra_dropped")
+    assert issue.severity == "info"
+
+    with pytest.raises(ValidationError, match="extra_forbidden"):
+        _read({**payload, "candidates": [_candidate(cluster="north")]})
