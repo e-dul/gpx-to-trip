@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: designed (2026-12-22), the owner's answers recorded; not
-built.** The fixes and small improvements that
+**Status: building (2026-12-22): task 0 built; tasks 2 to 18
+not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 0 first (the trial rule for amending the
-specification, applied by every later task), then tasks 2 to 18 in their
-order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+**To pick up:** task 2 (task 0's trial rule, design.md § Design
+item 14, applied by every later task, its baseline under task 0), then
+tasks 3 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -190,6 +190,34 @@ task applies the same rule and the close has figures to judge it by.
 
 *Done when:* the rule is in design.md; the script prints the baseline for
 the ten entries and the figures are recorded here.
+
+*Built (2026-12-22, 0.79.0).* The rule is design.md § Design, item 14,
+marked on trial. The script is `scripts/repo/decision_counts.py` (test
+`tests/scripts/test_decision_counts.py`): an entry is a `### <id> — `
+heading up to the next heading of level 2 or 3; *out* counts the distinct
+ids it cites, *in* the entries citing it; *dates* counts every distinct
+date, a measurement's too, and *owner* only the `(owner, <date>)` marks,
+the specification's one form of a dated decision (66 in the topic
+files, 1 in index.md). *Decided while building:* the two date columns, since a
+measurement's date is no amendment. The climbs entry has no id until task
+15 writes it, so its baseline is none.
+
+*The baseline* (`decision_counts.py D-02e D-72 D-96 D-39 D-86 D-107 D-89
+D-88 D-20`, 2026-12-22, 0.79.0):
+
+| Entry | File | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|---|
+| D-02e | tools.md | 43 | 2 | 1 | 1 | 0 |
+| D-72 | request.md | 33 | 4 | 6 | 1 | 1 |
+| D-96 | research.md | 49 | 3 | 1 | 3 | 2 |
+| D-39 | stops.md | 61 | 3 | 5 | 1 | 0 |
+| D-86 | stops.md | 60 | 6 | 9 | 2 | 2 |
+| D-107 | stops.md | 56 | 7 | 3 | 3 | 2 |
+| D-89 | stops.md | 59 | 3 | 2 | 2 | 2 |
+| D-88 | stops.md | 79 | 8 | 5 | 3 | 1 |
+| D-20 | places.md | 70 | 5 | 4 | 1 | 1 |
+| the climbs entry | — | new | | | | |
+| total, 9 entries | | 510 | 41 | 36 | 17 | 11 |
 
 ### Topic B, the correction loop
 

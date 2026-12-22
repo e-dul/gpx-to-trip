@@ -101,3 +101,16 @@ the case a rule does not name.
     it says is a product decision. When sorting prose out of a document or a
     docstring, sort each item by its level first. *Why:* a specification
     hidden in code stops being the single source.
+14. **An amended entry is rewritten as one rule** (on trial until slice
+    11a closes; the owner then keeps, changes or drops it). A rule change
+    lists the `D-` entries it touches, each with its cases today and
+    after. Each amended entry is rewritten so its *Rule* states one rule
+    as it now stands, never given another dated paragraph; a case the new
+    rule covers is deleted, and its evidence moves to the entry's *Why*. A
+    new exception carries the sentence saying why no common rule covers
+    it. Count the entries before and after with
+    `scripts/repo/decision_counts.py` and record both in the task's
+    as-built record. *Why:* entries grew by dated paragraphs and cases
+    each amendment added (D-86, D-88, D-107), so a reader rebuilds the
+    rule from its history; the counts show whether rewriting shrinks
+    them.
