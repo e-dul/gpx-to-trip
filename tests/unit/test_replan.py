@@ -115,7 +115,7 @@ def test_a_variant_the_plan_was_built_from_changes_nothing():
     assert changes_from_plan(plan, settled, _view(), PACING, set()) == settled
 
 
-def test_a_place_the_plan_held_inside_a_breaks_window_can_be_reapplied():
+def test_a_place_the_plan_held_inside_a_breaks_window_is_told_with_what_holds_it_now():
     """The proposal takes Bar again; the rider had Bistro, 500 m on, in the same window."""
     context = _context()
     plan = _settled_plan(context)
@@ -123,17 +123,16 @@ def test_a_place_the_plan_held_inside_a_breaks_window_can_be_reapplied():
 
     compared = changes_from_plan(plan, fresh, _view(), PACING, set())
 
-    issue = _found(compared, "planned_place_reapplicable")
-    assert issue["severity"] == "info"
-    assert issue["detail"]["place_ref"] == "node/2"
-    assert issue["detail"]["break_id"] == "d1-meal-2.00h"
-    assert issue["detail"]["holds"]["place_ref"] == "node/1"
-    low, high = issue["detail"]["window_km"]
-    assert low <= 40.8 <= high
-    assert "planned_place_out_of_reach" not in _codes(compared)
+    told = _found(compared, "planned_day_changed")
+    assert told["severity"] == "info"
+    assert (
+        "Bistro at km 40.8 is not held; break d1-meal-2.00h holds Bar now"
+        in (told["detail"]["changes"])
+    )
+    assert set(_codes(compared)) == {"planned_day_changed"}
 
 
-def test_a_place_no_breaks_window_reaches_is_out_of_reach():
+def test_a_place_no_breaks_window_reaches_is_told_and_not_asked():
     """At 25 km/h the meal falls at km 50 and its window starts past km 43: Bistro is lost."""
     context = _context()
     plan = _settled_plan(context)
@@ -141,10 +140,11 @@ def test_a_place_no_breaks_window_reaches_is_out_of_reach():
 
     compared = changes_from_plan(plan, faster, _view(), FASTER, set())
 
-    issue = _found(compared, "planned_place_out_of_reach")
-    assert issue["severity"] == "warning"
-    assert issue["detail"]["place_ref"] == "node/2"
-    assert "planned_place_reapplicable" not in _codes(compared)
+    told = _found(compared, "planned_day_changed")
+    assert (
+        "Bistro at km 40.8 is not held, and no break reaches it now" in (told["detail"]["changes"])
+    )
+    assert set(_codes(compared)) == {"planned_day_changed"}
 
 
 def _line(minutes: float | None) -> StopCandidate:
@@ -264,8 +264,8 @@ def test_a_planned_place_a_riders_line_now_holds_is_told_never_asked():
 
     compared = changes_from_plan(plan, variant, _view(), PACING, {lunch.candidate_id})
 
-    assert not {"planned_place_reapplicable", "planned_place_out_of_reach"} & set(_codes(compared))
     told = _found(compared, "planned_day_changed")
+    assert not any("is not held" in change for change in told["detail"]["changes"]), told
     assert any("(Bistro)" in change for change in told["detail"]["changes"]), told
 
 

@@ -7,21 +7,17 @@ time and changes with the speed: a rider's stop by its request line, a rule's
 by the A-18 window that holds its old position, the window a settle may reach
 (D-60). What is found goes into each day's issues, beside its other findings:
 
-- ``planned_place_reapplicable`` (info): a place the plan held, no longer held,
-  inside a break's window -- a settle can give it back. It names the break,
-  what the break holds now and its options (A-18's best three).
-- ``planned_place_out_of_reach`` (warning): such a place outside every
-  break's window. Keeping it is the rider's line with its minutes.
 - ``planned_stop_minutes_changed`` (warning): a rider's stop, its line
-  unchanged, holding other minutes.
-- ``planned_day_changed`` (info): the rest -- a rule break's minutes or
-  position, a stop with none in its window now, the day's end -- told and
-  never asked,
-  since the day promises totals and placement promises no minutes (D-14, D-85).
+  unchanged, holding other minutes. The rider is asked before a selection.
+- ``planned_day_changed`` (info): everything else the model placed or sized
+  -- a place the plan held and the variant does not, a rule break's minutes
+  or position, a stop with none in its window now, the day's end -- told and
+  never asked, since the day promises totals and placement promises no place
+  or minutes (D-14, D-85).
 
-The first three are what the rider is asked before a selection. A line the
-rider changed has a new id and pairs with nothing: their change is not asked
-back. Pure: the plan, the variant, the view and the pacing come in as values.
+A line the rider changed has a new id and pairs with nothing: their change is
+not asked back. Pure: the plan, the variant, the view and the pacing come in
+as values.
 """
 
 from __future__ import annotations
@@ -96,14 +92,9 @@ def changes_from_plan(
                     (b[:2] for b in breaks if b[2][0] - 1e-6 <= old.at_km <= b[2][1] + 1e-6), None
                 )
             if ref is not None and ref not in held:
-                target = next(
-                    (b for b in breaks if b[2][0] - 1e-6 <= old.at_km <= b[2][1] + 1e-6), None
+                told.setdefault(paired[0] if paired else _day_at(variant, old.at_km), []).append(
+                    _not_held(old, paired[1] if paired else None)
                 )
-                if target is not None:
-                    found.setdefault(target[0], []).append(_reapplicable(label, old, ref, *target))
-                else:
-                    number = _day_at(variant, old.at_km)
-                    found.setdefault(number, []).append(_out_of_reach(label, old, ref))
                 continue
             if paired is None:
                 told.setdefault(_day_at(variant, old.at_km), []).append(
@@ -222,51 +213,9 @@ def _minutes_changed(label: str, old: PlannedStop, new: PlannedStop) -> Issue:
     )
 
 
-def _reapplicable(
-    label: str,
-    old: PlannedStop,
-    ref: str,
-    _day: int,
-    now: PlannedStop,
-    window: tuple[float, float],
-) -> Issue:
-    holds = now.placement.place_ref if now.placement and now.placement.place_ref else None
-    options = [{"name": a.name, "at_km": a.at_km} for a in now.alternatives[:3]]
-    named = ", ".join(
-        f"{o['name']} (km {o['at_km']:.1f})" if o["at_km"] is not None else o["name"]
-        for o in options
-    )
-    return Issue(
-        code="planned_place_reapplicable",
-        severity="info",
-        message=(
-            f"{label} held {old.name} ({ref}, km {old.at_km:.1f}), which this variant does not. "
-            f"It is inside break {now.break_id}'s window (km {window[0]:.1f}-"
-            f"{window[1]:.1f}), which now holds {now.name}"
-            + (f" ({holds})" if holds else "")
-            + (f"; its options: {named}" if named else "")
-            + ". A settle gives it back; the rider is asked which they keep."
-        ),
-        detail={
-            "place_ref": ref,
-            "name": old.name,
-            "at_km": old.at_km,
-            "break_id": now.break_id,
-            "window_km": [round(window[0], 3), round(window[1], 3)],
-            "holds": {"name": now.name, "place_ref": holds, "minutes": now.minutes},
-            "options": options,
-        },
-    )
-
-
-def _out_of_reach(label: str, old: PlannedStop, ref: str) -> Issue:
-    return Issue(
-        code="planned_place_out_of_reach",
-        severity="warning",
-        message=(
-            f"{label} held {old.name} ({ref}, km {old.at_km:.1f}), and no break of this "
-            "variant reaches it: it is outside every break's window (A-18). Keeping it is the "
-            "rider's line with its minutes, after their yes."
-        ),
-        detail={"place_ref": ref, "name": old.name, "at_km": old.at_km},
-    )
+def _not_held(old: PlannedStop, now: PlannedStop | None) -> str:
+    """A place the plan held that the variant does not, and what its window holds now."""
+    where = f"{old.name} at km {old.at_km:.1f} is not held"
+    if now is None:
+        return f"{where}, and no break reaches it now"
+    return f"{where}; break {now.break_id} holds {now.name} now"

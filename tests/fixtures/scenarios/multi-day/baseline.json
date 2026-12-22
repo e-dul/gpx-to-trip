@@ -527,8 +527,7 @@
    "ok",
    [
     "food_time_below_model",
-    "planned_day_changed",
-    "planned_place_reapplicable"
+    "planned_day_changed"
    ]
   ],
   [
@@ -592,9 +591,7 @@
    [
     "break_absorbed_by_rider_stop",
     "food_time_below_model",
-    "planned_day_changed",
-    "planned_place_out_of_reach",
-    "planned_place_reapplicable"
+    "planned_day_changed"
    ]
   ],
   [
@@ -667,9 +664,7 @@
    "ok",
    [
     "food_time_below_model",
-    "planned_day_changed",
-    "planned_place_out_of_reach",
-    "planned_place_reapplicable"
+    "planned_day_changed"
    ]
   ],
   [

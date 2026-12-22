@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.85.0): tasks 0 and 2 to 7 built;
-tasks 8 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.86.0): tasks 0 and 2 to 8 built;
+tasks 9 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 8 (task 0's trial rule, design.md § Design
+**To pick up:** task 9 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 9 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 10 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -759,6 +759,44 @@ rider's line) stays asked.
 task 0's rule, its counts before and after recorded.
 
 ### Topic C, what the rider is asked
+
+*Built (2026-12-22, 0.86.0).* `replan.changes_from_plan` no longer raises
+`planned_place_reapplicable` or `planned_place_out_of_reach`; a place the
+plan held and the variant does not is a line of the day's
+`planned_day_changed`: «<name> at km <km> is not held; break <id> holds
+<name> now» where a break's window holds its old position, else «…, and no
+break reaches it now». `_reapplicable` and `_out_of_reach` go (replan.py 272
+→ 221 lines). `planned_stop_minutes_changed` stays, unchanged. D-89 is
+rewritten by task 0's rule; procedure/corrections.md (code owns, agent
+owns, *Done when*) and the plan-trip skill's §10 lines follow: a told place
+comes back as the rider's line or a `settle`. Tests: the two place cases
+rewritten as told lines with no other code; the rider's line in a place's
+window tells no «not held». The multi-day baseline rewritten
+(`--write-baseline`): its three days lose the two codes.
+
+*Not built:* the triage item's «a line with no figure, its minutes the
+model's (`effort`), is told» — the task keeps `planned_stop_minutes_changed`
+for every rider's line, as its table says; the 2026-11-30 run's Rabat
+(11 → 22 min, no figure) would still be asked.
+
+*Replays:* `replay_versions.py` against 458ccb7 (task 7), every scenario
+held under both versions; only multi-day differs, in its days' issue lists
+(stages v9–v11: the two codes gone, their places among
+`planned_day_changed`'s lines), and the report's minute stamp elsewhere.
+Full suite 3321 passed, 1 skipped.
+
+*Counts* (`decision_counts.py D-89`, before at 0.85.0, after at 0.86.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-89 | 59 → 62 | 3 → 3 | 2 → 2 | 2 → 4 | 2 → 0 |
+
+The *Rule* states the one rule, said and never undone, with the asked code
+and the told one; the re-plan's second paragraph in *Detail* became the
+pairing alone. It grew by the told rule's evidence in *Why* (the 2026-11-30
+run, the event logs) and the two codes in *Rejected*. The owner count falls
+as the two dated «(owner, …)» marks in *Rule* and *Detail* were folded into
+*Why*'s one.
 
 **9. The set-aside question with context** (S; wording). Procedure §1
 (request.md) and SKILL.md: what the kinds are to a rider (small roadside

@@ -1171,12 +1171,12 @@ changed, days 1 and 3 as they were" from it, never from your own reading. A
 request reaches it: tell the rider what changed on it. An `outline_again`
 (the count or the track changed) is the outline, pinned again. A new `stop_time_below_effort_floor` is put to the
 rider and a new `food_time_below_model` told, as at step 4.1. Before `select-variant`, read each variant's days for
-the last saved plan's stops (D-89): `planned_place_reapplicable`,
-`planned_place_out_of_reach` and `planned_stop_minutes_changed` are asked —
-which planned stops they keep, with the break's options and a stop of their
-own with minutes among them, and the question ends the turn; a
-`planned_day_changed` is told. A change the rider has just stated is not
-asked back. A kept re-applicable place is a `settle` on the break it names. Close only on their acceptance of the last saved plan, or as `abandoned`
+the last saved plan's stops (D-89): a `planned_stop_minutes_changed` is
+asked — which minutes their stop keeps — and the question ends the turn; a
+`planned_day_changed` is told, a place the plan held and the variant does not
+among its lines. A change the rider has just stated is not asked back. A
+rider who wants a told place back says so: their line, or a `settle` on the
+break whose window holds it. Close only on their acceptance of the last saved plan, or as `abandoned`
 saying where it stopped (procedure § Working notes). A plan saved and
 reported with its gaps stated — a check it could not pass, a conflict left to
 the rider — is a partial result (procedure § Completion): present it as one,

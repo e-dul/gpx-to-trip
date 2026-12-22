@@ -961,15 +961,15 @@ already answered).
 
 ### D-89 — What a change takes away is said, and so is a settle no longer carried
 
-**Rule.** What a change takes away is said, and so is a settle no longer
-carried (owner, 2026-11-18). `only_service_removed` (warning) names the place,
-the stretch and the change where a move, a settle or a fold takes a shop or
-food place from every stop and it is the only one of its category in the
-stretch between the day's stops; it is put to the rider and undoes nothing. A
-re-plan says what it changed against every stop of the run's last saved plan,
-in each day's issues, and `save-plan` says where a settle of an adjustment
-made against an earlier selection is no longer carried
-(`settle_not_carried`).
+**Rule.** What a change takes away is said, never undone. A move, a settle or
+a fold that takes a day's only shop or food place of its stretch is
+`only_service_removed` (warning), put to the rider. A re-plan compares each
+variant with every stop of the run's last saved plan, in each day's issues:
+a rider's stop whose unchanged line holds other minutes is
+`planned_stop_minutes_changed` (warning), asked before a selection; the rest
+is what the model placed or sized, one `planned_day_changed` (info) a day,
+told and never asked. `save-plan` says where a settle of an adjustment made
+against an earlier selection is no longer carried (`settle_not_carried`).
 
 **Why.** A run on route 2 moved break 1 from a village's only shop before the
 meal, at km 22.3, to a pond shore, and another let the rider's stop (km 24.0)
@@ -982,9 +982,19 @@ shortened the rider's stop at the chain shop from 20 to 15 minutes; only
 `save-plan` would have said so, after the rider's choice. Comparing settles
 alone missed the minutes, and `break_id` changes with the speed.
 
+A place the model placed may move or go when the model runs again, and is
+told: the rider's own lines are what they asked for (owner, 2026-11-23,
+confirmed 2026-12-21). On the 2026-11-30 run every ask in stages v5–v7 was
+about a place the model had placed or sized, and none of the asked codes
+appears in the event logs of the 8 runs after 2026-12-02. A rider who wants
+a told place back says so, as a line or a settle.
+
 **Rejected.** Refusing the change (the rider may want the pond); counting food
 and supplies as one service (a café is not the shop a rider needed); reading
-the backups' cap (the count is the category's, over everything discovered).
+the backups' cap (the count is the category's, over everything discovered);
+asking about a place the plan held and the variant does not, inside a break's
+window with its options or outside every window (`planned_place_reapplicable`,
+`planned_place_out_of_reach`), since the place was the model's.
 
 **Rests on.** D-14, D-85.
 
@@ -996,23 +1006,16 @@ the backups' cap (the count is the category's, over everything discovered).
   food place inside the folded mark's window (D-85), name that place where no
   stop takes it afterwards and it is the only one of its category in the
   stretch between the day's stops that holds it. The finding names the place,
-  the stretch and the change; it is put to the rider and undoes nothing. A
-  settle onto another place of the same category takes nothing away, and a
-  decline is a no to that place, not a removal.
-- **What a re-plan changed** (owner, 2026-11-22). `propose-stages` compares
-  each variant with every stop of the run's last saved plan, in each day's
-  issues. A stop is paired by what it is, never by `break_id`, which carries
-  the riding time: a rider's stop by its request line, a rule's by the A-18
-  window holding its old position. A place the plan held and the variant does
-  not is `planned_place_reapplicable` (info) inside a break's window, naming
-  the break, what it holds and its options, and `planned_place_out_of_reach`
-  (warning) outside every window; a rider's stop whose unchanged line holds
-  other minutes is `planned_stop_minutes_changed` (warning). These three are
-  asked before a selection. The rest — a rule break's minutes or position, a
-  stop with none in its window now, the day's end — is one
-  `planned_day_changed` (info) a day, told and never asked, since the day
-  promises totals (D-14). A line the rider changed has a new id and pairs with
-  nothing.
+  the stretch and the change; it undoes nothing. A settle onto another place
+  of the same category takes nothing away, and a decline is a no to that
+  place, not a removal.
+- **The re-plan's pairing.** A stop is paired by what it is, never by
+  `break_id`, which carries the riding time: a rider's stop by its request
+  line, a rule's by the place it held, else the A-18 window holding its old
+  position. `planned_day_changed` lists a place no longer held with what its
+  window holds now, or that no break reaches it; a rule break's minutes or
+  position; a stop with none in its window now; the day's end. A line the
+  rider changed has a new id and pairs with nothing.
 - **`settle_not_carried`**. `save-plan` reads each settle of an adjustment made
   against an earlier selection, which a plan built from the current selection
   never applies: `info` where a rider's stop now holds the place, `warning`
