@@ -315,11 +315,15 @@ kilometres already says which they are.
   prefetch's source records: `save-worker-result` reads the records from the
   prefetch the brief names. The brief itself stays stored although derived,
   because a worker has no shell to ask for a view (D-79).
-- **A stored ranking and a merge are read through a view.** `query-ranking`
-  pages a topic's whole order and gives any entry's standing: its rank, its
-  cut, or the cluster member that stands for it. `query-research` gives each
-  merged candidate's claims, the retrievals spent on it as `merge-research`
-  figures them, and the worker results' failures that name it. Neither writes.
+- **A stored ranking, a merge and a stage proposal are read through a
+  view**, and none of the views writes. `query-ranking` pages a topic's whole
+  order and gives any entry's standing: its rank, its cut, or the cluster
+  member that stands for it. `query-research` gives each merged candidate's
+  claims, the retrievals spent on it as `merge-research` figures them, and the
+  worker results' failures that name it. `query-stages` gives one variant of a
+  proposal, or one of its days, as `propose-stages` computed it, read at the
+  proposal's pacing against the request and the pass it names;
+  `propose-stages` itself prints a row per day (D-02e).
 
 ### D-97 — A run keeps its dialogue
 

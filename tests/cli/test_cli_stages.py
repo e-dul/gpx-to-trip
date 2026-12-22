@@ -175,6 +175,81 @@ def test_the_stage_responses_say_each_days_room_before_its_deadline(
     assert adjusted["data"]["spare_time"] == [entry], adjusted
 
 
+def test_query_stages_gives_a_variant_or_a_day_as_propose_stages_computed_it(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-94: the proposal is read through a view; propose-stages prints a row per day."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        pins={1: 60.0},
+        limits={"max_distance_km": 80.0},
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    first = proposed["data"]["variants"][0]
+
+    code, whole = _run(capsys, "query-stages", "--variant", first["variant_id"], "--run", run)
+
+    assert code == EXIT_OK, whole
+    assert whole["data"]["variant"] == first
+    assert whole["data"]["stages_read"]["path"].endswith("stages/stages-v1.json")
+    assert [d["night"] for d in first["days"]] == [first["days"][0]["night"], None]
+    assert first["days"][0]["night"] is not None
+
+    code, day = _run(
+        capsys, "query-stages", "--variant", first["variant_id"], "--day", "2", "--run", run
+    )
+    assert code == EXIT_OK, day
+    assert day["data"]["day"] == first["days"][1]
+    assert day["data"]["readings"] == [r for r in first["readings"] if r["day"] == 2]
+    assert day["data"]["spare_time"] == next(
+        (e for e in first["spare_time"] if e["day"] == 2), None
+    )
+
+    # An older proposal by its version, once a newer one is written.
+    _run(capsys, "propose-stages", "--run", run, "--buffer-minutes", "45")
+    _, older = _run(
+        capsys, "query-stages", "--variant", first["variant_id"], "--version", "1", "--run", run
+    )
+    assert older["data"]["variant"] == first
+    _, newer = _run(capsys, "query-stages", "--variant", first["variant_id"], "--run", run)
+    assert newer["data"]["stages_read"]["path"].endswith("stages/stages-v2.json")
+
+
+@pytest.mark.parametrize(
+    ("argv", "code"),
+    [
+        (["--variant", "nope"], "variant_unknown"),
+        (["--day", "9"], "variant_day_unknown"),
+        (["--version", "7"], "stages_version_unknown"),
+    ],
+)
+def test_query_stages_refuses_what_the_proposal_does_not_hold(
+    capsys, tmp_path, single_day_gpx, argv, code
+):
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 40)
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    variant = proposed["data"]["variants"][0]["variant_id"]
+    argv = argv if argv[0] == "--variant" else ["--variant", variant, *argv]
+
+    exit_code, envelope = _run(capsys, "query-stages", *argv, "--run", run)
+
+    assert exit_code == EXIT_INPUT_ERROR
+    assert code in _issue_codes(envelope)
+
+
+def test_query_stages_without_a_proposal_is_refused(capsys, tmp_path, single_day_gpx):
+    run = _staged_run(capsys, tmp_path, single_day_gpx, 40)
+
+    code, envelope = _run(capsys, "query-stages", "--variant", "1d", "--run", run)
+
+    assert code == EXIT_INPUT_ERROR
+    assert "stages_missing" in _issue_codes(envelope)
+
+
 def test_no_variant_meeting_the_hard_limits_exits_3_with_every_variant(
     capsys, tmp_path, single_day_gpx
 ):

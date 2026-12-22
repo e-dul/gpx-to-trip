@@ -261,7 +261,7 @@ COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Resolve what the rider named (§3.1)",
         ("resolve-stops", "save-stop-candidates", "settle-stop"),
     ),
-    ("Propose stages and choose one (§4)", ("propose-stages", "select-variant")),
+    ("Propose stages and choose one (§4)", ("propose-stages", "select-variant", "query-stages")),
     (
         "Ask the rider, research (§4.1, §5)",
         (

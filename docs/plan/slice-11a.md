@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.83.0): tasks 0, 2, 3, 4 and 5 built;
-tasks 6 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.84.0): tasks 0 and 2 to 6 built;
+tasks 7 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 6 (task 0's trial rule, design.md § Design
+**To pick up:** task 7 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 7 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 8 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -545,6 +545,59 @@ another) and returns the full variant or day, `--field` over it.
 `rank-candidates`' short view looked at with it, cut by the same test: what
 the next step reads. *Done when:* the replays' `propose-stages` responses
 fall (figure measured once, in the as-built record); a test per query.
+
+*Built (2026-12-22, 0.84.0).* `propose-stages`' short view
+(`cli/short.py`, `_variants`) keeps per variant `variant_id`, `area_based`,
+`day_count`, `meets_hard_limits` and `readings`, and per day `day`,
+`start_km`, `end_km`, `distance_km`, `ascent_m`, `finish_time`, `night`,
+`spare_time_outcome`, `issue_codes` and `counts.stops`; the rest is named
+in `omitted`. `reach` and the outline stay as they were. Each day row of
+the data gains `night`, the area it ends in (`variants.day_rows`; null on
+the last day). `query-stages --variant <id> [--day <n>] [--version <n>]`
+(`cli/stages.py`) reads the newest proposal, or `stages-v<n>`, and gives the
+variant as `propose-stages` computed it (`variant_summary` at the
+proposal's pacing, against the request and the pass it names), or one day
+with that day's readings and `spare_time` entry; it refuses an unknown
+variant, day or version naming what the proposal holds, and a run with no
+proposal. Its `stages_read` shrinks to its path in the short view. D-94's
+view bullet names `query-stages`; the plan-trip skill reads a day from it
+(step 4, and step 4.1's `ask` days); architecture.md lists it. Tests: the
+short view's rows and `omitted`; `query-stages` equal to `propose-stages`'
+variant, a day with its readings and spare time, an older version, the
+three refusals and a run with none.
+
+*Differs from the design:* the short view keeps `readings` (384 bytes on
+12-21) and, per day, `spare_time_outcome` and `issue_codes`: step 4.1 asks
+the rider from each `rider_stop` reading and each `ask` day, and the skill
+reads a day's issues; cut, the planner would need a `query-stages` call to
+learn whether there is anything to ask. `area_based` kept too: the skill
+names the area-based variant by it.
+
+*`rank-candidates`' view, looked at:* nothing cut. On 12-21 at 0.84.0 its
+day 2 response is 8.9 KB, 7.1 KB of it the top 15 places of each topic; the
+rest are counts, the thin stretches and the pass-by list. The events show
+what the next step read: after 8 of its 21 calls the planner asked
+`query-ranking` for the order with its first lines, and after 3 it wrote a
+research plan straight from the response; the places are read, so they
+stay.
+
+*The figure:* on a scratch copy of 12-21, `propose-stages`' short view of
+the three-day proposal (two variants) fell from 41,681 bytes to 6,454;
+`query-stages --variant 3d` is 19.1 KB and `--day 2` 8.4 KB, each the same
+figures the response held (`--field variants` of `propose-stages` equals
+`query-stages`' variant for both variants). The run's 22 calls held
+669 KB. *Replays:* `replay_versions.py` over the 14 scenarios, every one
+held under both versions, only the report's minute stamp differs; the
+scenarios read the whole data, so they do not show the view.
+
+*Counts* (`decision_counts.py D-94`, before at 0.83.0, after at 0.84.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-94 | 49 → 53 | 3 → 4 | 3 → 3 | 0 → 0 | 0 → 0 |
+
+The bullet on views was rewritten as one statement covering three views
+(*none of the views writes* stated once); the added reference is D-02e.
 
 ### Topic D, schedule rules
 

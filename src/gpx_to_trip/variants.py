@@ -470,6 +470,8 @@ def _day_row(day: DayPlan, characteristics: Any = None) -> dict[str, Any]:
         "end_km": day.end_km,
         "distance_km": day.distance_km,
         "ascent_m": day.ascent_m,
+        # The overnight area the day ends in; null on the last day.
+        "night": day.overnight.area if day.overnight is not None else None,
         "start_time": schedule.get("start_time"),
         "riding_start_time": schedule.get("riding_start_time"),
         # Buffer-free, as each stop's arrival is; finish_time and day_end_time

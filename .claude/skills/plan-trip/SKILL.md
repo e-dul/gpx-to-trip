@@ -493,15 +493,19 @@ area-based copy. Choose between them as below.
   town before a train), the figure you state is 0 and that stop is what gives
   way: say so. Pass the flag only for a reason of your own, said with it.
 - Every variant comes back, one breaking a limit included, compliant ones
-  first. Each day is complete: its load, its clock times, its stops already
-  placed (D-58), and in `day_characteristics` the figures it is compared by
-  and its `settlements`. The route's density windows are the proposal's
-  `windows`, stored once (D-94), each with its `peak_ratio` — how far its
-  densest kilometre stands above the route. Read and quote a day from the
-  response's `days` — clock times, durations as text, `daylight`, the day's
-  `issues`, a row per stop — never by opening the document or converting a
-  figure yourself. Read each day's `issues`: the envelope's own do not repeat
-  them. `end_arrival` is
+  first, with its `readings` and a row per day: its span, `distance_km`,
+  `ascent_m`, `finish_time`, `night`, `spare_time_outcome`, `issue_codes`
+  and `counts.stops`. Each day is complete in the proposal: its load, its
+  clock times, its stops already placed (D-58), its `settlements`. A day
+  whole — clock times, durations as text, `daylight`, its `issues`, a row per
+  stop, its `spare_time` entry and readings — is `query-stages --variant <id>
+  --day <n> --run <run>`; the variant whole, without `--day`; an older
+  proposal, `--version <n>`. Read and quote a day from it, never by opening
+  the document or converting a figure yourself. A day with `issue_codes`:
+  read its `issues` there; the envelope's own do not repeat them. The route's
+  density windows are the proposal's `windows`, stored once (D-94), each with
+  its `peak_ratio` — how far its densest kilometre stands above the route.
+  `end_arrival` is
   buffer-free, as each stop's `arrival` is; `finish_time` and `day_end_time`
   include the buffer. Quote the one that matches the times beside it, and never
   add the buffer to either. Say a day with a deadline in procedure §9's one
@@ -611,8 +615,9 @@ day never shown, asked how the figure was known before any stop was set.
 - **Each `readings` entry with `rider_stop: true`** (D-65), as in step 4.
 - **Each `readings` entry with `reading: rest_at_stop`** (D-65): tell what is
   at their stop, as in step 4.
-- **Each day whose `spare_time` outcome is `ask`** (D-68): it has at least one
-  buffer of room before its deadline. Ask *whether* to fill it and with how
+- **Each day whose `spare_time_outcome` is `ask`** (D-68): it has at least one
+  buffer of room before its deadline; its entry, with the room and the
+  `windows`, is `query-stages --variant <id> --day <n>`'s `spare_time`. Ask *whether* to fill it and with how
   many minutes, with a proposal: the ranked places in the entry's labelled
   `windows`, the one the day ends in first, in a draft at the rider's minutes
   where their words give them, else a length you state as yours, priced by

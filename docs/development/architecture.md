@@ -186,7 +186,7 @@ workers' results and their merge; `cli.plan` saves and validates the plan and
 `cli.deliverables` writes the report and the day exports. `cli.stop_candidates`
 holds §3.1's commands (`resolve-stops`, `save-stop-candidates`, `settle-stop`)
 and `cli.query_places` `query-places`. `cli.stages` holds
-`propose-stages` and `select-variant` (§4), and `cli.adjust` the commands on the
+`propose-stages`, `select-variant` and `query-stages` (§4), and `cli.adjust` the commands on the
 selected variant: `adjust-variant` (§6), `query-break` and `fit-stops`. A handler belongs to the
 group its command is in, and a command moves between groups when what it is
 about changes -- which is a rename, not a redesign.

@@ -48,6 +48,7 @@ from gpx_to_trip.variants import (
     candidate_notes,
     check_buffer,
     check_overnight,
+    proposal_pacing,
     propose,
     track_unreadable,
     variant_summary,
@@ -558,7 +559,122 @@ def _selected_view(run: Run, proposal: StageProposal, chosen: StageVariant) -> s
     return day_view(stage_day_contents(chosen.days, request), "variant")
 
 
+QUERY = "query-stages"
+
+
+def _add_query_stages(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        QUERY,
+        "Read one variant of a stage proposal whole, or one of its days: its readings, spare "
+        "time, clock times, issues and stop rows, which propose-stages' short view leaves out.",
+        reads="the newest stage proposal (--version for another), its request and pass",
+        writes="nothing",
+        decisions="D-02c, D-02e, D-94",
+    )
+    parser.add_argument(
+        "--variant", required=True, help="The variant's id, as propose-stages lists it."
+    )
+    parser.add_argument(
+        "--day", type=int, default=None, help="One day of the variant (default: every day)."
+    )
+    parser.add_argument(
+        "--version",
+        type=int,
+        default=None,
+        help="The proposal stages/stages-v<N>.json to read (default: the run's newest).",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_stages)
+
+
+def _handle_query_stages(args: argparse.Namespace) -> Result:
+    """One variant of a stored proposal as ``propose-stages`` summarises it, or one day (D-94).
+
+    ``propose-stages`` prints a short view, a row per day; this reads the
+    proposal back and gives the variant whole -- its readings, its spare time,
+    each day's clock times, daylight, issues and stops -- or one day of it,
+    with that day's readings and spare time. The figures are the proposal's,
+    read at the pacing it was made at, against the request and the pass it
+    names. Nothing is written.
+    """
+    run = open_run(args.run)
+    read, path = _proposal_read(run, args.version)
+    proposal = read_model(path, StageProposal, "stages_unreadable", f"the proposal {path}")
+    variant = next((v for v in proposal.variants if v.variant_id == args.variant), None)
+    if variant is None:
+        held = ", ".join(v.variant_id for v in proposal.variants) or "none (no split pinned)"
+        raise Refusal(
+            "variant_unknown",
+            f"{_relative(read)} holds no variant {args.variant!r}; its variants: {held}.",
+        )
+    request = read_model(
+        run.path / proposal.request_record,
+        RequestRecord,
+        "request_unreadable",
+        f"the request {proposal.request_record}",
+    ).request
+    try:
+        discovered = read_discovered(run, run.path / proposal.places)
+    except (OSError, ValueError, KeyError) as exc:
+        raise Refusal(
+            "places_unreadable", f"Could not read the pass {proposal.places}: {exc}"
+        ) from exc
+    summary = variant_summary(variant, request, proposal_pacing(proposal, request), discovered)
+    data: dict[str, Any] = {"stages_read": read.to_dict()}
+    if args.day is None:
+        data["variant"] = summary
+        message = (
+            f"Variant {variant.variant_id} of {_relative(read)}: {variant.day_count} day(s), "
+            + ("meets" if variant.meets_hard_limits else "breaks")
+            + " the hard limits."
+        )
+        return Result.from_issues(QUERY, message, data, [])
+    day = next((row for row in summary["days"] if row["day"] == args.day), None)
+    if day is None:
+        raise Refusal(
+            "variant_day_unknown",
+            f"Variant {variant.variant_id} has {variant.day_count} day(s) and no day {args.day}.",
+        )
+    data.update(
+        {
+            "variant_id": variant.variant_id,
+            "day": day,
+            "readings": [r for r in summary["readings"] if r.get("day") == args.day],
+            "spare_time": next(
+                (e for e in summary["spare_time"] if e.get("day") == args.day), None
+            ),
+        }
+    )
+    message = (
+        f"Day {args.day} of variant {variant.variant_id} ({_relative(read)}): "
+        f"km {day['start_km']:g}-{day['end_km']:g}, {len(day['stops'])} stop(s)."
+    )
+    return Result.from_issues(QUERY, message, data, [])
+
+
+def _proposal_read(run: Run, version: int | None) -> tuple[DocumentRead, Path]:
+    """The proposal asked for, the run's newest or the version named, and its path."""
+    if version is None:
+        read = document_read(run, "stages")
+    else:
+        row = next((r for r in run.documents("stages") if r.get("number") == version), None)
+        if row is None:
+            held = ", ".join(str(r.get("number")) for r in run.documents("stages")) or "none"
+            raise Refusal(
+                "stages_version_unknown",
+                f"This run holds no stage proposal v{version}; its versions: {held}.",
+            )
+        read = document_read(run, "stages", run.path / str(row["path"]))
+    if read.path is None:
+        raise Refusal(
+            "stages_missing", "This run holds no stage proposal. Run propose-stages first."
+        )
+    return read, read.path
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_propose_stages(subparsers)
     _add_select_variant(subparsers)
+    _add_query_stages(subparsers)

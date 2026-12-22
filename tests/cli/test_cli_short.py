@@ -115,6 +115,79 @@ def test_items_keep_only_the_named_keys_and_the_cut_keys_are_named_once():
     ]
 
 
+def test_a_proposal_prints_each_variant_as_a_row_per_day():
+    """What selecting a variant reads; the rest is query-stages' (D-02e, D-94)."""
+    stop = {"name": "Zamek", "arrival": "12:00", "minutes": 15.0}
+    data = {
+        "stages_read": {"path": "stages/stages-v3.json", "kind": "stages"},
+        "variants": [
+            {
+                "variant_id": "2d",
+                "area_based": False,
+                "day_count": 2,
+                "meets_hard_limits": True,
+                "boundaries_km": [60.0],
+                "readings": [{"reading": "stop", "day": 1, "rider_stop": True}],
+                "spare_time": [{"day": 1, "outcome": "ask"}, {"day": 2, "outcome": "none"}],
+                "days": [
+                    {
+                        "day": 1,
+                        "start_km": 0.0,
+                        "end_km": 60.0,
+                        "distance_km": 60.0,
+                        "ascent_m": 500.0,
+                        "finish_time": "16:00",
+                        "night": "Olkusz",
+                        "daylight": {"sunset": "20:55"},
+                        "issues": [{"code": "break_absorbed_by_rider_stop", "message": "…"}],
+                        "stops": [stop, stop],
+                    },
+                    {"day": 2, "start_km": 60.0, "night": None, "stops": []},
+                ],
+            }
+        ],
+    }
+
+    view = short("propose-stages", data, None)
+
+    (variant,) = view["variants"]
+    assert variant["readings"] == data["variants"][0]["readings"]
+    assert "spare_time" not in variant and "boundaries_km" not in variant
+    assert variant["days"] == [
+        {
+            "day": 1,
+            "start_km": 0.0,
+            "end_km": 60.0,
+            "distance_km": 60.0,
+            "ascent_m": 500.0,
+            "finish_time": "16:00",
+            "night": "Olkusz",
+            "spare_time_outcome": "ask",
+            "issue_codes": ["break_absorbed_by_rider_stop"],
+            "counts": {"stops": 2},
+        },
+        {
+            "day": 2,
+            "start_km": 60.0,
+            "night": None,
+            "spare_time_outcome": "none",
+            "issue_codes": [],
+            "counts": {"stops": 0},
+        },
+    ]
+    assert view["stages_read"] == "stages/stages-v3.json"
+    assert view["omitted"] == [
+        "stages_read.kind",
+        "variants.*.days.*.daylight",
+        "variants.*.days.*.issues",
+        "variants.*.days.*.stops",
+        "variants.*.boundaries_km",
+        "variants.*.spare_time",
+    ]
+    # The data --field reads is unchanged.
+    assert len(data["variants"][0]["days"][0]["stops"]) == 2
+
+
 def test_a_position_outcome_counts_its_options_and_an_unresolved_one_lists_them():
     considered = [{"name": "X"}, {"name": "Y"}]
     data = {

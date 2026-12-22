@@ -33,7 +33,14 @@ from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 __all__ = ["SHAPES", "Shape", "short"]
 
 # The records of the document a call read, each a mapping holding its path.
-READ_RECORDS = ("places_read", "ranking_read", "merged_read", "request_record", "stop_candidates")
+READ_RECORDS = (
+    "places_read",
+    "ranking_read",
+    "merged_read",
+    "request_record",
+    "stop_candidates",
+    "stages_read",
+)
 
 
 @dataclass(frozen=True)
@@ -99,8 +106,57 @@ def _failing_checks(data: dict[str, Any], omitted: list[str]) -> None:
 _RESOLUTION = Shape(after=_positions)
 _WORKER_COUNTS = ("spend", "carried_sources", "budget_note")
 
+# What the next step reads of a proposed variant (procedure §4): which to
+# select, and whether it meets the hard limits; and of each day its span, its
+# load, its finish, its night and how many stops it holds. ``readings`` and
+# each day's spare-time outcome and issue codes stay, since §4.1 asks the
+# rider from them. The rest of a variant, a day's clock times and stop rows
+# included, is ``query-stages --variant <id> [--day <n>]``'s.
+_VARIANT_KEPT = (
+    "variant_id",
+    "area_based",
+    "day_count",
+    "meets_hard_limits",
+    "readings",
+    "days",
+)
+_DAY_KEPT = ("day", "start_km", "end_km", "distance_km", "ascent_m", "finish_time", "night")
+
+
+def _variants(data: dict[str, Any], omitted: list[str]) -> None:
+    """Each variant cut to what selecting one reads, each day to a row of its figures."""
+    names: list[str] = []
+    for variant in data.get("variants") or []:
+        if not isinstance(variant, dict):
+            continue
+        outcomes = {
+            entry.get("day"): entry.get("outcome")
+            for entry in variant.get("spare_time") or []
+            if isinstance(entry, dict)
+        }
+        for day in variant.get("days") or []:
+            if not isinstance(day, dict):
+                continue
+            row = {key: day[key] for key in _DAY_KEPT if key in day}
+            row["spare_time_outcome"] = outcomes.get(day.get("day"))
+            row["issue_codes"] = [i.get("code") for i in day.get("issues") or []]
+            row["counts"] = {"stops": len(day.get("stops") or [])}
+            names += [f"variants.*.days.*.{key}" for key in day if key not in _DAY_KEPT]
+            day.clear()
+            day.update(row)
+        for key in [key for key in variant if key not in _VARIANT_KEPT]:
+            names.append(f"variants.*.{key}")
+            del variant[key]
+    omitted += list(dict.fromkeys(names))
+
+
+def _proposal(data: dict[str, Any], omitted: list[str]) -> None:
+    _pacing(data, omitted)
+    _variants(data, omitted)
+
+
 SHAPES: dict[str, Shape] = {
-    "propose-stages": Shape(drop=("route_bins",), after=_pacing),
+    "propose-stages": Shape(drop=("route_bins",), after=_proposal),
     "resolve-stops": _RESOLUTION,
     "save-stop-candidates": _RESOLUTION,
     "settle-stop": _RESOLUTION,
