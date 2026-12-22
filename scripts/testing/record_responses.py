@@ -14,6 +14,11 @@ as `gpx_to_trip.recorded` reads it:
   the one answer the run kept;
 - an `empty` attempt the run then answered is authored: the kept answer with
   no elements, since a run keeps only the last body;
+- an `empty` attempt of a query the status page then failed, which kept no
+  answer, is authored as an empty envelope;
+- a `status` attempt, the check after a second empty answer (D-20), goes to
+  one recording of the status page, its attempts in the log's order, rebuilt
+  from what the attempt `said`: authored, since a run keeps no status page;
 - every answer is scrubbed of contact tags (`SCRUBBED`), which changes what a
   pass keeps, so a baseline is recorded after the scrub; the body keeps
   Overpass's OpenStreetMap attribution, and each recording says where it came
@@ -55,6 +60,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.overpass import status_url
 from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.recorded import recording, recording_name
@@ -62,6 +68,8 @@ from gpx_to_trip.recorded import recording, recording_name
 # Tag keys holding a contact: personal data in a fixture (testing § 8).
 SCRUBBED = re.compile(r"(^|:)(email|phone|fax|mobile)($|:)")
 HTTP = re.compile(r"^HTTP (\d{3})$")
+# An empty answer no run kept, authored: Overpass's envelope, no elements.
+EMPTY_ANSWER = '{"version":0.6,"generator":"authored","elements":[]}'
 
 
 def scrub(body: str) -> tuple[str, int]:
@@ -89,6 +97,7 @@ def _attempts(logged: list[dict[str, str]], body: str | None, fetched_at: str | 
             raise ValueError("a query with no attempt and no answer")
         return [{"status": 200, "body": body, "fetched_at": fetched_at}]
     out = []
+    logged = [attempt for attempt in logged if attempt.get("outcome") != "status"]
     for index, attempt in enumerate(logged):
         outcome = attempt.get("outcome")
         last = index == len(logged) - 1
@@ -109,6 +118,10 @@ def _attempts(logged: list[dict[str, str]], body: str | None, fetched_at: str | 
             out.append(
                 {"status": int(status[1])} if status else {"error": attempt.get("error") or "lost"}
             )
+        elif outcome == "empty" and body is None:
+            # Failed by the status page after it (D-20): no answer kept, and an
+            # empty one says all an empty answer says.
+            out.append({"status": 200, "body": EMPTY_ANSWER, "fetched_at": fetched_at})
         elif body is None:
             raise ValueError(f"attempt {index} answered, and the run kept no answer")
         elif outcome == "empty" and not last:
@@ -116,6 +129,17 @@ def _attempts(logged: list[dict[str, str]], body: str | None, fetched_at: str | 
         else:
             out.append({"status": 200, "body": body, "fetched_at": fetched_at})
     return out
+
+
+def _status_attempt(attempt: dict[str, str]) -> dict[str, Any]:
+    """A logged status check as a recorded attempt: the status it failed with, or the page it read."""
+    said = attempt.get("said") or ""
+    status = HTTP.match(said)
+    if status:
+        return {"status": int(status[1])}
+    if attempt.get("reading") == "busy":
+        return {"error": said or "lost"}
+    return {"status": 200, "body": "\n".join(said.split("; ")), "content_type": "text/plain"}
 
 
 def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
@@ -141,6 +165,23 @@ def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
             for source in json.loads((run / row["path"]).read_text(encoding="utf-8")):
                 fetched[source["id"]] = source.get("retrieved_at")
     out, scrubbed = [], 0
+    checked = [
+        (event["ts"], attempt)
+        for event in events
+        if event.get("kind") == "overpass_query"
+        for attempt in event.get("attempts") or []
+        if attempt.get("outcome") == "status"
+    ]
+    if checked:
+        out.append(
+            recording(
+                "status",
+                status_url(endpoint),
+                [_status_attempt(attempt) for _, attempt in checked],
+                recorded_at=checked[0][0],
+                note=f"{note} From {run.name}'s status checks, authored from what each said.",
+            )
+        )
     for row in rows:
         if row["kind"] != "query":
             continue

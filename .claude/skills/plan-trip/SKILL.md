@@ -349,10 +349,6 @@ from the local cache, its age in the source record and `cached` in
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
   the candidates for a brief with their tags and source id. Several places
   by name are one call: `--name` repeated, a place matching any.
-- **An empty category is checked once more**: a server at capacity answers
-  `found: 0` even after the tool's second ask (D-20). Read `data.endpoint`
-  with `/interpreter` replaced by `/status`; busy, a timeout or a 502 there
-  makes the count unknown, and the run says so.
 - **A category given up on after HTTP 502, 503 or 504 is a loaded server**:
   ask again later, never narrowed, with a lower budget, or dropped. One that
   still fails is `found: null`, and the day names it.

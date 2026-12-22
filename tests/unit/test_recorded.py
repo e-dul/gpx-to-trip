@@ -83,6 +83,7 @@ def test_fetch_retries_a_recorded_504_and_confirms_a_recorded_empty(tmp_path):
     """Below the cache: the retry and the confirmation run against a replay as against a server."""
     _keep(tmp_path, "overpass", QUERY, {"status": 504}, _answer())
     _keep(tmp_path, "overpass", QUERY + "x", _answer(EMPTY), _answer(EMPTY))
+    _keep(tmp_path, "status", overpass.status_url("https://anywhere"), _answer("Rate limit: 0"))
     replay = Replay(tmp_path)
 
     retried: list[dict[str, str]] = []
@@ -102,13 +103,31 @@ def test_fetch_retries_a_recorded_504_and_confirms_a_recorded_empty(tmp_path):
         sleep=replay.sleep,
         clock=replay.clock,
         attempts=confirmed,
+        status=replay.status,
     )
 
     assert retried == [{"outcome": "failed", "error": "HTTP 504"}, {"outcome": "ok"}]
     assert result.elements == 1 and not result.cached
     assert result.retrieved_at == datetime.fromisoformat(AT)
-    assert confirmed == [{"outcome": "empty"}, {"outcome": "empty"}]
+    assert confirmed == [
+        {"outcome": "empty"},
+        {"outcome": "empty"},
+        {"outcome": "status", "reading": "free", "said": "Rate limit: 0"},
+    ]
     assert empty.elements == 0
+
+
+def test_a_recorded_status_page_at_capacity_fails_the_empty_answer(tmp_path):
+    """D-20 against a replay: the status page is a request like the others, from its recording."""
+    endpoint = "https://anywhere/api/interpreter"
+    _keep(tmp_path, "overpass", QUERY, _answer(EMPTY), _answer(EMPTY))
+    _keep(tmp_path, "status", "https://anywhere/api/status", {"status": 502})
+    replay = Replay(tmp_path)
+
+    with pytest.raises(overpass.OverpassBusy, match="HTTP 502"):
+        overpass.fetch(
+            endpoint, QUERY, transport=replay.overpass, sleep=replay.sleep, status=replay.status
+        )
 
 
 def test_an_empty_answer_recorded_once_is_a_miss_at_its_confirmation(tmp_path):

@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.88.0): tasks 0 and 2 to 12 built;
-tasks 13 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.88.0): tasks 0 and 2 to 13 built;
+tasks 14 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 13 (task 0's trial rule, design.md § Design
+**To pick up:** task 14 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 14 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 15 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -1024,6 +1024,66 @@ path; SKILL.md's bullet goes.
 
 *Done when:* tests over a recorded `/status` of each state; D-20 rewritten
 by task 0's rule, its counts before and after recorded.
+
+*Built* (2026-12-22, 0.89.0, minor: a category once `found: 0` can come back
+`found: null`, and an `overpass_query` event gains a `status` attempt).
+`overpass.fetch` reads `/status` once after a second empty answer
+(`_check_status`, `http_status`, `read_status`, `status_url`): a 5xx, a
+timeout or a lost connection raises `OverpassBusy` (an
+`OverpassUnavailable`), so the query fails, the category is
+`places_query_failed` and nothing is cached; an answered page lets the empty
+answer stand. The request is logged among the query's attempts (D-21) as
+`{"outcome": "status", "reading", "said"}`. A replay answers it from a
+`status` recording keyed by the page's URL (`recorded.Replay.status`, D-100),
+and `record_responses.py` writes one from a run's checks, authored from what
+each said, the empty answers before a busy page authored as an empty
+envelope. SKILL.md's bullet is gone (1260 → 1256 lines).
+
+*Decided while building* (overrulable):
+- *What reads busy.* Only a page that fails as a gateway fails. Read live
+  2026-12-22: overpass-api.de at capacity answered `/status` HTTP 502
+  «currently at capacity» within a second, and once not within 20 s;
+  ovp.dresel.systems answered 200 with `Rate limit: 4`, `4 slots available
+  now.`, and overpass.private.coffee 200 with `Rate limit: 0` and its running
+  queries. A page's slots are the caller's own, held after each of its
+  queries, so «no slot available» right after our own two asks says nothing
+  of the load and is not read as busy.
+- *A page that is not a status page, or a 4xx,* lets the empty answer stand,
+  logged as `unread`. The item's option (b) had it carry a warning; the task's
+  design does not, and the event says it: no new issue code.
+- *Per query, not per category.* Each query confirmed empty is checked, so a
+  busy server fails the chunk it emptied, not only an all-empty category.
+- *`STATUS_TIMEOUT_S` = 10 s* (first 30 s, taken unmeasured from
+  `bench_endpoints.py`; the owner asked where it came from): the readings
+  above, and a timeout reads busy, so a slow page costs at most a category
+  read unknown.
+- *The caller's address is never kept:* `read_status` keeps the `Rate limit`
+  and slots lines only; the two fixtures (`tests/fixtures/overpass/status-*.txt`)
+  have `Connected as: 0`.
+- *D-20 rewritten whole* on the owner's review («it looks like patchwork»):
+  the first amendment added the check in four places. One rule now: the cache
+  keeps only what `fetch` believed, and an empty answer is believed after two
+  asks and an answered status page. `rewrite_coverage.py`: no quote, code
+  span, number or id lost.
+
+*Done when, checked:* tests over each state, the free ones on the two pages
+read live: busy (502, 504, a timeout, a lost connection, and a recorded 502
+through a replay), free (`Rate limit: 4` with slots, `Rate limit: 0`),
+unread (404, an HTML page); none asked where the first answer had elements or
+only the first was empty; a busy empty answer not cached; the CLI's food
+category `found: null` and its event's `status` attempt.
+
+*Replays:* `replay_versions.py` against bc6e8de: every scenario held,
+nothing failing; four reports differ in the version stamp's minute only (no
+recording holds an empty answer). Full suite (offline) 3341 passed, 1 skipped;
+ruff clean. One slip: a first run with `-m "not repo"` included the two
+`network` tests, which sent live queries.
+
+*Counts* (`decision_counts.py D-20`, before at 0.88.0, after at 0.89.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-20 | 70 → 84 | 5 → 6 | 4 → 4 | 1 → 3 | 1 → 1 |
 
 ### Topic F, small tool fixes
 

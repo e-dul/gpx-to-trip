@@ -301,3 +301,54 @@ def test_pages_are_refused_inside_the_repository(capsys):
     assert record.main(["a-run", "--pages", "--out", str(out)]) == 1
     assert "outside the repository" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_a_runs_status_checks_become_one_recording_of_its_status_page(tmp_path):
+    """D-20: each check, in the log's order, replays as it read; the query's own attempts keep none."""
+    empty = {"elements": []}
+    run = _run(
+        tmp_path,
+        {
+            "free": (
+                [
+                    {"outcome": "empty"},
+                    {"outcome": "empty"},
+                    {"outcome": "status", "reading": "free", "said": "Rate limit: 4; 4 slots"},
+                ],
+                empty,
+            ),
+            "busy": (
+                [
+                    {"outcome": "empty"},
+                    {"outcome": "empty"},
+                    {"outcome": "status", "reading": "busy", "said": "HTTP 502"},
+                ],
+                None,
+            ),
+            "lost": (
+                [
+                    {"outcome": "empty"},
+                    {"outcome": "empty"},
+                    {"outcome": "status", "reading": "busy", "said": "timed out"},
+                ],
+                None,
+            ),
+        },
+    )
+
+    made, _ = record.recordings(run, "A test.")
+
+    (status,) = [r for r in made if r["service"] == "status"]
+    assert status["key"] == "https://overpass.example/api/status"
+    assert status["attempts"][1:] == [{"status": 502}, {"error": "timed out"}]
+    assert status["attempts"][0]["body"] == "Rate limit: 4\n4 slots"
+    assert [a["status"] for a in _attempts(made, "free")] == [200, 200]
+    replay = Replay(tmp_path / "out")
+    replay.directory.mkdir()
+    for made_one in made:
+        (replay.directory / recording_name(made_one["service"], made_one["key"])).write_text(
+            json.dumps(made_one)
+        )
+    assert overpass.read_status(replay.status(status["key"]))[0] == "free"
+    with pytest.raises(overpass.urllib.error.HTTPError):
+        replay.status(status["key"])

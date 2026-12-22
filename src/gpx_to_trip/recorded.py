@@ -1,8 +1,9 @@
 """Recorded responses served in place of HTTP, for a test (D-100).
 
 With ``GPX_TO_TRIP_RECORDINGS`` naming a directory, ``from_environment``
-returns a ``Replay`` whose ``overpass`` and ``prefetch`` stand in for
-``overpass.http_transport`` and ``prefetch.fetch.http_get``: the same signatures,
+returns a ``Replay`` whose ``overpass``, ``status`` and ``prefetch`` stand in for
+``overpass.http_transport``, ``overpass.http_status`` and
+``prefetch.fetch.http_get``: the same signatures,
 the same exceptions, and no connection. They sit where the HTTP call sits,
 below the cache, so the retry, an empty answer's confirmation and parsing run
 as they do against a server; ``sleep`` skips the waits between them, and
@@ -10,7 +11,7 @@ as they do against a server; ``sleep`` skips the waits between them, and
 for ``retrieved_at`` (R-05).
 
 A recording is one file per key -- Overpass's query text whatever the
-endpoint, the prefetch's URL -- named by ``recording_name``, so a replay opens
+endpoint, the status page's URL, the prefetch's URL -- named by ``recording_name``, so a replay opens
 the file its request names and lists no directory:
 
     {"format": 1, "service": "overpass", "key": "<query text>",
@@ -47,7 +48,7 @@ from typing import Any
 from gpx_to_trip.constants.network import ENVIRONMENT
 
 _FORMAT = 1
-_SERVICES = ("overpass", "prefetch")
+_SERVICES = ("overpass", "status", "prefetch")
 
 
 class RecordingMissing(Exception):
@@ -147,6 +148,12 @@ class Replay:
         """``overpass.http_transport``'s answer to ``query``, from its recording."""
         attempt = self._next("overpass", query)
         self._raise(endpoint, attempt)
+        return attempt["body"]
+
+    def status(self, url: str) -> str:
+        """``overpass.http_status``'s answer for ``url``, from its recording (D-20)."""
+        attempt = self._next("status", url)
+        self._raise(url, attempt)
         return attempt["body"]
 
     def prefetch(self, url: str, timeout_s: float) -> tuple[int, str, str]:

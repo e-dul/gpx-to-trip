@@ -29,7 +29,10 @@ with HTTP 429, and each request is capped by run time and memory, defaulting to
 into chunks of a bounded statement count. A gateway status or a lost
 connection is retried up to three times at doubling waits, a 429 once at the
 server's ``Retry-After``, before the category is given up on (D-11). An empty
-answer's confirmation is a request of its own, with the same retries (D-20).
+answer's confirmation is a request of its own, with the same retries (D-20),
+and an empty answer confirmed is checked once against the server's
+``/status``: a status page that fails as a gateway fails says the server is at
+capacity, and the empty answer is a failure, not a zero.
 A query the server rejected is not retried, since
 retrying what it understood and declined only doubles the load, and
 ``OverpassRateLimited`` is kept apart from ``OverpassUnavailable`` because a
@@ -55,6 +58,7 @@ from gpx_to_trip.constants.network import (
     DEFAULT_RETRY_AFTER_S,
     RETRY_DELAYS_S,
     SERVER_ERROR_CHARS,
+    STATUS_TIMEOUT_S,
     USER_AGENT,
 )
 from gpx_to_trip.constants.places import Category, TagGroup
@@ -74,6 +78,9 @@ _RETRYABLE_STATUSES = frozenset({429, 502, 503, 504})
 # Signature of the HTTP call: (endpoint, query) -> response body.
 Transport = Callable[[str, str], str]
 
+# Signature of the status page's GET: (status URL) -> response body.
+StatusReader = Callable[[str], str]
+
 
 class OverpassError(RuntimeError):
     """A query could not be completed.
@@ -89,6 +96,17 @@ class OverpassRateLimited(OverpassError):
 
 class OverpassUnavailable(OverpassError):
     """The server did not answer, twice: overloaded, or unreachable from here."""
+
+
+class OverpassBusy(OverpassUnavailable):
+    """An empty answer, confirmed, from a server whose ``/status`` says it is at capacity (D-20).
+
+    A public instance at capacity answers HTTP 200 with no elements and no
+    remark, twice as readily as once, and its status page then fails as a
+    gateway fails (HTTP 502 «currently at capacity», 2026-12-22). The empty
+    answer is not a zero, so it is the query's failure: not returned, not
+    cached, the category unknown (R-05).
+    """
 
 
 class OverpassIncomplete(OverpassError):
@@ -285,12 +303,43 @@ def http_transport(
         return response.read().decode("utf-8")
 
 
+def status_url(endpoint: str) -> str:
+    """The instance's status page: the interpreter URL's last part replaced by ``status``."""
+    return endpoint.rsplit("/", 1)[0] + "/status"
+
+
+def http_status(url: str, timeout_s: float = STATUS_TIMEOUT_S) -> str:
+    """GET the status page at ``url`` and return its body: the real call, replaced in tests."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout_s) as response:
+        return response.read().decode("utf-8", errors="replace")
+
+
+def read_status(body: str) -> tuple[str, str]:
+    """A status page answered with 200, read: ``free`` or ``unread``, and what it said.
+
+    Overpass's page names a ``Rate limit`` line; the slots it lists are this
+    address's own, held for a while after each of its queries, so they say
+    nothing of the server's load and an answered page is a server answering.
+    What is kept is that line and the slots line, never ``Connected as``,
+    which is the caller's address. A page without the line is not a status
+    page: ``unread``, its head kept.
+    """
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    limit = [line for line in lines if line.lower().startswith("rate limit")]
+    if not limit:
+        return "unread", (lines[0] if lines else "an empty page")[:BODY_HEAD_CHARS]
+    slots = [line for line in lines if "available now" in line.lower()]
+    return "free", "; ".join(limit[:1] + slots[:1])
+
+
 def fetch(
     endpoint: str,
     query: str,
     transport: Transport = http_transport,
     sleep: Callable[[float], None] | None = None,
     attempts: list[dict[str, str]] | None = None,
+    status: StatusReader = http_status,
 ) -> tuple[dict[str, Any], str]:
     """Run ``query`` and return the parsed response and its raw body.
 
@@ -316,8 +365,15 @@ def fetch(
     has no water still reports none. The second question is a request like the
     first (D-20): retried the same way, and its failure is the query's.
 
+    Two empty answers can still be a server at capacity, so the second is
+    checked once against the server's ``/status`` through ``status``: a 5xx, a
+    timeout or a lost connection there is ``OverpassBusy``; an answered page
+    lets the empty answer stand, and so does a page that is not a status page
+    or a 4xx (an instance without one), as it stood before the check.
+
     ``attempts``, where a caller passes a list, gains one ``outcome`` per
-    request sent -- ``ok``, ``empty``, or ``failed`` with its ``error``, and
+    request sent -- ``ok``, ``empty``, ``status`` with its ``reading`` (``free``,
+    ``busy``, ``unread``) and what the page ``said``, or ``failed`` with its ``error``, and
     a body that is not JSON with the server's error text as ``server_error``
     where it is Overpass's error page, else its first ``BODY_HEAD_CHARS`` as
     ``body_head`` -- whether this returns or raises (D-21).
@@ -336,7 +392,32 @@ def fetch(
     if parsed["elements"]:
         return parsed, body
 
-    return _confirm_empty(endpoint, query, transport, sleep, log)
+    parsed, body = _confirm_empty(endpoint, query, transport, sleep, log)
+    if not parsed["elements"]:
+        _check_status(endpoint, status, log)
+    return parsed, body
+
+
+def _check_status(endpoint: str, status: StatusReader, attempts: list[dict[str, str]]) -> None:
+    """The server's ``/status`` read once after a second empty answer (D-20).
+
+    One request, not retried: it asks whether the server is answering now, and
+    a retry would ask a different question. ``OverpassBusy`` where it is not.
+    """
+    url = status_url(endpoint)
+    try:
+        reading, said = read_status(status(url))
+    except urllib.error.HTTPError as exc:
+        reading = "busy" if exc.code >= 500 else "unread"
+        said = f"HTTP {exc.code}"
+    except OSError as exc:
+        reading, said = "busy", str(exc) or type(exc).__name__
+    attempts.append({"outcome": "status", "reading": reading, "said": said})
+    if reading == "busy":
+        raise OverpassBusy(
+            f"Overpass answered empty twice, and its status page {url} answered {said}: "
+            "the server is at capacity, so the empty answer is not a zero."
+        )
 
 
 def _request(
@@ -437,6 +518,7 @@ def fetch_cached(
     meta: Mapping[str, Any] | None = None,
     attempts: list[dict[str, str]] | None = None,
     clock: Callable[[], datetime] | None = None,
+    status: StatusReader = http_status,
 ) -> FetchResult:
     """``fetch``, served from ``cache`` when it already holds this query.
 
@@ -452,7 +534,7 @@ def fetch_cached(
 
     ``refresh`` forces a miss and rewrites the entry. A failed query raises and
     nothing is written, so an outage never becomes a cached "nothing here".
-    ``attempts`` is ``fetch``'s; a hit sends nothing and adds none.
+    ``attempts`` and ``status`` are ``fetch``'s; a hit sends nothing and adds none.
     ``clock`` says when the answer arrived, now by default; a replayed answer
     takes its recording's fetch time (D-100).
     """
@@ -461,7 +543,9 @@ def fetch_cached(
         if hit is not None:
             return hit
 
-    parsed, body = fetch(endpoint, query, transport=transport, sleep=sleep, attempts=attempts)
+    parsed, body = fetch(
+        endpoint, query, transport=transport, sleep=sleep, attempts=attempts, status=status
+    )
     retrieved_at = clock() if clock is not None else datetime.now(UTC)
     if cache is not None:
         cache.put(

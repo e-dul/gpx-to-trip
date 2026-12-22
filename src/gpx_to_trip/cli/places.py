@@ -282,7 +282,12 @@ def _search(
     # A replay answers below the cache, which is off for it (D-100).
     replay = from_environment()
     replayed = (
-        {"transport": replay.overpass, "sleep": replay.sleep, "clock": replay.clock}
+        {
+            "transport": replay.overpass,
+            "status": replay.status,
+            "sleep": replay.sleep,
+            "clock": replay.clock,
+        }
         if replay is not None
         else {}
     )

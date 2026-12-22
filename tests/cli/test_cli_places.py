@@ -1262,13 +1262,22 @@ def test_resolve_stops_refuses_a_request_record_from_outside_the_run(
 
 
 @pytest.mark.parametrize(
-    ("third", "found", "status"),
-    [("places", 3, "ok"), ("empty", 1, "empty"), (504, None, "failed")],
+    ("third", "page", "found", "status"),
+    [
+        ("places", "free", 3, "ok"),
+        ("empty", "free", 1, "empty"),
+        ("empty", 502, None, "failed"),
+        (504, "free", None, "failed"),
+    ],
 )
 def test_an_empty_then_504_is_retried_then_believed_or_failed(
-    capsys, tmp_path, monkeypatch, third, found, status
+    capsys, tmp_path, monkeypatch, third, page, found, status
 ):
-    """D-20, D-21: route 2's second food query, answered empty and then 504."""
+    """D-20, D-21: route 2's second food query, answered empty and then 504.
+
+    Confirmed empty, the status page decides: answered, the empty answer
+    stands; a 502 there, the server at capacity, and food is unknown.
+    """
     gpx = REPO_ROOT / "example" / "single-day-alt.gpx"
     points = load_track(gpx).points
 
@@ -1310,9 +1319,25 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
             raise urllib.error.HTTPError("https://example.invalid", 504, "Timeout", {}, None)
         return answer
 
+    checked: list[str] = []
+
+    def status_page(url: str) -> str:
+        # At capacity for food's second query only, so the other categories answer.
+        if page == 502 and not later and not checked:
+            checked.append(url)
+            raise urllib.error.HTTPError(url, 502, "Bad Gateway", {}, None)
+        return "Rate limit: 0"
+
     def offline(endpoint, query, **kwargs):
         return real_fetch(
-            endpoint, query, **{**kwargs, "transport": transport, "sleep": lambda _: None}
+            endpoint,
+            query,
+            **{
+                **kwargs,
+                "transport": transport,
+                "sleep": lambda _: None,
+                "status": status_page,
+            },
         )
 
     monkeypatch.setattr("gpx_to_trip.overpass.fetch", offline)
@@ -1337,9 +1362,20 @@ def test_an_empty_then_504_is_retried_then_believed_or_failed(
     first, second = _places_events(run, "food")
     assert first["attempts"] == [{"outcome": "ok"}]
     assert second["status"] == status
-    assert [attempt["outcome"] for attempt in second["attempts"]] == (
-        ["empty"] + ["failed"] * 4 if status == "failed" else ["empty", "failed", status]
-    )
+    assert [attempt["outcome"] for attempt in second["attempts"]] == {
+        "ok": ["empty", "failed", "ok"],
+        "empty": ["empty", "failed", "empty", "status"],
+        "failed": ["empty", "failed", "empty", "status"]
+        if page == 502
+        else ["empty"] + ["failed"] * 4,
+    }[status]
+    if page == 502:
+        assert second["attempts"][-1] == {
+            "outcome": "status",
+            "reading": "busy",
+            "said": "HTTP 502",
+        }
+        assert "at capacity" in second["error"]
     assert not later
     assert second["attempts"][1]["error"] == "HTTP 504"
     stored = FileCache(cache).get(DEFAULT_ENDPOINT, food[1])

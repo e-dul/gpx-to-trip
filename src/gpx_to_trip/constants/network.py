@@ -54,6 +54,14 @@ BODY_HEAD_CHARS = 200
 # head held the page's preamble, never the error (D-11).
 SERVER_ERROR_CHARS = 500
 
+# The one request to the server's status page after a second empty answer
+# (D-20). Read 2026-12-22: a server at capacity answered it HTTP 502
+# «currently at capacity» within a second (overpass-api.de), two answering
+# servers 200 within a second (ovp.dresel.systems, overpass.private.coffee),
+# and once overpass-api.de not within 20 s. A timeout reads busy, so a slow
+# page costs at most a category read unknown, never a false zero.
+STATUS_TIMEOUT_S = 10.0
+
 
 # Part of the key, so a change to the entry format cannot read an old entry as
 # if it were a new one. It does not cover query changes: those alter the query

@@ -102,67 +102,83 @@ What it must never imply:
 - Data is under the Open Database License. Any report built on it must
   attribute OpenStreetMap contributors.
 
-### D-20 — Overpass answers are cached locally, and a hit says how old it is
+### D-20 — Overpass answers are cached locally once believed, and a hit says how old it is
 
-**Rule.** Responses from Overpass are cached on disk in `.cache/overpass/`
-beside the run directories, keyed on
-`sha256(cache_format_version, endpoint, query_body)`, which already encodes the
-category's tags, its radius and the request's rectangles; the category and the
-chunk span are stored as metadata. The cache sits outside `fetch`, never
-inside it or around its transport. A hit's own fetch time travels into the
-`Source` record's `retrieved_at`; a failure is never cached; an entry expires
-after thirty days, seven if its answer was empty; a damaged entry is a miss;
-and a hit and a miss answer identically but for the retrieval time and the
-cache flag.
+**Rule.** Overpass answers are cached on disk in `.cache/overpass/` beside the
+run directories, keyed on `sha256(cache_format_version, endpoint,
+query_body)`, outside `fetch`, never inside it or around its transport: the
+cache holds only what `fetch` believed. `fetch` believes an empty answer only
+once it was asked twice and the server's `/status` then answered; a 5xx, a
+timeout or a lost connection there makes it a failure, the server at
+capacity. A failure is never cached. A hit's own fetch time travels into the
+`Source` record's `retrieved_at`, and otherwise a hit and a miss answer
+identically but for the cache flag; an entry expires after thirty days, seven
+if its answer was empty; a damaged entry is a miss.
 
-**Why.** Geometry and tags are in the key by construction, so a change to the
-query misses rather than answering a question that was never asked. Caching
-was held back until a run measured the need — about 54 seconds per category
-over a 65 km route, reproduced across two runs. After D-51 and D-52 it is 3–45
-s per category and about 90 s for a typical five-category pass: smaller, still
-once per track, and still worth not repeating. It also reduces load on a free
-public service, which Overpass's usage policy asks for independently of speed.
-What makes it acceptable at all is that a cached answer is distinguishable
+**Why.** Caching was held back until a run measured the need — about 54
+seconds per category over a 65 km route, reproduced across two runs. After
+D-51 and D-52 it is 3–45 s per category and about 90 s for a typical
+five-category pass: smaller, still once per track, and still worth not
+repeating. It also reduces load on a free public service, which Overpass's
+usage policy asks for independently of speed. The key holds the category's
+tags, its radius and the request's rectangles by construction, so a changed
+query misses rather than answering a question that was never asked. What
+makes a cache acceptable at all is that a cached answer is distinguishable
 from a fresh one; that is sufficient for OSM facts and explicitly not
 sufficient for the volatile claims research establishes, which is why §5
 retrievals are not cached.
 
-The cache sits outside `fetch` because `fetch` asks an empty answer a second
-time before believing it with the byte-identical query, so a cache consulted
-inside `fetch` or around its transport would answer that confirmation from the
-entry the first attempt had just written, and the false-negative guard would
-silently stop existing. The guard lowers the cost of a false zero without
-ruling one out: nothing in an empty body tells a true zero from a dropped one,
-which a public instance at capacity returned with HTTP 200 and no remark, 11
-minutes after two calls returning hundreds. A run keeps its own copy of every
-raw response regardless, so a closed run stays readable after the cache is
-pruned or expires.
+What it must not keep is a false zero. Nothing in an empty body tells a true
+zero from a dropped one, which a public instance at capacity returned with
+HTTP 200 and no remark, 11 minutes after two calls returning hundreds. Asking
+twice lowers the cost without ruling one out, and an empty answer whose second
+ask failed is not a zero (owner, 2026-11-22): replayed on route 2's second
+`food` query, empty then 504 was returned as a confirmed zero, 13 places where
+34 are mapped, and cached seven days. The server's status page says what the
+body cannot: at capacity, overpass-api.de's answered HTTP 502 «currently at
+capacity» within a second, while two answering instances' answered 200
+(2026-12-22). The check was the planner's, by a skill line no test checked
+(owner, 2026-12-03: «are technical details relevant here?»); it is the
+tool's, one request on the empty path only.
 
-An unconfirmed empty answer is not a zero (owner, 2026-11-22): replayed on
-route 2's second `food` query, empty then 504 was returned as a confirmed
-zero, 13 places where 34 are mapped, and cached seven days.
+The cache sits outside `fetch` because the second ask carries the
+byte-identical query: a cache inside `fetch` or around its transport would
+answer it from the entry the first ask had just written, and the guard would
+silently stop existing. A run keeps its own copy of every raw response
+regardless, so a closed run stays readable after the cache is pruned or
+expires.
 
-**Rejected.** A key on the request: one request makes many queries, and a
-request digest also changes with the title or the start date, which affect no
-query — so replanning the same track would miss everything, and replanning is
-the session where hits matter. A cache inside a run directory: it would be
-listed among that run's artifacts and would be inert, since the only query a
-single run repeats is the confirmation of an empty answer.
+**Rejected.** Reading the status page's free slots as the load: they are this
+address's, held after each of its queries, so an answered page is a server
+answering and nothing more. A third ask of the interpreter: a server at
+capacity answers it empty as readily. A key on the request: one request makes
+many queries, and a request digest also changes with the title or the start
+date, which affect no query — so replanning the same track would miss
+everything, and replanning is the session where hits matter. A cache inside a
+run directory: it would be listed among that run's artifacts and would be
+inert, since the only query a single run repeats is an empty answer's second
+ask.
 
 **Rests on.** R-05, D-11.
 
 **Detail.** The category and the chunk span are stored as metadata so entries
-can be read and later pruned without being matched on. Five rules it holds to:
+can be read and later pruned without being matched on.
 
-- **A hit is not a fresh retrieval.** The entry's own fetch time travels into
-  the `Source` record's `retrieved_at`, so a report can never present cached
-  evidence as newly checked (R-05, D-12).
+- **An empty answer's checks.** The second ask is a request like any other,
+  with the same retries (D-11), and a failure after them fails the category,
+  with no third status beside an answer and a failure. The status request is
+  one, not retried (`OverpassBusy` where it fails), logged among the query's
+  attempts (D-21) as `status` with its reading and what the page said, never
+  the `Connected as` line, which is the caller's address. A status page that
+  is not one, or a 4xx (an instance without it), lets the empty answer stand.
 - **A failure is never cached.** Storing a timeout would turn a transient
   outage into a persistent "nothing is known here", which is the opposite of
-  what `places_query_failed` means. An empty answer whose confirmation failed
-  is one: the confirmation is a request like any other, with the same retries
-  (D-11), and a failure after them fails the category, with no third status beside an answer
-  and a failure.
+  what `places_query_failed` means.
+- **A hit is not a fresh retrieval.** The entry's own fetch time travels into
+  the `Source` record's `retrieved_at`, so a report can never present cached
+  evidence as newly checked (R-05, D-12). The retrieval time and the cache
+  flag are the only differences between a hit and a miss, and that is a
+  tested invariant.
 - **An entry expires.** Thirty days for an answer with elements, seven for an
   empty one, because "nothing found" is the answer most likely to be wrong and
   the cheapest to ask again. Past that it is a miss, decided by the cache, so
@@ -170,8 +186,6 @@ can be read and later pruned without being matched on. Five rules it holds to:
 - **A damaged entry is a miss, not an error.** An unreadable, truncated or
   foreign entry is ignored and re-queried; a cache must not be able to fail a
   planning run.
-- **A hit and a miss answer identically.** The retrieval time and the cache
-  flag are the only permitted differences, and that is a tested invariant.
 
 ### D-21 — Every Overpass query is its own event in the run log
 

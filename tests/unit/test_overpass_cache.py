@@ -8,6 +8,7 @@ than the moment it was served.
 from __future__ import annotations
 
 import json
+import urllib.error
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -17,7 +18,7 @@ from gpx_to_trip import overpass_cache
 from gpx_to_trip.constants.network import CACHE_FORMAT_VERSION, TTL_EMPTY, TTL_WITH_ELEMENTS
 from gpx_to_trip.constants.places import CATEGORIES, TagGroup
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.overpass import OverpassError, fetch_cached, group_queries
+from gpx_to_trip.overpass import OverpassBusy, OverpassError, fetch_cached, group_queries
 from gpx_to_trip.overpass_cache import FileCache, MemoryCache, cache_key
 from gpx_to_trip.utils.geo import cumulative_distances_m, track_segments
 
@@ -213,15 +214,41 @@ def test_an_empty_answer_is_still_confirmed_when_the_cache_is_warm():
     cache = MemoryCache()
     transport, calls = _counting_transport(EMPTY)
 
-    first = fetch_cached(ENDPOINT, QUERY, cache=cache, transport=transport, sleep=_no_sleep)
+    def ask():
+        return fetch_cached(
+            ENDPOINT, QUERY, cache=cache, transport=transport, sleep=_no_sleep, status=_free
+        )
+
+    first = ask()
 
     assert len(calls) == 2
     assert first.elements == 0
 
-    second = fetch_cached(ENDPOINT, QUERY, cache=cache, transport=transport, sleep=_no_sleep)
+    second = ask()
 
     assert len(calls) == 2
     assert second.cached is True
+
+
+def _free(url: str) -> str:
+    return "Rate limit: 0\n"
+
+
+def test_an_empty_answer_from_a_server_at_capacity_is_never_cached():
+    """D-20: the status page's 502 makes the empty answer a failure, and a failure is not kept."""
+    cache = MemoryCache()
+    transport, calls = _counting_transport(EMPTY)
+
+    def busy(url: str) -> str:
+        raise urllib.error.HTTPError(url, 502, "Bad Gateway", {}, None)
+
+    with pytest.raises(OverpassBusy):
+        fetch_cached(
+            ENDPOINT, QUERY, cache=cache, transport=transport, sleep=_no_sleep, status=busy
+        )
+
+    assert len(calls) == 2
+    assert cache.get(ENDPOINT, QUERY) is None
 
 
 def test_a_failed_query_is_never_cached():

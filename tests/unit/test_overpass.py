@@ -23,6 +23,7 @@ from gpx_to_trip.constants.network import BODY_HEAD_CHARS, DEFAULT_RETRY_AFTER_S
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import (
+    OverpassBusy,
     OverpassError,
     OverpassIncomplete,
     OverpassRateLimited,
@@ -33,6 +34,8 @@ from gpx_to_trip.overpass import (
     filter_count,
     group_queries,
     max_boxes_for,
+    read_status,
+    status_url,
 )
 from gpx_to_trip.utils.geo import (
     BoundingBox,
@@ -44,6 +47,11 @@ from gpx_to_trip.utils.geo import (
 )
 
 FIXTURES = TEST_FIXTURES / "overpass"
+
+
+def _free(url: str) -> str:
+    """A status page read 2026-12-22 (ovp.dresel.systems), its caller's address zeroed."""
+    return (FIXTURES / "status-free.txt").read_text(encoding="utf-8")
 
 
 def _line(count: int = 10) -> list[Point]:
@@ -363,11 +371,93 @@ def test_a_confirmed_empty_answer_stands():
         return empty
 
     parsed, _ = fetch(
-        "https://example.invalid/api", "query", transport=transport, sleep=lambda _: None
+        "https://example.invalid/api",
+        "query",
+        transport=transport,
+        sleep=lambda _: None,
+        status=_free,
     )
 
     assert len(attempts) == 2
     assert parsed["elements"] == []
+
+
+@pytest.mark.parametrize(
+    ("page", "reading", "said"),
+    [
+        (_http_error(502), "busy", "HTTP 502"),
+        (_http_error(504), "busy", "HTTP 504"),
+        (TimeoutError("timed out"), "busy", "timed out"),
+        (urllib.error.URLError("connection reset"), "busy", "<urlopen error connection reset>"),
+        ("status-free.txt", "free", "Rate limit: 4; 4 slots available now."),
+        ("status-no-limit.txt", "free", "Rate limit: 0"),
+        (_http_error(404), "unread", "HTTP 404"),
+        ("<html><body>Welcome</body></html>", "unread", "<html><body>Welcome</body></html>"),
+    ],
+)
+def test_a_second_empty_answer_is_read_against_the_servers_status(page, reading, said):
+    """D-20: a status page failing as a gateway fails makes the empty answer a failure."""
+    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    asked: list[str] = []
+
+    def status(url: str) -> str:
+        asked.append(url)
+        if isinstance(page, BaseException):
+            raise page
+        return (FIXTURES / page).read_text(encoding="utf-8") if page.endswith(".txt") else page
+
+    attempts = []
+
+    def call():
+        return fetch(
+            "https://example.invalid/api/interpreter",
+            "query",
+            transport=lambda endpoint, query: empty,
+            sleep=lambda _: None,
+            attempts=attempts,
+            status=status,
+        )
+
+    if reading == "busy":
+        with pytest.raises(OverpassBusy, match="not a zero"):
+            call()
+    else:
+        assert call()[0]["elements"] == []
+    assert asked == ["https://example.invalid/api/status"]
+    assert attempts[-1] == {"outcome": "status", "reading": reading, "said": said}
+    assert [attempt["outcome"] for attempt in attempts] == ["empty", "empty", "status"]
+
+
+def test_an_answer_with_elements_or_a_first_empty_one_asks_no_status():
+    """One request on the empty path, after the second answer, and none elsewhere."""
+    empty = (FIXTURES / "empty.json").read_text(encoding="utf-8")
+    water = (FIXTURES / "water-1.json").read_text(encoding="utf-8")
+    answers = [water, empty, water]
+
+    def status(url: str) -> str:
+        raise AssertionError("the status page was asked")
+
+    for _ in range(2):
+        parsed, _ = fetch(
+            "https://example.invalid/api/interpreter",
+            "query",
+            transport=lambda endpoint, query: answers.pop(0),
+            sleep=lambda _: None,
+            status=status,
+        )
+        assert parsed["elements"]
+
+
+def test_a_status_page_keeps_its_limit_and_never_the_callers_address():
+    page = (FIXTURES / "status-free.txt").read_text(encoding="utf-8")
+
+    reading, said = read_status(page.replace("Connected as: 0", "Connected as: 1394143882"))
+
+    assert reading == "free"
+    assert "1394143882" not in said
+    assert status_url("https://overpass-api.de/api/interpreter") == (
+        "https://overpass-api.de/api/status"
+    )
 
 
 @pytest.mark.parametrize(
@@ -434,6 +524,7 @@ def test_the_confirmation_has_its_own_retry_after_a_retried_first_answer():
         transport=transport,
         sleep=lambda _: None,
         attempts=attempts,
+        status=_free,
     )
 
     assert parsed["elements"] == []
@@ -442,6 +533,7 @@ def test_the_confirmation_has_its_own_retry_after_a_retried_first_answer():
         {"outcome": "empty"},
         {"outcome": "failed", "error": "HTTP 503"},
         {"outcome": "empty"},
+        {"outcome": "status", "reading": "free", "said": "Rate limit: 4; 4 slots available now."},
     ]
 
 
