@@ -74,13 +74,14 @@ In this order, each section present even when empty ("none").
    retrievals; the largest results. Beside each, the last reviewed run's
    figure where a slice file holds it.
 6. **Errors during execution**: every failed call from `transcript_stats`'
-   *Failed calls* and `run_stats`' statuses: the call, its error, and
+   *Failed calls* and `run_stats`' *Refused calls*: the call, its error, and
    whether it was retried and how it ended. A refusal that worked as
    designed says so; one that cost a retry for a reason a tool could have
    prevented is an issue.
 7. **Missing tools**: where the planner worked around a missing command (a
    file read or a search where a `query-*` command answers, a script over a
-   run document, a figure worked out by hand), and what the owner or this
+   run document, a figure worked out by hand, a loop in `run_stats`'
+   *Repeated calls*), and what the owner or this
    review did by hand that a script could do. Each with how often, and
    what the tool would replace.
 

@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.91.0): tasks 0 and 2 to 15 built;
-tasks 16 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.91.0): tasks 0 and 2 to 16 built;
+tasks 17 and 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 16 (task 0's trial rule, design.md § Design
+**To pick up:** task 17 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 17 and 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+task 18; task 16's open question first (its *Open*) (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -1217,6 +1217,72 @@ code and path, in `run_stats.py` from the event log, which records them
 once task 3 is built (the triage's second option; no transcript needed).
 After task 3. *Done
 when:* each run over the 12-21 run shows the figures § *Scope* F quotes.
+
+*Built (2026-12-22, 0.91.0; a script, no version).* `run_stats.py` prints,
+after the prefetch and geosearch lines, and in `--json`:
+- *Repeated calls*: **bursts**, adjacent calls of one command under 3 s
+  apart (`BURST_GAP_S`) whose arguments other than `--field` differ from
+  the call before in exactly one, grouped by command and the arguments
+  varied (bursts, calls, the largest, each burst's first seq); and the
+  calls **asked again**, an earlier call's arguments with another
+  `--field` set, per command with their seqs.
+- *Refused calls*: the calls logged `error`, grouped by command and issue
+  codes, with their seqs and the `--field` paths they asked.
+Tests (`tests/scripts/test_run_stats.py`): a loop over `--day`, a gap of
+3 s and a change of two arguments ending it, a `--field` change inside a
+`--name` loop not ending it; a call asked again counted only with another
+field set; refused projections grouped with their paths, in the Markdown
+and the JSON. Every recorded run under `runs/` reads without an error.
+
+*Decided while building:* `--field` is left out of the burst comparison:
+with it, 12-21's `--name` loop over seqs 69 to 72 split in two where a
+call changed its field set too; and a call asking the same arguments
+with the same field set again is not counted (a re-run after a change,
+the run's state moved).
+
+*On recorded data* (`run_stats.py` over the four multi-day runs):
+
+| Figure (where the triage quotes it) | Triage | Script |
+|---|---|---|
+| `rank-candidates --day` calls in bursts, 12-12 / 12-14 / 12-15 / 12-21 (batch 2) | 8, 6, 8, 9 | 8, 6, 8, 9 (4, 2, 3, 4 bursts) |
+| `query-research --name`, 12-21 | 3 | 3 (one burst) |
+| `--name` loops, 12-21 (batch 2: «2 + 5 + 5 names») | 2 + 5 + 5 | `query-ranking` 5 + 5, `query-places` 2 + 2 + 2 |
+| `query-ranking --day` with `--name` or `--topic`, 12-21 | 6 and 3 | `--day`/`--topic` 3 (seq 231); the 6 not reproduced by this rule |
+| `query-places` asked again with other `--field` sets, 12-21 | 8 | 7 (seqs 68, 71, 72, 74, 162, 163, 220) |
+| `--field` refusals, 12-21 | `ranked.*`, `topics.0.top.*`, `places.*.id`/`type` | none: 12-21 ran at 0.78.0 and logged them `ok` (task 3) |
+
+12-15 gives `query-ranking --name` bursts of 8 and 4 where batch 2
+counted «three python loops». The differences were not traced back to the
+triage's scratch scripts, which were not kept; the rule is the one above,
+the window batch 2 states. The refusals were checked on a scratch copy of 12-21 at
+0.91.0, its manifest set back to `in_progress` and its 56 `query-*` calls
+with `--field` replayed from the log: 28 refused and logged `error`,
+grouped as `query-ranking` `field_unknown` 24 (12-21's `ranked.*`,
+`topics.0.top.*` and `entries.*` paths among those asked, and paths valid
+today beside them), `query-ranking` `ranking_unreadable` 5 (a ranking
+stored before task 4), `query-places` `field_unknown` 4
+(`places.*.id`/`type` among those asked).
+
+*Seen, not built:* the paths column counts every path a refused call
+asked, not the one refused: the event keeps the issue codes but not the
+`field_unknown` issue's message, so the four `query-places` refusals list
+`places.*.name` four times beside the one `places.*.id`. The *Open* below.
+
+*Tool candidate:* replaying a run's logged calls of chosen commands on a
+scratch copy, its manifest reopened (here 56 calls; tasks 3 to 5 each did
+a few by hand): a `scripts/testing/` script taking a run, commands and a
+seq range. Proposed, not built; for slice 12a's consolidation.
+
+*Open (a stored shape; design.md § Asking and answering, 5).* Whether a
+refused projection's event records the paths refused, so § *Done when*'s
+refusals-by-path check reads the path and not the call's whole list.
+(a) The event's `args` stay as given and a `refused_paths` list joins the
+event where `field_unknown` is among its codes, from `FieldPathError`
+(D-02e amended: the event keeps the call's data, the caller's status,
+exit and codes, and the paths refused); `run_stats.py` groups by those.
+(b) Nothing recorded; the review reads the path from `transcript_stats.py`'s
+*Failed calls*, as before. *Recommendation:* (a): one field, and the
+closing run's check needs no transcript.
 
 ### Topic G, scope
 

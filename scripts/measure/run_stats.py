@@ -23,6 +23,16 @@ it. It reads only what a run records -- its files, `manifest.json` and
   largest response bytes (what each call put into the caller's context),
   duration; then the recurring issue codes, and the Overpass queries with how
   many came from the cache.
+- **Repeated calls.** The loops a repeatable flag folds: *bursts*, adjacent
+  calls of one command under 3 s apart whose arguments other than `--field`
+  differ from the call before in exactly one, grouped by command and the
+  arguments varied; and the calls *asked again*, an earlier call's arguments
+  with another `--field` set.
+- **Refused calls.** The calls recorded with status `error`, grouped by
+  command and issue codes, with the `--field` paths they asked. The event
+  records the caller's status and codes (D-02e), from 0.81.0 also for a
+  refused projection; it does not record which path was refused, so a call
+  that asked several shows them all.
 
 Bytes / 4 is a rough figure for English and JSON, not a tokenizer's count.
 """
@@ -35,11 +45,16 @@ import re
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 
 from gpx_to_trip.name_rule import picks_reach
 
 TOKENS_PER_BYTE = 0.25
+
+# Calls of one command closer than this are one burst: a loop, not a decision.
+BURST_GAP_S = 3.0
 
 # Path patterns to layers, in order: the first match wins. A layer is what a
 # reader asks about ("how large are the briefs"), not a module or a directory.
@@ -124,6 +139,13 @@ class RunStats:
     files: list[tuple[str, str, int, bool]]  # (relative path, layer, bytes, agent-written)
     # The prefetch's geosearches (D-80): made, each outcome, refused attempts, retries.
     geosearch: Counter = field(default_factory=Counter)
+    # Bursts, by command and the arguments varied: bursts, calls, largest, first seqs.
+    bursts: list[dict] = field(default_factory=list)
+    # Per command, the seqs of the calls asking an earlier call's arguments again
+    # with another --field set.
+    asked_again: dict[str, list[int]] = field(default_factory=dict)
+    # Calls with status error, by command and codes: calls, seqs, --field paths asked.
+    refused: list[dict] = field(default_factory=list)
     # The prefetch's calls (D-80): fetches made, carried, failed, refused, the
     # refusals over the ceiling, and the time each call took beside its fetches'.
     prefetch: dict[str, float | str] = field(default_factory=dict)
@@ -157,6 +179,93 @@ def _read_json(path: Path) -> object:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def _query(event: dict) -> dict:
+    """A call's arguments but ``--field``: what it asked, not which part it read."""
+    return {k: v for k, v in (event.get("args") or {}).items() if k != "field"}
+
+
+def _varied(before: dict, after: dict) -> list[str]:
+    """The arguments, ``--field`` aside, whose values differ between two calls."""
+    a, b = _query(before), _query(after)
+    return sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+
+
+def _gap_s(before: dict, after: dict) -> float | None:
+    try:
+        return (
+            datetime.fromisoformat(after["ts"]) - datetime.fromisoformat(before["ts"])
+        ).total_seconds()
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _repeated(calls: list[dict]) -> tuple[list[dict], dict[str, list[int]]]:
+    """The bursts, grouped by command and the arguments varied, and the calls asked again."""
+    runs: list[list[dict]] = []
+    for before, after in zip([None, *calls], calls):
+        gap = _gap_s(before, after) if before else None
+        if (
+            before is not None
+            and after.get("command") == before.get("command")
+            and gap is not None
+            and gap < BURST_GAP_S
+            and len(_varied(before, after)) == 1
+        ):
+            runs[-1].append(after)
+        else:
+            runs.append([after])
+    grouped: dict[tuple[str, tuple[str, ...]], dict] = {}
+    for burst in (r for r in runs if len(r) > 1):
+        varied = tuple(sorted({k for b, a in pairwise(burst) for k in _varied(b, a)}))
+        row = grouped.setdefault(
+            (burst[0].get("command", "?"), varied),
+            {
+                "command": burst[0].get("command", "?"),
+                "varied": list(varied),
+                "bursts": 0,
+                "calls": 0,
+                "largest": 0,
+                "first_seqs": [],
+            },
+        )
+        row["bursts"] += 1
+        row["calls"] += len(burst)
+        row["largest"] = max(row["largest"], len(burst))
+        row["first_seqs"].append(burst[0].get("seq"))
+
+    fields_asked: dict[tuple[str, str], list] = {}
+    asked_again: dict[str, list[int]] = {}
+    for call in calls:
+        key = (call.get("command", "?"), json.dumps(_query(call), sort_keys=True))
+        fields = (call.get("args") or {}).get("field")
+        earlier = fields_asked.setdefault(key, [])
+        if earlier and fields not in earlier:
+            asked_again.setdefault(key[0], []).append(call.get("seq"))
+        earlier.append(fields)
+    return sorted(grouped.values(), key=lambda row: -row["calls"]), asked_again
+
+
+def _refused(calls: list[dict]) -> list[dict]:
+    """The calls with status ``error``, by command and codes, with the paths they asked."""
+    grouped: dict[tuple[str, tuple[str, ...]], dict] = {}
+    for call in calls:
+        if call.get("status") != "error":
+            continue
+        codes = tuple(dict.fromkeys(call.get("issue_codes") or []))
+        row = grouped.setdefault(
+            (call.get("command", "?"), codes),
+            {
+                "command": call.get("command", "?"),
+                "codes": list(codes),
+                "seqs": [],
+                "paths": Counter(),
+            },
+        )
+        row["seqs"].append(call.get("seq"))
+        row["paths"].update((call.get("args") or {}).get("field") or [])
+    return sorted(grouped.values(), key=lambda row: (-len(row["seqs"]), row["command"]))
 
 
 def run_stats(run_dir: Path) -> RunStats:
@@ -247,6 +356,7 @@ def run_stats(run_dir: Path) -> RunStats:
     queries = cached = 0
     events_path = run_dir / "events.jsonl"
     lines = events_path.read_text(encoding="utf-8").splitlines() if events_path.exists() else []
+    calls: list[dict] = []
     for line in lines:
         try:
             event = json.loads(line)
@@ -257,6 +367,7 @@ def run_stats(run_dir: Path) -> RunStats:
             cached += bool(event.get("cached"))
         if event.get("kind") != "tool_call":
             continue
+        calls.append(event)
         command = commands.setdefault(event.get("command", "?"), Command(event.get("command", "?")))
         command.calls += 1
         command.statuses[event.get("status", "?")] += 1
@@ -267,6 +378,7 @@ def run_stats(run_dir: Path) -> RunStats:
         command.duration_ms += duration
         command.longest_ms = max(command.longest_ms, duration)
         issues.update(event.get("issue_codes") or [])
+    bursts, asked_again = _repeated(calls)
 
     return RunStats(
         run=run_dir.name,
@@ -278,6 +390,9 @@ def run_stats(run_dir: Path) -> RunStats:
         overpass_cached=cached,
         files=files,
         geosearch=geosearch,
+        bursts=bursts,
+        asked_again=asked_again,
+        refused=_refused(calls),
         prefetch={key: round(value, 3) for key, value in prefetch.items()}
         | ({"tier_two_sizes": tier_sizes} if tier_sizes is not None else {}),
     )
@@ -285,6 +400,64 @@ def run_stats(run_dir: Path) -> RunStats:
 
 def _kb(size: int) -> str:
     return f"{size / 1024:.1f}"
+
+
+def _seqs(seqs: list) -> str:
+    return ", ".join(str(seq) for seq in seqs)
+
+
+def _repeated_markdown(stats: RunStats) -> list[str]:
+    out = [
+        f"Repeated calls: bursts, calls of one command under {BURST_GAP_S:g} s apart whose "
+        "arguments but `--field` differ from the call before in one"
+        + (":" if stats.bursts else ": none."),
+        "",
+    ]
+    if stats.bursts:
+        out += [
+            "| Command | Varied | Bursts | Calls | Largest | First seqs |",
+            "|---|---|---|---|---|---|",
+            *(
+                f"| {row['command']} | {', '.join(row['varied'])} | {row['bursts']} "
+                f"| {row['calls']} | {row['largest']} | {_seqs(row['first_seqs'])} |"
+                for row in stats.bursts
+            ),
+            "",
+        ]
+    out += [
+        "Asked again with another `--field` set: "
+        + (
+            "; ".join(
+                f"{command} {len(seqs)} (seq {_seqs(seqs)})"
+                for command, seqs in sorted(stats.asked_again.items(), key=lambda kv: -len(kv[1]))
+            )
+            or "none"
+        )
+        + ".",
+        "",
+    ]
+    return out
+
+
+def _refused_markdown(stats: RunStats) -> list[str]:
+    if not stats.refused:
+        return ["Refused calls (status error): none.", ""]
+    return [
+        (
+            "Refused calls (status error), by command and codes; the event does not say "
+            "which `--field` path was refused:"
+        ),
+        "",
+        "| Command | Codes | Calls | Seqs | `--field` paths asked |",
+        "|---|---|---|---|---|",
+        *(
+            f"| {row['command']} | {', '.join(f'`{c}`' for c in row['codes'])} "
+            f"| {len(row['seqs'])} | {_seqs(row['seqs'])} "
+            f"| {', '.join(f'`{p}` {n}' for p, n in row['paths'].most_common()) or '—'} |"
+            for row in stats.refused
+        ),
+        "",
+    ]
 
 
 def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
@@ -360,6 +533,7 @@ def render_markdown(all_stats: list[RunStats], show_files: bool = False) -> str:
                 ),
                 "",
             ]
+        out += _repeated_markdown(stats) + _refused_markdown(stats)
         if show_files:
             out += ["| File | Layer | KB | Writer |", "|---|---|---|---|"]
             out += [
@@ -404,6 +578,9 @@ def to_json(all_stats: list[RunStats]) -> str:
             "overpass": {"queries": stats.overpass_queries, "cached": stats.overpass_cached},
             "geosearch": dict(stats.geosearch),
             "prefetch": stats.prefetch,
+            "bursts": stats.bursts,
+            "asked_again": stats.asked_again,
+            "refused": [{**row, "paths": dict(row["paths"])} for row in stats.refused],
             "read_by_agents": None,
         }
 

@@ -169,3 +169,101 @@ def test_the_prefetchs_calls_count_carried_pages_refusals_and_the_ceiling(tmp_pa
         "by a server, 1 asking past the 15 s ceiling; 4.0 s in the calls, 6.5 s inside the "
         "fetches." in stats_module.render_markdown([stats])
     )
+
+
+def _with_calls(tmp_path, calls):
+    """The small run with its event log replaced by these tool calls, seq and ts filled."""
+    run = _run(tmp_path)
+    events = [
+        {
+            "seq": n,
+            "ts": f"2026-12-21T14:00:{second:02d}+00:00",
+            "kind": "tool_call",
+            "status": "ok",
+            **call,
+        }
+        for n, (second, call) in enumerate(calls, 1)
+    ]
+    (run / "events.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+    return run
+
+
+def test_a_burst_is_one_command_looped_over_one_argument(tmp_path):
+    """Task 16: the loops a repeatable flag folds; `--field` is no argument of the loop."""
+    rank = "rank-candidates"
+    run = _with_calls(
+        tmp_path,
+        [
+            (0, {"command": rank, "args": {"day": 1}}),
+            (1, {"command": rank, "args": {"day": 2}}),
+            (2, {"command": rank, "args": {"day": 3}}),
+            # 3 s after the last: a decision, not the loop.
+            (5, {"command": rank, "args": {"day": 1}}),
+            (10, {"command": "query-places", "args": {"name": "A", "field": ["x"]}}),
+            (11, {"command": "query-places", "args": {"name": "B", "field": ["y"]}}),
+            # Two arguments changed: no burst.
+            (20, {"command": "query-places", "args": {"name": "C", "category": ["food"]}}),
+        ],
+    )
+
+    stats = stats_module.run_stats(run)
+
+    assert [(b["command"], b["varied"], b["calls"], b["first_seqs"]) for b in stats.bursts] == [
+        (rank, ["day"], 3, [1]),
+        ("query-places", ["name"], 2, [5]),
+    ]
+    assert "| rank-candidates | day | 1 | 3 | 3 | 1 |" in stats_module.render_markdown([stats])
+
+
+def test_a_call_asked_again_is_counted_only_with_another_field_set(tmp_path):
+    query = {"command": "query-places", "args": {"name": "A", "field": ["places.*.id"]}}
+    run = _with_calls(
+        tmp_path,
+        [
+            (0, query),
+            (30, {"command": "query-places", "args": {"name": "A", "field": ["places.*.ref"]}}),
+            # The same field set again is a re-run, not another view.
+            (40, query),
+        ],
+    )
+
+    stats = stats_module.run_stats(run)
+
+    assert stats.asked_again == {"query-places": [2]}
+    assert "Asked again with another `--field` set: query-places 1 (seq 2)." in (
+        stats_module.render_markdown([stats])
+    )
+
+
+def test_refused_calls_are_grouped_by_command_and_codes_with_the_paths_asked(tmp_path):
+    """D-02e: from 0.81.0 a refused projection is logged as the caller got it."""
+    refused = {
+        "command": "query-ranking",
+        "status": "error",
+        "exit_code": 1,
+        "issue_codes": ["field_unknown"],
+    }
+    run = _with_calls(
+        tmp_path,
+        [
+            (0, {**refused, "args": {"day": 1, "field": ["ranked.*.rank", "ranked.*.name"]}}),
+            (9, {**refused, "args": {"day": 2, "field": ["ranked.*.rank"]}}),
+            (20, {"command": "query-ranking", "args": {"day": 1, "field": ["places.*.rank"]}}),
+        ],
+    )
+
+    stats = stats_module.run_stats(run)
+
+    (row,) = stats.refused
+    assert (row["command"], row["codes"], row["seqs"]) == (
+        "query-ranking",
+        ["field_unknown"],
+        [1, 2],
+    )
+    assert dict(row["paths"]) == {"ranked.*.rank": 2, "ranked.*.name": 1}
+    assert (
+        "| query-ranking | `field_unknown` | 2 | 1, 2 | `ranked.*.rank` 2, `ranked.*.name` 1 |"
+        in stats_module.render_markdown([stats])
+    )
+    (record,) = json.loads(stats_module.to_json([stats]))
+    assert record["refused"][0]["paths"] == {"ranked.*.rank": 2, "ranked.*.name": 1}
