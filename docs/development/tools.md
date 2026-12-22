@@ -295,7 +295,8 @@ already reports the fault, and a guessed id would be worse than none.
 projection) before `_record_call`, which takes from it the status, exit and
 issue codes and from the call its message and `response_bytes`. A run then
 records what the tool did and what its caller was told: a projection refused
-after the call ran is `error`, exit 1, in the log as on the screen (D-02e). A
+after the call ran is `error`, exit 1, in the log as on the screen, with the
+path refused as `refused_path`, from `FieldPathError.path` (D-02e). A
 path that does not resolve replaces the response with a `field_unknown` input
 error, which is why `project` raises instead of returning `None` -- an absent
 figure and a figure that is unknown are different answers, and the option

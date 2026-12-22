@@ -227,7 +227,12 @@ def _viewed(args: argparse.Namespace, result: Result, *, full: bool = False) -> 
             data=None,
             issues=[
                 *result.issues,
-                Issue(code="field_unknown", severity="error", message=str(exc)),
+                Issue(
+                    code="field_unknown",
+                    severity="error",
+                    message=str(exc),
+                    detail={"path": exc.path},
+                ),
             ],
             exit_code=EXIT_INPUT_ERROR,
             run_id=result.run_id,
@@ -396,7 +401,8 @@ def _record_call(
     ``call`` is what the handler returned and ``seen`` what the caller gets
     (:func:`_viewed`). The event keeps the call's message and response size,
     and takes the status, exit and issue codes the caller got, so a
-    ``--field`` refused after the call ran reads as the caller saw it (D-02e).
+    ``--field`` refused after the call ran reads as the caller saw it, with the
+    path refused (D-02e).
 
     Returns ``seen``. A log that cannot be written, including a ``--run``
     pointing at something that is not a run, is reported as a warning on an
@@ -407,6 +413,10 @@ def _record_call(
     if run_path is None:
         return seen
 
+    refused = next(
+        (issue.detail.get("path") for issue in seen.issues if issue.code == "field_unknown"),
+        None,
+    )
     try:
         open_run(run_path).append_event(
             "tool_call",
@@ -418,6 +428,8 @@ def _record_call(
             message=call.message,
             issue_codes=[issue.code for issue in seen.issues],
             args=_logged_arguments(args),
+            # The path a projection refused: the codes say that one was (D-02e).
+            **({"refused_path": refused} if refused else {}),
             # A call answered from recordings says so, and which (D-100).
             **({"replayed": os.environ[ENVIRONMENT]} if os.environ.get(ENVIRONMENT) else {}),
         )

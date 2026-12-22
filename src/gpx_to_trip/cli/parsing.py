@@ -40,7 +40,15 @@ def emit(data: Any) -> None:
 
 
 class FieldPathError(ValueError):
-    """A ``--field`` path that does not resolve against a response's data."""
+    """A ``--field`` path that does not resolve against a response's data.
+
+    ``path`` is the path as the caller gave it: the run's event records it
+    (D-02e), since the message is for the caller and not a key to group by.
+    """
+
+    def __init__(self, message: str, path: str) -> None:
+        super().__init__(message)
+        self.path = path
 
 
 # The envelope's keys besides ``data``. A path naming one is the caller
@@ -121,7 +129,8 @@ def project(data: Any, paths: list[str]) -> tuple[dict[str, Any], dict[str, int]
             raise FieldPathError(
                 f"{first} No item holds it: {tally[path].absent} lacked it."
                 if tally[path].absent > 1
-                else str(first)
+                else str(first),
+                path,
             )
     return projected, {path: t.absent for path, t in tally.items() if t.absent}
 
@@ -206,7 +215,8 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
             raise FieldPathError(
                 f"{path!r} does not resolve: {here!r} is not a field of this "
                 f"response's data. Available at that level: "
-                f"{', '.join(sorted(map(str, current))) or 'nothing'}.{envelope}"
+                f"{', '.join(sorted(map(str, current))) or 'nothing'}.{envelope}",
+                path,
             )
         return _resolve(current[step], path, rest, walked)
     if isinstance(current, list):
@@ -215,16 +225,19 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
         if not step.lstrip("-").isdigit():
             raise FieldPathError(
                 f"{path!r} does not resolve: {here!r} indexes a list of "
-                f"{len(current)}, so that step has to be a number or *."
+                f"{len(current)}, so that step has to be a number or *.",
+                path,
             )
         index = int(step)
         if not -len(current) <= index < len(current):
             raise FieldPathError(
-                f"{path!r} does not resolve: {here!r} is out of range for a list of {len(current)}."
+                f"{path!r} does not resolve: {here!r} is out of range for a list of {len(current)}.",
+                path,
             )
         return _resolve(current[index], path, rest, walked)
     raise FieldPathError(
-        f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, not a field or a list."
+        f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, not a field or a list.",
+        path,
     )
 
 

@@ -260,6 +260,9 @@ def test_the_event_records_what_the_caller_got(capsys, single_day_gpx, scratch_r
     assert (clean["status"], clean["exit_code"]) == (plain["status"], plain_code)
     assert (refused["status"], refused["exit_code"]) == ("error", EXIT_INPUT_ERROR)
     assert "field_unknown" in refused["issue_codes"]
+    # The path refused, which the codes alone do not say; none on a clean call.
+    assert refused["refused_path"] == "kilometres"
+    assert "refused_path" not in clean
     # The call's own message and size, not the refusal's.
     assert refused["message"] == clean["message"]
     assert refused["response_bytes"] == clean["response_bytes"]
@@ -285,6 +288,7 @@ def test_a_field_naming_the_envelope_says_where_it_is(capsys, single_day_gpx):
     _, envelope = _run(capsys, "inspect-route", str(single_day_gpx), "--field", "message")
     (unknown,) = [i for i in envelope["issues"] if i["code"] == "field_unknown"]
     assert "'message' is in every response's envelope" in unknown["message"]
+    assert unknown["detail"] == {"path": "message"}
 
     _, deeper = _run(capsys, "inspect-route", str(single_day_gpx), "--field", "start.message")
     (unknown,) = [i for i in deeper["issues"] if i["code"] == "field_unknown"]

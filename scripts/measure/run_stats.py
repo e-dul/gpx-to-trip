@@ -29,10 +29,10 @@ it. It reads only what a run records -- its files, `manifest.json` and
   arguments varied; and the calls *asked again*, an earlier call's arguments
   with another `--field` set.
 - **Refused calls.** The calls recorded with status `error`, grouped by
-  command and issue codes, with the `--field` paths they asked. The event
-  records the caller's status and codes (D-02e), from 0.81.0 also for a
-  refused projection; it does not record which path was refused, so a call
-  that asked several shows them all.
+  command and issue codes, with the `--field` path each refused (D-02e: the
+  event's `refused_path`, from 0.92.0). A refused projection logged before
+  that names no path, and its call's paths are shown as asked; before 0.81.0
+  it was logged `ok` and is not among these.
 
 Bytes / 4 is a rough figure for English and JSON, not a tokenizer's count.
 """
@@ -55,6 +55,9 @@ TOKENS_PER_BYTE = 0.25
 
 # Calls of one command closer than this are one burst: a loop, not a decision.
 BURST_GAP_S = 3.0
+
+# A path a refused call asked, logged before its event named the path refused.
+ASKED = " (asked)"
 
 # Path patterns to layers, in order: the first match wins. A layer is what a
 # reader asks about ("how large are the briefs"), not a module or a directory.
@@ -144,7 +147,7 @@ class RunStats:
     # Per command, the seqs of the calls asking an earlier call's arguments again
     # with another --field set.
     asked_again: dict[str, list[int]] = field(default_factory=dict)
-    # Calls with status error, by command and codes: calls, seqs, --field paths asked.
+    # Calls with status error, by command and codes: calls, seqs, --field paths refused.
     refused: list[dict] = field(default_factory=list)
     # The prefetch's calls (D-80): fetches made, carried, failed, refused, the
     # refusals over the ceiling, and the time each call took beside its fetches'.
@@ -248,7 +251,11 @@ def _repeated(calls: list[dict]) -> tuple[list[dict], dict[str, list[int]]]:
 
 
 def _refused(calls: list[dict]) -> list[dict]:
-    """The calls with status ``error``, by command and codes, with the paths they asked."""
+    """The calls with status ``error``, by command and codes, with the paths they refused.
+
+    A projection refused before the event named its path counts each path it
+    asked, marked so; a call refused for another reason read no path.
+    """
     grouped: dict[tuple[str, tuple[str, ...]], dict] = {}
     for call in calls:
         if call.get("status") != "error":
@@ -264,7 +271,11 @@ def _refused(calls: list[dict]) -> list[dict]:
             },
         )
         row["seqs"].append(call.get("seq"))
-        row["paths"].update((call.get("args") or {}).get("field") or [])
+        if call.get("refused_path"):
+            row["paths"][call["refused_path"]] += 1
+        elif "field_unknown" in codes:
+            asked = (call.get("args") or {}).get("field") or []
+            row["paths"].update(f"{path}{ASKED}" for path in asked)
     return sorted(grouped.values(), key=lambda row: (-len(row["seqs"]), row["command"]))
 
 
@@ -439,21 +450,26 @@ def _repeated_markdown(stats: RunStats) -> list[str]:
     return out
 
 
+def _path_count(path: str, n: int) -> str:
+    asked = path.endswith(ASKED)
+    return f"`{path.removesuffix(ASKED)}`{ASKED if asked else ''} {n}"
+
+
 def _refused_markdown(stats: RunStats) -> list[str]:
     if not stats.refused:
         return ["Refused calls (status error): none.", ""]
     return [
         (
-            "Refused calls (status error), by command and codes; the event does not say "
-            "which `--field` path was refused:"
+            "Refused calls (status error), by command and codes, with the `--field` path "
+            "each refused (or, logged before 0.92.0, the paths it asked):"
         ),
         "",
-        "| Command | Codes | Calls | Seqs | `--field` paths asked |",
+        "| Command | Codes | Calls | Seqs | `--field` paths refused |",
         "|---|---|---|---|---|",
         *(
             f"| {row['command']} | {', '.join(f'`{c}`' for c in row['codes'])} "
             f"| {len(row['seqs'])} | {_seqs(row['seqs'])} "
-            f"| {', '.join(f'`{p}` {n}' for p, n in row['paths'].most_common()) or '—'} |"
+            f"| {', '.join(_path_count(p, n) for p, n in row['paths'].most_common()) or '—'} |"
             for row in stats.refused
         ),
         "",

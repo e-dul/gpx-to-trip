@@ -235,8 +235,8 @@ def test_a_call_asked_again_is_counted_only_with_another_field_set(tmp_path):
     )
 
 
-def test_refused_calls_are_grouped_by_command_and_codes_with_the_paths_asked(tmp_path):
-    """D-02e: from 0.81.0 a refused projection is logged as the caller got it."""
+def test_refused_calls_are_grouped_by_command_and_codes_with_the_path_refused(tmp_path):
+    """D-02e: the event names the path a projection refused; an older one only those asked."""
     refused = {
         "command": "query-ranking",
         "status": "error",
@@ -246,24 +246,43 @@ def test_refused_calls_are_grouped_by_command_and_codes_with_the_paths_asked(tmp
     run = _with_calls(
         tmp_path,
         [
-            (0, {**refused, "args": {"day": 1, "field": ["ranked.*.rank", "ranked.*.name"]}}),
-            (9, {**refused, "args": {"day": 2, "field": ["ranked.*.rank"]}}),
+            (
+                0,
+                {
+                    **refused,
+                    "args": {"day": 1, "field": ["places.*.name", "ranked.*.rank"]},
+                    "refused_path": "ranked.*.rank",
+                },
+            ),
+            (9, {**refused, "args": {"day": 2}, "refused_path": "ranked.*.rank"}),
+            # Logged before the event named the path: the paths asked, marked.
+            (12, {**refused, "args": {"day": 3, "field": ["top.*.rank"]}}),
             (20, {"command": "query-ranking", "args": {"day": 1, "field": ["places.*.rank"]}}),
+            # Refused before any projection: no path was read.
+            (
+                30,
+                {
+                    **refused,
+                    "issue_codes": ["ranking_unreadable"],
+                    "args": {"day": 1, "field": ["places.*.rank"]},
+                },
+            ),
         ],
     )
 
     stats = stats_module.run_stats(run)
 
-    (row,) = stats.refused
+    row, unreadable = stats.refused
+    assert dict(unreadable["paths"]) == {}
     assert (row["command"], row["codes"], row["seqs"]) == (
         "query-ranking",
         ["field_unknown"],
-        [1, 2],
+        [1, 2, 3],
     )
-    assert dict(row["paths"]) == {"ranked.*.rank": 2, "ranked.*.name": 1}
+    assert dict(row["paths"]) == {"ranked.*.rank": 2, "top.*.rank (asked)": 1}
     assert (
-        "| query-ranking | `field_unknown` | 2 | 1, 2 | `ranked.*.rank` 2, `ranked.*.name` 1 |"
-        in stats_module.render_markdown([stats])
+        "| query-ranking | `field_unknown` | 3 | 1, 2, 3 | `ranked.*.rank` 2, "
+        "`top.*.rank` (asked) 1 |" in stats_module.render_markdown([stats])
     )
     (record,) = json.loads(stats_module.to_json([stats]))
-    assert record["refused"][0]["paths"] == {"ranked.*.rank": 2, "ranked.*.name": 1}
+    assert record["refused"][0]["paths"] == {"ranked.*.rank": 2, "top.*.rank (asked)": 1}

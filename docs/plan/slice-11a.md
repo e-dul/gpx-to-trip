@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.91.0): tasks 0 and 2 to 16 built;
+**Status: building (2026-12-22, 0.92.0): tasks 0 and 2 to 16 built;
 tasks 17 and 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
 **To pick up:** task 17 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-task 18; task 16's open question first (its *Open*) (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+task 18 (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -1227,7 +1227,7 @@ after the prefetch and geosearch lines, and in `--json`:
   calls **asked again**, an earlier call's arguments with another
   `--field` set, per command with their seqs.
 - *Refused calls*: the calls logged `error`, grouped by command and issue
-  codes, with their seqs and the `--field` paths they asked.
+  codes, with their seqs and the `--field` path each refused (below).
 Tests (`tests/scripts/test_run_stats.py`): a loop over `--day`, a gap of
 3 s and a change of two arguments ending it, a `--field` change inside a
 `--name` loop not ending it; a call asked again counted only with another
@@ -1263,26 +1263,40 @@ today beside them), `query-ranking` `ranking_unreadable` 5 (a ranking
 stored before task 4), `query-places` `field_unknown` 4
 (`places.*.id`/`type` among those asked).
 
-*Seen, not built:* the paths column counts every path a refused call
-asked, not the one refused: the event keeps the issue codes but not the
-`field_unknown` issue's message, so the four `query-places` refusals list
-`places.*.name` four times beside the one `places.*.id`. The *Open* below.
+*The path refused, recorded (owner, 2026-12-22: option (a) of the
+question put; 0.92.0, D-02e amended).* As first built, the column counted
+every path a refused call asked: the event kept the codes, not the
+`field_unknown` issue's message, so the four `query-places` refusals listed
+`places.*.name` four times beside the one path refused. Now
+`FieldPathError` carries `path`, the `field_unknown` issue holds it as
+`detail.path`, and `_record_call` writes it to the event as `refused_path`.
+The projection stops at the first path that fails, so it is one path, not
+the list the question named. `run_stats.py` counts `refused_path`; a
+`field_unknown` event logged before 0.92.0 counts the paths it asked,
+marked «(asked)»; a call refused for another reason (`ranking_unreadable`)
+read no path and shows none. Tests: the event's `refused_path` and none on
+a clean call (`tests/cli/test_cli_app.py`), the issue's `detail`, the
+grouping with both kinds of event. The 12-21 replay again at 0.92.0:
+`query-places` `field_unknown` 4, refused `places.*.tags.opening_hours` 2,
+`places.*.tags.cuisine` 1, `places.*.type` 1; `query-ranking`
+`field_unknown` 24, among them 12-21's `ranked.*.rank`,
+`topics.0.top.*.rank` and `entries.*.rank` once each, and
+`topics.*.entries.*` (`entries` became `places` in task 4) 21.
+
+*Counts* (`decision_counts.py D-02e`, before at 0.91.0, after at 0.92.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-02e | 68 → 71 | 2 → 2 | 2 → 2 | 2 → 2 | 1 → 1 |
+
+Rewritten in place: *Rule*'s sentence on what the event records takes the
+path refused; *Why*'s paragraph on the event takes the replay's evidence;
+*Detail*'s `field_unknown` bullet names `detail.path`. No dated paragraph.
 
 *Tool candidate:* replaying a run's logged calls of chosen commands on a
 scratch copy, its manifest reopened (here 56 calls; tasks 3 to 5 each did
 a few by hand): a `scripts/testing/` script taking a run, commands and a
 seq range. Proposed, not built; for slice 12a's consolidation.
-
-*Open (a stored shape; design.md § Asking and answering, 5).* Whether a
-refused projection's event records the paths refused, so § *Done when*'s
-refusals-by-path check reads the path and not the call's whole list.
-(a) The event's `args` stay as given and a `refused_paths` list joins the
-event where `field_unknown` is among its codes, from `FieldPathError`
-(D-02e amended: the event keeps the call's data, the caller's status,
-exit and codes, and the paths refused); `run_stats.py` groups by those.
-(b) Nothing recorded; the review reads the path from `transcript_stats.py`'s
-*Failed calls*, as before. *Recommendation:* (a): one field, and the
-closing run's check needs no transcript.
 
 ### Topic G, scope
 

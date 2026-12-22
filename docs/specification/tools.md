@@ -134,8 +134,8 @@ not resolve, is a usage error (`field_unknown`), never a null. With no
 `--field`, `data` is the command's **short view**: what the next step reads,
 with `omitted` naming the paths it left out. The projection reads the whole
 data, so the short view hides nothing a caller can name. Both are read-only:
-the run's event records the call's message and size, and the status, exit and
-issues its caller got.
+the run's event records the call's message and size, the status, exit and
+issues its caller got, and the path a projection refused.
 
 **Why.** A reader needing three figures out of a 6.4 kB response had to
 reprocess it with a throwaway script at nearly every step of a run, and the one
@@ -165,7 +165,9 @@ failed (`KeyError: 'topics'`). Every item had to resolve, so on 12-14
 its candidates, an unresolved line having no position. The event was written
 before the projection, so on 12-21 all 56 `--field` calls were logged `ok`,
 exit 0, the ones refused `field_unknown`, exit 1, among them: the run said
-the opposite of what the caller saw.
+the opposite of what the caller saw. The codes alone do not say which path:
+12-21's `--field` calls replayed at 0.91.0, four `query-places` refusals
+asked up to seven paths each, one of them refused.
 
 **Rejected.** Dropping a read record whole (which document a call read is
 worth its path); a flag returning the whole response (a second way to data
@@ -187,7 +189,8 @@ projection).
   another path named is in that one's value.
 - `field_absent` is an info naming each path and the count of items that
   lacked it. `field_unknown` names the first item that lacks the path, or the
-  keys at the step that failed.
+  keys at the step that failed; its `detail.path` is the path, the event's
+  `refused_path`.
 - In the short view a record of a document read is cut to that document's
   path, paths inside the run are relative to it, and `omitted` lists the paths
   it left out, by name.
