@@ -272,9 +272,9 @@ class StopAddition:
     # origin. rider and source are stated: no effort mark competes with one
     # (D-85). None for a caller that does not say, so it is not stated.
     minutes_origin: str | None = None
-    # Which part of the day it is in (D-107), where it was decided rather than
-    # read from its kilometre: a stop in the night's area is after the ride
-    # wherever in the area it lies. None reads by the kilometre.
+    # Which part of the day it is in (D-107, D-109), where it was decided rather than
+    # read from its kilometre: the reading's for a rider's stop, the area's for
+    # a place found in a night's area. None reads by the kilometre.
     day_part: str | None = None
 
     def __post_init__(self) -> None:

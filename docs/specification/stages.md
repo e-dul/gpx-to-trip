@@ -550,7 +550,8 @@ whenever the service is absent.
   with the reason in the stage document alone.
 - **`finish_after_dusk`, an info**, where the riding day's `finish_time`,
   buffer included, is after civil dusk, carrying the finish, civil dusk and
-  sunset.
+  sunset; **`day_end_after_dusk`, an info**, where the riding ends by civil
+  dusk and the day's end, its time after the ride included, is later.
 - **Daylight is a hint, not a limit** (owner, 2026-11-22): the agent gives it
   from those figures as a hint the rider may adjust the plan by — never from
   memory, never as a question or a choice of finish: "Your riding ends at

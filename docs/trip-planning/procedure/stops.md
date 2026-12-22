@@ -94,7 +94,7 @@ record rather than stopping in the conversation.
   rider spends (D-39).
 - **Agent owns:** which day a *researched* stop near a day's end belongs to —
   inside the overnight area the day ends in, it is that day's evening, after
-  the ride, unless the rider puts it in the next morning (D-107) — and the
+  the ride, unless the rider puts it in the next morning (D-109) — and the
   researched stops of a day within the break planned there — a visit asking for more is put to the rider (D-60);
   which of the variant's stops to keep, decline, or settle to another place
   within the break's reach of its mark, with the reason recorded — a place
@@ -142,12 +142,15 @@ what is near it and reported rather than applied (D-65): a rider's stop whose
 place does not serve its purpose — a lake for a lunch — is a question for the
 rider at §4.1, before research is spent.
 
-A stop inside the overnight area a day ends in is that day's evening: after
-the ride, counted as time off the bike at the day's end, outside its riding
-limit and inside the rider's day (D-39, D-107). Where in the area the rider
-sleeps is unknown, so the area decides, not the kilometre. It is the next
-morning's only where the rider says so — "before we ride on" — as their line,
-and their words put a stop after or before the ride outside the area too. Ask only where
+A rider's stop is on the day and in the part of it their words or the
+conversation give: after the ride or before it, counted as time off the bike
+at that day's end or start, with no detour, outside its riding limit and
+inside the rider's day (D-39, D-86, D-107). The plan reads the part and, off
+the ride, the day — "day 1 after the ride", "before we ride on" on the
+morning after a night — and the tool places the stop there whatever its
+kilometre; a stop with no part read is on the ride, its day the one whose
+riding passes its kilometre. A place found in the overnight area a day ends
+in, no rider's stop, is that day's evening by the area. Ask only where
 the choice matters: hours that suit the morning, an evening that runs past
 dusk. The area's own services — the evening's food, anything for the night —
 are researched where the rider asks for them, and otherwise told as the

@@ -388,7 +388,7 @@ def _add_query_research(subparsers: Any) -> None:
         default=None,
         help=(
             "Only the places of the selected variant's day: its span, less the area of the "
-            "night it starts from, and the area of the night it ends at (D-107, D-109)."
+            "night it starts from, and the area of the night it ends at (D-109)."
         ),
     )
     add_run_option(parser, required=True)

@@ -122,8 +122,8 @@ first:
   enter the research plan as any candidate. A deferral without such words is
   asked again with the plan.
 - **A day ending after dusk** (D-75): told, never asked. An evening after
-  the ride that runs past dusk is asked about: whether it stays (D-107).
-- **A yes to an evening meal** at a night's town (D-107): a stop line in
+  the ride that runs past dusk is asked about: whether it stays (D-75).
+- **A yes to an evening meal** at a night's town (D-90): a stop line in
   the rider's words, in the request with the round's other answers, its
   place their pick from the town's or left open. A yes kept nowhere is lost
   between rounds.

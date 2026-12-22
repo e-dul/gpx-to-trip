@@ -712,9 +712,9 @@ kind (reversed 2026-12-03: D-84's request names them); density over every
 place the corridor holds (off-track hills raised route 1's median to 9.5, made
 a pass a cluster and left the fortress out at every factor).
 
-**Rests on.** D-22, D-53, D-107.
+**Rests on.** D-22, D-53, D-109.
 
-**Detail.** A day's span holds the places D-107 gives it: the area it ends in,
+**Detail.** A day's span holds the places D-109 gives it: the area it ends in,
 past its kilometre too; a place in the area it starts from is the day
 before's, kept with the cut `evening_before`. The topics are the funnels:
 `research-sights` reads `attraction` and `natural`, `research-services` reads
@@ -1305,10 +1305,13 @@ that disagrees by accident would settle a contradiction in silence (D-76); a
 moved place researched again in full — what its schedule already answers is
 spent twice.
 
-**Rests on.** D-04, D-29, D-37, D-71.
+**Rests on.** D-04, D-29, D-37, D-71, R-04.
 
-**Detail.** A place's day is as D-107 reads it, in the ranking, the brief and
-the query.
+**Detail.** A place's day, in the ranking, the brief, the query and a day's
+discovered places, is its area's: in the overnight area a day ends in, that
+day's evening, past the night's kilometre too; in the area it starts from,
+the day before's; elsewhere its kilometre's. A place has no reading, and where
+in its area the rider sleeps is unknown (R-04); a rider's stop is D-107's.
 
 - **The merge takes what is answered.** Each merge joins every saved result
   into the next version of the store and names each plan with a topic still
@@ -1317,10 +1320,10 @@ the query.
   check.
 - **A place is researched once.** A place within reach of two days — near a
   pinned night — goes into one brief, its hours asked for both dates (the
-  evening of the day that arrives, the morning of the next); its day is
-  D-107's. A place in a night's area is briefed once with both dates. A later
-  day's ranking marks a place already researched, and it is briefed again only
-  for what the new date asks.
+  evening of the day that arrives, the morning of the next); its day is its
+  area's. A place in a night's area is briefed once with both dates. A later
+  day's ranking marks a place already researched, and it is briefed again
+  only for what the new date asks.
 - **A claim that depends on the date says which.** It holds for one date
   ("open tomorrow", an event on the 12th), or for a period read from a
   schedule ("Mon–Fri 09:00–17:00", "Apr–Oct"), building on a source's

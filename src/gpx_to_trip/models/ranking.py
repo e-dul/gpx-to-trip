@@ -52,7 +52,7 @@ class RankedPlace(PlaceRef):
             "Why the cut kept it out of research. A place the rider declined is cut first "
             "and is offered nowhere (D-67); evening_before is a place in the area of the "
             "night the day starts from, the day before's evening, researched in that day's "
-            "brief (D-107, D-109); any other cut place stays a discovery candidate, "
+            "brief (D-109); any other cut place stays a discovery candidate, "
             "eligible for placement and for the pass-by list."
         ),
     )

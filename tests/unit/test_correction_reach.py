@@ -106,18 +106,21 @@ def test_the_pace_reaches_every_day(after, field):
     assert _reach(_request(), after) == [(field, "pace", [1, 2, 3])]
 
 
-def test_a_stop_reaches_the_day_whose_scope_holds_it():
-    """D-107: in a night's area it is the arriving day's evening, before_ride the next day's."""
-    lines = ["Zamek", "Kościół", "Rynek"]
+def test_a_stop_reaches_its_readings_day_off_the_ride_else_its_kilometres():
+    """D-107: an off-ride item reaches the day its reading names; any other stop the
+    day whose riding passes it, the night's area aside."""
+    lines = ["Zamek", "Kościół", "Rynek", "Wieża"]
     candidates = [
         _stop("Zamek", 30.0),
-        _stop("Kościół", 61.0),
-        _stop("Rynek", 61.0, day_part="before_ride"),
+        _stop("Kościół", 61.0, day_part="after_ride", day=1),
+        _stop("Rynek", 59.0, day_part="before_ride", day=2),
+        _stop("Wieża", 61.0),
     ]
     assert _reach(_request(), _request(mandatory_stops=lines), candidates) == [
         ("mandatory_stops: 'Zamek' added", "stop", [1]),
         ("mandatory_stops: 'Kościół' added", "stop", [1]),
         ("mandatory_stops: 'Rynek' added", "stop", [2]),
+        ("mandatory_stops: 'Wieża' added", "stop", [2]),
     ]
 
 

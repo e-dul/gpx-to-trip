@@ -21,6 +21,7 @@ from typing import Any
 
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
+from gpx_to_trip.models.base import OFF_RIDE_PARTS
 from gpx_to_trip.types.route import Leg
 
 
@@ -162,13 +163,13 @@ def part_position(
 ) -> str:
     """A stop's ``ride_position``, its ``day_part`` deciding where it has one (D-107).
 
-    A stop in the night's area is after the ride whatever its kilometre: the
-    area, not a kilometre, is where the rider ends the day. Without a part the
-    kilometre decides, as for a plan saved before the part was recorded.
+    A stop off the ride by its part is so whatever its kilometre. Without a
+    part the kilometre decides, as for a plan saved before the part was
+    recorded.
     """
     if day_part == "ride":
         return "in_ride"
-    if day_part in ("before_ride", "after_ride"):
+    if day_part in OFF_RIDE_PARTS:
         return day_part
     return ride_position(at_km, ride_from_km, ride_to_km)
 

@@ -87,7 +87,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `stops.decided` | A stop a decision placed, keeping the place the decision named; its cost and weight reported, not ranked (D-40) |
 | `stops.placement` | The one placement step: a day's stops placed against the position, the reach cost and the candidate weight (D-40) |
 | `resolve_match` | §3.1's match rule: one line's reading against a pass's places, folded equality in the line's window, or the options considered (D-55, D-86) |
-| `pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103) |
+| `pins` | §3.1's pin: a locked line read as a day's end, resolved to an overnight area or a position, and the pins checked as a set (D-103); an off-ride stop's day checked against the trip's as a pin's is (D-107) |
 | `resolve` | §3.1: the stops the rider named, matched against a discovery pass where no judgement is needed, and the structural checks a revision runs too (D-55) |
 | `day.split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day.stops` | A variant's day: its schedule assessed, its stops placed through `stops.placement` and labelled, a rule break named (D-58, D-61, D-83) |

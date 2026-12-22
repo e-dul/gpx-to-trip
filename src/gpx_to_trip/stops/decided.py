@@ -54,6 +54,7 @@ def place_decided(
     at_time: Moment | None = None,
     priority: Sequence[str] = (),
     local_facts: LocalFacts | None = None,
+    off_ride: bool = False,
 ) -> tuple[Place | None, list[Issue]]:
     """Report what a decided stop's place takes to reach and is worth, rewriting the stop.
 
@@ -68,6 +69,10 @@ def place_decided(
     place's -- the one correction the step makes, and the same one a match
     makes -- and the stated position is kept in the placement as what it was
     before. Where it names none, every figure is unknown and says so.
+
+    ``off_ride`` is an item before or after the ride: reached off the bike,
+    it carries no detour, so its detour is 0 and never weighed against its
+    minutes (D-86).
 
     ``at_time`` is when the rider reaches it, which is what the place's own
     mapped hours are read against. A mapped closure at that hour does not
@@ -121,7 +126,7 @@ def place_decided(
         purpose=purpose_of(str(stop.get("kind", "other"))),
         priority=priority,
     )
-    detour = detour_min(place, speed_kmh)
+    detour = 0.0 if off_ride else detour_min(place, speed_kmh)
     minutes = float(stop.get("minutes") or 0.0)
     within = detour <= minutes + 1e-9
     stop["at_km"] = place.at_km
@@ -143,10 +148,16 @@ def place_decided(
         researched=weighed,
         hours=stop_hours(place, reading),
     ).model_dump(mode="json")
+    reach = (
+        f"{place.offset_m:.0f} m off the track at km {place.at_km:.2f}, reached off the "
+        "bike: no detour counted, its time is its minutes"
+        if off_ride
+        else f"{place.offset_m:.0f} m off the track at km {place.at_km:.2f}: about "
+        f"{detour:.0f} minutes out and back at {speed_kmh:.0f} km/h, a straight-line lower "
+        "bound counted in the day beside its minutes"
+    )
     note = (
-        f"Placed by a decision, not by the stop rule. {place.offset_m:.0f} m off the track at "
-        f"km {place.at_km:.2f}: about {detour:.0f} minutes out and back at {speed_kmh:.0f} "
-        "km/h, a straight-line lower bound counted in the day beside its minutes"
+        f"Placed by a decision, not by the stop rule. {reach}"
         + (
             f"; weighted {weight.value:.2f} for being {', '.join(weight.components)}"
             if weight.components

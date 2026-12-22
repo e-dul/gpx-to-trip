@@ -26,6 +26,7 @@ from pydantic import (
 from gpx_to_trip.constants.stops import STOP_LINE_FIELDS
 from gpx_to_trip.models.base import (
     MAX_LIST_ITEMS,
+    OFF_RIDE_PARTS,
     CategoryName,
     DayPart,
     OneLine,
@@ -114,12 +115,24 @@ class LineReadingParts(LinePlace):
     day_part: DayPart | None = Field(
         default=None,
         description=(
-            "Which part of the day the line puts the stop in, read only from its own words "
-            "('walk around the town after the ride' is after_ride, 'before we set off' "
-            "before_ride, 'on the way' ride). None where the words say nothing: a stop in "
-            "the night's area is then that day's evening, after the ride, and any other is "
-            "read by its kilometre (D-107). before_ride on a stop in a night's area puts it "
-            "on the next day's morning."
+            "Which part of the day the line puts the stop in, from the rider's words or the "
+            "conversation ('walk around the town after the ride' is after_ride, 'before we "
+            "set off' before_ride, 'on the way' ride). An off-ride item (before_ride, "
+            "after_ride) takes no detour and no riding time, and names its day. None where "
+            "nothing says: the stop is on the ride, placed by its kilometre, and one past "
+            "the ride's last metre or before its first is off the ride by it (D-39, D-107)."
+        ),
+    )
+    day: PositiveInt | None = Field(
+        default=None,
+        # Left out of a stored reading where there is none: every stop on the ride.
+        exclude_if=lambda value: value is None,
+        description=(
+            "The day an off-ride item (before_ride, after_ride) belongs to, as the rider "
+            "said it or the conversation gives it ('day 1 post ride activity' is 1, 'after "
+            "we arrive in Olkusz' the day ending there). Required beside an off-ride "
+            "day_part; never with any other, since a stop on the ride is the day whose "
+            "riding passes its kilometre (D-107)."
         ),
     )
     minutes_source_ids: list[str] = Field(
@@ -137,6 +150,11 @@ class LineReadingParts(LinePlace):
     def _sourced_figure(self) -> LineReadingParts:
         if self.minutes_source_ids and self.minutes is None:
             raise ValueError("minutes_source_ids names the sources of minutes, and none is given")
+        if self.day is not None and self.day_part not in OFF_RIDE_PARTS:
+            raise ValueError(
+                "day names the day of an off-ride item (day_part before_ride or after_ride); "
+                "a stop on the ride is placed by its kilometre (D-107)"
+            )
         return self
 
 
@@ -187,9 +205,16 @@ class DayEndReading(DayEndParts):
 
 
 def _purpose(value: Any) -> str:
-    """Which reading a value is: a day's end where it names a day, else a stop."""
-    day = value.get("day") if isinstance(value, dict) else getattr(value, "day", None)
-    return "day_end" if day is not None else "stop"
+    """Which reading a value is: a day's end where it names a day and no kind, else a stop.
+
+    A stop names its kind, and an off-ride one its day too (D-107); a pin is
+    no stop and has no kind (D-103).
+    """
+
+    def part(name: str) -> Any:
+        return value.get(name) if isinstance(value, dict) else getattr(value, name, None)
+
+    return "day_end" if part("day") is not None and part("kind") is None else "stop"
 
 
 class LineReading(LineReadingParts):

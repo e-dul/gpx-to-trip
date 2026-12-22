@@ -281,8 +281,12 @@ def test_a_shop_after_a_walk_reads_its_hours_after_the_walk():
     assert "stop_place_mapped_shut_on_arrival" in {issue.code for issue in placed.issues}
 
 
-def test_an_after_ride_visit_counts_the_detour_of_the_one_before_it():
-    """The rows, the arrivals and the detours are in one order."""
+def test_after_ride_items_arrive_when_the_riding_ends_in_line_order_with_no_detour():
+    """D-39, D-86: off the bike after the ride, no detour and no riding time.
+
+    The 2026-12-21 run's report put the Kraków old town, 17.1 min off, before
+    *Riding ends*: its detour was counted as riding.
+    """
     far = _candidate("Muzeum", 59.99, offset_m=1600.0, category="attraction")
     day, legs, times, decided = _sixty_km_day(("Muzeum", 59.99, 30.0), ("Rynek", 59.92, 10.0))
     decided[0][1]["stops"][0].update(osm_type=far.osm_type, osm_id=far.osm_id)
@@ -291,11 +295,12 @@ def test_an_after_ride_visit_counts_the_detour_of_the_one_before_it():
 
     museum, square = placed.stops
     assert (museum["name"], square["name"]) == ("Muzeum", "Rynek")
-    # 30 minutes there and the 12 out to it and back, less the half of the
-    # ride out the museum's own arrival already counts (D-86).
-    assert _minutes_of(square["arrival"]) - _minutes_of(museum["arrival"]) == pytest.approx(
-        36, abs=1
-    )
+    # 60 km at 15 km/h from 09:00: the riding ends at 13:00.
+    assert museum["arrival"] == "13:00"
+    assert museum["detour_min"] == 0.0
+    assert "no detour counted" in museum["notes"]
+    # The square after the museum's 30 minutes, nothing for a ride out to it.
+    assert _minutes_of(square["arrival"]) - _minutes_of(museum["arrival"]) == 30
 
 
 def test_a_failed_category_is_not_a_searched_one():

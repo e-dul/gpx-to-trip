@@ -9,14 +9,20 @@ import pytest
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageVariant
-from gpx_to_trip.models.stop_candidates import StopCandidates
-from gpx_to_trip.models.stops import PlannedStop
+from gpx_to_trip.models.stop_candidates import (
+    PlaceResolution,
+    StopCandidate,
+    StopCandidates,
+    StopReading,
+)
+from gpx_to_trip.models.stops import PlannedStop, candidate_id
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Refusal
 from gpx_to_trip.variants import (
     candidate_notes,
     check_buffer,
     check_overnight,
+    off_ride_stops_unplaced,
     propose,
     removed_services,
 )
@@ -30,10 +36,10 @@ def _day(number: int = 1, **extra) -> DayPlan:
     return DayPlan(day=number, start_km=0.0, end_km=40.0, distance_km=40.0, **extra)
 
 
-def _variant(variant_id: str, meets: bool = True, days=None) -> StageVariant:
+def _variant(variant_id: str, meets: bool = True, days=None, day_count: int = 1) -> StageVariant:
     return StageVariant(
         variant_id=variant_id,
-        day_count=1,
+        day_count=day_count,
         days=days or [_day()],
         day_characteristics=[],
         meets_hard_limits=meets,
@@ -105,6 +111,45 @@ def test_a_removed_service_is_listed_once_with_every_variant_that_holds_it():
 
     assert issue.detail["variants"] == ["a", "b"]
     assert issue.message.startswith("Day 1 (a, b): ")
+
+
+def _stop(line: str, **reading) -> StopCandidate:
+    return StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(field="mandatory_stops", line=line, name=line, **reading),
+        outcome=PlaceResolution(
+            osm_type="node", osm_id=1, category="attraction", at_km=30.0, offset_m=50.0
+        ),
+    )
+
+
+def test_a_variant_without_an_off_ride_stops_day_is_named_for_it():
+    """With no day count stated, a variant shorter than the reading's day holds the stop on none."""
+    walk = _stop("day 3 walk after the ride", kind="attraction", day_part="after_ride", day=3)
+    ride = _stop("castle on the way", kind="attraction", day_part="ride")
+    variants = [_variant("2d", day_count=2), _variant("3d", day_count=3)]
+
+    (issue,) = off_ride_stops_unplaced(variants, [walk, ride])
+
+    assert issue.code == "off_ride_stop_past_last_day"
+    assert issue.severity == "warning"
+    assert issue.detail == {
+        "field": "mandatory_stops",
+        "line": "day 3 walk after the ride",
+        "day": 3,
+        "variants": ["2d"],
+    }
+    assert off_ride_stops_unplaced(variants[1:], [walk, ride]) == []
+
+
+def test_an_off_ride_stop_naming_no_day_is_named_as_held_by_no_variant():
+    """A reading stored before readings named the day: placed on none, said so."""
+    walk = _stop("walk after the ride", kind="attraction", day_part="after_ride")
+
+    (issue,) = off_ride_stops_unplaced([_variant("1d")], [walk])
+
+    assert (issue.code, issue.severity) == ("off_ride_stop_without_day", "warning")
+    assert issue.detail["day_part"] == "after_ride"
 
 
 def test_a_day_row_quotes_its_durations_and_copies_every_other_figure():

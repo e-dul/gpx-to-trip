@@ -22,6 +22,7 @@ from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.day.load import check_distance_and_ascent, evaluate_day
 from gpx_to_trip.legs import ride_position
+from gpx_to_trip.models.base import OFF_RIDE_PARTS
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -149,41 +150,57 @@ _KM_PART = {"in_ride": "ride", "before_ride": "before_ride", "after_ride": "afte
 
 def day_part_on(
     at_km: float | None,
-    stated: str | None,
     from_km: float,
     to_km: float,
     last: bool,
     area: StageArea | None = None,
     start_area: StageArea | None = None,
 ) -> tuple[bool, str | None]:
-    """Whether a place at ``at_km`` is the day's from ``from_km`` to ``to_km``, and its part (D-107).
+    """Whether a discovered place at ``at_km`` is the day's from ``from_km`` to ``to_km`` (D-109).
 
-    A place's scope: in the area of the night the day ends at, it is this
-    day's evening, after the ride, wherever in the area it lies -- where in it
-    the rider sleeps is unknown (R-04), so the area is the unit, not a
-    kilometre; ``before_ride`` in the rider's words makes it the next day's
-    morning instead. In the area of the night the day starts from, it is the
-    day before's, unless the words say ``before_ride``. A stop the rider says
-    is on the ride (``ride``) is placed by its kilometre, the areas aside:
-    before the night's kilometre the arriving day's ride, past it the next
-    day's. Anywhere else the kilometre places it, its part the words' or None
-    (read by its kilometre). ``stated`` is the line's own ``day_part``; the
-    ranking reads a place's day with none.
+    What the ranking and research read a place's day by, a place having no
+    rider's words: in the area of the night the day ends at, it is this day's,
+    wherever in the area it lies -- where in it the rider sleeps is unknown
+    (R-04) -- and ``after_ride``; in the area of the night the day starts
+    from, the day before's. Anywhere else the kilometre places it. A rider's
+    stop is placed by ``stop_on_day`` instead.
     """
     if at_km is None:
         return False, None
-    if stated != "ride":
-        if not last and area is not None and area.from_km <= at_km <= area.to_km:
-            if stated == "before_ride":
-                return False, None
-            return True, stated or "after_ride"
-        if start_area is not None and start_area.from_km <= at_km <= start_area.to_km:
-            if stated == "before_ride":
-                return True, "before_ride"
-            return False, None
+    if not last and area is not None and area.from_km <= at_km <= area.to_km:
+        return True, "after_ride"
+    if start_area is not None and start_area.from_km <= at_km <= start_area.to_km:
+        return False, None
     if at_km < from_km or (at_km >= to_km and not last):
         return False, None
-    return True, stated
+    return True, None
+
+
+def stop_on_day(
+    at_km: float | None,
+    reading: StopReading,
+    number: int,
+    from_km: float,
+    to_km: float,
+    last: bool,
+) -> tuple[bool, str | None]:
+    """Whether a rider's resolved stop is day ``number``'s, and its part (D-39, D-107).
+
+    An off-ride item (``before_ride``, ``after_ride``) is the day its reading
+    names, whatever its kilometre: the planner read the day from the rider's
+    words or the conversation, and the tool infers none, so one naming no day
+    is on none (``propose-stages`` says so). Any other stop is the day whose
+    riding passes its kilometre, its part the reading's, else the kilometre's
+    (None here).
+    """
+    if at_km is None:
+        return False, None
+    part = reading.day_part
+    if part in OFF_RIDE_PARTS:
+        return (True, part) if reading.day == number else (False, None)
+    if at_km < from_km or (at_km >= to_km and not last):
+        return False, None
+    return True, part
 
 
 def day_areas(
@@ -208,10 +225,9 @@ def _additions(
     span: Span,
     candidates: Sequence[StopCandidate],
     last: bool,
+    number: int,
     pacing: TripPacing,
     places: Places | None = None,
-    area: StageArea | None = None,
-    start_area: StageArea | None = None,
 ) -> list[StopAddition]:
     """The rider's resolved stops inside the day, each with its line's length (D-90).
 
@@ -224,9 +240,7 @@ def _additions(
             continue  # a pin is a night, not a stop (D-103)
         at_km = _candidate_km(candidate)
         reading = candidate.reading
-        ours, part = day_part_on(
-            at_km, reading.day_part, span.from_km, span.to_km, last, area, start_area
-        )
+        ours, part = stop_on_day(at_km, reading, number, span.from_km, span.to_km, last)
         if not ours:
             continue
         minutes, origin, basis = _line_length(reading, pacing)
@@ -288,7 +302,7 @@ def evaluate(
     terms = request.for_day(number)
     legs = span.legs()
     plan = derive_stop_plan(
-        legs, pacing, _additions(span, candidates, last, pacing, places, area, start_area)
+        legs, pacing, _additions(span, candidates, last, number, pacing, places)
     )
     additions = plan.additions
     day = evaluate_day(
@@ -365,11 +379,10 @@ def _decided(
     span: Span,
     candidates: Sequence[StopCandidate],
     last: bool,
+    number: int,
     discovered: Discovered,
     pacing: TripPacing,
     merged: Sequence[Mapping[str, Any]] = (),
-    area: StageArea | None = None,
-    start_area: StageArea | None = None,
 ) -> list[dict[str, Any]]:
     """The rider's resolved stops inside the day, as the stop documents placement takes.
 
@@ -389,9 +402,7 @@ def _decided(
             continue  # a pin is a night, not a stop (D-103)
         at_km = _candidate_km(candidate)
         reading, outcome = candidate.reading, candidate.outcome
-        ours, part = day_part_on(
-            at_km, reading.day_part, span.from_km, span.to_km, last, area, start_area
-        )
+        ours, part = stop_on_day(at_km, reading, number, span.from_km, span.to_km, last)
         if not ours:
             continue
         minutes, origin, basis = _line_length(reading, pacing)
@@ -407,8 +418,8 @@ def _decided(
             "minutes": duration,
             "minutes_origin": load.get("minutes_origin") or origin,
             "at_km": at_km,
-            # Every rider's stop says its part: the words', the area's, else
-            # the kilometre's (D-107).
+            # Every rider's stop says its part: the reading's, else the
+            # kilometre's (D-39, D-107).
             "day_part": part or _KM_PART.get(ride_position(at_km, span.from_km, span.to_km)),
             "candidate_id": candidate.candidate_id,
             "resolution": outcome.resolution,
@@ -470,11 +481,10 @@ def place_stops(
         span,
         candidates,
         last,
+        number,
         context.discovered,
         pacing,
         schedule.get("stop_additions") or (),
-        area,
-        start_area,
     )
     places = context.discovered.by_reference()
     # A place the rider declined is never placed, as §6's decline is not: the
@@ -508,6 +518,9 @@ def place_stops(
         reading_h=None if area_h is not None else AREA_STRETCH_H,
         priority=context.priority,
         local_facts=local_facts,
+        # The overnight legs the day's riding counts (D-49): an after-ride
+        # item is reached when that riding ends.
+        overnight_h=pacing.speed.riding_time_h(float(schedule.get("detour_m") or 0.0) / 1000, 0.0),
     )
     stops = label_stops(
         [

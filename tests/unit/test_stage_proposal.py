@@ -369,7 +369,7 @@ def test_riding_past_civil_dusk_is_a_hint_with_the_three_times():
 
 
 def test_an_evening_past_civil_dusk_is_a_hint_beside_a_finish_before_it():
-    """D-107: riding done by 15:45, two hours in town after it, civil dusk at 16:39."""
+    """D-75: riding done by 15:45, two hours in town after it, civil dusk at 16:39."""
     request = _request().model_copy(
         update={
             "start_date": date(2026, 11, 16),
@@ -378,7 +378,7 @@ def test_an_evening_past_civil_dusk_is_a_hint_beside_a_finish_before_it():
         }
     )
     walk = _read_as(
-        _candidate("Town walk after the ride, 120 min", 59.5, minutes=120), "after_ride"
+        _candidate("Town walk after the ride, 120 min", 59.5, minutes=120), "after_ride", day=1
     )
     (variant,) = propose_variants(DaySchedules(_view(60), request, PACING, [walk]), [1])
     schedule = with_daylight(variant, request, _ZMIGROD).days[0].schedule
@@ -681,10 +681,14 @@ def test_a_days_own_buffer_times_that_day_only():
     assert buffers == [PACING.buffer_h, 0.0]
 
 
-def test_an_area_stop_is_the_arriving_days_evening():
-    """A walk in the night's area past the night's km: day 1's evening, after its ride."""
+def test_an_after_ride_item_is_the_day_its_reading_names():
+    """A walk past the night's km, read as day 1's evening: day 1's, after its ride (D-107)."""
     view = _view(120, {37: 1, 38: 1, 39: 3, 40: 1, 41: 1, 42: 1})
-    walk = _candidate("Walk around the town centre, 60 min", 41.5, minutes=60)
+    walk = _read_as(
+        _candidate("Walk around the town centre after the ride, 60 min", 41.5, minutes=60),
+        "after_ride",
+        day=1,
+    )
 
     variant = next(
         v
@@ -709,9 +713,9 @@ def test_an_area_stop_is_the_arriving_days_evening():
     assert not _parts(second)
 
 
-def _read_as(candidate: StopCandidate, day_part: str) -> StopCandidate:
+def _read_as(candidate: StopCandidate, day_part: str, day: int | None = None) -> StopCandidate:
     return candidate.model_copy(
-        update={"reading": candidate.reading.model_copy(update={"day_part": day_part})}
+        update={"reading": candidate.reading.model_copy(update={"day_part": day_part, "day": day})}
     )
 
 
@@ -731,20 +735,21 @@ def _parts(day) -> list[tuple[str, str]]:
     return [(s.candidate_id, s.day_part) for s in day.stops if s.candidate_id]
 
 
-def test_a_stop_in_the_area_before_the_night_is_the_evening_not_a_break():
-    """The first run's walk was counted as riding where it lay before the night's km."""
+def test_a_stop_with_no_part_read_is_on_the_ride_by_its_kilometre():
+    """D-107's area default gone: the night's area makes no stop an evening (2026-12-22)."""
     walk = _candidate("Walk, 60 min", 38.5, minutes=60)
 
     first, second = _area_day(walk).days
 
-    assert _parts(first) == [(walk.candidate_id, "after_ride")]
-    assert first.schedule["assumptions"]["off_ride"]["after_ride_minutes"] == 60
+    assert _parts(first) == [(walk.candidate_id, "ride")]
+    assert "off_ride" not in first.schedule["assumptions"]
     assert not _parts(second)
 
 
 def test_before_the_ride_in_the_riders_words_is_the_next_mornings():
+    # Before the night's km too: the day is the reading's, not the place's.
     castle = _read_as(
-        _candidate("Castle before we ride on, 45 min", 41.5, minutes=45), "before_ride"
+        _candidate("Castle before we ride on, 45 min", 38.5, minutes=45), "before_ride", day=2
     )
 
     first, second = _area_day(castle).days
@@ -755,7 +760,9 @@ def test_before_the_ride_in_the_riders_words_is_the_next_mornings():
 
 def test_after_the_ride_in_the_riders_words_holds_outside_the_area():
     """Żmigród's castle lay 1.5 km before the night's area (2026-12-12): the words decide."""
-    castle = _read_as(_candidate("Castle after the ride, 20 min", 30.0, minutes=20), "after_ride")
+    castle = _read_as(
+        _candidate("Castle after the ride, 20 min", 30.0, minutes=20), "after_ride", day=1
+    )
     plain = _candidate("Viewpoint, 10 min", 31.0, minutes=10)
 
     first = _area_day(castle, plain).days[0]
@@ -767,7 +774,7 @@ def test_after_the_ride_in_the_riders_words_holds_outside_the_area():
 
 
 def test_each_placed_rider_stop_records_its_part_of_the_day():
-    walk = _candidate("Walk, 60 min", 38.5, minutes=60)
+    walk = _read_as(_candidate("Walk after the ride, 60 min", 38.5, minutes=60), "after_ride", 1)
     viewpoint = _candidate("Viewpoint, 10 min", 20.0, minutes=10)
 
     variant = _area_day(walk, viewpoint, context=StopContext(_discovered()))
@@ -785,7 +792,14 @@ def test_an_evening_meal_in_the_nights_town_keeps_the_days_own_meal():
     line = "Evening meal in Żmigród"
     meal = StopCandidate(
         candidate_id=candidate_id("mandatory_stops", line),
-        reading=StopReading(field="mandatory_stops", line=line, kind="meal", settlement="Żmigród"),
+        reading=StopReading(
+            field="mandatory_stops",
+            line=line,
+            kind="meal",
+            settlement="Żmigród",
+            day_part="after_ride",
+            day=1,
+        ),
         outcome=PositionResolution(at_km=39.0, settlement="Żmigród"),
     )
     context = StopContext(_discovered(_food(39.2, 5, name="Bar")))

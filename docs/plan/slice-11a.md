@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.84.0): tasks 0 and 2 to 6 built;
-tasks 7 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.85.0): tasks 0 and 2 to 7 built;
+tasks 8 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 7 (task 0's trial rule, design.md § Design
+**To pick up:** task 8 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 8 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 9 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -631,6 +631,119 @@ on day 1. *Done when:* the replays differ only there; the
 report's timeline lists each after-ride item after *Riding ends*; D-39,
 D-86 and D-107 rewritten by task 0's rule, their counts before and after
 recorded.
+
+*Built (2026-12-22, 0.85.0).* `StopReading` gains `day`, a positive integer
+beside `day_part`, left out of a stored reading where there is none; the
+model refuses it beside any part but `before_ride` or `after_ride`, and
+`resolve-stops` refuses (`pins.off_ride_day_issues`, beside the pin's own
+day check; resolve.py would have passed its 800-line budget) an off-ride
+part with no day (`off_ride_stop_without_day`) or a day past the request's
+`days` (`off_ride_stop_past_last_day`), both errors. `propose-stages` warns
+under the same codes (`variants.off_ride_stops_unplaced`) of a stored
+reading naming no day, on no day of any variant, and of each variant too
+short for a reading's day. `day/stops.stop_on_day` places a rider's stop: an
+off-ride part on its reading's day whatever its km, and on none where it
+names none; any other by its km; `day_part_on` keeps only the place rule
+(the area, then the km, D-109) for discovered places and the ranking, its
+`stated` argument gone.
+`correction_reach` reads a stop's day through `stop_on_day`. Placement
+gives an off-ride decided stop no detour (`place_decided(off_ride=True)`,
+its note "reached off the bike: no detour counted"), and an after-ride
+item's mark is the riding legs plus the overnight legs (`place_day_stops`'
+`overnight_h`, the riding time of the schedule's `detour_m`), so it arrives
+at *Riding ends*. `OFF_RIDE_PARTS` (models/base.py, derived from `DayPart`)
+replaces the `("before_ride", "after_ride")` literals in `marks.py`,
+`legs.py` and the new code. Fixtures: the multi-day scenario's two
+Szczawnica after-ride readings gain `day: 1`; route-2 and
+route-2-finish-by-detours rebaselined (`--write-baseline`). The plan-trip
+skill's stop readings say when to read `day`, and the evening meal's line
+carries it; procedure/stops.md and the workflow diagram follow. Tests: the
+reading's day and part on and off its day, a stored reading with no day on
+none and warned of,
+the area for a discovered place, the after-ride arrival with no detour in
+line order, the two refusals and the model's, the variants too short for a
+reading's day, correction reach by the reading's day.
+
+*The sweep* (every recorded run's off-ride stops, old rule and new; the day
+from the recorded dialogue):
+
+| Run | Stop | Old | New |
+|---|---|---|---|
+| 12-21 | Góra Zborów, «add to day 1 post ride activity», km 68.2 | day 2 by its km, worked round with a position at 67.95 | day 1, after the ride |
+| 12-21 | Olkusz, day 2 after the ride | 15:01, before *Riding ends* 15:05 | 15:05, no detour |
+| 12-21 | Kraków meal and old town, day 3 after the ride | the old town's 17.1 min counted: riding ends 14:14, finish 14:34, day end 16:14 | riding ends 13:57, finish 14:17, day end 15:57; meal 13:57, old town 14:37 |
+| 12-14 | Bąkowiec, day 2 before the ride | 0.8 min detour | none |
+| 12-14 | Rabsztyn, no part read, in the night's area | the evening's by the area | a ride stop on day 2 by its km |
+| 12-14 | Kraków walk | — | unchanged |
+| 12-15 | Szczawnica, day 1 after the ride | — | unchanged day; +1 min (overnight legs) |
+| single-day runs | Żabka 96.198, Kościół Pokoju 64.651 and others | 2.7, 3.8, 5.0 min detours, arriving before *Riding ends* | no detour, arriving at it |
+
+Checked on a scratch copy of 12-21 with the readings re-drafted with their
+days: `resolve-stops` ok, `propose-stages` as in the table, each after-ride
+item at or after *Riding ends* (16:07, 15:05, 13:57).
+
+*Differs from the design:*
+
+- **The overnight legs.** The first build had after-ride items arrive 1 to
+  4 minutes before *Riding ends*: the riding end counts the ride to the
+  night, the placement clock did not. `overnight_h` adds it, so the arrival
+  is the riding end; multi-day's Szczawnica moves +1 min.
+- **A stored reading with no day** (any run before 0.85.0) is on no day,
+  and `propose-stages` warns (`off_ride_stop_without_day`) until
+  `resolve-stops` runs again with its day. Built first as placed by its km;
+  dropped at the owner's review of D-107 (2026-12-22) as an exception.
+- **Rabsztyn** follows from the design's «a stop with no part read is a ride
+  stop», and is listed for the owner: a rider's stop in a night's area with
+  no words now lands on the ride, not the evening.
+- **A variant without the reading's day.** Found at self-review: with no
+  day count stated, a day-3 reading on a two-day variant was placed on no
+  day and vanished, where the km rule had always found one. Added a
+  warning naming those variants; not in the design.
+- **A place that is no rider's stop keeps the area, under D-109.** The
+  ranking, the brief and discovered additions have no reading. First written
+  into D-107 beside the stop rule; at the owner's review (2026-12-22, «D-107
+  looks like amendments not a rewrite») moved to D-109's *Detail*, where
+  places are the subject, and the code's citations of it moved with it
+  (`ranking/cut.py`, `ranking/selection.py`, `models/ranking.py`,
+  `types/research.py`, `cli/merge_research.py`, procedure/stops.md).
+- **D-107's evening bullets moved to their entries.** The evening meal as a
+  stop line to D-90's meal bullet, `day_end_after_dusk` to D-75 beside
+  `finish_after_dusk`, the night's services with no trigger of their own to
+  D-88's services funnel; «the rider is asked only where the choice matters»
+  dropped from D-107, the procedure's to say (procedure/stops.md says it).
+- **D-39's *Rule* corrected.** It still said the position alone decides a
+  stop off the ride; it now reads the plan's part first (D-107), else the
+  position, which the code had done since the part was read.
+
+*Replays:* `replay_versions.py` over the 14 scenarios, every one held under
+both versions; differences only in multi-day (the `day` added to its two
+readings, its after-ride arrivals 16:02→16:03 and 16:42→16:43), and route-2
+and route-2-finish-by-detours (Żabka at *Riding ends* 15:44 with a 0.0 min
+detour, the day ending 16:19, was 16:22), and the report's minute stamp.
+Run again after the review's changes: the same differences, and the
+report's minute stamp in five route-1 scenarios. Full suite 3321 passed, 1
+skipped.
+
+*Counts* (`decision_counts.py`, before at 0.84.0, after at 0.85.0 with the
+owner's review of D-107 applied):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-39 | 61 → 66 | 3 → 5 | 5 → 6 | 1 → 2 | 0 → 0 |
+| D-86 | 60 → 68 | 6 → 7 | 9 → 11 | 2 → 4 | 2 → 2 |
+| D-107 | 56 → 39 | 7 → 3 | 3 → 3 | 3 → 5 | 2 → 1 |
+| D-109 | 72 → 75 | 6 → 7 | 5 → 6 | 3 → 3 | 0 → 0 |
+| D-90 | 46 → 49 | 8 → 9 | 4 → 3 | 2 → 2 | 1 → 1 |
+| D-75 | 51 → 52 | 3 → 3 | 3 → 2 | 2 → 2 | 3 → 3 |
+| D-88 | 79 → 81 | 8 → 8 | 5 → 4 | 3 → 3 | 1 → 1 |
+| total | 425 → 430 | 41 → 42 | 34 → 35 | 16 → 21 | 9 → 8 |
+
+D-107 holds one rule: a rider's stop by the plan's reading, else by its
+kilometre. Its place rule went to D-109 and its evening bullets to D-90,
+D-75 and D-88, so the seven entries end five lines larger in all. D-39 and
+D-86 grew by their new evidence in *Why* (Olkusz; Żabka and the Kraków old
+town) and D-39's corrected rule. D-88 was over its 75-line budget before
+(79) and is now 81.
 
 **8. A stop the model placed is told, not asked** (S; D-89 simplified).
 `planned_place_reapplicable` and `planned_place_out_of_reach` go
@@ -1821,6 +1934,8 @@ Rows for the slice named; moved when the owner asks (design.md rule 3).
 | --- | --- | --- |
 | 12a | Read task 0's counts and the owner's verdict on the trial rule for amending the specification; if it stays, its place beside docs/documentation.md | the consolidation re-measures the load; the rule's effect on the specification is part of it |
 | 12a | Review whether *what is current* (task 1's design, dropped) is worth building now: one rule for when a step's output still answers the newest request, in place of recalculating every step after each correction | dropped here as adding a place to keep correct at every tool change (owner, 2026-12-22); task 1 holds the design and the 12-21 costs to compare against |
+| 12, to triage | **A ride stop's arrival leaves out the ride from the start area.** A day after a night starts in the night's area, and its riding end counts both overnight legs (the schedule's `detour_m`, D-49: the leg from the start area and the leg to the next night). The placement clock (`stops/placement.py`, `_day_pass`) counts only the stretch's legs from its first km, so every stop on the ride arrives early by the riding time of the start leg; after-ride items got both legs in task 7 (`overnight_h`), ride stops did not. Options: (a) start the clock after the start leg, so ride arrivals move later by it; (b) leave it, told as a lower bound as D-86's detour is. Recommendation: (a), one clock for the day. Seen at task 7's build (2026-12-22), there before it; no figure measured per day yet | an hours check at a ride stop reads an arrival a few minutes early; found while making after-ride arrivals equal *Riding ends* |
+| 12, to triage | **The report shows an off-ride item's detour as «0.0 min».** Since task 7 a before- or after-ride item carries no detour (D-86), and the day table's detour column prints 0.0 for it, as route-2's Żabka row does (`report/report-v1.md`: «Żabka *(after the ride)* … 15 \| 0.0 min»). Options: (a) a dash where the part is off the ride, as no detour applies; (b) leave 0.0. Recommendation: (a). The rider page (slice 12) renders the same row | a zero reads as a measured detour of none, where none is counted by rule |
 
 ## What it deliberately leaves out
 

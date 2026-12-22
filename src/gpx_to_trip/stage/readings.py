@@ -461,7 +461,7 @@ def _evening_after_dusk(
     """An info where the riding ends by dusk and the day, its time after the ride, does not.
 
     ``finish_after_dusk`` reads the riding's finish and counts no walk after
-    it, so an evening at the night's area past dusk had no figure (D-107).
+    it, so an evening at the night's area past dusk had no figure (D-75).
     Where the riding itself ends after dusk that issue speaks, and this one
     stays silent rather than say it twice. Information, never a limit (D-75).
     """

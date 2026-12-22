@@ -11,6 +11,7 @@ from gpx_to_trip.models.stop_candidates import (
     PositionResolution,
     StopCandidates,
     StopReading,
+    StopReadings,
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import candidate_id
@@ -645,6 +646,43 @@ def test_a_settled_version_changes_one_outcome_and_reports_it():
     with pytest.raises(Refusal) as missing:
         settled(previous, "nope", PositionResolution(at_km=13.0), "v1")
     assert missing.value.code == "stop_candidate_not_found"
+
+
+def test_an_off_ride_item_names_its_day_and_the_trip_has_it():
+    """D-107: the day of an item off the ride is the planner's reading; the run cannot
+    infer it, so a reading with none is refused, as is a day the trip does not have."""
+    line = "Góra Zborów after the ride, 20 min"
+    places = [_place("Góra Zborów", 68.2, osm_id=7)]
+    request = _request(mandatory=[line]).model_copy(update={"days": 3})
+
+    unread = resolve_stops([_reading(line, day_part="after_ride")], request, places)
+    assert unread.refused and _codes(unread) == {"off_ride_stop_without_day"}
+
+    past = resolve_stops([_reading(line, day_part="after_ride", day=4)], request, places)
+    assert past.refused and _codes(past) == {"off_ride_stop_past_last_day"}
+
+    (read,) = _one([_reading(line, day_part="after_ride", day=1)], places, request).candidates
+    assert (read.reading.day_part, read.reading.day) == ("after_ride", 1)
+
+
+def test_a_day_is_read_only_beside_an_off_ride_part():
+    """A stop on the ride is the day whose riding passes it (D-107); a pin has no kind."""
+    with pytest.raises(ValueError, match="off-ride item"):
+        _reading("Zamek", day_part="ride", day=1)
+    with pytest.raises(ValueError, match="off-ride item"):
+        _reading("Zamek", day=1)
+    # With a kind it is a stop, its day beside it; without one a pin (D-103).
+    readings = StopReadings.model_validate(
+        {
+            "readings": [
+                {"candidate_id": "a", "kind": "meal", "day_part": "after_ride", "day": 2},
+                {"candidate_id": "b", "day": 1, "settlement": "Olkusz"},
+            ]
+        }
+    )
+    stop, pin = readings.readings
+    assert (type(stop).__name__, stop.day) == ("LineReading", 2)
+    assert type(pin).__name__ == "DayEndLineReading"
 
 
 def test_a_lock_on_a_stop_line_is_one_stop_read_once():

@@ -302,8 +302,8 @@ def _day_contents(
         rows = []
         for stop in day.stops:
             # The schedule's own rule: the stop's part decides where it has one,
-            # so a stop in the night's area is after the ride whatever its km
-            # (D-107); without one, its km against the ride's bounds.
+            # whatever its km (D-107); without one, its km against the ride's
+            # bounds.
             part = (
                 stop.day_part
                 if stop.day_part is not None

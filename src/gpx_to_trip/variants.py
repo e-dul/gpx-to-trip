@@ -12,6 +12,8 @@ is here, over values (docs/development/tools.md § How a command is built):
   ``candidate_notes`` says the request's stops are unaccounted for, or were
   resolved against another request version. ``removed_services`` lists each
   merge that removed a day's only service once, naming its variants (D-89).
+  ``off_ride_stops_unplaced`` names a rider's off-ride stop a variant holds on
+  no day (D-107).
 - **Reading a variant to the rider.** ``variant_readings`` is §4.1's list: a
   stop with somewhere else to go (D-65), a meal whose window holds no food
   (D-68), and, where the request is silent on resupply, a stretch with no
@@ -33,6 +35,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.models.base import OFF_RIDE_PARTS
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import (
@@ -41,7 +44,7 @@ from gpx_to_trip.models.stages import (
     StageProposal,
     StageVariant,
 )
-from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
+from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates, StopReading
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.pacing import interval_km, trip_pacing
 from gpx_to_trip.reach import detour_min
@@ -68,6 +71,7 @@ __all__ = [
     "check_buffer",
     "check_overnight",
     "day_rows",
+    "off_ride_stops_unplaced",
     "proposal_pacing",
     "propose",
     "removed_services",
@@ -193,6 +197,7 @@ def propose(
         issues=[
             *summary_issues(variants, request, counts, candidates, lines),
             *removed_services(variants),
+            *off_ride_stops_unplaced(variants, candidates),
             *not_weighed,
             *days_beyond_split(request, [*counts, *(line.day_count for line in weighed)]),
         ],
@@ -272,6 +277,55 @@ def removed_services(variants: Sequence[StageVariant]) -> list[Issue]:
         )
         for (day, _, _), (issue, ids) in found.items()
     ]
+
+
+def off_ride_stops_unplaced(
+    variants: Sequence[StageVariant], candidates: Sequence[StopCandidate]
+) -> list[Issue]:
+    """Each rider's off-ride stop a variant holds on no day, naming the variants (D-107).
+
+    The stop is placed on its reading's day only, so a reading naming none --
+    one stored before readings named it -- is on no day of any variant, and one
+    naming a day a variant does not have is on none of that variant's. A
+    stated day count is checked at ``resolve-stops``; this says which variants
+    leave the stop out rather than letting it vanish.
+    """
+    issues: list[Issue] = []
+    for candidate in candidates:
+        reading = candidate.reading
+        if not isinstance(reading, StopReading) or reading.day_part not in OFF_RIDE_PARTS:
+            continue
+        where = {"field": reading.field, "line": reading.line}
+        if reading.day is None:
+            issues.append(
+                Issue(
+                    code="off_ride_stop_without_day",
+                    severity="warning",
+                    message=(
+                        f"{reading.field} line {reading.line!r} is read {reading.day_part} "
+                        "and names no day, so no variant holds it. Read its day and run "
+                        "resolve-stops again."
+                    ),
+                    detail={**where, "day_part": reading.day_part},
+                )
+            )
+            continue
+        short = [v.variant_id for v in variants if v.day_count < reading.day]
+        if short:
+            issues.append(
+                Issue(
+                    code="off_ride_stop_past_last_day",
+                    severity="warning",
+                    message=(
+                        f"{reading.field} line {reading.line!r} is read as day "
+                        f"{reading.day}'s, and {', '.join(short)} end before it, so they hold "
+                        "the stop on no day. Pick a variant with that day, or ask the rider "
+                        "which day it is."
+                    ),
+                    detail={**where, "day": reading.day, "variants": short},
+                )
+            )
+    return issues
 
 
 # --- Reading a variant to the rider ---------------------------------------------

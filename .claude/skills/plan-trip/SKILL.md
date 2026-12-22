@@ -367,14 +367,18 @@ takes the day's meal length; a stop the rider lengthened to be the meal is
 the line
 states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
-**`day_part` only where the line's words place it in the day**:
-`after_ride` for «walk around town after the ride» or «evening meal»,
-`before_ride` for «before we ride on», `ride` for «on the way»; otherwise
-leave it out. A stop in the area of a day's night is that day's evening by
-itself (D-107); `before_ride` there makes it the next morning's. The words
-decide even outside the area: the first run's Żmigród castle lay 1.5 km
-before its night's area. It says which time the stop counts in — inside the
-riding limit, or off the bike at one end of the day.
+**`day_part` and, off the ride, `day` are your reading of the rider's words
+or the conversation**: `after_ride` for «walk around town after the ride» or
+«evening meal», `before_ride` for «before we ride on», `ride` for «on the
+way»; otherwise leave the part out and the stop is on the ride. An off-ride
+part names its `day` — «day 1 post ride activity» is `day: 1`, «after we
+arrive in Olkusz» the day ending there, «before we set off on day 2» `day:
+2` — and the tool places it on that day whatever its kilometre: no area or
+kilometre decides it (D-107). `resolve-stops` refuses an off-ride part with
+no day or one past the trip's last; never give `day` with `ride`. The part
+says which time the stop counts in: a ride stop's detour counts as riding;
+an off-ride item is off the bike, with no detour, a before-ride one moving
+the day's start and an after-ride one arriving when the riding ends.
 A town the line names is its own field, `settlement`, never part of `name`:
 *"coffee at Blue Door in Millbrook"* is `name: "Blue Door", settlement:
 "Millbrook"`, matched among Millbrook's places only; *"lunch in Millbrook"*
@@ -699,7 +703,8 @@ Where the answers go:
   evening meal?»): a `mandatory_stops` line in their words, in the same
   request version as the round's other answers — «Evening meal in Żmigród»,
   quoted with your question and their reply — read as `kind: meal`,
-  `settlement` the town, `day_part: after_ride`, `minutes` only where they
+  `settlement` the town, `day_part: after_ride`, `day` the day arriving
+  there, `minutes` only where they
   gave one; no `spare_time_taken` entry. Its place is their pick from the
   town's food places `resolve-stops` lists, or left open. A recorded run lost
   such a yes between rounds, and the rider asked again after the plan.

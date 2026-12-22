@@ -359,7 +359,7 @@ by its bare id; the table below says which file holds it, and
 | D-104 | The outline is built from the overnight areas | [stages.md](stages.md) |
 | D-105 | A limit stated for a day overrides the trip's on that day | [request.md](request.md) |
 | D-106 | The days are worked through in order, and an answer for the trip covers them | [research.md](research.md) |
-| D-107 | A stop in the area a day ends in is that day's evening | [stops.md](stops.md) |
+| D-107 | A rider's stop is on the day and in the part the plan read | [stops.md](stops.md) |
 | D-108 | §7 is code's figures across the days and the planner's judgement, shown with the plan | [validation.md](validation.md) |
 | D-109 | Research belongs to the place, for the whole trip | [research.md](research.md) |
 

@@ -353,10 +353,10 @@ def check_research_plan(
 def day_membership(
     variant: StageVariant, areas: Sequence[StageArea], day: int
 ) -> Callable[[float | None], bool]:
-    """Whether a kilometre is ``day``'s, as the ranking reads a place's day (D-107, D-109)."""
+    """Whether a kilometre is ``day``'s, as the ranking reads a place's day (D-109)."""
     found = ranked_day(variant, day)
     last = day == len(variant.days)
     start_area, end_area = day_areas(areas, found.start_km, found.end_km, last)
     return lambda at_km: day_part_on(
-        at_km, None, found.start_km, found.end_km, last, end_area, start_area
+        at_km, found.start_km, found.end_km, last, end_area, start_area
     )[0]

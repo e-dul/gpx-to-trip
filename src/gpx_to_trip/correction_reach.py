@@ -18,12 +18,12 @@ from typing import Any
 
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
 from gpx_to_trip.day.figures import line_km
-from gpx_to_trip.day.stops import day_areas, day_part_on
+from gpx_to_trip.day.stops import stop_on_day
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import DayTerms, Stretch, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.stages import StageArea, StageProposal, StageVariant
-from gpx_to_trip.models.stop_candidates import StopCandidate
+from gpx_to_trip.models.stop_candidates import StopCandidate, StopReading
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.types.correction import Change, Reach, Reached
 
@@ -50,20 +50,15 @@ _TABLE: dict[str, str] = {
 }
 
 
-def _holding(
-    days: Sequence[DayPlan], areas: Sequence[StageArea], km: float | None, stated: str | None
-) -> list[int]:
-    """The day whose scope holds a place at ``km``: D-107's, through ``day_part_on``.
+def _holding(days: Sequence[DayPlan], km: float | None, reading: StopReading) -> list[int]:
+    """The day a rider's line is placed on: its reading's, through ``stop_on_day`` (D-107).
 
-    A place in a night's area is the arriving day's evening, unless the
-    rider's words put it before the next day's ride.
+    An off-ride item is the day its reading names; any other stop the day
+    whose riding passes its kilometre.
     """
     last = max((d.day for d in days), default=0)
     for day in sorted(days, key=lambda d: d.day):
-        start_area, area = day_areas(areas, day.start_km, day.end_km, day.day == last)
-        held, _ = day_part_on(
-            km, stated, day.start_km, day.end_km, day.day == last, area, start_area
-        )
+        held, _ = stop_on_day(km, reading, day.day, day.start_km, day.end_km, day.day == last)
         if held:
             return [day.day]
     return []
@@ -298,7 +293,7 @@ def _line_days(
     km = line_km(found)
     if km is None:
         return [], f"resolved to no place ({found.outcome.resolution}), so it reaches no day"
-    days = _holding(*split, km, getattr(found.reading, "day_part", None))
+    days = _holding(split[0], km, found.reading)  # type: ignore[arg-type]
     return days, None if days else "placed on no day of this split"
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import inspect
-from typing import Annotated, Any, Literal, TypeVar
+from typing import Annotated, Any, Literal, TypeVar, get_args
 
 from pydantic import (
     AfterValidator,
@@ -26,6 +26,9 @@ StopKind = Literal["attraction", "food", "water", "resupply", "rest", "meal", "o
 # D-107): a break inside the riding day, or time off the bike before or after
 # the ride, outside the riding limit and inside the rider's day.
 DayPart = Literal["before_ride", "ride", "after_ride"]
+# The parts off the bike, every part but the ride: no detour, no riding time,
+# a day of their own (D-39, D-107).
+OFF_RIDE_PARTS: frozenset[str] = frozenset(get_args(DayPart)) - {"ride"}
 OsmType = Literal["node", "way", "relation"]
 ResearchDepth = Literal["deep", "shallow"]
 SourceStatus = Literal["used", "conflicting", "superseded", "inconclusive"]

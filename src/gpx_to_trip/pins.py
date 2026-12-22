@@ -6,7 +6,8 @@ the area holding the kilometre or place the line resolves to as a stop's
 would; where no area holds it, to that position, a night with no place to
 stay mapped (D-103); otherwise unresolved with
 the reason. Pins are then checked as a set: one per day, never the trip's
-last, and in route order.
+last, and in route order. An off-ride stop's day, the planner's reading as a
+pin's is, is checked against the trip's days here too (D-107).
 
 Pure: the reading, the areas and the pass's places come in as values.
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS
+from gpx_to_trip.models.base import OFF_RIDE_PARTS
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -24,12 +26,14 @@ from gpx_to_trip.models.stop_candidates import (
     PlaceResolution,
     PositionResolution,
     StopCandidate,
+    StopReading,
     StopResolution,
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan
 from gpx_to_trip.resolve_match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
+from gpx_to_trip.types.result import Issue
 
 
 def resolve_day_end(
@@ -148,6 +152,47 @@ def checked_pins(candidates: Sequence[StopCandidate], request: TripRequest) -> l
             )
     order = {c.candidate_id: index for index, c in enumerate(candidates)}
     return sorted(checked, key=lambda c: order[c.candidate_id])
+
+
+def off_ride_day_issues(
+    readings: Sequence[StopReading | DayEndReading], request: TripRequest
+) -> list[Issue]:
+    """An off-ride stop read with no day, or a day the trip does not have (D-107, D-96's bound).
+
+    Its day is the planner's reading, as a pin's is, and checked against the
+    trip's days alike: the run does not determine it, so nothing is inferred.
+    """
+    issues: list[Issue] = []
+    for r in readings:
+        if not isinstance(r, StopReading) or r.day_part not in OFF_RIDE_PARTS:
+            continue
+        where = {"field": r.field, "line": r.line}
+        if r.day is None:
+            issues.append(
+                Issue(
+                    "off_ride_stop_without_day",
+                    "error",
+                    (
+                        f"{r.field} line {r.line!r} is read {r.day_part} and names no day. An item "
+                        "before or after the ride belongs to the day the rider said, or the "
+                        "conversation gives: read it as day, never inferred from where the place is."
+                    ),
+                    {**where, "day_part": r.day_part},
+                )
+            )
+        elif request.days is not None and r.day > request.days:
+            issues.append(
+                Issue(
+                    "off_ride_stop_past_last_day",
+                    "error",
+                    (
+                        f"{r.field} line {r.line!r} is read as day {r.day}'s, and the trip has "
+                        f"{request.days} day(s)."
+                    ),
+                    {**where, "day": r.day},
+                )
+            )
+    return issues
 
 
 def night_km(outcome: StopResolution) -> float:

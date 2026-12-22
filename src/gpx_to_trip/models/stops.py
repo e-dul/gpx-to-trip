@@ -420,8 +420,8 @@ class PlannedStop(StrictModel):
             "Which part of the day the stop is in, and so which time it counts in (D-39, "
             "D-107): ride, a break inside the riding day its limit bounds; before_ride or "
             "after_ride, time off the bike outside that limit and inside the rider's day. "
-            "Set for each rider's stop: the line's own words, else after_ride for a stop in "
-            "the night's area, else its kilometre. None reads by the kilometre, as a plan "
+            "Set for each stop: a rider's stop its reading's, else its kilometre's; a place "
+            "found in the night's area after_ride (D-109). None reads by the kilometre, as a plan "
             "saved before it was recorded."
         ),
     )

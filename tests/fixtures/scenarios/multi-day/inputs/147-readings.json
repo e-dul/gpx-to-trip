@@ -119,14 +119,16 @@
    "category": "food",
    "kind": "meal",
    "minutes": 40,
-   "day_part": "after_ride"
+   "day_part": "after_ride",
+   "day": 1
   },
   {
    "candidate_id": "stop-1-h-walk-in-szczawnica-a-034501",
    "settlement": "Szczawnica",
    "kind": "attraction",
    "minutes": 60,
-   "day_part": "after_ride"
+   "day_part": "after_ride",
+   "day": 1
   },
   {
    "candidate_id": "stop-day-1-ends-in-szczawnica-acba21",

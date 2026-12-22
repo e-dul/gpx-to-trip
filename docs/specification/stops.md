@@ -289,16 +289,16 @@ same minutes.
 
 ### D-39 — A stop with no riding on one side of it is not a break in the day
 
-**Rule.** The boundary is whether any riding follows the stop, not how far
-along the route it is. A stop beyond the last metre of riding is an after-ride
-activity and one before the first metre is a before-ride activity; both are
-done off the bike with the bike parked, at one end of the day rather than
-during it. It is one rule, read from the day's own span with a 100 m tolerance
-for D-07's snapping, that the day's load and validation both call, so that no
-two of them can classify a stop differently. Its time is `off_ride_time_h`, a
-figure of its own beside riding, stops and buffer: inside `total_time_h`,
-outside `riding_day_h`, which is what `max_day_duration_h` bounds, because
-that limit is a limit on the day the rider rides.
+**Rule.** A stop with no riding on one side of it, before the day's first
+metre or after its last, is time off the bike at that end of the day, not a
+break: its part is the one the plan read (D-107), else its position against
+the day's own span, with a 100 m tolerance for D-07's snapping, one rule the
+day's load and validation both call. Its time is `off_ride_time_h`, beside
+riding, stops and buffer: inside `total_time_h`, outside `riding_day_h`,
+which is what `max_day_duration_h` bounds, because that limit is a limit on
+the day the rider rides. It is reached off the bike, with no detour (D-86):
+a before-ride stop moves the day's start, an after-ride stop arrives when
+the riding ends.
 
 **Why.** The rest budget exists to break up riding, and there is no riding on
 one side of these stops to break up. In a recorded run a 40-minute visit at
@@ -314,6 +314,10 @@ A day that counts a break twice reads as a long day; one that moved a visit
 out of its budget on a guess reads as a short one, which is the worse failure
 (D-04).
 
+An after-ride stop that counted its detour, and missed the ride to the
+night, arrived before the riding it follows had ended: on the 2026-12-21 run
+a stop in Olkusz at 15:01 against a riding end of 15:05.
+
 **Rests on.** D-04, D-07, A-12.
 
 **Detail.**
@@ -323,15 +327,16 @@ out of its budget on a guess reads as a short one, which is the worse failure
   is never silent: `day_limit_excludes_off_ride_time` (info) states it, and
   `off_ride_time_passes_the_day_limit` (warning) fires where the riding day is
   inside the limit and the rider's whole day is not.
-- No arrival time is lost with it. A before-ride activity pushes
-  `riding_start_time` and every arrival after it back by its own length.
+- No arrival time is lost with it, and none comes early. A before-ride
+  activity pushes `riding_start_time` and every arrival after it back by its
+  own length. An after-ride activity arrives when the riding ends, the ride
+  to the night included, plus the minutes of the items before it.
 - **Stops taken one after another arrive one after another** (owner,
   2026-11-22). Off the ride, at either end, the request's line order is the
-  order of the arrivals, of the rows and of the detours counted. At one
-  position mid-ride the break comes first, then the rider's lines in their
-  order. No stop counts its own minutes, the order is read from positions and
-  never from a rounded riding mark, and a place's hours are read at that
-  arrival. The day's totals do not depend on it. A recorded run gave a
+  order of the arrivals and of the rows. At one position mid-ride the break
+  comes first, then the rider's lines in their order. No stop counts its own
+  minutes, the order is read from positions and never from a rounded riding
+  mark, and a place's hours are read at that arrival. The day's totals do not depend on it. A recorded run gave a
   90-minute walk and the shop after it one arrival, 14:09. The rider reaches
   that shop at 15:39, and with a 15:00 closing it still read open.
 - A day has three ends: `end_arrival`, when riding stops, buffer-free as every
@@ -733,17 +738,18 @@ meal.
 
 ### D-86 — A stop's detour is time, and the reach budget goes
 
-**Rule.** A stop's time is its minutes plus its detour, `PlannedStop.detour_min`,
-`2 × offset_m / speed` out and back, summed into the day's riding time
-(`assumptions.stop_detours`); nothing past the category radius is discovered,
-and that radius is the only reach bound. A rule break settles on its own only
-where the detour fits inside its minutes: candidates inside the merge window
-(A-18) are ordered by weight (D-87), then the smaller detour, and the first
-that fits is taken. A better one past that bound is offered as an
-alternative, never placed silently. A decided stop's detour longer than its
-minutes is `detour_exceeds_stop_time` (warning), put to the rider; their yes
-keeps it with the time counted. **Stops are placed in the order they are
-reached** (owner, 2026-12-01).
+**Rule.** A stop on the ride costs its minutes plus its detour,
+`PlannedStop.detour_min`, `2 × offset_m / speed` out and back, summed into
+the day's riding time (`assumptions.stop_detours`); a stop off the ride
+(D-39) or over a settlement (D-83) costs its minutes only. Nothing past the
+category radius is discovered, and that radius is the only reach bound.
+Stops are placed in the order they are reached. A rule break settles on its
+own only where the detour fits inside its minutes: candidates inside the
+merge window (A-18) are ordered by weight (D-87), then the smaller detour,
+and the first that fits is taken; a better one past that bound is offered
+as an alternative, never placed silently. A decided stop's detour longer
+than its minutes is `detour_exceeds_stop_time` (warning), put to the rider;
+their yes keeps it with the time counted.
 
 **Why.** D-31's `0.2 × along + 2 × offset ≤ 1000 m` bounded a fortress and a
 roadside chapel alike, measured a straight line, and never appeared in the
@@ -756,10 +762,17 @@ What D-31 fixed stays fixed: a candidate along the route is weighed rather
 than gated, and a recorded day's shops 1.8 km past the mark are inside its
 window.
 
-Stops are placed in the order they are reached because, before, the hours were
-read at the mark, again at an arrival without the detours, and the published
+Stops are placed in the order they are reached (owner, 2026-12-01) because,
+before, the hours were read at the mark, again at an arrival without the detours, and the published
 arrival shifted after both; a recorded run read a shop at 14:47 and published
 15:00 minus its own detour, 14:58.
+
+A stop off the ride is reached off the bike, so a detour counted as riding
+there is time the rider does not ride: route 2's Żabka, 2.7 min off, arrived
+at 15:45 before *Riding ends* at 15:47, and on the 2026-12-21 run the Kraków
+old town's 17.1 min moved day 3's riding end from 13:57 to 14:14. The owner
+(2026-12-22): «post/pre ride activity no detours and no time added to ride
+time, other stops gets detour and add time to ride».
 
 **Rejected.** D-31, which this entry supersedes (owner, 2026-11-18): its reach
 limit and its 0.2 weight go. A routed detour (road distance) would replace the
@@ -783,7 +796,7 @@ docs/plan/future/v3.md if a run shows the lower bound misleads.
   they are passed, an area break its minutes. The riding mark stays free of
   detours: the rest and meal clocks and the merge window read it.
 - The bound on a rule break is the stop's own minutes, with no constant of its
-  own. A stop over a settlement (D-83) carries no detour.
+  own.
 - **Along the route** a rider's named stop costs nothing; a rule break is
   bounded by the merge window, a quarter hour of riding either side of its
   mark.
@@ -930,7 +943,9 @@ already answered).
   **sole backup**, the one option of a stretch whose backups hold one. A
   stretch whose backups hold none is listed in `thin_stretches` with nothing to
   research (`stretch_without_backups`, info). The services worker researches
-  its brief as given.
+  its brief as given. A night's area has no trigger of its own: its services
+  are researched where the rider asks (`rider`), else told as its mapped
+  counts, and the next morning's shop is the next day's first stretch.
 - **What §4.1 asks.** Where the request states no `resupply_every`,
   `propose-stages`' `readings` lists each day's stretch with no `supplies`
   place longer than its stop rhythm — `break_every`'s interval, else an hour's
@@ -1043,7 +1058,10 @@ share as a visit's fallback (an invented length for a stop nobody timed).
   rhythm's minutes where the rider stated one, `rider`, else its share of the
   day's food, `effort` (D-14; owner, 2026-11-22: such a line had taken 14
   minutes of break share). Off the ride it is in no merge and no share, and
-  takes the rhythm's minutes, else A-12's 30. A meal length stated with no
+  takes the rhythm's minutes, else A-12's 30; an evening meal the rider agrees
+  to at the night's town is such a line, resolved to the town (D-83), its
+  place the rider's pick of its food places or left open, and the day's own
+  meal stays where it was. A meal length stated with no
   place is no field: it stays in `stop_preferences`, in the rider's words,
   until it becomes a meal line (procedure §4.1).
 - `placement.placed_by` says where a stop is, this how long: they differ for a
@@ -1051,59 +1069,42 @@ share as a visit's fallback (an invented length for a stop nobody timed).
   merge where the folded mark's length stood.
 - `stop_preferences` is a stance, never a figure, and nothing scales one.
 
-### D-107 — A stop in the area a day ends in is that day's evening
+### D-107 — A rider's stop is on the day and in the part the plan read
 
-**Rule.** Over more than one day, a stop inside the overnight area a day ends
-in is the arriving day's, after the ride: time off the bike at the day's end,
-outside its riding limit and inside the rider's day (D-39). It is the next
-morning's only where the rider says so, as their line. The area is the unit,
-not a kilometre: where in it the rider sleeps is unknown (R-04), so a stop
-anywhere in it is the evening, before the night's kilometre as well as past
-it; a stop in the area the day starts from is the day before's. Each stop says
-which part of the day it is in (`day_part`: `ride`, `before_ride`,
-`after_ride`), and so which time it counts in: a break inside the riding day
-the limit bounds, or time off the bike at one end of it.
+**Rule.** A rider's stop is in the part of the day the plan read from the
+rider's words or the conversation (`day_part` on its stop reading: `ride`,
+`before_ride`, `after_ride`), and off the ride on the day it read (`day`);
+the tool infers neither. An off-ride stop is time off the bike at that day's
+start or end (D-39), with no detour (D-86). A stop with no part read is the
+day's whose riding passes its kilometre, its part by its position (D-39).
 
-**Why.** A stop on a day's end fell to the next morning, so an evening in the
-town a day arrives in landed on the wrong day; D-39 already counts a stop with
-no riding on one side. Riders asked for evening and morning supplies by name
-in earlier runs, and services research took them as the rider's (owner,
-2026-12-11).
+**Why.** A rule that derived the day misread the rider's own. An evening in
+the town a day arrives in fell to the next morning by its kilometre (owner,
+2026-12-11). On the 2026-12-21 run Góra Zborów, «add to day 1 post ride
+activity», lay 0.2 km past day 1's end and outside its area, and fell by its
+kilometre to day 2; the planner worked round it with a position at 67.95. The
+owner (2026-12-22): «when someone says day 2 pre ride activity it belongs to
+day 2. end and start would usually be in same places, so that rule will be
+quite random. decision belongs to user and report has to show that
+correctly». A pin's `day` is the precedent, checked against the trip's days
+alike (D-103).
 
-**Rejected.** The next morning by default, as a known issue; asking the rider
-every time; the area's extent as the plan's only evidence (owner, 2026-12-13):
-areas are built from overnight bins, not the town, and the first run's castle
-lay 1.5 km before the night's area, in another; a `position` field (a word
-already taken twice: `ride_position`, a position resolution); a day number on
-the stop reading, which a changed day count would leave stale; a trigger of
-its own for the arriving day's evening food, where the area holds one food
-place or none — with R-04's nearby services, a later version's.
+**Rejected.** The next morning by default; asking the rider every time; the
+overnight area, where the first run's castle lay 1.5 km before the night's
+area, in another (owner, 2026-12-13), and a stop in the night's area with no
+words read as that evening's, which made the 2026-12-14 run's Rabsztyn an
+evening the rider had not asked for; the nearest day end or start along the
+route; the area or the kilometre where the reading names no day (owner,
+2026-12-22: «day can be also derived from context, rule is wrong»); a
+`position` field (a word already taken twice: `ride_position`, a position
+resolution).
 
-**Rests on.** D-39, R-04.
+**Rests on.** D-39, D-86, D-103.
 
-**Detail.**
-
-- The rider is asked only where the choice matters: hours that suit the
-  morning, an evening past dusk.
-- The rider's words decide the part of the day first — a line saying "after the
-  ride" or "before we ride on" — then the area, then the kilometre (D-39). A
-  stop the rider places on the ride is the day whose riding passes its
-  kilometre: in the night's area but past the night's kilometre, the next
-  day's (owner, 2026-12-14). Every reader of the part takes it from the stop:
-  the day's timing, the placement and its clock, `validate-plan`. An evening
-  stop is reached when the riding ends, and its hours read at that time.
-- **An evening meal is a stop line, not the ride's meal.** A meal the rider
-  agrees to at the night's town is a `mandatory_stops` line in their words,
-  resolved to the town as any line naming one is (D-83), its options the
-  town's food places; its place is the rider's pick or left open. Off the ride
-  by its part of the day, it takes part in no merge of the ride's breaks and
-  leaves the day's own meal where it was; with no figure it takes the rider's
-  meal rhythm's minutes, else A-12's meal (D-90).
-- **An evening past dusk is told.** Where the riding ends by civil dusk and the
-  day's end, its time after the ride included, is later, an info says so
-  (`day_end_after_dusk`); a ride ending after dusk is `finish_after_dusk`'s.
-  Information, never a limit (D-75).
-- **The area's own services are the rider's ask.** The evening's food or
-  anything for the night is researched where the rider asks for it (D-88's
-  rider's trigger), and otherwise told as the area's mapped counts. The next
-  morning's shop is the next day's first stretch, under D-88's backups.
+**Detail.** `resolve-stops` refuses an off-ride reading naming no day
+(`off_ride_stop_without_day`) or a day past the trip's stated last
+(`off_ride_stop_past_last_day`), and the model a day beside any other part.
+A stored reading naming no day is on no day, and `propose-stages` warns of
+it, and of each variant too short for a reading's day, under the same codes.
+Every reader of the part takes it from the stop: the day's timing, the
+placement and its clock, `validate-plan`.

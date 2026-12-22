@@ -19,6 +19,7 @@ from typing import Any
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.constants.stops import MARK_TOLERANCE_H
 from gpx_to_trip.legs import ascent_between, km_at_riding_h, riding_h_at_km
+from gpx_to_trip.models.base import OFF_RIDE_PARTS
 from gpx_to_trip.models.request import RouteInterval
 from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.route import Leg
@@ -81,10 +82,10 @@ def merge_marks(
 
     riders: list[Mark] = []
     for index, addition in enumerate(additions):
-        if addition.at_km is None or addition.day_part in ("before_ride", "after_ride"):
+        if addition.at_km is None or addition.day_part in OFF_RIDE_PARTS:
             # Off the ride by its part of the day, whatever its kilometre: an
             # evening meal in the night's area is no break and not the ride's
-            # meal (D-107).
+            # meal (D-39, D-90).
             continue
         h = riding_h_at_km(addition.at_km, legs, leg_times)
         if h is None or h <= MARK_TOLERANCE_H or h >= end:

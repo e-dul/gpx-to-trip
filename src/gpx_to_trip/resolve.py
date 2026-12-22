@@ -34,7 +34,7 @@ from gpx_to_trip.models.stop_candidates import (
     UnresolvedResolution,
 )
 from gpx_to_trip.models.stops import StopSpan, candidate_id
-from gpx_to_trip.pins import checked_pins, resolve_day_end
+from gpx_to_trip.pins import checked_pins, off_ride_day_issues, resolve_day_end
 from gpx_to_trip.resolve_match import resolve_one, stop_window_km
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue, Refusal
@@ -208,6 +208,7 @@ def _line_issues(
                     {"field": reading.field, "line": reading.line},
                 )
             )
+    issues += off_ride_day_issues(readings, request)
     read = {reading.line for reading in readings if reading.field == MANDATORY_STOPS}
     for line in request.mandatory_stops:
         if line not in read:

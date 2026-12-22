@@ -84,6 +84,7 @@ def place_day_stops(
     reading_h: float | None = None,
     priority: Sequence[str] = (),
     local_facts: LocalFacts | None = None,
+    overnight_h: float = 0.0,
 ) -> Placed:
     """Place every stop of one day against the position, the cost and the weight.
 
@@ -156,7 +157,7 @@ def place_day_stops(
             places=[p for p in discovered.places if p.osm_key not in excluded],
         )
     clock = DayClock(day, date, legs, leg_times)
-    passes = _day_pass(stops, decided, discovered, settle, legs, leg_times, clock)
+    passes = _day_pass(stops, decided, discovered, settle, legs, leg_times, clock, overnight_h)
     by_category = places_by_category(discovered.places)
     claimed: set[tuple[str, int, str]] = set()
     arrivals: dict[int, Moment] = {}
@@ -304,8 +305,14 @@ def place_day_stops(
             continue
 
         document_path, stop, place = what
+        # An item off the ride is reached off the bike: no detour, no riding
+        # time; after the ride it arrives when the riding ends, after the
+        # items before it in line order (D-39, D-86).
+        off_ride = where in ("before_ride", "after_ride")
         detour = (
-            detour_of(place)
+            0.0
+            if off_ride
+            else detour_of(place)
             if place is not None
             else float(stop["detour_min"])
             if isinstance(stop.get("detour_min"), int | float)
@@ -344,6 +351,7 @@ def place_day_stops(
             at_time=decided_at,
             priority=priority,
             local_facts=local_facts,
+            off_ride=off_ride,
         )
         if group is not None:
             # The rider's lines' minutes are the day's additions; the detour is
@@ -460,13 +468,17 @@ def _day_pass(
     legs: Sequence[Leg],
     leg_times: Sequence[float],
     clock: DayClock,
+    overnight_h: float = 0.0,
 ) -> list[_Pass]:
     """The day's stops in the order the rider reaches them.
 
     The visits before the ride in the documents' order, then the breaks and
     the stops on the ride by the riding hour of their position (a settled
     break's place, else its mark), a break first at one position and the
-    rider's lines in the documents' order (D-39), then the visits after it.
+    rider's lines in the documents' order (D-39), then the visits after it,
+    from the riding's end: the legs and ``overnight_h``, the ride back from
+    the night the day starts at and out to the one it ends at (D-49, D-103),
+    which the day's riding counts and the legs do not.
     A stop with no riding hour comes last.
     """
     before: list[_Pass] = []
@@ -496,9 +508,9 @@ def _day_pass(
             )
             h = order_mark(entry, legs, leg_times)
             if where == "after_ride" and leg_times:
-                # After the ride is after all of it: a stop in the night's area
-                # before the day's last km is reached once the riding ends (D-107).
-                h = max(h or 0.0, sum(leg_times))
+                # After the ride is after all of it, the ride to the night
+                # included: reached once the riding ends, wherever it is (D-39).
+                h = sum(leg_times) + overnight_h
             what = (document_path, stop, decided_place(stop, discovered))
             if where in ("before_ride", "after_ride"):
                 (before if where == "before_ride" else after).append((where, h, what))

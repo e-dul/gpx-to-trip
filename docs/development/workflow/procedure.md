@@ -357,7 +357,7 @@ flowchart TB
       direction TB
       D41["§4.1 the rounds; a day with no deadline asked its time frame, its planned end a starting figure"]
       D5["§5 the day's research, a cap per day, joined into the trip's research (D-109)"]
-      D6["§6 the day's schedule: a stop in the area it ends in is its evening (D-107)"]
+      D6["§6 the day's schedule: a stop on the day and part the plan read (D-107)"]
     end
     TV["§9 save"]
     T78["§7 code's figures and the judgement (D-108) · §8 the checks"]

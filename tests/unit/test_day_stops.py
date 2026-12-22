@@ -651,28 +651,57 @@ def _night(from_km: float, to_km: float, night_km: float):
     )
 
 
-@pytest.mark.parametrize(
-    ("at_km", "stated", "day_1", "day_2"),
-    [
-        # The area is the arriving day's evening, before or past the night's km.
-        (69.5, None, (True, "after_ride"), (False, None)),
-        (72.0, None, (True, "after_ride"), (False, None)),
-        # The rider's morning: the next day's, wherever in the area.
-        (69.5, "before_ride", (False, None), (True, "before_ride")),
-        # On the ride: the kilometre picks the day, past the night the next one.
-        (69.5, "ride", (True, "ride"), (False, None)),
-        (72.0, "ride", (False, None), (True, "ride")),
-    ],
-)
-def test_a_stop_in_a_nights_area_is_the_evening_unless_the_rider_places_it(
-    at_km, stated, day_1, day_2
-):
-    """D-107, and the rider's ride past the night (2026-12-14: Bąkowiec, km 71.8)."""
+@pytest.mark.parametrize("at_km", [69.5, 72.0])
+def test_a_discovered_place_in_a_nights_area_is_the_arriving_days(at_km):
+    """D-109: the ranking reads a place's day by the night's area, before or past its km."""
     from gpx_to_trip.day.stops import day_part_on
 
     lgotka = _night(69.0, 73.0, 71.0)
-    assert day_part_on(at_km, stated, 0.0, 71.0, False, lgotka, None) == day_1
-    assert day_part_on(at_km, stated, 71.0, 124.0, False, None, lgotka) == day_2
+    assert day_part_on(at_km, 0.0, 71.0, False, lgotka, None) == (True, "after_ride")
+    assert day_part_on(at_km, 71.0, 124.0, False, None, lgotka) == (False, None)
+
+
+def _reading(day_part=None, day=None):
+    from gpx_to_trip.models.stop_candidates import StopReading
+
+    return StopReading(
+        field="mandatory_stops", line="Zamek", kind="attraction", day_part=day_part, day=day
+    )
+
+
+@pytest.mark.parametrize(
+    ("at_km", "day_part", "day", "day_1", "day_2"),
+    [
+        # Off the ride: the day the reading names, whatever the kilometre.
+        (72.0, "after_ride", 1, (True, "after_ride"), (False, None)),
+        (69.5, "before_ride", 2, (False, None), (True, "before_ride")),
+        # 2026-12-21: Góra Zborów, «add to day 1 post ride activity», km 68.2
+        # past day 1's end at 68.0, fell to day 2 by its kilometre.
+        (71.2, "after_ride", 1, (True, "after_ride"), (False, None)),
+        # On the ride, or no part read: the kilometre picks the day, the
+        # night's area aside (D-107's area default gone).
+        (69.5, None, None, (True, None), (False, None)),
+        (72.0, None, None, (False, None), (True, None)),
+        (72.0, "ride", None, (False, None), (True, "ride")),
+    ],
+)
+def test_a_riders_stop_is_its_readings_day_off_the_ride_else_its_kilometres(
+    at_km, day_part, day, day_1, day_2
+):
+    from gpx_to_trip.day.stops import stop_on_day
+
+    reading = _reading(day_part, day)
+    assert stop_on_day(at_km, reading, 1, 0.0, 71.0, False) == day_1
+    assert stop_on_day(at_km, reading, 2, 71.0, 124.0, False) == day_2
+
+
+def test_an_off_ride_reading_naming_no_day_is_on_none():
+    """A stop candidates document written before readings named the day: no day is inferred."""
+    from gpx_to_trip.day.stops import stop_on_day
+
+    reading = _reading("after_ride")
+    assert stop_on_day(70.0, reading, 1, 0.0, 71.0, False) == (False, None)
+    assert stop_on_day(72.0, reading, 2, 71.0, 124.0, False) == (False, None)
 
 
 def test_a_days_areas_are_those_holding_its_ends():

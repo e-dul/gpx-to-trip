@@ -248,6 +248,6 @@ class BriefInputs:
     local_facts: LocalFacts | None = None
     # The area of the night the day ends at, by its kilometres, and the next
     # day's date: a place in it is the arriving day's evening and may be the
-    # next morning's, so its dated claims are asked for both (D-107, D-109).
+    # next morning's, so its dated claims are asked for both (D-109).
     evening: tuple[float, float] | None = None
     next_date: dt.date | None = None

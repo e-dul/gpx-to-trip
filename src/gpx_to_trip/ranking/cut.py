@@ -97,7 +97,7 @@ def rank_candidates(
     the overnight areas the day starts from and ends in, and whether it is
     the last: a place's day is ``day_part_on``'s, so the area the day ends in
     is ranked as its evening past the night's kilometre, and a place of the
-    area it starts from is cut as the evening before (D-107, D-109).
+    area it starts from is cut as the evening before (D-109).
     """
     topics = [
         _rank_topic(
@@ -234,10 +234,10 @@ def _rank_topic(
     start_area, end_area, last = areas
 
     def ours(entry: RankedPlace) -> bool:
-        return day_part_on(entry.at_km, None, from_km, to_km, last, end_area, start_area)[0]
+        return day_part_on(entry.at_km, from_km, to_km, last, end_area, start_area)[0]
 
     # The day's own places, and those of the night it starts from that its
-    # kilometres hold: the evening before's, listed so the cut says why (D-107).
+    # kilometres hold: the evening before's, listed so the cut says why (D-109).
     before = [
         e
         for e in everything
