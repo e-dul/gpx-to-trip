@@ -34,6 +34,7 @@ import sys
 import textwrap
 import time as time_module
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -112,17 +113,17 @@ def main(argv: Sequence[str] | None = None, *, full: bool = False) -> int:
         result = refusal
     else:
         started = time_module.perf_counter()
-        result = _dispatch(args)
+        call = _dispatch(args)
         duration_ms = (time_module.perf_counter() - started) * 1000.0
-        result = _record_call(args, result, duration_ms)
+        result = _record_call(args, call, _viewed(args, call, full=full), duration_ms)
     # Every response that named a run says which one, read from the manifest
     # rather than from the path the caller typed (D-46). Applied after the
     # recording, because a log failure rebuilds the result.
+    if refusal is not None:
+        result = _viewed(args, result, full=full)
     result = result.in_run(_named_run_id(args, result))
-
-    response, exit_code = _projected(args, result, full=full)
-    emit(response)
-    return exit_code
+    emit(result.to_dict())
+    return result.exit_code
 
 
 def _closed_run_refusal(args: argparse.Namespace) -> Result | None:
@@ -190,45 +191,36 @@ def _run_dir(args: argparse.Namespace) -> Path | None:
     return Path(run).resolve() if run else None
 
 
-def _projected(
-    args: argparse.Namespace, result: Result, *, full: bool = False
-) -> tuple[dict[str, Any], int]:
-    """The response to print: its short view, or narrowed to ``--field`` when the caller asked.
+def _viewed(args: argparse.Namespace, result: Result, *, full: bool = False) -> Result:
+    """The response the caller gets: its short view, or ``data`` narrowed to ``--field``.
 
     With no ``--field``, ``data`` is the command's short view (:mod:`.short`):
     what the next step reads, and the paths it left out in ``omitted``.
 
-    The projection is applied after the call has been recorded, and never
-    before: the run holds what the tool did, not what one reader chose to look
-    at (D-02e). So the event log's status, issue codes and response size are
-    the full call's on a projected read, which is why the view costs the run
-    nothing.
+    The envelope keeps its five keys and only ``data`` narrows. The paths an
+    item of a list lacked are counted in one ``field_absent`` info, so ``data``
+    stays the projection. A path that does not resolve is a usage error,
+    because a projection that answered a mistyped path with silence is the
+    failure this option exists to remove. The call has run by then, and may
+    have written a document, so the error keeps the call's own message and
+    issues beside ``field_unknown``: a reply that read only as an error sent
+    the caller calling again, each call a new version of what the first had
+    written. A call that carries no data -- a refusal -- has nothing to project
+    and is returned as it is: replacing it put ``field_unknown`` where
+    ``run_closed`` was, and the caller retried other paths instead of stopping.
 
-    The envelope keeps its five keys and only ``data`` narrows. A path that
-    does not resolve is a usage error, because a projection that answered a
-    mistyped path with silence is the failure this option exists to remove.
-    The call has run by then, and may have written a document, so the error
-    keeps the call's own message and issues beside ``field_unknown``: a reply
-    that read only as an error sent the caller calling again, each call a new
-    version of what the first had written. A call that carries no data -- a
-    refusal -- has nothing to project and is returned as it is: replacing it
-    put ``field_unknown`` where ``run_closed`` was, and the caller retried
-    other paths instead of stopping.
+    The run records the call with this view's status, exit and issue codes,
+    the ones the caller got, and the call's own message and size (D-02e).
     """
     paths = getattr(args, "field", None)
-    if result.data is None:
-        return result.to_dict(), result.exit_code
-    if not paths and full:
-        return result.to_dict(), result.exit_code
+    if result.data is None or (not paths and full):
+        return result
     if not paths:
-        response = result.to_dict()
-        response["data"] = short(result.command, response["data"], _run_dir(args))
-        return response, result.exit_code
-
+        return replace(result, data=short(result.command, result.to_dict()["data"], _run_dir(args)))
     try:
-        data = project(result.data, list(paths))
+        data, absent = project(result.to_dict()["data"], list(paths))
     except FieldPathError as exc:
-        failed = Result(
+        return Result(
             command=result.command,
             status="error",
             message=f"{exc} The call itself ran ({result.status}): {result.message}",
@@ -240,11 +232,19 @@ def _projected(
             exit_code=EXIT_INPUT_ERROR,
             run_id=result.run_id,
         )
-        return failed.to_dict(), failed.exit_code
-
-    response = result.to_dict()
-    response["data"] = data
-    return response, result.exit_code
+    if not absent:
+        return replace(result, data=data)
+    counts = "; ".join(f"{path}: {n}" for path, n in absent.items())
+    note = Issue(
+        code="field_absent",
+        severity="info",
+        message=(
+            f"Some items of a list lack a path asked for, and their rows leave it out "
+            f"(absent, not null): {counts}."
+        ),
+        detail={"absent": absent},
+    )
+    return replace(result, data=data, issues=[*result.issues, note])
 
 
 VERBOSE = "--verbose"
@@ -382,7 +382,9 @@ def _command_list(commands: dict[str, Any]) -> str:
     return "commands, by planning step:\n\n" + "\n\n".join(blocks)
 
 
-def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -> Result:
+def _record_call(
+    args: argparse.Namespace, call: Result, seen: Result, duration_ms: float
+) -> Result:
     """Record this call in the run's event log, when the call named a run.
 
     Every subcommand is logged from here rather than by each handler, so the
@@ -391,38 +393,43 @@ def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -
     the arguments are parsed, so no run is known. The arguments are recorded as
     given -- paths, spans, and parameters -- never file contents.
 
-    Returns the result to emit. A log that cannot be written, including a
-    ``--run`` pointing at something that is not a run, is reported as a warning
-    on an otherwise clean call: losing the record silently would make the log
+    ``call`` is what the handler returned and ``seen`` what the caller gets
+    (:func:`_viewed`). The event keeps the call's message and response size,
+    and takes the status, exit and issue codes the caller got, so a
+    ``--field`` refused after the call ran reads as the caller saw it (D-02e).
+
+    Returns ``seen``. A log that cannot be written, including a ``--run``
+    pointing at something that is not a run, is reported as a warning on an
+    otherwise clean call: losing the record silently would make the log
     untrustworthy. It never turns a usable result into a failure.
     """
-    run_path = _run_for_logging(args, result)
+    run_path = _run_for_logging(args, call)
     if run_path is None:
-        return result
+        return seen
 
     try:
         open_run(run_path).append_event(
             "tool_call",
-            command=result.command,
-            status=result.status,
-            exit_code=result.exit_code,
+            command=call.command,
+            status=seen.status,
+            exit_code=seen.exit_code,
             duration_ms=round(duration_ms, 1),
-            response_bytes=len(dumps(result.to_dict()).encode("utf-8")),
-            message=result.message,
-            issue_codes=[issue.code for issue in result.issues],
+            response_bytes=len(dumps(call.to_dict()).encode("utf-8")),
+            message=call.message,
+            issue_codes=[issue.code for issue in seen.issues],
             args=_logged_arguments(args),
             # A call answered from recordings says so, and which (D-100).
             **({"replayed": os.environ[ENVIRONMENT]} if os.environ.get(ENVIRONMENT) else {}),
         )
     except OSError as exc:
-        if result.exit_code != EXIT_OK:
-            return result
+        if seen.exit_code != EXIT_OK:
+            return seen
         return Result.from_issues(
-            result.command,
-            result.message,
-            result.data,
+            seen.command,
+            seen.message,
+            seen.data,
             [
-                *result.issues,
+                *seen.issues,
                 Issue(
                     code="run_log_unwritable",
                     severity="warning",
@@ -430,9 +437,10 @@ def _record_call(args: argparse.Namespace, result: Result, duration_ms: float) -
                     detail={"run": str(run_path)},
                 ),
             ],
+            run_id=seen.run_id,
         )
 
-    return result
+    return seen
 
 
 def _named_run_id(args: argparse.Namespace, result: Result) -> str | None:

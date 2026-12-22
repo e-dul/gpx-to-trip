@@ -59,9 +59,10 @@ for a field the example does not show.
 **A response is short by default**: `omitted` names, by path, what it left
 out, and `--field <path>` reads any of it. **Read a response's rows with
 `--field`**, never a filter script: a `*` step
-takes every item of a list, and two paths under one `*` come back as rows, so
-`query-places` with `--field 'places.*.name' --field 'places.*.at_km'` gives
-`{"places": [{"name": …, "at_km": …}, …]}`. A path that does not resolve
+takes every item of a list as rows, at every `*`, so `query-places` with
+`--field 'places.*.name' --field 'places.*.at_km'` gives `{"places":
+[{"name": …, "at_km": …}, …]}`, and one path the same shape. An item lacking
+a path leaves it out of its row (`field_absent` counts them). A path that does not resolve
 lists the keys at that level, so one deliberate miss reads a response's
 shape; the call itself has run, so do not call it again.
 

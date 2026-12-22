@@ -127,13 +127,15 @@ the response, the resolution in a file — costs one path field.
 
 **Rule.** Every subcommand takes `--field <path>`, repeatable, which narrows
 the response's `data` to the paths named and leaves `status`, `command`,
-`message` and `issues` as they were. A path that does not resolve is a usage
-error (`field_unknown`), never a null. With no `--field`, `data` is the
-command's **short view**: what the next step reads, with `omitted` naming the
-paths it left out. The projection reads the whole data, so the short view
-hides nothing a caller can name. Both are read-only and applied after the call
-is recorded, so a run's event log holds the call and not one reader's view of
-it.
+`message` and `issues` as they were. A list a `*` steps into comes back as
+rows, one object an item, at every `*`. An item lacking a path leaves it out of
+its row and is counted (`field_absent`); a path no item holds, or one that does
+not resolve, is a usage error (`field_unknown`), never a null. With no
+`--field`, `data` is the command's **short view**: what the next step reads,
+with `omitted` naming the paths it left out. The projection reads the whole
+data, so the short view hides nothing a caller can name. Both are read-only:
+the run's event records the call's message and size, and the status, exit and
+issues its caller got.
 
 **Why.** A reader needing three figures out of a 6.4 kB response had to
 reprocess it with a throwaway script at nearly every step of a run, and the one
@@ -152,20 +154,43 @@ planner's `--field` calls only narrowed the short view. None followed an
 against the 443 KB of the same route's run on 0.49.0, and peak context 218k
 against 303k.
 
+Rows at every `*`, for one path as for several, and an absent key left out
+of its row, because the earlier rules made two shapes and a failure the
+caller could not avoid (owner, 2026-12-21). Rows were made at the first `*`
+only, and a single path came back as a list keyed by the whole path: on 12-09
+`topics.*.entries.*.name` with three other paths returned parallel lists
+inside each topic, and the planner's filter, written for the other shape,
+failed (`KeyError: 'topics'`). Every item had to resolve, so on 12-14
+`resolve-stops --field candidates.*.outcome.at_km` exited 1 after writing
+its candidates, an unresolved line having no position. The event was written
+before the projection, so on 12-21 all 56 `--field` calls were logged `ok`,
+exit 0, the ones refused `field_unknown`, exit 1, among them: the run said
+the opposite of what the caller saw.
+
 **Rejected.** Dropping a read record whole (which document a call read is
 worth its path); a flag returning the whole response (a second way to data
-`--field` reaches, which a planner can pass on every call by habit).
+`--field` reaches, which a planner can pass on every call by habit). A `null`
+for an absent key (absent is not unknown, the confusion `field_unknown`
+exists to prevent); the absent counts in `data` (it would stop being the
+projection).
 
 **Rests on.** D-02.
 
-**Detail.** A path is relative to `data`, dotted, with list indexes as steps,
-`*` for every item of a list; under a `*`, a path that does not resolve names
-the first item that lacks it and how many hold it, since a list's items may
-differ in their keys. Two or more paths under one `*` come back as rows, one
-object an item, rather than parallel lists a reader pairs by index. In the
-short view a record of a document read is cut to that document's path, paths
-inside the run are relative to it, and `omitted` lists the paths it left out,
-by name.
+**Detail.**
+
+- A path is relative to `data`, dotted, with list indexes as steps and `*`
+  for every item of a list. A list's rows are keyed by the path before its
+  `*`, and each row holds the rest of every path under it, rows again under a
+  further `*`: `topics.*.topic` with `topics.*.places.*.name` gives
+  `{"topics": [{"topic": …, "places": [{"name": …}]}]}`. A path with no `*` is
+  keyed by itself; a path ending in `*` is the list whole; a path under
+  another path named is in that one's value.
+- `field_absent` is an info naming each path and the count of items that
+  lacked it. `field_unknown` names the first item that lacks the path, or the
+  keys at the step that failed.
+- In the short view a record of a document read is cut to that document's
+  path, paths inside the run are relative to it, and `omitted` lists the paths
+  it left out, by name.
 
 ### D-03 — Preferences and hard limits produce different severities
 

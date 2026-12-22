@@ -51,13 +51,14 @@ ENVELOPE_KEYS = frozenset({"status", "command", "run_id", "message", "issues"})
 FIELD_HELP = (
     "Print only these paths of the response's data, repeatable: a dotted path "
     "relative to data, with list indexes, as in stops.0.at_km, or * for every item "
-    "of a list, as in days.*.stops.*.name, which gives a list per list. Two or more "
-    "paths under one * list come back as rows: places.*.name and places.*.at_km give "
-    "places, a list of objects with name and at_km. The "
-    "envelope is unchanged -- status, command, message and issues are all still there -- "
-    "and the run records the call, not the view. A path that does not resolve is an "
-    "error naming the keys at that level, and for a * the first item that lacks it, "
-    "so a mistyped field cannot read as a missing figure."
+    "of a list. A list a * steps into comes back as rows, one object an item, at "
+    "every * and for one path as for several: places.*.name and places.*.at_km give "
+    "places, a list of objects with name and at_km; topics.*.topic with "
+    "topics.*.places.*.name gives topics, each with its topic and its places' names. "
+    "An item lacking a path leaves it out of its row, and a field_absent info counts "
+    "those items. The envelope is unchanged -- status, command, message and issues "
+    "are all still there. A path no item holds, or that does not resolve, is an error "
+    "naming the keys at that level, so a mistyped field cannot read as a missing figure."
 )
 
 FIELD_HELP_SHORT = (
@@ -83,49 +84,109 @@ def add_field_option(parser: argparse.ArgumentParser, verbose: bool = False) -> 
     )
 
 
-def project(data: Any, paths: list[str]) -> dict[str, Any]:
-    """The values at ``paths`` within ``data``, keyed by the path as given.
+def project(data: Any, paths: list[str]) -> tuple[dict[str, Any], dict[str, int]]:
+    """The values at ``paths`` within ``data``, and how many items lacked each path.
 
     Read-only and data-relative: nothing above ``data`` is addressable, because
     `status` and `issues` are in every response anyway and a projection that
-    could drop them is how a warning goes unread.
+    could drop them is how a warning goes unread (D-02e).
 
-    A ``*`` step maps the rest of the path over every item of a list, so
-    ``days.*.stops.*.name`` is a list of each day's names: one call where a
-    run wrote a filter script for each response it read a stop row from. Every
-    item has to resolve, so one stop missing a field is an error, not a gap;
-    the error names the first item that lacks it and how many hold it.
+    **Rows at every ``*``.** A list a ``*`` steps into comes back as rows, one
+    object an item, keyed by the list's path; each row holds the rest of every
+    path under that ``*``, and a rest with a ``*`` of its own is rows again.
+    ``topics.*.topic`` with ``topics.*.places.*.name`` gives ``{"topics":
+    [{"topic": ..., "places": [{"name": ...}]}]}``, the same shape for one path
+    as for several. A path with no ``*`` is keyed by itself, a value; a path
+    ending in ``*`` is the list whole. A path under another path named is in
+    that one's value already, so the wider one is kept.
 
-    Two or more paths under one ``*`` list come back as rows: ``places.*.name``
-    and ``places.*.at_km`` give ``{"places": [{"name": ..., "at_km": ...}]}``,
-    one object an item, keyed by the rest of each path, where parallel lists
-    left the caller pairing them by index. The list's key is the path before
-    its ``*``; a path that names that key itself keeps the lists apart.
-
-    A path that does not resolve raises :class:`FieldPathError` rather than
-    resolving to ``None``. An unknown figure and a figure that is unknown are
-    different answers, and a projection that conflated them would be the
-    failure mode this option exists to remove.
+    **Absent is not unknown.** An item lacking a path's rest leaves it out of
+    its row, and the second value counts, per path, the items that lacked it:
+    the items of a list may differ in their keys, as a resolution's outcome
+    does. A path no item holds, or one that does not resolve outside any
+    ``*``, raises :class:`FieldPathError` rather than resolving to ``None``:
+    an unknown figure and a figure that is unknown are different answers. A
+    value that is ``None`` is a value.
     """
-    resolved = {path: _resolve(data, path, path.split("."), []) for path in paths}
-    lists: dict[str, list[str]] = {}
+    tally: dict[str, _Tally] = {path: _Tally() for path in paths}
+    covered = [path for path in paths if any(path.startswith(f"{other}.") for other in paths)]
+    for path in covered:
+        # Checked so a mistyped narrower path still fails, then left out of the view.
+        _rows(data, [(path, path.split("."))], [], False, tally)
+    kept = [path for path in paths if path not in covered]
+    projected = _rows(data, [(path, path.split(".")) for path in kept], [], False, tally)
     for path in paths:
-        prefix, star, rest = path.partition(".*.")
-        if star and "*" not in prefix and rest:
-            lists.setdefault(prefix, []).append(path)
-    projected: dict[str, Any] = {}
-    for path in paths:
-        prefix = path.partition(".*.")[0]
-        group = lists.get(prefix, [])
-        if path not in group or len(group) < 2 or prefix in paths:
-            projected[path] = resolved[path]
-        elif prefix not in projected:
-            keys = [member.partition(".*.")[2] for member in group]
-            columns = [resolved[member] for member in group]
-            projected[prefix] = [
-                dict(zip(keys, row, strict=True)) for row in zip(*columns, strict=True)
-            ]
-    return projected
+        if tally[path].held == 0 and tally[path].first is not None:
+            first = tally[path].first
+            raise FieldPathError(
+                f"{first} No item holds it: {tally[path].absent} lacked it."
+                if tally[path].absent > 1
+                else str(first)
+            )
+    return projected, {path: t.absent for path, t in tally.items() if t.absent}
+
+
+@dataclass
+class _Tally:
+    """One path's outcome across the items it was read on."""
+
+    held: int = 0
+    absent: int = 0
+    first: FieldPathError | None = None
+
+
+def _rows(
+    current: Any,
+    entries: list[tuple[str, list[str]]],
+    walked: list[str],
+    lenient: bool,
+    tally: dict[str, _Tally],
+) -> dict[str, Any]:
+    """``entries`` (a path and its steps left) read from ``current``, as one row.
+
+    Steps up to a path's first ``*`` name the row's key; the paths sharing it
+    are read on every item of that list, each item a row (``lenient``: a path
+    an item lacks is left out of the row and counted). Outside any ``*`` a
+    path that does not resolve raises.
+    """
+    row: dict[str, Any] = {}
+    groups: dict[str, list[tuple[str, list[str]]]] = {}
+    for path, steps in entries:
+        if "*" not in steps or steps[-1] == "*" and steps.count("*") == 1:
+            try:
+                row[".".join(steps)] = _resolve(current, path, steps, walked)
+                tally[path].held += 1
+            except FieldPathError as error:
+                if not lenient:
+                    raise
+                _absent(tally[path], error)
+            continue
+        star = steps.index("*")
+        groups.setdefault(".".join(steps[:star]), []).append((path, steps))
+    for key, members in groups.items():
+        prefix = key.split(".")
+        try:
+            items = _resolve(current, members[0][0], prefix, walked)
+            if not isinstance(items, list):
+                _resolve(items, members[0][0], ["*"], [*walked, *prefix])
+        except FieldPathError as error:
+            if not lenient:
+                raise
+            for path, _ in members:
+                _absent(tally[path], error)
+            continue
+        rest = [(path, steps[len(prefix) + 1 :]) for path, steps in members]
+        row[key] = [
+            _rows(item, rest, [*walked, *prefix, str(index)], True, tally)
+            for index, item in enumerate(items)
+        ]
+    return row
+
+
+def _absent(tally: _Tally, error: FieldPathError) -> None:
+    tally.absent += 1
+    if tally.first is None:
+        tally.first = error
 
 
 def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> Any:
@@ -149,8 +210,8 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
             )
         return _resolve(current[step], path, rest, walked)
     if isinstance(current, list):
-        if step == "*":
-            return _each(current, path, rest, walked)
+        if step == "*" and not rest:
+            return current
         if not step.lstrip("-").isdigit():
             raise FieldPathError(
                 f"{path!r} does not resolve: {here!r} indexes a list of "
@@ -164,26 +225,6 @@ def _resolve(current: Any, path: str, steps: list[str], walked: list[str]) -> An
         return _resolve(current[index], path, rest, walked)
     raise FieldPathError(
         f"{path!r} does not resolve: {'.'.join(walked[:-1])!r} is a value, not a field or a list."
-    )
-
-
-def _each(items: list[Any], path: str, rest: list[str], walked: list[str]) -> list[Any]:
-    """``rest`` resolved on every item; one that lacks it is named, with how many hold it."""
-    values: list[Any] = []
-    missing: list[tuple[int, FieldPathError]] = []
-    for index, item in enumerate(items):
-        try:
-            values.append(_resolve(item, path, rest, [*walked[:-1], str(index)]))
-        except FieldPathError as error:
-            missing.append((index, error))
-    if not missing:
-        return values
-    index, first = missing[0]
-    held = len(items) - len(missing)
-    raise FieldPathError(
-        f"{first} {len(missing)} of the {len(items)} items of {'.'.join(walked)!r} "
-        f"{'lacks' if len(missing) == 1 else 'lack'} it, the first item {index}; "
-        f"{held} {'holds' if held == 1 else 'hold'} it."
     )
 
 

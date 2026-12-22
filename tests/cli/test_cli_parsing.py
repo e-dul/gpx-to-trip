@@ -93,39 +93,88 @@ def test_verbose_without_help_is_refused(capsys, tmp_path):
 # --- the projection and the usage error -----------------------------------------
 
 
+def _view(data, paths):
+    projected, absent = project(data, paths)
+    assert not absent, absent
+    return projected
+
+
 def test_project_reads_dotted_paths_with_list_indexes():
     data = {"stops": [{"at_km": 1.5}, {"at_km": 7.0}], "day": {"n": 2}}
 
-    assert project(data, ["stops.0.at_km", "stops.-1.at_km", "day.n"]) == {
+    assert _view(data, ["stops.0.at_km", "stops.-1.at_km", "day.n"]) == {
         "stops.0.at_km": 1.5,
         "stops.-1.at_km": 7.0,
         "day.n": 2,
     }
 
 
-def test_project_maps_a_wildcard_over_every_item_of_a_list():
+def test_rows_at_every_wildcard_one_shape_for_one_path_or_several():
     data = {"days": [{"stops": [{"name": "A"}, {"name": "B"}]}, {"stops": [{"name": "C"}]}]}
-    assert project(data, ["days.*.stops.*.name", "days.0.stops.*.name"]) == {
-        "days.*.stops.*.name": [["A", "B"], ["C"]],
-        "days.0.stops.*.name": ["A", "B"],
+
+    assert _view(data, ["days.*.stops.*.name", "days.0.stops.*.name"]) == {
+        "days": [{"stops": [{"name": "A"}, {"name": "B"}]}, {"stops": [{"name": "C"}]}],
+        "days.0.stops": [{"name": "A"}, {"name": "B"}],
     }
-    assert project({"stops": []}, ["stops.*.name"]) == {"stops.*.name": []}
+    assert _view({"stops": []}, ["stops.*.name"]) == {"stops": []}
+    # A path ending in * is the list whole.
+    assert _view({"stops": [1, 2]}, ["stops.*"]) == {"stops.*": [1, 2]}
 
 
-def test_project_refuses_a_wildcard_with_an_item_that_does_not_resolve():
-    # One stop without the field is an error, never a gap in the list, and the
-    # error names the item and how many hold the field: the items of a list
-    # may differ in their keys, as a resolution's outcome does.
-    stops = {"stops": [{"name": "A"}, {"at_km": 1}, {"at_km": 2}, {"name": "D"}]}
+def test_a_topics_filter_nests_its_rows():
+    """A recorded run's filter: the topic beside its places' names, one call."""
+    data = {
+        "topics": [
+            {"topic": "sights", "places": [{"name": "A", "rank": 1}, {"name": "B", "rank": 2}]},
+            {"topic": "services", "places": [{"name": "C", "rank": 1}]},
+        ]
+    }
+
+    assert _view(data, ["topics.*.topic", "topics.*.places.*.name"]) == {
+        "topics": [
+            {"topic": "sights", "places": [{"name": "A"}, {"name": "B"}]},
+            {"topic": "services", "places": [{"name": "C"}]},
+        ]
+    }
+    # One path alone has the same shape.
+    assert _view(data, ["topics.*.places.*.name"]) == {
+        "topics": [{"places": [{"name": "A"}, {"name": "B"}]}, {"places": [{"name": "C"}]}]
+    }
+
+
+def test_an_item_lacking_a_path_leaves_it_out_of_its_row_and_is_counted():
+    """A recorded run: an unresolved candidate has no position, and the call failed."""
+    data = {
+        "candidates": [
+            {"candidate_id": "a", "outcome": {"at_km": 12.0}},
+            {"candidate_id": "b", "outcome": {"options": []}},
+            {"candidate_id": "c", "outcome": {"at_km": 30.5}},
+        ]
+    }
+
+    projected, absent = project(data, ["candidates.*.candidate_id", "candidates.*.outcome.at_km"])
+
+    assert projected == {
+        "candidates": [
+            {"candidate_id": "a", "outcome.at_km": 12.0},
+            {"candidate_id": "b"},
+            {"candidate_id": "c", "outcome.at_km": 30.5},
+        ]
+    }
+    assert absent == {"candidates.*.outcome.at_km": 1}
+
+
+def test_a_path_no_item_holds_is_refused():
+    stops = {"stops": [{"at_km": 1}, {"at_km": 2}]}
     with pytest.raises(FieldPathError) as refused:
         project(stops, ["stops.*.name"])
-    assert "'stops.1.name' is not a field" in str(refused.value)
-    assert "2 of the 4 items of 'stops.*' lack it, the first item 1; 2 hold it." in str(
-        refused.value
-    )
+    assert "'stops.0.name' is not a field" in str(refused.value)
+    assert "No item holds it: 2 lacked it." in str(refused.value)
     # * maps over a list only: on an object it is a field name like any other.
     with pytest.raises(FieldPathError, match="'day.\\*' is not a field"):
         project({"day": {"n": 2}}, ["day.*"])
+    with pytest.raises(FieldPathError, match="'day.\\*' is not a field"):
+        project({"day": {"n": 2}}, ["day.*.n"])
 
 
 def test_several_paths_under_one_wildcard_come_back_as_rows():
@@ -133,20 +182,19 @@ def test_several_paths_under_one_wildcard_come_back_as_rows():
         "places": [{"name": "A", "at_km": 1.0, "tags": {"x": "1"}}, {"name": "B", "at_km": 2.0}],
         "count": 2,
     }
-    assert project(data, ["places.*.name", "places.*.at_km", "count"]) == {
+    assert _view(data, ["places.*.name", "places.*.at_km", "count"]) == {
         "places": [{"name": "A", "at_km": 1.0}, {"name": "B", "at_km": 2.0}],
         "count": 2,
     }
-    # One path under a list stays a list; a path naming the list itself keeps
-    # the paths apart rather than overwrite it.
-    assert project(data, ["places.*.name"]) == {"places.*.name": ["A", "B"]}
-    both = project(data, ["places", "places.*.name", "places.*.at_km"])
-    assert both["places"] == data["places"] and both["places.*.name"] == ["A", "B"]
+    # A path under another path named is in that one's value: the wider is kept.
+    assert _view(data, ["places", "places.*.name"]) == {"places": data["places"]}
+    with pytest.raises(FieldPathError):
+        project(data, ["places", "places.*.nmae"])
 
 
 def test_project_keeps_a_value_that_is_none():
     # An unknown figure resolves to None; only a missing field is an error.
-    assert project({"ascent_m": None}, ["ascent_m"]) == {"ascent_m": None}
+    assert _view({"ascent_m": None}, ["ascent_m"]) == {"ascent_m": None}
 
 
 @pytest.mark.parametrize(

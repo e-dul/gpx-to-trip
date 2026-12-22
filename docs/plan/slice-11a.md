@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.80.0): tasks 0 and 2 built; tasks 3
-to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.81.0): tasks 0, 2 and 3 built; tasks
+4 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 3 (task 0's trial rule, design.md § Design
+**To pick up:** task 4 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 4 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 5 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -403,6 +403,53 @@ got. *Done when:* 12-09's `topics` filter and 12-14's
 `candidates.*.outcome.at_km` pass (tests); a refused projection's event
 reads `error`, exit 1; D-02e rewritten by task 0's rule, its counts before
 and after recorded.
+
+*Built (2026-12-22, 0.81.0).* `cli/parsing.project` returns the projection
+and, per path, the count of items that lacked it: rows at every `*`
+(`_rows`, recursive), a path with no `*` keyed by itself, a path ending in
+`*` the list whole; inside a `*` a path an item lacks is left out of its
+row and counted, and a path no item holds raises `field_unknown`, its
+message the first item's and «No item holds it: n lacked it». `cli/app`
+builds the caller's response first (`_viewed`, which replaced
+`_projected`; the counts as one `field_absent` info) and `_record_call`
+takes the call and that view: the event's status, exit and issue codes are
+the caller's, its message and `response_bytes` the call's. A log that
+cannot be written now builds its warning through `Result.from_issues`.
+Tests: the 12-09 topics filter nested; the 12-14 absent `at_km` left out and
+counted; a path no item holds; the wider path kept; the event of a
+refused projection `error`, exit 1, with the call's message and size. The
+help, the skill's paragraph and tools.md's § The response say the rows.
+
+*On recorded data* (a scratch copy of 12-21, 0.81.0): `query-ranking --day
+2` with `topics.*.worker`, `topics.*.entries.*.name` and
+`topics.*.entries.*.rank` gives each topic with its places' rows; with
+`topics.*.topic` it is `field_unknown` («No item holds it: 2 lacked it»,
+the key is `worker` until task 4), logged `error`, exit 1;
+`resolve-stops --field candidates.*.candidate_id --field
+candidates.*.outcome.at_km` exits 0, the two day-end lines' rows without
+`outcome.at_km`, `field_absent` counting 2, logged `ok`. The 12-14 run
+itself cannot run `resolve-stops` at 0.81.0 (`research_unreadable`, an older
+research shape), so its case ran on 12-21's. No scenario uses `--field`:
+`replay_versions.py` was not needed for this task.
+
+*Decided while building:* a path under another path named (`places` with
+`places.*.name`) is in the wider one's value, so the wider is kept and the
+narrower still checked, replacing the rule that kept such paths apart as
+parallel lists (the one case left of the old shape); the event's issue codes
+are the caller's, `field_absent` and `field_unknown` included, so
+`run_stats.py` counts them from the log.
+
+*Counts* (`decision_counts.py D-02e`, before at 0.79.0, after at 0.81.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-02e | 43 → 68 | 2 → 2 | 1 → 1 | 1 → 2 | 0 → 1 |
+
+The rule changed in place (rows, absent, what the event records); the
+replaced cases (rows at the first `*` only, every item resolving, the event
+before the projection) are deleted from *Rule* and *Detail*, and their
+evidence (12-09, 12-14, 12-21) is the new *Why* paragraph, 13 of the 25
+added lines; *Detail* became three bullets.
 
 **4. One name for a list, a count and a place** (S). A ranking's list is
 `places` in `rank-candidates` and `query-ranking`; `ranked`, `matched` and

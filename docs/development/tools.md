@@ -106,10 +106,15 @@ uv run gpx-to-trip inspect-route example/single-day.gpx \
 - A path is **relative to `data`** and dotted, with list indexes as steps:
   `segment_point_counts.0`, `start.lat`. The key in the
   response is the path as you wrote it.
-- `*` takes **every item of a list**: `places.*.name` is a list of names. Two
-  or more paths under one `*` come back as **rows**: `places.*.name` and
-  `places.*.at_km` give `"places": [{"name": …, "at_km": …}, …]`. Every item
-  has to resolve; the error names the first that does not and how many do.
+- `*` takes **every item of a list**, and the list comes back as **rows**,
+  one object an item, at every `*` level and for one path as for several:
+  `places.*.name` and `places.*.at_km` give `"places": [{"name": …,
+  "at_km": …}, …]`; `topics.*.topic` with `topics.*.places.*.name` gives
+  `"topics": [{"topic": …, "places": [{"name": …}]}]`. A path ending in `*`
+  is the list whole; a path under another path named is in that one's value.
+- An item **lacking** a path leaves it out of its row (absent, never `null`),
+  and a `field_absent` info counts, per path, the items that lacked it. A
+  path no item holds is `field_unknown`.
 - A path that does not resolve is an **error** — `field_unknown`, exit `1`,
   `data: null` — and the message lists the fields available at the step that
   failed. A mistyped path never comes back as a figure the response does not
@@ -123,8 +128,9 @@ uv run gpx-to-trip inspect-route example/single-day.gpx \
   code and exit status kept: there is nothing to narrow, and a `field_unknown`
   in its place sent a caller retrying paths instead of reading why it was
   refused.
-- It is **read-only**: the run's event log records the call, not the view, so
-  the logged status, issue codes and response size are the full response's.
+- It is **read-only**, and the event log records **what the caller got**:
+  the status, exit and issue codes of the response printed, a
+  `field_unknown` included, with the call's own message and response size.
 
 
 ### Recording a run
@@ -274,13 +280,15 @@ itself holds — never from the `--run` path, which is a path and not an identit
 failure cannot lose it. A `--run` that is not a run leaves it `null`: the call
 already reports the fault, and a guessed id would be worse than none.
 
-`_projected` applies `--field` **after** `_record_call` and nowhere else. That order
-is the whole of the read-only guarantee: the event log's status, issue codes and
-`response_bytes` are the full call's, so a run records what the tool did rather
-than what one reader chose to look at. A path that does not resolve replaces the
-response with a `field_unknown` input error, which is why `project` raises
-instead of returning `None` -- an absent figure and a figure that is unknown are
-different answers, and the option exists to stop them being confused.
+`_viewed` makes the response the caller gets (the short view or `--field`'s
+projection) before `_record_call`, which takes from it the status, exit and
+issue codes and from the call its message and `response_bytes`. A run then
+records what the tool did and what its caller was told: a projection refused
+after the call ran is `error`, exit 1, in the log as on the screen (D-02e). A
+path that does not resolve replaces the response with a `field_unknown` input
+error, which is why `project` raises instead of returning `None` -- an absent
+figure and a figure that is unknown are different answers, and the option
+exists to stop them being confused.
 
 `_record_call` appends the event for every call after the handler returns, so
 one place covers the calls that failed as well as those that worked. Argparse

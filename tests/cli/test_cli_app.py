@@ -10,6 +10,7 @@ in the ``test_cli_*`` module for the command group they exercise.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import pytest
@@ -241,6 +242,27 @@ def test_an_unresolved_field_is_an_error_and_not_a_silent_null(capsys, single_da
         assert envelope["status"] == "error", path
         assert "field_unknown" in _issue_codes(envelope), path
         assert envelope["data"] is None, path
+
+
+def test_the_event_records_what_the_caller_got(capsys, single_day_gpx, scratch_run):
+    """A recorded run logged 56 --field calls ok, the refused ones among them (D-02e)."""
+    plain_code, plain = _run(capsys, "inspect-route", str(single_day_gpx), "--run", scratch_run)
+    code, _ = _run(
+        capsys, "inspect-route", str(single_day_gpx), "--field", "kilometres", "--run", scratch_run
+    )
+    assert code == EXIT_INPUT_ERROR
+
+    events = [
+        json.loads(line)
+        for line in (Path(scratch_run) / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    clean, refused = [e for e in events if e.get("command") == "inspect-route"]
+    assert (clean["status"], clean["exit_code"]) == (plain["status"], plain_code)
+    assert (refused["status"], refused["exit_code"]) == ("error", EXIT_INPUT_ERROR)
+    assert "field_unknown" in refused["issue_codes"]
+    # The call's own message and size, not the refusal's.
+    assert refused["message"] == clean["message"]
+    assert refused["response_bytes"] == clean["response_bytes"]
 
 
 def test_an_unresolved_field_keeps_what_the_call_did(capsys, single_day_gpx, tmp_path):
