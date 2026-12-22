@@ -211,7 +211,7 @@ def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
                 "funnel": topic.funnel,
                 "quota": topic.quota,
                 "spans": topic.spans,
-                "ranked": len(ranked),
+                "counts": {"ranked": len(ranked)},
                 "cut": topic.cut_counts,
                 # Funnel B: the selected day's stretches whose backups hold one
                 # option or none (D-88).
@@ -235,7 +235,7 @@ def _topic_rows(ranking: CandidateRanking) -> list[dict[str, Any]]:
                     }
                     for c in topic.clusters
                 ],
-                "top": [
+                "places": [
                     {
                         **_named(p),
                         "rank": p.rank,
@@ -258,7 +258,7 @@ def _ranked_message(ranked: _Ranked, topics: list[dict[str, Any]]) -> str:
     return (
         f"Ranked day {ranking.day}, km {ranked.from_km:g}-{ranked.to_km:g}: "
         + "; ".join(
-            f"{t['worker']} {t['ranked']} ranked, {sum(t['cut'].values())} cut, "
+            f"{t['worker']} {t['counts']['ranked']} ranked, {sum(t['cut'].values())} cut, "
             f"{len(t['clusters'])} clusters"
             for t in topics
         )
@@ -404,9 +404,10 @@ def _handle_query_ranking(args: argparse.Namespace) -> Result:
     lookup = args.name is not None or bool(args.ref)
     message = (
         "; ".join(
-            f"{t['worker']}: {t['matched']} match, {t['listed']} listed"
+            f"{t['worker']}: {t['counts']['matched']} match, {t['counts']['listed']} listed"
             if lookup
-            else f"{t['worker']}: ranks {args.from_rank}+ of {t['ranked']}, {t['listed']} listed"
+            else f"{t['worker']}: ranks {args.from_rank}+ of {t['counts']['ranked']}, "
+            f"{t['counts']['listed']} listed"
             + (f", next from {t['next_rank']}" if t["next_rank"] else "")
             for t in found.topics
         )
@@ -452,7 +453,7 @@ def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> st
         return "not_run"
     lines = first_lines(calls)
     for topic in found.get("topics", []):
-        for entry in topic.get("entries", []):
+        for entry in topic.get("places", []):
             entry["first_line"] = lines.get(entry["ref"])
             # Beside a pick, its alternative and its cluster's tier 2 (D-78).
             for nested in [entry.get("alternative"), *(entry.get("summary_tier") or ())]:

@@ -249,8 +249,7 @@ def _handle_query_break(args: argparse.Namespace) -> Result:
         "detour_speed_kmh": speed,
         "minutes": minutes,
         "current": stop.name if stop is not None else None,
-        "in_reach": len(reach),
-        "listed": len(listed),
+        "counts": {"in_reach": len(reach), "listed": len(listed)},
         "places": [_in_reach_row(entry, taken, minutes) for entry in listed],
     }
     return Result.from_issues(QUERY_BREAK, message, data, [])
@@ -275,6 +274,7 @@ def _in_reach_row(
 ) -> dict[str, Any]:
     place = entry.place
     return {
+        "ref": place.place_ref,
         "name": place.name,
         "category": place.category,
         "osm_type": place.osm_type,

@@ -742,7 +742,9 @@ def figures(chain: Chain, spec: dict) -> dict[str, dict]:
     out["weights"] = _figure(
         {
             "breaks": len(breaks),
-            "with_a_choice": sum(1 for b in breaks if (b.get("in_reach") or 0) >= 2),
+            "with_a_choice": sum(
+                1 for b in breaks if ((b.get("counts") or {}).get("in_reach") or 0) >= 2
+            ),
             "weight_over_nearest": chose,
         },
         chose > 0,

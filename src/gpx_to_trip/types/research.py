@@ -138,8 +138,7 @@ class ResearchQuery:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "matched": self.matched,
-            "listed": len(self.candidates),
+            "counts": {"matched": self.matched, "listed": len(self.candidates)},
             "candidates": self.candidates,
             "unreached": self.unreached,
         }

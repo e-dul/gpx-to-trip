@@ -19,6 +19,7 @@ from typing import Any, Literal
 
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.stops import DEFAULT_STOP_TARGETS
+from gpx_to_trip.models.base import with_refs
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
@@ -124,7 +125,8 @@ class Resolution(Refusable):
         return {
             "counts": self.counts(),
             "carried": list(self.carried),
-            "candidates": [c.model_dump(mode="json") for c in self.candidates],
+            # A place named by its ref too, as the rankings name it.
+            "candidates": with_refs([c.model_dump(mode="json") for c in self.candidates]),
         }
 
 

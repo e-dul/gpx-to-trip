@@ -107,7 +107,7 @@ SHAPES: dict[str, Shape] = {
     "rank-candidates": Shape(
         drop=("topics.*.cluster_bins", "topics.*.clusters"),
         keep={
-            "topics.*.top.*": (
+            "topics.*.places.*": (
                 "ref",
                 "name",
                 "rank",
@@ -124,7 +124,7 @@ SHAPES: dict[str, Shape] = {
     ),
     "query-ranking": Shape(
         keep={
-            "topics.*.entries.*": (
+            "topics.*.places.*": (
                 "ref",
                 "name",
                 "rank",

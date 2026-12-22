@@ -79,11 +79,11 @@ def test_rank_candidates_writes_a_revision_over_places_with_the_cut_counted(caps
     assert Path(data["path"]).name == "ranking-day-1-v1.json"
     sights = next(t for t in data["topics"] if t["worker"] == "research-sights")
     # The cross ranks: a minor kind in the pass is one the rider asked for (D-84).
-    assert [p["ref"] for p in sights["top"]] == ["node/11", "node/13", "node/12"]
+    assert [p["ref"] for p in sights["places"]] == ["node/11", "node/13", "node/12"]
     assert sights["cut"] == {"unnamed": 1}
     # Always present, null where unset, so a `*` over the entries reads it (D-94).
-    assert all("trigger" in p for t in data["topics"] for p in t["top"])
-    assert [p["trigger"] for p in sights["top"]] == [None, None, None]
+    assert all("trigger" in p for t in data["topics"] for p in t["places"])
+    assert [p["trigger"] for p in sights["places"]] == [None, None, None]
     assert [p["ref"] for p in data["pass_by"]] == ["node/14"]
     row = open_run(run).latest_document("ranking")
     assert row["derived_from"] == [
@@ -408,7 +408,7 @@ def test_the_services_rank_the_selected_days_meal_then_each_sole_backup(capsys, 
     data = envelope["data"]
     assert data["selection"] == "stages/selection-v1.json"
     services = next(t for t in data["topics"] if t["worker"] == "research-services")
-    assert [(p["ref"], p["trigger"]) for p in services["top"]] == [
+    assert [(p["ref"], p["trigger"]) for p in services["places"]] == [
         ("node/21", "meal"),
         ("node/22", "sole_backup"),
     ]
@@ -617,12 +617,12 @@ def test_query_ranking_pages_the_order_and_refuses_an_unknown_topic(
 
     assert code == EXIT_OK, envelope
     (topic,) = envelope["data"]["topics"]
-    assert [e["rank"] for e in topic["entries"]] == list(range(2, topic["ranked"] + 1))
+    assert [e["rank"] for e in topic["places"]] == list(range(2, topic["counts"]["ranked"] + 1))
     assert envelope["data"]["ranking_read"]["kind"] == "ranking"
 
     code, envelope = _run(capsys, "query-ranking", "--ref", "node/13", "--run", run)
     sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
-    (cross,) = sights["entries"]
+    (cross,) = sights["places"]
     assert cross["standing"] == "ranked" and cross["cut"] is None
 
     code, envelope = _run(capsys, "query-ranking", "--topic", "research-food", "--run", run)
@@ -636,13 +636,13 @@ def test_query_ranking_carries_each_places_prefetched_first_line(
     _run(capsys, "rank-candidates", "--run", run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
     assert envelope["data"]["prefetch"] == "not_run"
-    assert "first_line" not in envelope["data"]["topics"][0]["entries"][0]
+    assert "first_line" not in envelope["data"]["topics"][0]["places"][0]
 
     _run(capsys, "prefetch-references", "--run", run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
 
     assert envelope["data"]["prefetch"] == "used"
-    lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["entries"]}
+    lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["places"]}
     # §4.1's question needs the line beside the name; nothing fetched is None.
     assert lines["node/11"] == "Zamek is a ruined castle."
     assert lines["node/12"] is None
@@ -652,7 +652,7 @@ def test_query_ranking_carries_each_places_prefetched_first_line(
     _rank_differently(capsys, monkeypatch, run)
     _, envelope = _run(capsys, "query-ranking", "--topic", "research-sights", "--run", run)
     assert envelope["data"]["prefetch"] == "used"
-    lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["entries"]}
+    lines = {e["ref"]: e["first_line"] for e in envelope["data"]["topics"][0]["places"]}
     assert lines["node/11"] == "Zamek is a ruined castle."
 
 
@@ -673,7 +673,7 @@ def test_query_ranking_carries_the_first_line_beside_a_pick(capsys, tmp_path, of
     _, envelope = _run(capsys, "query-ranking", "--ref", "node/12", "--run", run)
 
     sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
-    (entry,) = sights["entries"]
+    (entry,) = sights["places"]
     assert entry["alternative"]["ref"] == "node/11"
     assert entry["alternative"]["first_line"] == "Zamek is a ruined castle."
 

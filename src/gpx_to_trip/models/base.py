@@ -209,6 +209,23 @@ def place_ref(osm_type: str, osm_id: int) -> str:
     return f"{osm_type}/{osm_id}"
 
 
+def with_refs(value: Any) -> Any:
+    """``value`` with a ``ref`` beside every ``osm_type`` and ``osm_id`` pair, at any depth.
+
+    For a response only: a place is named by its text form in the rankings and
+    the research, and a response listing it by the pair gives that form too, so
+    a caller reads one name for it. A stored document keeps its fields.
+    """
+    if isinstance(value, list):
+        return [with_refs(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out = {key: with_refs(item) for key, item in value.items()}
+    if "ref" not in out and out.get("osm_type") and out.get("osm_id") is not None:
+        out = {"ref": place_ref(out["osm_type"], out["osm_id"]), **out}
+    return out
+
+
 class OsmReferenced:
     """What every record naming an OpenStreetMap object by ``osm_type`` and
     ``osm_id`` reads it as: its text form and its key.

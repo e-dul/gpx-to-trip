@@ -237,8 +237,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
             "name": args.name,
             "tags": [f"{k}={v}" if v is not None else k for k, v in args.tag or []],
         },
-        "matched": len(matched),
-        "listed": len(listed),
+        "counts": {"matched": len(matched), "listed": len(listed)},
         # Every match counted, not only the listed ones; empty where nothing
         # was cut. Capped like any list a response carries, the cut declared.
         "breakdown": [{"tag": pair, "count": n} for pair, n in breakdown[:MAX_REPORTED_ITEMS]],
@@ -253,6 +252,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         "places": [
             {
                 # No address or contact: the worker's, not the planner's (D-79).
+                "ref": place.place_ref,
                 **{k: v for k, v in place.to_dict().items() if k not in ("lat", "lon", "contact")},
                 # Out and back in minutes, a straight-line lower bound (D-86).
                 "detour_min": round(detour, 1),

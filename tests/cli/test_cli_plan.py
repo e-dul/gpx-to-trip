@@ -1466,7 +1466,7 @@ def test_the_ranking_readers_read_their_own_days_whatever_was_ranked_since(
         assert code == EXIT_OK, envelope
         assert envelope["data"]["ranking_read"]["path"].endswith(f"/ranking-day-{day}-v1.json")
         sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
-        assert [e["ref"] for e in sights["entries"]] == [ref]
+        assert [e["ref"] for e in sights["places"]] == [ref]
 
         code, envelope = _run(capsys, "prefetch-references", "--day", day, "--run", run)
         assert code == EXIT_OK, envelope

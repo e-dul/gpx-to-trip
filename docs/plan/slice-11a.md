@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.81.0): tasks 0, 2 and 3 built; tasks
-4 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.82.0): tasks 0, 2, 3 and 4 built;
+tasks 5 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 4 (task 0's trial rule, design.md § Design
+**To pick up:** task 5 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 5 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 6 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -457,6 +457,37 @@ added lines; *Detail* became three bullets.
 `adjust-variant` give `ref` beside `osm_type` and `osm_id`, from
 `PlaceRef.place_ref`. No stored document changes. *Done when:* the
 replays differ only in these names; `places.*.ref` resolves on all three.
+
+*Built (2026-12-22, 0.82.0).* `rank-candidates`' `top` and `query-ranking`'s
+`entries` are `places` (`cli/research.py`, `ranking/selection.py`, the short
+view's `keep` paths); the counts sit under `counts` in every response that
+held them: `query-ranking` (`ranked`, `matched`, `listed`),
+`rank-candidates` (`ranked`), `query-places` and `query-research`
+(`matched`, `listed`), `query-break` (`in_reach`, `listed`). `ref` is given
+by `query-places` and `query-break` per row, and by `resolve-stops`,
+`save-stop-candidates` and `settle-stop` at every `osm_type`/`osm_id` pair
+of their candidates (`models.base.with_refs`, in `Resolution.to_dict`, so
+the stored candidates keep their fields). tools.md § The response states
+the naming as a convention. Tests: the renamed keys in 5 test files; `ref`
+on `query-places`, `query-break` and `resolve-stops` (an outcome and an
+unresolved line's options), the stored candidates without it.
+
+*Differs from the design:* the third response the item named,
+`adjust-variant`, holds no place by `osm_type`/`osm_id`; the row in
+`cli/adjust.py` the triage cited is `query-break`'s, which gives `ref` now.
+`query-research` and `query-break` were not named and held the same counts,
+so they moved too (the owner's «a response's counts under one `counts`
+object»). *Found while building:* `scripts/testing/dry_run.py` read
+`query-break`'s `in_reach`; with the key moved its *with a choice* figure
+would have read 0 in silence. It reads `counts.in_reach` now.
+
+*Replays:* `replay_versions.py` over the 14 scenarios, every one held under
+both versions, no stored document differs (the report's minute-stamped
+line expected). On a scratch copy of 12-21 at 0.82.0, `query-places`
+`places.*.ref`, `query-ranking` and `rank-candidates`
+`topics.*.places.*.ref`, `resolve-stops` `candidates.*.outcome.ref` each
+resolve, and `counts` reads `{"matched": 40, "listed": 20}`,
+`{"ranked": 93, "matched": 93, "listed": 20}`.
 
 **5. Repeatable flags, and the pass-by list** (S). `--name` on
 `query-places`, `query-ranking` and `query-research` (a place matching

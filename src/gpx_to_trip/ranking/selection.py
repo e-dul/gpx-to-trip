@@ -122,11 +122,13 @@ def query_ranking(
         out.append(
             {
                 "worker": entry.worker,
-                "ranked": len(entry.ranked()),
-                "matched": len(matched),
-                "listed": len(listed),
+                "counts": {
+                    "ranked": len(entry.ranked()),
+                    "matched": len(matched),
+                    "listed": len(listed),
+                },
                 "next_rank": (rest[0].rank if wanted is None and not refs and rest else None),
-                "entries": [_ranking_row(entry, p) for p in listed],
+                "places": [_ranking_row(entry, p) for p in listed],
             }
         )
     return RankingQuery(out)

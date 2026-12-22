@@ -84,10 +84,10 @@ def test_a_ranking_page_lists_the_order_from_a_rank_and_names_the_next():
 
     (topic,) = query_ranking(ranking, topic="research-sights", from_rank=2, limit=2).topics
 
-    assert [e["rank"] for e in topic["entries"]] == [2, 3]
+    assert [e["rank"] for e in topic["places"]] == [2, 3]
     assert topic["next_rank"] == 4
-    assert topic["ranked"] == len(ranked)
-    assert {e["standing"] for e in topic["entries"]} == {"ranked"}
+    assert topic["counts"]["ranked"] == len(ranked)
+    assert {e["standing"] for e in topic["places"]} == {"ranked"}
 
 
 def test_a_name_the_order_does_not_hold_says_who_stands_for_it():
@@ -98,7 +98,7 @@ def test_a_name_the_order_does_not_hold_says_who_stands_for_it():
 
     (topic,) = query_ranking(ranking, topic="research-sights", name=name.upper()).topics
 
-    (entry,) = topic["entries"]
+    (entry,) = topic["places"]
     assert entry["standing"] == "absorbed"
     assert entry["rank"] is None
     assert entry["represented_by"]["ref"] == cluster.representative
@@ -110,7 +110,7 @@ def test_a_ref_finds_a_cut_entry_with_its_reason():
 
     (topic,) = query_ranking(ranking, topic="research-sights", refs=["node/200"]).topics
 
-    (entry,) = topic["entries"]
+    (entry,) = topic["places"]
     assert (entry["standing"], entry["cut"]) == ("cut", "unnamed")
 
 
@@ -169,13 +169,13 @@ def test_a_ranking_row_carries_a_picks_alternative_and_its_clusters_tiers():
     cluster = topic.clusters[0]
 
     (row,) = query_ranking(ranking, topic="research-sights", refs=[cluster.representative]).topics
-    (entry,) = row["entries"]
+    (entry,) = row["places"]
     # Tier 2: the two other tagged members; tier 3: the five linkless (D-78).
     assert [m["ref"] for m in entry["summary_tier"]] == ["node/101", "node/102"]
     assert entry["name_only"] == 5
     first = topic.ranked()[0]
     (row,) = query_ranking(ranking, topic="research-sights", refs=[first.ref]).topics
-    assert row["entries"][0]["alternative"] == (
+    assert row["places"][0]["alternative"] == (
         {"ref": first.alternative, "name": topic.place(first.alternative).name,
          "at_km": topic.place(first.alternative).at_km}
         if first.alternative else None

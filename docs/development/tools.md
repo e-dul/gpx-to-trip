@@ -40,7 +40,13 @@ called and whether or not it succeeded:
   `warning`, or `error`. An `info` issue leaves the status `ok`.
 - `message` is a one-line human summary, with a count appended when something
   needs attention.
-- `data` is `null` when the call could not be carried out.
+- `data` is `null` when the call could not be carried out. Inside it, one
+  name for one thing across commands: a list of places is `places`; a count
+  sits under `counts`, never named like a list (`counts.listed`, not
+  `listed`); a place is named by its `ref` (`node/123`), with `osm_type` and
+  `osm_id` beside it where the document it comes from stores them
+  (`models.base.with_refs`). A planner guesses a key from the last response
+  that held it.
 - `run_id` is the run this call was recorded in, read from that run's
   `manifest.json` rather than from the `--run` path you typed, and `null` where
   the call named no run. Every response that names a document names it by a

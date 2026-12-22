@@ -35,7 +35,9 @@ def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_pa
     assert code == EXIT_OK, envelope
     data = envelope["data"]
     assert [p["name"] for p in data["places"]] == ["Wiata", "Dino"]
-    assert (data["matched"], data["listed"]) == (2, 2)
+    assert (data["counts"]["matched"], data["counts"]["listed"]) == (2, 2)
+    # Named by its ref, as the rankings name it, beside the pair it is stored by.
+    assert [p["ref"] for p in data["places"]] == ["node/2", "node/1"]
     assert "lat" not in data["places"][0]
     assert data["places_read"]["chosen"] == "newest"
     assert (data["breakdown"], data["breakdown_omitted"]) == ([], 0)
@@ -99,7 +101,7 @@ def test_query_places_past_the_response_cap_keeps_the_cheapest_to_reach(
     _, envelope = _run(capsys, "query-places", "--run", run)
 
     data = envelope["data"]
-    assert (data["matched"], data["listed"]) == (count + 1, MAX_REPORTED_ITEMS)
+    assert (data["counts"]["matched"], data["counts"]["listed"]) == (count + 1, MAX_REPORTED_ITEMS)
     names = [p["name"] for p in data["places"]]
     assert "Far off, first" not in names and names[0] == "Shop 1"
     # Every match is counted, the one the cut dropped included.

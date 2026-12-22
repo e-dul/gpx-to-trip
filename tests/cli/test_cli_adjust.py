@@ -294,6 +294,8 @@ def test_query_break_lists_what_a_break_could_take_with_its_figures(
     assert first["current"] is True and first["detour_min"] == bar["detour_min"]
     assert first["within_stop_time"] is True and data["minutes"] == bar["minutes"]
     assert first["weight"]["value"] >= 1.0 and first["hours"] == "unknown"
+    assert first["ref"] == f"{first['osm_type']}/{first['osm_id']}"
+    assert data["counts"]["listed"] == len(data["places"]) <= data["counts"]["in_reach"]
 
     code, missing = _run(capsys, "query-break", "--break", "d9-rest-1.00h", "--run", run)
     assert code == EXIT_INPUT_ERROR and _issue_codes(missing) == {"break_not_found"}

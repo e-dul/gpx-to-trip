@@ -240,6 +240,53 @@ def test_resolve_stops_still_refuses_an_edited_line_left_unread(capsys, tmp_path
     assert issue["detail"]["candidate_id"] == candidate_id("mandatory_stops", "Biedronka, 10 min")
 
 
+def test_resolve_stops_names_each_place_by_its_ref_in_the_response_only(
+    capsys, tmp_path, single_day_gpx
+):
+    """A place is named one way in every response; the stored candidates keep their fields."""
+    run = _grodno_run(capsys, tmp_path, single_day_gpx)
+
+    code, envelope = _run(
+        capsys,
+        "resolve-stops",
+        _readings(
+            tmp_path,
+            [
+                {
+                    "field": "mandatory_stops",
+                    "line": "Zamek Grodno",
+                    "name": "Zamek Grodno",
+                    "kind": "attraction",
+                },
+                {
+                    "field": "mandatory_stops",
+                    "line": "Biedronka",
+                    "name": "Biedronka",
+                    "kind": "resupply",
+                },
+            ],
+        ),
+        "--run",
+        run,
+        "--field",
+        "candidates.*.outcome.ref",
+        "--field",
+        "candidates.*.outcome.considered.*.ref",
+    )
+
+    assert code == EXIT_OK, envelope
+    rows = envelope["data"]["candidates"]
+    assert rows[0]["outcome.ref"] == "node/1"
+    # Two Biedronkas: unresolved, each option named by its ref.
+    assert [o["ref"] for o in rows[1]["outcome.considered"]] == ["node/2", "node/3"]
+    stored = json.loads(
+        (Path(run) / open_run(run).latest_document("stop-candidates")["path"]).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert "ref" not in stored["candidates"][0]["outcome"]
+
+
 def test_save_stop_candidates_records_the_choice_against_what_v1_read(
     capsys, tmp_path, single_day_gpx
 ):
