@@ -32,8 +32,13 @@ from helpers.reported import BudgetDistribution, BudgetWarning
 # The lines any one file a glob matches may hold, by directory: a file written
 # tomorrow has a limit without an entry of its own, and no figure goes stale
 # when a file is cut. A small file growing inside its directory's limit does
-# not warn; the distribution below is where that growth shows.
+# not warn; the distribution below is where that growth shows. The first
+# pattern a file matches sets its limit, so a file's own entry goes before its
+# directory's.
 FILE_LINES = {
+    # The planner reads it whole every run; its own limit, not the glob raised
+    # for every file under .claude/ (owner, 2026-12-21).
+    ".claude/skills/plan-trip/SKILL.md": 1200,
     "docs/specification/*.md": 1000,
     "docs/trip-planning/**/*.md": 300,
     "docs/development/**/*.md": 500,
@@ -79,13 +84,30 @@ def file_sizes(root: Path, pattern: str, files: set[str] | None = None) -> dict[
     return sizes
 
 
+def sizes_by_pattern(
+    root: Path, limits: dict[str, int], files: set[str] | None = None
+) -> dict[str, dict[str, int]]:
+    """Each pattern's files with their lines, a file under the first pattern it matches."""
+    claimed: set[str] = set()
+    grouped: dict[str, dict[str, int]] = {}
+    for pattern in limits:
+        sizes = {
+            name: size
+            for name, size in file_sizes(root, pattern, files).items()
+            if name not in claimed
+        }
+        claimed |= sizes.keys()
+        grouped[pattern] = sizes
+    return grouped
+
+
 def file_overruns(root: Path, limits: dict[str, int], files: set[str] | None = None) -> list[str]:
-    """Each file longer than its glob's limit."""
+    """Each file longer than the limit of the first glob it matches."""
     return [
-        f"{name}: {size} lines, budget {limit}"
-        for pattern, limit in limits.items()
-        for name, size in file_sizes(root, pattern, files).items()
-        if size > limit
+        f"{name}: {size} lines, budget {limits[pattern]}"
+        for pattern, sizes in sizes_by_pattern(root, limits, files).items()
+        for name, size in sizes.items()
+        if size > limits[pattern]
     ]
 
 
@@ -194,10 +216,9 @@ def distribution_line(kind: str, sizes: dict[str, int], limit: int) -> str:
 
 def distribution() -> list[str]:
     """One line per kind that has a size limit."""
-    files = repository_files()
     lines = [
-        distribution_line(pattern, file_sizes(ROOT, pattern, files), limit)
-        for pattern, limit in FILE_LINES.items()
+        distribution_line(pattern, sizes, FILE_LINES[pattern])
+        for pattern, sizes in sizes_by_pattern(ROOT, FILE_LINES, repository_files()).items()
     ]
     entries = {
         entry: size
@@ -258,6 +279,16 @@ def test_a_file_over_its_globs_limit_is_found(tmp_path) -> None:
     assert file_overruns(tmp_path, {"docs/*.md": 2}, tracked) == [
         "docs/short.md: 3 lines, budget 2"
     ]
+
+
+def test_a_files_own_entry_sets_its_limit_before_its_directorys(tmp_path) -> None:
+    (tmp_path / "docs" / "deep").mkdir(parents=True)
+    (tmp_path / "docs" / "deep" / "long.md").write_text("line\n" * 5, encoding="utf-8")
+    (tmp_path / "docs" / "deep" / "other.md").write_text("line\n" * 4, encoding="utf-8")
+    tracked = {"docs/deep/long.md", "docs/deep/other.md"}
+    limits = {"docs/deep/long.md": 6, "docs/**/*.md": 3}
+
+    assert file_overruns(tmp_path, limits, tracked) == ["docs/deep/other.md: 4 lines, budget 3"]
 
 
 def test_the_distribution_of_entry_sizes() -> None:

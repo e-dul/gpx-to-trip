@@ -26,21 +26,6 @@ The run event log exists (D-06a) and is the evidence the items below need.
 *Reuse a previous run's worker results* is V2:
 docs/plan/future/v2.md § *Reusing a previous run's worker results*; the token profile is V3: docs/plan/future/v3.md § *What can leave the planner's context mid-run* (*Profile where a run's tokens go*).
 
-### Which ad-hoc scripts matter
-Open, checked 2026-12-18: a rule only this note states; no line of the procedure,
-the skill or the specification index carries the test. Assigned 2026-12-18: slice 11a
-(docs/plan/slice-11a.md § *From slice 11's sync*), to become a `D-` entry or a
-procedure line, after which this note is deleted.
-
-Every ad-hoc script a planning run needs is a tool that should exist. The test
-for whether one matters is not how awkward it was: **a figure that reaches the
-plan or the report has to come from a tool, and a figure that only informs the
-agent's judgement may come from a script but is never cited as evidence.** The
-prominence ranking in slice 3's second run was the latter and is recorded as
-such. Of slice 7e's second run's scripts, the judgement drafts (research plan,
-selection, adjustment) are the right shape and need nothing; clock reads and
-provenance greps are bookkeeping.
-
 ### What the Bardo–Świdnica rider run found
 `runs/20261114T144756Z-single-day`, a /plan-trip run driven by the owner as
 rider, closed complete on plan v3 after two corrections (request v1 → v3),

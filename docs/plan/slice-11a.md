@@ -1,13 +1,12 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.92.0): tasks 0 and 2 to 16 built;
-tasks 17 and 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.92.0): tasks 0 and 2 to 17 built;
+task 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 17 (task 0's trial rule, design.md § Design
-item 14, applied by every later task, its baseline under task 0), then
-task 18 (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+**To pick up:** task 18 (task 0's trial rule, design.md § Design
+item 14, judged at the close, its baseline under task 0) (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -1306,6 +1305,47 @@ in the run»; its own entry in `tests/repo/test_doc_budget.py`;
 `.claude/skills/review-run/SKILL.md` § 7's clause; engineering.md
 § *Which ad-hoc scripts matter* deleted. *Done when:* the budget test
 passes.
+
+*Built (2026-12-22, 0.92.0; the skill's wording, no version).* SKILL.md
+1258 → 1200 lines, no budget warning. `test_doc_budget.py`'s `FILE_LINES`
+takes `.claude/skills/plan-trip/SKILL.md: 1200` before `.claude/**/*.md: 900`,
+the first pattern a file matches setting its limit (`sizes_by_pattern`, used
+by the overruns and the distribution; test: a file's own entry before its
+directory's). No file matched two patterns before, so no other limit moved.
+review-run § 7: a figure from the planner's script that reached the rider, the
+plan or the report is an issue of the run, not a candidate. engineering.md
+§ *Which ad-hoc scripts matter* deleted.
+
+The cuts, each a line the tools or another step already hold (`git diff
+--word-diff` shows nothing else):
+
+| Cut | Why it goes |
+|---|---|
+| The readings example (§ 3.1) | `schema --model stop-readings --example`, named two lines above, shows each shape |
+| *Every call*'s research guards | steps 5c, 6 and 8 state each refusal where it is met |
+| Readings after a correction (§ 3.1) | task 2: the tool carries and drops (D-96); the refused id is its response's |
+| A lock «read once as the stop» (§ 1) | task 2: the tool drops the lock's repeated reading |
+| Step 5a's ranking timing, the prefetch's wait, the topic order | step 4.1 holds the order and the wait; step 5's head the topic order |
+| The `area_based` variant described twice; the area-stop bullet (§ 6) | one sentence in step 4 |
+| What `propose-stages` reads | nothing to act on |
+| The 15:12 day (§ 4.1) | step 1 tells it |
+| D-88's recorded run (§ 4.1) | D-88's *Why* holds it (documentation.md § 3) |
+| `validate-plan`'s twin of the mapped-hours issue (§ 6); 5c's «a refused result is repaired» | the check's own response; the bullets above it |
+| Step 10's day-end sentence, `abandoned` said twice; *Done when*'s `close-run` clause | step 8.1 and step 10's own lines |
+| *What this skill does not do* as one paragraph; step 9's report list condensed, every item kept | the same said shorter |
+| Ragged paragraphs reflowed at 78 columns, no word changed | the file's own width; only 63 of its lines were wider |
+
+Measured as built, in the order made: the first content cuts 1258 → 1229,
+the reflow → 1213, *What this skill does not do*, step 10 and the second
+round's head → 1207, step 9's list and the last three → 1200.
+
+*Done when*'s «No helper script appears in the run» is now «every figure put
+to the rider came from a call: a script of yours may inform a judgement, never
+a figure». *Decided while building:* the staleness lines stay (task 1
+dropped); the `/status` bullet went in task 13; the recorded-run sentences
+other than D-88's stay, no `D-` entry holding their evidence; step 3's two
+quoted forms of the set-aside question stay (task 9). *Not shown until the
+closing run:* whether the planner works alike with the shorter text.
 
 **18. The scenarios' baselines, then the closing run** (§ *Done when*).
 The baselines are rewritten once, after task 17, with
