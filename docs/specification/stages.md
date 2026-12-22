@@ -570,11 +570,16 @@ whenever the service is absent.
 `--run` is required. Its boundaries come from the run's current plan version
 unless `--boundaries-km` states them, which is for a track the run holds no
 plan for; the response's `boundaries_from` says which it used. Each boundary
-snaps to a recorded track point (D-07).
+snaps to a recorded track point (D-07). A day whose file would be the same
+text as its newest one is that file, named again (`written: false`), not a
+copy; the call's number is past every earlier export's.
 
 **Why.** The days were decided in the plan, so retyping their boundaries is a
 second statement of them that can disagree, and a day's GPX written outside
-the run is a deliverable the run cannot show.
+the run is a deliverable the run cannot show. A copy says nothing the file
+did not: plans v2 to v4 of 12-12 kept the boundary at km 78.0, and their
+exports held three byte-identical files a day, 0.64 MB for two distinct
+ones (owner: «multiple exactly same files in export»); 12-21 likewise.
 
 **Rejected.** An `--out-dir` (the run could not name what it delivered);
 boundaries required on every call (the retyping this removes); a silent

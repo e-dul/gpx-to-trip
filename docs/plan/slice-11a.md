@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.88.0): tasks 0 and 2 to 13 built;
-tasks 14 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.90.0): tasks 0 and 2 to 14 built;
+tasks 15 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 14 (task 0's trial rule, design.md § Design
+**To pick up:** task 15 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 15 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 16 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -1094,6 +1094,55 @@ first line at a known abbreviation (a list in `constants/`, from the 12-21
 cuts: «św.», «pw.», «ul.», «ok.»); `transcript_stats.py --turn <n>`, and
 a failed call shown whole. *Done when:* a test each; 12-21's prefetch
 replayed fetches Diabelski Most once.
+
+*Built* (2026-12-22, 0.90.0, minor: the exports record's days gain
+`written`, and a prefetched first line is a different text).
+
+- *`export-days`* (D-93): a day whose GPX would be the same text as its
+  newest file is that file, named again with `written: false`; nothing is
+  written for it. The call's number is past every earlier export's, its
+  record's and its day files', so a call that wrote nothing keeps a number of
+  its own. The GPX is built as text first (`gpx_io.gpx_text`). 12-21's
+  `exports/`: each day's `-002` byte-identical to its `-001`.
+- *The prefetch's URLs:* already fetched once a call. Diabelski Most in
+  12-21's `prefetch-003.json` is one fetch (`prefetch-3-5`, one raw file, one
+  start time) listed for the two OSM ways naming it; 12-15's Zamek w Rożnowie
+  likewise, for three objects. The item read the per-candidate rows as
+  fetches. Nothing built; *Done when*'s «fetches Diabelski Most once» held
+  already.
+- *A first line* (D-80): the summary's whole extract, or its first 300
+  characters cut at a word with «…»; no sentence split out. Over the
+  recorded runs (12-12 to 12-21) 58 of 225 distinct first lines had stopped
+  at an abbreviation, an ordinal or an initial («Kościół św.», «przy ul.»,
+  «z 2.»). First built with a list of Polish abbreviations in `constants/`,
+  the design's; the owner: «this is just wrong», a word list for one
+  language. Chosen (owner, 2026-12-22): no sentence split. Its cost: first
+  lines median 105 → 215 characters, 63 of 225 ending in «…»; they show in
+  the ranking, the brief and the stop rows.
+- *`transcript_stats.py`*: `--turn N [--agent NAME]` prints an agent's turns
+  N-1 and N, their text, each call whole and its result's first line; every
+  failed call is shown whole below the *Failed calls* table (`Call.whole`).
+  On 12-21's session, turn 232 shows the chained `save-report …;
+  append-note` task 12 rests on.
+
+*Seen, not built:* the prefetch's other clips: an extract at 600 characters
+cut 11 of 328 summaries (611–1222 characters, median 644; what is lost is
+background, as Macelowa Góra's rock colours); no page reached the 20,000
+character text cap or the 1 MB body cap. The summary endpoint itself returns
+an article's lead only, by design (D-80: the prefetch answers identity).
+
+*Replays:* `replay_versions.py` against 85f59d6: nothing failing; 13
+scenarios differ only by `written` on each exported day and an unchanged
+day's path naming its first file; no first line differs (the scenarios'
+pages are authored stand-ins). Full suite (offline) 3344 passed, 1 skipped;
+ruff clean.
+
+*Counts* (before at 0.89.0, after at 0.90.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-93 | 18 → 23 | 2 → 2 | 0 → 0 | 0 → 0 | 0 → 0 |
+| D-80 | 53 → 57 | 7 → 7 | 10 → 10 | 2 → 2 | 0 → 0 |
 
 **15. A route's climbs** (M; a new `D-` entry). A climb is a rise from a
 low to the next high of the profile, filtered by the ascent noise

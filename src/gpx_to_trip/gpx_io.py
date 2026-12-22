@@ -113,6 +113,18 @@ def write_gpx(
     description: str | None = None,
 ) -> Path:
     """Write ``points`` as a single-track, single-segment GPX 1.1 file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(gpx_text(points, name, description), encoding="utf-8")
+    return path
+
+
+def gpx_text(
+    points: Sequence[Point],
+    name: str | None = None,
+    description: str | None = None,
+) -> str:
+    """``points`` as the text of a single-track, single-segment GPX 1.1 file."""
     if not points:
         raise ValueError("Cannot write a GPX file with no points")
 
@@ -126,8 +138,4 @@ def write_gpx(
     )
     track.segments.append(segment)
     gpx.tracks.append(track)
-
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(gpx.to_xml(), encoding="utf-8")
-    return path
+    return gpx.to_xml()

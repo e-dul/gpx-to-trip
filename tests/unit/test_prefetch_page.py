@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from gpx_to_trip.prefetch.page import _first_line
+
 
 def test_a_website_is_kept_as_its_readable_text_and_links():
     from gpx_to_trip.prefetch.page import page_text
@@ -35,3 +37,15 @@ def test_the_readable_text_is_bounded():
 
     assert len(text) <= MAX_TEXT_CHARS + 40
     assert text.endswith("[cut: the page continues]")
+
+
+def test_a_first_line_is_the_extract_unsplit_and_a_long_one_cut_at_a_word():
+    """No sentence is split out: a period ends «św.» as often as a sentence."""
+    short = "Kościół św. Krzyża – kościół, który stał w Głogowie. Rozebrany w latach 60."
+    long = "Ratusz z 2. połowy XIX wieku w Nowym Targu, " * 10
+
+    assert _first_line(short) == short
+    cut = _first_line(long)
+    assert cut.endswith("…") and len(cut) <= 301
+    assert long.startswith(cut[:-1])
+    assert cut[-2] != " " and not cut[:-1].endswith(",")

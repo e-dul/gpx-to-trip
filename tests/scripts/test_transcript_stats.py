@@ -654,3 +654,56 @@ def test_a_call_with_no_timestamp_has_an_unknown_start(tmp_path, capsys):
     transcript = _session(tmp_path)
     assert stats_module.main([str(transcript), "--calls", "--json"]) == 0
     assert {row["start_s"] for row in json.loads(capsys.readouterr().out)} == {None}
+
+
+def test_a_turn_is_shown_with_the_one_before_its_calls_whole(tmp_path, capsys):
+    """--turn N: turn N and N-1, each call as sent and its result's first line."""
+    transcript = tmp_path / "session.jsonl"
+    long = "sleep 60; ls /home/someone/gpx-to-trip/runs/" + "x" * 200
+    said = {
+        "type": "assistant",
+        "message": {
+            "id": "m1",
+            "usage": {"input_tokens": 1, "output_tokens": 1},
+            "content": [{"type": "text", "text": "Checking the run."}],
+        },
+    }
+    _write(
+        transcript,
+        [
+            _assistant("m0", [("u0", "Read", {"file_path": "/repo/a.md"})], 10, 1),
+            _results(("u0", "first line\nsecond")),
+            said,
+            _assistant("m1", [("u1", "Bash", {"command": long})], 10, 1),
+            {
+                "type": "user",
+                "message": {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "u1",
+                            "is_error": True,
+                            "content": "Permission denied",
+                        }
+                    ],
+                },
+            },
+            _assistant("m2", [("u2", "Bash", {"command": "echo later"})], 10, 1),
+            _results(("u2", "later")),
+        ],
+    )
+
+    turns = stats_module.turn_view(transcript, 2)
+
+    assert [t["turn"] for t in turns] == [1, 2]
+    assert turns[0]["calls"][0]["result"] == "first line"
+    assert turns[1]["text"] == ["Checking the run."]
+    assert turns[1]["calls"] == [
+        {"tool": "Bash", "call": long, "result": "Permission denied", "error": True}
+    ]
+    assert stats_module.main([str(transcript), "--turn", "2"]) == 0
+    printed = capsys.readouterr().out
+    assert long in printed and "(failed)" in printed and "echo later" not in printed
+    stats = stats_module.agent_stats(transcript, "coordinator")
+    assert long in stats_module.render_markdown([stats], 5)

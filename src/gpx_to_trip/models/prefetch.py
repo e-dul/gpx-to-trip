@@ -59,7 +59,13 @@ class PrefetchedReference(StrictModel):
         ),
     )
     title: str | None = None
-    first_line: str | None = None
+    first_line: str | None = Field(
+        default=None,
+        description=(
+            "What the page says the place is: a summary's extract unsplit, cut at a word "
+            "past 300 characters with «…»; a website's meta description (D-80)."
+        ),
+    )
     extract: str | None = None
     error: str | None = None
     elapsed_s: NonNegativeFloat | None = None

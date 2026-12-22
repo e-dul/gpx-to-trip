@@ -978,6 +978,10 @@ counting the prefetch against A-17 (the cap is the agents').
   only.
 - **The record**: a `Source` per fetch (Wikipedia `crowd_sourced`, a website
   `unknown`), and what was fetched, each first line, what failed and the time.
+  A first line is the summary's whole extract, or its first 300 characters
+  cut at a word. Not its first sentence: where one ends depends on the
+  language, and in Polish a period also follows an abbreviation (12-12 to
+  12-21: 58 of 225 first lines stopped at one, «Kościół św.»).
 - **No retrieval**: a prefetched page takes the claim it answered off its
   candidate's list and nothing else, so it meets no floor (D-77) and counts as
   no worker's spend.

@@ -49,7 +49,7 @@ def test_a_wikidata_tag_alone_resolves_its_sitelink_in_the_language_given():
     assert calls[1] == "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek"
     assert fetched[0].ok
     # The extract's first sentence, not the register-like description.
-    assert fetched[0].first_line == "Zamek w Żmigrodzie is a ruined castle."
+    assert fetched[0].first_line == "Zamek w Żmigrodzie is a ruined castle. It stands in a park."
 
 
 def test_a_website_is_read_for_its_title_and_description():

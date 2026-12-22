@@ -1,6 +1,7 @@
 """What a planning session read and spent, from the harness transcript.
 
     uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--calls] [--json] [--top N]
+    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] --turn N [--agent NAME]
 
 A development script for this harness (Claude Code), not a package command,
 and the counterpart of `scripts/measure/run_stats.py`. A run records the tool calls,
@@ -47,6 +48,11 @@ its workers are `<session-id>/subagents/agent-*.jsonl`, each with a
   by another task's return, and *working* the rest of the window, the
   coordinator's own model and tool time. Times are seconds from the span's
   first record, so the record holds no clock time and no rider's words.
+
+`--turn N` prints instead one agent's turn N and the turn before it (the
+coordinator's, or `--agent`'s, named as the report names it): each turn's
+text, its calls whole and the first line of each result. A failed call's turn
+is in the *Failed calls* table, and each failed call is shown whole below it.
 
 `--calls` prints instead every call of the span in the order they started, the
 workers' among the coordinator's: seconds from the span's first record, the
@@ -128,6 +134,9 @@ class Call:
     # Seconds from the coordinator's first record to the call; None where
     # either record has no timestamp.
     start_s: float | None = None
+    # The call as sent, whole: a command's text, else its input as JSON. The
+    # summary cuts it at 160 characters, which once hid where a call reached.
+    whole: str = ""
 
 
 @dataclass
@@ -296,6 +305,14 @@ def _error(block: dict) -> str | None:
     if block.get("is_error"):
         return " ".join(text.split())[:160] or "error"
     return None
+
+
+def _whole(use: dict) -> str:
+    """A call as it was sent: a command's text, else its input as JSON."""
+    tool_input = use.get("input") or {}
+    if use.get("name") == "Bash" and "command" in tool_input:
+        return str(tool_input["command"])
+    return json.dumps(tool_input, ensure_ascii=False)
 
 
 def _relative(path: str) -> str:
@@ -531,6 +548,7 @@ def agent_stats(
                     refused=_refused(block),
                     error=_error(block),
                     start_s=_offset(stats.origin, used_at.get(use_id)),
+                    whole=_whole(use),
                 )
             )
     contexts = [
@@ -1018,6 +1036,10 @@ def render_markdown(all_stats: list[AgentStats], top: int) -> str:
                     f"| {call.turn or '—'} | {call.klass} | {error} | "
                     f"{'yes' if retried else 'no'} | `{text}` |"
                 )
+            for call, _ in failed:
+                out.append(
+                    f"\nTurn {call.turn or '—'}, {call.klass}, whole:\n\n```\n{call.whole}\n```"
+                )
         rows = files_read(stats)[:top]
         if rows:
             out.append("\n**Files read**\n\n| Path | Reads | KB |\n|---|---|---|")
@@ -1138,6 +1160,61 @@ def to_json(all_stats: list[AgentStats]) -> str:
     )
 
 
+RESULT_LINE_CHARS = 200
+
+
+def turn_view(transcript: Path, turn: int, run_id: str | None = None) -> list[dict]:
+    """Turns ``turn - 1`` and ``turn``, numbered as ``agent_stats`` numbers them.
+
+    Each holds its text blocks and its calls, whole, each with its result's
+    first line (``RESULT_LINE_CHARS`` at most) and whether it was an error.
+    """
+    entries = _entries(transcript)
+    start, end = run_window(entries, run_id) if run_id else (0, len(entries))
+    turn_of: dict[str, int] = {}
+    turns: dict[int, dict] = {}
+    calls: dict[str, dict] = {}
+    for index in range(start, end):
+        entry = entries[index][1]
+        message = entry.get("message")
+        if not isinstance(message, dict):
+            continue
+        if message.get("usage") and entry.get("type") == "assistant":
+            number = turn_of.setdefault(message.get("id") or f"#{index}", len(turn_of) + 1)
+            if number in (turn - 1, turn):
+                held = turns.setdefault(number, {"turn": number, "text": [], "calls": []})
+                held["text"] += [t for t in _texts(entry) if t not in held["text"]]
+                for use in _uses(entry):
+                    if use.get("id") not in calls:
+                        call = {"tool": use.get("name", ""), "call": _whole(use), "result": None}
+                        calls[use.get("id")] = call
+                        held["calls"].append(call)
+        content = message.get("content")
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                call = calls.get(block.get("tool_use_id"))
+                if call is not None and call["result"] is None:
+                    text = _text(block.get("content")).strip()
+                    call["result"] = text.splitlines()[0][:RESULT_LINE_CHARS] if text else ""
+                    call["error"] = bool(block.get("is_error")) or _error(block) is not None
+    return [turns[n] for n in sorted(turns)]
+
+
+def _turn_markdown(turns: list[dict], turn: int) -> str:
+    if not any(t["turn"] == turn for t in turns):
+        return f"No turn {turn} in the span."
+    out = []
+    for held in turns:
+        out.append(f"## Turn {held['turn']}\n")
+        out.extend(f"> {line}" for text in held["text"] for line in text.splitlines())
+        for call in held["calls"]:
+            mark = " (failed)" if call.get("error") else ""
+            out.append(f"\n**{call['tool']}**{mark}\n\n```\n{call['call']}\n```")
+            out.append(f"→ {call['result'] if call['result'] is not None else '(no result)'}")
+        out.append("")
+    return "\n".join(out)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("transcript", type=Path, help="The session's .jsonl transcript.")
@@ -1145,12 +1222,36 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--calls", action="store_true", help="Print every call in the order they started."
     )
+    parser.add_argument(
+        "--turn", type=int, help="Print one agent's turn N and the turn before, calls whole."
+    )
+    parser.add_argument(
+        "--agent",
+        help="With --turn: the agent as the report names it (default: the coordinator).",
+    )
     parser.add_argument("--json", action="store_true", help="Print JSON instead of Markdown.")
     parser.add_argument("--top", type=int, default=15, help="Rows in the largest-result lists.")
     args = parser.parse_args(argv)
     if not args.transcript.is_file():
         print(f"not a transcript: {args.transcript}", file=sys.stderr)
         return 2
+    if args.turn is not None:
+        path = args.transcript
+        if args.agent and args.agent != "coordinator":
+            subagents = args.transcript.with_suffix("") / "subagents"
+            found = [p for p in subagents.glob("agent-*.jsonl") if p.stem in args.agent]
+            if not found:
+                print(f"no agent {args.agent!r} in {subagents}", file=sys.stderr)
+                return 2
+            path = found[0]
+        run_id = args.run if path == args.transcript else None
+        turns = turn_view(path, args.turn, run_id)
+        print(
+            json.dumps(turns, indent=2, ensure_ascii=False)
+            if args.json
+            else _turn_markdown(turns, args.turn)
+        )
+        return 0
     all_stats = session_stats(args.transcript, args.run)
     if args.calls:
         rows = calls_in_order(all_stats)

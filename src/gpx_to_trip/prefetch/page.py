@@ -8,7 +8,6 @@ claim a page makes stays the worker's (D-11, L-08).
 from __future__ import annotations
 
 import json
-import re
 import urllib.parse
 from html.parser import HTMLParser
 
@@ -140,9 +139,22 @@ def page_text(html: str, base_url: str) -> str:
     return text
 
 
-def _first_sentence(text: str) -> str:
-    match = re.match(r"(.+?[.!?])(\s|$)", text.strip())
-    return (match.group(1) if match else text.strip())[:300]
+# What a first line keeps of an extract: most whole (the recorded runs' median
+# extract is 205 characters), a long one cut at a word.
+_FIRST_LINE_CHARS = 300
+
+
+def _first_line(text: str) -> str:
+    """The whole extract, or its first ``_FIRST_LINE_CHARS`` characters cut at a word and «…».
+
+    Not its first sentence: finding where a sentence ends needs the language.
+    In Polish a period also follows an abbreviation, so cutting at the first
+    period left «Kościół św.» of «Kościół św. Krzyża».
+    """
+    text = " ".join(text.split())
+    if len(text) <= _FIRST_LINE_CHARS:
+        return text
+    return text[: _FIRST_LINE_CHARS + 1].rsplit(" ", 1)[0].rstrip(",;:–-") + "…"
 
 
 def read_response(kind: str, body: str) -> tuple[str | None, str | None, str | None]:
@@ -150,10 +162,10 @@ def read_response(kind: str, body: str) -> tuple[str | None, str | None, str | N
     if kind == "wikipedia":
         document = json.loads(body)
         extract = (document.get("extract") or "").strip() or None
-        # The extract's first sentence says what the place is -- "ruins of a
-        # baroque palace and a Gothic tower" -- where Wikidata's description
-        # is often a register label ("immovable monument in Lower Silesia").
-        first = (extract and _first_sentence(extract)) or document.get("description")
+        # The extract says what the place is -- "ruins of a baroque palace
+        # and a Gothic tower" -- where Wikidata's description is often a
+        # register label ("immovable monument in Lower Silesia").
+        first = (extract and _first_line(extract)) or document.get("description")
         return document.get("title"), first or None, extract and extract[:_MAX_EXTRACT_CHARS]
     head = _Head()
     head.feed(body[:200_000])

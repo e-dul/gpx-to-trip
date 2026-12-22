@@ -73,6 +73,41 @@ def test_export_days_writes_one_file_per_day_inside_the_run(capsys, tmp_path, mu
     assert "boundaries from the --boundaries-km given" in envelope["message"]
 
 
+def test_an_unchanged_day_is_named_by_its_earlier_file_not_copied(capsys, tmp_path, multi_day_gpx):
+    """D-93: 12-21's second export wrote three files byte-identical to the first's."""
+    run = _new_run(capsys, tmp_path)
+
+    def export(boundaries: str) -> dict:
+        _, envelope = _run(
+            capsys, "export-days", str(multi_day_gpx), "--boundaries-km", boundaries, "--run", run
+        )
+        return envelope
+
+    export("60,120")
+    moved = export("60,130")
+    again = export("60,130")
+
+    exports = Path(run) / "exports"
+    assert sorted(p.name for p in exports.glob("*.gpx")) == [
+        "day-1-001.gpx",
+        "day-2-001.gpx",
+        "day-2-002.gpx",
+        "day-3-001.gpx",
+        "day-3-002.gpx",
+    ]
+    assert [(Path(d["path"]).name, d["written"]) for d in moved["data"]["days"]] == [
+        ("day-1-001.gpx", False),
+        ("day-2-002.gpx", True),
+        ("day-3-002.gpx", True),
+    ]
+    assert all(not d["written"] for d in again["data"]["days"])
+    assert "Wrote 0 day files" in again["message"]
+    assert "days 1, 2, 3 unchanged" in again["message"]
+    # Numbered past every earlier export: the third wrote nothing, still its own.
+    assert again["data"]["export"] == 3
+    assert export("70,130")["data"]["days"][0]["path"].endswith("day-1-004.gpx")
+
+
 def test_export_days_takes_the_boundaries_from_the_runs_plan(capsys, tmp_path, multi_day_gpx):
     """D8: the days were decided in the plan; retyping them is how the two disagree."""
     run = _new_run(capsys, tmp_path)
@@ -102,11 +137,12 @@ def test_export_days_takes_the_boundaries_from_the_runs_plan(capsys, tmp_path, m
         "the run's current plan version, plans/plan-v1.json"
     )
     assert envelope["data"]["plan"] == "plans/plan-v1.json"
-    # A second export does not overwrite the files the plan was handed over with.
+    # A second export overwrites nothing: unchanged, it names the files the
+    # plan was handed over with (D-93).
     _, again = _run(capsys, "export-days", str(multi_day_gpx), "--run", run)
     assert again["data"]["export"] == 2
-    assert (Path(run) / "exports" / "day-1-001.gpx").is_file()
-    assert (Path(run) / "exports" / "day-1-002.gpx").is_file()
+    assert again["data"]["days"][0]["path"].endswith("day-1-001.gpx")
+    assert not (Path(run) / "exports" / "day-1-002.gpx").exists()
 
 
 def test_export_days_without_a_plan_or_boundaries_is_refused(capsys, tmp_path, multi_day_gpx):

@@ -25,7 +25,7 @@ from gpx_to_trip.cli.support import (
 from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.correction_reach import days_compared
-from gpx_to_trip.gpx_io import load_track, slice_points, write_gpx
+from gpx_to_trip.gpx_io import gpx_text, load_track, slice_points
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
@@ -543,26 +543,36 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
     total_km = path_length_m(track.points) / 1000.0
     cuts = check_boundaries(boundaries, total_km)
     # Numbered with the call, so a second export does not overwrite the files
-    # the plan was handed over with (D-43).
-    export = len(list(run.exports_dir.glob(f"{args.name_prefix}-1-*.gpx"))) + 1
+    # the plan was handed over with (D-43): past the highest number any day's
+    # file holds, since an unchanged day writes none.
     out_dir = run.exports_dir
+    export = _next_export(out_dir, args.name_prefix)
 
     exports: list[dict[str, Any]] = []
     for index, (start_km, end_km) in enumerate(itertools.pairwise(cuts), start=1):
         points = slice_points(track.points, start_km * 1000.0, end_km * 1000.0)
-        path = write_gpx(
+        text = gpx_text(
             points,
-            out_dir / f"{args.name_prefix}-{index}-{export:03d}.gpx",
             name=f"{track.name or 'Route'} — day {index}",
             description=(
                 f"Day {index}: {start_km:.1f}–{end_km:.1f} km of {track.source_path}. "
                 "Boundaries snap to the nearest recorded track point."
             ),
         )
+        # A day whose track and boundaries are unchanged is the file it was:
+        # named again, not written again (12-21: three byte-identical copies).
+        previous = _newest_day_file(out_dir, args.name_prefix, index)
+        written = previous is None or previous.read_text(encoding="utf-8") != text
+        if written:
+            path = out_dir / f"{args.name_prefix}-{index}-{export:03d}.gpx"
+            path.write_text(text, encoding="utf-8")
+        else:
+            path = previous
         exports.append(
             {
                 "day": index,
                 "path": str(path),
+                "written": written,
                 "requested_start_km": start_km,
                 "requested_end_km": end_km,
                 "exported_distance_km": path_length_m(points) / 1000.0,
@@ -593,12 +603,47 @@ def _handle_export_days(args: argparse.Namespace) -> Result:
         derived_from=[plan_relative] if plan_relative is not None else [],
     )
     data["artifact"] = str(record.path)
+    kept = [day["day"] for day in exports if not day["written"]]
     message = (
-        f"Wrote {len(exports)} day files to {out_dir} covering {total_km:.1f} km, with "
-        f"boundaries from {boundaries_from}. "
-        "Boundaries snap to the nearest recorded track point."
+        f"Wrote {len(exports) - len(kept)} day files to {out_dir} covering {total_km:.1f} km, "
+        f"with boundaries from {boundaries_from}"
+        + (
+            f"; {'day' if len(kept) == 1 else 'days'} {', '.join(map(str, kept))} "
+            "unchanged, named by the earlier file"
+            if kept
+            else ""
+        )
+        + ". Boundaries snap to the nearest recorded track point."
     )
     return Result.ok("export-days", message, data)
+
+
+def _day_number(path: Path) -> int:
+    """The export number a day file's name ends in: ``day-2-003.gpx`` is 3."""
+    return int(path.stem.rsplit("-", 1)[1])
+
+
+def _next_export(out_dir: Path, prefix: str) -> int:
+    """One past every earlier export: its record's number, and any day file's of ``prefix``.
+
+    A call that wrote no day file still has its record, so the two can part.
+    """
+    numbers = [
+        _day_number(path)
+        for path in out_dir.glob(f"{prefix}-*-*.gpx")
+        if path.stem.rsplit("-", 1)[1].isdigit()
+    ]
+    return max(numbers + [len(list(out_dir.glob("exports-*.json")))], default=0) + 1
+
+
+def _newest_day_file(out_dir: Path, prefix: str, day: int) -> Path | None:
+    """The highest-numbered file of ``day``, or None where none was written."""
+    files = [
+        path
+        for path in out_dir.glob(f"{prefix}-{day}-*.gpx")
+        if path.stem[len(f"{prefix}-{day}-") :].isdigit()
+    ]
+    return max(files, key=_day_number, default=None)
 
 
 def add_subcommands(subparsers: Any) -> None:
