@@ -15,7 +15,7 @@ from gpx_to_trip.models.research import (
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.research.merge import current_topics
 from gpx_to_trip.types.research import ResearchQuery
-from gpx_to_trip.utils.text import fold
+from gpx_to_trip.utils.text import holds_any
 
 __all__ = ["query_research"]
 
@@ -39,10 +39,10 @@ def query_research(
     results: Sequence[WorkerResult],
     spend_rows: Sequence[Mapping[str, Any]],
     *,
-    name: str | None = None,
+    names: Sequence[str] = (),
     refs: Sequence[str] = (),
     status: str | None = None,
-    names: Mapping[str, str | None] | None = None,
+    planned_names: Mapping[str, str | None] | None = None,
     limit: int = 20,
     on_day: Callable[[float | None], bool] | None = None,
 ) -> ResearchQuery:
@@ -51,14 +51,16 @@ def query_research(
     ``spend_rows`` are :func:`spend_report`'s, so a candidate's retrievals are
     the same figure ``merge-research`` derives; it is None where no worker's
     topic or result names the candidate, since nothing then says what was
-    spent. With no filter, every candidate in the merge's order. ``status``
+    spent. With no filter, every candidate in the merge's order. ``names``
+    keeps a candidate whose name holds the folded words of any. ``status``
     keeps a candidate holding at least one claim at it. ``unreached`` are the
     planned candidates no finding names, with what was spent on them and why
-    a worker left them, named by ``names`` (the research plans' names, by ref).
+    a worker left them, named by ``planned_names`` (the research plans' names,
+    by ref).
     ``on_day`` keeps a candidate whose kilometre is the day's, as the ranking
     reads a place's day (D-109).
     """
-    wanted = fold(name) if name else None
+    named = holds_any(names)
     spent: dict[str, int] = {}
     for row in spend_rows:
         for entry in row.get("per_candidate") or []:
@@ -79,7 +81,7 @@ def query_research(
     def keep(candidate: MergedCandidate) -> bool:
         if refs and _merged_ref(candidate) not in refs:
             return False
-        if wanted is not None and wanted not in fold(candidate.name):
+        if not named(candidate.name):
             return False
         if on_day is not None and not on_day(candidate.at_km):
             return False
@@ -109,11 +111,11 @@ def query_research(
             }
         )
     merged_refs = {_merged_ref(c) for c in merged.candidates}
-    filtered = bool(refs) or wanted is not None or status is not None or on_day is not None
+    filtered = bool(refs) or any(names) or status is not None or on_day is not None
     unreached = [
         {
             "ref": ref,
-            "name": (names or {}).get(ref),
+            "name": (planned_names or {}).get(ref),
             "retrievals": spent.get(ref),
             "failed_research": failed.get(ref, []),
             "not_researched": left.get(ref, []),

@@ -437,7 +437,7 @@ def pin_outline(chain: Chain, proposed: dict, request: dict, readings: list) -> 
 def _rank_day(chain: Chain, day: int) -> str | None:
     """One day ranked; the ranking's path, None where it was refused."""
     ranked = chain.call("rank-candidates", "--day", str(day))
-    return None if ranked["status"] == "error" else ranked["data"]["path"]
+    return None if ranked["status"] == "error" else ranked["data"]["days"][0]["path"]
 
 
 def _plan_day(chain: Chain, day: int, ranked: str | None = None) -> dict | None:

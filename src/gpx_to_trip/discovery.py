@@ -491,7 +491,7 @@ def places_answer(
     categories: Sequence[str],
     from_km: float | None,
     to_km: float | None,
-    name: str | None,
+    names: Sequence[str],
     tags: Sequence[tuple[str, str | None]],
     at_km: float | None,
     speed_kmh: float | None,
@@ -507,7 +507,7 @@ def places_answer(
     """
     speed = speed_kmh or DEFAULT_FLAT_SPEED_KMH
     matched = query_places(
-        places, categories=categories, from_km=from_km, to_km=to_km, name=name, tags=list(tags)
+        places, categories=categories, from_km=from_km, to_km=to_km, names=names, tags=list(tags)
     )
     listed = cheapest_to_reach(matched, limit, at_km, speed)
     breakdown = (

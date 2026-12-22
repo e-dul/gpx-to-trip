@@ -363,8 +363,12 @@ def _add_query_research(subparsers: Any) -> None:
     )
     parser.add_argument(
         "--name",
+        action="append",
         default=None,
-        help="Words a candidate's name contains, folded for case and diacritics.",
+        help=(
+            "Words a candidate's name contains, folded for case and diacritics (repeatable: "
+            "a candidate matching any)."
+        ),
     )
     parser.add_argument(
         "--ref",
@@ -432,10 +436,12 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
         merged,
         results,
         spend,
-        name=args.name,
+        names=list(args.name or []),
         refs=list(args.ref or []),
         status=args.status,
-        names={c.place_ref: c.name for plan in plans for t in plan.topics for c in t.candidates},
+        planned_names={
+            c.place_ref: c.name for plan in plans for t in plan.topics for c in t.candidates
+        },
         limit=MAX_REPORTED_ITEMS,
         on_day=_on_day(run, args.day) if args.day is not None else None,
     )
@@ -448,7 +454,7 @@ def _handle_query_research(args: argparse.Namespace) -> Result:
         "merged_read": read.to_dict(),
         "research_plan": merged.research_plan,
         "filters": {
-            "name": args.name,
+            "names": list(args.name or []),
             "refs": list(args.ref or []),
             "status": args.status,
             "day": args.day,

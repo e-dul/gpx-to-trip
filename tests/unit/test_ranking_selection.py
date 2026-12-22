@@ -96,7 +96,7 @@ def test_a_name_the_order_does_not_hold_says_who_stands_for_it():
     absorbed = next(m for m in cluster.members if m != cluster.representative)
     name = _sights(ranking).place(absorbed).name
 
-    (topic,) = query_ranking(ranking, topic="research-sights", name=name.upper()).topics
+    (topic,) = query_ranking(ranking, topic="research-sights", names=[name.upper()]).topics
 
     (entry,) = topic["places"]
     assert entry["standing"] == "absorbed"

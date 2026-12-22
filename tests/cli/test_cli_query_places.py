@@ -43,6 +43,15 @@ def test_query_places_lists_a_stretch_without_the_pass_read_whole(capsys, tmp_pa
     assert (data["breakdown"], data["breakdown_omitted"]) == ([], 0)
     assert "By tag" not in envelope["message"]
 
+    # Several names in one call, a place matching any (the 2026-12-21 run looped
+    # one name per call over 2, 5 and 5 names).
+    code, envelope = _run(
+        capsys, "query-places", "--name", "dino", "--name", "SKLEP", "--name", "nic", "--run", run
+    )
+    assert code == EXIT_OK, envelope
+    assert [p["name"] for p in envelope["data"]["places"]] == ["Dino", "Sklep"]
+    assert envelope["data"]["filters"]["names"] == ["dino", "SKLEP", "nic"]
+
 
 def test_query_places_leaves_a_places_address_and_contact_to_the_worker(
     capsys, tmp_path, single_day_gpx

@@ -57,6 +57,7 @@ __all__ = [
     "DAY_OPTION_HELP",
     "Selected",
     "apply_adjustments",
+    "asked_days",
     "call_parameters",
     "current_variant",
     "day_ranking",
@@ -333,6 +334,11 @@ def current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str | N
 
 
 DAY_OPTION_HELP = "The selected variant's day whose newest ranking is read (default: 1)."
+
+
+def asked_days(given: Sequence[int] | None) -> list[int]:
+    """The days a repeatable ``--day`` names, each once in day order; day 1 where none is."""
+    return sorted(set(given or [1]))
 
 
 def ranking_series(day: int) -> str:

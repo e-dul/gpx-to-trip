@@ -335,7 +335,8 @@ from the local cache, its age in the source record and `cached` in
 - **Ask the pass with `query-places`**, by category, stretch or point, name
   or tag, never with a script over `places-<NNN>.json`: the shops near a
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
-  the candidates for a brief with their tags and source id.
+  the candidates for a brief with their tags and source id. Several places
+  by name are one call: `--name` repeated, a place matching any.
 - **An empty category is checked once more**: a server at capacity answers
   `found: 0` even after the tool's second ask (D-20). Read `data.endpoint`
   with `/interpreter` replaced by `/status`; busy, a timeout or a 502 there
@@ -542,9 +543,9 @@ area-based copy. Choose between them as below.
 **Over more than one day, one day at a time** (procedure §4.1, D-106), once
 every night is pinned and the selection saved:
 
-1. **Rank and prefetch every day first** (step 5a): `rank-candidates --day
-   <n>` for each day, then `prefetch-references --day <n>` for each, in the
-   background. They read only the pinned spans, so after day 1 the rider
+1. **Rank and prefetch every day first** (step 5a): one `rank-candidates`
+   with every day (`--day 1 --day 2 …`), then `prefetch-references --day <n>`
+   for each, in the background. They read only the pinned spans, so after day 1 the rider
    never waits on code.
 2. **Then each day in order through steps 4.1 to 6**, day 1 first: the
    message confirming the pinned nights says which day comes next. A
@@ -720,14 +721,16 @@ more than one day, every day's at once after the pin (step 4.1). A changed
 request (a round's answers) is a new rank of the days it reaches:
 
 ```bash
-uv run gpx-to-trip rank-candidates --run <run> --day <n>
+uv run gpx-to-trip rank-candidates --run <run> --day <n> --day <m>
 uv run gpx-to-trip prefetch-references --run <run> --day <n>
 ```
 
 `rank-candidates` ranks the selected variant's day — its span, its meal and
 its backups come from the selection, so it runs after `select-variant` and is
-refused before it (D-88). It cuts and orders each topic (D-78); its response gives the
-cut counts, the clusters, the top of each order and the pass-by list.
+refused before it (D-88). Each `--day` writes its own day's ranking, and the
+response lists each under `days`. It cuts and orders each topic (D-78); its
+response gives the cut counts, the clusters, the top of each order and the
+pass-by list.
 `prefetch-references` fetches the pages of what each topic's research reads —
 the sights' first ranks and the services' triggers — outside the quota
 (D-80). **Run it in the background** — it takes up to a minute — and prepare
@@ -753,7 +756,9 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   the next ranks, when a reply like "fewer ponds" frees slots;
   `query-ranking --day <n> --name <words> --run <run>` for a place the order does not
   show, which comes back with its `standing` and, if a cluster absorbed it,
-  the member it is `represented_by`.
+  the member it is `represented_by`. `--name` and `--day` repeat: several
+  places, or several days, in one call, each day under `days` with its
+  `pass_by` list.
 - **An unnamed place the rider wants** is a stop line for §3.1, never a
   candidate (`research_candidate_unsearchable`, D-78).
 
@@ -841,8 +846,8 @@ uv run gpx-to-trip merge-research --run <run>
 - **What research returned per candidate** (claims; `access`, `hours` and
   `water_available` under `claims_on`, by the date they were asked for; `retrievals`, the
   failures naming it, the planned candidates no worker returned) is
-  `query-research --run <run>`, narrowed with `--day`, `--name`, `--ref` or
-  `--status`; `--day <n>` keeps the places that day holds, its night's area
+  `query-research --run <run>`, narrowed with `--day`, `--name` (repeatable,
+  a candidate matching any), `--ref` or `--status`; `--day <n>` keeps the places that day holds, its night's area
   included (D-107). Quote the rider's summary and the report from it, never from a
   script over the merge and the results (D-94).
 

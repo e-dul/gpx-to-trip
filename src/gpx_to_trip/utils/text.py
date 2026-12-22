@@ -3,7 +3,8 @@
 What lives here is what more than one module needs and none of them owns.
 One rule for every name the package compares or derives from: ``fold`` for a
 comparison -- a rider's spelling against a mapped name (D-55), a query's words
-against a place's, two research claims -- and ``slug`` for an identifier made
+against a place's, two research claims -- with ``holds_any`` a query's
+several names, and ``slug`` for an identifier made
 from a name -- a candidate id, a run id, a worker's file name. A second rule
 anywhere is a match that works for one spelling and fails for another.
 
@@ -17,9 +18,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
-__all__ = ["extend_distinct", "fold", "join_numbers", "slug"]
+__all__ = ["extend_distinct", "fold", "holds_any", "join_numbers", "slug"]
 
 # The letters NFKD leaves whole, so stripping combining marks alone would drop
 # them: *Łódź* would fold to *odz* and never equal a rider's *Lodz* (D-55).
@@ -34,6 +35,18 @@ def fold(text: str) -> str:
     folded = unicodedata.normalize("NFKD", text.casefold().translate(_UNDECOMPOSED))
     stripped = "".join(c for c in folded if not unicodedata.combining(c))
     return " ".join(stripped.split())
+
+
+def holds_any(words: Sequence[str]) -> Callable[[str | None], bool]:
+    """A test of a name: whether it holds the folded words of any of ``words``.
+
+    A query's ``--name``, given once or several times: a place matches any.
+    With no words every name passes, a nameless one too.
+    """
+    wanted = [fold(word) for word in words if word]
+    if not wanted:
+        return lambda _name: True
+    return lambda name: any(word in fold(name or "") for word in wanted)
 
 
 def slug(text: str, fallback: str) -> str:

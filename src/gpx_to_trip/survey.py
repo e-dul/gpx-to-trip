@@ -36,7 +36,7 @@ from gpx_to_trip.constants.places import (
 from gpx_to_trip.place_rules import contact_tags, set_aside_counts
 from gpx_to_trip.types.places import CategoryResult, Gap, GapCoverage, Place, PlaceSurvey
 from gpx_to_trip.utils.geo import Point, TrackIndex
-from gpx_to_trip.utils.text import fold
+from gpx_to_trip.utils.text import holds_any
 
 # Where water is answered from, in the order a row names them: shops and food
 # places first, water points once fetched (D-35).
@@ -299,7 +299,7 @@ def query_places(
     categories: Sequence[str] = (),
     from_km: float | None = None,
     to_km: float | None = None,
-    name: str | None = None,
+    names: Sequence[str] = (),
     tags: Sequence[tuple[str, str | None]] = (),
 ) -> list[Place]:
     """The places of a pass matching every filter given, along the route.
@@ -307,12 +307,12 @@ def query_places(
     A view for the agent's questions -- the candidates near a point or along a
     stretch (procedure §3), the shops near a kilometre, a candidate's tags for a
     brief -- so no run answers them with its own script over the whole pass.
-    It selects and never ranks or matches: ``name`` is the folded words of a
+    It selects and never ranks or matches: a name is the folded words of a
     name occurring in it, which D-55 refuses for a match and a reader asking
-    "which palaces are there" needs. A tag filter is ``(key, value)``, or
-    ``(key, None)`` for any value.
+    "which palaces are there" needs, and a place matches any of ``names``.
+    A tag filter is ``(key, value)``, or ``(key, None)`` for any value.
     """
-    wanted = fold(name) if name else None
+    named = holds_any(names)
     matched: list[Place] = []
     for place in places:
         if categories and place.category not in categories:
@@ -321,7 +321,7 @@ def query_places(
             continue
         if to_km is not None and place.at_km > to_km:
             continue
-        if wanted is not None and wanted not in fold(place.name or ""):
+        if not named(place.name):
             continue
         if any(
             key not in place.tags or (value is not None and place.tags[key] != value)

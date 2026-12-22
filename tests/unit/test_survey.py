@@ -491,7 +491,10 @@ def test_a_query_filters_by_category_folded_name_and_tag():
         return [p.osm_id for p in query_places(places, **filters)]
 
     assert ids(categories=["supplies"]) == [2, 1, 5]
-    assert ids(name="zabka") == [2]
+    assert ids(names=["zabka"]) == [2]
+    # Several names: a place matching any, still in route order.
+    assert ids(names=["zabka", "SKLEP"]) == [2, 5]
+    assert ids(names=["zabka", "nowhere"]) == [2]
     assert ids(tags=[("shop", "convenience")]) == [2, 5]
     assert ids(tags=[("shop", None)]) == [2, 1, 5]
 

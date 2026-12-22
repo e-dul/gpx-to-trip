@@ -1452,6 +1452,97 @@ def test_a_plan_for_a_day_never_ranked_is_refused(capsys, tmp_path, single_day_g
     assert "research_plan_without_ranking" in _issue_codes(envelope)
 
 
+def _three_day_run(capsys, tmp_path, single_day_gpx) -> str:
+    """A run split over three days at km 20 and 42, one attraction on each, nothing ranked."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        65,
+        {20: 1, 42: 1},
+        extra=[
+            _found("Zamek", 12.0, category="attraction", osm_id=11),
+            _found("Kosciol", 30.0, category="attraction", osm_id=33),
+            _found("Wieza", 50.0, category="attraction", osm_id=44),
+        ],
+        pins={1: 20.0, 2: 42.0},
+        days=3,
+    )
+    code, proposed = _run(capsys, "propose-stages", "--run", run)
+    assert code == EXIT_OK, proposed
+    draft = _write(
+        tmp_path / "selection.json",
+        {"variant_id": proposed["data"]["variants"][0]["variant_id"], "reason": "Pinned."},
+    )
+    code, selected = _run(capsys, "select-variant", draft, "--run", run)
+    assert code == EXIT_OK, selected
+    return run
+
+
+def test_one_call_ranks_three_days_each_its_own_ranking(capsys, tmp_path, single_day_gpx):
+    """Four recorded runs ranked their days in bursts of one call per day (8, 6, 8
+    and 9 calls); a repeated --day ranks them in one, each its own series (D-44)."""
+    run = _three_day_run(capsys, tmp_path, single_day_gpx)
+
+    code, ranked = _run(
+        capsys, "rank-candidates", "--day", "3", "--day", "1", "--day", "2", "--run", run
+    )
+
+    assert code == EXIT_OK, ranked
+    days = ranked["data"]["days"]
+    assert [d["day"] for d in days] == [1, 2, 3]
+    assert [Path(d["path"]).name for d in days] == [
+        f"ranking-day-{day}-v1.json" for day in (1, 2, 3)
+    ]
+    sights = [next(t for t in d["topics"] if t["worker"] == "research-sights") for d in days]
+    assert [[p["ref"] for p in t["places"]] for t in sights] == [
+        ["node/11"],
+        ["node/33"],
+        ["node/44"],
+    ]
+    # Each day's row as one call per day writes it (D-44).
+    rows = sorted(open_run(run).documents("ranking"), key=lambda row: row["parameters"]["day"])
+    assert [row["parameters"]["day"] for row in rows] == [1, 2, 3]
+    assert ranked["message"].startswith("Ranked day 1, ")
+
+    # Again, unchanged: nothing written, each day said so.
+    _, again = _run(capsys, "rank-candidates", "--day", "1", "--day", "2", "--run", run)
+    assert [i["code"] for i in again["issues"]].count("revision_unchanged") == 2
+
+    code, queried = _run(
+        capsys, "query-ranking", "--day", "1", "--day", "2", "--day", "3", "--run", run
+    )
+    assert code == EXIT_OK, queried
+    assert [d["day"] for d in queried["data"]["days"]] == [1, 2, 3]
+    # The pass-by list beside each day's topics, as rank-candidates gives it.
+    assert all("pass_by" in d and "pass_by_omitted" in d for d in queried["data"]["days"])
+
+    code, named = _run(
+        capsys,
+        "query-ranking",
+        "--day", "1", "--day", "3", "--name", "zamek", "--name", "WIEZA",
+        "--run", run,
+    )  # fmt: skip
+    assert code == EXIT_OK, named
+    found = [[p["ref"] for t in d["topics"] for p in t["places"]] for d in named["data"]["days"]]
+    assert found == [["node/11"], ["node/44"]]
+    assert named["data"]["filters"]["names"] == ["zamek", "WIEZA"]
+
+
+def test_a_day_the_selection_lacks_refuses_the_whole_call(capsys, tmp_path, single_day_gpx):
+    run = _three_day_run(capsys, tmp_path, single_day_gpx)
+
+    _, ranked = _run(capsys, "rank-candidates", "--day", "1", "--day", "4", "--run", run)
+    assert "ranking_day_not_selected" in _issue_codes(ranked)
+    # Refused before any day was written.
+    assert open_run(run).documents("ranking") == []
+
+    _run(capsys, "rank-candidates", "--day", "1", "--run", run)
+    _, queried = _run(capsys, "query-ranking", "--day", "1", "--day", "2", "--run", run)
+    (missing,) = [i for i in queried["issues"] if i["code"] == "ranking_missing"]
+    assert "--day 2" in missing["message"] and "--day 1" not in missing["message"]
+
+
 def test_the_ranking_readers_read_their_own_days_whatever_was_ranked_since(
     capsys, tmp_path, single_day_gpx, offline_fetch
 ):
@@ -1464,8 +1555,12 @@ def test_the_ranking_readers_read_their_own_days_whatever_was_ranked_since(
     for day, ref in (("1", "node/11"), ("2", "node/44")):
         code, envelope = _run(capsys, "query-ranking", "--day", day, "--run", run)
         assert code == EXIT_OK, envelope
-        assert envelope["data"]["ranking_read"]["path"].endswith(f"/ranking-day-{day}-v1.json")
-        sights = next(t for t in envelope["data"]["topics"] if t["worker"] == "research-sights")
+        assert envelope["data"]["days"][0]["ranking_read"]["path"].endswith(
+            f"/ranking-day-{day}-v1.json"
+        )
+        sights = next(
+            t for t in envelope["data"]["days"][0]["topics"] if t["worker"] == "research-sights"
+        )
         assert [e["ref"] for e in sights["places"]] == [ref]
 
         code, envelope = _run(capsys, "prefetch-references", "--day", day, "--run", run)

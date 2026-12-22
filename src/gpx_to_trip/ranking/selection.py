@@ -22,7 +22,7 @@ from gpx_to_trip.research.plan_review import declined_issues, review_research_pl
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.research import RankingQuery, ResearchPlanReview
 from gpx_to_trip.types.result import Issue, Refusal
-from gpx_to_trip.utils.text import fold
+from gpx_to_trip.utils.text import holds_any
 
 __all__ = [
     "apply_ranking",
@@ -90,7 +90,7 @@ def query_ranking(
     *,
     topic: str | None = None,
     from_rank: int = 1,
-    name: str | None = None,
+    names: Sequence[str] = (),
     refs: Sequence[str] = (),
     limit: int = 20,
 ) -> RankingQuery:
@@ -98,24 +98,22 @@ def query_ranking(
 
     With neither ``name`` nor ``refs``, a topic's ranked entries in rank order
     from ``from_rank``, ``limit`` of them, and ``next_rank`` for the page after
-    (None at the end). With either, every entry of the topic it matches,
+    (None at the end). With either, every entry of the topic they match,
     whatever its standing, so an entry the order does not hold says why: cut,
-    or absorbed into a cluster another member stands for. A name matches by
-    its folded words, as ``query-places``' does.
+    or absorbed into a cluster another member stands for. An entry matches
+    any of ``names`` by its folded words, as ``query-places``' does, or any
+    of ``refs``.
     """
-    wanted = fold(name) if name else None
+    lookup = any(names) or bool(refs)
+    named = holds_any(names)
     out = []
     for entry in ranking.topics:
         if topic is not None and entry.worker != topic:
             continue
-        if wanted is None and not refs:
+        if not lookup:
             matched = [p for p in entry.ranked() if (p.rank or 0) >= from_rank]
         else:
-            matched = [
-                p
-                for p in entry.places
-                if p.ref in refs or (wanted is not None and wanted in fold(p.name or ""))
-            ]
+            matched = [p for p in entry.places if p.ref in refs or (any(names) and named(p.name))]
             matched.sort(key=lambda p: (p.rank is None, p.rank or 0, p.at_km))
         listed = matched[:limit]
         rest = matched[limit:]
@@ -127,7 +125,7 @@ def query_ranking(
                     "matched": len(matched),
                     "listed": len(listed),
                 },
-                "next_rank": (rest[0].rank if wanted is None and not refs and rest else None),
+                "next_rank": (rest[0].rank if not lookup and rest else None),
                 "places": [_ranking_row(entry, p) for p in listed],
             }
         )

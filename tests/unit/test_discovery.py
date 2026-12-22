@@ -177,7 +177,7 @@ def test_a_cut_keeps_the_quickest_to_reach_and_counts_the_rest_by_tag():
         categories=[],
         from_km=None,
         to_km=None,
-        name=None,
+        names=[],
         tags=[],
         at_km=None,
         speed_kmh=None,

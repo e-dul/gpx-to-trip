@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.82.0): tasks 0, 2, 3 and 4 built;
-tasks 5 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.83.0): tasks 0, 2, 3, 4 and 5 built;
+tasks 6 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 5 (task 0's trial rule, design.md § Design
+**To pick up:** task 6 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 6 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 7 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -494,6 +494,47 @@ resolve, and `counts` reads `{"matched": 40, "listed": 20}`,
 any); `--day` on `rank-candidates` and `query-ranking` (each day writes its
 own ranking, D-106's order unchanged); `query-ranking` returns `pass_by`.
 *Done when:* one call ranks three days; tests.
+
+*Built (2026-12-22, 0.83.0).* `--name` is repeatable on `query-places`,
+`query-ranking` and `query-research`, a place matching any
+(`utils.text.holds_any`, the one fold test the three share); each echoes
+`filters.names`. `--day` is repeatable on `rank-candidates` and
+`query-ranking` (`cli.support.asked_days`: each day once, in day order,
+day 1 where none is given). `rank-candidates` checks every day against the
+selection before it writes any, then ranks each through the one-day path:
+each day's ranking is its own series with the row one call per day writes
+(`parameters.day` the day, not the list). Both list each day under `days`,
+one shape for one day or several; `rank-candidates` keeps `places_read` and
+`note` at the top, `query-ranking` `filters` and `prefetch` (the prefetches
+read once for every day). `query-ranking` gives each day's `pass_by` and
+`pass_by_omitted`, as `rank-candidates` does (`_pass_by`). A day with no
+ranking refuses `query-ranking` naming every such day and its
+`--day` flags. The short view shrinks a read record in each of `days`, and
+its kept paths are `days.*.topics.*.places.*`. The plan-trip skill ranks
+every day in one call, and says the repeats; tools.md states both as the
+convention. Tests: one call ranks three days given out of order, each its
+own v1 and row, and an unchanged re-rank says so per day; `query-ranking`
+over three days with `pass_by` on each, and two names over two days; a day
+the selection lacks refuses before any write, a missing ranking names its
+day; two or three names on `query-places`, `query-research` and the
+survey's query; the short view over `days`.
+
+*Decided while building:* `days` always, not only for several days: the
+owner's «one shape for one path or several» (D-02e, task 3) applied to
+days. `pass_by` is given whole, whatever `--topic` or `--name`: it is the
+day's list, short (at most five), and the planner asked for it whole.
+*Found while building:* `scripts/testing/dry_run.py` read the ranking's
+path at `data.path`; it reads `data.days.0.path` now.
+
+*Replays:* `replay_versions.py` over the 14 scenarios, every one held under
+both versions; the only lines that differ are the report's minute stamp.
+On a scratch copy of 12-21 at 0.83.0, `rank-candidates --day 3 --day 1
+--day 2` ranked the three days in one call: days 1 and 2 `revision_unchanged`
+(v7, v8), day 3 written as v7 over selection v17 (the recorded run never
+re-ranked day 3 after it); on a second copy `rank-candidates --day 3`
+alone finds that v7 current, so the call wrote what one call per day writes.
+`query-ranking` over the three days with `--name zamek --name kościół`
+matched 7, 9 and 23 sights, each day with its `pass_by`.
 
 **6. `query-stages`, and `propose-stages`' short view** (M). *Decided,
 overrulable:* the short view gives per variant its id, day count,

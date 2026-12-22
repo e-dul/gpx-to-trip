@@ -17,9 +17,8 @@ from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
-    DAY_OPTION_HELP,
     Selected,
-    call_parameters,
+    asked_days,
     day_ranking,
     ranking_series,
     read_discovered,
@@ -40,8 +39,9 @@ from gpx_to_trip.ranking.selection import query_checks, query_ranking, ranked_da
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.types.places import Discovered
-from gpx_to_trip.types.result import Refusal, Result
+from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
+from gpx_to_trip.utils.text import join_numbers
 from gpx_to_trip.variants import proposal_pacing
 
 __all__ = ["add_subcommands"]
@@ -54,7 +54,8 @@ def _add_rank_candidates(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "rank-candidates",
-        "Cut and order a day's discovered candidates per research topic (the cut and the order, D-78).",
+        "Cut and order a day's discovered candidates per research topic (the cut and the "
+        "order, D-78), for one day or several.",
         reads="the selection, the newest pass, the request",
         writes="places/ranking-day-<N>-v<V>.json",
         decisions="D-78, D-88",
@@ -62,10 +63,12 @@ def _add_rank_candidates(subparsers: Any) -> None:
     parser.add_argument(
         "--day",
         type=int,
-        default=1,
+        action="append",
+        default=None,
         help=(
-            "The selected variant's day ranked (default: 1). Its span, its meal and its "
-            "backups are read from the run's selection (D-88)."
+            "The selected variant's day ranked (repeatable, each day its own ranking; "
+            "default: 1). Its span, its meal and its backups are read from the run's "
+            "selection (D-88)."
         ),
     )
     parser.add_argument(
@@ -76,12 +79,16 @@ def _add_rank_candidates(subparsers: Any) -> None:
 
 
 def _handle_rank_candidates(args: argparse.Namespace) -> Result:
-    """Rank the day's candidates per topic and save the ranking as a revision over places.
+    """Rank each day's candidates per topic and save each ranking as a revision over places.
 
-    The day is the selected variant's: its span is what is ranked, and its meal
+    A day is the selected variant's: its span is what is ranked, and its meal
     and the stretches between its stops are what trigger the services (D-88).
     A run with no selection is refused -- research spends on the days the rider
-    rides, which exist once one is chosen (procedure §5).
+    rides, which exist once one is chosen (procedure §5). Several days are
+    ranked in day order, each written as its own day's series (D-44), so the
+    call equals one call per day; a day the selection lacks refuses the call
+    before any is written. The response lists each day under ``days``, one
+    shape for one day or several.
     """
     run = open_run(args.run)
     try:
@@ -95,17 +102,27 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
             "the ranking takes the selected day's span, and its meal and backups trigger "
             "the services (D-88).",
         ) from refusal
-    day_plan = ranked_day(selected.variant, args.day)
+    day_plans = [ranked_day(selected.variant, day) for day in asked_days(args.day)]
     read, discovered = _read_places(run, args.places)
 
-    ranked = _rank_and_write(run, args, selected, day_plan, read, discovered)
-    topics = _topic_rows(ranked.ranking)
-    return Result.from_issues(
-        "rank-candidates",
-        _ranked_message(ranked, topics),
-        _ranked_data(ranked, topics, read),
-        [*ranking_issues(day_plan, ranked.ranking), *revision_unchanged(ranked.document)],
-    )
+    days: list[dict[str, Any]] = []
+    messages: list[str] = []
+    issues: list[Issue] = []
+    for day_plan in day_plans:
+        ranked = _rank_and_write(run, selected, day_plan, read, discovered)
+        topics = _topic_rows(ranked.ranking)
+        messages.append(_ranked_message(ranked, topics))
+        days.append(_ranked_data(ranked, topics))
+        issues += [*ranking_issues(day_plan, ranked.ranking), *revision_unchanged(ranked.document)]
+    data = {"places_read": read.to_dict(), "days": days, "note": _RANKED_NOTE}
+    return Result.from_issues("rank-candidates", " ".join(messages), data, issues)
+
+
+_RANKED_NOTE = (
+    "Code ranks and the planner selects: a research plan carries the candidates it "
+    "takes from this ranking, and a candidate out of order, cut or absorbed into a "
+    "cluster states why in its note. The cut places stay in the ranking document."
+)
 
 
 def _read_places(run: Run, given: str | None) -> tuple[DocumentRead, Discovered]:
@@ -136,7 +153,6 @@ class _Ranked:
 
 def _rank_and_write(
     run: Run,
-    args: argparse.Namespace,
     selected: Selected,
     day_plan: DayPlan,
     read: DocumentRead,
@@ -154,7 +170,7 @@ def _rank_and_write(
     ranking = rank_candidates(
         discovered.places,
         discovered.source_ids,
-        day=args.day,
+        day=day_plan.day,
         from_km=from_km,
         to_km=to_km,
         # The research budget's quotas set each topic's spans, one per retrieval.
@@ -179,7 +195,7 @@ def _rank_and_write(
     )
     # One series per day: a day's newest is its own, and a revision supersedes
     # only its own day's (D-44).
-    series = ranking_series(args.day)
+    series = ranking_series(day_plan.day)
     version = run.next_number(
         RANKING, directory="places", discriminator=series, numbering="version"
     )
@@ -191,7 +207,7 @@ def _rank_and_write(
         ranking.model_dump(mode="json"),
         directory="places",
         discriminator=series,
-        parameters={**call_parameters(args, "day"), "from_km": from_km, "to_km": to_km},
+        parameters={"day": day_plan.day, "from_km": from_km, "to_km": to_km},
         derived_from=[places_relative, request_path, selection_path],
     )
     if not document.written:
@@ -267,11 +283,9 @@ def _ranked_message(ranked: _Ranked, topics: list[dict[str, Any]]) -> str:
     )
 
 
-def _ranked_data(
-    ranked: _Ranked, topics: list[dict[str, Any]], read: DocumentRead
-) -> dict[str, Any]:
+def _ranked_data(ranked: _Ranked, topics: list[dict[str, Any]]) -> dict[str, Any]:
+    """One day's ranking as the response lists it under ``days``."""
     ranking = ranked.ranking
-    to_see = ranking.topic("research-sights")
     return {
         "path": str(ranked.document.path),
         "version": ranking.version,
@@ -281,16 +295,18 @@ def _ranked_data(
         "priority": ranked.priority,
         "selection": ranked.selection_path,
         "variant_id": ranking.variant_id,
-        "places_read": read.to_dict(),
         "cluster_factor": ranking.cluster_factor,
         "topics": topics,
+        **_pass_by(ranking),
+    }
+
+
+def _pass_by(ranking: CandidateRanking) -> dict[str, Any]:
+    """The places a day may offer as a pass-by, unresearched, and how many it left out (D-27)."""
+    to_see = ranking.topic("research-sights")
+    return {
         "pass_by": [_named(to_see.place(ref)) for ref in ranking.pass_by] if to_see else [],
         "pass_by_omitted": ranking.pass_by_omitted,
-        "note": (
-            "Code ranks and the planner selects: a research plan carries the candidates it "
-            "takes from this ranking, and a candidate out of order, cut or absorbed into a "
-            "cluster states why in its note. The cut places stay in the ranking document."
-        ),
     }
 
 
@@ -331,13 +347,22 @@ def _add_query_ranking(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         QUERY_RANKING,
-        "List a stored ranking's entries per topic: its order past the response's top, or "
-        "where a named place stands.",
-        reads="a day's newest ranking (--day)",
+        "List a stored ranking's entries per topic: its order past the response's top, "
+        "where a named place stands, and the day's pass-by list.",
+        reads="each day's newest ranking (--day)",
         writes="nothing",
         decisions="D-02c, D-78, D-94",
     )
-    parser.add_argument("--day", type=int, default=1, help=DAY_OPTION_HELP)
+    parser.add_argument(
+        "--day",
+        type=int,
+        action="append",
+        default=None,
+        help=(
+            "The selected variant's day whose newest ranking is read (repeatable, each day "
+            "listed under days; default: 1)."
+        ),
+    )
     parser.add_argument(
         "--topic",
         default=None,
@@ -354,10 +379,11 @@ def _add_query_ranking(subparsers: Any) -> None:
     )
     parser.add_argument(
         "--name",
+        action="append",
         default=None,
         help=(
-            "Words a place's name contains, folded for case and diacritics: every entry it "
-            "matches, ranked, cut or absorbed into a cluster."
+            "Words a place's name contains, folded for case and diacritics (repeatable: a "
+            "place matching any): every entry matched, ranked, cut or absorbed into a cluster."
         ),
     )
     parser.add_argument(
@@ -371,75 +397,87 @@ def _add_query_ranking(subparsers: Any) -> None:
 
 
 def _handle_query_ranking(args: argparse.Namespace) -> Result:
-    """A page of the stored ranking, or where named places stand in it (D-02c, D-78, D-94).
+    """A page of each stored ranking asked, or where named places stand in it (D-02c, D-78, D-94).
 
     The ranking document holds every entry; ``rank-candidates`` returns each
     topic's top. This reads the rest without a script: the order past the top,
     and for a place the order does not hold, whether it was cut or absorbed
-    into a cluster and which member stands for it. Nothing is written.
+    into a cluster and which member stands for it; and the day's pass-by list.
+    Each day asked is its own newest ranking, listed under ``days``, one shape
+    for one day or several. Nothing is written.
     """
     run = open_run(args.run)
-    read = day_ranking(run, args.day)
-    if read.path is None:
+    reads = {day: day_ranking(run, day) for day in asked_days(args.day)}
+    missing = [day for day, read in reads.items() if read.path is None]
+    if missing:
         return Result.input_error(
             QUERY_RANKING,
             "ranking_missing",
-            f"This run holds no ranking of day {args.day}. Run rank-candidates --day "
-            f"{args.day} first.",
+            f"This run holds no ranking of day {join_numbers(missing)}. Run rank-candidates "
+            + " ".join(f"--day {day}" for day in missing)
+            + " first.",
         )
-    ranking = read_model(
-        read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"
-    )
-    query_checks(ranking, args.topic, args.from_rank)
-    found = query_ranking(
-        ranking,
-        topic=args.topic,
-        from_rank=args.from_rank,
-        name=args.name,
-        refs=list(args.ref or []),
-        limit=MAX_REPORTED_ITEMS,
-    )
-    topics = found.to_dict()
-    prefetch_state = _with_first_lines(run, read, topics)
-    lookup = args.name is not None or bool(args.ref)
-    message = (
-        "; ".join(
-            f"{t['worker']}: {t['counts']['matched']} match, {t['counts']['listed']} listed"
-            if lookup
-            else f"{t['worker']}: ranks {args.from_rank}+ of {t['counts']['ranked']}, "
-            f"{t['counts']['listed']} listed"
-            + (f", next from {t['next_rank']}" if t["next_rank"] else "")
-            for t in found.topics
+    names = list(args.name or [])
+    refs = list(args.ref or [])
+    lookup = any(names) or bool(refs)
+    lines = _prefetched_lines(run)
+    days: list[dict[str, Any]] = []
+    messages: list[str] = []
+    for read in reads.values():
+        assert read.path is not None
+        ranking = read_model(
+            read.path, CandidateRanking, "ranking_unreadable", f"the ranking {read.path}"
         )
-        + "."
-    )
+        query_checks(ranking, args.topic, args.from_rank)
+        found = query_ranking(
+            ranking,
+            topic=args.topic,
+            from_rank=args.from_rank,
+            names=names,
+            refs=refs,
+            limit=MAX_REPORTED_ITEMS,
+        )
+        topics = found.to_dict()
+        if lines is not None:
+            _with_first_lines(lines, topics)
+        days.append(
+            {"day": ranking.day, "ranking_read": read.to_dict(), **topics, **_pass_by(ranking)}
+        )
+        messages.append(
+            f"Day {ranking.day}: "
+            + "; ".join(
+                f"{t['worker']}: {t['counts']['matched']} match, {t['counts']['listed']} listed"
+                if lookup
+                else f"{t['worker']}: ranks {args.from_rank}+ of {t['counts']['ranked']}, "
+                f"{t['counts']['listed']} listed"
+                + (f", next from {t['next_rank']}" if t["next_rank"] else "")
+                for t in found.topics
+            )
+            + "."
+        )
     data = {
-        "ranking_read": read.to_dict(),
-        "day": ranking.day,
         "filters": {
             "topic": args.topic,
             "from_rank": None if lookup else args.from_rank,
-            "name": args.name,
-            "refs": list(args.ref or []),
+            "names": names,
+            "refs": refs,
         },
-        "prefetch": prefetch_state,
-        **topics,
+        "prefetch": "not_run" if lines is None else "used",
+        "days": days,
     }
-    return Result.from_issues(QUERY_RANKING, message, data, [])
+    return Result.from_issues(QUERY_RANKING, " ".join(messages), data, [])
 
 
-def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> str:
-    """Each entry's prefetched ``first_line``, from the run's prefetches, newest first.
+def _prefetched_lines(run: Run) -> dict[str, str] | None:
+    """Each place's prefetched ``first_line``, from the run's prefetches, newest first.
 
     §4.1's question names each candidate with its first line, and a run joined
     the two by script from the prefetch's response. A line is the place's own
     page's, whichever call fetched it: a page is fetched once per run and
     carried after (D-80). The line is a Wikipedia sentence or a website's
-    title, crowd_sourced or unknown, never an answer (D-29); None where nothing
-    was fetched for the entry. Returns ``used``, or ``not_run`` where the run
-    holds no prefetch.
+    title, crowd_sourced or unknown, never an answer (D-29). None where the
+    run holds no prefetch.
     """
-    del read
     rows = sorted(run.documents(PREFETCH), key=lambda row: -(row.get("number") or 0))
     calls = []
     for row in rows:
@@ -450,8 +488,12 @@ def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> st
         except (OSError, ValueError):
             continue
     if not calls:
-        return "not_run"
-    lines = first_lines(calls)
+        return None
+    return first_lines(calls)
+
+
+def _with_first_lines(lines: dict[str, str], found: dict[str, Any]) -> None:
+    """Each entry's ``first_line``, None where nothing was fetched for it."""
     for topic in found.get("topics", []):
         for entry in topic.get("places", []):
             entry["first_line"] = lines.get(entry["ref"])
@@ -459,7 +501,6 @@ def _with_first_lines(run: Run, read: DocumentRead, found: dict[str, Any]) -> st
             for nested in [entry.get("alternative"), *(entry.get("summary_tier") or ())]:
                 if nested:
                     nested["first_line"] = lines.get(nested["ref"])
-    return "used"
 
 
 def add_subcommands(subparsers: Any) -> None:

@@ -66,25 +66,52 @@ def test_a_command_with_nothing_to_cut_prints_its_data_with_no_omitted_list():
 
 
 def test_items_keep_only_the_named_keys_and_the_cut_keys_are_named_once():
+    record = {"path": "places/ranking-day-1-v1.json", "kind": "ranking", "version": 1}
     data = {
-        "topics": [
+        "days": [
             {
-                "worker": "research-sights",
-                "places": [
-                    {"ref": "node/1", "name": "A", "rank": 1, "at_km": 2.0, "offset_m": 5.0},
-                    {"ref": "node/2", "name": "B", "rank": 2, "at_km": 3.0, "categories": ["x"]},
+                "day": 1,
+                "ranking_read": record,
+                "topics": [
+                    {
+                        "worker": "research-sights",
+                        "places": [
+                            {
+                                "ref": "node/1",
+                                "name": "A",
+                                "rank": 1,
+                                "at_km": 2.0,
+                                "offset_m": 5.0,
+                            },
+                            {
+                                "ref": "node/2",
+                                "name": "B",
+                                "rank": 2,
+                                "at_km": 3.0,
+                                "categories": ["x"],
+                            },
+                        ],
+                    }
                 ],
-            }
+            },
+            {"day": 2, "ranking_read": {**record, "path": "places/ranking-day-2-v1.json"}},
         ]
     }
     view = short("query-ranking", data, None)
-    assert view["topics"][0]["places"] == [
+    assert view["days"][0]["topics"][0]["places"] == [
         {"ref": "node/1", "name": "A", "rank": 1, "at_km": 2.0},
         {"ref": "node/2", "name": "B", "rank": 2, "at_km": 3.0},
     ]
+    # A day's record of the ranking it read shrinks to its path, as at the top.
+    assert [d["ranking_read"] for d in view["days"]] == [
+        "places/ranking-day-1-v1.json",
+        "places/ranking-day-2-v1.json",
+    ]
     assert view["omitted"] == [
-        "topics.*.places.*.offset_m",
-        "topics.*.places.*.categories",
+        "days.*.ranking_read.kind",
+        "days.*.ranking_read.version",
+        "days.*.topics.*.places.*.offset_m",
+        "days.*.topics.*.places.*.categories",
     ]
 
 

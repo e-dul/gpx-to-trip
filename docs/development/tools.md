@@ -46,7 +46,11 @@ called and whether or not it succeeded:
   `listed`); a place is named by its `ref` (`node/123`), with `osm_type` and
   `osm_id` beside it where the document it comes from stores them
   (`models.base.with_refs`). A planner guesses a key from the last response
-  that held it.
+  that held it. A filter a planner loops over takes several values instead
+  (`--name` on the three queries, a place matching any), and a command
+  asked for several days lists each under `days`, one shape for one day or
+  several (`rank-candidates`, `query-ranking`; each day still its own
+  ranking).
 - `run_id` is the run this call was recorded in, read from that run's
   `manifest.json` rather than from the `--run` path you typed, and `null` where
   the call named no run. Every response that names a document names it by a
@@ -81,7 +85,8 @@ output.
 With no `--field`, `data` is the command's short view: what the next step
 reads, with `omitted` listing by path what it left out (D-02e). A record of a
 document the call read (`places_read`, `ranking_read`, `merged_read`,
-`request_record`, `stop_candidates`) is that document's path, and a path
+`request_record`, `stop_candidates`), at the top or in each of `days`, is
+that document's path, and a path
 inside the run is relative to it. `--field` reads the whole data, the omitted
 paths included. A command's own cut is its `Shape` in `cli.short.SHAPES`;
 a command with none prints its data whole but for those two.

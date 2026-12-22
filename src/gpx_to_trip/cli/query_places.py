@@ -153,8 +153,12 @@ def _add_query_places(subparsers: Any) -> None:
     )
     parser.add_argument(
         "--name",
+        action="append",
         default=None,
-        help="Words a place's name contains, folded for case and diacritics.",
+        help=(
+            "Words a place's name contains, folded for case and diacritics (repeatable: "
+            "a place matching any)."
+        ),
     )
     parser.add_argument(
         "--tag",
@@ -209,7 +213,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
         categories=categories,
         from_km=from_km,
         to_km=to_km,
-        name=args.name,
+        names=list(args.name or []),
         tags=list(args.tag or []),
         at_km=args.at_km,
         speed_kmh=request.rider.avg_speed_kmh if request is not None else None,
@@ -234,7 +238,7 @@ def _handle_query_places(args: argparse.Namespace) -> Result:
             "from_km": from_km,
             "to_km": to_km,
             "at_km": args.at_km,
-            "name": args.name,
+            "names": list(args.name or []),
             "tags": [f"{k}={v}" if v is not None else k for k, v in args.tag or []],
         },
         "counts": {"matched": len(matched), "listed": len(listed)},

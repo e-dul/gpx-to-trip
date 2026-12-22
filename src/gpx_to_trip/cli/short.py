@@ -16,8 +16,8 @@ document, a figure or an issue: the envelope's ``status``, ``message`` and
 
 Every command's view does two things: a record of which document the call read
 (``places_read``, ``ranking_read``, ``merged_read``, ``request_record``,
-``stop_candidates``) shrinks to that document's path, and a path inside the run
-is written relative to it. A command's own cut, where it has one, is a
+``stop_candidates``) shrinks to that document's path, at the top or in each of a
+response's ``days``, and a path inside the run is written relative to it. A command's own cut, where it has one, is a
 :class:`Shape` in :data:`SHAPES`.
 """
 
@@ -105,9 +105,9 @@ SHAPES: dict[str, Shape] = {
     "save-stop-candidates": _RESOLUTION,
     "settle-stop": _RESOLUTION,
     "rank-candidates": Shape(
-        drop=("topics.*.cluster_bins", "topics.*.clusters"),
+        drop=("days.*.topics.*.cluster_bins", "days.*.topics.*.clusters"),
         keep={
-            "topics.*.places.*": (
+            "days.*.topics.*.places.*": (
                 "ref",
                 "name",
                 "rank",
@@ -124,7 +124,7 @@ SHAPES: dict[str, Shape] = {
     ),
     "query-ranking": Shape(
         keep={
-            "topics.*.places.*": (
+            "days.*.topics.*.places.*": (
                 "ref",
                 "name",
                 "rank",
@@ -175,11 +175,19 @@ def short(command: str, data: Any, run_dir: Path | None) -> Any:
         return data
     view = _relative(_copy(data), run_dir)
     omitted: list[str] = []
-    for key in READ_RECORDS:
-        record = view.get(key)
-        if isinstance(record, dict) and "path" in record:
-            omitted += [f"{key}.{name}" for name in record if name != "path"]
-            view[key] = record["path"]
+    days = view.get("days")
+    holders = [("", view)] + [
+        ("days.*.", day)
+        for day in (days if isinstance(days, list) else [])
+        if isinstance(day, dict)
+    ]
+    for prefix, holder in holders:
+        for key in READ_RECORDS:
+            record = holder.get(key)
+            if isinstance(record, dict) and "path" in record:
+                omitted += [f"{prefix}{key}.{name}" for name in record if name != "path"]
+                holder[key] = record["path"]
+    omitted = list(dict.fromkeys(omitted))
     shape = SHAPES.get(command)
     if shape is not None:
         if shape.top is not None:

@@ -108,7 +108,9 @@ def _answered() -> tuple[WorkerResult, list[dict]]:
 def test_a_candidates_research_comes_with_its_spend_and_its_failures():
     result, rows = _answered()
 
-    found = query_research(_merged_two(), [result], rows, names={"node/3": "Krzyż"}).to_dict()
+    found = query_research(
+        _merged_two(), [result], rows, planned_names={"node/3": "Krzyż"}
+    ).to_dict()
 
     first, second = found["candidates"]
     assert first["claims_on"]["2026-11-20"]["hours"] == {
@@ -128,7 +130,7 @@ def test_a_candidates_research_comes_with_its_spend_and_its_failures():
 def test_research_is_found_by_folded_name_and_by_status():
     result, rows = _answered()
 
-    by_name = query_research(_merged_two(), [result], rows, name="srebrna gora")
+    by_name = query_research(_merged_two(), [result], rows, names=["srebrna gora"])
     by_status = query_research(_merged_two(), [result], rows, status="lead")
 
     assert [c["ref"] for c in by_name.candidates] == ["node/1"]
