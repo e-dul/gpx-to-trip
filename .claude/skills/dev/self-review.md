@@ -42,13 +42,15 @@ the pass that catches where they were missed.
 - [ ] A new model type, or a function converting one type into another, names
       in its docstring the closest existing type and the invariant that type
       cannot hold. A conversion that only copies fields is not added.
-- [ ] The package version considered, whatever the size of the change: a minor
-      bump where a command, an artifact or what a run records changed in a way
-      a reader of a run must be able to see — a run's `tool_version` is the only
-      thing that tells two runs apart (0.2.0 marks D-61) — and none where every
-      command and artifact is as it was. Set it with
-      `uv run python scripts/repo/bump_version.py minor` (or `patch`, `major`, `X.Y.Z`),
-      never by hand.
+- [ ] The package version considered, whatever the size of the change, by
+      what `replay_versions.py` would show: **minor** where the contract
+      changes (a command or flag, a stored document's shape, an issue code or
+      its severity, a refusal; D-48's line); **patch** where only a run's
+      figures or text change, the contract as it was; **none** where nothing a
+      run records changes (tests, scripts, documents, the skill's wording).
+      The larger wins. A run's `tool_version` is the only thing that tells two
+      runs apart (0.2.0 marks D-61). Set it with
+      `uv run python scripts/repo/bump_version.py minor|patch`, never by hand.
 - [ ] The change assumed wrong: the task reread against the diff, each reader
       of what changed checked, an input tried that its tests take as given,
       and a claimed *all*, *only* or count backed by the search that shows it.

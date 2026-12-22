@@ -271,6 +271,10 @@ later would inherit.
 removed value, a default for a value only an older document lacks, or a schema
 description naming an older version.
 
+Inside a line, the patch version marks a change of values alone: a run's
+figures or text differ, and its commands, its documents' shapes and its issue
+codes are as they were.
+
 ### D-94 — A run stores the decisions and what they read; a view is computed when asked
 
 **Rule.** A run document holds what checking and replaying the run needs: each
