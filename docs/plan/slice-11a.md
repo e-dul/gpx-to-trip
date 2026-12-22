@@ -1,17 +1,16 @@
 # Slice 11a — stabilization and improvements
 
-**Status: triaged (2026-12-21), not designed yet.** The fixes and small
-improvements that earlier slices found and did not take. Its place in the
-sequence is PLAN.md § Slice order's: after slice 11, before slice 12.
+**Status: designed (2026-12-22), the owner's answers recorded; not
+built.** The fixes and small improvements that
+earlier slices found and did not take. Its place in the sequence is
+PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** design the scope below (§ *Scope*), topic by topic, each
-rule change with its table of the decisions it touches (§ Triage, batch 8).
-Suggested build order: B's *what is current* rule first (the readings'
-carry rests on it) with the D-96 extension; then A, D, C, E and F; G's
-skill cut last, once the tool changes have made its lines unneeded; then
-the closing run. § *The items as found* holds each item's evidence;
-§ *Triage* each decision with its reasons; the item texts before the
-triage are at b6bbca7.
+**To pick up:** task 0 first (the trial rule for amending the
+specification, applied by every later task), then tasks 2 to 18 in their
+order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+building*). § *Tasks* holds the design against 0.79.0; § *The items as
+found* each item's evidence; § *Triage* each decision with its reasons;
+the item texts before the triage are at b6bbca7.
 
 ## Why it is a slice
 
@@ -43,7 +42,8 @@ its item in § *The items as found*.
   response looked at in the same design.
 
 **B. The correction loop** (batch 3)
-- *What is current*: one rule, a document current while what it read is
+- *What is current* (dropped at design, owner, 2026-12-22: § *Tasks*,
+  task 1): one rule, a document current while what it read is
   unchanged, in place of the four staleness checks; `resolve-stops` reads
   the request's stop fields only, a selection its variant's boundaries
   only; a day's ranking checked against its span, and a selection naming
@@ -67,7 +67,9 @@ its item in § *The items as found*.
 - A before-ride activity moves the start; an after-ride one is an item of
   the day's list with no riding time and no detour; a place the rider wants
   ridden to is a stop and extends the ride (D-86, D-39, D-107 amended).
-- An after-ride item belongs to the day whose night's area it is near.
+- An after-ride item belongs to the day whose night's area it is near
+  (replaced at design, owner, 2026-12-22: the day the planner reads from
+  the rider's words or the conversation; § *Tasks*, task 7).
 - A stop the model placed is told when a re-plan moves it, not asked about
   (D-89 simplified: `planned_place_reapplicable` and
   `planned_place_out_of_reach` go).
@@ -116,6 +118,500 @@ its item in § *The items as found*.
   that reached the rider or the plan as an issue; SKILL.md's *Done when*
   line on helper scripts reworded; engineering.md § *Which ad-hoc scripts
   matter* deleted.
+
+## Tasks (designed 2026-12-22)
+
+Designed against 0.79.0 and `20261221T143734Z-multi-day-alt`, read-only;
+in the build order of § *To pick up*. Sizes: S a day's work or less, M a
+few, L more. A rule change carries its table of the decisions it touches
+(batch 8): each decision's cases today and after; its sweep runs before it
+is built (AGENTS.md § Working approach). A local fix carries a sentence and
+an outcome. What a build still settles is decided by the recommendation
+recorded and reported as built.
+
+### Found at design
+
+- **Six currency checks, not four.** Beside the four of batch 3's table,
+  `save-plan` refuses candidates resolved against another request than the
+  plan's (`plan_inputs_disagree`, `request/review.py`), and
+  `validate-plan` warns on each plan input a later revision supersedes
+  (`plan_inputs_are_current`, `run_inputs.superseded_inputs`, D-56). All
+  six compare paths. D-44's equal-revision rule compares paths too: a
+  revision is skipped only where its content *and* its `derived_from`
+  paths equal the current one's, so a re-run over a new request version
+  always writes, whatever it read.
+- **`resolve-stops` reads more of the request than its stop lines.**
+  `mandatory_stops` and `locked_decisions`; `days` (pins, `pins.py`);
+  `rider.avg_speed_kmh` (the window, `resolve_match.stop_window_km`);
+  `preferences.interest_categories` (the order) and
+  `preferences.declined_places` (D-67's refusal). On 12-21: v2 (the date),
+  v5 (the limits) and v14 (the buffer) change none of them; v4 changes a
+  lock, which it reads. So 3 of the 4 needless re-runs go, not 4.
+- **A ranking already records its span**: its row's `parameters` hold
+  `from_km` and `to_km` (`cli/research.py`); the third reader needs no new
+  field.
+- **D-02e writes the event before the projection by rule** («applied after
+  the call is recorded, so a run's event log holds the call and not one
+  reader's view of it»). Recording the refusal amends D-02e: the event
+  keeps the call's data and takes the status and exit the caller got.
+- **D-103's field table exists** (`correction_reach._TABLE`): the request
+  compared field by field. The declared reads below use the same
+  comparison, not a second one.
+
+### Before the tasks
+
+**0. A rule for amending the specification, on trial** (S; owner,
+2026-12-22: «maybe task with rule for improving specs should come first
+and be applied while slice development is in progress to see if it makes
+sense?»). Batch 8 placed the logic review's practice in this slice; this
+task makes it a written rule before any entry is amended, so each later
+task applies the same rule and the close has figures to judge it by.
+
+1. *The rule*, a new item in `.claude/skills/dev/design.md` § Design,
+   marked on trial until 11a closes: a rule change lists the decisions it
+   touches with their cases; each amended entry is rewritten as one rule,
+   not given another dated paragraph; a case the new rule covers is
+   deleted and its evidence moved to the entry's *Why*; a new exception
+   carries the sentence saying why no common rule covers it. In the dev
+   skill because every building session reads it and a planning run
+   never does.
+2. *The baseline*, before task 2: for each entry this slice amends or
+   adds (D-02e; D-72, D-96; D-39, D-86, D-107; D-89; D-88; D-20; the
+   climbs entry), its lines, its references to other decisions and from
+   them, and its dated changes. A script in `scripts/repo/` counting them
+   by grep over docs/specification/ (§ *Scope* F's decision-map
+   candidate, cut to these counts); the figures in this file.
+3. *Applied by each task*: tasks 2, 3, 7, 8, 10, 13 and 15 carry their
+   table and their entries' counts before and after in their as-built
+   record.
+4. *At the close*: the counts again over the same entries; the owner
+   judges whether the rule stays, changes, or goes to V2's full review
+   as it stands (§ *For other slices*).
+
+*Done when:* the rule is in design.md; the script prints the baseline for
+the ten entries and the figures are recorded here.
+
+### Topic B, the correction loop
+
+**1. What is current: dropped (owner, 2026-12-22).** Recalculating every
+step after each correction stays; the six checks, D-44 and D-56 stay as
+built. The friction batch 3 recorded is answered by task 2 (the readings
+carried by line id) and task 6 (`propose-stages`' response); slice 12a is
+to review whether the rule is worth it then (§ *For other slices*).
+*Measured on 12-21* (events, 0.78.0): 16 request versions from 22 rider
+turns, one refused save (`amend_invalid`): the rider's corrections, not
+invalid formats. The loop's cost: `save-request` 17 calls, 0.1 s, 89 KB of
+responses; `resolve-stops` 17, 3.0 s, 163 KB; `propose-stages` 22, 5.8 s,
+669 KB; `select-variant` 17, 0.2 s, 42 KB; the run 107 s of tool time and
+3,938 KB of responses. The three needless `resolve-stops` cost about 0.5 s
+and 30 KB, the sixteen repeated selections 0.2 s and 42 KB.
+`stop_candidates_stale` fired once (seq 22); the other 15 `propose-stages`
+warnings were `only_service_removed`. The owner: «it creates place where
+what is "current" has to be named and tracked later. Recalculating
+everything was taking that away. Each update to tool will require double
+check if that one place is still correct.» The design as it stood, kept
+for that review:
+
+*The rule as designed:* a
+document is current while every input it read, read as its reader reads
+it, is equal in the newest version of that input's series. One function,
+`current(run, document)`, answers it for every kind, from the run's own
+versions: an input's *read part* is its content less its own version and
+timestamps (D-44's `_revision_body`), narrowed where a reader declares less:
+
+| Reader | Input | What it reads |
+| --- | --- | --- |
+| `resolve-stops` | request | the six fields above |
+| a selection | proposal | its variant's id and day boundaries (each day's `from_km`, `to_km`) |
+| a ranking | selection | its day's span (`from_km`, `to_km`, in its row) |
+| every other | its inputs | the whole content (default) |
+
+A declaration is kept honest by a property test: every field outside it
+changed at random, the reader's output is equal.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-44 | a revision is skipped where content and `derived_from` paths equal the current one's; the same content over moved inputs is written | skipped where its content equals the current one's and the current one is current: a re-run over a request that changes nothing it reads answers with the current version (`revision_unchanged`) |
+| D-56 | `plan_inputs_disagree` (refusal) where the candidates' request differs from the plan's; `plan_inputs_are_current` (warning) on any input superseded by path | both read `current`: a refusal where the candidates are not current against the plan's request, a warning per input not current |
+| D-59 / `select-variant`, `fit-stops` | `stages_stale` where the proposal's request is not the newest | a warning where the selection is not current against the newest proposal |
+| `resolve-stops`, `propose-stages` | `request_superseded`, `stop_candidates_stale` by path | one warning where the candidates are not current against the newest request |
+| D-106 / rankings | nothing checks a ranking's span | a ranking not current against the selection's day span is a warning (topic E's gap) |
+| D-45 | `derived_from` paths | unchanged (Q-1) |
+
+The four warning codes become one, `input_not_current`, naming the
+document, the input it read, the newest and the fields that differ;
+`plan_inputs_disagree` stays a refusal and `plan_inputs_are_current` a
+check, both reading the same function. *Decided, overrulable:* one code,
+since the event log counts it across runs and four names for one fact is
+batch 2's fault.
+
+*Before building:* the sweep over the four multi-day runs' request
+versions and selections: per version, the documents current and not, by
+the old checks and the new rule; expected differences: 12-21's v2, v5 and
+v14 keep the stop candidates current, and each selection of `3d` whose
+boundaries stand is kept. A difference outside these reopens the rule.
+
+*Model changes:* none stored (Q-1). `run_inputs.superseded_inputs` gives
+way to `current`; the four check sites call it.
+
+*Done when:* the replays differ only in the codes above and in the
+versions not written; a test per reader on a request that changes only a
+field it does not read; `save-request`'s response names the documents
+still current (Q-2).
+
+**2. D-96 extended to the agent's drafts** (M; rule change; D-96, D-72
+amended). *The rule:* a draft's tool repairs only what the run determines
+(drops what refers to something the run no longer holds or holds twice,
+takes a value the run already stores for the same thing, moves a field to
+its one valid place), never chooses, changes or adds a value; a value the
+agent gives wins over one carried; each repair is an info issue, and the
+draft file stays as written.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-96 | a worker's result repaired by `save-worker-result`; refused what the run does not determine | the same rule for every draft a tool saves; its cases in this slice below |
+| `resolve-stops` | `stop_line_not_in_request`, `mandatory_stop_unread`, `stop_lock_read_twice`: each refused | a reading of a line gone: dropped; a line unchanged since the current candidates with no reading: carried from the run's newest stop candidates, which store each line's reading (a line's id is a hash of its text, so an equal id is an unchanged line); a lock's reading equal to a stop line: dropped (D-72's rule unchanged); a new or edited line with no reading: refused, unchanged |
+| `save-request` (amendment) | `open_questions` given inside `request` refused | moved to its place |
+| `save-worker-result` | null or empty fields the schema lacks refused (12-21) | dropped |
+
+*Done when:* each of the five cases a test, the draft unchanged on disk;
+the 12-21 readings file of seq 135 saved with its stale reading dropped
+(a replay on a scratch copy); D-96 and D-72 rewritten by task 0's rule,
+their counts before and after recorded.
+
+### Topic A, responses and queries
+
+**3. `--field` rows at every `*` level, and its refusal recorded** (M;
+D-02e amended). Rows nest at every `*`:
+`topics.*.topic` with `topics.*.places.*.name` gives
+`{"topics": [{"topic": …, "places": [{"name": …}]}]}`, one shape for one
+path or several. An item lacking a key leaves it out of its row; the count
+of items lacking each path is an info issue, `field_absent`, so `data`
+stays the projection (*decided, overrulable*). A path no item holds is
+still `field_unknown`. The event records the status and exit the caller
+got. *Done when:* 12-09's `topics` filter and 12-14's
+`candidates.*.outcome.at_km` pass (tests); a refused projection's event
+reads `error`, exit 1; D-02e rewritten by task 0's rule, its counts before
+and after recorded.
+
+**4. One name for a list, a count and a place** (S). A ranking's list is
+`places` in `rank-candidates` and `query-ranking`; `ranked`, `matched` and
+`listed` move under `counts`; `query-places`, `resolve-stops` and
+`adjust-variant` give `ref` beside `osm_type` and `osm_id`, from
+`PlaceRef.place_ref`. No stored document changes. *Done when:* the
+replays differ only in these names; `places.*.ref` resolves on all three.
+
+**5. Repeatable flags, and the pass-by list** (S). `--name` on
+`query-places`, `query-ranking` and `query-research` (a place matching
+any); `--day` on `rank-candidates` and `query-ranking` (each day writes its
+own ranking, D-106's order unchanged); `query-ranking` returns `pass_by`.
+*Done when:* one call ranks three days; tests.
+
+**6. `query-stages`, and `propose-stages`' short view** (M). *Decided,
+overrulable:* the short view gives per variant its id, day count,
+`meets_hard_limits` and per day the span, distance, ascent, finish time,
+night's area and stop count, with the correction's reach; `query-stages
+--variant <id> [--day <n>]` reads the newest proposal (`--version` for
+another) and returns the full variant or day, `--field` over it.
+`rank-candidates`' short view looked at with it, cut by the same test: what
+the next step reads. *Done when:* the replays' `propose-stages` responses
+fall (figure measured once, in the as-built record); a test per query.
+
+### Topic D, schedule rules
+
+**7. Off-ride items** (M; rule change; D-39, D-86, D-107 amended). *The
+rule:* an off-ride item (before or after the ride) adds no detour and no
+riding time: a before-ride item moves the day's start, an after-ride item
+is a row after *Riding ends*; every other stop counts its detour as riding
+(the owner's words, Q-6). An off-ride item's day is the planner's reading,
+as its part is: from the rider's words or the conversation, carried on the
+stop reading and stated back in the day view; the tool places it on that
+day and infers no day from an area or a km (Q-5). The part is the
+reading's too: a stop with no part read is a ride stop, placed by its km;
+D-107's default (a stop in a night's area, no words, is that evening's)
+goes with the inference.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-39 | off-ride by «no riding on one side», 100 m tolerance; `off_ride_time_h` in `day_end_time`, outside the limits; a before-ride item pushes the start | unchanged for before-ride; an after-ride item's arrival is the riding end plus the items before it in line order (Q-4) |
+| D-86 | every stop's detour counted as riding: Żabka 2.7 min, the Kraków old town 17.1 min (12-21), each arriving before *Riding ends* | an off-ride item carries no detour; a ride stop unchanged |
+| D-107 | the part by the words; the day by the area, then the km (`day/stops.py`, `day_part_on`): Góra Zborów, `after_ride` at km 68.2 outside day 1's area, fell by its km to day 2 (from 68.0) and after day 2's ride | an off-ride item's day is its reading's; a ride stop's day by its km, unchanged; the rejection of «a day number on the stop reading» reversed, a pin's `day` the precedent (`DayEndReading`, refused past the trip's last day, `pins.py`) |
+| D-89 | — | untouched |
+
+*Model changes:* `StopReading` gains an optional `day` beside `day_part`,
+the planner's reading; an off-ride reading without one is refused at
+`resolve-stops` (not determined by the run, D-96's bound), as is a day past
+the trip's last. *Before building:* the sweep over every recorded run's
+off-ride stops: per stop, its day and arrival by the old rule and the new
+(the day taken from the recorded dialogue); expected: the arrivals after
+*Riding ends* on 12-21's three days and route-2's Żabka, and Góra Zborów
+on day 1. *Done when:* the replays differ only there; the
+report's timeline lists each after-ride item after *Riding ends*; D-39,
+D-86 and D-107 rewritten by task 0's rule, their counts before and after
+recorded.
+
+**8. A stop the model placed is told, not asked** (S; D-89 simplified).
+`planned_place_reapplicable` and `planned_place_out_of_reach` go
+(`replan.py`, its only site); the place a re-plan moves is named in the
+day's `planned_day_changed` (info). `planned_stop_minutes_changed` (a
+rider's line) stays asked.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-89 | a re-plan's change to a stop the plan held: `planned_place_reapplicable` (info, asked) inside a break's window, `planned_place_out_of_reach` (warning, asked) outside every window, `planned_stop_minutes_changed` (warning, asked) for a rider's line, `planned_day_changed` (info, told) for the rest | a rider's line's minutes asked; everything the model placed told in `planned_day_changed`, the moved place named |
+
+*Done when:* the replays differ only in these codes; D-89 rewritten by
+task 0's rule, its counts before and after recorded.
+
+### Topic C, what the rider is asked
+
+**9. The set-aside question with context** (S; wording). Procedure §1
+(request.md) and SKILL.md: what the kinds are to a rider (small roadside
+things), why they are left out (they would flood the sights), «none» said
+to be safe; the counts kept. *Done when:* the closing run's question is
+answered on its first asking.
+
+**10. The meal offered as a choice** (M; rule change; D-88 amended).
+*The rule:* §4.1's second round lists the food places in the day's meal
+window, ranked and priced, said to be unresearched; the rider's pick is a
+`mandatory_stops` line in their words (Q-7), researched by the rider's
+trigger; the ranking's `meal` trigger goes.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-88 | the ranking's meal pick goes to services research unasked; the rider asked only on `meal_in_food_gap` or a meal length with no place | the meal's food places listed, the rider picks; `meal_in_food_gap` asked in the same exchange; no trigger of the ranking's |
+| D-107 (evening meal) | a stop line, the rider's pick or left open | unchanged: the ride's meal now takes the same shape |
+| D-85 (the merge) | a rider's stop near a rule meal mark absorbs it | unchanged: the rider's meal line absorbs the mark |
+| D-90 (meal minutes) | the line's figure, else the rhythm's, else A-12's | unchanged |
+
+*Done when:* a test that the ranking emits no `meal` trigger; the closing
+run's meal place is the rider's pick before its services research; D-88
+rewritten by task 0's rule, its counts before and after recorded.
+
+**11. A stop row says what the place is** (S; Q-9). The day view's
+stop rows (`report/day_view.py`, used by `adjust-variant`, `save-plan` and
+the report) give a kind from the place's tags, the words the backups'
+lines already use for an unnamed place (`report/markdown.py`,
+`_backup_name`, `_UNNAMED_KIND`, read from a backup's `what`). Found at
+design: a `PlannedStop` holds no tags and no place (its fields: `name`,
+`kind`, `candidate_id`, `break_id`, `town`, …). *Model change* (Q-9, (a)):
+`PlannedStop` gains an optional `what`, the place's identifying tags as
+`NearestCandidate.what` holds them, filled in `day/stops.py` before
+`SCHEDULE_ONLY_STOP_FIELDS` strips the ref; the words from one function
+shared with the backups, which reads a `yes` value as its key's word;
+minor version. *Done when:* «Złota Perła»,
+«Odido» and «Wieża starościńska» each carry a kind in the multi-day
+scenario's view.
+
+### Topic E, the run's boundary checks
+
+**12. A note is a call of its own** (S; SKILL.md line). After the status
+of the call it records is read. *Done when:* no chained `append-note` in
+the closing run.
+
+**13. An empty category checked against `/status`** (S; D-20 amended,
+minor version). After a second empty answer the tool reads `/status`; a
+busy server makes the category unknown (R-05); one request on the empty
+path; SKILL.md's bullet goes.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-20 | an empty answer cached seven days; the planner checks a doubtful empty category by the skill's bullet | after a second empty answer the tool reads `/status`; busy: the category unknown, not cached; free: empty stands |
+| `searched_categories_answered` (D-28, D-84) | reads the pass's own failed record | unchanged: a category made unknown is in that record |
+
+*Done when:* tests over a recorded `/status` of each state; D-20 rewritten
+by task 0's rule, its counts before and after recorded.
+
+### Topic F, small tool fixes
+
+**14. `export-days`, the prefetch, `transcript_stats.py`** (S each).
+`export-days` answers with the existing files where a day's track and
+boundaries are unchanged; the prefetch deduplicates by URL and ends no
+first line at a known abbreviation (a list in `constants/`, from the 12-21
+cuts: «św.», «pw.», «ul.», «ok.»); `transcript_stats.py --turn <n>`, and
+a failed call shown whole. *Done when:* a test each; 12-21's prefetch
+replayed fetches Diabelski Most once.
+
+**15. A route's climbs** (M; a new `D-` entry). A climb is a rise from a
+low to the next high of the profile, filtered by the ascent noise
+threshold (`--ascent-threshold-m`), whose gain is at least a floor; listed
+with start and end km, gain, length, average grade and steepest bin, each
+with its rank by gain. `inspect-route --climbs` with `--from-km`/`--to-km`
+for a day, `--order route|gain|grade` and `--min-gain-m` / `--top N`
+(*decided, overrulable:* an option of the command that holds the profile,
+not a new command). *Before building:* the floor by a sweep over the
+recorded routes: climbs a day gets at 20, 40, 60, 80 m.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| the ascent noise threshold (`--ascent-threshold-m`) | filters the day's ascent | the same threshold filters a climb's rises: one noise rule for both |
+| — (no climb defined) | climbs picked by hand from 1 km bins (12-14), held as an assumption (12-21) | the new entry: one definition, ranked by gain, the planner's selection stated |
+
+*Done when:* the `D-` entry, written by task 0's rule, its counts
+recorded; tests on a synthetic profile; the 12-21 route's day 2 listed.
+
+**16. Run-review tools** (S; Q-8). Rows two and three of § *Scope* F's
+candidates table (the first, a `grade_run.py` property on needless
+re-runs, went with task 1): a *Repeated calls* section in `run_stats.py`, and the refusals grouped by
+code and path, in `run_stats.py` from the event log, which records them
+once task 3 is built (the triage's second option; no transcript needed).
+After task 3. *Done
+when:* each run over the 12-21 run shows the figures § *Scope* F quotes.
+
+### Topic G, scope
+
+**17. SKILL.md under 1200 lines, and the review-run line** (S). The lines
+tasks 2 and 13 make unneeded and *Done when*'s «No helper script appears
+in the run»; its own entry in `tests/repo/test_doc_budget.py`;
+`.claude/skills/review-run/SKILL.md` § 7's clause; engineering.md
+§ *Which ad-hoc scripts matter* deleted. *Done when:* the budget test
+passes.
+
+**18. The scenarios' baselines, then the closing run** (§ *Done when*).
+The baselines are rewritten once, after task 17, with
+`replay_versions.py --expect` listing the differences each task named; a
+difference no task named reopens its task. Then the closing run.
+
+### Decisions put (2026-12-22)
+
+Each changes a stored shape, what the rider sees, or the scope; the rest
+above is decided by its recommendation and marked so.
+
+1. **Whether a document is current is computed from the run's versions,
+   not stored.** The run holds every version, so `current` compares the
+   read part of the version a document read with the newest. *Options:*
+   (a) computed: no stored change; reads two documents per input, which
+   no run has shown to cost; a declaration changed later re-judges old
+   runs alike. (b) a digest per input in the manifest row (D-45's
+   `derived_from` gains a sibling): one read per input; a stored shape,
+   and a declaration changed later leaves old digests meaning the old
+   read. *Recommendation:* (a). (Q-1)
+2. **A step whose inputs are current is run and found equal, and
+   `save-request` says which documents stay current.** *Options:* (a) the
+   tool runs and answers with the current version (`revision_unchanged`),
+   and `save-request`'s response lists each document still current under
+   the new version, so the planner knows what not to re-run; (b) the tool
+   refuses a call whose inputs are current: a refusal for a call that
+   would have given the right answer. *Recommendation:* (a): the Done
+   when's «runs only where what it reads changed» is the planner reading
+   `save-request`'s list, and a needless call still costs nothing wrong.
+   (Q-2)
+3. **A current document is read as answering its inputs' newest.** A
+   selection current against proposal v8 is read with v8's figures (its
+   pacing, the spare time, the limits), not v7's that it named; a plan's
+   row names the newest inputs. *Options:* (a) the newest, so the plan
+   holds the corrected limits; (b) the version named, so a current
+   selection still plans the old limits: the case batch 3 removes, back.
+   *Recommendation:* (a); D-56's «the proposal is the one the selection
+   names» amended. (Q-3)
+4. **An after-ride item's minutes count in the rider's day, never in a
+   limit, and the timeline shows each at its own time.** Today D-39 puts
+   them in `day_end_time` and outside `max_day_duration_h` and the finish
+   limits, with `off_ride_time_passes_the_day_limit` warning where the
+   whole day passes. *Options:* (a) unchanged: the timeline reads *Riding
+   ends* 14:23, Olkusz 14:23–15:23, *Day ends* 15:23; (b) they count
+   against `max_finish_time`: a walk after the ride would break a limit
+   on riding. *Recommendation:* (a). (Q-4)
+5. **An off-ride item's day is the day whose end (or start) is nearest
+   along the route.** Today the area holding it decides, else its km,
+   which sent Góra Zborów (0.2 km past day 1's end; its area not read at
+   design) to day 2. *Options:* (a) nearest day end or start by km: one rule, every
+   place has an answer; in an area the nearest end is the area's day in
+   every case the sweep (task 7) is to confirm; (b) the area, then the
+   km, as today: Góra Zborów stays wrong; (c) the area, then the nearest
+   end: two rules where (a)'s one may suffice. *Recommendation:* (a), (c)
+   if the sweep finds an area whose places are nearer another day's end.
+   (Q-5)
+6. **«The ride is extended» means a ride stop's detour counts as riding,
+   and its day is the one whose riding passes its km.** The owner's «if
+   rider wants a stop there then ride is extended». *Options:* (a) as
+   D-86 and D-107 do today: the detour is riding time, a place past the
+   day's end is the next day's unless the rider moves the day's end (a
+   `locked_decisions` day end, as now); (b) a ride stop past the day's
+   end moves that end to it: a boundary moved by a stop, a second path to
+   what a day-end lock does. *Recommendation:* (a). (Q-6)
+7. **The rider's meal pick is a `mandatory_stops` line, and no pick means
+   no research.** *Options:* (a) the pick is a stop line in the rider's
+   words («meal at Stodoła, 30 min»), resolved as any line and researched
+   by the rider's trigger; a rider who names none («anything is fine»)
+   keeps the rule's meal mark with its backups, unresearched, as told;
+   (b) a field of its own for the meal: a new type for what a line
+   holds; (c) no pick means the ranking's top is researched: the trigger
+   the triage removed, back. *Recommendation:* (a). (Q-7)
+8. **Three run-review tools are built in this slice, the rest not.** The
+   *Done when*'s first and third closing-run checks read the
+   calls-per-answer property and the refusals by path; *Repeated calls*
+   shows task 5 worked. *Options:* (a) those three (task 16); (b) none,
+   the review counts by hand, as twice before; (c) all six, the decision
+   map with V2's logic review. *Recommendation:* (a). (Q-8)
+
+**Answered (owner, 2026-12-22):**
+
+- Q-1 to Q-3: context asked («this is going to overcomplicate things,
+  what was motivation in first place?»), then a smaller version (the stop
+  candidates only) and the measured cost (task 1); **task 1 dropped**,
+  recalculation kept, the review noted for slice 12a.
+- Q-4: (a), D-39 unchanged; the timeline as in the item.
+- Q-5: **(a) rejected**: «distance is not good idea. when someone says day
+  2 pre ride activity it belongs to day 2. end and start would usually be
+  in same places, so that rule will be quite random. decision belongs to
+  user and report has to show that correctly». The day the rider names
+  decides. A stop reading held `day_part` and no day; a fallback to the
+  area and the km where the rider names none was rejected too («day can be
+  also derived from context, rule is wrong»): the day is the planner's
+  reading, as the part is (task 7).
+- Q-6: (a), in the owner's words: «post/pre ride activity no detours and
+  no time added to ride time, other stops gets detour and add time to
+  ride». Task 7's rule already says this; no change.
+- Q-7: (a), on the owner's assumption that it adds no field: it adds
+  none (the pick is a `mandatory_stops` line; the ranking's `meal`
+  trigger value goes).
+- Q-8: (a).
+
+### Checked at design's end (2026-12-22)
+
+*The order.* Task 0 before all (each later task applies its rule); task 2
+first of the builds (the readings' intake), then 7 (the reading's
+`day`, carried by 2's carry), 10 after 7 (a meal pick at a night's town
+is an off-ride item with a day); 3 before 4 and 6 (rows over the renamed
+lists and the nested variants); 16 after 3 (the event log records the
+refusals); 17 after every task that changes SKILL.md (2, 7, 9, 10, 12,
+13); 18 last. The task numbers stay; the build order is 0, 2, 3, 4, 5, 6,
+7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, which is their order.
+
+*Open:* none. Q-9 answered (owner, 2026-12-22): (a), «add what to
+planned stop». *Decided, overrulable* (reported, not asked): task 3's
+`field_absent` info; task 6's short view and `query-stages`; task 7's
+refusal of an off-ride reading with no day, and D-107's area default gone;
+task 15's `inspect-route --climbs`.
+
+9. **A planned stop carries what its place is, as backups do.** A
+   placed stop knows its place until it becomes a `PlannedStop`
+   (`day/stops.py`, the one `PlannedStop.model_validate` there): the
+   schedule's stop holds `osm_type`/`osm_id`, and they are stripped then on
+   purpose (`constants/runs.py`, `SCHEDULE_ONLY_STOP_FIELDS`: «a plan
+   carrying them would assert a reference no check reads»). *Options:*
+   (a) at that one site, before the ref is stripped, `PlannedStop` takes an
+   optional `what`: the place's identifying tags
+   (`survey.identifying_tags`), the string `NearestCandidate.what` already
+   holds for backups and nearest candidates. Filled for a stop placed on a
+   discovered place (a rider's resolved stop, a rule break that took a
+   place, a settle); none for a position, an area break or a town stop,
+   which `town` and `settlements` already describe. Every reader (the
+   variant view, `save-plan`, the report) reads it from the stored day;
+   a plan from before it has none and its row shows no kind. The words
+   come from one function shared with the backups (today `_backup_name`'s
+   `_UNNAMED_KIND`), which also learns a `yes` value (`historic=yes` reads
+   «historic place», not «yes»). On 12-21: Złota Perła `amenity=restaurant`
+   «restaurant», Odido `shop=convenience` «convenience shop», Wieża
+   starościńska `historic=yes` «historic place». One stored field of an
+   existing meaning, one fill site, minor version. (b) looked up at render:
+   the planned stop no longer holds its ref, so a rider's stop is reached
+   through `candidate_id` → the stop candidates → the pass, a settled
+   break through the adjustment's ref, and a rule break that took a place
+   by its name and km only: three readers, each needing the pass and the
+   candidates, and one path that matches by name. *Recommendation:* (a).
+   (Q-9)
 
 ## The items as found
 
@@ -1035,6 +1531,15 @@ the top N), as the query commands take theirs.
 
 The triage's eight batches cover every item above § *Triage*.
 
+## For other slices
+
+Rows for the slice named; moved when the owner asks (design.md rule 3).
+
+| To | What | Why |
+| --- | --- | --- |
+| 12a | Read task 0's counts and the owner's verdict on the trial rule for amending the specification; if it stays, its place beside docs/documentation.md | the consolidation re-measures the load; the rule's effect on the specification is part of it |
+| 12a | Review whether *what is current* (task 1's design, dropped) is worth building now: one rule for when a step's output still answers the newest request, in place of recalculating every step after each correction | dropped here as adding a place to keep correct at every tool change (owner, 2026-12-22); task 1 holds the design and the 12-21 costs to compare against |
+
 ## What it deliberately leaves out
 
 - Any change to what a rider is asked or told, except the three of topic C,
@@ -1054,11 +1559,11 @@ closing run's review.
 - `uv run python scripts/testing/replay_versions.py` over every scenario
   shows only the differences each rule change listed before it was built;
   each rule change's design holds its table of the decisions it touches,
-  and each `D-` entry it changes is amended.
+  and each `D-` entry it changes is rewritten by task 0's rule, with its
+  counts before and after recorded.
+- Task 0's counts taken again at the close over the same entries; the
+  owner decides whether the rule stays, changes or goes to V2's review.
 - In the closing run (multi-day, driven; `review-run`):
-  - `resolve-stops` runs only after a request version that changes what it
-    reads, and `select-variant` only where the rider's answer moves the
-    split;
   - no python reads a saved command response or a run document for what a
     command of this slice returns, and no refusal is one the D-96
     extension repairs;
@@ -1066,7 +1571,7 @@ closing run's review.
     unified;
   - the meal's place is the rider's pick before its services research;
   - an after-ride item is listed after the riding ends, outside the riding
-    time, on the day whose night's area it is near.
+    time and with no detour, on the day the rider named.
 - The closing run's report is also read for one line slice 11 could only
   check offline (closed 2026-12-21): *Decisions and trade-offs* names each
   wish the plan holds only as an assumption as not served (SKILL.md step 9;
