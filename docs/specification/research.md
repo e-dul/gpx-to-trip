@@ -973,7 +973,7 @@ counting the prefetch against A-17 (the cap is the agents').
 **Detail.**
 
 - **What is fetched**: the sights' picks (its first ranks, as many as the
-  quota) and the services' trigger entries (`rider`, `meal`, `sole_backup`),
+  quota) and the services' trigger entries (`rider`, `sole_backup`),
   then each pick's alternative and each picked cluster's tier 2, its summary
   only.
 - **The record**: a `Source` per fetch (Wikipedia `crowd_sourced`, a website

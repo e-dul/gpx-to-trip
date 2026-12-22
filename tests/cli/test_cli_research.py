@@ -394,8 +394,9 @@ def _services_run(capsys, tmp_path) -> tuple[str, dict]:
     return run, _selected(capsys, tmp_path, run)
 
 
-def test_the_services_rank_the_selected_days_meal_then_each_sole_backup(capsys, tmp_path):
-    """Research only where the day turns on a service (D-88)."""
+def test_the_services_rank_each_sole_backup_and_the_meal_triggers_nothing(capsys, tmp_path):
+    """Research only where the day turns on a service (D-88): the meal's place
+    is the rider's pick at §4.1, so the ranking researches none unasked."""
     run, day = _services_run(capsys, tmp_path)
     assert [(s["kind"], s["placement"]["place_ref"]) for s in day["stops"]] == [
         ("rest", "node/23"),
@@ -409,8 +410,8 @@ def test_the_services_rank_the_selected_days_meal_then_each_sole_backup(capsys, 
     assert data["selection"] == "stages/selection-v1.json"
     services = next(t for t in data["topics"] if t["worker"] == "research-services")
     assert [(p["ref"], p["trigger"]) for p in services["places"]] == [
-        ("node/21", "meal"),
         ("node/22", "sole_backup"),
+        ("node/21", "spread"),
     ]
     assert services["thin_stretches"] == [
         {"from_km": 0.0, "to_km": 20.0, "found": 1},

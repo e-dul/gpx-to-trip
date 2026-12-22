@@ -65,15 +65,14 @@ class RankedPlace(PlaceRef):
             "for a rider's stop, past the picks, and where the span runs out."
         ),
     )
-    trigger: Literal["rider", "meal", "sole_backup", "spread"] | None = Field(
+    trigger: Literal["rider", "sole_backup", "spread"] | None = Field(
         default=None,
         description=(
             "Why it ranks where it does. rider -- a stop of the selected day a request line "
-            "asked for, lifted to the head of its topic (D-78). Services also: meal -- the "
-            "selected day's meal place, or the best food in its window; sole_backup -- the one "
-            "option of a stretch between the day's stops; spread -- the rest, round-robin over "
-            "the spans (D-88). Null for a place to see the rider did not name and for an "
-            "unranked entry."
+            "asked for, lifted to the head of its topic (D-78); the meal's place is one once "
+            "the rider picked it. Services also: sole_backup -- the one option of a stretch "
+            "between the day's stops; spread -- the rest, round-robin over the spans (D-88). "
+            "Null for a place to see the rider did not name and for an unranked entry."
         ),
     )
 

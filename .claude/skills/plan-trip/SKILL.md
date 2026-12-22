@@ -672,19 +672,27 @@ day never shown, asked how the figure was known before any stop was set.
 
 Once the first round's answers are saved, and where they changed a stop line
 `resolve-stops` (or `settle-stop`), `propose-stages` and `select-variant` have
-run again, rank again (`rank-candidates`): the meal and the stretches between
-stops have moved with the stops. Then, in the message that delegates sights
+run again, rank again (`rank-candidates`): the stretches between stops have
+moved with the stops. Then, in the message that delegates sights
 research:
 
-- **Each `readings` entry with `reading: meal_in_food_gap`** (D-88): ask the
+- **Each `readings` entry with `reading: meal_choice`** (D-88): a meal of the
+  ride whose place the rider has not picked. List its `food` by name, km and
+  `detour_min` (`found` the window's count), say none is researched, and ask
+  where they eat. Where the window holds none, `meal_in_food_gap`: ask the
   meal's time or place from its `food_before`, `food_after` and
-  `shops_in_window`. A named answer is a request line, then `resolve-stops`
-  and `propose-stages` again.
+  `shops_in_window`. A pick is a stop line in their words («Meal at Stodoła,
+  30 min»), or `settle-stop` with its `place` where the meal is their line
+  already; then `propose-stages` and `select-variant` again, and research
+  takes it as `rider`. «Anything is fine» keeps the meal unresearched: say
+  so. A recorded run asked on day 2 and not on day 3, where the worker
+  checked a place nobody chose and the rider said «the half way point meal
+  needs a specific place».
 - **A meal length the rider gave with no place** (in `stop_preferences`): a
   `meal` line at the model's meal stop at their minutes, in the same request
   version as the answers, so the plan holds their figure (D-90).
-- **What services research spends on** (D-67, D-88): the ranking's `rider`, `meal` and
-  `sole_backup` entries, and each `readings` entry with `reading:
+- **What services research spends on** (D-67, D-88): the ranking's `rider`
+  and `sole_backup` entries, and each `readings` entry with `reading:
   supplies_gap` as its question; with neither, no services question (D-88).
 - **Each `only_service_removed` in `propose-stages`' issues** (D-89): say
   which shop, and ask whether to stop there; a yes is a request line.
@@ -745,7 +753,7 @@ uv run gpx-to-trip rank-candidates --run <run> --day <n> --day <m>
 uv run gpx-to-trip prefetch-references --run <run> --day <n>
 ```
 
-`rank-candidates` ranks the selected variant's day — its span, its meal and
+`rank-candidates` ranks the selected variant's day — its span, its stops and
 its backups come from the selection, so it runs after `select-variant` and is
 refused before it (D-88). Each `--day` writes its own day's ranking, and the
 response lists each under `days`. It cuts and orders each topic (D-78); its
@@ -801,11 +809,11 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   different claims, never the same claim (refused).
 - **The services' candidates are the ranking's triggers** (D-88). Each ranked
   service carries one: `rider`, a food or supplies place a stop line of the
-  rider's took, the meal at a named restaurant among them (D-78); `meal`, the
-  day's meal place or the best food in its window; `sole_backup`, the one option of a stretch between the day's stops
-  (`thin_stretches` names it, and one with `found: 0` is a stretch with
-  nothing to research, `stretch_without_backups`); `spread`, the rest. Take
-  the `rider`, `meal` and `sole_backup` entries, and what the rider asked for at §4.1 as
+  rider's took, the meal they picked among them (D-78); `sole_backup`, the
+  one option of a stretch between the day's stops (`thin_stretches` names
+  it, and one with `found: 0` is a stretch with nothing to research,
+  `stretch_without_backups`); `spread`, the rest. Take the `rider` and
+  `sole_backup` entries, and what the rider asked for at §4.1 as
   `selected_by: rider`. With none of them,
   the topic has no candidates — a legitimate, recorded outcome
   `save-research-plan` writes itself (`not_delegated`, D-70).

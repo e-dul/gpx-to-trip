@@ -240,7 +240,7 @@ class StopPlacement(StrictModel):
         default=None,
         description=(
             "The discovered place the stop took, as its OpenStreetMap ref ('node/123'): what "
-            "the day's backups leave out and rank-candidates reads the meal by (D-88)."
+            "the day's backups leave out and the meal's reading reads its place by (D-88)."
             " None for a stop that stayed a position, and an area."
         ),
     )

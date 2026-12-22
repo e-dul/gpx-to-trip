@@ -9,13 +9,13 @@
    "osm_id": 7651466474,
    "at_km": 39.94,
    "source_ids": [
-    "prefetch-2-2"
+    "prefetch-4-1"
    ],
    "claims": {
     "identity": {
      "status": "lead",
      "source_ids": [
-      "prefetch-2-2"
+      "prefetch-4-1"
      ],
      "value": "Operator's Facebook page names it Przystań. Tu, Jezioro Bielawskie, Bielawa, ul. Wysoka 1, 58-260 Bielawa; the OSM place is a restaurant at km 39.94"
     },

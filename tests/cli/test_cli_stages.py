@@ -841,7 +841,7 @@ def test_a_stated_resupply_rhythm_is_not_asked_about_again(capsys, tmp_path, sin
     assert _gap_readings(capsys, tmp_path, single_day_gpx, preferences=stated) == []
 
 
-# --- the meal in a food gap (D-89) ---------------------------------
+# --- the meal's place, or its food gap (D-88) -----------------------
 
 
 def test_a_meal_whose_window_holds_no_food_is_a_reading_with_the_food_either_side(
@@ -867,7 +867,11 @@ def test_a_meal_whose_window_holds_no_food_is_a_reading_with_the_food_either_sid
     assert gap["shops_in_window"] == 1
 
 
-def test_a_meal_with_food_in_its_window_is_no_reading(capsys, tmp_path, single_day_gpx):
+def test_a_meal_with_food_in_its_window_lists_it_for_the_rider_to_pick(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-88: the rule's meal took the bar, and the rider is still asked: the
+    pick is theirs, and research goes to it, never to the rule's place unasked."""
     places = [_found("Bar", 43.0, category="food", osm_id=921, tags={"amenity": "restaurant"})]
     run = _staged_run(capsys, tmp_path, single_day_gpx, 96, extra=places, days=1)
 
@@ -875,6 +879,10 @@ def test_a_meal_with_food_in_its_window_is_no_reading(capsys, tmp_path, single_d
 
     readings = envelope["data"]["variants"][0]["readings"]
     assert not [r for r in readings if r["reading"] == "meal_in_food_gap"]
+    (choice,) = [r for r in readings if r["reading"] == "meal_choice"]
+    assert (choice["day"], choice["place"], choice["found"]) == (1, "node/921", 1)
+    assert [(f["name"], f["place"]) for f in choice["food"]] == [("Bar", "node/921")]
+    assert choice["rider_stop"] is False
 
 
 # --- a settle an earlier selection made (D-89) ----------------------

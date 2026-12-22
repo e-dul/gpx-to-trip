@@ -466,7 +466,7 @@ def _now() -> datetime:
 # --- What a call fetches ---------------------------------------------------------
 
 # The services entries research takes (D-88): the rest, ``spread``, it does not.
-_RESEARCHED_TRIGGERS = ("rider", "meal", "sole_backup")
+_RESEARCHED_TRIGGERS = ("rider", "sole_backup")
 
 
 def ranking_lang(ranking: CandidateRanking) -> str:

@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.86.0): tasks 0 and 2 to 9 built;
-tasks 10 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.87.0): tasks 0 and 2 to 10 built;
+tasks 11 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 10 (task 0's trial rule, design.md § Design
+**To pick up:** task 11 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 11 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 12 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -834,6 +834,94 @@ trigger; the ranking's `meal` trigger goes.
 *Done when:* a test that the ranking emits no `meal` trigger; the closing
 run's meal place is the rider's pick before its services research; D-88
 rewritten by task 0's rule, its counts before and after recorded.
+
+*Built (2026-12-22, 0.87.0).* The ranking's `meal` trigger goes
+(`ranking/cut.py`: `_meals`, `_meal_place` and `meal_window_km` removed;
+`RankedPlace.trigger` is `rider`, `sole_backup` or `spread`; the prefetch
+fetches `rider` and `sole_backup`). The list is a reading, not a ranking
+field: `stops/backups.meal_reading` replaces `meal_food_gap` and gives one
+reading per meal of the ride that no decision placed on a `food` place:
+`meal_choice`, the food in A-18's window, or `meal_in_food_gap` as before
+where the window holds none. `meal_choice` holds `stop`, `at_km`, `place`
+(the stop's own, or null), `window_km`, `food` (each `name`, `at_km`,
+`place`, `detour_min`) and `found`. `propose-stages`, `adjust-variant` and
+`query-stages` carry it. D-88 is rewritten by task 0's rule (title, *Rule*,
+*Why*, *Rejected*, the funnel and §4.1 bullets; index title). Procedure
+§4.1 and §5 (research.md), SKILL.md's second round and step 5's trigger
+lists, and D-85's and D-80's mentions follow. Minor version (a
+stored ranking's trigger values; a reading added).
+
+*Decided while building* (overrulable):
+
+- *The list is a reading, not a ranking field.* §4.1's questions come from
+  `readings`, `meal_in_food_gap` was one already, and the window is the
+  stop's. Putting the list in the ranking would add a field to a stored
+  document that only this question reads.
+- *Who is asked.* Every meal of the ride except one a decision placed on
+  food: the rule's meal (its own place listed, `place`), a rider's meal line
+  still a position («meal close to Zamek Ogrodzieniec»), and a stop a meal
+  folded into that is not food (the lake). A rider's named restaurant, or a
+  `settle-stop`, is the pick and asks nothing. A meal before or after the
+  ride gets no reading: D-107's town list stays its path, so
+  `meal_in_food_gap` no longer fires on one either.
+- *The window.* A-18's quarter hour either side of the stop's km, as
+  `meal_food_gap` had. The ranking also used an area's span or a position's
+  search window; neither appears on a recorded meal.
+- *The order and the cap.* Named first, then nearest the meal's km, then
+  offset. Detour does not order the list: in the 12-21 windows most places
+  are 0–4 min off, a few 7–10. `MEAL_OPTIONS = 10` (constants/stops.py):
+  the backups' three would have hidden Stodoła, 7th by distance.
+- *`rider_stop: false` on both meal readings.* SKILL.md asks `rider_stop:
+  true` entries in the first round; the meal belongs to the second.
+
+*The sweep* (`20261221T143734Z-multi-day-alt`'s 21 proposals read back with
+`variant_readings`, first variant; scratch scripts, read-only):
+
+| Proposal | Day | Meal | Reading now | Today |
+|---|---|---|---|---|
+| v5–v7 | 1 | rule's, on Złota Perła; v7 the rider's «Złoty Potok» position | `meal_choice`, 10 of 10 | the ranking's pick researched unasked |
+| v5–v8 | 2 | rule's, on Odido (a shop) | `meal_in_food_gap`, POZIOM 511 before, ALDAN after, 3 shops | the same |
+| v5–v12 | 3 | rule's, on Texas Grill | `meal_choice`, 1 (9.9 min) | researched unasked |
+| v9 | 2 | «30 min meal close to Zamek Ogrodzieniec», a position | `meal_choice`, 10 of 13, Stodoła 7th | the ranking's pick; the planner listed nine unprompted |
+| v13–v15 | 3 | «meal around halfway of day 3», a position | `meal_choice`, 9 of 9, Restauracja Zamkowa 5th | the ranking's Taproom Tenczynek researched unasked |
+| v14 | 3 | «40 min meal in Kraków after the ride» | none (after the ride, D-107) | none |
+| v8, v10, v16– | each | a settled food place | none | none |
+
+The two picks the 12-21 rider made, Stodoła and Restauracja Zamkowa, are both
+on their lists.
+
+*Fixtures* (a changed requirement, fixtures.md § 8). The recorded scenarios
+took the ranking's meal place into their services plans. With the prefetch
+no longer fetching that page, `save-research-plan`'s top-up fetches it
+later, and the run numbers its pages differently. The recorded worker
+results then cited a missing id (route 1's `prefetch-2-2`, the lake café),
+or the wrong page by its old id. The citations are remapped by URL from a
+HEAD replay to a working-tree replay: route 1's services result
+`prefetch-2-2` → `prefetch-4-1` (and the research-faults copy of it);
+multi-day's sights results `prefetch-2-27` → `prefetch-2-26` and
+`prefetch-8-1` → `prefetch-3-24` (101–103, one uncertainty's prose
+included). route-2's ids do not move. route-1-research-faults' step 4001
+expects `carried` 26, not 27: the meal page is no longer prefetched.
+
+*Replays:* `replay_versions.py` against 47cf894, every scenario held under
+both versions, nothing failing. The differences: the rankings' `trigger`
+`meal` → `spread` (61) and the ranks after it; the prefetch's counts and
+page ids, and the same ids in briefs, worker results, merged candidates,
+plans and one validation; the research plans' candidate ranks; the
+reports' minute stamp. Full suite 3324 passed, 1 skipped; ruff clean.
+
+*Counts* (`decision_counts.py D-88`, before at 0.86.0, after at 0.87.0):
+
+| Entry | Lines | Out | In | Dates | Owner |
+|---|---|---|---|---|---|
+| D-88 | 81 → 101 | 8 → 9 | 4 → 4 | 3 → 3 | 1 → 2 |
+
+The *Rule* is one rule in 12 lines (the structure test's cap): research
+goes to the rider's choices and to a stretch's one place, and the rider
+picks the meal. The meal trigger's case went to *Why*, with its evidence
+from the 12-09 and 12-21 runs, and to *Rejected*, so the entry grew by
+them. The §4.1 bullet in *Detail* states who is asked. The added *out* is
+D-107 (the evening meal); the added owner mark is the 12-21 triage's.
 
 **11. A stop row says what the place is** (S; Q-9). The day view's
 stop rows (`report/day_view.py`, used by `adjust-variant`, `save-plan` and

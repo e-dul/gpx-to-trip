@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.constants.stops import BACKUPS_PER_STRETCH
+import dataclasses
+
+from gpx_to_trip.constants.stops import BACKUPS_PER_STRETCH, MEAL_OPTIONS
 from gpx_to_trip.models.stops import PlannedStop, StopPlacement
-from gpx_to_trip.stops.backups import day_backups, rest_at_stop, supplies_gaps
+from gpx_to_trip.stops.backups import day_backups, meal_reading, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.places import Discovered, Place
 
 
@@ -172,3 +174,88 @@ def test_only_a_riders_rest_at_a_natural_place_is_read():
     assert rest_at_stop(_wilcza(placement=at_picnic), places) is None
     # A meal the rider's rest folded into still serves the rest.
     assert rest_at_stop(_wilcza(kind="meal", purposes=["meal", "rest"]), places) is not None
+
+
+# --- the meal's reading (D-88) --------------------------------------------
+
+
+def _meal(at_km: float = 30.0, **fields) -> PlannedStop:
+    return PlannedStop(name="Meal stop", kind="meal", at_km=at_km, day_part="ride", **fields)
+
+
+def _food(at_km: float, osm_id: int, name: str | None = None, offset_m: float = 100.0) -> Place:
+    place = _shop(at_km, osm_id, offset_m=offset_m, category="food")
+    return dataclasses.replace(place, name=name)
+
+
+def test_a_rule_meal_lists_the_food_in_its_window_named_first_then_nearest():
+    """The rule's own place is offered, not taken: the rider picks (D-88)."""
+    meal = _meal(placement=StopPlacement(placed_by="effort", place_ref="node/3"))
+    discovered = _services(
+        _food(20.0, 1, "Far"),
+        _food(31.0, 2),
+        _food(33.0, 3, "Bar"),
+        _food(29.5, 4, "Gospoda", offset_m=400.0),
+        _shop(30.0, 5),
+    )
+
+    reading = meal_reading(meal, discovered, window_km=5.0, speed_kmh=20.0)
+
+    assert reading is not None and reading["reading"] == "meal_choice"
+    assert (reading["place"], reading["window_km"], reading["found"]) == ("node/3", [25.0, 35.0], 3)
+    # Named first, nearest the meal's km; the unnamed café by what it is.
+    assert [f["place"] for f in reading["food"]] == ["node/4", "node/3", "node/2"]
+    assert reading["food"][0] == {
+        "name": "Gospoda",
+        "at_km": 29.5,
+        "place": "node/4",
+        "detour_min": 2.4,
+    }
+
+
+def test_a_meal_the_rider_placed_at_food_is_not_asked_again():
+    """A decision on a food place is the pick: a named restaurant, or a settle."""
+    picked = _meal(placement=StopPlacement(placed_by="decision", place_ref="node/1"))
+
+    assert meal_reading(picked, _services(_food(30.0, 1, "Bar")), 5.0, 20.0) is None
+
+
+def test_a_meal_folded_into_the_riders_lake_lists_the_food_beside_it():
+    """The rider's lake took the meal (D-85): the place is not food, so it is asked."""
+    lake = PlannedStop(
+        name="Jezioro",
+        kind="attraction",
+        at_km=20.0,
+        day_part="ride",
+        purposes=["attraction", "meal"],
+        candidate_id="stop-lake",
+        placement=StopPlacement(placed_by="decision", place_ref="node/9"),
+    )
+    discovered = _services(_food(23.0, 2, "Bar"), _food(30.0, 3, "Far bar"))
+
+    reading = meal_reading(lake, discovered, window_km=5.0, speed_kmh=20.0)
+
+    assert reading is not None and reading["reading"] == "meal_choice"
+    assert [f["place"] for f in reading["food"]] == ["node/2"]
+
+
+def test_a_meal_before_or_after_the_ride_is_the_towns_and_no_reading():
+    """D-107: an evening meal's place is the town's, listed by resolve-stops."""
+    evening = _meal().model_copy(update={"day_part": "after_ride"})
+
+    assert meal_reading(evening, _services(_food(30.0, 1, "Bar")), 5.0, 20.0) is None
+
+
+def test_the_meals_list_is_capped_and_counts_the_rest():
+    discovered = _services(*(_food(30.0 + i / 10, i + 1, f"Bar {i}") for i in range(12)))
+
+    reading = meal_reading(_meal(), discovered, 5.0, 20.0)
+
+    assert reading is not None
+    assert (len(reading["food"]), reading["found"]) == (MEAL_OPTIONS, 12)
+
+
+def test_food_not_searched_is_no_meal_reading():
+    discovered = Discovered(places=[], radius_m={"supplies": 1500.0}, source_ids={})
+
+    assert meal_reading(_meal(), discovered, 5.0, 20.0) is None

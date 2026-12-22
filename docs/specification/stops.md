@@ -683,7 +683,7 @@ D-63 rejected three things this entry adopts, each for a reason since
 answered: resetting the riding clock at a rider stop, because it moves the
 meal with it — the meal now keeps its own clock; absorbing a meal into a
 visit — a fold now adds the meal as a purpose of the stop, and whether that
-stretch holds food is `meal_in_food_gap`'s reading (D-88); and absorbing a
+stretch holds food is the meal's reading (D-88); and absorbing a
 break into a shorter stop — the day promises totals (D-14): in a recorded run
 the rider's 10 minutes at a fort stood with the break the fort held, their
 other stops paying for it (owner, 2026-11-22).
@@ -877,19 +877,19 @@ windows.
   `opening_hours`' presence is worth nothing (L-08); what a mapped value says
   at the arrival hour is `shut_on_arrival`, the one term that subtracts.
 
-### D-88 — Backups between stops, and services research only where the day turns on one
+### D-88 — Backups between stops, and services research only where the rider or the day turns on one
 
 **Rule.** Each day of a variant carries, per stretch between its stops, the
 food and supplies discovered inside it as backups (`DayPlan.backups`), which
 take no time: a rider who wants a shop as a stop states `resupply_every` with
 minutes, and placement makes it one (D-85). Services research is spent only
-where the day turns on one: `rank-candidates` ranks the selected variant's day
-and is refused without a selection (`ranking_without_selection`), its services
-ahead of the spread, and the trigger is the ranking's, not the worker's. §4.1
-asks the rider about a stretch with no `supplies` place longer than the stop
-rhythm (`supplies_gap`) where the request states no `resupply_every`, and
-about a meal stop in a food gap (`meal_in_food_gap`) whatever the request
-says.
+on a place the rider chose or the one place a stretch has: the ranking of the
+selected day puts the rider's stops, then each stretch's sole backup, ahead of
+the spread, and its trigger, not the worker, says why. Before it is spent,
+§4.1's second round asks the rider to pick each ride's meal place from the
+food in its window, unresearched, or its time where the window holds none,
+and, where the request states no `resupply_every`, about each stretch with no
+shop longer than the stop rhythm. The pick is a stop line, researched as theirs.
 
 **Why.** Two runs on route 2 had the rider name two villages both times though
 discovery held both, and "resupply about every 30 min as optional" was
@@ -899,7 +899,17 @@ long-gap trigger never fired on either route: research was spent on stretches
 holding five shops while nothing listed the shops a rider could fall back on.
 Across 14 runs web research settled a service only from a chain's standard
 hours and the Sunday-trading calendar, so it is worth spending where one place
-is all the stretch has, and on the meal.
+is all the stretch has, and on the place the rider eats at.
+
+That place is the rider's to pick (owner, 2026-12-21). Until 0.86.0 the
+ranking researched its own meal pick unasked (trigger `meal`): in
+`20261209T160114Z-single-day` it went to Cukrem i solą, the rider then picked
+Przystań. Tu, and 10 services retrievals went on lunch with none confirmed.
+In `20261221T143734Z-multi-day-alt` the planner listed day 2's food places
+unprompted and the rider picked Stodoła in one answer; on day 3 it did not,
+the worker checked the ranking's Taproom Tenczynek, and the rider: «the half
+way point meal needs a specific place». Over that run's 21 proposals
+`meal_choice` lists both picks, Stodoła 7th of 11 named by distance.
 
 The day's food gaps are the report's: over seven runs, twelve days
 (2026-12-19), a stretch whose backups hold one option or none marked short
@@ -910,9 +920,13 @@ stretches (km 78.0–78.0) and missed a 56.5 km day stretch with no food; at
 triggers kept beside these (two rules, and the agent would still take
 everything they put forward); backups as stops (time nobody asked for); a
 supplies gap asked about whatever the request says (a question the rider
-already answered).
+already answered). The ranking's meal pick researched unasked, with or
+without the rider's answer: a second path to the meal's place, spent on a
+place nobody chose. A field of its own for the meal pick: a type for what a
+stop line holds. The meal's list capped at the backups' three: it would have
+hidden Stodoła.
 
-**Rests on.** A-12, A-18, A-20, D-85.
+**Rests on.** A-12, A-18, A-20, D-85, D-107.
 
 **Detail.**
 
@@ -936,26 +950,32 @@ already answered).
   report flag: it marks short stretches between close stops and misses a
   day's longest stretch with no food.
 - **What the services funnel ranks first.** `rank-candidates` ranks the
-  selected variant's day; its span is the day's, not a flag. Its services
+  selected variant's day, refused without a selection
+  (`ranking_without_selection`); its span is the day's, not a flag. Its services
   rank, ahead of the spread: the rider's own stops at a service, a stop line's
-  restaurant or shop (trigger `rider`, D-78), then the day's **meal** — the
-  place it took, else the best food inside its window — then each stretch's
-  **sole backup**, the one option of a stretch whose backups hold one. A
-  stretch whose backups hold none is listed in `thin_stretches` with nothing to
-  research (`stretch_without_backups`, info). The services worker researches
-  its brief as given. A night's area has no trigger of its own: its services
-  are researched where the rider asks (`rider`), else told as its mapped
-  counts, and the next morning's shop is the next day's first stretch.
-- **What §4.1 asks.** Where the request states no `resupply_every`,
-  `propose-stages`' `readings` lists each day's stretch with no `supplies`
-  place longer than its stop rhythm — `break_every`'s interval, else an hour's
-  riding at the trip's pace, the effort model's spacing (A-12) — as
-  `supplies_gap`; a stop serving the meal whose own place is not food and whose
-  window — A-18's quarter hour at the trip's pace — holds no `food` place is
-  `meal_in_food_gap` in the same list, whatever the request says, with the
-  nearest food either way and the shops in the window: the rider is asked the
-  meal's time or place. Food not searched is unknown, and no reading. A rider
-  who stated `resupply_every` said what they want, and the backups answer it.
+  restaurant or shop — the meal the rider picked among them (trigger `rider`,
+  D-78) — then each stretch's **sole backup**, the one option of a stretch
+  whose backups hold one. A stretch whose backups hold none is listed in
+  `thin_stretches` with nothing to research (`stretch_without_backups`, info).
+  The services worker researches its brief as given. A night's area has no
+  trigger of its own: its services are researched where the rider asks
+  (`rider`), else told as its mapped counts, and the next morning's shop is
+  the next day's first stretch.
+- **What §4.1 asks.** `propose-stages`' and `adjust-variant`'s `readings`
+  carry one reading per ride's meal no decision placed on a `food` place —
+  the rule's, a rider's meal line still a position, a stop a meal folded
+  into — over A-18's quarter hour either side: `meal_choice`, the window's
+  food named first, then nearest the meal's km, each with its detour, capped
+  (`MEAL_OPTIONS`) with `found` the count; else `meal_in_food_gap`, the
+  nearest food either way and the shops in the window, and the rider is asked
+  the meal's time or place. A rule's meal on a food place is still asked; a
+  rider who names none keeps it, unresearched, as told. A meal before or
+  after the ride takes the town's places (D-107); food not searched is
+  unknown, and no reading. Where the request states no `resupply_every`, the
+  list also holds each day's stretch with no `supplies` place longer than its
+  stop rhythm — `break_every`'s interval, else an hour's riding at the trip's
+  pace (A-12) — as `supplies_gap`; a rider who stated `resupply_every` said
+  what they want, and the backups answer it.
   `query-places --stretches` stays the view of where a rider can resupply,
   beside the rider's `resupply_every` (`stretch_longer_than_resupply_every`).
 

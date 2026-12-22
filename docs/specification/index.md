@@ -340,7 +340,7 @@ by its bare id; the table below says which file holds it, and
 | D-85 | One merge of marks places a day's stops, whichever rule produced them | [stops.md](stops.md) |
 | D-86 | A stop's detour is time, and the reach budget goes | [stops.md](stops.md) |
 | D-87 | A candidate's weight is what it is worth to the stop's purpose | [stops.md](stops.md) |
-| D-88 | Backups between stops, and services research only where the day turns on one | [stops.md](stops.md) |
+| D-88 | Backups between stops, and services research only where the rider or the day turns on one | [stops.md](stops.md) |
 | D-89 | What a change takes away is said, and so is a settle no longer carried | [stops.md](stops.md) |
 | D-90 | A stop's minutes come from the rider, a source, the effort model, or nowhere | [stops.md](stops.md) |
 | D-91 | A research worker reads and writes an allow-list of paths | [research.md](research.md) |

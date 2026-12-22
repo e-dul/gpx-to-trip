@@ -84,7 +84,7 @@ class Funnel:
     # stays and ranks below a named shop.
     unnamed_is_cut: bool
     clusters: bool
-    # Funnel B: the selected day's meal and thin stretches trigger, and a shop
+    # Funnel B: the selected day's thin stretches trigger, and a shop
     # ranks before a tap.
     resupply: bool = False
 

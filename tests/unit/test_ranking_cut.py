@@ -10,7 +10,6 @@ from gpx_to_trip.models.stops import (
     NearestCandidate,
     PlannedStop,
     StopPlacement,
-    StopSearch,
     StretchBackups,
 )
 from gpx_to_trip.ranking.cut import rank_candidates
@@ -99,7 +98,8 @@ def _backup(at_km: float, osm_id: int, category: str = "supplies") -> NearestCan
     )
 
 
-def test_the_meal_ranks_first_then_each_stretchs_sole_backup_then_the_spread():
+def test_each_stretchs_sole_backup_ranks_first_and_the_meal_triggers_nothing():
+    """D-88: the meal's place is the rider's pick at §4.1, researched as theirs."""
     places = [
         _place(5.0, "supplies", 1, name="Sklep A"),
         _place(31.0, "food", 2, name="Bar"),
@@ -118,8 +118,8 @@ def test_the_meal_ranks_first_then_each_stretchs_sole_backup_then_the_spread():
     services = _services(_rank(places, selected=day))
 
     assert [(p.ref, p.trigger) for p in services.ranked()] == [
-        ("node/2", "meal"),
         ("node/1", "sole_backup"),
+        ("node/2", "spread"),
         ("node/3", "spread"),
         ("node/4", "spread"),
     ]
@@ -135,59 +135,6 @@ def test_a_stretch_with_no_backup_is_reported_with_nothing_to_research():
 
     assert [(t.from_km, t.to_km, t.found) for t in services.thin_stretches] == [(0.0, 60.0, 0)]
     assert [p.trigger for p in services.ranked()] == ["spread"]
-
-
-def test_a_meal_that_stayed_a_position_takes_the_best_food_in_its_window():
-    """The meal's search window bounds it; a shop of supplies is not a meal."""
-    places = [
-        _place(28.0, "supplies", 1, name="Sklep"),
-        _place(29.0, "food", 2, name="Bar", offset_m=300.0),
-        _place(33.0, "food", 3, name="Restauracja", offset_m=100.0),
-        _place(45.0, "food", 4, name="Far bar", offset_m=10.0),
-    ]
-    search = StopSearch(categories=["food"], window_km=[26.0, 36.0])
-    day = _day([_meal(31.0, search=search)], [])
-
-    services = _services(_rank(places, selected=day))
-
-    assert (services.ranked()[0].ref, services.ranked()[0].trigger) == ("node/3", "meal")
-
-
-def test_a_merged_stop_holding_the_meal_is_the_meal():
-    places = [_place(20.0, "food", 2, name="Bar")]
-    stop = PlannedStop(
-        name="Lake",
-        kind="attraction",
-        at_km=20.0,
-        purposes=["attraction", "meal"],
-        placement=StopPlacement(placed_by="decision", place_ref="node/2"),
-    )
-
-    services = _services(_rank(places, selected=_day([stop], [])))
-
-    assert services.ranked()[0].trigger == "meal"
-
-
-def test_a_meal_folded_into_a_place_serving_no_meal_looks_in_its_merge_window():
-    """The rider's lake took the meal (D-85): research checks the food beside it."""
-    places = [
-        _place(20.0, "attraction", 1, name="Jezioro"),
-        _place(23.0, "food", 2, name="Bar"),
-        _place(30.0, "food", 3, name="Far bar", offset_m=10.0),
-    ]
-    lake = PlannedStop(
-        name="Jezioro",
-        kind="attraction",
-        at_km=20.0,
-        purposes=["attraction", "meal"],
-        placement=StopPlacement(placed_by="decision", place_ref="node/1"),
-    )
-
-    within = _services(_rank(places, selected=_day([lake], []), meal_window_km=5.0))
-    unknown = _services(_rank(places, selected=_day([lake], [])))
-
-    assert (within.ranked()[0].ref, within.ranked()[0].trigger) == ("node/2", "meal")
-    assert all(p.trigger == "spread" for p in unknown.ranked())
 
 
 def test_without_a_selected_day_nothing_is_triggered():
@@ -316,7 +263,7 @@ def test_the_planners_candidates_are_counted_past_the_riders_lifted_entries():
     assert issues == []
 
 
-def test_a_riders_stop_at_a_service_heads_the_services_before_the_meal_trigger():
+def test_a_riders_stop_at_a_service_heads_the_services():
     """Route 2: the rider's meal at Rabat ranks as the rider's, and research takes it."""
     places = [
         _place(5.0, "supplies", 1, name="Sklep"),

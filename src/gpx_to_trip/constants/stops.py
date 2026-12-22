@@ -15,6 +15,13 @@ BACKUPS_PER_STRETCH = 3
 
 BACKUP_CATEGORIES: tuple[str, ...] = ("food", "supplies")
 
+# How many food places a ride's meal lists for the rider to pick from (D-88):
+# named first, nearest the meal's kilometre. A starting figure: on 2026-12-21
+# the rider picked Stodoła from nine, the 7th of the window's 11 named by
+# distance, so the backups' three would have hidden it. The reading's
+# ``found`` keeps the count past it.
+MEAL_OPTIONS = 10
+
 # How far from a rider's rest stop at a natural place a rest place is still at
 # the stop (D-65): a picnic site beside a saddle, not one down the road. The
 # Przełęcz Wilcza case held its picnic site at 20 m and its shelter at 31 m.

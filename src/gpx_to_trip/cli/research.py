@@ -42,7 +42,6 @@ from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.utils.text import join_numbers
-from gpx_to_trip.variants import proposal_pacing
 
 __all__ = ["add_subcommands"]
 
@@ -81,8 +80,9 @@ def _add_rank_candidates(subparsers: Any) -> None:
 def _handle_rank_candidates(args: argparse.Namespace) -> Result:
     """Rank each day's candidates per topic and save each ranking as a revision over places.
 
-    A day is the selected variant's: its span is what is ranked, and its meal
-    and the stretches between its stops are what trigger the services (D-88).
+    A day is the selected variant's: its span is what is ranked, and its
+    rider's stops and the stretches between its stops are what trigger the
+    services (D-88).
     A run with no selection is refused -- research spends on the days the rider
     rides, which exist once one is chosen (procedure §5). Several days are
     ranked in day order, each written as its own day's series (D-44), so the
@@ -99,8 +99,8 @@ def _handle_rank_candidates(args: argparse.Namespace) -> Result:
         raise Refusal(
             "ranking_without_selection",
             "This run holds no selection. Run propose-stages and select-variant first: "
-            "the ranking takes the selected day's span, and its meal and backups trigger "
-            "the services (D-88).",
+            "the ranking takes the selected day's span, and its stops and backups "
+            "trigger the services (D-88).",
         ) from refusal
     day_plans = [ranked_day(selected.variant, day) for day in asked_days(args.day)]
     read, discovered = _read_places(run, args.places)
@@ -180,8 +180,6 @@ def _rank_and_write(
         selected=day_plan,
         selection=selection_path,
         variant_id=selected.variant.variant_id,
-        # The merge window at the pace the proposal was made at (A-18, D-85).
-        meal_window_km=proposal_pacing(selected.proposal, request).merge_window_km,
         declined=preferences.declined_places if preferences else (),
         areas=(
             *day_areas(

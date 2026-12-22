@@ -2,7 +2,8 @@
 
 ``day_backups`` lists the food and supplies between each pair of the day's
 stops, ``supplies_gaps`` the stretches with no supplies place longer than a
-limit, ``meal_food_gap`` the same for food at a meal, and
+limit, ``meal_reading`` the food a ride's meal has to choose from, or its
+gap, and
 ``only_service_removed`` says where a declined place was the only one, and
 ``rest_at_stop`` what a rider's rest at a natural place has beside it. Backups
 take no time in the day.
@@ -19,7 +20,12 @@ from typing import Any
 from gpx_to_trip import survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.constants.stops import BACKUP_CATEGORIES, BACKUPS_PER_STRETCH, REST_AT_STOP_M
+from gpx_to_trip.constants.stops import (
+    BACKUP_CATEGORIES,
+    BACKUPS_PER_STRETCH,
+    MEAL_OPTIONS,
+    REST_AT_STOP_M,
+)
 from gpx_to_trip.models.stops import NearestCandidate, PlannedStop, StretchBackups
 from gpx_to_trip.reach import detour_min
 from gpx_to_trip.types.places import Discovered, Place
@@ -28,7 +34,7 @@ from gpx_to_trip.utils.geo import Point, haversine_m
 
 __all__ = [
     "day_backups",
-    "meal_food_gap",
+    "meal_reading",
     "only_service_removed",
     "rest_at_stop",
     "supplies_gaps",
@@ -200,50 +206,77 @@ def only_service_removed(
     return issues
 
 
-def meal_food_gap(
-    stop: PlannedStop, discovered: Discovered, window_km: float
+def meal_reading(
+    stop: PlannedStop, discovered: Discovered, window_km: float, speed_kmh: float
 ) -> dict[str, Any] | None:
-    """The reading of a meal whose window holds no food (D-89, D-88).
+    """What the rider is asked about a ride's meal whose place they have not picked (D-88).
 
-    A stop serving the meal -- the rule's, or a stop a meal folded into --
-    whose own place is not food and whose merge window, ``window_km`` either
-    side, holds no discovered ``food`` place. The nearest food either way, and
-    the shops in the window, are what the rider is asked between: a shop meal,
-    an earlier or a later meal. None where the window holds food, the stop took
-    a food place, or food was not searched (unknown, not a gap).
+    A stop of the ride serving the meal -- the rule's, a rider's meal line
+    that stayed a position, or a stop a meal folded into -- unless a decision
+    placed it on a ``food`` place: that place is the rider's pick. Its merge
+    window is ``window_km`` either side. Where the window holds food, the
+    reading is ``meal_choice``: the food in it, named first, then nearest the
+    meal's kilometre, capped at ``MEAL_OPTIONS`` with ``found`` the count, each
+    priced by its detour at ``speed_kmh``; none is researched. Where it holds
+    none, ``meal_in_food_gap``: the nearest food either way and the shops in
+    the window, between which the rider is asked a shop meal, an earlier or a
+    later one. None where food was not searched (unknown, not a gap) and for a
+    meal before or after the ride, whose place is the town's (D-107).
     """
     if stop.at_km is None or "food" not in discovered.radius_m:
         return None
     if stop.kind != "meal" and "meal" not in stop.purposes:
         return None
-    own = stop.placement.place_ref if stop.placement is not None else None
+    if stop.day_part in ("before_ride", "after_ride"):
+        return None
+    placement = stop.placement
+    own = placement.place_ref if placement is not None else None
     food = [p for p in discovered.places if p.category == "food"]
-    if own is not None and any(p.place_ref == own for p in food):
+    own_food = own is not None and any(p.place_ref == own for p in food)
+    if own_food and placement is not None and placement.placed_by == "decision":
         return None
     lo, hi = stop.at_km - window_km, stop.at_km + window_km
-    if any(lo <= p.at_km <= hi for p in food):
-        return None
-    before = max((p for p in food if p.at_km < lo), key=lambda p: p.at_km, default=None)
-    after = min((p for p in food if p.at_km > hi), key=lambda p: p.at_km, default=None)
-
-    def named(place: Place | None) -> dict[str, Any] | None:
-        if place is None:
-            return None
-        return {
-            "name": survey.place_label(place, CATEGORIES[place.category]),
-            "at_km": place.at_km,
-        }
-
-    return {
+    at = stop.at_km
+    inside = sorted(
+        (p for p in food if lo <= p.at_km <= hi),
+        key=lambda p: (p.name is None, abs(p.at_km - at), p.offset_m, p.place_ref),
+    )
+    reading: dict[str, Any] = {
         "stop": stop.name,
         "at_km": stop.at_km,
+        "place": own,
         "window_km": [round(max(lo, 0.0), 3), round(hi, 3)],
-        "food_before": named(before),
-        "food_after": named(after),
+    }
+    if inside:
+        return {
+            "reading": "meal_choice",
+            **reading,
+            "food": [
+                {
+                    **_named(p),
+                    "place": p.place_ref,
+                    "detour_min": round(detour_min(p, speed_kmh), 1),
+                }
+                for p in inside[:MEAL_OPTIONS]
+            ],
+            "found": len(inside),
+        }
+    before = max((p for p in food if p.at_km < lo), key=lambda p: p.at_km, default=None)
+    after = min((p for p in food if p.at_km > hi), key=lambda p: p.at_km, default=None)
+    return {
+        "reading": "meal_in_food_gap",
+        **reading,
+        "food_before": _named(before) if before is not None else None,
+        "food_after": _named(after) if after is not None else None,
         "shops_in_window": sum(
             1 for p in discovered.places if p.category == "supplies" and lo <= p.at_km <= hi
         ),
     }
+
+
+def _named(place: Place) -> dict[str, Any]:
+    """A place as a reading names it: its name, else what it is, and its kilometre."""
+    return {"name": survey.place_label(place, CATEGORIES[place.category]), "at_km": place.at_km}
 
 
 def rest_at_stop(stop: PlannedStop, discovered: Discovered) -> dict[str, Any] | None:

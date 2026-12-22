@@ -232,12 +232,12 @@ def test_the_services_fetch_only_the_entries_research_takes():
         categories=["supermarket"],
         quota=4,
         spans=1,
-        places=[shop(1, "rider"), shop(2, "meal"), shop(3, "sole_backup"), shop(4, "spread")],
+        places=[shop(1, "rider"), shop(3, "sole_backup"), shop(4, "spread")],
     )
 
     picked, geosearch, skipped = chosen(_ranking(topic), "pl")
     # Never a geosearch for a shop; the spread no worker researches is not fetched.
-    assert [p.ref for p in picked] == ["node/1", "node/2", "node/3"] and not geosearch
+    assert [p.ref for p in picked] == ["node/1", "node/3"] and not geosearch
     assert skipped == ["node/4"]
 
 

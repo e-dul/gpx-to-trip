@@ -14,18 +14,18 @@ needs and the table of steps.
   the sights, then the meal and the services; their answers in the request
   record or in a note.
 - **Code owns:** what is cut before anything is spent and the order of the
-  rest, per topic (D-78); which services are candidates — the selected day's
-  meal, then each stretch between its stops whose backups hold one option
-  (D-88); where a request silent on resupply leaves a day a supplies gap
-  longer than its stop rhythm (D-88); each day's room and whether it is put to
-  the rider (D-68); what a draft of stops costs the day and how many fit its
-  room (D-68); a day's stops in one form, the report's timeline, at every
-  stage (D-16); the readings of a rider's stop whose place does not serve
-  its purpose, and what is at a rider's rest stop (D-65); a meal whose window
-  holds no food (D-88) and a merge that left a stretch's only shop to no stop
-  (D-89); each day whose breaks or food fall below the effort floor, with the
-  figures and assumptions behind it, and which of a day's stops count as its
-  breaks (D-14), which places nothing.
+  rest, per topic (D-78); which services are candidates — the rider's stops,
+  then each stretch between its stops whose backups hold one option (D-88);
+  the food each ride's meal has to pick from, or its food gap (D-88); where
+  a request silent on resupply leaves a day a supplies gap longer than its
+  stop rhythm (D-88); each day's room and whether it is put to the rider
+  (D-68); what a draft of stops costs the day and how many fit its room
+  (D-68); a day's stops in one form, the report's timeline, at every stage
+  (D-16); the readings of a rider's stop whose place does not serve its
+  purpose, and what is at a rider's rest stop (D-65); a merge that left a
+  stretch's only shop to no stop (D-89); each day whose breaks or food fall
+  below the effort floor, with the figures and assumptions behind it, and
+  which of a day's stops count as its breaks (D-14), which places nothing.
 - **Agent owns:** proposing each round's selection from the ranking, said in
   the rider's terms; telling what is at a rider's rest stop, and offering no
   other place where something is; telling a day that ends after dusk as
@@ -131,15 +131,20 @@ first:
 **The second round: the meal and the services**, on the day as the first
 round's answers left it, in the message that delegates sights research:
 
-- **The meal.** A meal in a food gap (D-88): ask the meal's time or place — a
-  shop meal, the food before the gap, or a named meal after it — from the
-  reading's nearest food either way. A meal length the rider gave with no
+- **The meal** (D-88). Each ride's meal whose place the rider has not picked:
+  its window's food, each with its km and detour, said to be unresearched,
+  and the rider picks; where the window holds none, the meal's time or place
+  — a shop meal, the food before the gap, or a named meal after it. A meal
+  their stop took that serves no meal is asked the same way. The pick is a
+  stop line in their words, researched as theirs; with none, the rule's meal
+  stays, unresearched, and is told. A meal length the rider gave with no
   place becomes a meal line at their minutes (D-90).
-- **What services research spends on**: the meal and the stretches whose one
-  backup research would check, and each supplies-gap reading as the question
-  it is — *a stretch of 45 km has no shop; carry enough, or name a stop?* A
-  day whose backups hold two or more per stretch and no gap reading raises no
-  services question: the plan lists the backups.
+- **What services research spends on**: the rider's picks and stops at a
+  service, the stretches whose one backup research would check, and each
+  supplies-gap reading as the question it is — *a stretch of 45 km has no
+  shop; carry enough, or name a stop?* A day whose backups hold two or more
+  per stretch and no gap reading raises no services question: the plan lists
+  the backups.
 - **A stretch whose only shop no stop takes any more** (D-89): say so, and
   whether to stop there.
 - What does not depend on research (§5, D-98).
@@ -193,9 +198,9 @@ prefetch and the research question (§4.1) have run by now, so this step is
 the selection: the candidates recorded as a research plan, each with the
 claims the day needs of it, turns in rounds of claims and a cap per candidate
 (D-77), and one brief per topic derived from
-it (D-79). A service is a candidate where the selected day turns on it — its
-meal, or the one backup of a stretch between its stops (D-88) — or where the
-rider asked for one. Whether water is available is
+it (D-79). A service is a candidate where the rider asked for it — their
+meal's pick among them — or where the selected day turns on it, the one
+backup of a stretch between its stops (D-88). Whether water is available is
 researched only on a stretch discovery's water row leaves thin — its sources
 are the shops and food places as well as the taps (D-35) — never as a check of
 every tap.

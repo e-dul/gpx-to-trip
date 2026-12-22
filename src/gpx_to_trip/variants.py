@@ -58,7 +58,7 @@ from gpx_to_trip.stage.readings import (
     summary_issues,
     with_daylight,
 )
-from gpx_to_trip.stops.backups import meal_food_gap, rest_at_stop, supplies_gaps
+from gpx_to_trip.stops.backups import meal_reading, rest_at_stop, supplies_gaps
 from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
@@ -345,10 +345,12 @@ def variant_readings(
     not an area and carries alternatives. An area break's alternatives are its
     options, already the stop; the alternatives themselves are in the document.
 
-    ``meal_in_food_gap`` (D-68): a stop serving the meal whose
-    merge window holds no food -- the rider is asked the meal's time or place,
-    with the nearest food either way. Whatever the request says: a meal needs
-    food, and the window is A-18's quarter hour at the trip's pace.
+    ``meal_choice`` (D-88): a ride's meal whose place the rider has not
+    picked, with the food in its merge window, A-18's quarter hour at the
+    trip's pace, each priced by its detour: the rider picks, and research
+    goes to the pick. ``meal_in_food_gap`` where the window holds no food --
+    the rider is asked the meal's time or place, with the nearest food either
+    way. Whatever the request says: a meal needs food.
 
     ``rest_at_stop`` (D-65): a rider's rest at a natural place, with the rest
     places beside it by kind and distance -- told, not asked: what the stop
@@ -381,14 +383,13 @@ def variant_readings(
                     "alternatives": [a.name for a in stop.alternatives],
                 }
             )
-    window = pacing.merge_window_km
+    window, speed = pacing.merge_window_km, pacing.speed.detour_speed_kmh
     for day in variant.days:
         for stop in day.stops:
-            gap = meal_food_gap(stop, discovered, window)
-            if gap is not None:
-                found.append(
-                    {"reading": "meal_in_food_gap", "day": day.day, **gap, "rider_stop": False}
-                )
+            meal = meal_reading(stop, discovered, window, speed)
+            if meal is not None:
+                # Asked in §4.1's second round, with the services, never the first.
+                found.append({**meal, "day": day.day, "rider_stop": False})
     for day in variant.days:
         for stop in day.stops:
             rest = rest_at_stop(stop, discovered)

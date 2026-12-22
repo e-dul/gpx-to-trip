@@ -277,7 +277,7 @@ def ranked_day(variant: StageVariant, day: int) -> DayPlan:
 def ranking_issues(day: DayPlan, ranking: CandidateRanking) -> list[Issue]:
     """A day with no backups to trigger services from, or stretches whose backups hold none.
 
-    Without backups only the day's meal triggers a service (D-88); a stretch
+    Without backups only the rider's stops trigger a service (D-88); a stretch
     whose backups found nothing has nothing to research, and the report lists it.
     """
     if day.backups is None:
@@ -287,7 +287,7 @@ def ranking_issues(day: DayPlan, ranking: CandidateRanking) -> list[Issue]:
                 severity="warning",
                 message=(
                     f"Day {day.day} of the selection carries no backups: it was proposed "
-                    "without a discovery pass. Only its meal triggers a "
+                    "without a discovery pass. Only the rider's stops trigger a "
                     "service; propose-stages and select-variant again for the rest (D-88)."
                 ),
                 detail={"day": day.day},

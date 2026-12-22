@@ -22,10 +22,11 @@ topic, over one day's span:
    cluster, ranked once, its representative the member the order puts first.
 
 Funnel B, the services, ranks first where the selected day turns on a
-service (D-88): the day's meal (``meal``), then the one option of each
-stretch between its stops whose backups hold one (``sole_backup``). A stretch
-whose backups hold none is reported with nothing to research. The trigger is
-the ranking's, not the worker's.
+service (D-88): the one option of each stretch between its stops whose
+backups hold one (``sole_backup``). A stretch whose backups hold none is
+reported with nothing to research. The trigger is the ranking's, not the
+worker's. The meal has no trigger: its place is the rider's pick at §4.1,
+researched as the rider's stop (``rider``).
 
 ``CLUSTER_FACTOR`` is a starting figure, kept unfitted after two runs on
 route 2 (D-78 records what the runs showed). No offset cuts a place: the category radius discovery
@@ -46,7 +47,7 @@ from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.ranking import CandidateRanking, RankedCluster, RankedPlace, TopicRanking
 from gpx_to_trip.models.stages import StageArea
-from gpx_to_trip.models.stops import PlannedStop, StretchBackups
+from gpx_to_trip.models.stops import StretchBackups
 from gpx_to_trip.name_rule import picks_reach
 from gpx_to_trip.ranking.order import (
     alternatives,
@@ -80,7 +81,6 @@ def rank_candidates(
     selected: DayPlan | None = None,
     selection: str | None = None,
     variant_id: str | None = None,
-    meal_window_km: float | None = None,
     declined: Sequence[str] = (),
     areas: DayAreas = (None, None, False),
 ) -> CandidateRanking:
@@ -89,10 +89,8 @@ def rank_candidates(
     ``quotas`` is the budget's quota per worker: a topic's spans are one per
     retrieval. ``source_ids`` are the discovery sources per category, carried
     so a brief cites them (D-41). ``selected`` is the selected variant's day,
-    whose meal and backups trigger the services (D-88); ``selection`` and
-    ``variant_id`` name where it was read. ``meal_window_km`` is the merge
-    window either side of a meal, A-18's quarter hour at the trip's pace: where
-    the meal's food is looked for when its place serves no meal. ``declined``
+    whose rider's stops and backups trigger the services (D-88); ``selection``
+    and ``variant_id`` name where it was read. ``declined``
     are the request's declined refs, cut under their own reason. ``areas`` are
     the overnight areas the day starts from and ends in, and whether it is
     the last: a place's day is ``day_part_on``'s, so the area the day ends in
@@ -111,7 +109,6 @@ def rank_candidates(
             priority=priority,
             cluster_factor=cluster_factor,
             selected=selected,
-            meal_window_km=meal_window_km,
             declined=frozenset(declined),
             areas=areas,
         )
@@ -226,7 +223,6 @@ def _rank_topic(
     priority: Sequence[str],
     cluster_factor: float,
     selected: DayPlan | None = None,
-    meal_window_km: float | None = None,
     declined: frozenset[str] = frozenset(),
     areas: DayAreas = (None, None, False),
 ) -> TopicRanking:
@@ -300,13 +296,9 @@ def _rank_topic(
     for ref in rider_lift:
         if ref in by_ref:
             take(by_ref[ref], "rider")
-    # Funnel B: where the selected day turns on a service (D-88) -- its meal,
-    # then the one option of each stretch between its stops that holds one.
+    # Funnel B: where the selected day turns on a service (D-88) -- the one
+    # option of each stretch between its stops that holds one.
     if selected is not None and funnel.resupply:
-        for stop in _meals(selected):
-            meal = _meal_place(stop, units, priority, meal_window_km)
-            if meal is not None:
-                take(meal, "meal")
         for stretch in thin:
             sole = _backup_ref(stretch)
             if sole in by_ref:
@@ -377,37 +369,3 @@ def _backup_ref(stretch: StretchBackups) -> str | None:
         return None
     backup = stretch.places[0]
     return backup.place_ref
-
-
-def _meals(selected: DayPlan) -> list[PlannedStop]:
-    """The day's stops that are its meal, a merged one included (D-85)."""
-    return [stop for stop in selected.stops if stop.kind == "meal" or "meal" in stop.purposes]
-
-
-def _meal_place(
-    stop: PlannedStop,
-    units: Sequence[RankedPlace],
-    priority: Sequence[str],
-    window_km: float | None = None,
-) -> RankedPlace | None:
-    """What research takes for a meal: its own place, else the best food in its window.
-
-    The place the meal took where it is a service. Otherwise the first food
-    place by the order inside the meal's window: an area's span, a
-    position's search window, or ``window_km`` either side of a place that
-    serves no meal -- the rider's lake, which a meal folded into (D-85). None
-    where the window holds no food, or none is known.
-    """
-    by_ref = {u.ref: u for u in units}
-    if stop.placement is not None and stop.placement.place_ref in by_ref:
-        return by_ref[stop.placement.place_ref]
-    if stop.span is not None:
-        lo, hi = stop.span.from_km, stop.span.to_km
-    elif stop.search is not None and stop.search.window_km:
-        lo, hi = stop.search.window_km
-    elif stop.at_km is not None and window_km is not None:
-        lo, hi = stop.at_km - window_km, stop.at_km + window_km
-    else:
-        return None
-    food = [u for u in units if "food" in u.categories and lo <= u.at_km <= hi]
-    return min(food, key=lambda u: order_key(u, priority, True)) if food else None
