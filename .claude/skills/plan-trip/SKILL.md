@@ -322,9 +322,19 @@ from the local cache, its age in the source record and `cached` in
   arguments: `overnight` for a request that is not a
   single day, and `preferences.extra_categories`. It carries what the newest
   pass answered and fetches only what is missing, into a new pass.
-- **Say what it left out, in one line, in your first message after it
-  returns** (step 0): the response's `left_out`, each category not searched
-  and kind set aside with its `description`, never a list of your own.
+- **Say what it left out, in your first message after it returns** (step
+  0), from the response's `left_out`, never a list of your own: what the
+  kinds are to a rider, each by its `description` with its `count`, why they
+  are left out, and that «none» is a safe answer. Not the pass's terms: a
+  recorded rider did not understand «Set aside unless you ask: wayside
+  crosses (199), wayside shrines (356), … Should I rank any of them with the
+  castles and historic sites?», and answered at once: «The route passes
+  thousands of small roadside things that I haven't searched for, because
+  they would flood the list of sights. Along this route they include wayside
+  shrines (356), wayside crosses (199), memorials (519) and artwork or murals
+  (236). … The castles, historic buildings and viewpoints are already
+  included. Do you want me to also include any of these roadside kinds? If
+  you're not sure, "none" is fine, and you can add one later.»
 - `status: not_searched` or a failure is **unknown, not empty**. `found: 0` is
   a negative result inside the radius, `found: null` a failed query, and
   `offset_m` a straight line, never a detour cost.

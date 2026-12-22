@@ -52,9 +52,14 @@ before discovery starts, so that its first search includes places to stay
 
 The opening never waits for discovery. The read-back and the gaps need
 nothing it finds, and it runs for minutes; a rider who gets nothing until it
-returns waits for no reason. Say what discovery leaves out unless asked —
-the kinds of place it did not search and those it set aside, as it reports
-them — in one line, in the first message after it returns. A rider who wants
+returns waits for no reason. Say what discovery leaves out unless asked, in
+the first message after it returns, in words a rider understands without the
+search's names: what the kinds are to them — small roadside things such as
+crosses, shrines, memorials and sculptures, or a kind not searched at all,
+such as water taps — why they are left out — the route passes many, and
+they would flood the sights — with the counts, and that «none» is a safe
+answer. A list of kinds and counts with «set aside» was not understood; the
+same said as what they are and why was answered at once. A rider who wants
 water taps or roadside shrines can then ask for them, and the request records
 the kind with their words (D-84).
 

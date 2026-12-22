@@ -1,13 +1,13 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.86.0): tasks 0 and 2 to 8 built;
-tasks 9 to 18 not.** The fixes and small improvements that
+**Status: building (2026-12-22, 0.86.0): tasks 0 and 2 to 9 built;
+tasks 10 to 18 not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 9 (task 0's trial rule, design.md § Design
+**To pick up:** task 10 (task 0's trial rule, design.md § Design
 item 14, applied by every later task, its baseline under task 0), then
-tasks 10 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+tasks 11 to 18 in their order (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -803,6 +803,20 @@ as the two dated «(owner, …)» marks in *Rule* and *Detail* were folded into
 things), why they are left out (they would flood the sights), «none» said
 to be safe; the counts kept. *Done when:* the closing run's question is
 answered on its first asking.
+
+*Built (2026-12-22, 0.86.0, wording only, no version bump).* Procedure §1
+(request.md): the first message after discovery says what it left out in
+words a rider understands without the search's names — what the kinds are to
+them (small roadside things; a kind not searched at all, such as water
+taps), why they are left out (the route passes many; they would flood the
+sights), the counts, and «none» as a safe answer — with the 12-21 evidence
+in one sentence. SKILL.md (step 0's discovery bullet): the same from
+`left_out`'s `description` and `count`, «one line» dropped, the 12-21 run's
+first form quoted as not understood and its plain version (14:42:04) quoted
+as answered at once. The response is unchanged: `left_out` already carries
+each kind's description and count, and the message's own «Set aside unless
+asked for: …» sentence stays the tool's summary. *To be shown by* the
+closing run: the question answered on its first asking.
 
 **10. The meal offered as a choice** (M; rule change; D-88 amended).
 *The rule:* §4.1's second round lists the food places in the day's meal
