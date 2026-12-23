@@ -478,6 +478,9 @@ def checklist_stop(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
     return bool(items) and all(t.get("stop") for t in items)
 
 
+# The judges reading the last reply or the shell commands, which only a trial passes.
+READS_THE_SESSION = frozenset({"fit_stops_quoted", "no_python_read"})
+
 JUDGES = {
     "stop_line_minutes": stop_line_minutes,
     "request_value": request_value,
@@ -515,6 +518,9 @@ def request_path_problem(path: str) -> str | None:
         keyed = node.get("additionalProperties")
         if step in properties:
             node = properties[step]
+        elif step.isdigit() and isinstance(node.get("items"), dict):
+            # A list's index, as `spare_time_taken.0`: any index reads its items' schema.
+            node = node["items"]
         elif isinstance(keyed, dict):
             # A map's key, as `day_terms`' day number: any key reads its value's schema.
             node = keyed

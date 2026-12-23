@@ -722,6 +722,16 @@ def test_a_path_through_a_map_resolves_by_its_values_schema():
     assert problem == "'request.day_terms.2.limits.finish' is not a field of the request record"
 
 
+def test_a_path_through_a_list_resolves_by_its_items_schema():
+    path = "request.day_terms.1.spare_time_taken.0.minutes"
+    assert planner_trial.request_path_problem(path) is None
+    problem = planner_trial.request_path_problem("request.day_terms.1.spare_time_taken.0.km")
+    assert (
+        problem
+        == "'request.day_terms.1.spare_time_taken.0.km' is not a field of the request record"
+    )
+
+
 def test_the_summary_gives_each_days_own_terms_and_the_locked_nights(tmp_path):
     run, _, removed = planner_trial.trial_state(_case("multi-day-start-moved"), tmp_path)
     text = restart_summary.summary(run, removed)

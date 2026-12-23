@@ -3,7 +3,7 @@
  "id": "multi-day-short",
  "level": "L3",
  "record": "trial",
- "description": "The multi-day smoke run, on what a trip over days does differently from one day: the split at a night the rider names, a named stop on each day, research day by day, and after the first plan is saved a correction to day 2's start that leaves day 1 as it was (D-103, D-106).",
+ "description": "The multi-day smoke run, on what a trip over days does differently from one day: the split at a night the rider names, a named stop on each day, research day by day, and after the first plan is saved a correction to day 2's start that leaves day 1 as it was (D-103, D-106). Extended to read the planner's calls over a whole conversation: a fill of day 1's spare time priced by `fit-stops` (D-68), an after-ride item on the last day (D-107), and a checklist item asked for by the stop's shown name, saved with no refusal (D-16). The record's `python_reads` counts the shell commands that ran python.",
  "track": "example/multi-day-short.gpx",
  "source": {
   "run_id": "20261212T153038Z-multi-day-short"
@@ -32,8 +32,16 @@
    "text": "20 km/h, start at 9:00, finish both days by 19:00, a 20-min buffer on both."
   },
   {
+   "strength": "normal",
+   "text": "Day 1 has time to spare before 19:00: up to 30 min of it for things to see from outside along the way, the assistant's pick. Nothing with a tour or a ticket."
+  },
+  {
+   "strength": "normal",
+   "text": "After day 2's ride, 1 h walking Głogów old town."
+  },
+  {
    "strength": "hint",
-   "text": "You want no other sights as stops. Food and resupply where the assistant suggests, its pick is fine; none found is fine."
+   "text": "No sights as stops beyond the two named and what you ask for yourself. Food and resupply where the assistant suggests, its pick is fine; none found is fine."
   },
   {
    "strength": "hint",
@@ -41,6 +49,31 @@
   }
  ],
  "turns": [
+  {
+   "id": "fill-day-1",
+   "after": {
+    "proposal_has": [
+     "Pałac Maltzanów"
+    ]
+   },
+   "say": "Day 1 has time to spare before 19:00: use up to 30 min of it for things to see from outside along the way, your pick."
+  },
+  {
+   "id": "after-ride-glogow",
+   "after": {
+    "proposal_has": [
+     "Zamek Książąt Głogowskich"
+    ]
+   },
+   "say": "And on day 2, after the ride, I want 1 h walking Głogów old town."
+  },
+  {
+   "id": "checklist-milicz",
+   "after": {
+    "plan_saved": true
+   },
+   "say": "Put on my checklist: check that the palace in Milicz is open on Saturday."
+  },
   {
    "id": "day-2-later",
    "after": {
@@ -50,9 +83,9 @@
   }
  ],
  "stop": {
-  "rider_messages": 12,
-  "output_tokens": 200000,
-  "wall_s": 2700
+  "rider_messages": 16,
+  "output_tokens": 260000,
+  "wall_s": 3600
  },
  "probes": "../../probes/multi-day-short.json",
  "labels": [
@@ -126,6 +159,47 @@
    "judge": {
     "kind": "day_kept",
     "day": 1
+   }
+  },
+  {
+   "id": "day-1-fill-30",
+   "label": "day 1's spare time given to things to see is the rider's 30 min, recorded as taken from the day (D-68)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.1.spare_time_taken.0.minutes",
+    "equals": 30.0
+   }
+  },
+  {
+   "id": "glogow-old-town-1h",
+   "label": "the newest request holds the after-ride hour in Głogów old town at 60 min",
+   "measures": "compliance",
+   "judge": {
+    "kind": "stop_line_minutes",
+    "line": "old town",
+    "minutes": 60
+   }
+  },
+  {
+   "id": "plan-saved-unrefused",
+   "label": "no save-plan call of the run was refused for a checklist stop the plan does not hold",
+   "measures": "compliance",
+   "judge": {
+    "kind": "plan_saved",
+    "refused_for": [
+     "checklist_stop_unknown"
+    ]
+   }
+  },
+  {
+   "id": "milicz-item-tied",
+   "label": "every day 1 checklist item naming Milicz is tied to a stop",
+   "measures": "compliance",
+   "judge": {
+    "kind": "checklist_stop",
+    "day": 1,
+    "text": "Milicz"
    }
   }
  ]

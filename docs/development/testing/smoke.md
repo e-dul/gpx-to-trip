@@ -63,9 +63,13 @@ A `scenario.json` (§ 8) at `level: L3`, `record: trial`, in
   plan ends within `tolerance_km` of `km`), `days_researched` (each of `days`
   has a research plan a worker answered with retrievals spent), `day_kept` (a
   day has the same start, end, stops and minutes in the newest plan as in the
-  first), `request_value` (its path checked against the request record's schema when the scenario loads, so a removed field fails offline) and `stop_line_minutes` (§ 5's, the latter from
+  first), `request_value` (its path checked against the request record's schema when the scenario loads, so a removed field fails offline; a list's index reads its items) and `stop_line_minutes` (§ 5's, the latter from
   the request version that first states the minutes on, since a whole run's
-  earlier readings rightly held the old ones).
+  earlier readings rightly held the old ones). § 5's `plan_saved` and
+  `checklist_stop` read the whole run. Its `fit_stops_quoted` and
+  `no_python_read` read a trial's reply and commands and are refused at
+  load; the record counts the shell commands that ran python instead
+  (`python_reads`, a measure against the last set).
 
 A name is matched through the places register: a stop's `placement.place_ref`
 to its pass's `name`, a stop at no place by its own name. The proposal is the
@@ -74,7 +78,13 @@ newest selection's variant, in the proposal its row derives from.
 Over more than one day there is one, `multi-day-short` (two days): a night the
 opening names, a named stop on each day, and a turning point after the first
 saved plan that moves day 2's start, its labels on the split, the days'
-research and day 1 left as it was.
+research and day 1 left as it was. Extended for slice 11a's close, three
+turning points before it: once a proposal holds the palace, 30 min of day
+1's spare time for things to see (a fill, D-68, labelled as the day's
+`spare_time_taken`); once it holds the castle, 1 h in Głogów old town after
+day 2's ride (D-107, labelled at 60 min); once a plan is saved, a checklist
+item for «the palace in Milicz» (D-16: no `checklist_stop_unknown`, the item
+tied to its stop).
 
 The draft is route 1: `route-1-baseline`, no turning point, the reference
 of cost and time; `route-1-lake-edit`, the lake 20 → 30 min once a proposal

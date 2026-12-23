@@ -146,6 +146,11 @@ def load_scenario(folder: Path) -> dict[str, Any]:
         kind = (label.get("judge") or {}).get("kind")
         if kind is not None and kind not in JUDGES:
             problems.append(f"{label['id']}: no judge {kind!r}")
+        if kind in planner_trial.READS_THE_SESSION:
+            problems.append(
+                f"{label['id']}: {kind} reads a trial's reply or commands, which a smoke run "
+                "does not judge; its python reads are the record's `python_reads`"
+            )
         if kind == "request_value":
             stale = planner_trial.request_path_problem(str(label["judge"].get("path")))
             if stale:
@@ -839,6 +844,13 @@ async def run_once(
         "off_brief": [q for call in talk["rider_calls"] for q in call.get("off_brief") or []],
         "accepted": any(call.get("accept") for call in talk["rider_calls"]),
         "calls_opened": stages_opened(list(recorder.calls.values())),
+        "python_read_calls": planner_trial.python_reads(
+            [
+                str((c.get("input") or {}).get("command") or "")
+                for c in recorder.calls.values()
+                if c.get("tool") == "Bash"
+            ]
+        ),
         "opening_attachment": opening_attachment(transcript),
         "rider_messages": sum(1 for m in recorder.messages if m["kind"] in ("opening", "rider")),
         "progress_asks": sum(1 for m in recorder.messages if m["kind"] == "progress"),
@@ -860,6 +872,7 @@ async def run_once(
         "rider": talk["rider_calls"],
     }
     record["stages_opened"] = len(record["calls_opened"])
+    record["python_reads"] = len(record["python_read_calls"])
     if run is not None:
         kept = results / "runs" / f"{scenario['id']}-{number}-{run.name}"
         kept.parent.mkdir(parents=True, exist_ok=True)
@@ -880,6 +893,7 @@ MEASURES = {
     "rider_output_tokens": ("rider_cost", "output_tokens"),
     "rider_messages": ("rider_messages",),
     "stages_opened": ("stages_opened",),
+    "python_reads": ("python_reads",),
     "wall_s": ("time", "wall_s"),
     "rider_s": ("time", "rider_s"),
     "cost_usd": ("dollars", "total_usd"),

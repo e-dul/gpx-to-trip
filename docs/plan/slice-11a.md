@@ -13,7 +13,7 @@ PLAN.md § Slice order's: after slice 11, before slice 12.
 **To pick up**, in a fresh session: task 30 closed, its what-if design a
 row in § *For other slices* for 12a; the closing step (§ *The closing step (decided
 2026-12-23)*): 12-23 extracted as `multi-day-alt` (built, approved, its
-probe file the owner's places), the three trial cases (authored, not run) and the smoke brief authored, each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
+probe file the owner's places), the three trial cases and the smoke brief (authored, not run), each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
 its baseline under task 0). **Before the slice closes, another round of
 benchmarks** (owner, 2026-12-22): `replay_versions.py --repeat` and
 `run_benchmark.py` on route-1 and route-2 were run again on 2026-12-23, with
@@ -2124,6 +2124,26 @@ recommendation, 3 add to OSM topics in V2»):
   change.
 - Kraków's boundary: to future/v2.md, *A city the route runs into, mapped
   as a boundary*.
+
+*Step 3 authored (2026-12-23): the `multi-day-short` smoke brief
+extended*, not run live yet. Three turning points before the existing
+day 2 start change, and four labels:
+
+| Turn (fires once a …) | The rider says | Label |
+|---|---|---|
+| proposal holds Pałac Maltzanów | «Day 1 has time to spare before 19:00: use up to 30 min of it for things to see from outside along the way, your pick.» | `day-1-fill-30`: `day_terms.1.spare_time_taken.0.minutes` is 30 |
+| proposal holds Zamek Książąt Głogowskich | «And on day 2, after the ride, I want 1 h walking Głogów old town.» | `glogow-old-town-1h`: the line at 60 min |
+| plan is saved | «Put on my checklist: check that the palace in Milicz is open on Saturday.» | `plan-saved-unrefused` (no `checklist_stop_unknown` in the run), `milicz-item-tied` |
+
+The brief's hint against other sights now leaves room for the rider's
+own, and holds the fill and the after-ride hour as *normal*. The caps rise
+to 16 rider messages, 260k output tokens and 60 min, so the run may cost
+more than the $3.3 and 11 min costed. Issues 3 to 6 are read from the
+whole conversation: the record now counts `python_reads` (a measure
+against the last set) beside `stages_opened`. A smoke label cannot use
+`fit_stops_quoted` or `no_python_read` (no reply or commands are judged
+there); the loader refuses them. `request_value` paths now read a list's
+index, for the fill's label. Testing `smoke.md` § *The scenario* says so.
 
 **Before the closing step**, from a check of topic H after it was built
 (2026-12-23):

@@ -157,6 +157,20 @@ def test_a_day_is_not_kept_where_no_second_plan_was_saved(tmp_path):
             },
             "'request.rider.meal_minutes' is not a field of the request record",
         ),
+        # A smoke run judges no reply and no command: the label would pass on nothing.
+        (
+            {
+                "labels": [
+                    {
+                        "id": "python",
+                        "label": "x",
+                        "measures": "compliance",
+                        "judge": {"kind": "no_python_read"},
+                    }
+                ]
+            },
+            "no_python_read reads a trial's reply or commands",
+        ),
     ],
 )
 def test_a_bad_scenario_is_refused(tmp_path, change, problem):
