@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Kaplica_b%C5%82._Bronis%C5%82awy_w_Krakowie",
+ "recorded_at": "2026-12-23T08:32:42.380170Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kaplica bł. Bronisławy w Krakowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:42.380170Z"
+  }
+ ]
+}

@@ -65,7 +65,8 @@ uv run python scripts/testing/sweep.py [--case merge|spacing|projection] [--ref 
   in none, and each case giving less time off draws a warning, since the day
   promises totals (D-14).
 - **Cases.** One rule's inputs, measured once per version, read by each case's
-  relations: `merge` (time off, the stop's own figure) and `spacing` (where the
+  relations: `merge` (time off, the stop's own figure; its figures, what a
+  stop adds against its own minutes, the quote `fit-stops` gives, D-68) and `spacing` (where the
   breaks fall: a rule stop removed, by a fold or the reset, and the longest
   stretch with no rest, against A-18's window), which reports its first
   figures beside its relations and accepts none yet; `projection`

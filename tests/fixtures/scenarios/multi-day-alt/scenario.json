@@ -1,0 +1,20 @@
+{
+ "format": 1,
+ "id": "multi-day-alt",
+ "level": "L1",
+ "record": "driven",
+ "description": "The commands of 20261223T082700Z-multi-day-alt, replayed offline.",
+ "track": "input/multi-day-alt.gpx",
+ "source": {
+  "run_id": "20261223T082700Z-multi-day-alt",
+  "tool_version": "0.92.1"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/multi-day-alt",
+   "{scenario}/recordings"
+  ]
+ },
+ "script": "script.json"
+}

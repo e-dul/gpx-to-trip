@@ -9,6 +9,7 @@ What a test serves in place of HTTP (D-100): one file per request key, read by
 | `single-day-alt/` | The same over `example/single-day-alt.gpx` |
 | `multi-day/` | The same over `example/multi-day.gpx`, from a driven run on 0.63.5 (2026-12-15) |
 | `multi-day-short/` | The same over `example/multi-day-short.gpx`, from a smoke run on 0.67.2 (2026-12-17) |
+| `multi-day-alt/` | The same over `example/multi-day-alt.gpx`, from a driven run on 0.92.1 (2026-12-23); `tests/fixtures/probes/multi-day-alt.json` guards it |
 
 Each answer is OpenStreetMap data, © OpenStreetMap contributors, under the
 Open Database License (https://www.openstreetmap.org/copyright); the body

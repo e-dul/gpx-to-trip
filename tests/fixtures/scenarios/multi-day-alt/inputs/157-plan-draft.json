@@ -1,0 +1,89 @@
+{
+ "title": "Szlak Orlich Gniazd, Częstochowa to Kraków, 5-7 July 2027",
+ "assumptions": [
+  "Time zone Europe/Warsaw: the route is in Poland, the rider named none.",
+  "The rider's 17:00 finish is treated as a hard limit for the whole day, because it was given as an initial assumption and not softened.",
+  "The 20 km/h average is the rider's own and is taken to include the climbs.",
+  "The 45 min buffer on each day is the project's default, not the rider's figure.",
+  "Where the riding ends in Kraków the track's end is taken as the historic centre, 2.9 km away by straight line."
+ ],
+ "open_questions": [],
+ "verification_tasks": [
+  {
+   "day": null,
+   "stop": null,
+   "text": "Check the weather forecast for 5, 6 and 7 July 2027."
+  },
+  {
+   "day": 1,
+   "stop": null,
+   "text": "Arrange lodging in Kostkowice or nearby ahead of time: only 3 places to stay are mapped there."
+  },
+  {
+   "day": 1,
+   "stop": "Zamek w Olsztynie",
+   "text": "Check whether the Olsztyn castle ruins can be seen from the road or entered."
+  },
+  {
+   "day": 1,
+   "stop": "Zamek w Bobolicach",
+   "text": "Check the operator's visiting terms for Bobolice castle."
+  },
+  {
+   "day": 1,
+   "stop": "Zabytkowe Kamienne Stodoły w Żarkach",
+   "text": "Confirm the stone barns' free access on an official page."
+  },
+  {
+   "day": 1,
+   "stop": null,
+   "text": "Choose a restaurant in Złoty Potok for the 40 min meal and check its hours."
+  },
+  {
+   "day": 2,
+   "stop": "Restauracja Mały Książe",
+   "text": "Confirm the restaurant exists and is open on Tuesday 6 July, or pick another place in Podzamcze."
+  },
+  {
+   "day": 2,
+   "stop": "Lewiatan",
+   "text": "Check Lewiatan Jaroszowiec's hours on 6 July against Poland's trading rules."
+  },
+  {
+   "day": 2,
+   "stop": "Zamek Bąkowiec",
+   "text": "Check whether Bąkowiec castle can be seen from a public road inside the Morsko resort."
+  },
+  {
+   "day": 2,
+   "stop": "Góra Zborów",
+   "text": "Check the reserve's trail rules and any nesting closures."
+  },
+  {
+   "day": 2,
+   "stop": "Okiennik",
+   "text": "Confirm that this Okiennik is the Wielki Okiennik and that it is open to walk to."
+  },
+  {
+   "day": 2,
+   "stop": null,
+   "text": "Carry food and water: no food is mapped for about 30 km after Podzamcze."
+  },
+  {
+   "day": 3,
+   "stop": "Zamek Tenczyn",
+   "text": "Check the castle's weekday rules, which seem to be groups of 25 or more, and 2027 season dates."
+  },
+  {
+   "day": 3,
+   "stop": "Diabelski Most w Czernej",
+   "text": "Check access to the bridge in the Eliaszówka valley."
+  },
+  {
+   "day": 3,
+   "stop": null,
+   "text": "Choose a restaurant on Kraków's edge for the meal and check its hours."
+  }
+ ],
+ "unresolved_stops": []
+}

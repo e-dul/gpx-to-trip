@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Sanktuarium_Matki_Boskiej_Ska%C5%82kowej",
+ "recorded_at": "2026-12-23T08:32:09.826262Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Sanktuarium Matki Boskiej Skałkowej\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:09.826262Z"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.6923245%7C19.4187936&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:31:57.026105Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Skała na Studni\", \"dist\": 98.5}, {\"title\": \"Międzywałowa\", \"dist\": 104.1}, {\"title\": \"Podwale (skała)\", \"dist\": 104.1}, {\"title\": \"Pozytywki\", \"dist\": 104.1}, {\"title\": \"Schronisko pod Studnią\", \"dist\": 122.1}]}}",
+   "fetched_at": "2026-12-23T08:31:57.026105Z"
+  }
+ ]
+}

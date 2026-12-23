@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.0848876%7C19.7290671&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:32:58.624992Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Brzuszna Skała\", \"dist\": 25.8}, {\"title\": \"Żmijowe Skały\", \"dist\": 30.0}, {\"title\": \"Mysiura\", \"dist\": 31.5}, {\"title\": \"Brzuszna Szczelina\", \"dist\": 45.2}, {\"title\": \"Skała Artystów\", \"dist\": 46.2}]}}",
+   "fetched_at": "2026-12-23T08:32:58.624992Z"
+  }
+ ]
+}

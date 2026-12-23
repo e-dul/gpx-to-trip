@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek_w_Olsztynie_%28wojew%C3%B3dztwo_%C5%9Bl%C4%85skie%29",
+ "recorded_at": "2026-12-23T08:31:44.020600Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Zamek w Olsztynie (województwo śląskie)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:31:44.020600Z"
+  }
+ ]
+}

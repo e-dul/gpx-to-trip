@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Tr%C3%B3jcy_i_%C5%9Bw._Floriana_w_Zawierciu",
+ "recorded_at": "2026-12-23T08:32:10.433106Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół św. Trójcy i św. Floriana w Zawierciu\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:10.433106Z"
+  }
+ ]
+}

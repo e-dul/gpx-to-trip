@@ -1,0 +1,48 @@
+{
+ "day": 3,
+ "from_km": 128.0,
+ "to_km": 189.485,
+ "topics": [
+  {
+   "name": "Sights seen from outside on day 3 and Kraków old town",
+   "worker": "research-sights",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "access"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 242883260,
+     "selected_by": "rider",
+     "note": "Rider's 5 min look from outside at the Devil's Bridge ruins in Czerna."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 3044813500,
+     "selected_by": "rider",
+     "note": "Rider's 5 min look from outside at the Brama Zwierzyniecka gate.",
+     "claims": [
+      "identity"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 661329738,
+     "selected_by": "rider",
+     "note": "Rider's 15 min look from outside at Tenczyn castle ruins."
+    },
+    {
+     "osm_type": "relation",
+     "osm_id": 14348348,
+     "selected_by": "rider",
+     "note": "Rider's 1 h walk in Kraków old town after the ride; identity only, no visit is planned.",
+     "claims": [
+      "identity"
+     ]
+    }
+   ]
+  }
+ ]
+}

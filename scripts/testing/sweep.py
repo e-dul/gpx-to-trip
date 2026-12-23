@@ -12,7 +12,8 @@ the merge of a rider's stop into the day's rule stops
 - the axis: one stated stop at every half km from 0.5 to 79, times 0, 1, 5,
   10, 15, 20 and 30 minutes (1,106 cases a shape);
 - the case (`CASES`), which names the relations counted on every case:
-  `merge` the day's time off and the stop's own figure, `spacing` where the
+  `merge` the day's time off and the stop's own figure, with what the stop
+  adds against its minutes as a figure (D-68's quote), `spacing` where the
   day's breaks fall (D-85's positional spacing, D-14's totals), with the
   figures it was first measured by;
 - `projection`, apart from the day: `utils.geo.TrackIndex`'s nearest point against
@@ -69,7 +70,7 @@ SHAPES: dict[str, dict[str, Any]] = {
 MERGE = {
     "stated": "a stated figure is the stop's",
     "adding": "adding a stop never gives less time off",
-    "warned": "less time off is never unwarned",
+    "warned": "less time off past D-14a's tolerance is never unwarned",
     "longer": "a longer stop never gives less time off",
 }
 SPACING = {
@@ -108,6 +109,7 @@ def _longest_gap(at_km: list[float]) -> float:
 def outcomes() -> dict[str, Any]:
     """Every case of every shape on the package this process imports."""
     from gpx_to_trip.constants.pacing import AREA_STRETCH_H
+    from gpx_to_trip.constants.stops import FLOOR_TOLD_PAST_MIN
     from gpx_to_trip.models.request import TripRequest
     from gpx_to_trip.pacing import trip_pacing
     from gpx_to_trip.stops.plan import derive_stop_plan
@@ -158,7 +160,8 @@ def outcomes() -> dict[str, Any]:
                     minutes_origin="rider",
                 )
                 cases.append({"km": km, "minutes": minutes, **measured(pacing, [addition])})
-        out[name] = {"base": measured(pacing, []), "cases": cases, "window_km": window_km}
+        base = {**measured(pacing, []), "told_past_min": FLOOR_TOLD_PAST_MIN}
+        out[name] = {"base": base, "cases": cases, "window_km": window_km}
     return out
 
 
@@ -178,7 +181,12 @@ def broken_merge(shape: dict[str, Any]) -> list[set[str]]:
             breaks.add("adding")
             # Any warning counts, so where the base day already warns (the
             # 5-minute rhythm, under the effort floor) this relation sees nothing.
-            if not case["warnings"]:
+            # A shortfall within D-14a's tolerance is said by nothing, on
+            # purpose: its minutes, the version's own, are the 5 of
+            # FLOOR_TOLD_PAST_MIN. D-14a's other bound, half a break's share,
+            # is not read here, so a loss between the two still breaks.
+            told_past = base.get("told_past_min", 0.0)
+            if not case["warnings"] and base["off"] - case["off"] > told_past:
                 breaks.add("warned")
         before = previous.get(case["km"])
         if before is not None and case["off"] < before["off"]:
@@ -186,6 +194,32 @@ def broken_merge(shape: dict[str, Any]) -> list[set[str]]:
         previous[case["km"]] = case
         out.append(breaks)
     return out
+
+
+def figures_merge(shape: dict[str, Any], per_case: list[set[str]]) -> dict[str, Any]:
+    """What adding the stop does to the day's time off, against the stop's own minutes.
+
+    What ``fit-stops`` quotes the rider is the day placed with the stop
+    (D-68), so a stop that takes in a rule break adds less than its minutes:
+    the count per minutes given up shows how a merge change moves the quote.
+    """
+    del per_case
+    base = shape["base"]["off"]
+    given_up: dict[str, int] = {}
+    counts = {"adds_its_minutes": 0, "adds_less": 0, "adds_more": 0}
+    for case in shape["cases"]:
+        difference = round(case["minutes"] - (case["off"] - base), 1)
+        if difference == 0:
+            counts["adds_its_minutes"] += 1
+        elif difference > 0:
+            counts["adds_less"] += 1
+            given_up[f"{difference:g}"] = given_up.get(f"{difference:g}", 0) + 1
+        else:
+            counts["adds_more"] += 1
+    return {
+        **counts,
+        "minutes_given_up": dict(sorted(given_up.items(), key=lambda item: float(item[0]))),
+    }
 
 
 def broken_spacing(shape: dict[str, Any]) -> list[set[str]]:
@@ -342,7 +376,7 @@ CASES: dict[str, dict[str, Any]] = {
         # Accepted by the owner (2026-11-23, slice 8e's group 2).
         "accepted": ("longer",),
         "broken": broken_merge,
-        "figures": None,
+        "figures": figures_merge,
         "outcomes": outcomes,
         "first": _first_merge,
     },

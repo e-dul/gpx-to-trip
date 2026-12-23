@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/G%C3%B3ra_Zamkowa_%28Wy%C5%BCyna_Krakowsko-Cz%C4%99stochowska%29",
+ "recorded_at": "2026-12-23T08:32:13.571527Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Góra Zamkowa (Wyżyna Krakowsko-Częstochowska)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:13.571527Z"
+  }
+ ]
+}

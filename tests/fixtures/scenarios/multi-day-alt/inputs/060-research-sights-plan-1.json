@@ -1,0 +1,269 @@
+{
+ "worker": "research-sights",
+ "task": "Identity and access on 2027-07-05 for the brief's 6 day-1 sight candidates (castles and old places seen from outside), quota 12.",
+ "candidates": [
+  {
+   "name": "Ostrężnik",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 389387740,
+   "at_km": 41.764,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-1-09"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-09"
+     ],
+     "value": "Accessible all year round (heritage register); ruin on a forest hill, no visiting hours stated"
+    }
+   },
+   "notes": "Ruins of a 14th-century castle on the summit of a rock in the forest, about 6 km south of Janów, south of road 793 (heritage register). Seen on foot from the forest; no visit form other than the exterior is in any source read. The register states no hours, so hours do not apply.",
+   "uncertainty": "Register gives no walking time or parking; the search that led to it surfaced parking near a local manor, which was not read."
+  },
+  {
+   "name": "Stary Młyn - Muzeum Dawnych Rzemiosł",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 464364587,
+   "at_km": 48.044,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-1-16",
+    "research-sights-1-06"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-1-16"
+     ],
+     "value": "Interactive museum of old crafts in a nearly 100-year-old electric mill, Żarki (ul. Ofiar Katynia 5)"
+    },
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-06"
+     ],
+     "value": "Mon 5 Jul 2027 08:00-16:00 (May-Sep table); reservation required; guided entries on the hour, last entry 1 h before closing"
+    }
+   },
+   "notes": "Visit forms: the interior exhibition with hands-on workshops and guided entries on the hour (operator's hours page); the operator's page describes it as a museum where visitors do the crafts themselves. Reservation is required ('konieczna rezerwacja'): phone <phone> or <phone>, or <email>. Ticket price not found. Mapped OSM hours (Mo-Fr 08:00-16:00; Sa,Su 10:00-18:00) disagree with the operator's summer table for Saturday (10:00-17:00) and Sunday (11:00-17:00); the operator's wins. The operator's page states no validity period, so the summer table is applied to the ride date. Its weekly hours are not written as a schedule because no hours claim was listed for this candidate.",
+   "uncertainty": "The operator's hours page is undated; its footer reads 2026. Whether the summer table holds in July 2027 is unconfirmed."
+  },
+  {
+   "name": "Zabytkowe Kamienne Stodoły w Żarkach",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 2360037279,
+   "at_km": 48.703,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-1-12"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-12"
+     ],
+     "value": "Complex of historic limestone-and-brick barns, built late 1930s, east side of Żarki; 32 standing, down from 40"
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-12"
+     ],
+     "value": "Admission to the complex is free, year-round (regional tourism listing); no opening hours stated"
+    }
+   },
+   "notes": "Visit form: a walk round the barns, which stand on the east side of the town near the market. A recurring event ('Kupiecki Sąsiek') is held in one barn on Saturdays of long weekends. The regional listing does not say whether the barns can be seen and entered; no visiting rules were found. Position per the brief's kilometre.",
+   "uncertainty": "The listing's tier is not established and it says in part that its text was generated automatically, so identity and access stay leads. No official source (the gmina or owner) was found."
+  },
+  {
+   "name": "Zamek w Mirowie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 219811004,
+   "at_km": 56.316,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-1-8",
+    "research-sights-1-10"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-10"
+     ],
+     "value": "Outside viewing only: the register states 'Limited access' and that the castle 'may only be viewed from the outside'"
+    }
+   },
+   "notes": "Ruins of a 14th-century watchtower converted to a castle, on a limestone outcrop in Mirów village, about 1.5 km west of Bobolice castle (heritage register). Outside viewing is the only visit form the official register allows. Informal visitor guides from a search (not read) describe a ticketed visit 10:00-16:00; the official register contradicts them and they are not recorded as sources.",
+   "uncertainty": "The register gives no date and no hours; it names ongoing conservation as the reason for limited access. Whether the interior opens by 2027 is unknown."
+  },
+  {
+   "name": "Zamek Bobolice",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 1329695357,
+   "at_km": 57.684,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-1-9",
+    "prefetch-1-10",
+    "research-sights-1-05"
+   ],
+   "claims": {
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "The operator's website (Hotel Zamek Bobolice) describes rooms, dining, events and surrounding activities but gives no visiting terms, hours or ticket details, and links to none. The operator's phone <phone> (reception, <email>) is the contact that would close the access lead. A search snippet, from an editorial page not read, says an exhibition inside is open to the public; it is unverified and not recorded as a finding.",
+   "uncertainty": "Whether the castle can be entered, and on which days, is unknown: no official source stated it."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-05",
+   "title": "Attraktionen - Hotel Zamek Bobolice",
+   "publisher": "Hotel Zamek Bobolice",
+   "url": "https://www.zamekbobolice.pl/attraktionen.html",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "visiting terms of Bobolice castle (none found on the operator's attractions page)",
+   "status": "inconclusive",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Hotel's attractions page: rides, climbing and hotel activities; no visiting, hours, ticket or tour terms and no links to them.",
+   "candidate_refs": [
+    "way/1329695357"
+   ]
+  },
+  {
+   "id": "research-sights-1-06",
+   "title": "Godziny otwarcia - Stary Młyn, Muzeum Dawnych Rzemiosł w Żarkach",
+   "publisher": "Stary Młyn - Muzeum Dawnych Rzemiosł w Żarkach",
+   "url": "https://muzeumzarki.pl/kategorie/godziny-otwarcia",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "opening hours, closed days and reservation condition",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States no validity period; footer shows 2026. Summer table (May-Sep) applied to a Monday in July. Sunday summer hours here (11:00-17:00) differ from the mapped Sa,Su 10:00-18:00.",
+   "candidate_refs": [
+    "way/464364587"
+   ]
+  },
+  {
+   "id": "research-sights-1-09",
+   "title": "Castle - Ostrężnik (heritage register entry)",
+   "publisher": "zabytek.pl heritage register",
+   "url": "https://zabytek.pl/en/obiekty/ostreznik-zamek",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "what the ruin is and whether it is accessible to the public",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States 'The site is accessible all year round' and gives no hours or visiting rules; no date on the entry.",
+   "candidate_refs": [
+    "node/389387740"
+   ]
+  },
+  {
+   "id": "research-sights-1-10",
+   "title": "Mirów castle ruins (heritage register entry)",
+   "publisher": "zabytek.pl heritage register",
+   "url": "https://zabytek.pl/en/obiekty/mirow-ruiny-zamku",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access to Mirów castle ruins",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States 'Limited access' and 'may only be viewed from the outside', citing poor preservation and ongoing conservation works; no date and no hours.",
+   "candidate_refs": [
+    "way/219811004"
+   ]
+  },
+  {
+   "id": "research-sights-1-12",
+   "title": "Zespół stodół w Żarkach (regional tourism listing)",
+   "publisher": "slaskie.travel (regional tourism portal)",
+   "url": "https://www.slaskie.travel/poi/3612",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "identity of the historic barns and free year-round access to the complex",
+   "status": "used",
+   "tier": "unknown",
+   "original_id": null,
+   "limitations": "Tier not established; the page says in part its text was generated automatically. States 40 barns until recently, 32 now, built late 1930s; no opening hours; does not say whether the barns can be seen from outside.",
+   "candidate_refs": [
+    "node/2360037279"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Olsztyn (way/166980912) is not in the result: the search and the closure report found turned up the Warmian castle in Olsztyn, another castle, not the Jura ruin in the brief. No source on this ruin's access was found, so no claim is written for it.",
+  "Mirów: the official register says viewing from the outside only, while informal visitor guides from a search describe a ticketed visit 10:00-16:00. The official source is recorded; the informal guides are not sources here.",
+  "Stary Młyn: the mapped OSM Saturday and Sunday hours disagree with the operator's summer table; the operator's wins. The weekly schedule is not written because the brief lists no hours claim for this candidate.",
+  "Stodoły: identity and access stay leads because the only source is a regional listing of unestablished tier; no gmina or owner page was found.",
+  "Bobolice: whether the castle can be entered on the ride date is unknown; no official source stated visiting terms."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Zamek w Olsztynie zwiedzanie godziny otwarcia': results concern the Warmian castle in Olsztyn; no hours or access for the Jura ruin found.",
+   "candidate_refs": [
+    "way/166980912"
+   ]
+  },
+  {
+   "what": "Fetch of a news report (dzieje.pl) on a closure of the castle: the report concerns the Warmian castle in Olsztyn, not this ruin; not recorded as a source.",
+   "candidate_refs": [
+    "way/166980912"
+   ]
+  },
+  {
+   "what": "Search 'Zamek Ostrężnik ruiny Ostrężnik dojazd': results were mostly route guides and an unread register; the register page was fetched as research-sights-1-09.",
+   "candidate_refs": [
+    "node/389387740"
+   ]
+  },
+  {
+   "what": "Search 'Zabytkowe Kamienne Stodoły Żarki': results were a tourism listing (fetched as research-sights-1-12) and route guides; the route guides were not read.",
+   "candidate_refs": [
+    "node/2360037279"
+   ]
+  },
+  {
+   "what": "Search 'Zamek w Mirowie zwiedzanie ruiny Mirów': informal visitor guides with hours and tickets, not fetched; the official register (research-sights-1-10) contradicts them.",
+   "candidate_refs": [
+    "way/219811004"
+   ]
+  },
+  {
+   "what": "Search 'Stodoły w Żarkach kamienne stodoły zwiedzanie dostęp': user reviews and route guides only; no official visiting rules found.",
+   "candidate_refs": [
+    "node/2360037279"
+   ]
+  },
+  {
+   "what": "Search 'Zamek Bobolice zwiedzanie ruin godziny dostęp dla turystów': hotel booking pages and snippets from an unread editorial page (polskieszlaki.pl) and a photo caption; no hours or tickets found.",
+   "candidate_refs": [
+    "way/1329695357"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 12,
+ "brief": "/home/emil/gpx-to-trip/runs/20261223T082700Z-multi-day-alt/workers/brief-research-sights-v1.json",
+ "budget_note": null
+}

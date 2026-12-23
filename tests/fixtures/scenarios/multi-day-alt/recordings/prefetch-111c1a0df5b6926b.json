@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Cmentarz_%C5%BCydowski_w_Zawierciu-Kromo%C5%82owie",
+ "recorded_at": "2026-12-23T08:32:11.646088Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Cmentarz żydowski w Zawierciu-Kromołowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:11.646088Z"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "http://www.skarzycemiro.republika.pl/",
+ "recorded_at": "2026-12-23T08:32:38.210797Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 404,
+   "reason": "Not Found"
+  }
+ ]
+}

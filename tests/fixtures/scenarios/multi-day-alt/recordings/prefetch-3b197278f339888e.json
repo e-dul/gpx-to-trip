@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.bazylika.pl/",
+ "recorded_at": "2026-12-23T08:32:08.997140Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Start - Bazylika Św. Andrzeja Apostoła w Olkuszu</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-23T08:32:08.997140Z"
+  }
+ ]
+}

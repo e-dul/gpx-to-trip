@@ -1,0 +1,7 @@
+{
+ "variant_id": "3d",
+ "reason": "Same pinned nights (Kostkowice, Olkusz) and loads as the area-based copy, every day inside the 17:00 finish and 100 km limit. This variant names concrete places for the rest and meal breaks, which suits a rider interested in what can be seen along the way, and lets the sights ranking and research work on real stops.",
+ "alternatives": {
+  "3d-area-based": "Same split and loads, but its breaks are windows of the route rather than named places, so the day shows less of what is actually on the way."
+ }
+}

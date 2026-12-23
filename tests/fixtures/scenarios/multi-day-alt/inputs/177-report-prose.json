@@ -1,0 +1,14 @@
+{
+ "plan_version": 2,
+ "intro": "Three days along the Eagles' Nests trail from Częstochowa to Kraków, with nights in Kostkowice and Olkusz. The days are built around what can be seen from the road: castle ruins, rocks and old towns, each taken as a short look from outside rather than a visit.",
+ "decisions": "The nights were pinned to the recommended split, which keeps the three days close in distance. Your finish time is treated as a hard limit for the whole day, which on day 2 includes the hour in Olkusz and on the last day the hour in Kraków. When you slowed the average to 19 km/h, day 1 broke that limit by a minute, so you shortened the buffers rather than trim a stop, and the day fits again with room to spare. Castle stops are looks from outside, with the longer length at the larger ruins you named and a short one elsewhere. Your climb rule is applied as you chose it: the single biggest climb on day 1 and the three steepest on days 2 and 3, each followed by a short stop. Lunch on day 1 sits in Złoty Potok and on day 3 on the edge of Kraków, each as a position with no restaurant picked, because you said the place did not matter yet; you kept the day 3 meal at its earlier length rather than the model's longer one. On day 2 lunch is at Podzamcze by your pick, early in the day because it is the last mapped food before a long empty stretch, and the shop stop sits just after it. The Okiennik on day 2 is read as the rock you named, and the planner's choice of Lewiatan for the shop stop is the planner's, not yours.",
+ "judgement": "The effort is spread reasonably across the trip. Day 1 is the shortest on the clock and still ends closest to your finish limit, because of its late start and the number of stops. Day 2 has the most climbing and the most stops, with an hour in Olkusz after the ride, and its long stretch without mapped food is covered by the lunch and shop. Day 3 is the lightest ride and ends in an arrival: the historic centre of Kraków with an hour to walk. The castles crowd into days 1 and 2, which is where the Eagles' Nests chain is; day 3 has fewer sights and more open time. Several stops rest on leads rather than confirmed sources, above all the lunch restaurant on day 2 and the Tenczyn weekday rules, and those are in the checklist. The shorter buffers make the days a little more exposed to a slow hour. Nothing else needs changing.",
+ "left_out": [
+  "Sights near the start in Częstochowa, such as Jasna Góra and the museums: you asked to drop them.",
+  "Roadside shrines, crosses, memorials, murals and similar small things: you asked for none of these kinds.",
+  "The fortified tower at Kwaśniów Dolny on day 2: a long detour for a short look.",
+  "The ruined fortification at Dubie on day 3: a long detour for a short look.",
+  "Biśnik and Straszykowa Góra caves on day 2: not chosen.",
+  "Drinking water points and public toilets: the search did not look for them."
+ ]
+}

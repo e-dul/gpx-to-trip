@@ -10,11 +10,10 @@ built (0.94.0).** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up**, in a fresh session: task 30's three items left (its
-*Left, on the list*: the sweep's price figure, 22 unwarned folds, speed) for
-the owner to place; then the closing step (§ *The closing step (decided
-2026-12-23)*): 12-23
-extracted as `multi-day-alt`, the three trial cases and the smoke brief
+**To pick up**, in a fresh session: task 30 closed, its what-if design a
+row in § *For other slices* for 12a; the closing step (§ *The closing step (decided
+2026-12-23)*): 12-23 extracted as `multi-day-alt` (built, approved, its
+probe file the owner's places), the three trial cases and the smoke brief
 authored, each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
 its baseline under task 0). **Before the slice closes, another round of
 benchmarks** (owner, 2026-12-22): `replay_versions.py --repeat` and
@@ -1901,19 +1900,74 @@ SKILL.md within its budget.
 *Left, on the list (owner, 2026-12-23: «if sweep needs update also add it
 to list»):*
 
-- **The sweep's price relation.** sweep.py's `merge` case could report,
-  beside `adding`, what a stop adds against its own minutes (the table
-  above), so a merge change shows its effect on what the rider is quoted.
-  `fit-stops` now reads the placed day, so the relation price = schedule
-  holds by construction and the CLI oracle test guards it; the figure
-  would only describe the merge. *Recommendation:* add it as a figure of
-  the `merge` case, accepting no relation, when the merge is next changed.
-- **22 folds with less time off and no warning.** The existing sweep's
-  `warned` relation breaks in 22 cases of the effort model shape: the day
-  holds less time off and nothing says so (D-14: a merge cannot hide a
-  shortfall). Not this task's rule; for the owner to place.
-- **Speed, if a run shows it.** Building one day instead of the whole
-  variant per prefix would cut the multi-day cost by about the day count.
+- **The sweep's price figure: built (owner, 2026-12-23: «lets try to do it
+  now»).** sweep.py's `merge` case reports, beside its relations, what a
+  stop adds against its own minutes (`figures_merge`): `adds_its_minutes`,
+  `adds_less`, `adds_more` and the count per minutes given up, accepting
+  no relation. On 0.94.0, the same as the table above: effort model 785 /
+  321 / 0 (15 min given up in 174, 45 in 147); 5-min rhythm 725 / 381 / 0
+  (5 in 234, 45 in 137, 50 in 10); 20-min meals 855 / 251 / 0 (15 in 174,
+  20 in 77). `tests/scripts/test_sweep.py` gains a hand-built case and one
+  on the package: no stop adds more than its minutes. testing
+  assertions.md's *Cases* line names the figure. No version: a script.
+- **22 folds with less time off and no warning: D-14a's tolerance, not a
+  fault.** In all 22 (effort model, km 20.0–25.0 and 60.0–65.0) a 10-min
+  stop takes in a 15-min rest: the day's breaks are 5 min short of the
+  effort model, and D-14a says nothing of a shortfall of 5 min or less
+  (`FLOOR_TOLD_PAST_MIN`, «within 5 minutes nothing is said», owner
+  2026-12-08). A 0- or 5-min stop there is 10–15 short and warns
+  (`stop_time_below_effort_floor`, 86 cases); 15 min or more gives up
+  nothing. The `warned` relation, «less time off is never unwarned»,
+  predates the tolerance. Options: (a) leave the relation as it is, its 22
+  breaks read as the tolerance each time; (b) the relation reads «less
+  time off past D-14a's tolerance is never unwarned», 0 breaks today, a
+  break then a real hidden shortfall; (c) remove the tolerance, which
+  reverses the 2026-12-08 decision. *Answered (owner, 2026-12-23): (b).*
+  *Built:* the worker records the version's `FLOOR_TOLD_PAST_MIN` with the
+  base day, and `warned` breaks only past it; D-14a's other bound, half a
+  break's share, is not read, so a loss between the two still breaks (the
+  stricter side). `warned` 22 / 0 / 0 → 0 / 0 / 0; a test of the 12-23-like
+  case (a 10-min stop taking in a 15-min rest, unsaid; a 5-min one, past
+  the tolerance and unwarned, breaks).
+- **Speed: measured, for the owner's decision.** `replay_versions.py --ref
+  b588a5c --repeat 3`, every scenario, the commit before the change
+  against 0.94.0 (c4716bc plus the sweep figure), medians of three
+  alternating rounds (2026-12-23):
+
+  | | b588a5c | 0.94.0 | Change |
+  | --- | --- | --- | --- |
+  | `fit-stops`, 10 calls (route-2, multi-day) | 0.28 s | 5.74 s | +5.47 s, ×20.6 |
+  | every command, summed | 30.28 s | 37.89 s | +7.61 s (+25 %) |
+  | whole replay, wall | 36.04 s (35.45–38.17) | 44.70 s (40.51–44.86) | +8.66 s (+24 %) |
+  | `propose-stages` | 9.78 s | 10.44 s | +0.67 s (drift) |
+
+  `fit-stops` is 5.47 of the summed 7.61 s; the rest is the machine's
+  drift between rounds, spread over every command (`propose-stages`
+  +7 %, `resolve-stops` +8 %), as no other command changed. Every scenario
+  held on both; no document differs beyond the report's minute stamp.
+  Per call: 57.6 → 583 ms on 12-23's two-stop draft (one day of three, 3
+  builds); the slowest 2.97 s (multi-day, a four-stop draft, 5 builds of a
+  three-day variant). In a run the planner calls it a few times (12-23:
+  7 calls), about 4–15 s against a session of 45 min. *Options:* (a)
+  leave it (performance on evidence: no run has shown it); (b) build only
+  the priced day per prefix, about a third of the multi-day cost, a second
+  path through the day's build to keep equal to the variant's; (c) build
+  only the day without and with the whole draft: two builds, but each
+  stop's `adds_min` and the fill's count in order are lost. *Recommendation:* (a) until
+  a run's transcript shows the wait; (b) is the one that keeps a single
+  figure per stop if it is needed. *Answered (owner, 2026-12-23): (a), «it
+  needs more careful design, check if V2 has improvement planned for that
+  area, overall that another poor design decision».* V2 plans nothing for
+  it (checked 2026-12-23: *Logic review*'s chain «a day's time and
+  arrivals» computed in three places, *Testing below the command line* and
+  *A typed entry per command* on the CLI's I/O, and *Better scheduling*'s
+  unbuilt «revalidate affected days when new information changes
+  feasibility»; slice 12a's notes settle the day-split search and keep
+  «one working stop inside a pass»). The design question goes to § *For
+  other slices*. *The design fault, recorded:* the recommendation for
+  placement pricing weighed the cases it removed and not its cost; the
+  ×20 was measured after building, and options (b) and (c) above were not
+  in the decision put.
 
 ### Decisions put (2026-12-23)
 
@@ -1978,6 +2032,47 @@ About $7–8 in all, against $5.78 and 45 min of the owner's for 12-23's
 driven run. The rider model is cooperative and terse, so the owner's
 point that most communication problems come from the console interface
 is not shown by these; it waits for a driven run (slice 12a's).
+
+*Step 1 built (2026-12-23): `multi-day-alt` extracted.* `record_responses.py`
+wrote the run's 7 Overpass answers (592 contact tags scrubbed) to
+`tests/fixtures/recordings/multi-day-alt/`; `extract_scenario.py` wrote
+110 steps, 115 prefetch stand-ins and 6 calls left out (two refused
+`save-request`s, two refused `save-plan`s, and `fit-stops` at seq 82 and
+119, whose drafts the run overwrote). The first `--against` replay failed
+at four steps, from three faults of the extractor, each fixed with a test
+in `tests/scripts/test_extract_scenario.py`:
+
+- *A URL two prefetch calls asked kept only the last call's answers.*
+  Okiennik's geosearch was refused as busy twice in prefetch 12 and
+  refused then answered in prefetch 13; the one recording served
+  prefetch 12 the answer, so its source took id `prefetch-12-2` where the
+  run's was `prefetch-13-1`, and the worker's result citing it was refused
+  (seq 161), the two `validate-plan`s after it failing. A recording serves
+  its attempts afresh to each call, so the extractor now gives each
+  earlier call whose answers differ its own as the step's `faults` (seq
+  29, 30, 31, 132, 159).
+- *A busy search's message doubled.* The record holds «LookupError:
+  <info>» and the stand-in served it as the info, read back as
+  «LookupError: LookupError: …»; the stand-in now serves the service's own
+  info.
+- *`save-report`'s prose was no file input.* Seq 173, 190 and 191 found no
+  `report-prose.json`; the prose is now rebuilt from the version
+  `save-report` stored (equal to the input in this run).
+
+The second replay held: every step as recorded, every property pass or
+skip (`rider_turn_after_last_save` and `source_minutes_cite_a_finding`).
+25 documents differ from the run, each by the scrub (contact tags, and
+phone numbers and emails in 21 notes, equal once scrubbed) or by the
+stand-ins' text (prefetched extracts and first lines). Baseline written.
+`tests/repo/test_plan_citations.py` now skips `tests/fixtures/recordings/`:
+OpenStreetMap's data held «219b-4234» and «73f-5731», read as a slice task.
+The suite: 3389 passed; `fit-stops` now 19 calls, 18.7 s of the dry runs
+and replays. *Probes:* `tests/fixtures/probes/multi-day-alt.json`, the owner's
+places (2026-12-23): Częstochowa, Żarki, Zamek Ogrodzieniec, Olkusz,
+Krzeszowice, Zamek Wawel, all held by the run's register. Kraków, first
+named, is left out: OSM's city node lies about 2.4 km from the track's end,
+outside discovery's corridor for settlements. The fixture holds the rider's words:
+*approved by the owner before its first commit (2026-12-23)*, testing § 8.
 
 **Before the closing step**, from a check of topic H after it was built
 (2026-12-23):
@@ -3071,6 +3166,7 @@ Rows for the slice named; moved when the owner asks (design.md rule 3).
 | 12a | **Run-review tools.** `transcript_stats.py --reads`: each python or shell read of a JSON file, classed as a saved response (a `$TMPDIR` path a command's stdout was written to), a run document (`runs/<run>/`, written by a tool, by run-layout.md) or the agent's own (drafts, judgements, prose); 12-23's review counted 45 such calls by grep. `scripts/testing/open_copy.py <run> <dir>`: a closed run copied and marked in progress, so a `query-*` command runs on it; 12-23's review edited a manifest by hand (testing § 6) | 11a's task 27, moved (owner, 2026-12-23); both serve every review, none a run |
 | 12a | **`query-request`: a request's stop lines and locks with their ids, by query.** `query-request [--version N]` would return the newest request record, each line as `{line, candidate_id, field, day}`, with `--field` over it, read alone and never re-checked (docs/development/adding-a-tool.md). On 12-23 the planner read `request-record-v7/v10/v11/v12.json` with python four times and called `resolve-stops` with a made-up reading to make its refusal list the ids. 11a's task 24 points the planner at `save-request`'s `stop_lines` instead | a new command, not a fix (owner, 2026-12-23); the closing run after task 24 shows whether the skill line is enough |
 | 12a | Review whether *what is current* (task 1's design, dropped) is worth building now: one rule for when a step's output still answers the newest request, in place of recalculating every step after each correction | dropped here as adding a place to keep correct at every tool change (owner, 2026-12-22); task 1 holds the design and the 12-21 costs to compare against |
+| 12a | **A what-if on one day, designed.** `fit-stops` (task 30) builds the whole selected variant once per prefix of a draft through `apply_adjustments`: 0.28 → 5.74 s over the replays' 10 calls, the slowest call 2.97 s (a four-stop draft, five builds of a three-day variant), measured in task 30's *Speed*. Every question that asks «the day with this changed» would pay the same: a fill, a re-quote, an agreed figure, and §6's adjustments. To design: what a day's build depends on (its split, the request, the candidates in its km, the pacing; the night areas at either end), so one day can be built alone and stay equal to the variant's day; whether the prefixes share their work (each a stop added to the last); the sweep and replay that show both paths agree. Not in V2 today; *Logic review*'s chain «a day's time and arrivals» is its nearest entry | the owner (2026-12-23): «it needs more careful design … overall that another poor design decision»; task 30's cost was measured only after building |
 | 12, to triage | **The report shows an off-ride item's detour as «0.0 min».** Since task 7 a before- or after-ride item carries no detour (D-86), and the day table's detour column prints 0.0 for it, as route-2's Żabka row does (`report/report-v1.md`: «Żabka *(after the ride)* … 15 \| 0.0 min»). Options: (a) a dash where the part is off the ride, as no detour applies; (b) leave 0.0. Recommendation: (a). The rider page (slice 12) renders the same row | a zero reads as a measured detour of none, where none is counted by rule |
 
 ## What it deliberately leaves out

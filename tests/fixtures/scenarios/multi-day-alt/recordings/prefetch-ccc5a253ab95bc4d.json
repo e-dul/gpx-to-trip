@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.1060149%7C19.6441783&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:32:48.225883Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Czerwieniec (wzgórze)\", \"dist\": 204.6}]}}",
+   "fetched_at": "2026-12-23T08:32:48.225883Z"
+  }
+ ]
+}

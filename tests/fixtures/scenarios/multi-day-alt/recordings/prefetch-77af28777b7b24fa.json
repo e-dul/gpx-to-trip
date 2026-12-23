@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Wie%C5%BCa_mieszkalno-obronna_w_Kwa%C5%9Bniowie_Dolnym",
+ "recorded_at": "2026-12-23T08:32:10.644488Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Wieża mieszkalno-obronna w Kwaśniowie Dolnym\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:10.644488Z"
+  }
+ ]
+}

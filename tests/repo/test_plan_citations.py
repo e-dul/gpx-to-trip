@@ -21,6 +21,11 @@ from helpers.paths import REPO_ROOT as ROOT
 SEARCHED = ("src", "tests", ".claude", "docs/trip-planning")
 SUFFIXES = {".md", ".py", ".json", ".sh", ".toml"}
 
+# Third parties' answers recorded for the replays (D-100): OpenStreetMap's
+# data, never written here, holds strings such as «219b-4234» that read as a
+# slice task.
+RECORDED = "tests/fixtures/recordings/"
+
 # The checks that read docs/plan/ by path, and this file's own patterns.
 EXEMPT = {
     "tests/repo/test_doc_budget.py",
@@ -62,7 +67,7 @@ def _files():
             if path.suffix not in SUFFIXES or "__pycache__" in path.parts:
                 continue
             relative = path.relative_to(ROOT).as_posix()
-            if relative not in EXEMPT:
+            if relative not in EXEMPT and not relative.startswith(RECORDED):
                 yield relative, path
 
 

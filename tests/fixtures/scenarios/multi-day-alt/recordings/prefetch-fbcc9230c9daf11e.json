@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://mimj.pl/",
+ "recorded_at": "2026-12-23T08:31:44.878249Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Mostbet Kasyno – Rejestracja, Bonusy i Opinie 2026</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-23T08:31:44.878249Z"
+  }
+ ]
+}

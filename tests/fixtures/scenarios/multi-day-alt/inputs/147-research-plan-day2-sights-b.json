@@ -1,0 +1,30 @@
+{
+ "day": 2,
+ "from_km": 64.0,
+ "to_km": 128.0,
+ "topics": [
+  {
+   "name": "Rocks the rider added on day 2",
+   "worker": "research-sights",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "access"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 1895203318,
+     "selected_by": "rider",
+     "note": "Rider's 15 min at Góra Zborów, added at 4.1."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 7710082723,
+     "selected_by": "rider",
+     "note": "Rider's 10 min at Okiennik, read as Wielki Okiennik: does the identity hold, and can it be reached?"
+    }
+   ]
+  }
+ ]
+}

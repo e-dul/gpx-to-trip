@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/%C5%B9r%C3%B3d%C5%82o_G%C5%82%C3%B3wne_w_Krzeszowicach",
+ "recorded_at": "2026-12-23T08:32:40.089967Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Źródło Główne w Krzeszowicach\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:40.089967Z"
+  }
+ ]
+}

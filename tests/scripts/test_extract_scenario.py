@@ -222,3 +222,82 @@ def test_a_research_plan_is_rebuilt_as_the_caller_drafted_it(tmp_path):
 
 def test_a_fit_draft_is_a_file_the_step_carries():
     assert extract._file_arguments(None, "fit-stops") == {"draft"}
+
+
+def test_a_report_prose_is_rebuilt_from_the_version_save_report_stored(tmp_path):
+    prose = {"plan_version": 2, "intro": "Three days.", "decisions": [], "left_out": []}
+    call = {"seq": 7, "ts": "2026-12-23T09:02:58+00:00", "duration_ms": 50}
+    row = {
+        "kind": "report-prose",
+        "number": 1,
+        "path": "report/report-prose-v1.json",
+        "written_at": "2026-12-23T09:02:58+00:00",
+    }
+    run = _run(tmp_path, [row], [{**call, "command": "save-report"}], {row["path"]: prose})
+
+    assert extract._file_arguments(None, "save-report") == {"prose"}
+    assert extract._rebuilt(run, {**call, "command": "save-report"}, "prose", 0) == prose
+
+
+def test_a_busy_search_stands_in_with_the_services_own_message():
+    """The record holds «LookupError: <info>»; the replay's search raises it again."""
+    busy = "Search is currently too busy. Please try again later."
+    record = {
+        "attempts": [
+            {
+                "at": "2026-12-23T08:59:04Z",
+                "status": 200,
+                "error_code": "cirrussearch-too-busy-error",
+                "error": f"LookupError: {busy}",
+            }
+        ]
+    }
+
+    (attempt,) = extract._geosearch_stand_in(record)
+
+    assert json.loads(attempt["body"])["error"]["info"] == busy
+
+
+def test_a_url_two_calls_asked_serves_each_call_its_own_answers(tmp_path):
+    """Run 20261223T082700Z-multi-day-alt: one geosearch refused twice as busy in prefetch
+    12, refused then answered in prefetch 13. One recording serves its attempts afresh to
+    each call, so the earlier call's are its step's faults."""
+    url = "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=1%7C2"
+
+    def attempt(at, code=None):
+        return {"at": at, "status": 200, "error_code": code, "error": code and "LookupError: x"}
+
+    busy = "cirrussearch-too-busy-error"
+    documents = {
+        "workers/prefetch-001.json": [attempt("09:00:01", busy), attempt("09:00:06", busy)],
+        "workers/prefetch-002.json": [attempt("09:01:01", busy), attempt("09:01:06")],
+    }
+    rows, calls, files = [], [], {}
+    for number, (path, attempts) in enumerate(documents.items(), start=1):
+        at = f"2026-12-23T09:0{number}:10+00:00"
+        rows.append({"kind": "prefetch", "number": number, "path": path, "written_at": at})
+        calls.append(
+            {"seq": 10 * number, "ts": at, "duration_ms": 10, "command": "prefetch-references"}
+        )
+        files[path] = {
+            "limit": None,
+            "created_at": at,
+            "sources": [],
+            "fetched": [],
+            "geosearches": [
+                {"candidate_ref": "node/1", "url": url, "attempts": attempts, "articles": []}
+            ],
+        }
+    run = _run(tmp_path, rows, calls, files)
+    extraction = extract.Extraction(run, tmp_path / "out")
+
+    assert extraction.stand_ins() == 1
+    name = extract.recording_name("prefetch", url)
+    served = json.loads((tmp_path / "out" / "recordings" / name).read_text("utf-8"))
+    assert [json.loads(a["body"]).get("error") is None for a in served["attempts"]] == [
+        False,
+        True,
+    ]
+    earlier = extraction.faults[10][name]
+    assert [json.loads(a["body"]).get("error") is None for a in earlier] == [False, False]
+    assert 20 not in extraction.faults

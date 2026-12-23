@@ -1,0 +1,115 @@
+{
+ "worker": "research-services",
+ "task": "Food and shops on day 2 (2027-07-06, km 64-128): identity and hours for the brief's 3 candidates, quota 5.",
+ "brief": "/home/emil/gpx-to-trip/runs/20261223T082700Z-multi-day-alt/workers/brief-research-services-v1.json",
+ "candidates": [
+  {
+   "name": "Lewiatan",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 298270123,
+   "at_km": 118.324,
+   "source_ids": [
+    "prefetch-8-3"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-8-3"
+     ],
+     "value": "Lewiatan Jaroszowiec, ul. Kolejowa 17, 32-312 Jaroszowiec (operator's store page)"
+    },
+    "hours": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-8-3"
+     ],
+     "value": "Tue 2027-07-06: 06:30-21:00 (Mo-Fr 06:30-21:00; Sa 08:00-20:00; Su trading Sundays only, 10:00-18:00)",
+     "schedule": "Mo-Fr 06:30-21:00; Sa 08:00-20:00"
+    }
+   },
+   "notes": "Hours are from the operator's own store page, which states no period, so they hold for the ride date as regular hours. The page lists Sunday hours only as 'niedziela handlowa' (trading Sunday), so the schedule leaves Sundays unstated. The page gives postcode 32-312; OSM has 32-310, and the operator's address is the one to use. Trading-ban status of Tue 2027-07-06 is not settled by a fetched source (see uncertainties).",
+   "uncertainty": "A trading ban or early closing on 2027-07-06 is not ruled out by a source read here."
+  },
+  {
+   "name": "Restauracja Mały Książę",
+   "kind": "food",
+   "osm_type": "node",
+   "osm_id": 10169579830,
+   "at_km": 86.499,
+   "source_ids": [
+    "research-services-1-maly-ksiaze"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-1-maly-ksiaze"
+     ],
+     "value": "Lodging at 7b Zuzanka, Podzamcze 42-440 with a ground-floor restaurant (one guest review)"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "The OSM restaurant at Zuzanka 7b is a lodging property's restaurant, per one listing and a guest review; no restaurant listing, phone or opening hours was found. Position is the OSM position at 86.499 km; the mapped address is the search key. The contact that would close the lead is the property's own phone or email, not found in the search.",
+   "uncertainty": "Whether the restaurant serves on 2027-07-06 is unknown; the review is the only evidence it operates."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-services-1-maly-ksiaze",
+   "title": "Mały Książę - Podzamcze (lodging listing)",
+   "publisher": "hotele.pl",
+   "url": "https://hotele.pl/podzamcze/maly-ksiaze",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "identity of the restaurant at Zuzanka 7b, Podzamcze 42-440",
+   "status": "used",
+   "tier": "unknown",
+   "original_id": null,
+   "limitations": "Read as a web search summary, not as the page itself. States the property at 7b Zuzanka with a restaurant mentioned only by one guest review; no operator text, no hours.",
+   "candidate_refs": [
+    "node/10169579830"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "The day's lunch stop at km 86.5 rests on one review: the restaurant's existence and whether it serves on 2027-07-06 are unconfirmed.",
+  "Lewiatan Jaroszowiec's trading status on Tue 2027-07-06 is unsettled: the Polish trading-ban act (eli.gov.pl DU 2024/449) could not be fetched (HTTP 500), and no 2027 holiday list was read. July 6 is a Tuesday, not a Sunday, so the Mo-Fr hours are the ones that apply unless a closure is placed on that date.",
+  "No cafe is established at km 71.9: 'Kawiarnia przy Zamku' in Stara Wieś (1.3 km from its mapped position) was not found, so its hours were not searched. The day has no food evidence from that candidate.",
+  "The OSM postcode for Lewiatan (32-310) differs from the operator's (32-312); the operator's address is used."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Kawiarnia przy Zamku Stara Wieś': no listing for a cafe of that name in Stara Wieś; results named other cafes in other towns. Identity not_found, so the cafe's hours turn was not spent.",
+   "candidate_refs": [
+    "way/289296283"
+   ]
+  },
+  {
+   "what": "Search 'Mały Książę Podzamcze restauracja godziny otwarcia': no opening hours for the restaurant; the only hours found belonged to a different venue (Restauracja Podzamcze, Tarnów).",
+   "candidate_refs": [
+    "node/10169579830"
+   ]
+  },
+  {
+   "what": "Search for the Polish trading-ban rules for 2027: the results gave the legal basis (ustawa z 10 stycznia 2018, DU 2024/449) and that 2027 has eight trading Sundays, but no full date list; no page read settled 6 July.",
+   "candidate_refs": [
+    "way/298270123"
+   ]
+  },
+  {
+   "what": "Fetch of https://eli.gov.pl/eli/DU/2024/449/ogl/pol/pdf for the holiday list: HTTP 500, no text retrieved.",
+   "candidate_refs": [
+    "way/298270123"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 5,
+ "budget_note": "Quota 5 spent: 4 searches and 1 failed fetch, as listed above. Lewiatan identity and hours came from the prefetched operator page at no cost. The cafe's hours turn was not spent, its identity having failed."
+}

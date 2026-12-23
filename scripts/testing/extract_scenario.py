@@ -15,7 +15,8 @@ Testing § 6 made a script. Reads a run's event log up to its first
   document the call wrote: a request amendment from the difference between two
   request versions, readings from the stop candidates, the asked splits from
   the stage proposal (a night named by a place given by its area), a selection, an
-  adjustment, a plan draft and its judgements from the plan version. A worker's
+  adjustment, a plan draft and its judgements from the plan version, a
+  report's prose from the version `save-report` stored. A worker's
   result is its inbox file, never edited (D-96). A call whose input was neither
   kept nor rebuildable -- a refused attempt -- is left out.
 - `recordings/`: the prefetch's answers as authored stand-ins (D-100): a page's
@@ -270,6 +271,10 @@ def _rebuilt(run: Recorded, call: dict, dest: str, index: int) -> dict | None:
         if dest == "plan":
             return _keep(plan, PLAN_DRAFT_KEYS)
         return _keep(plan["days"][index], JUDGEMENT_KEYS)
+    if command == "save-report" and dest == "prose":
+        # The prose as save-report stored it: the input, checked and kept whole.
+        row = run.wrote(call, "report-prose")
+        return None if row is None else run.json(row["path"])
     return None
 
 
@@ -286,6 +291,7 @@ def _file_arguments(parser: argparse.ArgumentParser, command: str) -> set[str]:
         "save-plan": {"plan", "judgement"},
         "fit-stops": {"draft"},
         "propose-stages": {"splits"},
+        "save-report": {"prose"},
     }.get(command, set())
 
 
@@ -302,6 +308,8 @@ class Extraction:
         self.inputs = out / "inputs"
         self.subparsers = _subparsers()
         self.prefix = f"runs/{run.path.name}/"
+        # Per call seq, the recordings it reads with answers of its own.
+        self.faults: dict[int, dict[str, list[dict]]] = {}
 
     def _input(self, number: int, name: str, document: Any) -> str:
         self.inputs.mkdir(parents=True, exist_ok=True)
@@ -384,11 +392,20 @@ class Extraction:
         return step
 
     def stand_ins(self) -> int:
-        """The prefetch's answers as authored stand-ins, keyed as each call requested them."""
+        """The prefetch's answers as authored stand-ins, keyed as each call requested them.
+
+        A recording serves its attempts afresh to each call, so a URL two
+        calls asked with different answers -- a geosearch refused as busy by
+        one prefetch and answered in the next -- keeps the last call's
+        attempts, and each earlier call gets its own as a step's ``faults``
+        (``self.faults``, by the call's seq).
+        """
         made: dict[str, dict] = {}
+        history: dict[str, list[tuple[dict, dict]]] = {}
         for row in self.run.rows:
             if row["kind"] != "prefetch":
                 continue
+            made = _Tracked(made, history, row)
             document = self.run.json(row["path"])
             searches = {g["candidate_ref"]: g for g in document.get("geosearches", [])}
             requests: list[tuple[str, str]] = []
@@ -469,12 +486,54 @@ class Extraction:
                         recorded_at=when,
                         note=f"An authored stand-in for {self.run.path.name} {row['path']}.",
                     )
+        made = dict(made)
+        for key, served in history.items():
+            last = served[-1][1]["attempts"]
+            for row, item in served[:-1]:
+                if item["attempts"] == last:
+                    continue
+                call = next(
+                    (
+                        c
+                        for c in self.run.calls
+                        if c["command"] == "prefetch-references"
+                        and any(r["path"] == row["path"] for r in self.run.written(c))
+                    ),
+                    None,
+                )
+                if call is None:
+                    raise ValueError(f"{row['path']}: no prefetch-references call wrote it")
+                self.faults.setdefault(call["seq"], {})[recording_name("prefetch", key)] = item[
+                    "attempts"
+                ]
         directory = self.out / "recordings"
         directory.mkdir(parents=True, exist_ok=True)
         for key, item in made.items():
             path = directory / recording_name("prefetch", key)
             path.write_text(json.dumps(item, ensure_ascii=False, indent=1) + "\n", "utf-8")
         return len(made)
+
+
+class _Tracked(dict):
+    """``made`` while one prefetch row is read: each recording set is kept in ``history``.
+
+    The last row to set a key wins ``made``, as before; ``history`` keeps every
+    row's own attempts for that key, one per row, so an earlier call's answers
+    become its faults.
+    """
+
+    def __init__(self, made: dict, history: dict, row: dict):
+        super().__init__(made)
+        self._history = history
+        self._row = row
+
+    def __setitem__(self, key: str, value: dict) -> None:
+        super().__setitem__(key, value)
+        served = self._history.setdefault(key, [])
+        if served and served[-1][0] is self._row:
+            served[-1] = (self._row, value)
+        else:
+            served.append((self._row, value))
 
 
 def _chosen_by_limit(ranking: CandidateRanking, lang: str, limit: int) -> tuple[list, set[str]]:
@@ -510,7 +569,10 @@ def _geosearch_stand_in(record: dict) -> list[dict]:
     attempts = []
     for attempt in record["attempts"]:
         if attempt.get("error_code"):
-            body = {"error": {"code": attempt["error_code"], "info": attempt.get("error") or ""}}
+            # The record holds the error as the search raised it; the service's
+            # own info is what follows the exception's name.
+            info = (attempt.get("error") or "").removeprefix("LookupError: ")
+            body = {"error": {"code": attempt["error_code"], "info": info}}
             answer = {"status": 200, "content_type": "application/json", "body": json.dumps(body)}
         elif attempt.get("status") and attempt["status"] >= 400:
             answer = {"status": attempt["status"]}
@@ -613,6 +675,9 @@ def extract(run_path: Path, out: Path, recordings: str, scenario_id: str) -> dic
                 }
             )
     stand_ins = extraction.stand_ins()
+    for step in steps:
+        if step["seq"] in extraction.faults:
+            step["faults"] = extraction.faults[step["seq"]]
     script = {"format": 1, "steps": steps, "left_out": left_out}
     (out / "script.json").write_text(
         json.dumps(script, ensure_ascii=False, indent=1) + "\n", "utf-8"

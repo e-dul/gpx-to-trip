@@ -1,0 +1,14 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-day-1-ends-in-kostkowice-b9bcda",
+   "settlement": "Kostkowice",
+   "day": 1
+  },
+  {
+   "candidate_id": "stop-day-2-ends-in-olkusz-225deb",
+   "settlement": "Olkusz",
+   "day": 2
+  }
+ ]
+}

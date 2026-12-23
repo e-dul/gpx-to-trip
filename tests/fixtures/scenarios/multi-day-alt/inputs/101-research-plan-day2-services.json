@@ -1,0 +1,35 @@
+{
+ "day": 2,
+ "from_km": 64.0,
+ "to_km": 128.0,
+ "topics": [
+  {
+   "name": "Food and shops on day 2",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 10169579830,
+     "selected_by": "rider",
+     "note": "Rider's pick for the 40 min meal in Podzamcze: open on Tuesday 6 July 2027?"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 298270123,
+     "selected_by": "rider",
+     "note": "Shop chosen for the rider's resupply between Bydlin and Rabsztyn (my pick among several): open on the ride date?"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 289296283,
+     "note": "The only food option of its stretch before the meal; a backup."
+    }
+   ]
+  }
+ ]
+}

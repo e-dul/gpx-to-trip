@@ -1,0 +1,9 @@
+{
+ "readings": [
+  {
+   "candidate_id": "nope",
+   "at_km": 1.0,
+   "kind": "rest"
+  }
+ ]
+}
