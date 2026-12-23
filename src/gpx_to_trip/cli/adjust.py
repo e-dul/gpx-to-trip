@@ -11,6 +11,7 @@ from gpx_to_trip.cli.support import (
     apply_adjustments,
     call_parameters,
     current_variant,
+    newest_adjustment,
     pick_minutes,
     read_model,
     read_selected,
@@ -23,8 +24,8 @@ from gpx_to_trip.constants.research import MERGED_CANDIDATES
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS
 from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.stages import StageAdjustment, StageVariant, StopFit
-from gpx_to_trip.report.content import proposed_rows, stage_day_contents
-from gpx_to_trip.report.day_view import day_view, proposal_view
+from gpx_to_trip.report.content import stage_day_contents
+from gpx_to_trip.report.day_view import day_view
 from gpx_to_trip.research import merge
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
@@ -36,9 +37,10 @@ from gpx_to_trip.stage.selected import (
     research_not_merged,
     unapplied,
 )
-from gpx_to_trip.stops.fit import price_stops
+from gpx_to_trip.stops.fit import drafted_candidates, price_stops
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.result import Issue, Refusal, Result
+from gpx_to_trip.types.stops import Pricing
 from gpx_to_trip.variants import day_rows, proposal_pacing, research_pick_readings, variant_readings
 
 ADJUST = "adjust-variant"
@@ -295,11 +297,12 @@ def _add_fit_stops(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         FIT_STOPS,
-        "Price the stops the agent means to propose for a day: each stop's minutes and "
-        "detour, the total, and how they fit the day's room and the rider's figure.",
+        "Price the stops the agent means to propose for a day by the day placed with them: "
+        "each stop's minutes and detour and what it moves the day by, the total, how many "
+        "fit the room in order, and the day's end and room with them.",
         reads=(
             "the agent's draft (schema --model stop-fit --example); the newest adjustment of "
-            "the selection, or the selection; its pass"
+            "the selection, or the selection, built again with the draft's stops; its pass"
         ),
         writes="nothing",
         decisions="D-68, D-86",
@@ -317,12 +320,12 @@ def _add_fit_stops(subparsers: Any) -> None:
 
 
 def _handle_fit_stops(args: argparse.Namespace) -> Result:
-    """The draft's stops priced against the selected variant's day (D-68).
+    """The draft's stops priced by the selected variant's day built with them (D-68).
 
-    Read-only. The day is the selection's as its newest adjustment leaves it,
-    its room recomputed from it as ``adjust-variant`` reports it, and each
-    detour at the proposal's detour speed, so the figures are the ones the
-    plan will hold.
+    Read-only. The day is built as the selection's newest adjustment builds
+    it, with the draft's stops among the rider's, once per prefix of the
+    draft, so every figure -- the end, the room, the breaks a stop takes in --
+    is the one the plan will hold, and none is summed beside the schedule.
     """
     run = open_run(args.run)
     draft = read_model(Path(args.draft), StopFit, "fit_draft_invalid", "the fit-stops draft")
@@ -335,25 +338,61 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
             f"The selected variant {variant.variant_id} has no day {draft.day}.",
             detail={"day": draft.day, "days": [d.day for d in variant.days]},
         )
-    room = next((e for e in spare_time(variant, selected.request) if e["day"] == day.day), None)
     pacing = proposal_pacing(selected.proposal, selected.request)
-    speed = pacing.speed.detour_speed_kmh
     # A set-aside place is priced too: a stop line naming one asks for it, and
     # resolve-stops places it there (D-84).
-    pricing = price_stops(draft, day, selected.discovered.named, speed, room)
+    places = selected.discovered.named
+    priced = price_stops(draft, day, places, pacing.speed.detour_speed_kmh)
+    newest = newest_adjustment(run, selected)
+    adjustments, research_path = ([], None) if newest is None else newest[1:]
+    prefixes = drafted_candidates(priced, selected.candidates, places)
+    drafted = {c.candidate_id for c in prefixes[-1]} - {c.candidate_id for c in selected.candidates}
+    placed_days = []
+    for candidates in prefixes:
+        built, issues = apply_adjustments(
+            run, selected, adjustments, research_path, candidates=candidates
+        )
+        if built is None:
+            raise unapplied(issues)
+        placed_days.append((built, next(d for d in built.days if d.day == day.day)))
+    entries = [
+        next(e for e in spare_time(built, selected.request) if e["day"] == day.day)
+        for built, _ in placed_days
+    ]
+    final_variant, final_day = placed_days[-1]
+    pricing = Pricing(
+        day=day.day,
+        stops=priced,
+        detour_speed_kmh=pacing.speed.detour_speed_kmh,
+        agreed_minutes=draft.agreed_minutes,
+        total_h=[float((d.schedule or {})["total_time_h"]) for _, d in placed_days],
+        room_minutes=[e["room_minutes"] for e in entries],
+        placed=entries[-1],
+    )
+    # The draft's stops are the planner's proposal, not lines the rider gave.
+    shown = final_day.model_copy(
+        update={
+            "stops": [
+                stop.model_copy(update={"candidate_id": None})
+                if stop.candidate_id in drafted
+                else stop
+                for stop in final_day.stops
+            ]
+        }
+    )
     data = {
         "variant_id": variant.variant_id,
         "read_from": adjustment or str(selected.selection_read.row["path"]),
         "request_record": selected.proposal.request_record,
         **pricing.to_dict(),
-        # The stops as the chat shows them, in the order proposed: quoted as is.
-        "day_view": proposal_view(day.day, proposed_rows(pricing.stops)),
+        # The day with the stops placed, as the chat shows it: quoted as is.
+        "day_view": day_view(stage_day_contents([shown], selected.request), "variant"),
         # The message that carries the fill proposal also carries the places the
         # rider picked for research that no stop of the day takes (D-67).
         "readings": [
             r
             for r in research_pick_readings(
-                variant,
+                final_variant,
                 pacing,
                 selected.discovered,
                 pick_minutes(run, document_read(run, MERGED_CANDIDATES).path),
@@ -361,38 +400,12 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
             if r["day"] == day.day
         ],
     }
-    fits = pricing.fit_count
-    message = (
-        f"Day {day.day}: {len(pricing.stops)} stop(s), {data['minutes']:g} min and "
-        f"{data['detour_min']:g} min of detours, {data['total_min']:g} min in all"
-        + (
-            f"; {data['over_agreed_min']:+g} min against the agreed {draft.agreed_minutes:g}"
-            if draft.agreed_minutes is not None
-            else ""
-        )
-        + (
-            ""
-            if fits is None or pricing.room_minutes is None
-            else f"; none fit: the day has no room ({pricing.room_minutes:g} min)"
-            if pricing.room_minutes <= 0
-            else f"; {fits} of them fit the {pricing.room_minutes:g} min of room"
-        )
-        + (
-            ""
-            if data["day_end_time"] is None
-            else f"; with them the day ends at {data['day_end_time']}, buffer included"
-            + (
-                ""
-                if data["room_left_min"] is None
-                else f", {data['room_left_min']:g} min of room left"
-                if data["room_left_min"] >= 0
-                else f", {-data['room_left_min']:g} min past the room"
-            )
-        )
-        + "."
-    )
-    issues = [*_request_issues(run, selected.proposal.request_record)]
-    if room is None or room.get("outcome") == "no_deadline":
+    message = _fit_message(pricing, data)
+    issues = [
+        *_request_issues(run, selected.proposal.request_record),
+        *_folds(final_day, drafted),
+    ]
+    if pricing.room_minutes[0] is None or entries[0].get("outcome") == "no_deadline":
         issues.append(
             Issue(
                 code="fit_room_unknown",
@@ -406,6 +419,58 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
             )
         )
     return Result.from_issues(FIT_STOPS, message, data, issues)
+
+
+def _fit_message(pricing: Pricing, data: dict[str, Any]) -> str:
+    """The response's one line: the stops' cost, what fits, and the day placed with them."""
+    placed = pricing.placed
+    fits, room = pricing.fit_count, pricing.room_minutes[0]
+    return (
+        f"Day {pricing.day}: {len(pricing.stops)} stop(s), {data['minutes']:g} min and "
+        f"{data['detour_min']:g} min of detours, {data['total_min']:g} min in all"
+        + (
+            f"; {data['over_agreed_min']:+g} min against the agreed {pricing.agreed_minutes:g}"
+            if pricing.agreed_minutes is not None
+            else ""
+        )
+        + (
+            ""
+            if fits is None or room is None
+            else f"; none fit: the day has no room ({room:g} min)"
+            if room <= 0
+            else f"; {fits} of them fit the {room:g} min of room"
+        )
+        + (
+            ""
+            if placed.get("day_end_time") is None
+            else f"; with them the day ends at {placed['day_end_time']}, buffer included, "
+            f"{data['adds_min']:g} min later"
+            + (
+                ""
+                if placed.get("room_minutes") is None
+                else f", {placed['room_minutes']:g} min of room left"
+                if placed["room_minutes"] >= 0
+                else f", {-placed['room_minutes']:g} min past the room"
+            )
+        )
+        + "."
+    )
+
+
+def _folds(day: Any, drafted: set[str]) -> list[Issue]:
+    """The breaks the draft's stops take in, as the merge reported them (D-85)."""
+    at_km = {round(stop.at_km, 3) for stop in day.stops if stop.candidate_id in drafted}
+    return [
+        Issue(
+            code=found["code"],
+            severity=found.get("severity", "info"),
+            message=found.get("message", ""),
+            detail=found.get("detail") or {},
+        )
+        for found in (day.schedule or {}).get("violations") or []
+        if found.get("code") == "break_absorbed_by_rider_stop"
+        and round(float((found.get("detail") or {}).get("rider_stop_at_km") or -1), 3) in at_km
+    ]
 
 
 def _request_issues(run: Run, answered: str) -> list[Issue]:

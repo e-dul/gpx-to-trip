@@ -58,7 +58,7 @@ shape; the call itself has run, so do not call it again.
 
 **A day's stops are shown in one form: the response's `day_view`**, quoted
 as is, a day's block whole — `select-variant`'s and `adjust-variant`'s for
-the variant, `fit-stops`' for the stops it priced, `save-plan`'s for the plan;
+the variant, `fit-stops`' for the day placed with its draft, `save-plan`'s for the plan;
 the report's timeline is the same table. Never a list of your own or its rows
 retyped: a recorded run showed a day's stops in a different form in almost
 every message.
@@ -605,8 +605,8 @@ day never shown, asked how the figure was known before any stop was set.
   `windows`, the one the day ends in first, in a draft at the rider's minutes
   where their words give them, else a length you state as yours, priced by
   `fit-stops <draft> --run <run>` (its shape `schema --model stop-fit
-  --example`), whose `day_end_time` and `room_left_min` are the end and room
-  you quote with them. Say each place's cost and that none is researched yet; where
+  --example`): quote its `spare_time`, the day placed with them (`adds_min`
+  under `cost_min`: a break taken in, or a stop the day held). Say each place's cost and that none is researched yet; where
   the time finally goes is step 5c's proposal. `suggest` is not asked about; the report
   says what that room could go to. `none` has no room, the limit checks
   speaking of the overrun. **`no_deadline` is not no room**: the rider

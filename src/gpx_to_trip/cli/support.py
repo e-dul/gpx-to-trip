@@ -61,6 +61,7 @@ __all__ = [
     "call_parameters",
     "current_variant",
     "day_ranking",
+    "newest_adjustment",
     "outside_run_issues",
     "progress",
     "ranking_series",
@@ -271,6 +272,7 @@ def apply_adjustments(
     selected: Selected,
     adjustments: list[BreakAdjustment],
     research_path: Path | None,
+    candidates: Sequence[Any] | None = None,
 ) -> tuple[StageVariant | None, list[Issue]]:
     """The selected variant with ``adjustments`` applied, and what applying them found.
 
@@ -279,6 +281,8 @@ def apply_adjustments(
     again from what the adjustment names rather than reading a stored copy
     (D-60, D-94). ``research_path`` is the merged research the adjustment was made
     with; the variant is None where an adjustment cannot be applied.
+    ``candidates`` replaces the selection's rider stops, for ``fit-stops``,
+    which builds the day with a draft's stops among them (D-68).
     """
     researched: dict[tuple[str, int], list[str]] = {}
     if research_path is not None:
@@ -296,13 +300,33 @@ def apply_adjustments(
         selected.proposal,
         selected.variant,
         request,
-        selected.candidates,
+        selected.candidates if candidates is None else candidates,
         selected.discovered,
         adjustments,
         researched=researched,
         picks=rider_picks(run),
         locate=track_locator(request),
     )
+
+
+def newest_adjustment(
+    run: Run, selected: Selected
+) -> tuple[str, list[BreakAdjustment], Path | None] | None:
+    """The selection's newest adjustment: its path, its list and the research it read.
+
+    None where nothing adjusted the selection.
+    """
+    path = selected.selection_read.row["path"] if selected.selection_read.row else None
+    rows = [
+        row for row in run.documents("adjustment") if (row.get("derived_from") or [None])[0] == path
+    ]
+    if not rows:
+        return None
+    newest = max(rows, key=lambda row: row.get("number") or 0)
+    source = str(newest["path"])
+    adjustment = read_model(run.path / source, StageAdjustment, "adjustment_unreadable", source)
+    research_path = next((run.path / str(p) for p in (newest.get("derived_from") or [])[1:]), None)
+    return source, list(adjustment.adjustments), research_path
 
 
 def current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str | None]:
@@ -313,17 +337,11 @@ def current_variant(run: Run, selected: Selected) -> tuple[StageVariant, str | N
     from them; an adjustment that no longer applies is refused rather than
     passed over, since the variant it stood for is then not the one shown.
     """
-    path = selected.selection_read.row["path"] if selected.selection_read.row else None
-    rows = [
-        row for row in run.documents("adjustment") if (row.get("derived_from") or [None])[0] == path
-    ]
-    if not rows:
+    newest = newest_adjustment(run, selected)
+    if newest is None:
         return selected.variant, None
-    newest = max(rows, key=lambda row: row.get("number") or 0)
-    source = str(newest["path"])
-    adjustment = read_model(run.path / source, StageAdjustment, "adjustment_unreadable", source)
-    research_path = next((run.path / str(p) for p in (newest.get("derived_from") or [])[1:]), None)
-    variant, issues = apply_adjustments(run, selected, adjustment.adjustments, research_path)
+    source, adjustments, research_path = newest
+    variant, issues = apply_adjustments(run, selected, adjustments, research_path)
     if variant is None:
         raise Refusal(
             "adjustment_not_applicable",

@@ -10,7 +10,7 @@ def test_unknown_hours_are_not_shut():
     assert not Verdict("unknown", "no value").shut
 
 
-def _pricing(room_minutes: float | None, day_end_time: str | None = None) -> Pricing:
+def _pricing(rooms: list[float | None], totals_h: list[float]) -> Pricing:
     stops = [
         PricedStop(name="a", place=None, at_km=1.0, minutes=20.0, detour_min=5.0),
         PricedStop(name="b", place=None, at_km=2.0, minutes=20.0, detour_min=0.0),
@@ -20,47 +20,27 @@ def _pricing(room_minutes: float | None, day_end_time: str | None = None) -> Pri
         stops=stops,
         detour_speed_kmh=15.0,
         agreed_minutes=None,
-        room_minutes=room_minutes,
-        buffer_minutes=None,
-        day_end_time=day_end_time,
+        total_h=totals_h,
+        room_minutes=rooms,
+        placed={"day": 1, "day_end_time": "15:00", "room_minutes": rooms[-1]},
     )
 
 
-def test_stops_fit_the_room_in_order_each_costing_its_detour():
-    assert _pricing(30.0).fit_count == 1
-    assert _pricing(45.0).fit_count == 2
+def test_stops_fit_while_the_day_placed_with_them_keeps_its_room():
+    assert _pricing([45, 20, -5], [5.0, 5.4, 5.75]).fit_count == 1
+    assert _pricing([45, 20, 0], [5.0, 5.4, 5.75]).fit_count == 2
+    assert _pricing([10, -15, 5], [5.0, 5.4, 5.25]).fit_count == 0
 
 
-def test_an_unknown_room_has_no_count_and_nothing_left():
-    data = _pricing(None).to_dict()
-
-    assert data["total_min"] == 45.0
-    assert data["fit_count"] is None
-    assert data["room_left_min"] is None
+def test_an_unknown_room_has_no_count():
+    assert _pricing([None, None, None], [5.0, 5.4, 5.75]).fit_count is None
 
 
-def test_the_day_end_with_the_stops_is_read_not_summed_by_hand():
-    """Run 20261223T082700Z-multi-day-alt: day 2 ended at 14:49 with 131 min of room,
-    and the planner summed 28.8 min of stops into «about 15:18 … about 100 min of room»."""
-    stops = [
-        PricedStop(name="Góra Zborów", place=None, at_km=68.2, minutes=15.0, detour_min=2.6),
-        PricedStop(name="Okiennik", place=None, at_km=87.1, minutes=10.0, detour_min=1.2),
-    ]
-    pricing = Pricing(
-        day=2,
-        stops=stops,
-        detour_speed_kmh=19.0,
-        agreed_minutes=None,
-        room_minutes=131,
-        buffer_minutes=25,
-        day_end_time="14:49",
-    )
+def test_each_stop_adds_what_the_placed_day_moves_by_not_its_cost():
+    """The second stop takes in a 15-min break (D-85): it costs 20 min and adds 5."""
+    data = _pricing([45, 20, 15], [5.0, 5.0 + 25 / 60, 5.0 + 30 / 60]).to_dict()
 
-    data = pricing.to_dict()
-
-    assert data["day_end_time"] == "15:18"
-    assert data["room_left_min"] == 102.2
-
-
-def test_a_day_with_no_known_end_gives_none():
-    assert _pricing(30.0).to_dict()["day_end_time"] is None
+    assert [row["cost_min"] for row in data["stops"]] == [25.0, 20.0]
+    assert [row["adds_min"] for row in data["stops"]] == [25.0, 5.0]
+    assert data["total_min"] == 45.0 and data["adds_min"] == 30.0
+    assert data["spare_time"]["room_minutes"] == 15

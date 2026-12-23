@@ -25,7 +25,6 @@ from gpx_to_trip.models.stop_candidates import (
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
-from gpx_to_trip.utils.clock import add_hours, clock_text, read_clock
 
 # --- the selection and the plan built from it (D-59) ------------------
 
@@ -388,8 +387,7 @@ def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
     """Rule 10: each stop's minutes and detour, the total, and what fits, from code."""
     run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED, offset_m=1500.0)
     _, proposed = _run(capsys, "propose-stages", "--run", run)
-    entry = proposed["data"]["variants"][0]["spare_time"][0]
-    room = entry["room_minutes"]
+    room = proposed["data"]["variants"][0]["spare_time"][0]["room_minutes"]
     stops = [
         {"place": "node/951", "minutes": 10},
         {"at_km": 30.0, "minutes": 5, "name": "Church B"},
@@ -405,19 +403,91 @@ def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
     assert church["detour_min"] == 0 and church["cost_min"] == 5
     assert data["total_min"] == round(15 + rynek["detour_min"], 1)
     assert data["over_agreed_min"] == round(data["total_min"] - 20, 1)
-    assert data["room_minutes"] == room
-    assert data["room_left_min"] == round(room - data["total_min"], 1)
     assert data["fit_count"] == 2
-    # The day's end with the stops taken, read from the proposal's clock (D-68).
-    end, _ = add_hours(read_clock(entry["day_end_time"]), round(data["total_min"]) / 60)
-    assert data["day_end_time"] == clock_text(end)
-    assert f"the day ends at {data['day_end_time']}" in envelope["message"]
-    assert data["day_view"].splitlines()[2:] == [
-        "| # | km | Stop | Minutes | Detour |",
-        "|---|---|---|---|---|",
-        f"| 1 | {rynek['at_km']:.1f} | Rynek | 10 | {rynek['detour_min']:.1f} min |",
-        "| 2 | 30.0 | Church B | 5 | 0.0 min |",
-    ]
+    placed = data["spare_time"]
+    assert placed["room_minutes"] == round(room - data["adds_min"])
+    assert f"the day ends at {placed['day_end_time']}" in envelope["message"]
+    # The day as placed, the drafted stops the planner's among the day's own.
+    view = data["day_view"]
+    assert "| Arrive |" in view
+    assert any("Rynek" in line and "planner's" in line for line in view.splitlines())
+    assert any("Church B" in line and "planner's" in line for line in view.splitlines())
+
+
+def test_fit_stops_quotes_the_day_the_next_proposal_holds(capsys, tmp_path, single_day_gpx):
+    """The end and room put to the rider are the ones propose-stages gives once the stop is theirs.
+
+    The oracle is the proposal itself: the same stop as a resolved request line.
+    """
+    line = "Rynek, 20 min"
+    drafted_dir, taken_dir = tmp_path / "drafted", tmp_path / "taken"
+    drafted_dir.mkdir()
+    taken_dir.mkdir()
+    drafted = _spare_time_run(capsys, drafted_dir, single_day_gpx, AGREED, offset_m=800.0)
+    taken = _spare_time_run(
+        capsys,
+        taken_dir,
+        single_day_gpx,
+        AGREED,
+        lines=[line],
+        resolve=[line],
+        minutes=20,
+        offset_m=800.0,
+    )
+
+    _, envelope = _fit(capsys, drafted_dir, drafted, stops=[{"place": "node/951", "minutes": 20}])
+    _, proposed = _run(capsys, "propose-stages", "--run", taken)
+
+    entry = proposed["data"]["variants"][0]["spare_time"][0]
+    placed = envelope["data"]["spare_time"]
+    assert (placed["day_end_time"], placed["room_minutes"]) == (
+        entry["day_end_time"],
+        entry["room_minutes"],
+    )
+
+
+def test_fit_stops_prices_again_a_stop_the_day_holds_at_nothing_more(
+    capsys, tmp_path, single_day_gpx
+):
+    """Run 20261223T082700Z-multi-day-alt: day 2's draft priced after the rider took it read
+    16:17 and 42 min of room against the day's 15:48 and 71 -- the stops counted twice."""
+    line = "Rynek, 20 min"
+    run = _spare_time_run(
+        capsys, tmp_path, single_day_gpx, AGREED, lines=[line], resolve=[line], minutes=20
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    entry = proposed["data"]["variants"][0]["spare_time"][0]
+
+    _, envelope = _fit(capsys, tmp_path, run, stops=[{"place": "node/951", "minutes": 20}])
+
+    data = envelope["data"]
+    assert data["stops"][0]["cost_min"] > 20
+    assert data["stops"][0]["adds_min"] == 0 and data["adds_min"] == 0
+    assert data["spare_time"]["day_end_time"] == entry["day_end_time"]
+    assert data["spare_time"]["room_minutes"] == entry["room_minutes"]
+
+
+def test_fit_stops_prices_a_stop_that_takes_in_a_break_at_what_it_adds(
+    capsys, tmp_path, single_day_gpx
+):
+    """A stop just after a rule break folds it (D-85): the day moves by less than the stop's
+    cost, and the response says which break it took in."""
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+    held = open_run(run)
+    stages = json.loads(
+        (held.path / held.latest_document("stages")["path"]).read_text(encoding="utf-8")
+    )
+    rest = next(
+        stop
+        for stop in stages["variants"][0]["days"][0]["schedule"]["stops"]
+        if stop["kind"] == "rest"
+    )
+
+    _, envelope = _fit(capsys, tmp_path, run, stops=[{"at_km": rest["at_km"] + 1.0, "minutes": 5}])
+
+    (row,) = envelope["data"]["stops"]
+    assert row["adds_min"] < row["cost_min"]
+    assert "break_absorbed_by_rider_stop" in _issue_codes(envelope)
 
 
 def test_fit_stops_counts_the_stops_that_fit_the_room_in_order(capsys, tmp_path, single_day_gpx):
@@ -506,5 +576,5 @@ def test_fit_stops_on_a_day_with_no_deadline_counts_no_fit(capsys, tmp_path, sin
     assert code == EXIT_OK, envelope
     assert _issue(envelope, "fit_room_unknown")["detail"] == {"day": 1}
     assert envelope["data"]["fit_count"] is None
-    assert envelope["data"]["room_minutes"] is None
+    assert envelope["data"]["spare_time"]["room_minutes"] is None
     assert envelope["data"]["total_min"] == 15

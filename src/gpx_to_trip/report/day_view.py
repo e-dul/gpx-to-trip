@@ -1,8 +1,9 @@
 """A day's stops as one timeline, in the report and in the chat.
 
 One row type (``types.report.StopRow``) and one text layout, built from
-whichever document a call makes: a proposal (``fit-stops``), an adjusted
-variant (``adjust-variant``), a plan (``save-plan``, then the report). The
+whichever document a call makes: a variant (``adjust-variant``, and
+``fit-stops``' day placed with its draft), a plan (``save-plan``, then the
+report). The
 layout keeps the columns the stage holds; nothing is computed here.
 """
 
@@ -16,7 +17,7 @@ from gpx_to_trip.report.escaping import inline
 from gpx_to_trip.stops.names import shown_name
 from gpx_to_trip.types.report import DayContent, OvernightRow, StopRow
 
-Stage = Literal["proposal", "variant", "plan"]
+Stage = Literal["variant", "plan"]
 
 # A stop's minutes by where they came from (``minutes_origin``): the rider's
 # carry no mark, which the legend says.
@@ -61,13 +62,11 @@ def _research(row: StopRow) -> str | None:
     return _RESEARCH_TEXT[row.verdict] + (f" ({', '.join(cited)})" if cited else "")
 
 
-# The timeline's columns, and those a stage holds (owner, 2026-12-19): a
-# proposal is priced, not scheduled, so it has no arrival, and it is no one's
-# yet; research is held from the plan on. A cell a stage holds and a row does
-# not reads "—".
+# The timeline's columns, and those a stage holds (owner, 2026-12-19):
+# research is held from the plan on. A cell a stage holds and a row does not
+# reads "—".
 _COLUMNS = ("#", "Arrive", "km", "Stop", "Whose", "Minutes", "Detour", "Research")
 _STAGE_COLUMNS: dict[Stage, tuple[str, ...]] = {
-    "proposal": ("#", "km", "Stop", "Minutes", "Detour"),
     "variant": ("#", "Arrive", "km", "Stop", "Whose", "Minutes", "Detour"),
     "plan": _COLUMNS,
 }
@@ -184,16 +183,6 @@ def _day_line(day: DayContent) -> str:
         + ": "
         + ", ".join(figures)
         + "."
-    )
-
-
-def proposal_view(day: int, stops: Sequence[StopRow]) -> str:
-    """The stops a proposal puts to the rider for one day, priced and not yet scheduled."""
-    return (
-        "\n".join(
-            [f"**Day {day}: the stops proposed**", "", *timeline_lines(stops, stage="proposal")]
-        )
-        + "\n"
     )
 
 

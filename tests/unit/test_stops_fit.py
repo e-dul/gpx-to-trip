@@ -1,4 +1,4 @@
-"""Tests for pricing a draft of stops against a day's room (D-68, rules 10 and 11)."""
+"""Tests for pricing a draft of stops: each stop's cost, and the day built with each prefix (D-68)."""
 
 from __future__ import annotations
 
@@ -7,15 +7,16 @@ from helpers.place_helpers import _place
 
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stages import StopFit
+from gpx_to_trip.models.stop_candidates import PlaceResolution, StopCandidate, StopReading
+from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.reach import detour_min
-from gpx_to_trip.stops.fit import price_stops
+from gpx_to_trip.stops.fit import drafted_candidates, price_stops
 from gpx_to_trip.types.result import Refusal
 
 SPEED = 20.0
 DAY = DayPlan(day=1, start_km=0.0, end_km=60.0, distance_km=60.0)
 PALACE = _place(20.0, "attraction", osm_id=11, name="Palace A", offset_m=1050.0)
 CHURCH = _place(30.0, "attraction", osm_id=12, name="Church B", offset_m=200.0)
-ROOM = {"day": 1, "room_minutes": 39, "buffer_minutes": 30}
 
 
 def _fit(*stops, agreed=None) -> StopFit:
@@ -23,8 +24,7 @@ def _fit(*stops, agreed=None) -> StopFit:
 
 
 def test_each_stop_costs_its_minutes_and_its_detour():
-    """The slice's worked example, in shape: a draft over the agreed figure, then shortened."""
-    pricing = price_stops(
+    palace, church, viewpoint = price_stops(
         _fit(
             {"place": "node/11", "minutes": 10},
             {"place": "node/12", "minutes": 5},
@@ -34,42 +34,50 @@ def test_each_stop_costs_its_minutes_and_its_detour():
         DAY,
         [PALACE, CHURCH],
         SPEED,
-        ROOM,
-    ).to_dict()
-
-    palace, _church, viewpoint = pricing["stops"]
-    assert palace["name"] == "Palace A"
-    assert palace["detour_min"] == round(detour_min(PALACE, SPEED), 1) == 6.3
-    assert viewpoint["detour_min"] == 0
-    assert pricing["total_min"] == round(
-        25 + detour_min(PALACE, SPEED) + detour_min(CHURCH, SPEED), 1
     )
-    assert pricing["over_agreed_min"] == round(pricing["total_min"] - 30, 1)
-    assert pricing["room_left_min"] == round(39 - pricing["total_min"], 1)
-    assert [row["running_min"] for row in pricing["stops"]][-1] == pricing["total_min"]
+
+    assert palace.name == "Palace A"
+    assert palace.detour_min == detour_min(PALACE, SPEED) and round(palace.detour_min, 1) == 6.3
+    assert church.cost_min == 5 + detour_min(CHURCH, SPEED)
+    assert viewpoint.detour_min == 0 and viewpoint.cost_min == 10
 
 
-def test_the_fill_counts_the_stops_that_fit_the_room_in_their_order():
-    stops = [{"at_km": 10.0 + i, "minutes": 15} for i in range(4)]
+def _line(osm_id: int) -> StopCandidate:
+    line = f"Stop at place {osm_id}, 10 min"
+    return StopCandidate(
+        candidate_id=candidate_id("mandatory_stops", line),
+        reading=StopReading(field="mandatory_stops", line=line, kind="attraction", minutes=10),
+        outcome=PlaceResolution(
+            osm_type="node", osm_id=osm_id, category="attraction", at_km=20.0, offset_m=1050.0
+        ),
+    )
 
-    pricing = price_stops(_fit(*stops), DAY, [], SPEED, ROOM)
 
-    assert pricing.fit_count == 2
+def test_each_prefix_of_the_draft_joins_the_days_stops_and_a_held_place_is_one_stop():
+    """A draft stop at a place a line already resolved to stands in for that line."""
+    held, other = _line(11), _line(13)
+    stops = price_stops(
+        _fit({"place": "node/11", "minutes": 15}, {"at_km": 40.0, "minutes": 5}),
+        DAY,
+        [PALACE, CHURCH],
+        SPEED,
+    )
 
+    none, first, both = drafted_candidates(stops, [held, other], [PALACE, CHURCH])
 
-def test_no_room_entry_leaves_the_fit_unknown_not_zero():
-    pricing = price_stops(_fit({"at_km": 10.0, "minutes": 5}), DAY, [], SPEED, None)
-
-    assert pricing.fit_count is None
-    assert pricing.to_dict()["room_left_min"] is None
+    assert none == [held, other]
+    assert [c.candidate_id for c in first[:1]] == [other.candidate_id]
+    assert first[-1].reading.minutes == 15 and first[-1].outcome.osm_id == 11
+    assert len(both) == 3 and both[-1].outcome.at_km == 40.0
+    assert len({c.candidate_id for c in both}) == 3
 
 
 def test_a_place_off_the_pass_and_a_stop_outside_the_day_are_refused():
     with pytest.raises(Refusal) as unknown:
-        price_stops(_fit({"place": "node/99", "minutes": 5}), DAY, [PALACE], SPEED, ROOM)
+        price_stops(_fit({"place": "node/99", "minutes": 5}), DAY, [PALACE], SPEED)
     assert unknown.value.code == "fit_stop_place_unknown"
     with pytest.raises(Refusal) as outside:
-        price_stops(_fit({"at_km": 61.0, "minutes": 5}), DAY, [], SPEED, ROOM)
+        price_stops(_fit({"at_km": 61.0, "minutes": 5}), DAY, [], SPEED)
     assert outside.value.code == "fit_stop_outside_the_day"
 
 

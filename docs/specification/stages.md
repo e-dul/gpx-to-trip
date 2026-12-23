@@ -446,9 +446,16 @@ meal and a later 30 min of short stops into one entry with both quotes in one
 `stated`, after one entry per day had refused the save (owner, 2026-11-30); and
 it is read back because a recorded run turned "yes, 20 min" into four lines
 spread along the route that the rider saw only in the final stop table, and
-nothing read the agreement back.
+nothing read the agreement back. A draft is priced by placing it (owner,
+2026-12-23) because a sum beside the schedule disagreed with it twice: a
+stop the day already held was counted again (12-23's day 2 priced after the
+rider took it: 16:17 and 42 min of room against the day's 15:48 and 71), and
+a stop that took in a rule break kept the break's minutes the merge gives up
+(one stop swept over a flat 80 km day: 321 of 1,106 positions ended 15–45 min
+earlier than priced).
 
-**Rejected.** Asking whether and how much, never where (until 2026-12-08: the
+**Rejected.** A sum with a patch for each disagreement: a flag for a held
+stop, folds told as an upper bound (2026-12-23). Asking whether and how much, never where (until 2026-12-08: the
 rider had nothing to choose between); a margin threshold of its own (a
 constant fitted to one route); the agent filling the room by itself (*how much
 a day holds is the rider's*); the hard limits alone (owner, 2026-11-22: a
@@ -488,12 +495,15 @@ default); a separate question per day (a round covers every day, §4.1).
   places as fit, in ranking order, more where the rider asks. Its stops are
   request lines quoting those words, no `spare_time_taken` entry. A deferral
   without such words is asked again with the plan.
-- **Priced by code**: a stop costs its minutes and its detour (D-86), so an
-  agreed figure is day time. `fit-stops` prices the agent's draft — each
-  stop's cost, the total against the figure agreed and the room, how many fit
-  in order, the room left and the day's end with them taken, from the
-  proposal's clock — and the rider hears those figures, never the agent's
-  own sum.
+- **Priced by code, from the day placed with the stops**: `fit-stops` builds
+  the selected day as the next proposal would, with the agent's draft among
+  the rider's stops, once per prefix of the draft — a draft stop at a place a
+  line already stops at is that stop, at the draft's minutes — and reads every
+  figure from those days: each stop's cost, its minutes and detour (D-86), so
+  an agreed figure is day time, and what it moves the day by; the total
+  against the figure agreed; how many fit in order, the longest prefix whose
+  day keeps its room; the day's end and room with them; and the breaks a stop
+  takes in (D-85). The rider hears those figures, never the agent's own sum.
 - **The typed record**: the day's `spare_time_taken` (D-105's day entry), one
   entry per agreement — the minutes the rider agreed, their words, and the
   `mandatory_stops` lines placing them, which quote the entry itself rather

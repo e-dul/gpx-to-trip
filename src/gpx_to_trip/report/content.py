@@ -46,7 +46,7 @@ from gpx_to_trip.types.report import (
     StopRow,
 )
 from gpx_to_trip.types.research import DoneFor
-from gpx_to_trip.types.stops import EffortModelMinutes, PricedStop
+from gpx_to_trip.types.stops import EffortModelMinutes
 from gpx_to_trip.utils.clock import date_text
 from gpx_to_trip.utils.geo import Point
 
@@ -248,37 +248,6 @@ def stage_day_contents(days: Sequence[DayPlan], request: TripRequest) -> list[Da
     the plan is saved (``report.day_view``).
     """
     return _day_contents(days, request, {}, {}, {}, {}, None, {})
-
-
-def proposed_rows(stops: Sequence[PricedStop]) -> tuple[StopRow, ...]:
-    """A ``fit-stops`` draft's priced stops as timeline rows, in the order proposed.
-
-    The order is the draft's, for the fill the ranking's: the order the fill
-    counts what fits in, so the rows read as the response's count. Nothing is
-    scheduled yet, so no arrival; the minutes are the figure put to the rider,
-    and a stop at a kilometre with no name is called by its km.
-    """
-    return tuple(
-        StopRow(
-            arrival=None,
-            at_km=stop.at_km,
-            name=stop.name or "",
-            kind="other",
-            position=not stop.name,
-            what=None,
-            settlement=None,
-            area=None,
-            owner="planner",
-            minutes=stop.minutes,
-            minutes_origin="rider",
-            minutes_class=_MINUTES_CLASS["rider"],
-            detour_min=stop.detour_min,
-            riding="during",
-            verdict=None,
-            tiers=(),
-        )
-        for stop in stops
-    )
 
 
 def _day_contents(

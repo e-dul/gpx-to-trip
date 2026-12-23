@@ -24,7 +24,7 @@ from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue, Refusable
-from gpx_to_trip.utils.clock import Moment, add_hours, clock_text, read_clock
+from gpx_to_trip.utils.clock import Moment
 
 Reading = Literal["open", "shut", "unknown"]
 
@@ -153,57 +153,51 @@ class PricedStop:
 
 @dataclass(frozen=True)
 class Pricing:
-    """A draft's stops priced against one day's room.
+    """A draft's stops priced by the day placed with them (D-68).
 
     The closest existing type is a ``spare_time`` entry, and it cannot hold
-    the invariant this exists for: **the room set against named stops, each
-    costing its detour** -- the entry says how much room a day has, this what
-    a proposal would spend of it, in the order it would spend it.
+    the invariant this exists for: **each stop's own cost beside what it
+    moves the day by**, read from the day built with the stops before it --
+    the entry says what one day holds, this what each prefix of a proposal
+    does to it, in the order it would be taken.
+
+    ``total_h`` and ``room_minutes`` are the placed day's ``total_time_h`` and
+    room, one per prefix: none of the draft's stops, the first, ... all.
+    ``placed`` is the ``spare_time`` entry of the day with them all.
     """
 
     day: int
     stops: list[PricedStop]
     detour_speed_kmh: float
     agreed_minutes: float | None
-    room_minutes: float | None
-    buffer_minutes: float | None
-    # The day's end as it stands, buffer included (the spare_time entry's),
-    # so the end with the stops taken is read, not summed by hand (D-68).
-    day_end_time: str | None = None
+    total_h: list[float]
+    room_minutes: list[float | None]
+    placed: Mapping[str, Any]
 
     @property
-    def total_min(self) -> float:
+    def own_min(self) -> float:
+        """The stops' own minutes and detours: what the rider spends at them."""
         return sum(stop.cost_min for stop in self.stops)
+
+    def adds_min(self, count: int) -> float:
+        """What the first ``count`` stops move the day's end by, the merge's folds included."""
+        return (self.total_h[count] - self.total_h[0]) * 60.0
 
     @property
     def fit_count(self) -> int | None:
-        """How many stops, in order, fit the room; None where the room is unknown."""
-        if self.room_minutes is None:
+        """How many stops, in order, the day holds with room left; None where its room is unknown."""
+        if self.room_minutes[0] is None:
             return None
-        spent, count = 0.0, 0
-        for stop in self.stops:
-            spent += stop.cost_min
-            if spent > self.room_minutes + 1e-9:
+        count = 0
+        for room in self.room_minutes[1:]:
+            if room is None or room < 0:
                 break
             count += 1
         return count
 
-    @property
-    def end_with_stops(self) -> str | None:
-        """The day's end with the stops taken, ``HH:MM``; None where its end is unknown."""
-        if self.day_end_time is None:
-            return None
-        # Whole minutes, as the stops' total is quoted: the end the rider hears is
-        # the quoted end plus the quoted total.
-        end, _ = add_hours(read_clock(self.day_end_time), round(self.total_min) / 60.0)
-        return clock_text(end)
-
     def to_dict(self) -> dict[str, Any]:
-        total = self.total_min
-        running = 0.0
         rows = []
-        for stop in self.stops:
-            running += stop.cost_min
+        for number, stop in enumerate(self.stops, start=1):
             rows.append(
                 {
                     "name": stop.name,
@@ -212,28 +206,29 @@ class Pricing:
                     "minutes": stop.minutes,
                     "detour_min": round(stop.detour_min, 1),
                     "cost_min": round(stop.cost_min, 1),
-                    "running_min": round(running, 1),
+                    # What this stop moves the day by, after the ones before it:
+                    # less than its cost where it takes in a break (D-85), 0
+                    # where the day already held it.
+                    "adds_min": round(self.adds_min(number) - self.adds_min(number - 1), 1),
                 }
             )
+        own = self.own_min
         return {
             "day": self.day,
             "detour_speed_kmh": self.detour_speed_kmh,
             "stops": rows,
             "minutes": round(sum(stop.minutes for stop in self.stops), 1),
             "detour_min": round(sum(stop.detour_min for stop in self.stops), 1),
-            "total_min": round(total, 1),
+            "total_min": round(own, 1),
+            "adds_min": round(self.adds_min(len(self.stops)), 1),
             "agreed_minutes": self.agreed_minutes,
             "over_agreed_min": (
-                None if self.agreed_minutes is None else round(total - self.agreed_minutes, 1)
-            ),
-            "buffer_minutes": self.buffer_minutes,
-            "room_minutes": self.room_minutes,
-            "room_left_min": (
-                None if self.room_minutes is None else round(self.room_minutes - total, 1)
+                None if self.agreed_minutes is None else round(own - self.agreed_minutes, 1)
             ),
             "fit_count": self.fit_count,
-            # With the stops taken, from the same clock as propose-stages.
-            "day_end_time": self.end_with_stops,
+            # The day with every stop taken, as propose-stages gives a day:
+            # its day_end_time and room_minutes are the ones to quote.
+            "spare_time": dict(self.placed),
         }
 
 

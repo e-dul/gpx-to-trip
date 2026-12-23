@@ -1,17 +1,19 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-23, 0.93.0): tasks 0, 2 to 17 and 19 built;
+**Status: building (2026-12-23, 0.94.0): tasks 0, 2 to 17 and 19 built;
 task 18's baselines rewritten and its closing run reviewed; topic H (tasks
 20 to 29) designed from that review, triaged with the owner and built, a
 fault in task 22 found after and fixed; 24's command and 27 moved to 12a,
 the prose check to V2; the closing step chosen: trials and a smoke run, not
-a driven run.** The fixes and small improvements that
+a driven run; task 30, `fit-stops` priced by placing the draft, decided and
+built (0.94.0).** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up**, in a fresh session: `fit-stops`' two proposed fixes, put to
-the owner, and its pricing question (§ *The closing step (decided
-2026-12-23)*, *Before the closing step*); then the closing step there: 12-23
+**To pick up**, in a fresh session: task 30's three items left (its
+*Left, on the list*: the sweep's price figure, 22 unwarned folds, speed) for
+the owner to place; then the closing step (§ *The closing step (decided
+2026-12-23)*): 12-23
 extracted as `multi-day-alt`, the three trial cases and the smoke brief
 authored, each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
 its baseline under task 0). **Before the slice closes, another round of
@@ -1693,7 +1695,10 @@ included, N min of room left». The unit test holds 12-23's figures (14:49,
 scratch copy is at its end, 16:17 and 42 min), so the test is on its
 figures, not its draft. D-68's priced-by-code detail names the room left and
 the end: 98 → 100 lines. SKILL.md: quote `day_end_time` and `room_left_min`.
-No replay calls `fit-stops`.
+~~No replay calls `fit-stops`.~~ *Corrected (2026-12-23):* route-2's and
+multi-day's replays call it five times each; it writes no document, so they
+compare none of its figures. *Superseded by task 30:* the end summed beside
+the schedule counted a held stop twice; `fit-stops` now places the draft.
 
 **26. A shortfall too small to tell is not «met»** (S; D-14a amended;
 *answered (owner, 2026-12-23): (b)*, § *Decisions put (2026-12-23)*
@@ -1773,6 +1778,143 @@ from lessons.md and retired in specification index § 10 to «Procedure §4
 (the ways out of a limit), D-60». SKILL.md stays at 1200 lines: four
 paragraphs rewrapped for the lines these tasks added.
 
+**30. `fit-stops` prices a draft by placing it** (M; D-68 amended; a rule
+with interacting inputs, from the check of topic H, § *The closing step*,
+*Before the closing step*; *answered (owner, 2026-12-23): follow the
+recommendations*, the four items below). Task 25 gave `fit-stops` the
+day's end as the quoted end plus the stops' summed cost. That sum runs
+beside the schedule, and the check found two ways it disagrees with it.
+
+*The evidence (2026-12-23, offline).*
+
+- *The real run priced right.* 12-23's day 2 ended at 14:49 before the
+  rider took Zborów and Okiennik (stages-v9, request v8). `fit-stops`
+  priced them at 28.8 min (event 151) and the proposal after the save
+  ended at 15:18 (stages-v10, request v9). Day 2's breaks were all the
+  rider's own lines, so nothing folded.
+- *A stop the day holds counts twice.* The same draft on a scratch copy of
+  the run's end gave 16:17 and 42 min of room against the day's 15:48 and
+  71 min. The skill's step 5c asks for exactly that call: a filled day's
+  stops «as `fit-stops` prices them», after the fill became request lines.
+  No replay shows it: multi-day's late `fit2-day*` drafts name places no
+  request line holds.
+- *A stop that takes in a rule break is priced at the break's minutes too
+  high.* One stop at every half km of sweep.py's flat 80 km day, 7 lengths
+  (0–30 min), 3 request shapes, comparing the merge's added time off with
+  the stop's minutes (the scratch script on `sweep.outcomes()`):
+
+  | Shape | Price = schedule | Price too high by |
+  | --- | --- | --- |
+  | effort model | 785 / 1,106 | 15 min in 174, 45 in 147 |
+  | 5-min break rhythm | 725 / 1,106 | 5 in 234, 45 in 137, 50 in 10 |
+  | 20-min meals | 855 / 1,106 | 15 in 174, 20 in 77 |
+
+  Never too low. A rider's stop keeps its own figure and a rule mark due
+  within a quarter hour before it folds into it (D-85), its minutes gone;
+  the existing sweep counts the same cases as `adding` broken (255, 221
+  and 163). The design's first reading, that under the effort model the
+  folded minutes move to the other breaks, was wrong: D-85's sentence is
+  about a break folded into a meal.
+
+*Decisions (owner, 2026-12-23, as recommended).*
+
+1. *Price by placing.* `fit-stops` builds the selected day as the next
+   proposal would, with the draft's stops among the rider's, once per
+   prefix of the draft, and reads every figure from those days. Rejected:
+   the sum with a patch per disagreement (a flag for a held stop, folds
+   told as an upper bound), each later merge rule another patch.
+2. *The response is the placed day's.* `spare_time` is the placed day's
+   entry, the same type and names as `propose-stages`' (its `day_end_time`
+   the day's end with its stops, as everywhere); `room_left_min` and task
+   25's second `day_end_time` go. `day_view` is the whole placed day with
+   arrivals, as `adjust-variant` shows it.
+3. *A drafted stop at a place a line already resolved to* is that one stop,
+   at the draft's minutes: a re-quote returns the day as it is, and a
+   changed figure the day it would make.
+4. *What fits*: the longest prefix whose placed day keeps room ≥ 0. A stop
+   that takes in a break says so (`break_absorbed_by_rider_stop`).
+
+*Done when:* the end and room `fit-stops` quotes for a draft are the ones
+`propose-stages` gives once the stops are request lines (CLI level, the
+proposal as the oracle); a draft priced again after the rider took it
+moves the day by 0 (CLI, 12-23's case in shape); a stop just after a rule
+break moves the day by less than its cost and names the break (CLI);
+SKILL.md within its budget.
+
+*Built (2026-12-23, 0.94.0: minor, the response's shape changed).*
+
+- `stops.fit`: `price_stops` gives each stop's place, minutes and detour;
+  `drafted_candidates` gives the day's resolved stops with each prefix of
+  the draft among them, a draft stop at a line's place (or a position
+  line's km) standing in for that line. A drafted stop is a `StopCandidate`
+  whose reading quotes «fit-stops draft stop N: name», kind `other`.
+- `cli.support`: `apply_adjustments` takes the candidates to build with;
+  `newest_adjustment` reads the adjustment's list and research apart from
+  `current_variant`, which uses it. `fit-stops` builds the variant once per
+  prefix through `apply_adjustments`, so the selection's adjustments hold.
+- `types.stops.Pricing`: the stops, each prefix's `total_time_h` and room,
+  and the placed day's entry; each row gains `adds_min` (what the stop moves
+  the day by after the ones before it) beside `cost_min`; the response's
+  `adds_min` is the draft's whole. `running_min`, `room_left_min`,
+  `room_minutes` and `buffer_minutes` at the top level go: the placed
+  entry holds the room and buffer.
+- `report.day_view`'s `proposal` stage and `report.content.proposed_rows`
+  are removed, with their test: no caller is left.
+- D-68's *Priced by code* detail is rewritten as the one rule, the evidence
+  above in its *Why*, the sum in its *Rejected*: `decision_counts.py` 100 →
+  110 lines, out 8 → 9, dates 4 → 5, owner marks 3. Over its 75-line
+  budget before and after. SKILL.md: the fill's line says to quote
+  `spare_time` and what an `adds_min` under `cost_min` means, at 1,200 lines.
+  architecture.md's `report.day_view` and §4.1 `fit-stops` rows.
+- *Readers*, grep over `src/`, `scripts/`, `tests/`, `.claude/`, docs: the
+  handler's message, SKILL.md (lines 61, 607, 628), `proposed_rows`, two
+  unit test files, `test_cli_adjust.py`. No grader or script reads the
+  response.
+- *Decided while building:* a drafted stop is kind `other`, since a draft
+  names no purpose and only a meal changes the merge, so a meal drafted is
+  priced as a plain stop. In the placed `day_view` the drafted stops read
+  «planner's» (their candidate id cleared for the view), not «yours»: the
+  owner's 2026-12-19 note that a proposal «is no one's yet» was the
+  stops-only view's, which had no arrival either.
+- *Checks:* `uv run pytest -m "not repo and not network"` 2770 passed;
+  `-m repo` 611 passed (the `_handle_fit_stops` budget met by moving the
+  message out); `ruff check` clean. The 12-23 scratch copy now reads «with
+  them the day ends at 15:48, buffer included, 0 min later, 71 min of room
+  left». `replay_versions.py` against HEAD: every scenario held on both
+  sides, no document differs beyond the report's minute stamp (`fit-stops`
+  writes none).
+- *Time:* `fit-stops` over route-2's and multi-day's 10 calls, 250 ms at
+  HEAD and 5,484 ms now; on 12-23's two-stop draft 57.6 → 583 ms; the
+  slowest in the suite's dry runs 2.97 s (multi-day, a four-stop draft,
+  five builds of a three-day variant). Not optimised (performance on
+  evidence): a few calls a run.
+- *Levels:* CLI for all three outcomes, the lowest that shows them:
+  `fit-stops` writes nothing, so a dry run would end at the same response.
+  What only a run shows: whether the planner quotes `spare_time` and tells
+  the rider what an `adds_min` under `cost_min` means (the closing step's
+  fill trial).
+- *Tool candidates:* the price sweep, a scratch script on
+  `sweep.outcomes()` (once; on the list below); a closed run's copy
+  reopened by hand to run `fit-stops` on it (a second time this slice;
+  12a's `open_copy.py` row covers it).
+
+*Left, on the list (owner, 2026-12-23: «if sweep needs update also add it
+to list»):*
+
+- **The sweep's price relation.** sweep.py's `merge` case could report,
+  beside `adding`, what a stop adds against its own minutes (the table
+  above), so a merge change shows its effect on what the rider is quoted.
+  `fit-stops` now reads the placed day, so the relation price = schedule
+  holds by construction and the CLI oracle test guards it; the figure
+  would only describe the merge. *Recommendation:* add it as a figure of
+  the `merge` case, accepting no relation, when the merge is next changed.
+- **22 folds with less time off and no warning.** The existing sweep's
+  `warned` relation breaks in 22 cases of the effort model shape: the day
+  holds less time off and nothing says so (D-14: a merge cannot hide a
+  shortfall). Not this task's rule; for the owner to place.
+- **Speed, if a run shows it.** Building one day instead of the whole
+  variant per prefix would cut the multi-day cost by about the day count.
+
 ### Decisions put (2026-12-23)
 
 *Answered (owner, 2026-12-23, batch 2: «1 c - not so important; 2a+c;
@@ -1842,14 +1984,14 @@ is not shown by these; it waits for a driven run (slice 12a's).
 
 - *Found and fixed:* the report's checklist read a stop by the plan's name
   only (task 22's *Built*).
-- *`fit-stops`' end, open:* (1) a draft naming a stop the day already holds
-  counts it twice, the end and `room_left_min` both (12-23's copy at its
-  end: 16:17 against the true 15:48); proposed, a drafted stop the day
-  holds flagged. (2) `day_end_time` means the end without the stops in
-  the `spare_time` entry and with them here; proposed, renamed
-  `end_with_stops`. (3) A stop at a rule-placed break is priced at its full
-  cost, not netted against the break's minutes: D-68's pricing rule, a
-  decision for the owner, not a fix.
+- *`fit-stops`' end: decided and built as task 30.* Found: (1) a draft
+  naming a stop the day already holds counts it twice (12-23's copy at its
+  end: 16:17 against the true 15:48); (2) `day_end_time` meant the end
+  without the stops in the `spare_time` entry and with them in `fit-stops`;
+  (3) a stop that takes in a rule break was priced at that break's minutes
+  too high. The first proposals, a held-stop flag, a rename and netting the
+  break, were three patches, and netting was wrong (the sweep in task 30);
+  the owner chose one rule: the draft priced by placing it.
 - *Process, applied (owner, 2026-12-23):* a *Done when* names the outcome
   the rider sees (AGENTS.md); the readers' grep and a figure that disagrees
   with its run are written in the *Built* record (self-review.md); a dry-run
