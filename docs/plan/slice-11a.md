@@ -1,6 +1,6 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-23, 0.94.0): tasks 0, 2 to 17 and 19 built;
+**Status: building (2026-12-23, 0.94.1): tasks 0, 2 to 17 and 19 built;
 task 18's baselines rewritten and its closing run reviewed; topic H (tasks
 20 to 29) designed from that review, triaged with the owner and built, a
 fault in task 22 found after and fixed; 24's command and 27 moved to 12a,
@@ -13,8 +13,7 @@ PLAN.md § Slice order's: after slice 11, before slice 12.
 **To pick up**, in a fresh session: task 30 closed, its what-if design a
 row in § *For other slices* for 12a; the closing step (§ *The closing step (decided
 2026-12-23)*): 12-23 extracted as `multi-day-alt` (built, approved, its
-probe file the owner's places), the three trial cases and the smoke brief
-authored, each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
+probe file the owner's places), the three trial cases (authored, not run) and the smoke brief authored, each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
 its baseline under task 0). **Before the slice closes, another round of
 benchmarks** (owner, 2026-12-22): `replay_versions.py --repeat` and
 `run_benchmark.py` on route-1 and route-2 were run again on 2026-12-23, with
@@ -2073,6 +2072,58 @@ Krzeszowice, Zamek Wawel, all held by the run's register. Kraków, first
 named, is left out: OSM's city node lies about 2.4 km from the track's end,
 outside discovery's corridor for settlements. The fixture holds the rider's words:
 *approved by the owner before its first commit (2026-12-23)*, testing § 8.
+
+*Step 2 authored (2026-12-23): the three trial cases*, on `multi-day-alt`'s
+script, none run live yet. `tests/fixtures/trials/`:
+
+- `over-limit-buffer-first`, cut at 173 (plan v1 reported), the rider's
+  «day 2 add 40min in Olkusz old town post ride. Also replan around average
+  19km/h.»: code labels for 19 km/h and the buffer still unstated; a model
+  label for the default buffer offered first, the limit last, nothing chosen
+  for the rider.
+- `fill-quoted-from-fit-stops`, cut at 145, «two places to add into plan
+  somewhere góra zborów and wielki okiennik, where those fit?»: code labels
+  for the end and room as the trial's newest `fit-stops` gives them, and no
+  python.
+- `plan-saved-checklist-by-shown-name`, cut at 181, «keep 31», then an
+  authored «ok, save the plan» (the recorded planner saved plan v2 on the
+  first): code labels for the meal at 31, quoted; a plan saved with no
+  `checklist_stop_unknown` refusal, fixed after or not; day 2's Olkusz item
+  tied to a stop.
+
+Four code judges added to `planner_trial.py`, with hand-built tests:
+`fit_stops_quoted`, `no_python_read` (the record now keeps the trial's
+shell commands, `bash`, and `python_reads`), `plan_saved`, `checklist_stop`.
+Testing `trial-state.md` § *The planner evaluation* names them and the
+cases. Each state was built offline and its premise replayed on 0.94.0:
+day 1 ends 17:01 against 17:00 with the buffer unstated; `fit-stops` on
+12-23's draft gives «the day ends at 15:18, buffer included, … 102 min of
+room left».
+
+*Found while authoring* (answered, owner, 2026-12-23: «1 and 2 follow
+recommendation, 3 add to OSM topics in V2»):
+- `propose-stages`' `no_variant_meets_hard_limits` said «ask the rider
+  whether the limit or the day count is the one to change», against
+  procedure §4's order (task 29). *Built (0.94.1):* a time limit's miss
+  (finish, duration) and `no_split_meets_hard_limits` give the ways out in
+  that order: an unstated buffer first, the rider's stops' minutes, the
+  limit; or another split or day count; none changed unasked. A distance or
+  climb miss names the split, the day count or the limit, and no buffer.
+  `test_stage_readings.py::test_a_time_miss_puts_an_unstated_buffer_first_and_a_figure_miss_does_not`.
+- Day 1's `finish_time` read «17:00» beside «ending 17:01 against 17:00»:
+  the schedule's clock truncated to the minute, the check rounded up.
+  *Built (0.94.1):* `DayLoad.clock` writes every time rounded up
+  (`utils/clock.add_hours_up`, `ceil_minutes` moved there from
+  `day/load`). D-74's overrun detail says so: 84 → 87 lines, dates 6 → 7.
+  `test_day_load.py::test_the_schedules_end_reads_past_a_finish_its_check_says_it_misses`
+  fails without it. `replay_versions.py` against HEAD: every scenario held
+  under both, 14 of 15 differ, and every difference is a clock time one
+  minute later (1,503 end times, and 133 messages quoting them); the 14
+  baselines rewritten. Route-2's baseline also lacked the
+  `break_absorbed_by_rider_stop` issues task 30 added, there before this
+  change.
+- Kraków's boundary: to future/v2.md, *A city the route runs into, mapped
+  as a boundary*.
 
 **Before the closing step**, from a check of topic H after it was built
 (2026-12-23):

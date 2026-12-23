@@ -286,6 +286,25 @@ def test_the_near_miss_is_reported_with_its_figure():
     assert "82 against 80" in issue.message
 
 
+def test_a_time_miss_puts_an_unstated_buffer_first_and_a_figure_miss_does_not():
+    """12-23: «ask the rider whether the limit or the day count is the one to change» led
+    to a rider's stop trimmed first, against procedure §4's order (D-60)."""
+    late = _request(max_finish_time=time(12, 0), days=1)
+    (time_miss,) = summary_issues(
+        propose_variants(DaySchedules(_view(82), late, PACING), [1]), late, [1]
+    )
+    far = _request(max_distance_km=80.0, days=1)
+    (figure_miss,) = summary_issues(
+        propose_variants(DaySchedules(_view(82), far, PACING), [1]), far, [1]
+    )
+
+    order = ("a buffer they did not state first", "their own stops' minutes", "the limit")
+    found = [time_miss.message.index(part) for part in order]
+    assert found == sorted(found)
+    assert "buffer" not in figure_miss.message
+    assert "another split or day count" in figure_miss.message
+
+
 def test_a_finish_miss_is_named_as_the_closest():
     """Every variant past 12:00 carried `closest: null` and no miss in its message."""
     request = _request(max_finish_time=time(12, 0), days=1)

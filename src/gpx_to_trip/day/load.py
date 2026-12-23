@@ -15,7 +15,6 @@ with a ``no_elevation`` warning (D-09).
 
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from datetime import time
 from typing import Any
@@ -26,7 +25,12 @@ from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.types.pacing import DayLoad, DaySchedule, TripPacing
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.stops import StopAddition, StopPlan
-from gpx_to_trip.utils.clock import add_hours, clock_text, finish_window_h
+from gpx_to_trip.utils.clock import (
+    add_hours_up,
+    ceil_minutes,
+    clock_text,
+    finish_window_h,
+)
 
 
 def evaluate_day(
@@ -358,7 +362,7 @@ def check_finish(start_time: time, whole_day_h: float, limits: DailyLimits | Non
         window = finish_window_h(finish, start_time)
         if finish is None or window is None or whole_day_h <= window:
             continue
-        over_min = _ceil_minutes((whole_day_h - window) * 60)
+        over_min = ceil_minutes((whole_day_h - window) * 60)
         issues.append(
             Issue(
                 code=code,
@@ -389,13 +393,8 @@ def day_ends_at(start_time: time, whole_day_h: float) -> str:
 
     A day past midnight says so: ``"00:20 (+1d)"``.
     """
-    ends_at, offset = add_hours(start_time, _ceil_minutes(whole_day_h * 60) / 60)
+    ends_at, offset = add_hours_up(start_time, whole_day_h)
     return clock_text(ends_at) + (f" (+{offset}d)" if offset else "")
-
-
-def _ceil_minutes(minutes: float) -> int:
-    """Whole minutes, rounded up; float noise below a microminute is not a minute."""
-    return math.ceil(round(minutes, 6))
 
 
 def check_limits(

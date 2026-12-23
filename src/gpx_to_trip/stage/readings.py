@@ -321,8 +321,7 @@ def summary_issues(
                     severity="error",
                     message=(
                         "No count's starting split meets the hard limits; each is the closest "
-                        "miss, its days flagged in the outline. Ask the rider whether a limit or "
-                        "the day count is the one to change."
+                        "miss, its days flagged in the outline. " + _WAYS_OUT
                     ),
                     detail={"day_counts": [line.day_count for line in outline]},
                 )
@@ -356,8 +355,12 @@ def summary_issues(
                             if miss
                             else ""
                         )
-                        + ". Every variant is returned as the evidence: ask the rider whether "
-                        "the limit or the day count is the one to change."
+                        + ". Every variant is returned as the evidence. "
+                        + (
+                            _WAYS_OUT
+                            if miss is None or miss["limit_name"] in _TIME_LIMITS
+                            else _WAYS_OUT_OF_A_FIGURE
+                        )
                     ),
                     detail={"closest": miss, "variants": len(variants)},
                 )
@@ -490,6 +493,22 @@ def _evening_after_dusk(
             },
         )
     ]
+
+
+# The ways out of a broken limit, in procedure §4's order (D-60): inside a day, a
+# buffer the rider did not state first, so no stop they asked for gets shorter;
+# then their own stops' minutes; the limit last. A distance or a climb is
+# changed only by the split, the day count or the limit.
+_TIME_LIMITS = frozenset({"max_finish_time", "max_day_duration_h"})
+_WAYS_OUT = (
+    "Put the ways out to the rider, in this order: inside the day, a buffer they did not "
+    "state first, then their own stops' minutes, then the limit; or another split or day "
+    "count. Change none of them unasked."
+)
+_WAYS_OUT_OF_A_FIGURE = (
+    "Put the ways out to the rider: another split or day count, or the limit. Change none "
+    "of them unasked."
+)
 
 
 def _closest_miss(variants: Sequence[StageVariant]) -> dict | None:

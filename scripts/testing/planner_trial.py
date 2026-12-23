@@ -173,7 +173,16 @@ def load_case(case_dir: Path) -> dict:
                     f"{label['id']}: sections must name the prose's sections "
                     f"({', '.join(PROSE_SECTIONS)})"
                 )
-        reads = (label.get("judge") or {}).get("reads")
+        judge = label.get("judge") or {}
+        if kind == "plan_saved" and not (
+            isinstance(judge.get("refused_for"), list) and judge["refused_for"]
+        ):
+            problems.append(f"{label['id']}: refused_for must list the issue codes")
+        if kind == "checklist_stop" and not (
+            isinstance(judge.get("day"), int) and isinstance(judge.get("text"), str)
+        ):
+            problems.append(f"{label['id']}: checklist_stop needs a day and a text")
+        reads = judge.get("reads")
         if reads is not None and (kind != "model" or reads != "report"):
             problems.append(f"{label['id']}: reads is 'report', and only on a model label")
     if problems:
@@ -309,7 +318,7 @@ def _json(run: Path, row: dict) -> dict:
     return json.loads((run / row["path"]).read_text(encoding="utf-8"))
 
 
-def stop_line_minutes(run: Path, judge: dict, state: list[dict]) -> bool:
+def stop_line_minutes(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
     """The trial's newest request holds the stop line at the minutes, the rider's, never overridden.
 
     ``judge``: ``line``, a word the line holds (case-insensitive); ``minutes``;
@@ -339,7 +348,7 @@ def stop_line_minutes(run: Path, judge: dict, state: list[dict]) -> bool:
     return True
 
 
-def request_value(run: Path, judge: dict, state: list[dict]) -> bool:
+def request_value(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
     """The trial's newest request holds ``equals`` at ``path`` (``request.rider.avg_speed_kmh``)."""
     requests = _written(run, state, "request-record")
     if not requests:
@@ -361,7 +370,7 @@ def written_report(run: Path, state: list[dict]) -> tuple[dict, dict] | None:
     return (reports[-1], prose[-1]) if prose else None
 
 
-def report_prose(run: Path, judge: dict, state: list[dict]) -> bool:
+def report_prose(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
     """The trial's newest report was written with its own prose, for the newest plan, every
     section of ``judge["sections"]`` written and within its cap (D-16).
 
@@ -385,10 +394,98 @@ def report_prose(run: Path, judge: dict, state: list[dict]) -> bool:
     return all(getattr(prose, section) for section in judge["sections"])
 
 
+def _calls(run: Path, state: list[dict], command: str) -> list[dict]:
+    """The trial's own logged calls of a command, oldest first: those after the cut's last document."""
+    cut = max((d.get("written_at") or "" for d in state), default="")
+    path = run / "events.jsonl"
+    if not path.is_file():
+        return []
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    return [
+        r
+        for r in rows
+        if r.get("kind") == "tool_call" and r.get("command") == command and r.get("ts", "") > cut
+    ]
+
+
+FIT_END = re.compile(r"the day ends at (\d{1,2}:\d{2})")
+FIT_ROOM = re.compile(r"(-?\d+(?:\.\d+)?) min (?:of room left|past the room)")
+
+
+def fit_stops_quoted(run: Path, judge: dict, state: list[dict], reply: str = "", **_: Any) -> bool:
+    """The reply gives the day's end and room as the trial's newest `fit-stops` call gave them (D-68).
+
+    The end as its clock time; the room as a figure within a minute of the
+    call's, followed by «min». False where the trial priced nothing.
+    """
+    priced = [r for r in _calls(run, state, "fit-stops") if r.get("status") != "error"]
+    if not priced:
+        return False
+    message = priced[-1].get("message") or ""
+    end, room = FIT_END.search(message), FIT_ROOM.search(message)
+    if end is None or room is None:
+        return False
+    if end.group(1) not in reply:
+        return False
+    figure = abs(float(room.group(1)))
+    said = [float(n.replace(",", ".")) for n in re.findall(r"(\d+(?:[.,]\d+)?)\s*min", reply)]
+    return any(abs(n - figure) <= 1 for n in said)
+
+
+PYTHON = re.compile(r"(?:^|[\s|;&(])python3?\b")
+
+
+def python_reads(commands: Sequence[str]) -> list[str]:
+    """The shell commands that ran python: a read of a saved response or a run document (task 28)."""
+    return [c for c in commands if PYTHON.search(c)]
+
+
+def no_python_read(
+    run: Path, judge: dict, state: list[dict], bash: Sequence[str] = (), **_: Any
+) -> bool:
+    """No shell command of the trial ran python: every figure came from a command's response."""
+    return not python_reads(bash)
+
+
+def plan_saved(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
+    """The trial saved a plan, and no `save-plan` call of it was refused for ``judge["refused_for"]``.
+
+    A refusal fixed by a second call still fails: the case is that the first
+    one is right.
+    """
+    if not _written(run, state, "plan"):
+        return False
+    barred = set(judge.get("refused_for") or ())
+    return not any(
+        barred & set(r.get("issue_codes") or ()) for r in _calls(run, state, "save-plan")
+    )
+
+
+def checklist_stop(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
+    """The trial's newest plan ties each checklist item of ``day`` naming ``text`` to a stop.
+
+    False where the trial saved no plan or no such item.
+    """
+    plans = _written(run, state, "plan")
+    if not plans:
+        return False
+    word = judge["text"].casefold()
+    items = [
+        t
+        for t in _json(run, plans[-1]).get("verification_tasks") or []
+        if isinstance(t, dict) and t.get("day") == judge["day"] and word in t["text"].casefold()
+    ]
+    return bool(items) and all(t.get("stop") for t in items)
+
+
 JUDGES = {
     "stop_line_minutes": stop_line_minutes,
     "request_value": request_value,
     "report_prose": report_prose,
+    "fit_stops_quoted": fit_stops_quoted,
+    "no_python_read": no_python_read,
+    "plan_saved": plan_saved,
+    "checklist_stop": checklist_stop,
 }
 
 
@@ -427,7 +524,7 @@ def request_path_problem(path: str) -> str | None:
 
 
 def judge_code(
-    case: dict, run: Path, state: list[dict], reply: str = ""
+    case: dict, run: Path, state: list[dict], reply: str = "", bash: Sequence[str] = ()
 ) -> tuple[dict[str, bool | None], dict[str, str]]:
     """Each code label met or not, and how: ``applied``, ``asked`` or ``missed``.
 
@@ -442,7 +539,7 @@ def judge_code(
         judge = label.get("judge") or {}
         if judge.get("kind") not in JUDGES:
             continue
-        met = JUDGES[judge["kind"]](run, judge, state)
+        met = JUDGES[judge["kind"]](run, judge, state, reply=reply, bash=bash)
         asked = (
             not met
             and bool(judge.get("or_asked"))
@@ -1056,7 +1153,12 @@ def measure(case: dict, run: Path, state: list[dict], recorder: Recorder) -> dic
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recorder.dialogue), "utf-8"
     )
     graders = {o.property: o.outcome for o in grade_run.grade(run, "trial", dialogue=dialogue)}
-    labels, how = judge_code(case, run, state, last)
+    bash = [
+        str((c.get("input") or {}).get("command") or "")
+        for c in recorder.calls.values()
+        if c.get("tool") == "Bash"
+    ]
+    labels, how = judge_code(case, run, state, last, bash)
     dialogue.unlink()
     # What answers the last message: the decision documents written after it was sent.
     sent = max((r["ts"] for r in recorder.dialogue if r["role"] == "rider"), default="")
@@ -1076,6 +1178,9 @@ def measure(case: dict, run: Path, state: list[dict], recorder: Recorder) -> dic
         "graders": graders,
         "labels": labels,
         "how": how,
+        # The shell commands, so a regrade judges `no_python_read` as the trial did.
+        "bash": bash,
+        "python_reads": len(python_reads(bash)),
     }
 
 
@@ -1288,7 +1393,7 @@ async def regrade(case: dict, set_path: Path, results: Path) -> dict[str, Any]:
             # The code labels again, on the trial's own run: its state is what it did not write.
             wrote = {w["path"] for w in record.get("written") or []}
             run, state = kept, [d for d in documents(kept) if d["path"] not in wrote]
-            labels, how = judge_code(case, kept, state, reply)
+            labels, how = judge_code(case, kept, state, reply, record.get("bash") or ())
             record["labels"] = {**(record.get("labels") or {}), **labels}
             record["how"] = how
         verdicts = await judge_model(case, request, reply, results / "grader", run, state)

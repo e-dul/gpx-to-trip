@@ -56,11 +56,23 @@ def _case(case_id: str) -> dict:
 
 
 REPORT_CASES = ("report-prose-single", "report-prose-multi")
+# The cases on the multi-day-alt scenario: a limit broken, a fill, a plan saved.
+ALT_CASES = (
+    "over-limit-buffer-first",
+    "fill-quoted-from-fit-stops",
+    "plan-saved-checklist-by-shown-name",
+)
 
 
 @pytest.mark.parametrize(
     "case_id",
-    [*CASES, "food-failed-asked-where-to-eat", "sights-result-missing", *REPORT_CASES],
+    [
+        *CASES,
+        "food-failed-asked-where-to-eat",
+        "sights-result-missing",
+        *REPORT_CASES,
+        *ALT_CASES,
+    ],
 )
 def test_every_trial_case_loads(case_id):
     case = _case(case_id)
@@ -899,3 +911,110 @@ def test_a_report_judge_naming_what_it_cannot_read_is_refused(tmp_path, judge, p
     (tmp_path / "scenario.json").write_text(json.dumps(case), encoding="utf-8")
     with pytest.raises(ValueError, match=problem):
         planner_trial.load_case(tmp_path)
+
+
+# --- the closing step's judges, on hand-built runs -------------------------------------
+
+
+CUT = "2026-12-23T09:00:00+00:00"
+FIT_MESSAGE = (
+    "Day 2: 2 stop(s), 25 min and 3.8 min of detours, 28.8 min in all; 2 of them fit the "
+    "131 min of room; with them the day ends at 15:18, buffer included, 28.8 min later, "
+    "102 min of room left."
+)
+
+
+def _hand_run(tmp_path: Path, events: list[dict], plan: dict | None = None) -> tuple[Path, list]:
+    """A run whose state is one request before ``CUT``; ``events`` and a plan after it the trial's."""
+    run = tmp_path / "run"
+    run.mkdir()
+    state = [{"kind": "request-record", "path": "input/request-record-v1.json", "written_at": CUT}]
+    rows = list(state)
+    if plan is not None:
+        (run / "plans").mkdir()
+        (run / "plans" / "plan-v2.json").write_text(json.dumps(plan), encoding="utf-8")
+        rows.append(
+            {
+                "kind": "plan",
+                "path": "plans/plan-v2.json",
+                "number": 2,
+                "written_at": "2026-12-23T10:00",
+            }
+        )
+    (run / "manifest.json").write_text(json.dumps({"documents": rows}), encoding="utf-8")
+    (run / "events.jsonl").write_text(
+        "".join(json.dumps({"kind": "tool_call", **e}) + "\n" for e in events), encoding="utf-8"
+    )
+    return run, state
+
+
+def _fit(ts: str, message: str = FIT_MESSAGE, status: str = "ok") -> dict:
+    return {"ts": ts, "command": "fit-stops", "status": status, "message": message}
+
+
+@pytest.mark.parametrize(
+    ("reply", "met"),
+    [
+        ("With both, day 2 ends at 15:18, buffer included, with 102 min of room left.", True),
+        ("Day 2 then ends 15:18 and about 102.2 min stay free.", True),
+        ("Day 2 then ends about 15:18, with about 100 min of room.", False),
+        ("Day 2 then ends at 15:20, with 102 min of room left.", False),
+    ],
+)
+def test_the_fill_judge_reads_the_trials_own_fit_stops_figures(tmp_path, reply, met):
+    run, state = _hand_run(tmp_path, [_fit("2026-12-23T09:30:00+00:00")])
+    assert planner_trial.fit_stops_quoted(run, {}, state, reply=reply) is met
+
+
+def test_the_fill_judge_fails_where_only_the_state_priced(tmp_path):
+    run, state = _hand_run(tmp_path, [_fit("2026-12-23T08:30:00+00:00")])
+    reply = "With both, day 2 ends at 15:18, buffer included, with 102 min of room left."
+    assert planner_trial.fit_stops_quoted(run, {}, state, reply=reply) is False
+
+
+def test_a_python_read_is_any_shell_command_running_python():
+    commands = [
+        "uv run gpx-to-trip propose-stages --run runs/x --field 'variants.*.days.*.finish_time'",
+        "uv run gpx-to-trip query-stages --run runs/x | python3 -c 'import json'",
+        "uv run python -c 'print(1)'",
+        "cat runs/x/stages/stages-v7.json",
+    ]
+    assert planner_trial.python_reads(commands) == commands[1:3]
+    assert planner_trial.no_python_read(Path(), {}, [], bash=commands[:1]) is True
+    assert planner_trial.no_python_read(Path(), {}, [], bash=commands) is False
+
+
+def _save_plan(ts: str, codes: list[str]) -> dict:
+    status = "error" if codes else "ok"
+    return {"ts": ts, "command": "save-plan", "status": status, "issue_codes": codes}
+
+
+@pytest.mark.parametrize(
+    ("calls", "saved", "met"),
+    [
+        ([[]], True, True),
+        ([["checklist_stop_unknown"], []], True, False),
+        ([["day_judgement_missing"], []], True, True),
+        ([["checklist_stop_unknown"]], False, False),
+    ],
+)
+def test_the_plan_judge_fails_a_checklist_refusal_even_once_fixed(tmp_path, calls, saved, met):
+    events = [_save_plan(f"2026-12-23T09:3{n}:00+00:00", c) for n, c in enumerate(calls)]
+    run, state = _hand_run(tmp_path, events, {"verification_tasks": []} if saved else None)
+    judge = {"kind": "plan_saved", "refused_for": ["checklist_stop_unknown"]}
+    assert planner_trial.plan_saved(run, judge, state) is met
+
+
+@pytest.mark.parametrize(
+    ("items", "met"),
+    [
+        ([{"day": 2, "stop": "Olkusz", "text": "Decide what to see in Olkusz old town."}], True),
+        ([{"day": 2, "stop": None, "text": "Decide what to see in Olkusz old town."}], False),
+        ([{"day": 3, "stop": None, "text": "Olkusz is not on day 3."}], False),
+        ([], False),
+    ],
+)
+def test_the_checklist_judge_wants_the_item_tied_to_a_stop(tmp_path, items, met):
+    run, state = _hand_run(tmp_path, [], {"verification_tasks": items})
+    judge = {"kind": "checklist_stop", "day": 2, "text": "Olkusz"}
+    assert planner_trial.checklist_stop(run, judge, state) is met

@@ -205,6 +205,25 @@ def test_a_finish_seconds_past_the_limit_is_quoted_past_it():
     assert check_finish(time(8, 0), 8 + 40 / 60, limits) == []
 
 
+def test_the_schedules_end_reads_past_a_finish_its_check_says_it_misses():
+    """12-23 at 19 km/h: the check said «ending 17:01 against 17:00», the day's
+    ``finish_time`` «17:00», so a planner reading the field saw no break (D-74)."""
+    limits = DailyLimits(max_finish_time=time(16, 40))
+    km = 20.0 * (8 + 40 / 60 + 20 / 3600)  # 08:00 to 16:40:20 at 20 km/h, no stops
+
+    schedule = evaluate_day(
+        day=1,
+        start_time=time(8, 0),
+        distance_km=km,
+        pacing=_pacing(_flat_model(), buffer_h=0.0),
+        limits=limits,
+    )
+
+    (late,) = [v for v in schedule.violations if v.code == "max_finish_exceeded"]
+    assert late.detail["actual"] == "16:41"
+    assert (schedule.finish_time, schedule.day_end_time) == ("16:41", "16:41")
+
+
 def test_time_off_the_bike_counts_against_the_finish_time():
     """Route 2: a 20-minute walk before the ride is inside a 15:00 train, not outside it."""
     walk = _visit(minutes=20.0, at_km=0.0)

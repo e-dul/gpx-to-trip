@@ -69,6 +69,20 @@ def add_hours(start: time, hours: float) -> tuple[time, int]:
     return finished.time(), (finished.date() - base.date()).days
 
 
+def ceil_minutes(minutes: float) -> int:
+    """Whole minutes, rounded up; float noise below a microminute is not a minute."""
+    return math.ceil(round(minutes, 6))
+
+
+def add_hours_up(start: time, hours: float) -> tuple[time, int]:
+    """``add_hours`` to the whole minute at or after it (D-74).
+
+    A time a day reaches is written rounded up, as its end is checked against
+    a limit: one written down could read inside a finish the day misses.
+    """
+    return add_hours(start, ceil_minutes(hours * 60) / 60)
+
+
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 _MONTHS = (
     "January",

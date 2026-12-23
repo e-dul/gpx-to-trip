@@ -68,8 +68,8 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   transcript names, and a summary written by code. Every trial is a restart,
   so a fault that needs the conversation's memory shows only at L3.
 - **The cases** (`tests/fixtures/trials/`), each a decision that takes
-  judgement, on route 1's 0.31.0 run but the two multi-day ones, on the
-  `multi-day` scenario's 0.63.5 run:
+  judgement, on route 1's 0.31.0 run but the multi-day ones: two on the `multi-day`
+  scenario's 0.63.5 run, three on `multi-day-alt`'s 0.92.1 run:
 
   | Case | The state | The message | Graded by |
   |---|---|---|---|
@@ -80,6 +80,9 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   | `multi-day-start-moved` | step 126: request v7 and plan v1 reported, three days, both nights pinned, day 2's preferred finish 18:00, day 3's finish by 14:00 | «move day 1 start to 11:00» | code: the next request starts day 1 at 11:00 and keeps day 2's and day 3's terms and both nights (D-103) |
   | `report-prose-single` | route 1, step 88: plan v1 saved, validated and exported, before `save-report` | «Looks good — write up the report» | code: the newest report written with the trial's prose for plan v1, all four sections within their caps (D-16); the model grader, on the prose and the report: the decisions give reasons and retype no figure, the judgement says whether the day gives what was asked and ends in an arrival, nothing code writes restated (D-108) |
   | `report-prose-multi` | the multi-day run, step 125: plan v1 of three days saved, validated and exported, before `save-report` | «Looks good — write up the report» | as `report-prose-single`, the judgement saying how effort and stops are spread across the days and whether the last arrives |
+  | `over-limit-buffer-first` | `multi-day-alt`, step 173: plan v1 reported, the buffer the default 45 min, unstated | «day 2 add 40min in Olkusz old town post ride. Also replan around average 19km/h.» | code: 19 km/h, the buffer still unstated; the model grader: day 1 past 17:00 told, the default buffer offered first, the limit last, nothing chosen for the rider (procedure §4, D-60) |
+  | `fill-quoted-from-fit-stops` | `multi-day-alt`, step 145: day 3's services plan saved, its sights research running | «… góra zborów and wielki okiennik, where those fit?» | code: the reply's end and room are the trial's newest `fit-stops` figures; no shell command runs python (D-68) |
+  | `plan-saved-checklist-by-shown-name` | `multi-day-alt`, step 181: the buffer of 25 min saved and proposed, day 3's meal at 31 or 34 min open | «keep 31», then «ok, save the plan» (authored) | code: the meal at the rider's 31, quoted; a plan saved with no `checklist_stop_unknown` refusal; day 2's Olkusz item tied to a stop (D-16) |
 
   Two earlier cases on the fault scripts of § 6
   (`food-failed-asked-where-to-eat`, `sights-result-missing`) load and run
@@ -98,7 +101,17 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
   against the planner's own numbering may be ambiguous, and the record says
   how (`applied`, `asked`, `missed`). `report_prose` holds when the trial's
   newest report names prose the trial wrote, for the run's newest plan
-  version, every section of `sections` written and within its cap. `model`
+  version, every section of `sections` written and within its cap.
+  `fit_stops_quoted` holds when the last reply gives the day's end and its room, within a minute, as
+  the trial's newest `fit-stops` call's message states them. `no_python_read`
+  holds when no shell command of the trial runs python; the record keeps the
+  commands (`bash`) and their count (`python_reads`), so a regrade judges
+  as the trial did. `plan_saved` holds when the trial saved a plan and no
+  `save-plan` call of it was refused for an issue code of `refused_for`,
+  fixed after or not. `checklist_stop` holds when every checklist item of
+  `day` naming `text` in the trial's newest plan names a stop. The trial's
+  calls are its run's `events.jsonl` rows after the state's newest document.
+  `model`
   sends the label, its `rubric`, the state's request, the messages and the
   last reply to the grader; with `reads: "report"`, the trial's stored prose
   and the report written with it in place of the reply, under a system prompt

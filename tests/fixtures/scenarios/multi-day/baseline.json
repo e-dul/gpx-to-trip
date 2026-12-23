@@ -167,7 +167,9 @@
    46,
    "fit-stops",
    "ok",
-   []
+   [
+    "break_absorbed_by_rider_stop"
+   ]
   ],
   [
    55,
@@ -340,7 +342,9 @@
    92,
    "fit-stops",
    "ok",
-   []
+   [
+    "break_absorbed_by_rider_stop"
+   ]
   ],
   [
    93,
@@ -755,8 +759,8 @@
     {
      "distance_km": 61.0,
      "ascent_m": 244.1,
-     "finish_time": "15:03",
-     "day_end_time": "15:03",
+     "finish_time": "15:04",
+     "day_end_time": "15:04",
      "stops": [
       [
        23.8,
@@ -778,8 +782,8 @@
     {
      "distance_km": 72.0,
      "ascent_m": 321.9,
-     "finish_time": "15:09",
-     "day_end_time": "15:09",
+     "finish_time": "15:10",
+     "day_end_time": "15:10",
      "stops": [
       [
        78.72,
@@ -806,8 +810,8 @@
     {
      "distance_km": 47.946,
      "ascent_m": 308.0,
-     "finish_time": "12:41",
-     "day_end_time": "12:41",
+     "finish_time": "12:42",
+     "day_end_time": "12:42",
      "stops": [
       [
        139.13,
@@ -869,8 +873,8 @@
     {
      "distance_km": 61.0,
      "ascent_m": 244.1,
-     "finish_time": "16:03",
-     "day_end_time": "16:03",
+     "finish_time": "16:04",
+     "day_end_time": "16:04",
      "stops": [
       [
        23.8,
@@ -892,8 +896,8 @@
     {
      "distance_km": 72.0,
      "ascent_m": 321.9,
-     "finish_time": "15:09",
-     "day_end_time": "15:09",
+     "finish_time": "15:10",
+     "day_end_time": "15:10",
      "stops": [
       [
        78.72,
@@ -920,8 +924,8 @@
     {
      "distance_km": 47.946,
      "ascent_m": 308.0,
-     "finish_time": "12:41",
-     "day_end_time": "12:41",
+     "finish_time": "12:42",
+     "day_end_time": "12:42",
      "stops": [
       [
        139.13,
@@ -983,8 +987,8 @@
     {
      "distance_km": 61.0,
      "ascent_m": 244.1,
-     "finish_time": "16:48",
-     "day_end_time": "18:28",
+     "finish_time": "16:49",
+     "day_end_time": "18:29",
      "stops": [
       [
        22.2,
@@ -1041,8 +1045,8 @@
     {
      "distance_km": 72.0,
      "ascent_m": 321.9,
-     "finish_time": "16:22",
-     "day_end_time": "16:22",
+     "finish_time": "16:23",
+     "day_end_time": "16:23",
      "stops": [
       [
        64.1,
@@ -1089,8 +1093,8 @@
     {
      "distance_km": 47.946,
      "ascent_m": 308.0,
-     "finish_time": "13:31",
-     "day_end_time": "13:31",
+     "finish_time": "13:32",
+     "day_end_time": "13:32",
      "stops": [
       [
        139.13,

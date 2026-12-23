@@ -26,7 +26,7 @@ from gpx_to_trip.constants.pacing import (
 from gpx_to_trip.models.request import StopRhythm, TripDay
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.stops import StopAddition
-from gpx_to_trip.utils.clock import add_hours, clock_text
+from gpx_to_trip.utils.clock import add_hours_up, clock_text
 
 
 @dataclass(frozen=True)
@@ -419,16 +419,17 @@ class DayLoad:
         Four times from one start: what is done first pushes the ride back,
         the rider reaches the end of the ride when the riding and its breaks
         are done, the riding day ends a buffer later, and the rider is free
-        when the after-ride activities are (D-39).
+        when the after-ride activities are (D-39). Each is rounded up to the
+        minute, as the day's end is checked against a finish (D-74).
         """
-        riding_start, _ = add_hours(start_time, self.before_ride_minutes / 60.0)
-        finish, finish_offset = add_hours(
+        riding_start, _ = add_hours_up(start_time, self.before_ride_minutes / 60.0)
+        finish, finish_offset = add_hours_up(
             start_time, self.before_ride_minutes / 60.0 + self.riding_day_h
         )
-        arrival, arrival_offset = add_hours(
+        arrival, arrival_offset = add_hours_up(
             start_time, self.before_ride_minutes / 60.0 + self.riding_day_h - self.buffer_h
         )
-        day_end, day_end_offset = add_hours(start_time, self.total_h)
+        day_end, day_end_offset = add_hours_up(start_time, self.total_h)
         return {
             "start_time": clock_text(start_time),
             "riding_start_time": clock_text(riding_start),

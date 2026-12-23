@@ -107,13 +107,17 @@
    25,
    "fit-stops",
    "ok",
-   []
+   [
+    "break_absorbed_by_rider_stop"
+   ]
   ],
   [
    28,
    "fit-stops",
    "ok",
-   []
+   [
+    "break_absorbed_by_rider_stop"
+   ]
   ],
   [
    31,
@@ -243,6 +247,7 @@
    "fit-stops",
    "warning",
    [
+    "break_absorbed_by_rider_stop",
     "stages_stale"
    ]
   ],
@@ -349,8 +354,8 @@
     {
      "distance_km": 96.198,
      "ascent_m": 241.0,
-     "finish_time": "16:04",
-     "day_end_time": "16:19",
+     "finish_time": "16:05",
+     "day_end_time": "16:20",
      "stops": [
       [
        0.11,
