@@ -74,7 +74,7 @@ left out of V1 is in docs/plan/future/.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
-| HTML views | 12 | second renderer on the same core: rider page, separate dev page | basemap, interactivity | design, refined from the 2026-11-22 prototype |
+| HTML views | 12 | rider page converted from the MD report, separate dev page | basemap, interactivity, the prototype's layout extras | |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
@@ -263,15 +263,20 @@ does not.
 
 ### 6.1. HTML views
 
-Slice 12 (docs/plan/slice-12.md), on the report's content core and maps
-(D-16, `report/content.py`).
+Slice 12 (docs/plan/slice-12.md), on the MD report and its maps (D-16).
 
-- [ ] Render the rider page from the same content as the MD report, the
-      agent's edits already applied: never by converting or parsing the MD.
-- [ ] Render a separate dev page of a run's intermediate data: the track, the
-      places found with their categories, the service gaps, the elevation
-      profile, the variants, the saved versions and the day exports. No id or
-      path of it reaches the rider page.
+- [ ] Render the rider page by converting the MD report to HTML: its
+      content as the MD has it, its closing metadata's paths included, and
+      a stylesheet that adjusts widths only (owner, 2026-12-23). Converting
+      is safe because code writes the whole MD and nothing edits it.
+- [ ] Render a separate dev page of a run's intermediate data, in the
+      procedure's step order: the request versions, the track, the places
+      found with their categories, the service gaps, the elevation profile,
+      what the rider named and what it resolved to, the variants, the
+      research's claims and failures, the saved versions and the day
+      exports. What it
+      shows of the run stays on it: the rider page holds the report's own
+      paths and nothing more.
 - [ ] Both are written by the package and open as a file: no server, no
       script that recomputes a figure, no second interface to the tools, and
       no write to a plan. Anything shown comes from an artifact, the boundary
@@ -284,7 +289,7 @@ Slice 12 (docs/plan/slice-12.md), on the report's content core and maps
 - [ ] Attribute OpenStreetMap contributors (ODbL, D-11). The map is offline
       SVG with no tiles, so opening a page discloses no location; a basemap is
       V2.
-- [ ] Test both renderers offline over a fixture run, without a browser.
+- [ ] Test both pages offline over a fixture run, without a browser.
 
 Read-only on purpose. Clicking a candidate set, adjudicating which place a
 name meant, or anything else that feeds a choice back into planning is not part

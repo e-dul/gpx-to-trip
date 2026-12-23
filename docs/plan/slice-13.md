@@ -45,6 +45,13 @@ fabricated certainty" rests on it. Either a live fault run goes here, a cost
 the owner approves (memory: ask before costly validation runs), or § 5's box
 is marked not V1.
 
+From slice 12's sync (2026-12-23, owner): **the rider page is the MD
+report converted to HTML**, `report/report-v<N>.html`, its maps linked to
+the `report-v<N>/` folder rather than inlined, so it is shipped with that
+folder. Both the MD and the HTML name the run's id and paths in *About this
+report*, so a static example report (RC-2) published as written carries
+them; whether they are public-safe is RC-2's and milestone 7's check.
+
 Its *Done when*, to be refined: the recorded run's report shows what the rider
 asked for or names it as not served, the correction is a new version with the
 lock kept or the conflict shown, a visitor finds the GIF and the example

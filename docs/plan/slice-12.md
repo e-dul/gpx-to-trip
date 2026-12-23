@@ -1,85 +1,314 @@
 # Slice 12 — HTML views: the rider page and the dev page
 
-**Status: not started; scope agreed in outline (owner, 2026-11-22), design a
-starting point to refine.** Split from the recording, now slice 13, the same
-day. PLAN.md § V1 scope is the scope and § Slice order its place.
+**Status: designed (2026-12-23), not started.** The rider page is the MD
+report converted to HTML (owner, 2026-12-23, § Decisions for the owner).
+Split from the recording, now slice 13, on 2026-11-22. PLAN.md § V1 scope is
+the scope and § Slice order its place.
+
+**To pick up:** task 1 (§ Tasks). Read § The design and the task; § What the
+code holds today is the evidence behind them.
 
 ## Why it is a slice
 
 PLAN.md § 6.1 is untouched. A plan is a route, places along it and the gaps
 between them, which read off a map in a second and off JSON slowly: so the
-rider gets a page that is easier to follow than MD, the recording gets
-something to show, and development gets a run it can inspect.
+rider gets a page that opens in any browser, the recording gets something to
+show, and development gets a run it can inspect.
 
-## The design, as a starting point
+## What the code holds today
+
+Read 2026-12-23 at 0.94.3.
+
+- **The content core holds values, the MD renderer holds the words.**
+  `report/content.py` builds `ReportContent` and returns no text (D-16).
+  Every sentence the rider reads is written in the MD renderer, in the same
+  expressions as its Markdown: `report/markdown.py` (553 lines),
+  `report/day_view.py` (200), `report/trip.py` (190), `report/document.py`
+  (220); for example `f"- **Distance:** {day.distance_km:.1f} km{out}{climbing}."`.
+  A second renderer on the core would have to write the words again, or
+  the words would first have to leave the MD renderer.
+- **Slice 11 meant the words to leave the renderer, and its build did not
+  record the change.** Its design, from its start to its close (its text at
+  `2b346a7^`, docs/plan/history.md's row, § *The design, as a starting
+  point*): «The content core says what the report holds, with no markup. A
+  renderer lays it out and words nothing», drawn as `content core -> MD +
+  map SVG`, `-> HTML (slice 12)`. Its task 5, the MD renderer, was specified
+  as layout only, and its record names no decision to word in the renderer;
+  only the agent's prose was given a structure for every renderer
+  (`ProseBlock`).
+- **The MD is code's alone, escaped, and read back by nobody.** Code writes
+  the whole report; the agent's prose is a document of its own, made plain
+  text on ingest and escaped like every quoted text (`report/escaping.py`);
+  procedure §9: «The rendered report is not the agent's to review or edit».
+- **The maps are drawn once, as SVG files.** `map_svg` and `profile_svg`
+  are written under `report/report-v<N>/` and the MD links them
+  (`cli/deliverables.py:261`). The SVGs have a `viewBox`, so a page can
+  scale them to its width.
+- **Missing elevation reaches no report.** D-09 holds the profile flat where
+  the track has no height, and `inspect-route`'s `partial_elevation` says
+  so; the report's day reads «562 m of climbing» whatever the coverage. The
+  height profile breaks its line where a point has no height
+  (`map.py`'s `_height_runs`), and leaves the whole profile out where a day
+  has heights for under half its points, with nothing said.
+- **What the dev page would read.** A discovery pass stores every place with
+  its category, km and offset (multi-day-alt, 2026-12-23: 4,039 places), and
+  per category its status, radius, count, longest gap and the count over the
+  warning. `survey.stretch_gaps` gives every stretch between consecutive
+  places, as `report/gaps.py` already uses it per day. The stage proposals,
+  selections, plan versions, validations and exports are run documents
+  `runs.Run` reads by kind.
+- **What reads the report's files.** `grep -rn 'REPORT_FOLDER\|report-v'`
+  over `src/`, `scripts/`, `tests/helpers/`: `cli/run.py` (the kind
+  `report`), `run_stats.py` (the layer), `transcript_stats.py` and
+  `run_benchmark.py` (a `report-v<N>.md` read marks the report window),
+  `render_svgs.py` (the `report-v<N>/` folders), `planner_trial.py` (the
+  `report` kind's newest document). None globs the folder for every file,
+  so an `.html` beside the `.md` breaks none of them; each is rechecked in
+  task 2.
+- **The package depends on `gpxpy` and `pydantic` only** (pyproject.toml):
+  no Markdown library.
+
+## The design
 
 - **The report and the views divide by reader.** What the rider needs to
-  decide, ride or verify is report content, on the rider page. How the planner
-  got there is the dev page's.
-- **The rider page is a second renderer on the report's content core**
-  (`report/content.py`, D-16; slice 11, docs/plan/history.md), after the agent's edits are applied. It shares the map SVG, adds
-  layout and no content, and never converts or parses the MD.
-- **The dev page is a separate file**, never a hidden part of the rider page,
-  whose source would then carry ids and paths (§9). It is read-only and is
-  written outside the run, so a closed run can be viewed.
-- **Both open as a file**: offline, no server, no tiles, no script that
-  recomputes a figure. Python owns the content and the geometry.
+  decide, ride or verify is report content, on the rider page. How the
+  planner got there is the dev page's.
+- **The rider page is the MD report converted to HTML.** `save-report`
+  converts the MD it has just written into `report-v<N>.html` beside it: the
+  same content, every word, path and section as the MD has them, its maps
+  linked to the same `report-v<N>/` files. The page adds a stylesheet that
+  only adjusts widths, so the page reads on a phone: a side margin, a text
+  width, images and wide tables kept inside the screen. The notice, the
+  checklist, print and the closing metadata's paths are as the converter
+  renders the MD, changed only where they break the HTML.
+- **The converter renders no raw HTML.** Text the MD quotes is already
+  escaped; the converter is set to pass no HTML through, so a name holding
+  a tag reads as text on the page as in the MD.
+- **The dev page is a separate file**, never a hidden part of the rider
+  page. It is written by a development script, outside the run, from the
+  run's documents, so a closed run can be viewed and nothing in the run
+  changes. Its words are its own: no rider reads it.
+- **Python owns the content and the geometry.** Both pages open as a file:
+  offline, no server, no tiles, no script that recomputes a figure.
 
 The prototype's rider page (2026-11-22, scratch, not kept; owner: "starting
-point to refine"), top to bottom:
+point to refine") had a tinted notice, the agent's text marked by a side
+rule, a vertical timeline per day with a badge for what is not verified, a
+card per place and checklist boxes. Of these, a converted page keeps what
+the MD already says; the layout extras are left out (§ What it deliberately
+leaves out). Its faults (HV-1, 2026-11-22): at 375 px it had no side margin
+and the map did not fill the width; in print the map took most of the first
+of two pages. The first two are the stylesheet's; print is as the browser
+renders it.
 
-1. the notice, tinted;
-2. the summary, the agent's text marked by a side rule;
-3. the route as an SVG line on a plain ground, with numbered round markers and
-   close stops merged ("1·2");
-4. per day a vertical timeline: time, the same number, the stop, then km,
-   minutes and a small badge for what is not verified;
-5. a card per place, the backups, the checklist with boxes.
+## Decisions for the owner
 
-## What it would hold
+All answered on 2026-12-23.
 
-- The rider page and the dev page (PLAN.md § 6.1).
-- On the dev page the searched corridor and every service gap. A pass saves
-  each category's longest gap and a count only, so the rest are derived by
-  the package's own `survey.gaps`, not a second implementation.
-- Where elevation was not measured, which the profile counts flat (D-09),
-  shown as such, and OpenStreetMap attribution.
-- An offline test of both renderers over a fixture run.
+1. **The rider page and the report's paths.** *About this report* lists the
+   run id, the plan's and the validation's paths and the documents the
+   report was built from; PLAN.md § 6.1 said no id or path of the run
+   reaches the rider page. Proposed: (a) drop them from the report, MD
+   included, the manifest's `derived_from` holding the same list; (b) keep
+   them in the MD and leave them out of the HTML.
+   **Decided (owner): the rider page shows them as the MD does.** First
+   answered as «keep the paths in the HTML source, but don't render them»,
+   then, with the conversion below, «taken from MD as they are, unless they
+   really break HTML rendering». PLAN.md § 6.1 relaxed to match.
+2. **An off-ride stop's detour reads «0.0 min»** (moved from slice 11a,
+   owner, 2026-12-23). A before- or after-ride item carries no detour
+   (D-86), and the day table's detour column prints 0.0 for it, as route-2's
+   Żabka row does (`report/report-v1.md`: «Żabka *(after the ride)* … 15 |
+   0.0 min»). A zero reads as a measured detour of none, where none is
+   counted by rule. Options: (a) a dash where the stop is off the ride, as
+   no detour applies; the dash already means «this row has no such value»
+   in the timeline (the night's row, *Riding ends*); (b) leave 0.0.
+   **Decided (owner): (a).** A renderer's rule on `StopRow.riding`, so the
+   MD, the rider page and the chat's day view change together; the stored
+   `detour_min` stays as it is.
+3. **How the rider page is made.** Four strategies were weighed: a
+   document tree with a writer per format (Pandoc's model; the first
+   design, rewriting the MD renderer's 1,160 lines into blocks); a worded
+   view model with a layout per format (slice 11's first intent); templates
+   per format over a phrase catalogue; converting the MD. PLAN.md § 6.1
+   ruled out the last: «never by converting or parsing the MD». That rule
+   came with slice 11's «The output is never edited or parsed» (commit
+   `305e945`, 2026-11-22), when the agent filled `TO WRITE` markers by
+   editing the MD in place and matching edited text back to blocks «will
+   generate a lot of issues» (owner); its premise went when code came to
+   write the whole report (D-16). What a converted page cannot do without
+   post-processing its HTML: the agent's text marked apart, a badge per
+   cell, a labelled timeline at phone width, a card per place, one file
+   with its SVGs inlined. What the HTML adds over a rendered MD is mainly
+   that it opens in any browser.
+   **Decided (owner): convert the MD; the stylesheet adjusts widths only;
+   the notice, print, the checklist and the paths are the MD's as the
+   converter renders them, unless they really break the HTML.** PLAN.md
+   § 6.1 and its V1 scope row relaxed to match.
+
+## Tasks
+
+In the order that makes each next one safe. A task's model changes are named
+in it (design.md rule 12); its *Done when* names its level (testing § 2).
+
+### 1. The report's changes: elevation not measured, and the off-ride dash
+
+- **Where elevation was not measured** (§ 6.1, D-09). The content core
+  gives each day its stretches with no height in the track, from the track
+  it already reads (`MapContent`'s height runs): `DayContent` gains
+  `flat_km`, the stretches as (from km, to km), empty where every point has
+  a height and None without a track. A stretch shorter than 0.1 km, one
+  missing point, is not one. The day's climbing line names them («km
+  12.0–15.0 has no height in the track and is counted flat»); the profile
+  draws them as a dashed line at the held level, labelled, instead of a
+  break; a day left without a profile says why.
+- Readers of `flat_km` listed by grep over `src/`, `scripts/` and
+  `tests/helpers/` before building.
+- **Decision 2**: the timeline's detour cell reads «—» for a stop off the
+  ride.
+- A patch version: a run's text changes, the contract as it was.
+
+*Done when* (L0 and L1): on `route-1-elevation-missing` the report names the
+flat stretch on its day and its profile draws it dashed (L0 over the
+scenario's track, and the replay's report diff showing it); route-2's Żabka
+row reads «—» in the report and in the day view (L1 replay).
+
+### 2. The rider page
+
+`save-report` converts the MD it writes into `report-v<N>.html` beside it,
+and names it in its response and the manifest row.
+
+- **The converter.** `markdown-it-py` (MIT), a new dependency: CommonMark,
+  which the MD's escaping is written for (`report/escaping.py`: backslash
+  escapes, hard breaks, `<url>` links), with GFM tables enabled and raw
+  HTML disabled. Python-Markdown was weighed and not taken: it is not
+  CommonMark, and the MD's escapes and table cells rely on it.
+- **The page.** A small HTML document around the converted body: a charset,
+  a viewport for phones, the report's first heading as its title, and a
+  stylesheet of widths only: a side margin and a text width, images scaled
+  to the width with their `viewBox` kept, a table wider than the screen
+  scrolled inside it. No script, no external font or stylesheet; the maps
+  linked as the MD links them, so the page is read beside its
+  `report-v<N>/` folder.
+- **Readers.** The response's new key and the manifest's file list, checked
+  against each reader § What the code holds today names; a minor version
+  (the response and the run's files change). `_handle_save_report` is
+  already over its budget (130 lines of 120, `test_doc_budget.py`), so the
+  writing of the HTML goes into a helper beside `_write_maps`.
+- A dry-run case carries a plan through `save-report` to both files and the
+  graders (AGENTS.md § Working approach, a new stored document).
+
+*Done when*: (L0) the page converted from a report of each shape the MD
+tests use holds the MD's text, its tables as tables and its images linked;
+a place name holding `<script>` shows as text; nothing outside the page and
+its `report-v<N>/` folder is referenced; (L1) every scenario's replayed run
+has a rider page for each report version; (owner, by eye) `multi-day-alt`'s
+and `route-2`'s rider pages opened as files at 375 px and printed, and
+anything that breaks the HTML named.
+
+### 3. The dev page
+
+`scripts/inspect/dev_page.py runs/<run> [--out PATH]` writes one HTML file,
+by default `runs/<run-id>-dev.html` beside the run, as a session's dialogue
+is kept; the renderer is the package's (`report/dev_page.py`), so it is
+tested offline and a V2 viewer can call it (future/v2.md § *Planner dynamic
+UI*). It is not a `gpx-to-trip` command: the planner never sees it.
+
+What it shows, by § 6.1's list (HV-2), in the procedure's step order
+(docs/trip-planning/procedure/index.md's step table), so a run is reviewed
+step by step (owner, 2026-12-23; a starting point). A section per step
+whose run documents hold data; a step that only talks to the rider (§4.1)
+has none. Sections marked *added* came with the order, not § 6.1's first
+list; kept (owner, 2026-12-23), and § 6.1 lists them. More corrections are
+expected once a first version is seen (owner).
+
+1. **§1 The request** (*added*): each request version, its limits and the
+   rider's lines, the version a plan read marked.
+2. **§2 The route**: the track's figures and the elevation profile with
+   task 1's flat stretches and the track's coverage.
+3. **§3 The places found, by category**: a map per category, its corridor
+   drawn as the track stroked at the category's search radius, its places as
+   dots, and its gaps over the warning drawn on the track; a category not
+   searched or failed drawn as no corridor and said so. One map per category
+   rather than one map of all: 4,039 places in eight categories on one
+   800 px map read as noise, and a page has no toggle. Then **the service
+   gaps**: per category every stretch between places (`survey.gaps`' rule,
+   through `survey.stretch_gaps` over the pass's km as `report/gaps.py`
+   calls it: the package's own, not a second implementation) over the
+   warning, and the five longest, in a table with km.
+4. **§3.1 What the rider named** (*added*): each named stop and the place it
+   resolved to, or why not.
+5. **§4 The stages**: each stage proposal's variants, a row per day (km,
+   distance, climbing, the night), the chosen one marked, and each
+   adjustment with the variant it produced.
+6. **§5 Research** (*added*): per researched stop the merged claims with
+   their sources and verdict, and the workers' failures.
+7. **§6 The schedule**: each plan version's days and stops, a stop's
+   candidate id and place ref beside its name.
+8. **§7–8 The review and validation**: each plan version's verdict, the
+   days it changed and the documents it was built from, paths shown.
+9. **§9 The report and exports**: each report version, and each export
+   record with its files per day.
+
+§10's corrections show as versions in the sections they changed, not as a
+section of their own.
+
+Its words and layout are its own, plain, in one file with its SVGs inline
+and no script.
+
+*Done when* (L0): over a fixture run, the page holds a map per searched
+category, the gaps the pass's per-category summary counts over the warning
+(the same count), each plan version and each export, the sections in the
+procedure's step order; (owner, by eye) the
+dev pages of `multi-day-alt` and `route-2` opened as files.
+
+### 4. Documents
+
+PLAN.md § 6.1's items ticked as each is shown (relaxed 2026-12-23 for
+decisions 1 and 3); docs/trip-planning/run-layout.md (the HTML beside the
+report); D-16's detail: the rider page is the report converted, with its
+reason (decision 3); the procedure's §9 untouched (the planner reads
+neither page); README's status.
 
 ## What it deliberately leaves out
 
 - A basemap (tile requests disclose where the route is), interactivity,
   anything that feeds a choice back into planning.
+- The prototype's layout extras on the rider page: the agent's text marked
+  apart, a badge per cell, a vertical timeline at phone width, a card per
+  place, print styling, one file with its SVGs inlined (decision 3). Each
+  needs either the words out of the MD renderer or the converted HTML
+  post-processed.
+- The rider page as a step of the planner: the agent neither reads nor
+  quotes it, as it does not read the MD report back (§9).
 - The recording: slice 13.
 
-## Moved from slice 11a (owner, 2026-12-23)
+## Done when
 
-- **The report shows an off-ride item's detour as «0.0 min»**, to triage.
-  A before- or after-ride item carries no detour (D-86), and the day table's
-  detour column prints 0.0 for it, as route-2's Żabka row does
-  (`report/report-v1.md`: «Żabka *(after the ride)* … 15 | 0.0 min»). A zero
-  reads as a measured detour of none, where none is counted by rule.
-  Options: (a) a dash where the part is off the ride, as no detour applies;
-  (b) leave 0.0. Recommendation: (a). The rider page renders the same row.
+On two runs already recorded, each replayed offline into a closed run:
+`multi-day-alt` (three days) and `route-2` (a single day, with the
+after-ride Żabka row decision 2 changes). For each, the rider page shows
+what the rider asked for, or names it as not served, as its MD report does,
+converted from it, checked by the owner at phone width and in print; and
+the dev page renders offline from that run. The replayed runs hold today's
+documents; `route-2`'s recorded run (2026-12-03) predates the report's
+content core (owner, 2026-12-23: a single-day sample is required too). No new driven run is needed: the slice changes what
+is written from a run's documents, not how a run makes them, so a replay
+shows it (owner, 2026-12-23). A driven run is optional, the owner's or
+slice 13's first.
 
-## Not decided
+## Decided while designing
 
-Whether the dev page is built earlier, as a development aid: part of the
-order, which the owner is still to think about (2026-11-22).
+Each the stated recommendation, to overrule.
 
-From slice 11's sync (2026-12-18, owner): whether the dev page is built
-earlier also touches slice 11. A run review reads a plan's days and stops
-through slice 11's timeline (its § *From slice 10b*, "a plan's days and stops
-printed for a run review"), so decide it with the order of 11 against 12.
-
-Saved from the scope discussion (owner, 2026-11-22), each with its starting
-point.
-
-| Id | Question | Starting point |
-|---|---|---|
-| HV-1 | What does the rider page refine? | The prototype above, checked at phone width and in print. At 375 px it had no side margin and the map did not fill the width. In print the map took most of the first of two pages. |
-| HV-2 | What is on the dev page? | Candidates by category, corridor, gaps, elevation, variants, saved versions, day exports, ids. |
-
-Its *Done when*, to be refined: a closed driven run has a rider page that
-shows what the rider asked for, or names it as not served, with the same
-content as its MD report, and its dev page renders offline from that run.
+- **The order inside the slice: the report's changes, the rider page, then
+  the dev page.** The question saved on 2026-11-22, whether the dev page is
+  built earlier, was tied to slice 11's run review, which reads «a plan's
+  days and stops printed for a run review» through slice 11's timeline
+  (slice 11's sync, 2026-12-18); slices 11 and 11a are closed, and the
+  timeline is the report's. The dev page needs nothing from task 2, so it
+  can move before it if a run review needs it first.
+- **The dev page is written by a script, not by `close-run`**: a closed run
+  is not written to, and a run made before this slice gets a page too.
+- **Rejected: one map of every category on the dev page**, for the reason
+  in task 3.
