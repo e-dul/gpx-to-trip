@@ -48,7 +48,7 @@ designed: an item is a finding, and where it may land is a proposal.
       `save-request --amend` (D-42, amended 2026-11-17).
       Still so on 2026-12-18: the skill has the agent write `readings.json`
       whole for each request version.
-      *V1: slice 11a (docs/plan/slice-11a.md § *From slice 11's sync*); slice 9c's
+      *V1: slice 11a, closed (its text at the commit docs/plan/history.md names, § *From slice 11's sync*); slice 9c's
       G-5 and C-2, the number of calls, closed without it.*
 
 What worked: the rule meal gave way to the rider's meal cleanly (D-85's rule

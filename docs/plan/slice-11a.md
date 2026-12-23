@@ -1,6 +1,6 @@
 # Slice 11a — stabilization and improvements
 
-**Status: closing (2026-12-23, 0.94.3): tasks 0, 2 to 17 and 19 built;
+**Status: closed (2026-12-23, 0.94.3): tasks 0, 2 to 17 and 19 built;
 task 18's baselines rewritten and its closing run reviewed; topic H (tasks
 20 to 29) designed from that review, triaged with the owner and built, a
 fault in task 22 found after and fixed; 24's command and 27 moved to 12a,
@@ -10,17 +10,13 @@ built (0.94.0).** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up**, in a fresh session: the closing step is done (§ *The
-closing step (decided 2026-12-23)*): `multi-day-alt` extracted, the three
-trial cases run, the smoke run reviewed, its two faults fixed (0.94.3), its
-findings moved to 12a, and the run extracted as the scenario
-`multi-day-short` with its benchmark record. Task 0's rule kept (owner,
-2026-12-23). Left: the owner's approval of `multi-day-short`'s fixture
-(it holds the rider's words), then the close: the status line, PLAN.md and
-docs/plan/history.md, and the owner's commit. § *Tasks* holds the design
-against 0.79.0; § *The items as found* each item's evidence; § *Triage*
-each decision with its reasons; the item texts before the triage are at
-b6bbca7.
+**Closed (owner, 2026-12-23).** The closing step done (§ *The closing
+step (decided 2026-12-23)*); § *For other slices* moved to slice 12a's and
+slice 12's files, the row in docs/plan/history.md, PLAN.md updated. This
+file is deleted in the commit after the one holding this text. § *Tasks*
+holds the design against 0.79.0; § *The items as found* each item's
+evidence; § *Triage* each decision with its reasons; the item texts before
+the triage are at b6bbca7.
 
 ## Why it is a slice
 
@@ -2273,8 +2269,9 @@ the repair copies the planner wrote again, `fit-stops` (seq 66, its draft
 not kept). Baseline written. The benchmark record: replay 211 files,
 3.73 MB, 3.8 s; recorded 0.94.2, Sonnet at high, 3.4 s in the commands;
 session: coordinator 98 turns, 44,332 → 255,666 tokens, 73,955 output;
-five workers. The fixture holds the rider's words: *it waits for the
-owner's approval before its first commit* (testing § 8).
+five workers. The fixture holds the rider's words: *approved by the owner
+before its first commit (2026-12-23)*, testing § 8. The review file
+deleted, each finding in its home.
 
 **Before the closing step**, from a check of topic H after it was built
 (2026-12-23):
@@ -3360,7 +3357,8 @@ The triage's eight batches cover every item above § *Triage*.
 
 ## For other slices
 
-Rows for the slice named; moved when the owner asks (design.md rule 3).
+Rows for the slice named; moved at the close (owner, 2026-12-23): slice
+12a's § *Moved from slice 11a*, slice 12's likewise.
 
 | To | What | Why |
 | --- | --- | --- |

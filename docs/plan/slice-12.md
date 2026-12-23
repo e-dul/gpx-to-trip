@@ -52,6 +52,16 @@ point to refine"), top to bottom:
   anything that feeds a choice back into planning.
 - The recording: slice 13.
 
+## Moved from slice 11a (owner, 2026-12-23)
+
+- **The report shows an off-ride item's detour as «0.0 min»**, to triage.
+  A before- or after-ride item carries no detour (D-86), and the day table's
+  detour column prints 0.0 for it, as route-2's Żabka row does
+  (`report/report-v1.md`: «Żabka *(after the ride)* … 15 | 0.0 min»). A zero
+  reads as a measured detour of none, where none is counted by rule.
+  Options: (a) a dash where the part is off the ride, as no detour applies;
+  (b) leave 0.0. Recommendation: (a). The rider page renders the same row.
+
 ## Not decided
 
 Whether the dev page is built earlier, as a development aid: part of the

@@ -22,13 +22,15 @@ milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
 file, and why a measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-21): the workflow plans single and multi-day trips
+Where V1 stands (2026-12-23): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. The package's
-structure is settled (10b, closed 2026-12-18 at 0.69.3), and the report is
+structure is settled (10b, closed 2026-12-18 at 0.69.3), the report is
 written by code from a content core, with the agent's sections, maps and
-profiles (11, closed 2026-12-21 at 0.79.0). What is left is stabilization
-(11a), the HTML views (12), a consolidation (12a) and the recording with the publication check (13). Closed
+profiles (11, closed 2026-12-21 at 0.79.0), and the fixes earlier slices
+found are built under one replay (11a, closed 2026-12-23 at 0.94.3). What is
+left is the HTML views (12), a consolidation (12a) and the recording with
+the publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -140,10 +142,9 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-11a stabilization and improvements                   placeholder
-└── 12  HTML views                                   placeholder
-    └── 12a structure and maintenance                placeholder
-        └── 13  the recording                        placeholder
+12  HTML views                                       placeholder
+└── 12a structure and maintenance                    placeholder
+    └── 13  the recording                            placeholder
 ```
 
 - **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and

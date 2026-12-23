@@ -127,6 +127,101 @@ item 3, points here.
   added to every schedule). Only `save-report` was meant to grow (0.35 s a
   call on the multi-day scenario: the maps and profiles).
 
+## Moved from slice 11a (owner, 2026-12-23)
+
+Slice 11a's rows for this slice; its text, with the tasks and runs named
+here, is at the commit docs/plan/history.md gives.
+
+- **The rule for amending the specification** (11a's task 0). Its counts
+  were taken at 11a's close (626 lines, +116; owner marks 11 → 9) and the
+  owner kept the rule (`.claude/skills/dev/design.md` item 14). The
+  consolidation re-measures the load: read the counts again with
+  `decision_counts.py`, and give the rule its place beside
+  docs/documentation.md.
+- **Run-review tools** (11a's task 27, moved). `transcript_stats.py
+  --reads`: each python or shell read of a JSON file, classed as a saved
+  response (a `$TMPDIR` path a command's stdout was written to), a run
+  document (`runs/<run>/`, by run-layout.md) or the agent's own (drafts,
+  judgements, prose); the 12-23 driven run's review counted 45 such calls by
+  grep. `scripts/testing/open_copy.py <run> <dir>`: a closed run copied and
+  marked in progress, so a `query-*` command runs on it; that review edited
+  a manifest by hand (testing § 6). Both serve every review, none a run.
+- **`query-request`: a request's stop lines and locks with their ids.**
+  `query-request [--version N]` would return the newest request record, each
+  line as `{line, candidate_id, field, day}`, with `--field` over it, read
+  alone and never re-checked (docs/development/adding-a-tool.md). On 12-23
+  the planner read `request-record-v7/v10/v11/v12.json` with python four
+  times and called `resolve-stops` with a made-up reading to list the ids;
+  11a's closing smoke run read `request-record-v6.json` once for `day_terms`.
+  11a pointed the planner at `save-request`'s `stop_lines` instead. A new
+  command, not a fix (owner, 2026-12-23).
+- **Whether *what is current* is worth building now** (11a's task 1,
+  dropped). One rule for when a step's output still answers the newest
+  request, in place of recalculating every step after each correction;
+  dropped in 11a as adding a place to keep correct at every tool change
+  (owner, 2026-12-22). 11a's task 1 holds the design and the 12-21 run's
+  costs to compare against.
+- **A what-if on one day, designed.** `fit-stops` (D-68, priced by placing
+  the draft) builds the whole selected variant once per prefix of a draft
+  through `apply_adjustments`: 0.28 → 5.74 s over the replays' 10 calls,
+  the slowest call 2.97 s (a four-stop draft, five builds of a three-day
+  variant). Every question that asks «the day with this changed» would pay
+  the same: a fill, a re-quote, an agreed figure, and §6's adjustments. To
+  design: what a day's build depends on (its split, the request, the
+  candidates in its km, the pacing; the night areas at either end), so one
+  day can be built alone and stay equal to the variant's day; whether the
+  prefixes share their work; the sweep and replay that show both paths
+  agree. Not in V2; *Logic review*'s chain «a day's time and arrivals» is
+  its nearest entry. The owner (2026-12-23): «it needs more careful design
+  … overall that another poor design decision»; the cost was measured only
+  after building.
+- **The requests' contact, set by the user.** `constants/network.CONTACT`
+  is the project's planner address, fixed in code, and `USER_AGENT` sends
+  it to Overpass (`overpass.py`) and to every page `prefetch.fetch` reads
+  (Wikipedia's among them, where a User-Agent without a contact is
+  throttled, D-11, D-80). To build at V1's pre-release cleanup: the contact
+  read from an environment variable alone, the planner address removed from
+  the code; unset, the User-Agent carries no contact, so a user of the
+  package never sends the planner address. The owner's own development
+  environment sets it. README names the variable and why to set it: without
+  a contact Wikimedia counts the client as unidentified (10 requests a
+  minute). Its decision (D-11 or D-80) says so. The owner (2026-12-23): «use
+  planner email conditionally, when V1 pre release cleanup happens make it
+  contact email in readme and set via env to OSM and Wiki requests»; «when
+  it's unset is unset, so if someone uses this package doesn't use my
+  planner email. Then my local dev env get this set».
+- **Two closing checks for this slice's driven run.** 11a closed on a smoke
+  run whose rider left food to the planner and stated no wish the plan
+  could hold only as an assumption, so two of its checks are left here: the
+  meal's place is the rider's pick before its services research (met in the
+  12-23 driven run), and the report's *Decisions and trade-offs* names each
+  wish held only as an assumption as not served (SKILL.md step 9; slice 11
+  checked it offline only).
+- **A worker result checked against another day's plan.** In 11a's closing
+  smoke run (`20261223T170138Z-multi-day-short`, now the scenario
+  `multi-day-short`) two day 1 sights plans were in flight; the second's
+  brief replaced the first's (MD-3), so the first result was refused
+  `worker_brief_mismatch`. The planner saved a python copy with `brief`
+  null, which is checked against the run's newest plan
+  (`cli/worker_results._read_review_inputs`), day 2's: its claims dated 6
+  June, not 5, its retrievals counted twice, nothing said. A second copy
+  named brief v2. To design: a result with no brief refused or warned where
+  the newest plan is another day's or topic's; and a way for a result whose
+  brief a later plan replaced to be saved. Kin: *a repair changes only what
+  its refusal named* (12-11), dropped at 11a's triage as not seen since.
+- **`validate-plan --field checks_passed` refused.** The short view adds
+  `checks_passed` (`cli/short._failing_checks`); `--field` reads the full
+  data, which lacks it, so a key the response shows is refused
+  `field_unknown` (the same run, seq 84; one retry).
+- **The planner read package source.** The same run read
+  `src/gpx_to_trip/worker/review.py` and `request/review.py` (after the
+  brief refusal, and to write an amendment) and `docs/vision.md`. A planning
+  run reads commands' responses: find what answer it lacked there.
+- **`schema --help` gives no example path.** Three `schema --field` tries
+  into `$defs` failed before one resolved (the same run);
+  `cli/parsing.FIELD_EXAMPLES` holds `propose-stages` and `query-stages`
+  only.
+
 ## Tool candidates
 
 - **A rewrite's coverage check: built in slice 10b** (owner, 2026-12-17,

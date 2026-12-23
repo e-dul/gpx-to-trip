@@ -395,9 +395,11 @@ rider model answered «Buffer 0 is wrong»). Refined later if a case needs it
   never met (owner, 2026-11-30).
 - **An overrun is quoted past the limit**: the day's end rounded up to the
   minute, with the overrun in whole minutes. Every clock time a day's
-  schedule writes is rounded up the same way, so no field reads inside a
-  finish its check says the day misses (owner, 2026-12-23: 12-23's day 1
-  had `finish_time` 17:00 beside «ending 17:01 against 17:00»). A finish miss is one
+  schedule writes, a stop's arrival included, is rounded up the same way, so
+  no field reads inside a finish its check says the day misses (owner,
+  2026-12-23: 12-23's day 1 had `finish_time` 17:00 beside «ending 17:01
+  against 17:00»), nor an after-ride stop before the riding ends (a walk
+  «arrives 14:28» after «Riding ends 14:29», the same day's run). A finish miss is one
   `no_variant_meets_hard_limits` names as the closest, measured in hours from
   the day's start against the finish's window.
 - **A buffer the rider states is theirs** (owner, 2026-12-01):
