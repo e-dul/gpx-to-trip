@@ -337,7 +337,7 @@ flowchart TB
     Y4[/"2 the outline: a starting split, per night the nearest other area either side with its facts, one recommended · no count stated: the counts first, in a line each"/]
     Y4p[/"the rider pins each night, or names another area"/]
     YD[/"each day: its rounds, then what its research found, one day per message (§ Messages)"/]
-    YW[/"a pinned night would move: ASK the ways out, another split last"/]
+    YW[/"a pinned night would move: ASK the ways out, an unstated buffer first, another split last"/]
     Y9[/"the plan, the checks, the judgement across the days, a change proposed · ASK accept?"/]
   end
 

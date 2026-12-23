@@ -114,3 +114,13 @@ the case a rule does not name.
     each amendment added (D-86, D-88, D-107), so a reader rebuilds the
     rule from its history; the counts show whether rewriting shrinks
     them.
+15. **A task names the test level that shows it, and its cases go there
+    at design.** What each kind of change does before and after building
+    is AGENTS.md § Working approach's table: the readers of a new field
+    listed, a sweep's column for each input the rule ignores, a dry-run
+    case for an input shape no scenario holds. A task's design lists them,
+    and its *Done when* names the level (testing § 2) and the test. A
+    closing run then finds what only a rider and a model can show. *Why:*
+    slice 11a's closing run found three code faults that its tests and
+    14 replays could not reach. A dry-run case at design would have shown
+    two of them.

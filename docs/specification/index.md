@@ -393,3 +393,4 @@ entry that replaced it, not here.
 | L-10 | 2026-11-21 | D-16 |
 | L-11 | 2026-11-21 | D-85 |
 | L-12 | 2026-11-21 | Procedure §4.1 |
+| L-13 | 2026-12-23 | Procedure §4 (the ways out of a limit), D-60 |

@@ -54,6 +54,13 @@ the pass that catches where they were missed.
 - [ ] The change assumed wrong: the task reread against the diff, each reader
       of what changed checked, an input tried that its tests take as given,
       and a claimed *all*, *only* or count backed by the search that shows it.
+      The readers' grep is written in the task's *Built* record, its pattern
+      and each hit judged, so a grep not run shows; a figure that disagrees
+      with the run it was tried on is a finding, not an explained gap.
+- [ ] The cases AGENTS.md § Working approach's table asks of this kind of
+      change are in place: the readers' grep includes `scripts/` and
+      `tests/helpers/`, the sweep has its ignored-input columns, and a new
+      input shape has a dry-run case. Each *Done when* names its level.
 - [ ] Tool candidates listed: what the task did by hand that a development or
       test tool could do (a scratch script, a search or count repeated, a
       sequence of commands run more than once, a check made by eye), each with

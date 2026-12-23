@@ -593,8 +593,9 @@ def _handle_query_stages(args: argparse.Namespace) -> Result:
 
     ``propose-stages`` prints a short view, a row per day; this reads the
     proposal back and gives the variant whole -- its readings, its spare time,
-    each day's clock times, daylight, issues and stops -- or one day of it,
-    with that day's readings and spare time. The figures are the proposal's,
+    each day's clock times, daylight, issues and stops. With ``--day`` the
+    shape is the same, ``variant``, its ``days``, ``readings`` and
+    ``spare_time`` cut to that day, so one ``--field`` path reads both calls. The figures are the proposal's,
     read at the pacing it was made at, against the request and the pass it
     names. Nothing is written.
     """
@@ -621,35 +622,33 @@ def _handle_query_stages(args: argparse.Namespace) -> Result:
             "places_unreadable", f"Could not read the pass {proposal.places}: {exc}"
         ) from exc
     summary = variant_summary(variant, request, proposal_pacing(proposal, request), discovered)
-    data: dict[str, Any] = {"stages_read": read.to_dict()}
     if args.day is None:
-        data["variant"] = summary
         message = (
             f"Variant {variant.variant_id} of {_relative(read)}: {variant.day_count} day(s), "
             + ("meets" if variant.meets_hard_limits else "breaks")
             + " the hard limits."
         )
-        return Result.from_issues(QUERY, message, data, [])
-    day = next((row for row in summary["days"] if row["day"] == args.day), None)
-    if day is None:
-        raise Refusal(
-            "variant_day_unknown",
-            f"Variant {variant.variant_id} has {variant.day_count} day(s) and no day {args.day}.",
-        )
-    data.update(
-        {
-            "variant_id": variant.variant_id,
-            "day": day,
+    else:
+        day = next((row for row in summary["days"] if row["day"] == args.day), None)
+        if day is None:
+            raise Refusal(
+                "variant_day_unknown",
+                f"Variant {variant.variant_id} has {variant.day_count} day(s) "
+                f"and no day {args.day}.",
+            )
+        # One shape with or without --day: the variant, its lists cut to the day,
+        # so one --field path reads both calls.
+        summary = {
+            **summary,
+            "days": [day],
             "readings": [r for r in summary["readings"] if r.get("day") == args.day],
-            "spare_time": next(
-                (e for e in summary["spare_time"] if e.get("day") == args.day), None
-            ),
+            "spare_time": [e for e in summary["spare_time"] if e.get("day") == args.day],
         }
-    )
-    message = (
-        f"Day {args.day} of variant {variant.variant_id} ({_relative(read)}): "
-        f"km {day['start_km']:g}-{day['end_km']:g}, {len(day['stops'])} stop(s)."
-    )
+        message = (
+            f"Day {args.day} of variant {variant.variant_id} ({_relative(read)}): "
+            f"km {day['start_km']:g}-{day['end_km']:g}, {len(day['stops'])} stop(s)."
+        )
+    data: dict[str, Any] = {"stages_read": read.to_dict(), "variant": summary}
     return Result.from_issues(QUERY, message, data, [])
 
 

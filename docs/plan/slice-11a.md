@@ -1,12 +1,19 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-23, 0.92.1): tasks 0, 2 to 17 and 19 built;
-task 18's baselines rewritten, its closing run not.** The fixes and small improvements that
+**Status: building (2026-12-23, 0.93.0): tasks 0, 2 to 17 and 19 built;
+task 18's baselines rewritten and its closing run reviewed; topic H (tasks
+20 to 29) designed from that review, triaged with the owner and built, a
+fault in task 22 found after and fixed; 24's command and 27 moved to 12a,
+the prose check to V2; the closing step chosen: trials and a smoke run, not
+a driven run.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 18's closing run (multi-day, driven; `review-run`),
-then task 0's counts again (design.md § Design item 14 judged at the close,
+**To pick up**, in a fresh session: `fit-stops`' two proposed fixes, put to
+the owner, and its pricing question (§ *The closing step (decided
+2026-12-23)*, *Before the closing step*); then the closing step there: 12-23
+extracted as `multi-day-alt`, the three trial cases and the smoke brief
+authored, each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
 its baseline under task 0). **Before the slice closes, another round of
 benchmarks** (owner, 2026-12-22): `replay_versions.py --repeat` and
 `run_benchmark.py` on route-1 and route-2 were run again on 2026-12-23, with
@@ -1453,6 +1460,406 @@ there). Records not rewritten: they are rewritten at the close with the
 closing run (`--recorded`, `--session`). Multi-day has no record yet; the
 closing run gives it one.
 
+*The closing run (2026-12-23).* `20261223T082700Z-multi-day-alt` (0.92.1,
+plan v2 accepted), reviewed with `review-run`; the review's figures are below,
+its findings topic H (the review file deleted once they had their homes). *Done when*'s first
+closing-run item (no python over a saved response or a run document) and
+task 12 were not met. The benchmark with `--recorded` waits for the run
+that closes topic H (§ *To pick up*).
+
+Its figures, from `transcript_stats.py` and `run_stats.py`, beside the
+12-21 run (§ *The items as found*, *Each rider answer re-runs the whole
+chain*). The two runs took different requests over the same route:
+
+| Figure | 12-21 (0.78.0) | 12-23 (0.92.1) |
+|---|---|---|
+| Rider messages | 22 | 17 |
+| Coordinator turns | 239 | 173 |
+| Context peak | 365k | 303,275 (first 51,015) |
+| Wall time | 58 min 24 s (model 29 min, idle 26 min) | 45 min 16 s (model 19 min 46 s, tools 2 min 45 s, idle 22 min 44 s) |
+| Output tokens, cache read | — | 131,700; 31,640,718 |
+| Request versions, plans | 16, 3 | 12, 2 |
+| `propose-stages` / `select-variant` / `resolve-stops` / `rank-candidates` / `query-ranking` | 22 / 17 / 17 / 21 / 32 | 14 / 11 / 14 / 8 / 19 |
+| Refused calls | 5, and 24 `field_unknown` logged `ok` | 12: 4 `field_unknown`, 2 a deliberate probe, 1 the hard limit put to the rider |
+| Python reads of a saved response or a run document | about 26 | about 39 (28 and 11, counted by grep) |
+| A tool fault the rider corrected | 1 | 0 |
+| Graders | all pass | `lock_is_kept` fail, the grader's fault (task 21) |
+
+Workers, all Haiku 5.5 at medium effort: four `research-sights` and one
+`research-services`. Each took 10–15 turns, a peak context of 41–67k,
+1 min 20 s to 3 min 13 s, and 5–12 web calls. The prefetch made 127
+fetches: 18 failed, 12 were refused by a server, 107.2 s in all.
+
+The outcome per task, from the run:
+- **Met:** 3, 4, 5 (`rank-candidates --day 1 --day 2 --day 3`), 7, 8, 9,
+  10, 11, 14, 15, 16, 17, 19. Also *Done when*'s items on `field_unknown`
+  (none on a name task 4 unified), on the meal's place (Mały Książe picked
+  at 1424 s, its services worker launched at 1486 s) and on the after-ride
+  item.
+- **Partial:** 2 (`checklist_stop_unknown` on a name the run determines,
+  task 22) and 6 (`query-stages`' paths, task 23).
+- **Not met:** 12 (task 28), and *Done when*'s python item (task 28).
+- **Not exercised:** 0 (counted at the close), 13 (discovery from the 12-14
+  passes), and *Done when*'s unserved wish (every wish served as a stop).
+
+The rider's feedback: «with multiple days most communication problems
+comes from console interface». It is held in future/v2.md, *The console is
+busy*, and this run's sighting is added there.
+
+### Topic H, the closing run's findings (designed 2026-12-23)
+
+The owner placed the review's key issues here (2026-12-23: «lets try to
+address most of key issues in 11a, since it suppose to bring more
+stability»). Each task cites the run review of
+`20261223T082700Z-multi-day-alt` as «review § 2 issue N», with its
+evidence written in the task. Three code faults are
+held as strict expected failures (testing § 3, *A fault a live run
+finds*). Each fix's *Done when* names its test, and the marker comes off
+with the fix.
+
+**Why the slice's own tests missed them.** Task 7 put a `day` on the stop
+reading, and a reader of `reading.day` in `scripts/testing/` (the grader)
+was never listed. Task 7's sweep had arrival and day-end columns, but no
+column for an input the rule ignores (an off-ride item's distance from the
+track). Task 11 gave a row a displayed name without a check that the name
+can be named back. The scenarios cover what their riders happened to ask
+for: 12-15's one after-ride item sat at a night, so the grader passed by
+chance. Task 20 adds the cases. The practices this shows are written into
+AGENTS.md § Working approach, design.md § Design item 15, testing § 3 and
+the `review-run` skill's § 8 (owner, 2026-12-23).
+
+*Batch 1 answered (owner, 2026-12-23: «1a; 2a; 3a; 4a; 5a; 6a; 7b+c»).*
+Tasks 20, 21, 22, 23, 25 and 26 are in as recommended. For task 22, the
+checklist accepts the shown name and the stored name. For task 23, the
+data is always `variant.days`, and each command's help gives an example
+path that resolves on its own data. Task 24 is a skill line here, with the
+command in 12a.
+
+*Checked against the specification (2026-12-23).* Each task was read
+against the entries it touches, so that none adds a rule the specification
+does not hold or reverses one it records as decided:
+
+| Task | Entries | Finding |
+|---|---|---|
+| 20, the dry-run cases | D-103, D-107, D-16 | tests only; consistent |
+| 21, the grader's pin | D-103 (a pin is a `locked_decisions` reading with a day), D-107 (an off-ride item is off the ride on the day it read) | the grader follows both; no entry changes |
+| 22, the shown name named back | D-16 («a checklist item names its day and stop», which name not said), D-83 (a position is called by its town, «Meal in Millbrook»), D-96 (a repair takes «a value the run already stores for the same thing») | consistent; D-16's *Detail* gains which names are accepted |
+| 23, one shape for `query-stages` | D-02e (rows at every `*`, one shape for one path or several), runs.md (`query-stages` gives one variant or one of its days) | consistent; a minor version by D-48 |
+| 24, the skill line | `save-request`'s short view keeps `stop_lines` with `candidate_id`, `field`, `line` (`resolve.stop_lines`) | consistent; the skill only |
+| 25, `fit-stops`' day end | D-68 *Detail*: `fit-stops` gives each stop's cost, the total, the room, how many fit, «and the rider hears those figures, never the agent's own sum» | consistent: the day's end and the room left join that list; D-68's *Detail* gains them |
+| 26, «met» under the model | D-14a: «Within 5 minutes nothing is said» (owner, 2026-12-08); its *Detail*: the report says «*short* where the warning fires, *met* elsewhere» (owner, 2026-12-19) | **conflicts**: the task reverses a recorded decision. On hold, put to the owner (§ *Decisions put (2026-12-23)*, item 4) |
+| 28, the skill line on `--field` | D-02e | consistent; the skill only |
+| 29, a default buffer first | D-60's rule (the agent fills only what the rider left unstated, «says so, and offers it as the rider's to change»); D-60's *Detail* (the buffer is 0 where the day ends in a stop the rider can shorten before a fixed point, «that stop giving way first»); D-103 *Detail* (the ways out inside the day come first) | consistent: the ordering follows D-60's rule, the agent's default before the rider's stops. Where D-60 sets the buffer to 0 there is nothing to give and the stop gives way, as now. A buffer the rider stated is theirs (D-74) and not put first. No new rule; the step cites D-60 |
+
+**20. The dry run's off-ride and checklist cases** (S). The cases go in
+`tests/fixtures/dry-runs/multi-day.json`: an after-ride reading on the
+last day (the 12-23 shape), one on a middle day whose position is away
+from that day's night, and a before-ride reading. The dry run's plan step
+also writes one checklist item per stop of each day, named as the day
+view shows it, so that every kind of stop (a named place, a position in a
+town, a climb break, an off-ride item) is named back to `save-plan`.
+*Done when:* the cases are in the suite, and before tasks 21 and 22 land
+they fail only as their strict markers say. Afterwards they pass.
+
+*Built (2026-12-23, 0.93.0, with tasks 21 to 29).* `multi-day.json` gains
+`off-ride-items` (after the ride on day 1 at km 40, before it on day 2 at
+km 62, after it on day 3 at km 180) and `checklist-by-shown-name` (a
+«15 min rest at km 30» and the day-3 item, `"checklist": "shown"`).
+`dry_run.py`'s `shown_stops` reads each day's `Stop` column from the day
+view, and the plan draft names every stop by it. Both cases failed as
+their markers said before tasks 21 and 22, and pass after; the markers are
+removed. testing/replay.md's *Adding a case* names `"checklist"`.
+
+**21. `lock_is_kept` reads a pin, not any reading with a day** (S; local
+fix; review § 2 issue 1). A pin is a `locked_decisions` reading with a day
+(D-103). A `mandatory_stops` reading with a day is an off-ride item
+(D-107), and the grader checks it as a stop answered, like any other line.
+*Evidence:* `grade_run.py` on 12-23: «fail lock_is_kept: A lock was not
+kept: no day ends at the pinned night '1 h in Kraków old town after the ride
+on day 3'». The request's two locks («Day 1 ends in Kostkowice», «Day 2 ends
+in Olkusz») were kept. `lock_is_kept` (`scripts/testing/grade_run.py`)
+takes any candidate whose reading has a `day` as a pin, and `_pin_kept`
+returns false on the last day. Olkusz's after-ride line (day 2, position km
+127.6) passed only because it is within 1 km of day 2's end, km 128.0.
+The other readers of `reading.day` are listed by grep (`src/`,
+`scripts/`, `tests/helpers/`) and each is checked against the off-ride
+case. *Done when:*
+`test_grade_run.py::test_an_after_ride_item_on_its_day_is_no_pinned_night`
+passes with its marker removed; task 20's cases pass;
+`grade_run.py` on 12-23 passes `lock_is_kept`.
+
+*Built (2026-12-23, a script, no version).* `grade_run._is_pin` is a
+reading with a day and no kind, as `models/stop_candidates` reads a day end,
+and `lock_is_kept` checks only those. Every `src/` reader of a reading's day
+is guarded by `day_end` or reads pins already filtered by it; the grader was
+the one that was not. The test passes with its marker removed, and
+`grade_run.py` on a scratch copy of 12-23 passes `lock_is_kept`.
+
+**22. A stop is named back by the name the rider sees** (S; D-16
+amended; review § 2 issue 2). Today a checklist item must name a stop as the
+plan stores it. The day view and the report show a position by purpose and
+town or km («Sightseeing in Olkusz», «Break at km 72.2»), and a place
+with its kind. *Evidence:* two refusals, `checklist_stop_unknown`. Seq 164
+was «names stop 'Diabelski Most' on day 3», against the settled «Diabelski
+Most w Czernej», and was fixed with `sed` on the draft. Seq 186 was «names
+stop 'Sightseeing in Olkusz' on day 2», which plan v2 stores as «Olkusz».
+The planner then left the stop out of the item, so the report's «Day 2:
+Decide what to see in Olkusz old town» is not tied to it. The climb stops
+are «Break at km 72.2» in the chat and «5 min stop after the climb at km
+70.1-72.2 on day 2» in the plan. The shown name is one the run determines,
+so it is a value task 2's rule could take. *Recommendation:* the shown name is computed in one place
+below `report/` (today `report/day_view._stop_name`), and the checklist
+check accepts it beside the stored name, so plans saved before still
+save. The refusal lists the day's stops by their shown names, which is
+what the planner read in the chat. *Done when:*
+`test_cli_plan.py::test_a_checklist_item_naming_a_stop_as_the_rider_sees_it_is_kept`
+passes, both cases, its marker removed; task 20's checklist cases pass;
+D-16 rewritten by task 0's rule, its counts recorded.
+
+*Built (2026-12-23, 0.93.0).* `stops/names.py` (new, below `report/` and
+`assemble`) holds the shown name: `shown_name`, `place_kind`, `stop_town`
+and `unnamed_position`, moved from `report/day_view` and `report/content`,
+and `planned_stop_name`, a planned stop's name as the day view shows it.
+`assemble.checklist_issues` accepts the stored or the shown name; its
+refusal lists «Day N's stops: …» by shown name, the detail's `stops` the
+same. Both test cases pass, markers removed. The architecture table gains
+the module; `test_stops_names.py` holds its tests and the `place_kind` test
+moved from `test_report_day_view.py`. D-16's checklist detail and *Why*
+(owner, 2026-12-23): 89 → 93 lines, dates 4 → 5. Found after: the report's
+checklist (`report/content.checklist`) still found a stop by the plan's name
+only, so an item saved by its shown name lost its arrival and sorted last;
+it now reads both names. The dry-run case checks the report's lines, and
+fails without the fix.
+
+**23. `query-stages` keeps one shape, and the `--field` example is the
+command's own** (S; minor: a response's shape; review § 2 issue 3). With `--day`
+the data is `day`; without it, `variant.days`. The planner tried
+`days.*.stops.*.name` twice and `variant.stages.*.stops.*.name` once (seq
+166–168, `field_unknown`). It then read `stages/selection-v8.json` with
+python, and one of those reads failed (`TypeError`). The paths that
+resolve are `variant.days.*.stops.*.name` and `day.stops.*.name`, checked
+on a scratch copy of the run. That path is the example every
+command's `--help` prints (`cli/parsing.py:73`), and `fit-stops --help`
+shows it too. *Recommendation:* `query-stages` always returns
+`variant.days`, and `--day` cuts the list to that day, so one path serves
+both calls. Each command's `--field` help gives an example path that
+resolves on that command's data. *Done when:* tests for one path on both
+calls and for each command's example path resolving; the replays differ
+only in `query-stages`' data.
+
+*Built (2026-12-23, 0.93.0).* `query-stages` returns `stages_read` and
+`variant` on both calls; `--day` cuts its `days`, `readings` and
+`spare_time` to that day. `cli/parsing.FIELD_EXAMPLES` holds each
+command's own example (`propose-stages`, `query-stages`), which `--help`
+appends; the help of a command without one gives no example. Tests: one
+path, `variant.days.*.day`, on both calls; each example resolves on its
+command's data. SKILL.md's two `query-stages` lines name `variant`. No
+replay reads `query-stages`' data, so they do not differ.
+
+**24. A request's stop lines and their ids: a skill line here, the query
+to 12a** (S; review § 2 issue 6). The planner read
+`request-record-v7/v10/v11/v12.json` with python four times. It also
+called `resolve-stops` with a made-up reading (`"candidate_id": "nope"`)
+so that the refusal would list the ids. `save-request`'s response already
+lists `stop_lines` with their ids, and a request's lines change only
+through `save-request`. *Answered (owner, 2026-12-23, batch 1 item 7, (b)
+and (c)):* SKILL.md says, where the readings are drafted, that the ids are
+the last `save-request` response's `stop_lines`. The `query-request`
+command goes to slice 12a (§ *For other slices*). *Done when:* the line is
+in SKILL.md within its budget; at the closing run, no read of a request
+record for its lines and no probe call.
+
+*Built (2026-12-23, the skill's wording).* The readings line takes the
+`candidate_id` «from the last `save-request` response's `stop_lines`, never
+a record read or a probe call».
+
+**25. `fit-stops` gives the day's end** (S; review § 2 issue 7). It gives the
+room and the stops' total. The planner added them up by hand and told the
+rider «about 15:18 … about 100 min of room». *Recommendation:* the
+response adds `day_end_time` and `room_left_minutes` with the stops taken,
+from the same clock as `propose-stages` (D-86). *Done when:* a test on
+12-23's draft `fit-day2b.json` (15:18, 102 min); the replays differ only
+in the added fields.
+
+*Built (2026-12-23, 0.93.0).* The 12-23 transcript shows `fit-stops`
+already gave `room_left_min: 102.2`; only the end, 15:18, was summed by
+hand. So `room_left_minutes` is not added, a second name for one figure.
+`Pricing` takes the `spare_time` entry's `day_end_time` and returns
+`day_end_time` with the stops taken, the quoted end plus the quoted total
+in whole minutes. The message adds «with them the day ends at …, buffer
+included, N min of room left». The unit test holds 12-23's figures (14:49,
+131 min, 28.8 min → 15:18, 102.2); the CLI test reads the end from
+`propose-stages`' entry. The run's own state at that call is not kept (the
+scratch copy is at its end, 16:17 and 42 min), so the test is on its
+figures, not its draft. D-68's priced-by-code detail names the room left and
+the end: 98 → 100 lines. SKILL.md: quote `day_end_time` and `room_left_min`.
+No replay calls `fit-stops`.
+
+**26. A shortfall too small to tell is not «met»** (S; D-14a amended;
+*answered (owner, 2026-12-23): (b)*, § *Decisions put (2026-12-23)*
+item 4: within 5 min the line gives the two figures and no word; this
+task's earlier wording below is superseded; wording, told;
+review § 2 issue 8). D-14a does not tell a shortfall of 5 min or less. The line
+then reads «31 min, the effort model owes 34 min: met.» *Recommendation:*
+«31 min, the effort model owes 34 min: 3 min under, within the 5 min
+tolerance.», and «met» only where the minutes held reach what is owed.
+*Done when:*
+`test_report_markdown.py::test_a_shortfall_too_small_to_tell_is_not_called_met`
+passes, its marker removed.
+
+*Built (2026-12-23, 0.93.0).* `_effort_model_lines` says «met» only where
+the minutes held, rounded, reach what is owed, and within the 5 minutes
+gives the two figures and no word. D-14a's detail (owner, 2026-12-23): 73
+→ 76 lines, dates 8 → 9, owner marks 5 → 6. The replays differ in three
+report lines, route-2's and its detour variant's «55 min, the effort model
+owes 57 min» and multi-day's «30 … 33 min», each without «: met».
+
+**27. Tools for the review: to 12a** (review § 7, *Missing tools*).
+*Answered (owner, 2026-12-23, batch 2 item 3, (b)):* `transcript_stats.py
+--reads` and `scripts/testing/open_copy.py` are a row for slice 12a under
+§ *For other slices*. Until then, the next closing run's review counts the
+python reads of run documents by grep, as 12-23's did.
+
+**28. The planner's reads, and its notes** (S; review § 2 issues 4, 5;
+task 12). On 12-23, 28 calls read a saved response with python. Of those,
+12 filtered `propose-stages` output, although it takes `--field`. About 11
+calls read a run document for what no query returns: stop names (tasks 22,
+23), the request's lines (task 24), an issue by code (`stages-v7.json` for
+`detour_exceeds_stop_time`, `stages-v11.json` for `max_finish_exceeded`).
+These reads cost one extra call: seq 61's pipe crashed on `data: null`, so
+the same `save-request` was run again (seq 62) to read its refusal. 5 of
+8 notes shared a call, with `resolve-stops`, `rank-candidates` (twice),
+`save-worker-result`, `save-research-plan` and `save-report`.
+*Answered (owner, 2026-12-23, batch 2):*
+- *Notes* (item 1, (c), «not so important»): chaining is accepted. Task
+  12's *Done when* is dropped, and its skill line stays.
+- *Reads* (item 2, (a) and (c)): a SKILL.md line shows `--field` on
+  `propose-stages` beside the python form 12-23 used. *Done when*'s
+  closing-run item is narrowed to reads of run documents. A read of a saved
+  response gives no figure the call did not, while a read of a run document
+  points to a missing query.
+
+*Done when:* the line is in SKILL.md within its budget. At the closing run,
+no python read of a run document for what a command of this slice returns.
+
+*Built (2026-12-23, the skill's wording).* SKILL.md's `--field` paragraph:
+«never a filter script nor python over a saved response
+(`propose-stages --field 'variants.*.days.*.finish_time'`)».
+
+**29. The run's lesson lands in the over-limit options** (S; review § 2
+issue 12). The lesson: a stated finish and a slower pace can put a day a
+minute over (day 1 at 17:01 against 17:00 after 20 → 19 km/h), and the
+buffer is the first thing a rider can give where it is the project's
+default (45 min), not the rider's. The planner listed it second, after
+trimming one of the rider's stops; the rider chose «make buffers 20min
+shorter». *Answered (owner, 2026-12-23, batch 2 item 4, (a)):* recorded as
+L-13 in docs/trip-planning/lessons.md and landed in this slice. When a day
+breaks a limit, procedure stages.md's ways out inside the day put a
+default buffer first, a rider's own stop's minutes after it, and the limit
+last. The skill's over-limit lines follow, and so do D-60's *Detail* (the
+buffer is the rider's to change, never copied). Landing retires L-13 to
+docs/specification/index.md § 10. This is a change to what the rider is
+offered, placed here on the owner's word (§ *What it deliberately leaves
+out*). *Done when:* the step and the skill say it, L-13 is retired naming
+the step, and SKILL.md is within its budget.
+
+*Built (2026-12-23, wording, no version).* Procedure stages.md §4: inside
+a day, a buffer the rider did not state first, then their stops' minutes,
+the limit last (D-60), and the pinned-night paragraph points to that order.
+D-60's buffer detail says the same (owner, 2026-12-23), the 12-23 case its
+reason: 71 → 76 lines, dates 3 → 4, owner marks 0 → 1. SKILL.md's two
+no-split and no-variant lines put an unstated buffer first. L-13 is deleted
+from lessons.md and retired in specification index § 10 to «Procedure §4
+(the ways out of a limit), D-60». SKILL.md stays at 1200 lines: four
+paragraphs rewrapped for the lines these tasks added.
+
+### Decisions put (2026-12-23)
+
+*Answered (owner, 2026-12-23, batch 2: «1 c - not so important; 2a+c;
+3b; 4a; 5 check specification it was an update from slice 11a; 6. b audit
+task; 7 a another run maybe on route. Or smoke/planner coverage and runs
+for problematic areas»).* Items 1, 2, 3 and 4 are recorded under tasks
+28, 27 and 29. The rest:
+
+1. **An off-ride place away from the track counts no riding: held, not
+   reopened.** The Kraków hour resolved 2.85 km from the route's end, and
+   the day's end leaves out the ride there. D-86 records this as decided
+   by the owner on the 12-21 run's same Kraków old town (2026-12-22: «post/pre
+   ride activity no detours and no time added to ride time, other stops
+   gets detour and add time to ride»), built by task 7. The review raised
+   it as new by mistake. The «0.0 min» row stays a row for slice 12
+   (§ *For other slices*).
+2. **The prose against the plan: V2, the audit agent.** future/v2.md
+   § *Judging a whole trip*, *The audit agent*, gains the case («the shop
+   stop sits just after it», 32 km later).
+3. **Closing again: another run, its form chosen when topic H is built.**
+   The owner's options:
+   (a) a driven run, possibly on another route;
+   (b) smoke runs or planner trials aimed at the areas that broke:
+   after-ride items, checklist names, the reads, the over-limit options.
+   The recommendation is put when topic H is built, with each option's
+   cost.
+   *Answered (owner, 2026-12-23): (b), as recommended* — § *The closing
+   step (decided 2026-12-23)*.
+4. **«met» for a shortfall within 5 min (task 26).** Day 3 of 12-23 read
+   «Food: 31 min, the effort model owes 34 min: met.» D-14a records two
+   owner decisions that produce this: «Within 5 minutes nothing is said»
+   (2026-12-08), and the report says «*short* where the warning fires,
+   *met* elsewhere» (2026-12-19). The rider had kept 31 against 34 on
+   purpose («keep 31»). Options:
+   (a) unchanged: the report follows D-14a. Task 26 and its strict test
+   `test_a_shortfall_too_small_to_tell_is_not_called_met` are deleted.
+   (b) within 5 min the line gives the two figures and no word: «31 min,
+   the effort model owes 34 min.» That says nothing, as D-14a's rule asks,
+   and says nothing false. D-14a's *Detail* is amended to «*met* where the
+   minutes reach what is owed». The test is rewritten to that.
+   (c) the line says «3 min under, within the 5 min tolerance». That tells
+   a shortfall D-14a says to keep quiet, so it reverses the 2026-12-08
+   decision.
+   *Recommendation:* (b). It keeps both decisions' intent: say nothing
+   within 5 min, and say nothing false.
+
+### The closing step (decided 2026-12-23)
+
+Topic H built, the closing run's form is (b), costed from the result sets
+of earlier trials and smoke runs (Sonnet at high, API prices):
+
+| Step | Cost | Shows (review § 2 issue) |
+|---|---|---|
+| 12-23 extracted as scenario `multi-day-alt` (`extract_scenario.py`, its recordings from the run) | none | the replays gain after-ride items and the run's own states for the trials |
+| Planner trial, over a limit: cut after 19 km/h puts day 1 at 17:01; a model judge, the unstated buffer offered first | ≈ $1.2 (3 × $0.35–0.40) | 12 |
+| Planner trial, the fill: cut at day 2's fill; the end and room quoted as `fit-stops` gives them, no python | ≈ $1.2 | 7, 28 |
+| Planner trial, the plan saved: cut before `save-plan` with Olkusz's after-ride item; a code judge to add, the plan saved with no `checklist_stop_unknown` | ≈ $1.2 | 2, 22 |
+| Smoke run `multi-day-short`, its brief extended: an after-ride item, a checklist ask, a fill; `--network recorded --cache-ttl 5m` | ≈ $3.3, 11 min | 3, 4, 5, 6 over a whole conversation |
+
+About $7–8 in all, against $5.78 and 45 min of the owner's for 12-23's
+driven run. The rider model is cooperative and terse, so the owner's
+point that most communication problems come from the console interface
+is not shown by these; it waits for a driven run (slice 12a's).
+
+**Before the closing step**, from a check of topic H after it was built
+(2026-12-23):
+
+- *Found and fixed:* the report's checklist read a stop by the plan's name
+  only (task 22's *Built*).
+- *`fit-stops`' end, open:* (1) a draft naming a stop the day already holds
+  counts it twice, the end and `room_left_min` both (12-23's copy at its
+  end: 16:17 against the true 15:48); proposed, a drafted stop the day
+  holds flagged. (2) `day_end_time` means the end without the stops in
+  the `spare_time` entry and with them here; proposed, renamed
+  `end_with_stops`. (3) A stop at a rule-placed break is priced at its full
+  cost, not netted against the break's minutes: D-68's pricing rule, a
+  decision for the owner, not a fix.
+- *Process, applied (owner, 2026-12-23):* a *Done when* names the outcome
+  the rider sees (AGENTS.md); the readers' grep and a figure that disagrees
+  with its run are written in the *Built* record (self-review.md); a dry-run
+  case asserts what the chain ends in (testing § 3). The cause: task 22's
+  *Done when* was «no refusal», its readers were not grepped, and its case
+  checked only the refusal; `fit-stops`' 16:17 was explained away.
+- *Working note (owner, 2026-12-23):* topic H, the review and the fixes in
+  one session were more than it handled well; the closing step starts in a
+  fresh one.
+
 ### Decisions put (2026-12-22)
 
 Each changes a stored shape, what the rider sees, or the scope; the rest
@@ -2519,6 +2926,8 @@ Rows for the slice named; moved when the owner asks (design.md rule 3).
 | To | What | Why |
 | --- | --- | --- |
 | 12a | Read task 0's counts and the owner's verdict on the trial rule for amending the specification; if it stays, its place beside docs/documentation.md | the consolidation re-measures the load; the rule's effect on the specification is part of it |
+| 12a | **Run-review tools.** `transcript_stats.py --reads`: each python or shell read of a JSON file, classed as a saved response (a `$TMPDIR` path a command's stdout was written to), a run document (`runs/<run>/`, written by a tool, by run-layout.md) or the agent's own (drafts, judgements, prose); 12-23's review counted 45 such calls by grep. `scripts/testing/open_copy.py <run> <dir>`: a closed run copied and marked in progress, so a `query-*` command runs on it; 12-23's review edited a manifest by hand (testing § 6) | 11a's task 27, moved (owner, 2026-12-23); both serve every review, none a run |
+| 12a | **`query-request`: a request's stop lines and locks with their ids, by query.** `query-request [--version N]` would return the newest request record, each line as `{line, candidate_id, field, day}`, with `--field` over it, read alone and never re-checked (docs/development/adding-a-tool.md). On 12-23 the planner read `request-record-v7/v10/v11/v12.json` with python four times and called `resolve-stops` with a made-up reading to make its refusal list the ids. 11a's task 24 points the planner at `save-request`'s `stop_lines` instead | a new command, not a fix (owner, 2026-12-23); the closing run after task 24 shows whether the skill line is enough |
 | 12a | Review whether *what is current* (task 1's design, dropped) is worth building now: one rule for when a step's output still answers the newest request, in place of recalculating every step after each correction | dropped here as adding a place to keep correct at every tool change (owner, 2026-12-22); task 1 holds the design and the 12-21 costs to compare against |
 | 12, to triage | **The report shows an off-ride item's detour as «0.0 min».** Since task 7 a before- or after-ride item carries no detour (D-86), and the day table's detour column prints 0.0 for it, as route-2's Żabka row does (`report/report-v1.md`: «Żabka *(after the ride)* … 15 \| 0.0 min»). Options: (a) a dash where the part is off the ride, as no detour applies; (b) leave 0.0. Recommendation: (a). The rider page (slice 12) renders the same row | a zero reads as a measured detour of none, where none is counted by rule |
 
@@ -2546,9 +2955,9 @@ closing run's review.
 - Task 0's counts taken again at the close over the same entries; the
   owner decides whether the rule stays, changes or goes to V2's review.
 - In the closing run (multi-day, driven; `review-run`):
-  - no python reads a saved command response or a run document for what a
-    command of this slice returns, and no refusal is one the D-96
-    extension repairs;
+  - no python reads a run document for what a command of this slice
+    returns (a saved command response read with python is allowed, owner
+    2026-12-23), and no refusal is one the D-96 extension repairs;
   - each `field_unknown` is reviewed, and none is on a name this slice
     unified;
   - the meal's place is the rider's pick before its services research;

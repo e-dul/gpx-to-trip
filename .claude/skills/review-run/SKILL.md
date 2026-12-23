@@ -86,6 +86,14 @@ In this order, each section present even when empty ("none").
    figure from the planner's script that reached the rider, the plan or the
    report is an issue of the run, not a candidate: a script may inform a
    judgement, never supply a figure.
+8. **Where a test could have caught it**: for each new finding a code
+   fault (not a planner's choice or a missing tool), the lowest level that
+   reproduces it (testing § 2, § 3) and the case design could have set:
+   a reader the grep missed, a sweep column for an input the rule ignored,
+   or a dry-run case for a shape no scenario held (AGENTS.md § Working
+   approach). Each such fault is added as a strict expected failure at that
+   level before the review is reported (testing § 3, *A fault a live run
+   finds*), and the review names the test.
 
 **Each new finding** ends with `[triage: <slice>]`, the slice proposed for
 it by PLAN.md § Slice order and the slices' scope; `[triage: ?]` where none

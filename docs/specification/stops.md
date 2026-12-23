@@ -121,8 +121,11 @@ meals, a rule rest does not have.
   palace, a 5-min stop.").
 - **Every day's figures are kept** (owner, 2026-12-19) in
   `schedule.effort_model_minutes` and `validate-plan`'s `days[].load`, and
-  the report says *short* where the warning fires, *met* elsewhere: a run's
-  told 6-min food shortfall had been in no report (2026-12-15).
+  the report says *short* where the warning fires, *met* where the minutes
+  reach what is owed, and within the 5 minutes the two figures with no word:
+  a run's told 6-min food shortfall had been in no report (2026-12-15), and
+  «31 min, the effort model owes 34 min: met.» read as false on a run whose
+  rider kept 31 (owner, 2026-12-23).
 
 ### D-25 — A stop takes a place in reach of its position, or records the search
 

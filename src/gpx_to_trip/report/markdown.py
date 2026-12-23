@@ -16,8 +16,9 @@ from typing import Any
 from gpx_to_trip.constants.result import SOURCE_TIER_TEXT
 from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
-from gpx_to_trip.report.day_view import place_kind, timeline_lines
+from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
+from gpx_to_trip.stops.names import place_kind
 from gpx_to_trip.types.report import (
     Assumptions,
     ChecklistItem,
@@ -354,7 +355,12 @@ def service_gap_lines(day: DayContent) -> list[str]:
 
 
 def _effort_model_lines(day: DayContent) -> list[str]:
-    """The day's breaks and food against what the effort model owes: met, or short to consider (D-14)."""
+    """The day's breaks and food against what the effort model owes (D-14a).
+
+    *met* where the minutes reach it, *short* with what to consider where the
+    warning fires, and within its 5 minutes the two figures alone: nothing is
+    said of a shortfall the rule keeps quiet, and nothing false either.
+    """
     figures = day.effort_model_minutes
     if figures is None:
         return []
@@ -368,8 +374,10 @@ def _effort_model_lines(day: DayContent) -> list[str]:
             line += f" — {owed - held:.0f} min short; consider " + (
                 "a longer break or another one." if label == "Breaks" else "a longer food stop."
             )
-        else:
+        elif round(held) >= round(owed):
             line += ": met."
+        else:
+            line += "."
         lines.append(line)
     return lines
 

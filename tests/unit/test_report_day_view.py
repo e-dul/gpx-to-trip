@@ -5,7 +5,7 @@ from __future__ import annotations
 from helpers.report_helpers import written_plan
 
 from gpx_to_trip.report.content import day_contents, proposed_rows, stage_day_contents
-from gpx_to_trip.report.day_view import day_view, place_kind, proposal_view, timeline_lines
+from gpx_to_trip.report.day_view import day_view, proposal_view, timeline_lines
 from gpx_to_trip.types.report import StopRow
 from gpx_to_trip.types.stops import PricedStop
 
@@ -101,15 +101,6 @@ def _row(name: str, what: str | None, position: bool = False) -> StopRow:
         verdict=None,
         tiers=(),
     )
-
-
-def test_a_place_is_worded_from_its_tags_a_yes_by_its_key():
-    """The 12-21 run's day table: «Złota Perła», «Odido», «Wieża starościńska» carried none."""
-    assert place_kind("amenity=restaurant") == "restaurant"
-    assert place_kind("shop=convenience") == "convenience shop"
-    assert place_kind("historic=yes") == "historic place"
-    assert place_kind("tourism=attraction, historic=castle") == "attraction"
-    assert place_kind(None) is None
 
 
 def test_a_stop_row_says_what_its_place_is_unless_its_name_does():

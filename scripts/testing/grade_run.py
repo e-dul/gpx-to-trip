@@ -214,7 +214,8 @@ def lock_is_kept(run: Run, record: str) -> Outcome:
     ``candidate_id``, ``unresolved_stops``) and its stop candidates
     (``reading.field == "locked_decisions"``). Known bad: request v2 drops v1's
     lock with no release, the plan holds no stop for a lock read as one, or no
-    day ends at a lock read as a day's end (a pin, D-103).
+    day ends at a lock read as a day's end (a pin, D-103). A stop line read
+    with a day is an off-ride stop on that day (D-107), never a pin.
     """
     name = "lock_is_kept"
     versions = run.of_kind("request-record")
@@ -248,7 +249,7 @@ def lock_is_kept(run: Run, record: str) -> Outcome:
             ends = {day["day"]: day["end_km"] for day in plan.get("days") or []}
             for candidate in run.json(candidates_path)["candidates"]:
                 reading = candidate["reading"]
-                if reading.get("day") is not None:
+                if _is_pin(reading):
                     # A pin is kept by its day ending at its night (D-103).
                     if not _pin_kept(candidate, ends):
                         broken.append(f"no day ends at the pinned night {reading['line']!r}")
@@ -263,6 +264,14 @@ def lock_is_kept(run: Run, record: str) -> Outcome:
         len(run.json(r["path"])["request"].get("locked_decisions") or []) for r in versions[-1:]
     )
     return Outcome(name, "pass", f"{locks} lock(s) in the newest request, each kept.", reads)
+
+
+def _is_pin(reading: dict) -> bool:
+    """A day's end, as the stored reading tells it: a day and no kind (D-103).
+
+    An off-ride stop names its day too, and its kind (D-107): a stop, not a pin.
+    """
+    return reading.get("day") is not None and reading.get("kind") is None
 
 
 def _pin_kept(candidate: dict, ends: dict[int, float]) -> bool:

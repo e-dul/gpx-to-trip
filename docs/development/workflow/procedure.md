@@ -340,7 +340,7 @@ flowchart TB
     Y4p[/"the rider pins each night, or moves one: recomputed and shown again"/]
     Y41[/"day N: §4.1's two rounds; a trip's answer covers later days, told not asked"/]
     Y5[/"day N: what its research found"/]
-    YW[/"a pinned day end would move: ASK the ways out inside the day, another split among them, a night just kept last"/]
+    YW[/"a pinned day end would move: ASK the ways out inside the day (an unstated buffer first, the rider's stops' minutes, the limit last), another split among them, a night just kept last"/]
     Y78[/"the plan, the checks' outcome, the judgement across the days: accept, correct; a change proposed"/]
     Y10[/"a correction: read back once, which days it reaches · a changed day count: each day's own values read back, kept or dropped"/]
   end

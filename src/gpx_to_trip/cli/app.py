@@ -353,8 +353,8 @@ def _build_parser(verbose: bool = False) -> argparse.ArgumentParser:
     # rather than by each parser declaring it: it is a property of the
     # envelope and not of any command's own arguments (D-02e), so a new
     # subcommand gets it by existing and a reader finds it in every --help.
-    for subparser in subparsers.choices.values():
-        add_field_option(subparser, verbose=verbose)
+    for name, subparser in subparsers.choices.items():
+        add_field_option(subparser, verbose=verbose, command=name)
         subparser.verbose = verbose
 
     parser.epilog = _command_list(subparsers.choices) + "\n\n" + _SHARED

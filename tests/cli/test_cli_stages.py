@@ -19,6 +19,7 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip.cli import main
+from gpx_to_trip.cli.parsing import FIELD_EXAMPLES
 from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.models.request import DayTerms, TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
@@ -203,11 +204,31 @@ def test_query_stages_gives_a_variant_or_a_day_as_propose_stages_computed_it(
         capsys, "query-stages", "--variant", first["variant_id"], "--day", "2", "--run", run
     )
     assert code == EXIT_OK, day
-    assert day["data"]["day"] == first["days"][1]
-    assert day["data"]["readings"] == [r for r in first["readings"] if r["day"] == 2]
-    assert day["data"]["spare_time"] == next(
-        (e for e in first["spare_time"] if e["day"] == 2), None
+    # One shape with or without --day: the variant, its lists cut to the day.
+    one = day["data"]["variant"]
+    assert one["variant_id"] == first["variant_id"]
+    assert one["days"] == [first["days"][1]]
+    assert one["readings"] == [r for r in first["readings"] if r["day"] == 2]
+    assert one["spare_time"] == [e for e in first["spare_time"] if e["day"] == 2]
+
+    # So one --field path reads both calls (12-23: days.*.stops.*.name refused).
+    path = "variant.days.*.day"
+    _, rows = _run(
+        capsys, "query-stages", "--variant", first["variant_id"], "--field", path, "--run", run
     )
+    _, row = _run(
+        capsys,
+        "query-stages",
+        "--variant",
+        first["variant_id"],
+        "--day",
+        "2",
+        "--field",
+        path,
+        "--run",
+        run,
+    )
+    assert rows["status"] == row["status"] == "ok", (rows, row)
 
     # An older proposal by its version, once a newer one is written.
     _run(capsys, "propose-stages", "--run", run, "--buffer-minutes", "45")
@@ -217,6 +238,28 @@ def test_query_stages_gives_a_variant_or_a_day_as_propose_stages_computed_it(
     assert older["data"]["variant"] == first
     _, newer = _run(capsys, "query-stages", "--variant", first["variant_id"], "--run", run)
     assert newer["data"]["stages_read"]["path"].endswith("stages/stages-v2.json")
+
+
+def test_each_field_example_resolves_on_its_commands_data(capsys, tmp_path, single_day_gpx):
+    """The --help example a command prints is a path its own response holds (12-23)."""
+    run = _staged_run(
+        capsys,
+        tmp_path,
+        single_day_gpx,
+        120,
+        {59: 3},
+        pins={1: 60.0},
+        limits={"max_distance_km": 80.0},
+    )
+    _, proposed = _run(capsys, "propose-stages", "--run", run)
+    variant = proposed["data"]["variants"][0]["variant_id"]
+    argv = {"propose-stages": [], "query-stages": ["--variant", variant]}
+
+    assert set(argv) == set(FIELD_EXAMPLES)
+    for command, path in FIELD_EXAMPLES.items():
+        _, projected = _run(capsys, command, *argv[command], "--field", path, "--run", run)
+        assert projected["status"] != "error", (command, path, projected["message"])
+        assert "field_unknown" not in {i["code"] for i in projected["issues"]}, command
 
 
 @pytest.mark.parametrize(

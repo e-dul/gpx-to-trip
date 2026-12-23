@@ -24,7 +24,7 @@ from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.models.stops import LocalFactCited
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue, Refusable
-from gpx_to_trip.utils.clock import Moment
+from gpx_to_trip.utils.clock import Moment, add_hours, clock_text, read_clock
 
 Reading = Literal["open", "shut", "unknown"]
 
@@ -167,6 +167,9 @@ class Pricing:
     agreed_minutes: float | None
     room_minutes: float | None
     buffer_minutes: float | None
+    # The day's end as it stands, buffer included (the spare_time entry's),
+    # so the end with the stops taken is read, not summed by hand (D-68).
+    day_end_time: str | None = None
 
     @property
     def total_min(self) -> float:
@@ -184,6 +187,16 @@ class Pricing:
                 break
             count += 1
         return count
+
+    @property
+    def end_with_stops(self) -> str | None:
+        """The day's end with the stops taken, ``HH:MM``; None where its end is unknown."""
+        if self.day_end_time is None:
+            return None
+        # Whole minutes, as the stops' total is quoted: the end the rider hears is
+        # the quoted end plus the quoted total.
+        end, _ = add_hours(read_clock(self.day_end_time), round(self.total_min) / 60.0)
+        return clock_text(end)
 
     def to_dict(self) -> dict[str, Any]:
         total = self.total_min
@@ -219,6 +232,8 @@ class Pricing:
                 None if self.room_minutes is None else round(self.room_minutes - total, 1)
             ),
             "fit_count": self.fit_count,
+            # With the stops taken, from the same clock as propose-stages.
+            "day_end_time": self.end_with_stops,
         }
 
 

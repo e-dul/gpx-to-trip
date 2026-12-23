@@ -103,7 +103,9 @@ proposition to refine rather than a plan that is missing something.
 Where no variant meets every hard limit, take the conflict to the user with the
 variants that come closest — a two-kilometre miss and a three-hundred-metre one
 ask different questions, and with the ways out: another split, a changed
-limit or day count. Do not build a plan around a variant that breaks a limit
+limit or day count. Inside a day, a buffer the rider did not state comes
+first — the project's default, so no stop they asked for gets shorter —
+then their own stops' minutes, and the limit last (D-60). Do not build a plan around a variant that breaks a limit
 unless the user keeps it, in their own words, after hearing those ways out:
 then their words are recorded with the choice, and the plan built on it is a
 partial result naming the day and the limit it breaks (D-57).
@@ -152,8 +154,8 @@ every later proposal keeps them and a correction that keeps the overnight
 area has nothing to do. A pinned day end is not moved by any later step: a
 result that would move one — a fill the day cannot hold, a visit asking for
 more than its break, a review that finds the trip badly spread, a check that
-fails on a day — is put to the rider, with the ways out inside the day first
-and another split among them (D-103).
+fails on a day — is put to the rider, with the ways out inside the day first,
+in the order above, and another split among them (D-103).
 
 The facts of an area are counts, not findings: places to stay mapped there,
 never a bed available (R-04); things to see near it a density, unresearched,

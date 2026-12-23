@@ -77,4 +77,5 @@ def price_stops(
         agreed_minutes=fit.agreed_minutes,
         room_minutes=None if room is None else room.get("room_minutes"),
         buffer_minutes=None if room is None else room.get("buffer_minutes"),
+        day_end_time=None if room is None else room.get("day_end_time"),
     )

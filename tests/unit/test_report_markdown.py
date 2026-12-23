@@ -257,6 +257,32 @@ def test_the_floors_are_met_or_short_to_consider():
     assert "**Breaks:**" not in "\n".join(day_lines(content(written_plan())))
 
 
+def test_a_shortfall_too_small_to_tell_is_not_called_met():
+    figures = {
+        "days": [
+            {
+                "day": 1,
+                "load": {
+                    "effort_model_minutes": {
+                        "break_minutes": 45.0,
+                        "break_owed_minutes": 40.0,
+                        "breaks_short": False,
+                        "food_minutes": 31.0,
+                        "food_owed_minutes": 34.0,
+                        "food_short": False,
+                    }
+                },
+            }
+        ]
+    }
+
+    text = "\n".join(day_lines(content(written_plan(), trip_figures=figures)))
+
+    food = next(line for line in text.splitlines() if line.startswith("- **Food:**"))
+    # D-14a: within 5 min nothing is said, and «met» would be false (12-23, «keep 31»).
+    assert food == "- **Food:** 31 min, the effort model owes 34 min.", food
+
+
 def test_the_days_distance_says_its_ride_out_to_the_night_as_the_trip_table_does():
     """D-103: the legs the validation counts in the day are said where the day's figures are."""
 
@@ -331,6 +357,27 @@ def test_the_checklist_is_in_day_and_stop_order_with_each_stops_arrival_from_the
     ]
     assert two_days[1] == "- [ ] Day 1, Example \\| Castle (arrives 10:46): Confirm the hours."
     assert two_days[3] == "- [ ] Day 1: Bring lights."
+
+
+def test_a_checklist_item_naming_a_stop_as_shown_has_its_arrival_and_place():
+    """D-16: save-plan keeps an item naming «Sightseeing in Olkusz» for the stop
+    the plan holds as «Olkusz»; the report reads it by that name too."""
+    plan = written_plan()
+    day = plan.days[0]
+    day.stops[2] = day.stops[2].model_copy(
+        update={"name": "Olkusz", "kind": "attraction", "resolution": "position", "town": "Olkusz"}
+    )
+    plan.verification_tasks = [
+        VerificationTask(day=1, stop="Example Lake meal", text="Phone to book."),
+        VerificationTask(day=1, stop="Sightseeing in Olkusz", text="Decide what to see."),
+    ]
+
+    lines = checklist_lines(content(plan).checklist, several_days=False)
+
+    assert lines == [
+        "- [ ] Sightseeing in Olkusz (arrives 12:30): Decide what to see.",
+        "- [ ] Example Lake meal (arrives 14:45): Phone to book.",
+    ]
 
 
 def test_a_days_local_facts_stand_with_its_assumptions():

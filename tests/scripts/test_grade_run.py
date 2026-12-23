@@ -327,6 +327,23 @@ def test_a_pinned_night_is_kept_only_where_its_day_ends_in_it():
     assert not grade._pin_kept(pin, {1: 61.0})
 
 
+def test_an_after_ride_item_on_its_day_is_no_pinned_night(run):
+    """A stop line read with a day and a day part is a stop on that day, not a day's end.
+
+    The run's one day is its last: an after-ride item there was graded as a pin
+    no day ends at («1 h in Kraków old town after the ride on day 3», 12-23).
+    """
+    path = grade.Run(run).newest("stop-candidates")["path"]
+
+    def after_ride(document):
+        stop = next(c for c in document["candidates"] if c["reading"].get("line") == STOP_LINE)
+        stop["reading"].update(day=1, day_part="after_ride")
+
+    _edit(run, path, after_ride)
+
+    assert _outcome(run, "lock_is_kept").outcome == "pass"
+
+
 def test_a_breached_hard_limit_the_verdict_passes_fails(run):
     _edit(run, _plan(run), lambda plan: plan["request"]["limits"].update(max_distance_km=50.0))
 

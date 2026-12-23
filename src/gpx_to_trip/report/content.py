@@ -29,6 +29,7 @@ from gpx_to_trip.report.gaps import day_service_gaps
 from gpx_to_trip.report.map import report_maps
 from gpx_to_trip.report.register import source_register
 from gpx_to_trip.resolve import stop_lines
+from gpx_to_trip.stops.names import line_texts, planned_stop_name, stop_town, unnamed_position
 from gpx_to_trip.types.report import (
     AreaOffer,
     Assumptions,
@@ -316,14 +317,14 @@ def _day_contents(
             elif after and part == "after_ride":
                 riding = "after"
             verdict = verdicts.get(id(stop))
-            town = _settlement(stop, lines)
+            town = stop_town(stop, lines)
             rows.append(
                 StopRow(
                     arrival=stop.arrival,
                     at_km=stop.at_km,
                     name=stop.name,
                     kind=stop.kind,
-                    position=_unnamed_position(stop, town, lines),
+                    position=unnamed_position(stop, town, lines),
                     what=stop.what,
                     settlement=town,
                     area=_area(stop),
@@ -389,36 +390,6 @@ def _area(stop: PlannedStop) -> AreaOffer | None:
     )
 
 
-def _settlement(stop: PlannedStop, lines: Mapping[str, str]) -> str | None:
-    """The town a position stop is called by, with what it is for; None where its name says it.
-
-    A position the rider's line placed in a town is called by the town
-    (``town``, D-83): «Meal in Millbrook». One the reading named by its
-    subject is called by that name as it stands («Window Rock»), never as a
-    town. A plan saved before ``town`` was recorded named a town position
-    by its name or by the rider's line verbatim: it is in a town where
-    that name, or a settlement the line names, is one of the stop's
-    settlements. None for a stop that is no position, and for one in no named
-    town: a renderer calls it by its name, else its km.
-    """
-    if stop.resolution != "position":
-        return None
-    if stop.town is not None:
-        return stop.town
-    settlements = stop.settlements or ()
-    line = lines.get(stop.candidate_id or "")
-    if line is None or stop.name != line:
-        return stop.name if stop.name in settlements else None
-    return next((s for s in settlements if s in line), None)
-
-
-def _unnamed_position(stop: PlannedStop, town: str | None, lines: Mapping[str, str]) -> bool:
-    """A position with no name of its own: in a town, or named by the rider's whole line."""
-    if stop.resolution != "position":
-        return False
-    return town is not None or stop.name == lines.get(stop.candidate_id or "")
-
-
 def _overnight(day: DayPlan, titles: Mapping[str, str]) -> OvernightRow | None:
     night = day.overnight
     if night is None:
@@ -463,11 +434,14 @@ def checklist(plan: Plan) -> tuple[ChecklistItem, ...]:
     about one stop, and a plan's items saved as lines with no day, in the
     order written (D-16).
     """
-    stops = {
-        (day.day, stop.name): (index, stop.arrival)
-        for day in plan.days
-        for index, stop in enumerate(day.stops)
-    }
+    # A stop is named by the plan's name or the one the day view shows, as
+    # save-plan accepts either (``assemble.checklist_issues``).
+    lines = line_texts(plan.request)
+    stops = {}
+    for day in plan.days:
+        for index, stop in enumerate(day.stops):
+            for name in (planned_stop_name(stop, lines), stop.name):
+                stops[(day.day, name)] = (index, stop.arrival)
     items = []
     for written, task in enumerate(plan.verification_tasks):
         index, arrival = stops.get((task.day, task.stop or ""), (len(stops), None))

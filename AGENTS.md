@@ -57,7 +57,8 @@ not necessarily implemented.
 
   | Kind of change | Before building | After building |
   |---|---|---|
-  | A rule with interacting inputs (the merge, the floor, a pairing, what is asked) | the rule in a sentence, a sweep over its inputs, a replay; the owner decides what the rider sees or is promised | a replay; the as-built record |
+  | A rule with interacting inputs (the merge, the floor, a pairing, what is asked) | the rule in a sentence, a sweep over its inputs with a column for each input the rule ignores, a replay; the owner decides what the rider sees or is promised | a replay; a dry-run case for an input shape no scenario holds; the as-built record |
+  | A new field in a stored document or a response, or a new name for a thing shown | its readers listed by grep over `src/`, `scripts/` and `tests/helpers/`, each checked against the new case | a dry-run case carrying it through every command to the report and the graders |
   | A local fix (a severity, a deadline, a crash, a missing check) | one sentence in the task, its *Done when* an outcome | a test, a replay as verification, a few lines in the record |
   | The wording or detail of output that is told, never asked | none: the stated recommendation within the go | a line under *decided while building* |
 
@@ -65,7 +66,15 @@ not necessarily implemented.
   version moves: those are measured once, in the as-built record. Slice 8e's
   merge passed its unit tests, 16 replays and 40,000 random days and was
   wrong until a sweep; its deadline task, a one-line change, carried figures
-  re-measured three times.
+  re-measured three times. Slice 11a's off-ride items passed their tests and
+  14 replays, and its closing run found the grader reading the new field as
+  a pin and the checklist refusing the new names: the scenarios held only
+  the shapes their riders had asked for, and the dry run (testing § 6) was
+  given no case. Each *Done when* names the level that shows it (testing
+  § 2), the lowest that can, and the outcome the rider sees, not only a
+  tool's acceptance: slice 11a let `save-plan` accept a checklist item by
+  the stop's shown name, its *Done when* «no refusal», and the report still
+  read the stored name, the item losing its arrival.
 - Inspect existing code and configuration before introducing conventions.
 - Do not assume a library, function, or capability exists. Dependencies are
   in pyproject.toml; what is built is in PLAN.md. Read a file before relying

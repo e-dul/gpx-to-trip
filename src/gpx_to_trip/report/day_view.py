@@ -13,6 +13,7 @@ from typing import Literal
 
 from gpx_to_trip.constants.result import SOURCE_TIER_TEXT, STOP_KIND_WORDS
 from gpx_to_trip.report.escaping import inline
+from gpx_to_trip.stops.names import shown_name
 from gpx_to_trip.types.report import DayContent, OvernightRow, StopRow
 
 Stage = Literal["proposal", "variant", "plan"]
@@ -33,47 +34,7 @@ _RESEARCH_TEXT = {
     "unsourced": "no source",
 }
 
-# A position stop is called by what it is for and where: its settlement says
-# where and not what (run 20261207T162340Z's table held "Świdnica" twice, a
-# meal and a walk), and the rider's line says both with the minutes in it
-# («Meal in 40 min meal in Świdnica old town after the church», RP-6).
-_POSITION_PURPOSE = {
-    "meal": "Meal",
-    "food": "Food",
-    "rest": "Break",
-    "water": "Water",
-    "resupply": "Shopping",
-    "attraction": "Sightseeing",
-    "other": "Stop",
-}
-
 _OWNER_TEXT = {"rider": "yours", "planner": "planner's"}
-
-# What a place is, by the tag value its category matched on
-# (``constants.places.CATEGORIES``); another value is written as its words,
-# and a ``yes`` as its key's (``historic=yes``, «historic place»).
-_PLACE_KIND = {
-    "fast_food": "fast-food place",
-    "cafe": "café",
-    "convenience": "convenience shop",
-    "marketplace": "market",
-}
-
-
-def _tag_words(what: str | None) -> str:
-    """The first identifying tag's value as words: ``fast_food`` «fast food»."""
-    return (what or "").split(",")[0].partition("=")[2].strip().replace("_", " ")
-
-
-def place_kind(what: str | None) -> str | None:
-    """What a place is in words, from its ``what`` (D-88): «convenience shop», never its tags."""
-    key, _, value = (what or "").split(",")[0].partition("=")
-    key, value = key.strip(), value.strip()
-    if not value:
-        return None
-    if value == "yes":
-        return f"{key.replace('_', ' ')} place"
-    return _PLACE_KIND.get(value, value.replace("_", " "))
 
 
 def _minutes(value: float) -> str:
@@ -81,22 +42,16 @@ def _minutes(value: float) -> str:
 
 
 def _stop_name(row: StopRow) -> str:
-    name = row.name
-    if row.position:
-        purpose = _POSITION_PURPOSE.get(row.kind, "Stop")
-        if row.settlement:
-            name = f"{purpose} in {row.settlement}"
-        elif row.at_km is not None:
-            name = f"{purpose} at km {row.at_km:.1f}"
-    # What the place is, unless the name says it already: an unnamed place is
-    # named by its tag's words («Fast food (unnamed, OSM …)»).
-    kind = place_kind(row.what)
-    said = {kind, _tag_words(row.what)} if kind else set()
-    if kind and not row.position and not any(w and w.lower() in name.lower() for w in said):
-        name = f"{name} ({kind})"
-    if row.area is not None:
-        name = f"{name} (area, km {row.area.from_km:.1f}–{row.area.to_km:.1f})"
-    return name
+    area = None if row.area is None else (row.area.from_km, row.area.to_km)
+    return shown_name(
+        row.name,
+        kind=row.kind,
+        position=row.position,
+        settlement=row.settlement,
+        at_km=row.at_km,
+        what=row.what,
+        area_km=area,
+    )
 
 
 def _research(row: StopRow) -> str | None:

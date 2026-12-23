@@ -641,8 +641,56 @@ def test_a_checklist_item_naming_a_stop_its_day_does_not_hold_is_refused(capsys,
     assert code == EXIT_CHECKS_FAILED
     assert "Nothing was saved" in envelope["message"]
     issue = _issue(envelope, "checklist_stop_unknown")
-    assert issue["detail"] == {"index": 2, "day": 1, "stop": "Nowhere Inn"}
+    assert issue["detail"] == {"index": 2, "day": 1, "stop": "Nowhere Inn", "stops": []}
     assert not list((Path(run) / "plans").glob("plan-v*.json"))
+
+
+@pytest.mark.parametrize(
+    ("stop", "shown"),
+    [
+        (
+            {
+                "name": "Olkusz",
+                "kind": "attraction",
+                "resolution": "position",
+                "town": "Olkusz",
+                "day_part": "after_ride",
+                "at_km": 59.6,
+                "minutes": 40,
+            },
+            "Sightseeing in Olkusz",
+        ),
+        (
+            {
+                "name": "5 min stop after the climb at km 40.1-42.2 on day 1",
+                "candidate_id": candidate_id(
+                    "mandatory_stops", "5 min stop after the climb at km 40.1-42.2 on day 1"
+                ),
+                "kind": "rest",
+                "resolution": "position",
+                "at_km": 42.2,
+                "minutes": 5,
+            },
+            "Break at km 42.2",
+        ),
+    ],
+    ids=["after-ride town", "climb break"],
+)
+def test_a_checklist_item_naming_a_stop_as_the_rider_sees_it_is_kept(capsys, tmp_path, stop, shown):
+    """A position stop is shown by its purpose and town or km; the rider and the planner name it so."""
+    run = _new_run(capsys, tmp_path)
+    plan = json.loads(_sound_plan().model_dump_json())
+    plan["days"][0]["stops"] = [stop]
+    # A stop named by the rider's line answers that line of the request.
+    plan["request"]["mandatory_stops"] = [stop["name"]] if stop.get("candidate_id") else []
+    plan["verification_tasks"] = [{"day": 1, "stop": shown, "text": "Decide what to see."}]
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    _record_request(run, str(plan_path))
+    _, envelope = _run(capsys, "save-plan", str(plan_path), "--run", run)
+
+    assert "checklist_stop_unknown" not in _issue_codes(envelope), envelope["message"]
 
 
 def test_save_plan_stamps_the_time_it_was_saved(capsys, tmp_path):

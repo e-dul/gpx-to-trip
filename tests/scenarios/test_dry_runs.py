@@ -11,7 +11,9 @@ fix lands and then fails until its marker is removed.
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
+from pathlib import Path
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
@@ -173,6 +175,27 @@ def test_a_locked_day_end_is_a_boundary_or_is_reported(multi_day):
     assert variants
     assert all(abs(v["ends_km"][1] - 100.0) <= 3.5 for v in variants if len(v["ends_km"]) == 2)
     assert "pins_are_boundaries" not in _codes(case, "validate-plan")
+
+
+def test_off_ride_items_stay_on_their_day_and_pass_the_graders(multi_day):
+    """D-107: after the ride on day 1 away from its night, before the ride on day 2,
+    after the ride on the last day; each on its day and part, every grader passing."""
+    case = multi_day["cases"]["off-ride-items"]
+    _reached_the_report(case)
+
+
+def test_a_checklist_naming_every_stop_as_the_day_view_shows_it_is_saved(multi_day):
+    """D-16: a place with its kind, a rider's break by its km, an after-ride position."""
+    case = multi_day["cases"]["checklist-by-shown-name"]
+    _reached_the_report(case)
+    assert "checklist_stop_unknown" not in _codes(case, "save-plan")
+    # The report reads each item's stop by the same name: its arrival beside it.
+    report = max(Path(case["run"]).glob("report/report-v*.md"), key=lambda p: p.stat().st_mtime)
+    about_a_stop = [
+        line for line in report.read_text().splitlines() if re.match(r"- \[ \] Day \d+, ", line)
+    ]
+    assert about_a_stop
+    assert all("(arrives " in line for line in about_a_stop), about_a_stop
 
 
 @pytest.mark.network

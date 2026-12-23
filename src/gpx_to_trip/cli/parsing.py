@@ -19,6 +19,7 @@ from gpx_to_trip.types.result import EXIT_INPUT_ERROR, Result
 from gpx_to_trip.utils.output import dumps
 
 __all__ = [
+    "FIELD_EXAMPLES",
     "FieldPathError",
     "JsonArgumentParser",
     "Manual",
@@ -70,25 +71,39 @@ FIELD_HELP = (
 )
 
 FIELD_HELP_SHORT = (
-    "Print only these paths of data, repeatable: stops.0.at_km, days.*.stops.*.name "
-    "(--help --verbose for the rules)."
+    "Print only these paths of data, repeatable; a path this response does not hold is "
+    "refused with the keys it has (--help --verbose for the rules)."
 )
 
+# An example path per command, one that resolves on that command's own data: the
+# short help printed one example for every command, and a run tried it three
+# times on query-stages, whose data it did not fit (20261223T082700Z). A command
+# with no example here prints none rather than one that misleads; each is tested.
+FIELD_EXAMPLES = {
+    "propose-stages": "variants.*.days.*.finish_time",
+    "query-stages": "variant.days.*.stops.*.name",
+}
 
-def add_field_option(parser: argparse.ArgumentParser, verbose: bool = False) -> None:
+
+def add_field_option(
+    parser: argparse.ArgumentParser, verbose: bool = False, command: str | None = None
+) -> None:
     """Add ``--field``, the read-only projection over a response's ``data``.
 
     Registered once for every subcommand from :mod:`gpx_to_trip.cli` rather
     than declared per command: it is a property of the envelope (D-02e), so a
     command that returns data gets it by existing and cannot forget it. Its
-    help is one line, and the rules with ``--help --verbose``.
+    help is one line, with the command's own example path where
+    ``FIELD_EXAMPLES`` holds one, and the rules with ``--help --verbose``.
     """
+    example = FIELD_EXAMPLES.get(command or "")
+    short = FIELD_HELP_SHORT + (f" For example: {example}." if example else "")
     parser.add_argument(
         "--field",
         action="append",
         default=None,
         metavar="PATH",
-        help=FIELD_HELP if verbose else FIELD_HELP_SHORT,
+        help=FIELD_HELP if verbose else short,
     )
 
 

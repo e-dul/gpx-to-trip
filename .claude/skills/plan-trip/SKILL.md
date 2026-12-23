@@ -38,17 +38,17 @@ and `workers/` are never inputs, however close its track (D-06d).
 after a refusal runs on whatever the refused one left on disk; repair the
 refusal and run the step again.
 
-**A draft is a file you write with the Write tool**, in `<run>/drafts/`
-unless a step names another path, then a call of its own runs the command on
-its path. Never `cat`, a heredoc or a redirect in the
-command's call: a malformed one waits on input that never comes and holds the
-call two minutes. **Copy a draft's shape from `schema --model <model>
---example`**, which every draft below has; read `schema --model <model>` only
-for a field the example does not show.
+**A draft is a file you write with the Write tool**, in `<run>/drafts/` unless a
+step names another path, then a call of its own runs the command on its path.
+Never `cat`, a heredoc or a redirect in the command's call: a malformed one
+waits on input that never comes and holds the call two minutes. **Copy a draft's
+shape from `schema --model <model> --example`**, which every draft below has;
+read `schema --model <model>` only for a field the example does not show.
 
 **A response is short by default**: `omitted` names, by path, what it left
 out, and `--field <path>` reads any of it. **Read a response's rows with
-`--field`**, never a filter script: a `*` step
+`--field`**, never a filter script nor python over a saved response
+(`propose-stages --field 'variants.*.days.*.finish_time'`): a `*` step
 takes every item of a list as rows, at every `*`, so `query-places` with
 `--field 'places.*.name' --field 'places.*.at_km'` gives `{"places":
 [{"name": …, "at_km": …}, …]}`, and one path the same shape. An item lacking
@@ -332,9 +332,8 @@ from the local cache, its age in the source record and `cached` in
   a negative result inside the radius, `found: null` a failed query, and
   `offset_m` a straight line, never a detour cost.
 - Pass no `--query-budget`: the default is proven (D-24).
-- **A second search is its own pass**, `places-002` beside the first (D-22).
-  Say in a note which pass the plan was built from where a run holds more than
-  one.
+- **A second search is its own pass**, `places-002` beside the first (D-22). Say
+  in a note which pass the plan was built from where a run holds more than one.
 - **Ask the pass with `query-places`**, by category, stretch or point, name
   or tag, never with a script over `places-<NNN>.json`: the shops near a
   kilometre (`--at-km 48 --within-km 2`, each with its `detour_min`, D-86),
@@ -352,8 +351,8 @@ Every `mandatory_stops` line, and every `locked_decisions` line that names a
 place or a position, is read here — and only read: matching is the tool's, and
 nothing is planned yet. Write `<run>/stops/readings.json` (`schema --model
 stop-readings --example`): one reading per line, the line **named by its
-`candidate_id`** from `save-request`'s `stop_lines` — never its words, which the
-tool copies from the record — beside what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
+`candidate_id`** from the last `save-request` response's `stop_lines`, never a
+record read or a probe call; never its words, which the tool copies — beside what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
 one**, or where the line names the route's start or end ("starting in
 Millbrook", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would
@@ -461,12 +460,12 @@ to stay mapped), `mapped` (food, supplies, attractions).
   split, or dropped (the day given `null`) — never silently.
 - **No split meets the hard limits** (`no_split_meets_hard_limits`, exit
   `3`): each line is the closest miss, its days' `breaks` the figures. Put the
-  ways out to the rider — a limit, the day count, a night moved — and where
-  they asked to keep a night, another split last, said as such.
+  ways out to the rider — a buffer they did not state first, a limit, the day
+  count, a night moved — and where they asked to keep a night, another split
+  last, said as such.
 
-With every night pinned the variants come back: the split and its
-`area_based` copy, each break a stretch with its best options. Choose between
-them as below.
+With every night pinned the variants come back: the split and its `area_based`
+copy, each break a stretch with its best options. Choose between them as below.
 
 - Limits and pace come from the saved request; there are no flags for them
   (D-54, D-57).
@@ -485,7 +484,7 @@ them as below.
   clock times, its stops already placed (D-58), its `settlements`. A day
   whole — clock times, durations as text, `daylight`, its `issues`, a row per
   stop, its `spare_time` entry and readings — is `query-stages --variant <id>
-  --day <n> --run <run>`; the variant whole, without `--day`; an older
+  --day <n> --run <run>`, as `variant` cut to that day; the variant whole, without `--day`; an older
   proposal, `--version <n>`. Read and quote a day from it, never by opening
   the document or converting a figure yourself. A day with `issue_codes`:
   read its `issues` there; the envelope's own do not repeat them. The route's
@@ -509,9 +508,10 @@ them as below.
   rest: its `stop` entry's alternatives are not put to the rider. An empty
   list says nothing to rest at was found within `within_m`.
 - **No variant meets the hard limits** — exit `3`, the closest miss named.
-  Take it to the rider with the ways out: another split, or a changed limit or
-  day count, which is a new request version (`save-request`) and this call
-  again. `select-variant` refuses a violating variant
+  Take it to the rider with the ways out, in order: a buffer they did not
+  state (D-60), their own stops' minutes, another split, a changed limit or
+  day count last; each but the split a new request version (`save-request`)
+  and this call again. `select-variant` refuses a violating variant
   (`variant_breaks_hard_limits`) unless the rider keeps it after hearing
   them: then quote their words in the selection's `over_limit_accepted`; it
   is saved with `selection_over_hard_limit`, and the plan built on it is a
@@ -600,12 +600,13 @@ day never shown, asked how the figure was known before any stop was set.
   at their stop, as in step 4.
 - **Each day whose `spare_time_outcome` is `ask`** (D-68): it has at least one
   buffer of room before its deadline; its entry, with the room and the
-  `windows`, is `query-stages --variant <id> --day <n>`'s `spare_time`. Ask *whether* to fill it and with how
+  `windows`, is `query-stages --variant <id> --day <n>`'s `variant.spare_time`. Ask *whether* to fill it and with how
   many minutes, with a proposal: the ranked places in the entry's labelled
   `windows`, the one the day ends in first, in a draft at the rider's minutes
   where their words give them, else a length you state as yours, priced by
   `fit-stops <draft> --run <run>` (its shape `schema --model stop-fit
-  --example`). Say each place's cost and that none is researched yet; where
+  --example`), whose `day_end_time` and `room_left_min` are the end and room
+  you quote with them. Say each place's cost and that none is researched yet; where
   the time finally goes is step 5c's proposal. `suggest` is not asked about; the report
   says what that room could go to. `none` has no room, the limit checks
   speaking of the overrun. **`no_deadline` is not no room**: the rider
@@ -821,9 +822,8 @@ uv run gpx-to-trip merge-research --run <run>
 - It reports `retrievals_spent` against the topic's quota (D-36).
 - `merge-research` writes `workers/merged-candidates-v<N>.json`, one candidate
   per place, from every pass's results (D-64). **Take a stop's name from
-  there**, never from a worker's string: a place whose own article the
-  prefetch reached is named by its title (D-41), and `resolve-stops` names
-  its stop so.
+  there**, never from a worker's string: a place whose own article the prefetch
+  reached is named by its title (D-41), and `resolve-stops` names its stop so.
 - **What research returned per candidate** (claims; `access`, `hours` and
   `water_available` under `claims_on`, by the date they were asked for; `retrievals`, the
   failures naming it, the planned candidates no worker returned) is

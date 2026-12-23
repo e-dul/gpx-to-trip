@@ -365,6 +365,11 @@ moving a boundary here.
 - **The buffer**: where the rider states none, the agent's figure is stated in
   the first proposal as theirs to change, and is 0 where the day ends in a stop
   the rider can shorten before a fixed point, that stop giving way first.
+  A day over a limit offers that figure first among its ways out, no stop the
+  rider asked for getting shorter, then the rider's own stops' minutes, the
+  limit last (owner, 2026-12-23). A run's day ended 17:01 against 17:00 with
+  the default 45 min, and its rider chose a shorter buffer over a trimmed
+  stop.
 - **A visit longer than its break**: a settled place whose stated minutes
   exceed its break keeps the break's minutes and is reported,
   `visit_exceeds_break`, with the extra minutes as the question to put. Once
@@ -486,7 +491,9 @@ default); a separate question per day (a round covers every day, §4.1).
 - **Priced by code**: a stop costs its minutes and its detour (D-86), so an
   agreed figure is day time. `fit-stops` prices the agent's draft — each
   stop's cost, the total against the figure agreed and the room, how many fit
-  in order — and the rider hears those figures, never the agent's own sum.
+  in order, the room left and the day's end with them taken, from the
+  proposal's clock — and the rider hears those figures, never the agent's
+  own sum.
 - **The typed record**: the day's `spare_time_taken` (D-105's day entry), one
   entry per agreement — the minutes the rider agreed, their words, and the
   `mandatory_stops` lines placing them, which quote the entry itself rather

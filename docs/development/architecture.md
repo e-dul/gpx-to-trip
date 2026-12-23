@@ -76,6 +76,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `settlements` | A settlement as a label: what a window, an area break or a stop is called by, and what each category holds around it (D-83) |
 | `route_table` | The per-kilometre route table, the view of it at the trip's pace, the overnight areas along it, and the density rule over it |
 | `legs` | Where a day's riding time falls along its legs: the riding hour at a kilometre and back, the climbing between two points, a position on or off the ride, and the merge window around one (A-18, D-39, D-85) |
+| `stops.names` | The name a stop is shown by in the day view and the report, and named back by in the checklist: a place with what it is, a position by its purpose and town or km (D-16, D-83) |
 | `stops.marks` | The merge of marks: the rest, meal and resupply marks the rule derives, merged with the rider's own stops (D-85), each stop's criterion (D-33) |
 | `stops.plan` | A day's stop plan: `derive_stop_plan` places and budgets the rule's stops beside the rider's own, and reads the effort floors (A-12, D-14) |
 | `day.load` | Day budgets and limit checks: `day_load` is one day's arithmetic and `evaluate_day` its full record with clock times, which `day.stops` builds every variant day through |

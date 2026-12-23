@@ -33,6 +33,7 @@ from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import DayJudgement, DayPlan, OvernightArea, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stages import BreakAdjustment, StageAdjustment, StageVariant
+from gpx_to_trip.stops.names import line_texts, planned_stop_name
 from gpx_to_trip.types.result import Issue, Refusal
 
 
@@ -269,10 +270,16 @@ def checklist_issues(plan: Plan) -> list[Issue]:
     """Each checklist item naming a stop its day does not hold: refused, nothing saved (D-16).
 
     The report writes the stop's arrival beside the item from the day's
-    schedule, so an item about a stop must name one the day plans, by the
-    name the plan gives it, and its day.
+    schedule, so an item about a stop must name one the day plans, and its
+    day. A stop is named by the name the plan gives it or by the one the day
+    view and the report show it by (``stops.names``), since a planner names
+    a stop as it showed it to the rider; the refusal lists the day's stops by
+    their shown names.
     """
+    lines = line_texts(plan.request)
+    shown = {day.day: [planned_stop_name(stop, lines) for stop in day.stops] for day in plan.days}
     stops = {(day.day, stop.name) for day in plan.days for stop in day.stops}
+    stops |= {(day, name) for day, names in shown.items() for name in names}
     days = {day.day for day in plan.days}
     issues = []
     for index, task in enumerate(plan.verification_tasks):
@@ -288,10 +295,20 @@ def checklist_issues(plan: Plan) -> list[Issue]:
                 severity="error",
                 message=(
                     f"Checklist item {index} names {named}, which the plan does not hold. "
-                    "Name the day it is about and, for a stop, its name as the day's plan "
-                    "gives it, or leave the stop out."
+                    "Name the day it is about and, for a stop, its name as the day shows "
+                    "it, or leave the stop out."
+                    + (
+                        f" Day {task.day}'s stops: " + "; ".join(shown[task.day]) + "."
+                        if shown.get(task.day)
+                        else ""
+                    )
                 ),
-                detail={"index": index, "day": task.day, "stop": task.stop},
+                detail={
+                    "index": index,
+                    "day": task.day,
+                    "stop": task.stop,
+                    "stops": shown.get(task.day, []),
+                },
             )
         )
     return issues

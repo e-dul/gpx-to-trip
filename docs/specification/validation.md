@@ -41,6 +41,9 @@ Full register rows only for what the places rest on: one run read about 101
 distinct sources and cited 15, 75 of the rest prefetch summaries. A checklist
 item names its day and stop because, appended at each correction, a run's
 list ran day 1, 2, 3, 1, 2, 2, 1, 2 with three arrivals stale (2026-12-21).
+The shown name is accepted because a planner names a stop as it showed it to
+the rider: a run's «Sightseeing in Olkusz», the plan's «Olkusz», was refused
+and the item left without its stop (2026-12-23).
 
 **Rejected.** Markers in the written report for the agent to replace by
 editing the file in place: the agent's text was kept nowhere but in the
@@ -76,7 +79,8 @@ each day's distance, ascent, times, limits, sun times and `boundary_reason`,
 the stop table with each stop's research verdict and source tiers, the plan's
 assumptions, open questions, verification tasks and uncertainties (a task with
 the day and stop it is about, ordered by them, the stop's arrival written
-beside it; 2026-12-21), and the
+beside it; 2026-12-21; the stop named as the plan holds it or as the day view
+shows it, `save-plan` refusing any other with the day's shown names), and the
 register with fixed attribution for OpenStreetMap and Wikipedia (owner,
 2026-11-28): a row per distinct source a place the report shows rests on,
 with each time the run read it, and every other record the run holds counted

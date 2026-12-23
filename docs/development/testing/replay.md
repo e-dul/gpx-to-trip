@@ -165,7 +165,9 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
   variant that does (slice 10's MD-1).
 - **Adding a case.** A case in an existing file: its `id`, a `request` patch (a
   null removes a key), `readings` for any stop line, `research` if it is the
-  order under test, and `observe` saying what it looks for; then a test in
+  order under test, `"checklist": "shown"` to name every stop back in the
+  plan's checklist as the day view shows it, and `observe` saying what it
+  looks for; then a test in
   `tests/scenarios/test_dry_runs.py` asserting the sound behaviour. A new route:
   a file whose discovery is first `--live --keep tests/fixtures/recordings/<route>`,
   the recordings scrubbed and reviewed as § 8 says, then named in `recordings`.

@@ -25,6 +25,7 @@ from gpx_to_trip.models.stop_candidates import (
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
+from gpx_to_trip.utils.clock import add_hours, clock_text, read_clock
 
 # --- the selection and the plan built from it (D-59) ------------------
 
@@ -387,7 +388,8 @@ def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
     """Rule 10: each stop's minutes and detour, the total, and what fits, from code."""
     run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED, offset_m=1500.0)
     _, proposed = _run(capsys, "propose-stages", "--run", run)
-    room = proposed["data"]["variants"][0]["spare_time"][0]["room_minutes"]
+    entry = proposed["data"]["variants"][0]["spare_time"][0]
+    room = entry["room_minutes"]
     stops = [
         {"place": "node/951", "minutes": 10},
         {"at_km": 30.0, "minutes": 5, "name": "Church B"},
@@ -406,6 +408,10 @@ def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
     assert data["room_minutes"] == room
     assert data["room_left_min"] == round(room - data["total_min"], 1)
     assert data["fit_count"] == 2
+    # The day's end with the stops taken, read from the proposal's clock (D-68).
+    end, _ = add_hours(read_clock(entry["day_end_time"]), round(data["total_min"]) / 60)
+    assert data["day_end_time"] == clock_text(end)
+    assert f"the day ends at {data['day_end_time']}" in envelope["message"]
     assert data["day_view"].splitlines()[2:] == [
         "| # | km | Stop | Minutes | Detour |",
         "|---|---|---|---|---|",

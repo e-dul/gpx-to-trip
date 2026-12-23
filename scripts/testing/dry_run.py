@@ -17,7 +17,10 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `resolve-stops`, `propose-stages`, `select-variant` (the first variant that
   meets every hard limit, else the first), `query-break` for each break,
   research where the case asks, `rank-candidates`, `save-plan`,
-  `validate-plan`, `export-days`, `save-report`. A refusal stops the case,
+  `validate-plan`, `export-days`, `save-report`. With `"checklist": "shown"`
+  the plan's draft holds one checklist item per stop of each day, named as
+  `select-variant`'s day view shows it, as a planner names what it showed the
+  rider (D-16). A refusal stops the case,
   but one in research, which the plan goes on without; with research, the
   days are ranked by it and not again;
 - research, by `research`: `day-by-day` (plan a day, answer it, next day),
@@ -59,6 +62,7 @@ import io
 import itertools
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -345,7 +349,8 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
             "reason": "Dry run: the first variant that meets every hard limit, else the first.",
         },
     )
-    if chain.stop(chain.call("select-variant", selection, input=selection)):
+    selected = chain.call("select-variant", selection, input=selection)
+    if chain.stop(selected):
         return chain
     for day in variant["days"]:
         for stop in day["stops"]:
@@ -358,10 +363,16 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     else:
         for day in range(1, days + 1):
             chain.call("rank-candidates", "--day", str(day))
-    draft = chain.write(
-        "plans/plan-draft.json",
-        {"title": f"Dry run {spec['id']}, {case['id']}", "assumptions": [ASSUMPTION]},
-    )
+    plan_draft: dict[str, Any] = {
+        "title": f"Dry run {spec['id']}, {case['id']}",
+        "assumptions": [ASSUMPTION],
+    }
+    if case.get("checklist") == "shown":
+        plan_draft["verification_tasks"] = [
+            {"day": day, "stop": name, "text": "Dry run: a stop named as the day view shows it."}
+            for day, name in shown_stops(selected["data"].get("day_view") or "")
+        ]
+    draft = chain.write("plans/plan-draft.json", plan_draft)
     judgements = []
     for day in range(1, days + 1):
         judgements += [
@@ -378,6 +389,28 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     chain.call("export-days", track)
     chain.call("save-report")
     return chain
+
+
+_DAY_HEADING = re.compile(r"^\*\*Day (\d+)\*\*")
+_PART_MARK = re.compile(r"\s*\*\((?:before|after) the ride\)\*$")
+
+
+def shown_stops(view: str) -> list[tuple[int, str]]:
+    """Each numbered stop row of a day view, by day, its *Stop* cell without the part's mark."""
+    found, day, column = [], None, None
+    for line in view.splitlines():
+        heading = _DAY_HEADING.match(line)
+        if heading:
+            day, column = int(heading.group(1)), None
+            continue
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if "Stop" in cells:
+            column = cells.index("Stop")
+        elif day is not None and column is not None and cells[0].isdigit():
+            found.append((day, _PART_MARK.sub("", cells[column])))
+    return found
 
 
 def pin_outline(chain: Chain, proposed: dict, request: dict, readings: list) -> dict | None:

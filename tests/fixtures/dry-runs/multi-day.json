@@ -166,6 +166,84 @@
      "day": 2
     }
    ]
+  },
+  {
+   "id": "off-ride-items",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null,
+    "mandatory_stops": [
+     "30 min walk after the ride on day 1, at km 40",
+     "20 min before the ride on day 2, at km 62",
+     "40 min walk after the ride on day 3"
+    ]
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-30-min-walk-after-the-ri-bfec84",
+     "at_km": 40.0,
+     "kind": "attraction",
+     "minutes": 30.0,
+     "day_part": "after_ride",
+     "day": 1
+    },
+    {
+     "candidate_id": "stop-20-min-before-the-ride-o-1bdef5",
+     "at_km": 62.0,
+     "kind": "attraction",
+     "minutes": 20.0,
+     "day_part": "before_ride",
+     "day": 2
+    },
+    {
+     "candidate_id": "stop-40-min-walk-after-the-ri-3ff7ce",
+     "at_km": 180.0,
+     "kind": "attraction",
+     "minutes": 40.0,
+     "day_part": "after_ride",
+     "day": 3
+    }
+   ],
+   "observe": "an after-ride item on day 1 away from its night, a before-ride item on day 2 and an after-ride item on the last day (D-107); each stays on its day and part, and the graders pass (20261223T082700Z-multi-day-alt's lock_is_kept)."
+  },
+  {
+   "id": "checklist-by-shown-name",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null,
+    "mandatory_stops": [
+     "15 min rest at km 30",
+     "40 min walk after the ride on day 3"
+    ]
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-15-min-rest-at-km-30-7d2702",
+     "at_km": 30.0,
+     "kind": "rest",
+     "minutes": 15.0
+    },
+    {
+     "candidate_id": "stop-40-min-walk-after-the-ri-3ff7ce",
+     "at_km": 180.0,
+     "kind": "attraction",
+     "minutes": 40.0,
+     "day_part": "after_ride",
+     "day": 3
+    }
+   ],
+   "checklist": "shown",
+   "observe": "one checklist item per stop of every day, named as the day view shows it (a rule break, a position, an after-ride item); save-plan keeps them (D-16, 20261223T082700Z-multi-day-alt's checklist_stop_unknown)."
   }
  ]
 }

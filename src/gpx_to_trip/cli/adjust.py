@@ -377,6 +377,18 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
             if pricing.room_minutes <= 0
             else f"; {fits} of them fit the {pricing.room_minutes:g} min of room"
         )
+        + (
+            ""
+            if data["day_end_time"] is None
+            else f"; with them the day ends at {data['day_end_time']}, buffer included"
+            + (
+                ""
+                if data["room_left_min"] is None
+                else f", {data['room_left_min']:g} min of room left"
+                if data["room_left_min"] >= 0
+                else f", {-data['room_left_min']:g} min past the room"
+            )
+        )
         + "."
     )
     issues = [*_request_issues(run, selected.proposal.request_record)]

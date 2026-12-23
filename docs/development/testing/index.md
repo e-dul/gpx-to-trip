@@ -109,6 +109,17 @@ decision; L3 short representative routes, not the hardest trip available.
 Cases start from specific unacceptable behaviour that has been observed, not
 from an attempt to define a good plan in full.
 
+**A case set at design.** Some cases are known before anything is observed:
+a change's new input shape, a new field's readers, and an input its rule
+ignores. AGENTS.md § Working approach says which a change takes. Each goes
+to the lowest level that holds it: a dry-run case (§ 6, *The dry run*) for a
+shape no recorded scenario holds, and an L0 test or a sweep column (§ 4) for
+a reader or an ignored input. A dry-run case asserts what the chain ends
+in — the report's or the day view's lines — beside the command's codes: a
+case that checked only `save-plan`'s refusal passed while the report lost
+the item's arrival (slice 11a). A closing run that finds one of these is a
+case design missed, and its review says so (the `review-run` skill).
+
 **A fault a live run finds** (the standing rule, owner, 2026-12-15). A driven
 or smoke run is not repeated, so what it found is kept as a case before
 anything is fixed:
