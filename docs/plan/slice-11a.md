@@ -1,12 +1,18 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-22, 0.92.0): tasks 0 and 2 to 17 built;
-task 18 not.** The fixes and small improvements that
+**Status: building (2026-12-23, 0.92.1): tasks 0, 2 to 17 and 19 built;
+task 18's baselines rewritten, its closing run not.** The fixes and small improvements that
 earlier slices found and did not take. Its place in the sequence is
 PLAN.md § Slice order's: after slice 11, before slice 12.
 
-**To pick up:** task 18 (task 0's trial rule, design.md § Design
-item 14, judged at the close, its baseline under task 0) (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
+**To pick up:** task 18's closing run (multi-day, driven; `review-run`),
+then task 0's counts again (design.md § Design item 14 judged at the close,
+its baseline under task 0). **Before the slice closes, another round of
+benchmarks** (owner, 2026-12-22): `replay_versions.py --repeat` and
+`run_benchmark.py` on route-1 and route-2 were run again on 2026-12-23, with
+no slowdown and the byte growth traced (task 18's *Timing again*,
+*Benchmark*). What is left is `run_benchmark.py` on the closing run, with
+`--recorded` and `--session`, `--write-baseline` for multi-day (task 1 dropped, § *Decisions put*, *Answered*), each rule change starting with its sweep (§ *Tasks*, the task's *Before
 building*). § *Tasks* holds the design against 0.79.0; § *The items as
 found* each item's evidence; § *Triage* each decision with its reasons;
 the item texts before the triage are at b6bbca7.
@@ -757,6 +763,50 @@ rider's line) stays asked.
 *Done when:* the replays differ only in these codes; D-89 rewritten by
 task 0's rule, its counts before and after recorded.
 
+**19. A ride stop's clock starts after the start leg** (S; local fix;
+D-86 amended; owner, 2026-12-23, option (a) of the row placed for slice 12).
+A day that starts at a night's area counts the ride back to the route in its
+riding (D-49: `detour_m` holds both overnight legs), and the placement clock
+started at the first km of the legs, so every arrival on the ride came early
+by that leg. On 12-21 day 2 (Rzędkowice, 1.08 km off, 20 km/h) each ride stop
+read about 3 min early, Zamek Bąkowiec 09:41 for 09:44, the minutes
+reappearing before *Riding ends*; on 12-14 day 2, 1.85 km, about 5.6 min.
+*Done when:* a ride stop's arrival moves by exactly the start leg's riding
+time, a before-ride visit does not move, an after-ride item still arrives when
+the riding ends; the replays differ only in multi-day's days 2 and 3.
+
+*Built (2026-12-23, 0.92.1).* `DayClock` takes `start_leg_h` and adds it in
+`at`, the one place an hour on the ride becomes a time; `at_start` is
+unchanged, since a before-ride visit is at the night's town, before the ride
+back. `place_day_stops`' `overnight_h` (both legs, from `detour_m`) becomes
+`start_leg_h` and `end_leg_h`, and the after-ride mark adds only the end leg,
+the clock the start one. `place_stops` reads each from `overnight_legs_m` over
+its own area, the function that wrote `detour_m`. D-86's arrival bullet names
+the start leg, its *Why* the 12-21 evidence; the architecture row and the
+placement comment follow. Patch version: figures move, no shape.
+
+| Decision | Its cases today | After |
+| --- | --- | --- |
+| D-86 | an arrival on the ride from the first km of the legs; an after-ride item from the riding end with both legs | every arrival on the ride and after it from the riding start plus the start leg; one clock for the day |
+| D-49 | the ride back starts the next day: counted in its riding, not in its arrivals | counted in both, unchanged as written |
+
+*Counts* (`decision_counts.py D-86 D-49`, before at 0.92.0, after at 0.92.1):
+D-86 68 → 73 lines, out 7 → 7, in 11 → 11, dates 4 → 4, owner 2 → 2; D-49
+unchanged (29 lines). The case is folded into the bullet, not a dated
+paragraph.
+
+*Test:* `test_the_ride_back_from_last_nights_area_comes_before_every_arrival_on_the_ride`
+(a 15-min start leg and a 6-min end leg: the before-ride visit at 09:00, the
+ride stop 15 min later than with no legs, the after-ride item at 14:11).
+
+*Replays:* `replay_versions.py` against b5f77f9: every scenario held under
+both versions; only multi-day's stage documents differ, ride-stop arrivals on
+days 2 and 3 a minute later where the 41–74 m start leg tips the rounding
+(stages v4–v7 day 3, v10–v11 days 2 and 3), and one alternative's hours
+sentence reading that arrival (10:05 → 10:06, still open). No plan or report
+line differs but the minute stamp. Full suite 3368 passed, 1 skipped; ruff
+clean.
+
 ### Topic C, what the rider is asked
 
 *Built (2026-12-22, 0.86.0).* `replan.changes_from_plan` no longer raises
@@ -1351,6 +1401,57 @@ closing run:* whether the planner works alike with the shorter text.
 The baselines are rewritten once, after task 17, with
 `replay_versions.py --expect` listing the differences each task named; a
 difference no task named reopens its task. Then the closing run.
+
+*Baselines (2026-12-22, 0.92.0).* `replay_versions.py --ref d4e079f` (the
+last commit at 0.79.0, the design's base) over the 14 scenarios: every one
+held under both versions. Run first with only the report's minute stamp
+expected, every difference grouped by document and path and traced to its
+task; then again with a pattern per task, exit 0, nothing outside them:
+
+| Task | Patterns | Lines |
+|---|---|---|
+| 7, an off-ride item's day | `stops/*::*/reading/day: added`; `*/schedule/*`, `*/stops*/arrival`, `detour_min`, `notes`, `*/placement/hours/*`, `longest_riding_day_h`, `validation/*::/days*/load/*` (route-2, route-2-finish-by-detours: Żabka at *Riding ends*, the day 16:22 → 16:19, the overrun 13 → 10 min; multi-day's after-ride arrivals); the reports' *Riding* and *The day ends* lines | 4; 104, 14, 12, 12, 24, 10, 6; 8 |
+| 8, a placed stop told | `stages/*::*/schedule/violations: * items, now *` (multi-day stages v9–v11, the two codes gone) | 14 |
+| 10, the meal offered | the rankings' `rank` and `trigger`; `workers/prefetch*` (counts, ids, `skipped`'s order); briefs' `prefetched`; merged candidates' `source_ids` and one note; research plans' `rank`; worker results; the plans', sources' and one validation's ids | 387, 61; 429; 37; 76; 25; 34; 6 |
+| 11, a stop says what it is | `*/stops*/what: added`; the reports' timeline rows (`report/*::*\| * \| * \| * \| *`, the kind added, task 7's times) | 1614; 300 |
+| 14, `export-days` | `exports/*::*/written: added`, `*/path: *` | 42 |
+| every report | `*written by gpx-to-trip*` | |
+
+`replay_scenario.py --write-baseline` over all 14: 13 unchanged (tasks 7
+and 8 had rewritten theirs), multi-day's three services plans (seqs 70, 90,
+110) gain `research_departures` (info). Traced to task 10: each plan's one
+candidate is the day's meal place, whose trigger is now `spread`, not `meal`
+(`node/3388963835`, `node/4328255021`, `node/3754863084`), so taking it is a
+departure its note explains. The fixtures' plans were written before the
+rider picked the meal (D-88), so they stay as recorded.
+
+*Timing* (`--repeat 3`, medians): the whole replay 36.4 s at 0.79.0 against
+38.4 s (ranges 35.9–37.5 and 36.6–38.5), `propose-stages` 9.60 → 10.25 s,
+`resolve-stops` 4.30 → 4.66 s, the rest within 0.15 s. A single replay had
+shown 30.9 → 36.6 s, every command alike, the machine's drift. Not acted on
+(no bottleneck); measured again before the close (*To pick up*).
+
+*Timing again (2026-12-23, 0.92.0 at b5f77f9).* `replay_versions.py --ref
+d4e079f --repeat 3`: all 14 held under both versions. The whole replay
+33.66 s against 33.71 s (ranges 28.1–35.3 and 33.5–37.9); the commands'
+medians sum to 28.3 → 28.5 s (+0.7%), `propose-stages` 9.16 → 9.23 s,
+`resolve-stops` 4.00 → 4.08 s, every other command within ±0.11 s. The
+5% of 12-22 does not hold up when measured again: noise.
+
+*Benchmark (2026-12-23).* `run_benchmark.py` on route-1 and route-2 (the
+two scenarios with a record, written at 0.77.0): no duration difference
+reported, graders unchanged. Against a 0.79.0 benchmark of the same
+scenarios (a scratch worktree at d4e079f), this slice's response bytes are
+route-1 306.8 → 322.1 KB (+5.0%), route-2 337.0 → 339.6 KB (+0.8%), traced by
+diffing the envelopes: route-1's `propose-stages` about +2.2 KB a call,
+`readings[].food[]` and `window_km` (task 10's `meal_choice`); its
+`resolve-stops` about +0.8 KB a call, `candidates[].outcome.ref` and
+`considered[].ref` (task 4). Route-2's `propose-stages` grew 0.5 KB over
+its 20 calls, why not traced. Against the 0.77.0 records, slice 11's share as well: the maps and
+profiles counted under `report` (`layers/other`'s 2 files, 46.4 KB, moved
+there). Records not rewritten: they are rewritten at the close with the
+closing run (`--recorded`, `--session`). Multi-day has no record yet; the
+closing run gives it one.
 
 ### Decisions put (2026-12-22)
 
@@ -2419,7 +2520,6 @@ Rows for the slice named; moved when the owner asks (design.md rule 3).
 | --- | --- | --- |
 | 12a | Read task 0's counts and the owner's verdict on the trial rule for amending the specification; if it stays, its place beside docs/documentation.md | the consolidation re-measures the load; the rule's effect on the specification is part of it |
 | 12a | Review whether *what is current* (task 1's design, dropped) is worth building now: one rule for when a step's output still answers the newest request, in place of recalculating every step after each correction | dropped here as adding a place to keep correct at every tool change (owner, 2026-12-22); task 1 holds the design and the 12-21 costs to compare against |
-| 12, to triage | **A ride stop's arrival leaves out the ride from the start area.** A day after a night starts in the night's area, and its riding end counts both overnight legs (the schedule's `detour_m`, D-49: the leg from the start area and the leg to the next night). The placement clock (`stops/placement.py`, `_day_pass`) counts only the stretch's legs from its first km, so every stop on the ride arrives early by the riding time of the start leg; after-ride items got both legs in task 7 (`overnight_h`), ride stops did not. Options: (a) start the clock after the start leg, so ride arrivals move later by it; (b) leave it, told as a lower bound as D-86's detour is. Recommendation: (a), one clock for the day. Seen at task 7's build (2026-12-22), there before it; no figure measured per day yet | an hours check at a ride stop reads an arrival a few minutes early; found while making after-ride arrivals equal *Riding ends* |
 | 12, to triage | **The report shows an off-ride item's detour as «0.0 min».** Since task 7 a before- or after-ride item carries no detour (D-86), and the day table's detour column prints 0.0 for it, as route-2's Żabka row does (`report/report-v1.md`: «Żabka *(after the ride)* … 15 \| 0.0 min»). Options: (a) a dash where the part is off the ride, as no detour applies; (b) leave 0.0. Recommendation: (a). The rider page (slice 12) renders the same row | a zero reads as a measured detour of none, where none is counted by rule |
 
 ## What it deliberately leaves out

@@ -774,6 +774,10 @@ old town's 17.1 min moved day 3's riding end from 13:57 to 14:14. The owner
 (2026-12-22): «post/pre ride activity no detours and no time added to ride
 time, other stops gets detour and add time to ride».
 
+The day's riding counts the ride back from last night's area (D-49), so its
+clock does: on the 2026-12-21 run's day 2, 1.08 km off the route, every ride
+stop read about 3 min early, the minutes unexplained before *Riding ends*.
+
 **Rejected.** D-31, which this entry supersedes (owner, 2026-11-18): its reach
 limit and its 0.2 weight go. A routed detour (road distance) would replace the
 straight line, but it is an external service and a new data transfer:
@@ -789,9 +793,10 @@ docs/plan/future/v3.md if a run shows the lower bound misleads.
   `avg_speed_kmh` or the flat speed, beside `minutes` so the origin of
   the stated minutes stays clean. A straight line, so a lower bound, and
   labelled so. The day table reads it as "XYZ 15 min (5 min detour)".
-- A candidate's arrival is the riding time to its own position, plus the
-  minutes and detours of every stop before it, plus half its own detour, the
-  ride out; the place chosen is read and published at that one arrival. A
+- A candidate's arrival is the riding time to its own position, the ride
+  back from the night the day starts at included (D-49), plus the minutes
+  and detours of every stop before it, plus half its own detour, the ride
+  out; the place chosen is read and published at that one arrival. A
   break, a settled break and a rider's stop add their minutes and detour as
   they are passed, an area break its minutes. The riding mark stays free of
   detours: the rest and meal clocks and the merge window read it.

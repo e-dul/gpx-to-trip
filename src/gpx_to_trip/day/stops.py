@@ -531,9 +531,11 @@ def place_stops(
         reading_h=None if area_h is not None else AREA_STRETCH_H,
         priority=context.priority,
         local_facts=local_facts,
-        # The overnight legs the day's riding counts (D-49): an after-ride
-        # item is reached when that riding ends.
-        overnight_h=pacing.speed.riding_time_h(float(schedule.get("detour_m") or 0.0) / 1000, 0.0),
+        # The overnight legs the day's riding counts (D-49): the ride back
+        # from the night it starts at comes before every arrival on the ride,
+        # the ride out to the night it ends at before the visits after it.
+        start_leg_h=pacing.speed.riding_time_h(overnight_legs_m(start_area, None) / 1000, 0.0),
+        end_leg_h=pacing.speed.riding_time_h(overnight_legs_m(None, area) / 1000, 0.0),
     )
     by_ref = {p.place_ref: p for p in context.discovered.places}
     stops = label_stops(

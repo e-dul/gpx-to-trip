@@ -241,7 +241,8 @@
    [
     "prefetch_failed",
     "research_budget_applied",
-    "research_cap_headroom"
+    "research_cap_headroom",
+    "research_departures"
    ]
   ],
   [
@@ -331,7 +332,8 @@
    "ok",
    [
     "research_budget_applied",
-    "research_cap_headroom"
+    "research_cap_headroom",
+    "research_departures"
    ]
   ],
   [
@@ -431,7 +433,8 @@
    "ok",
    [
     "research_budget_applied",
-    "research_cap_headroom"
+    "research_cap_headroom",
+    "research_departures"
    ]
   ],
   [

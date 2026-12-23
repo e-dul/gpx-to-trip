@@ -303,6 +303,33 @@ def test_after_ride_items_arrive_when_the_riding_ends_in_line_order_with_no_deto
     assert _minutes_of(square["arrival"]) - _minutes_of(museum["arrival"]) == 30
 
 
+def test_the_ride_back_from_last_nights_area_comes_before_every_arrival_on_the_ride():
+    """D-49, D-86: the day's first leg is the ride back to the route from the night.
+
+    The 2026-12-21 run's day 2 started 1.08 km off the route at Rzędkowice;
+    its riding end counted that leg and its ride stops did not, so each read
+    about 3 min early.
+    """
+    day, legs, times, decided = _sixty_km_day(
+        ("Kościół", 0.05, 30.0), ("Fort", 30.0, 20.0), ("Rynek", 59.95, 10.0)
+    )
+
+    def arrivals(**legs_h: float) -> list[str]:
+        placed = place_day_stops(day, legs, times, _discovered(), {}, decided, **legs_h)
+        return [stop["arrival"] for stop in placed.stops]
+
+    church, fort, square = arrivals(start_leg_h=0.25, end_leg_h=0.1)
+
+    # At the night's town, before the ride back: the day's start.
+    assert church == "09:00"
+    # From 09:30, the 15 min back to the route, then 2 h of riding.
+    assert fort == "11:45"
+    assert _minutes_of(fort) - _minutes_of(arrivals()[1]) == 15
+    # The riding ends with both legs: 09:30 + 15 min + 4 h + 6 min, and the
+    # fort's 20 min.
+    assert square == "14:11"
+
+
 def test_a_failed_category_is_not_a_searched_one():
     """D-84: a failure read as searched with none found (D-04)."""
     document = {

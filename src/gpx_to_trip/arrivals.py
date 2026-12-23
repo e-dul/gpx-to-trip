@@ -1,7 +1,8 @@
 """When the rider reaches each stop of a day, from the day's own figures.
 
 ``DayClock`` is the day's clock as a pass over its stops in the order they are
-reached (D-86): an arrival is the riding time to the stop's own position, plus
+reached (D-86): an arrival is the riding time to the stop's own position, the
+ride back from the night the day starts at included (D-49), plus
 what the rider has spent at every stop before it -- its minutes and its detour
 -- plus half its own detour, the ride out to it. The day's stop additions are
 the rider's lines' minutes, counted where strictly earlier (D-38, D-39). An
@@ -37,6 +38,11 @@ class DayClock:
     (D-39). With a ``date`` an arrival is a full moment, so a weekday or a
     month in a mapped value can be read; without one it is the hour alone.
 
+    ``start_leg_h`` is the ride back to the route from the night the day
+    starts at (D-49): ridden after any before-ride activity, which is at the
+    night's town, and before the first kilometre the legs measure, so every
+    arrival on the ride and after it comes that much later.
+
     The closest existing type is the day's schedule mapping itself, which
     holds marks and minutes but not the order the stops are passed in nor
     what each one's place cost: the total here is only right when it is
@@ -54,8 +60,10 @@ class DayClock:
         date: dt.date | None = None,
         legs: Sequence[Leg] = (),
         leg_times: Sequence[float] = (),
+        start_leg_h: float = 0.0,
     ) -> None:
         self.date = date
+        self.start_leg_h = start_leg_h
         self.legs = legs
         self.leg_times = leg_times
         self.ride_start = _clock(day.get("riding_start_time") or day.get("start_time"))
@@ -85,7 +93,7 @@ class DayClock:
             + sum(minutes for at_h, minutes in self.additions if at_h < riding_h)
             + extra_min
         )
-        return self._moment(self.ride_start, riding_h + before_min / 60.0)
+        return self._moment(self.ride_start, self.start_leg_h + riding_h + before_min / 60.0)
 
     def at_start(self, extra_min: float = 0.0) -> Moment | None:
         """A stop before the ride, reached when the day starts (D-39), ``extra_min`` on.
