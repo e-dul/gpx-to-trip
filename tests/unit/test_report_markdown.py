@@ -517,3 +517,27 @@ def test_a_days_gaps_say_what_counts_and_consider_only_past_the_warning():
     assert service_gap_lines(dataclasses.replace(day, service_gaps=unknown)) == [
         "- **Longest without a shop:** unknown: the search for shops failed."
     ]
+
+
+def test_the_days_distance_names_where_the_track_has_no_height():
+    """D-09: the climbing counts those stretches flat, and a day mostly without one has no profile."""
+
+    def distance(flat_km):
+        (day,) = content(written_plan()).days
+        text = day_lines(
+            dataclasses.replace(
+                content(written_plan()), days=(dataclasses.replace(day, flat_km=flat_km),)
+            )
+        )
+        return next(line for line in text if line.startswith("- **Distance:**"))
+
+    assert distance(((20.0, 40.0),)) == (
+        "- **Distance:** 64.7 km, 838 m of climbing; km 20.0–40.0 has no height in the track "
+        "and is counted flat."
+    )
+    assert distance(((0.0, 1.5), (20.0, 40.0), (60.0, 64.7))) == (
+        "- **Distance:** 64.7 km, 838 m of climbing; km 0.0–1.5, km 20.0–40.0 and "
+        "km 60.0–64.7 have no height in the track and are counted flat."
+    )
+    assert distance(((0.0, 64.7),)).endswith("is counted flat, so the day has no height profile.")
+    assert distance(()) == distance(None) == "- **Distance:** 64.7 km, 838 m of climbing."

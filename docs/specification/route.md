@@ -34,8 +34,11 @@ across bin edges, so the bins sum to the ascent `inspect-route` reports. Each
 bin carries its own ascent and the cumulative ascent to its end. Missing
 elevation is flat: the last known level is held in a gap, a bin with no
 point, a whole track or a day with no ascent defined, and every time and
-limit reads that one figure. The coverage and a warning (`partial_elevation`,
-`no_elevation`) say it is considered flat.
+limit reads that one figure. Where it is flat is said: the coverage and a
+warning (`partial_elevation`, `no_elevation`) in the route's summary, and in
+the report each stretch of 0.1 km or more on its day, its height profile
+drawing it dashed at the level held, or left out where a day has heights for
+under half its km.
 
 **Why.** R-07 needs the shape of the climbing, not just its total. Measuring
 each bin independently would restart the threshold reference at every edge and

@@ -191,6 +191,10 @@ class DayContent:
     # The ride out to the night and back, beside the route's distance, as the
     # recorded validation counts it in the day's (D-103); None without one.
     overnight_legs_km: float | None = None
+    # The day's stretches with no height in the track, which the model counts
+    # flat (D-09), as (from km, to km): empty where every point has a height,
+    # None without a track.
+    flat_km: tuple[tuple[float, float], ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -466,8 +470,10 @@ class MapContent:
     for drawing, as (day, ((lat, lon), ...)); ``profile`` the same points'
     height along the route, as (day, ((km, metres), ...)), a day split into
     several entries where a stretch records no heights, and empty where the
-    track records too few. Each stop, end and label carries its km too, so the
-    height profile is drawn from the same content as the map.
+    track records too few; ``flat`` those stretches the report names, as
+    (day, from km, to km), which the profile draws at the level the model
+    holds (D-09). Each stop, end and label carries its km too, so the height
+    profile is drawn from the same content as the map.
     """
 
     day: int | None
@@ -476,6 +482,7 @@ class MapContent:
     ends: tuple[MapEnd, ...]
     labels: tuple[MapLabel, ...]
     profile: tuple[tuple[int, tuple[tuple[float, float], ...]], ...] = ()
+    flat: tuple[tuple[int, float, float], ...] = ()
 
 
 @dataclass(frozen=True)

@@ -91,6 +91,26 @@ def test_route_2s_figures_agree_with_their_earlier_judgement_where_unchanged(rou
     assert route_2["judged"] and not differing, differing
 
 
+@pytest.fixture(scope="module")
+def elevation_part(tmp_path_factory, no_network, command_times) -> dict:
+    return _report("route-1-elevation-part", tmp_path_factory, command_times)
+
+
+def test_a_track_with_no_height_from_km_20_to_40_is_named_and_dashed_in_the_report(
+    elevation_part,
+):
+    """D-09: the report says where the climbing is counted flat; the profile draws it dashed."""
+    case = elevation_part["cases"]["base"]
+    _reached_the_report(case)
+    report = Path(case["run"]) / "report"
+
+    text = (report / "report-v1.md").read_text(encoding="utf-8")
+    profile = (report / "report-v1" / "profile.svg").read_text(encoding="utf-8")
+
+    assert "km 20.0–40.0 has no height in the track and is counted flat." in text
+    assert 'stroke-dasharray="6,4"' in profile and "no height, counted flat" in profile
+
+
 # --- multi-day ------------------------------------------------------------------------
 
 

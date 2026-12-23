@@ -8,6 +8,9 @@ it), numbered in its day's timeline order; each day's end is marked; towns
 and cities from discovery's settlement query are named for orientation, and
 each day's start and end is named whatever its kind (a night in a village).
 A settlement mapped twice, as a point and an outline, is named once.
+
+A day has a height profile where the track has heights for at least half
+its km (``profiled``); the whole trip's, where every day has one.
 """
 
 from __future__ import annotations
@@ -84,7 +87,7 @@ def _map(
     *,
     numbered: bool,
 ) -> MapContent:
-    lines, heights, stops, ends, named = [], [], [], [], []
+    lines, heights, flat, stops, ends, named = [], [], [], [], [], []
     covered = 0
 
     def at(km: float) -> Point:
@@ -96,12 +99,13 @@ def _map(
     for day in plan_days:
         kept = _kept(cumulative, day.start_km, day.end_km)
         lines.append((day.day, tuple((points[i].lat, points[i].lon) for i in kept)))
-        runs = _height_runs(points, cumulative, kept)
-        # A track recording heights for under half its points has no profile.
-        if sum(len(run) for run in runs) * 2 >= len(kept):
-            covered += 1
-            heights += [(day.day, run) for run in runs if len(run) > 1]
         row = rows.get(day.day)
+        if row is None or profiled(row):
+            covered += 1
+            runs = _height_runs(points, cumulative, kept)
+            heights += [(day.day, run) for run in runs if len(run) > 1]
+            if row is not None:
+                flat += [(day.day, a, b) for a, b in row.flat_km or ()]
         for number, stop in enumerate(row.stops if row is not None else (), start=1):
             if stop.at_km is not None:
                 place = at(stop.at_km)
@@ -128,8 +132,21 @@ def _map(
                     name, float(place["lat"]), float(place["lon"]), False, float(place["at_km"])
                 )
             )
-    profile = tuple(heights) if covered == len(lines) else ()
-    return MapContent(scope, tuple(lines), tuple(stops), tuple(ends), tuple(named), profile)
+    whole = covered == len(lines) and bool(heights)
+    return MapContent(
+        scope,
+        tuple(lines),
+        tuple(stops),
+        tuple(ends),
+        tuple(named),
+        tuple(heights) if whole else (),
+        tuple(flat) if whole else (),
+    )
+
+
+def profiled(day: DayContent) -> bool:
+    """Whether the day's track has heights for at least half its km, so a profile is drawn."""
+    return 2 * sum(b - a for a, b in day.flat_km or ()) <= day.distance_km
 
 
 def _nearest(settlements: Sequence[Mapping[str, Any]], point: Point) -> str | None:

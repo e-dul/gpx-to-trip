@@ -15,6 +15,11 @@ MAX_DAY_COUNTS = 4
 OFF_RIDE_TOLERANCE_KM = 0.1
 
 
+# The shortest stretch with no height in the track a report names: a single
+# missing point, a few tens of metres, changes no figure a rider reads.
+MIN_FLAT_STRETCH_KM = 0.1
+
+
 # Consecutive track points further apart than this suggest a recording gap or a
 # straight-line jump rather than a surveyed route.
 DEFAULT_GAP_THRESHOLD_M = 500.0

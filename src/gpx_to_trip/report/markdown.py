@@ -18,6 +18,7 @@ from gpx_to_trip.models.request import DailyLimits
 from gpx_to_trip.models.research import ClaimFinding
 from gpx_to_trip.report.day_view import timeline_lines
 from gpx_to_trip.report.escaping import inline
+from gpx_to_trip.report.map import profiled
 from gpx_to_trip.stops.names import place_kind
 from gpx_to_trip.types.report import (
     Assumptions,
@@ -259,6 +260,20 @@ def image_lines(images: Sequence[tuple[str, str]]) -> list[str]:
     return [line for alt, path in images for line in (f"![{alt}]({path})", "")]
 
 
+def _flat_text(day: DayContent) -> str:
+    """Where the track has no height, which the climbing counts flat (D-09), and the profile's fate."""
+    stretches = [f"km {a:.1f}–{b:.1f}" for a, b in day.flat_km or ()]
+    if not stretches:
+        return ""
+    one = len(stretches) == 1
+    spans = stretches[0] if one else ", ".join(stretches[:-1]) + " and " + stretches[-1]
+    text = (
+        f"; {spans} {'has' if one else 'have'} no height in the track and "
+        f"{'is' if one else 'are'} counted flat"
+    )
+    return text + ("" if profiled(day) else ", so the day has no height profile")
+
+
 def day_lines(
     content: ReportContent, images: Mapping[int, Sequence[tuple[str, str]]] | None = None
 ) -> list[str]:
@@ -276,7 +291,7 @@ def day_lines(
             if legs is not None and round(legs, 1) > 0
             else ""
         )
-        lines.append(f"- **Distance:** {day.distance_km:.1f} km{out}{climbing}.")
+        lines.append(f"- **Distance:** {day.distance_km:.1f} km{out}{climbing}{_flat_text(day)}.")
         if day.start_time:
             start = f"- **Start:** {day.start_time}"
             if day.riding_start_time and day.riding_start_time != day.start_time:

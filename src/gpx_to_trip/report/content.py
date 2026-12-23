@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from gpx_to_trip.constants.places import CATEGORIES
-from gpx_to_trip.constants.route import OFF_RIDE_TOLERANCE_KM
+from gpx_to_trip.constants.route import MIN_FLAT_STRETCH_KM, OFF_RIDE_TOLERANCE_KM
 from gpx_to_trip.hours import claim_for
 from gpx_to_trip.legs import ride_position
 from gpx_to_trip.models.base import StopVerdict, place_ref
@@ -48,7 +48,7 @@ from gpx_to_trip.types.report import (
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.stops import EffortModelMinutes
 from gpx_to_trip.utils.clock import date_text
-from gpx_to_trip.utils.geo import Point
+from gpx_to_trip.utils.geo import Point, cumulative_distances_m, unmeasured_stretches
 
 # A stop's minutes by where they came from (``minutes_origin``, D-90). A line
 # with no figure is ridden past at zero by the rule's reading of the rider's
@@ -140,7 +140,7 @@ def report_content(
     }
     if plan is None:
         return ReportContent(**header)
-    days = tuple(day_contents(plan, trip_figures, discovery))
+    days = tuple(day_contents(plan, trip_figures, discovery, track))
     return ReportContent(
         **header,
         stops=StopCounts.of(plan.model_dump(mode="json")),
@@ -218,6 +218,7 @@ def day_contents(
     plan: Plan,
     trip_figures: Mapping[str, Any] | None = None,
     discovery: Mapping[str, Any] | None = None,
+    track: Sequence[Point] | None = None,
 ) -> list[DayContent]:
     """Each day's figures and stop rows, read from the plan and never computed.
 
@@ -225,7 +226,9 @@ def day_contents(
     after-ride ones last, after the riding's end. A day's effort-model minutes are its
     recorded validation's (``trip_figures``), None without one. Its longest
     stretches with no shop and no food are read from the plan's discovery
-    pass (``report.gaps``), None without one.
+    pass (``report.gaps``), None without one. Its stretches with no height
+    are read from ``track``, the one the plan's km are measured on, None
+    without it.
     """
     # A night cites a discovery pass's queries, one source per category with
     # one publisher: who mapped it says more than each query's title.
@@ -238,6 +241,7 @@ def day_contents(
         effort_minutes=_recorded_effort_minutes(trip_figures),
         discovery=discovery,
         legs_km=_recorded_legs_km(trip_figures),
+        unmeasured=None if not track else _unmeasured(track),
     )
 
 
@@ -247,7 +251,7 @@ def stage_day_contents(days: Sequence[DayPlan], request: TripRequest) -> list[Da
     The same rows the report will hold, for the chat's view of a day before
     the plan is saved (``report.day_view``).
     """
-    return _day_contents(days, request, {}, {}, {}, {}, None, {})
+    return _day_contents(days, request, {}, {}, {}, {}, None, {}, None)
 
 
 def _day_contents(
@@ -259,6 +263,7 @@ def _day_contents(
     effort_minutes: Mapping[int, EffortModelMinutes],
     discovery: Mapping[str, Any] | None,
     legs_km: Mapping[int, float],
+    unmeasured: Sequence[tuple[float, float]] | None,
 ) -> list[DayContent]:
     lines = {entry["candidate_id"]: entry["line"] for entry in stop_lines(request)}
     days = []
@@ -337,12 +342,27 @@ def _day_contents(
                 stops=tuple(rows),
                 service_gaps=day_service_gaps(discovery, day.start_km, day.end_km),
                 overnight_legs_km=legs_km.get(day.day),
+                flat_km=None
+                if unmeasured is None
+                else _within(unmeasured, day.start_km, day.end_km),
             )
         )
     return days
 
 
 _RIDING_ORDER = {"before": 0, "during": 1, "after": 2}
+
+
+def _unmeasured(track: Sequence[Point]) -> list[tuple[float, float]]:
+    return unmeasured_stretches(track, cumulative_distances_m(track))
+
+
+def _within(
+    stretches: Sequence[tuple[float, float]], from_km: float, to_km: float
+) -> tuple[tuple[float, float], ...]:
+    """The stretches cut to a day's km, those shorter than the report names left out."""
+    cut = ((max(a, from_km), min(b, to_km)) for a, b in stretches)
+    return tuple((a, b) for a, b in cut if round(b - a, 6) >= MIN_FLAT_STRETCH_KM)
 
 
 def _area(stop: PlannedStop) -> AreaOffer | None:

@@ -1,11 +1,12 @@
 # Slice 12 — HTML views: the rider page and the dev page
 
-**Status: designed (2026-12-23), not started.** The rider page is the MD
-report converted to HTML (owner, 2026-12-23, § Decisions for the owner).
-Split from the recording, now slice 13, on 2026-11-22. PLAN.md § V1 scope is
-the scope and § Slice order its place.
+**Status: task 1 built (0.94.4, 2026-12-23), awaiting the owner's look.**
+The rider page is the MD report converted to HTML (owner, 2026-12-23,
+§ Decisions for the owner). Split from the recording, now slice 13, on
+2026-11-22. PLAN.md § V1 scope is the scope and § Slice order its place.
 
-**To pick up:** task 1 (§ Tasks). Read § The design and the task; § What the
+**To pick up:** task 2 (§ Tasks), after the owner has seen task 1's record
+(§ Tasks, *Task 1 as built*). Read § The design and the task; § What the
 code holds today is the evidence behind them.
 
 ## Why it is a slice
@@ -172,6 +173,86 @@ in it (design.md rule 12); its *Done when* names its level (testing § 2).
 flat stretch on its day and its profile draws it dashed (L0 over the
 scenario's track, and the replay's report diff showing it); route-2's Żabka
 row reads «—» in the report and in the day view (L1 replay).
+
+#### Task 1 as built (0.94.4, 2026-12-23)
+
+A patch version: the report's text and its profile change, the contract as
+it was.
+
+- **Model changes.** `DayContent.flat_km` added: the day's stretches with
+  no height, (from km, to km), empty where every point has one, None
+  without a track. `MapContent.flat` added: (day, from km, to km), the
+  stretches the profile draws. `utils.geo.unmeasured_stretches(points,
+  cumulative)` finds them over the whole track: from the last point with a
+  height before a stretch to the first after it, to the track's end at an
+  end; the content core cuts them to each day and drops those under
+  `MIN_FLAT_STRETCH_KM` (0.1, `constants/route.py`). `day_contents` takes
+  the track; `stage_day_contents` and `save-plan`'s day view pass none, so
+  the chat's day line says nothing of it (below).
+- **The text.** «- **Distance:** 64.7 km, 708 m of climbing; km 20.0–40.0
+  has no height in the track and is counted flat.» Several read «km a–b,
+  km c–d and km e–f have … are counted flat»; a day with heights for under
+  half its km adds «, so the day has no height profile».
+- **The profile.** A dashed line at the level held across the stretch, then
+  a dashed step to the first height after it; «no height, counted flat»
+  below the line, above it where the line lies on the floor. A pin or stop
+  inside the stretch stands on the held level. A stretch at the track's
+  start holds the first height after it, with no step.
+- **The detour.** `day_view._stop_cells`: «—» where `StopRow.riding` is not
+  `during` (D-86: off the ride no detour applies); `detour_min` stored as
+  it was. The MD, the chat's day views and the rider page share the cell.
+- **D-09 amended** as one rule (design.md rule 14): where it is flat is
+  said, in the route's summary and in the report per day, its profile
+  dashed or left out. `decision_counts.py D-09`: 24 lines before, 27 after;
+  ids out 2 → 2, in 4 → 4, dates 1, owner marks 0.
+- **Readers** (`grep -rn "DayContent(\|MapContent(\|\.flat_km\|\.flat\b"`
+  over `src/`, `scripts/`, `tests/helpers/`): the content core (the one
+  constructor), `report/map.py` (`report_maps`, `profiled`),
+  `report/markdown.py` (`_flat_text`), `report/profile.py`, and the value
+  classes in `constants/result.py` (`calculated` for both). No script or
+  helper reads either type's fields.
+- *Decided while building:*
+  - **The profile's coverage rule is by km, from `flat_km`**
+    (`map.profiled`): a day has a profile where its flat stretches cover at
+    most half its distance. It was by the thinned points carrying a height;
+    the text and the drawing now read one source, so «so the day has no
+    height profile» cannot disagree with the drawing.
+  - **The whole trip's profile is still left out when any day lacks one**,
+    as before; only that day's line says why. On a trip of several days the
+    trip's profile then goes without a word of its own.
+  - **The chat's day line does not name the stretches**: the variant and
+    plan day views are built without the track (`flat_km` None). The
+    report is the task's scope; giving the day views the track is a
+    possible follow-up, not built.
+  - **L1 by a dry-run file, not the scenario's replay.** A run's track is
+    fixed at `new-run` (`_run_track` reads the manifest's), and
+    `route-1-elevation-missing` runs on route 1's run with the partial
+    tracks passed to single commands, so its report reads the full track
+    whatever steps are added. `tests/fixtures/dry-runs/route-1-elevation-part.json`
+    runs the chain on `elevation-part.gpx` from route 1's recordings to
+    `save-report`; `test_dry_runs.py` reads its report and profile.
+- *Checked:* `uv run pytest` 3431 passed, 1 skipped; `ruff check .` and
+  `ruff format --check .` clean. `replay_versions.py` (HEAD): every
+  scenario held under both; the only differences are the detour cell, «0.0
+  min» → «—», on every off-ride row (route-2's and route-2-finish-by-detours'
+  Żabka row; route-1's Bardo and Świdnica rows across its variants) and the
+  closing line's time. No scenario's report gained the flat-stretch line,
+  for the reason above. The dry run's profile rendered to PNG and read by
+  eye: the dash at 677 m from km 20 to 40, the step down to 300 m, stop 3
+  and Bielawa on the dashed level, the label clear of both.
+- *L0 added:* `test_utils_geo` (stretches at the ends and between heights;
+  the scenario's track: one stretch km 20–40; no height: one stretch),
+  `test_report_content` (the scenario's tracks through the content core,
+  the day's line and the profile; no track: `flat_km` None),
+  `test_report_map` (the stretch carried; the km rule), `test_report_profile`
+  (the dashed line's three points, a pin on the held level),
+  `test_report_markdown` (one, three and a whole-day stretch),
+  `test_report_day_view` (the off-ride dash, a riding stop's 0.0 kept).
+- *Tool candidates:* none. The profile was rendered by hand with cairosvg
+  twice before `render_svgs.py` was found to take a dry run's folder too.
+- *Left for the owner:* the wording above, and the profile by eye
+  (`dry_run.py tests/fixtures/dry-runs/route-1-elevation-part.json`, then
+  `render_svgs.py` on the case's run folder the report names).
 
 ### 2. The rider page
 

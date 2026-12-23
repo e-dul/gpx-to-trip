@@ -26,6 +26,7 @@ from gpx_to_trip.utils.geo import (
     path_length_m,
     rounded,
     segment_lengths_m,
+    unmeasured_stretches,
 )
 
 EXAMPLES = REPO_ROOT / "example"
@@ -493,3 +494,28 @@ def test_rounding_keeps_an_unknown_value_unknown():
     assert rounded(None) is None
     assert rounded(2.449) == 2.4
     assert rounded(2.449, 2) == 2.45
+
+
+def test_a_stretch_with_no_height_runs_between_the_heights_around_it_or_to_the_tracks_end():
+    """D-09: the level is held from the last height before it to the first after it."""
+    heights = [None, None, 100.0, 101.0, None, None, 103.0, None]
+    points = [Point(50.0, 16.0 + i * 0.001, ele) for i, ele in enumerate(heights)]
+    km = [d / 1000.0 for d in cumulative_distances_m(points)]
+
+    stretches = unmeasured_stretches(points, cumulative_distances_m(points))
+
+    assert stretches == [(km[0], km[2]), (km[3], km[6]), (km[6], km[7])]
+    assert unmeasured_stretches(points[2:4], cumulative_distances_m(points[2:4])) == []
+
+
+def test_a_track_with_no_height_is_one_stretch_and_the_scenarios_gap_is_found():
+    track = load_track(
+        FIXTURES / "scenarios" / "route-1-elevation-missing" / "inputs" / "elevation-part.gpx"
+    )
+    cumulative = cumulative_distances_m(track.points)
+    bare = [Point(p.lat, p.lon) for p in track.points]
+
+    ((from_km, to_km),) = unmeasured_stretches(track.points, cumulative)
+
+    assert round(from_km) == 20 and round(to_km) == 40
+    assert unmeasured_stretches(bare, cumulative) == [(0.0, cumulative[-1] / 1000.0)]

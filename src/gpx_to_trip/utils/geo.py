@@ -27,7 +27,9 @@ ascent -- so the bins would not sum to the ascent ``inspect-route`` reports.
 Each bin carries its ascent and the cumulative ascent to its end: a day's
 effort is a sum of bins, a boundary's cost the difference of two cumulative
 figures. ``coarsen`` merges bins by addition rather than remeasuring, so a
-coarse profile reports the same totals (D-09).
+coarse profile reports the same totals (D-09). ``unmeasured_stretches`` says
+where that level is held: each stretch with no height, between the heights
+around it.
 """
 
 from __future__ import annotations
@@ -452,6 +454,29 @@ def elevation_profile(
         )
 
     return ElevationProfile(bin_km=bin_km, threshold_m=threshold_m, bins=bins)
+
+
+def unmeasured_stretches(
+    points: Sequence[Point], cumulative_m: Sequence[float]
+) -> list[tuple[float, float]]:
+    """The stretches with no height in the track, as (from km, to km), in track order.
+
+    A stretch runs from the last point with a height before it to the first
+    after it, where the model holds the level (D-09); at an end of the track
+    it runs to the end. A track with no height at all is one stretch.
+    """
+    stretches: list[tuple[float, float]] = []
+    start: int | None = None
+    for i, point in enumerate(points):
+        if point.ele is None:
+            if start is None:
+                start = max(i - 1, 0)
+        elif start is not None:
+            stretches.append((cumulative_m[start] / 1000.0, cumulative_m[i] / 1000.0))
+            start = None
+    if start is not None:
+        stretches.append((cumulative_m[start] / 1000.0, cumulative_m[-1] / 1000.0))
+    return stretches
 
 
 # Metres per degree of latitude on the sphere ``haversine_m`` measures on, so

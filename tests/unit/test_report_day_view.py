@@ -97,3 +97,19 @@ def test_a_stop_row_says_what_its_place_is_unless_its_name_does():
         "Fast food (unnamed, OSM node/7)",
         "Meal at km 30.0",
     ]
+
+
+def test_an_off_ride_stop_has_no_detour_whatever_it_stores():
+    """D-86: off the ride no detour applies; a dash, not «0.0 min» (route-2's Żabka row)."""
+    plan = written_plan()
+    for stop in plan.days[0].stops:
+        stop.detour_min = 0.0
+
+    view = day_view(day_contents(plan), "plan")
+
+    # A row's cells: number, arrival, km, stop, whose, minutes, detour, research.
+    cells = [line.split(" | ") for line in view.splitlines() if line.startswith("| ")]
+    detour = {row[3]: row[6] for row in cells if len(row) == 8}
+    assert detour["Example Town walk *(before the ride)*"] == "—"
+    assert detour["Example Lake meal *(after the ride)*"] == "—"
+    assert detour["Example \\| Castle"] == "0.0 min"

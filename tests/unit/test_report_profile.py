@@ -83,3 +83,22 @@ def test_a_marker_at_the_profiles_end_is_kept_whole_inside_it():
     (marker,) = [r for r in root.iter(f"{_NS}rect") if r.get("rx")]
 
     assert float(marker.get("x")) + float(marker.get("width")) <= 800
+
+
+def test_a_stretch_with_no_height_is_dashed_at_the_held_level_and_labelled():
+    """D-09: the model holds the last height across it, and the drawing says so."""
+    before = tuple((i * 0.7, 300.0 + i) for i in range(30))
+    after = tuple((i * 0.7, 250.0) for i in range(50, 101))
+    view = _view(profile=((1, before), (1, after)), flat=((1, before[-1][0], after[0][0]),))
+    root = ET.fromstring(profile_svg(view, "Height of day 1"))
+
+    (dashed,) = [p for p in root.iter(f"{_NS}polyline") if p.get("stroke-dasharray")]
+    (start, held, end) = [tuple(map(float, xy.split(","))) for xy in dashed.get("points").split()]
+
+    # Level from the last height before it to the km after it, then to the height there.
+    assert start[1] == held[1] and held[0] == end[0] and end[1] > held[1]
+    # A pin inside the stretch stands on the level held (Midway at km 21.5).
+    pins = [c for c in root.iter(f"{_NS}circle") if c.get("r") == "3"]
+    (pin,) = [c for c in pins if start[0] < float(c.get("cx")) < held[0]]
+    assert float(pin.get("cy")) == start[1]
+    assert "no height, counted flat" in _texts(profile_svg(view, "Height of day 1"))

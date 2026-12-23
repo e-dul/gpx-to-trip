@@ -6,6 +6,10 @@ merged where they would overlap, each day's end a square, and the towns and
 each day's start and end as named pins above. From ``MapContent.profile``
 and the km each stop, end and name carries; nothing computed but the
 drawing's positions. No profile where the track records no heights.
+
+A stretch with no height in the track (``MapContent.flat``) is a dashed line
+at the level the model holds across it, the last height before it, labelled,
+then down or up to the first height after it (D-09).
 """
 
 from __future__ import annotations
@@ -32,7 +36,10 @@ def profile_svg(content: MapContent, title: str) -> str:
     if len(samples) < 2:
         return ""
     kms = [km for km, _ in samples]
-    first, last = kms[0], kms[-1]
+    # A stretch with no height at the track's start or end widens the km
+    # range: it is drawn too.
+    first = min([kms[0]] + [from_km for _, from_km, _ in content.flat])
+    last = max([kms[-1]] + [to_km for _, _, to_km in content.flat])
     low = min(h for _, h in samples)
     high = max(max(h for _, h in samples), low + _MIN_RISE_M)
 
@@ -42,7 +49,13 @@ def profile_svg(content: MapContent, title: str) -> str:
     def y(metres: float) -> float:
         return _BOTTOM - (metres - low) / (high - low) * (_BOTTOM - _TOP)
 
+    flat = [_held(samples, kms, from_km, to_km) for _, from_km, to_km in content.flat]
+
     def height_at(km: float) -> float:
+        # Inside a stretch with no height, a pin stands on the level held.
+        for from_km, to_km, held, _ in flat:
+            if from_km <= km < to_km:
+                return held
         i = min(max(bisect.bisect_left(kms, km), 0), len(kms) - 1)
         return samples[i][1]
 
@@ -68,6 +81,8 @@ def profile_svg(content: MapContent, title: str) -> str:
                 'stroke-linejoin="round"/>'
             ),
         ]
+    for stretch in flat:
+        out += _flat_stretch(*stretch, x, y)
     for label in content.labels:
         # A day's end is its own km, a few metres past the last height
         # sampled: within the tolerance it is pinned at the profile's edge.
@@ -88,6 +103,46 @@ def profile_svg(content: MapContent, title: str) -> str:
     )
     out.append("</svg>")
     return "\n".join(out) + "\n"
+
+
+def _held(
+    samples: list[tuple[float, float]], kms: list[float], from_km: float, to_km: float
+) -> tuple[float, float, float, float | None]:
+    """A stretch with no height, the level held across it and the height after it, if any.
+
+    The level held is the last height before the stretch; at the track's
+    start, where none is, the first after it, and then no step follows.
+    """
+    before = bisect.bisect_right(kms, from_km) - 1
+    after = bisect.bisect_left(kms, to_km)
+    resumed = samples[after][1] if after < len(samples) else None
+    if before < 0:
+        return from_km, to_km, resumed if resumed is not None else samples[0][1], None
+    return from_km, to_km, samples[before][1], resumed
+
+
+def _flat_stretch(
+    from_km: float, to_km: float, held: float, resumed: float | None, x, y
+) -> list[str]:
+    """A stretch with no height: dashed at the held level, named «no height, counted flat»."""
+    points = [(from_km, held), (to_km, held)]
+    if resumed is not None:
+        points.append((to_km, resumed))
+    path = " ".join(f"{x(km):.1f},{y(h):.1f}" for km, h in points)
+    middle = x((from_km + to_km) / 2)
+    # Below the line, clear of the stop pins above it; above where the line
+    # lies on the floor, clear of the km along the bottom.
+    label_y = y(held) + 14 if y(held) + 14 < _BOTTOM else y(held) - 6
+    return [
+        (
+            f'<polyline points="{path}" fill="none" stroke="#555555" stroke-width="2" '
+            'stroke-dasharray="6,4"/>'
+        ),
+        (
+            f'<text x="{middle:.1f}" y="{label_y:.1f}" font-size="10" text-anchor="middle" '
+            'fill="#555555">no height, counted flat</text>'
+        ),
+    ]
 
 
 def _axes(first: float, last: float, low: float, high: float, x, y) -> list[str]:

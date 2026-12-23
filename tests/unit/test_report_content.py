@@ -7,12 +7,16 @@ import re
 from datetime import date, datetime
 from typing import Any
 
+from helpers.paths import FIXTURES
 from helpers.report_helpers import content, written_plan
 
+from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.sources import Source
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.report.content import day_contents, failed_searches, not_searched
+from gpx_to_trip.report.markdown import day_lines
+from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.types.report import Metadata
 
 
@@ -196,3 +200,26 @@ def test_nothing_internal_is_held_outside_the_metadata():
         assert not re.search(r"\b[DRA]-\d", text), text
         assert "133834Z" not in text and "plans/" not in text and ".json" not in text, text
         assert "castle-official" not in text, text
+
+
+def test_route_1s_track_with_no_height_from_km_20_to_40_is_named_and_drawn_dashed():
+    """D-09 on route-1-elevation-missing's track: the day's line names the stretch, the profile dashes it."""
+    inputs = FIXTURES / "scenarios" / "route-1-elevation-missing" / "inputs"
+    part = load_track(inputs / "elevation-part.gpx").points
+    none = load_track(inputs / "elevation-none.gpx").points
+
+    report = content(written_plan(), track=part)
+    bare = content(written_plan(), track=none)
+
+    ((from_km, to_km),) = report.days[0].flat_km
+    assert (round(from_km), round(to_km)) == (20, 40)
+    assert report.maps[0].flat == ((1, from_km, to_km),)
+    assert "km 20.0–40.0 has no height in the track and is counted flat" in "\n".join(
+        day_lines(report)
+    )
+    svg = profile_svg(report.maps[0], "Height of the trip")
+    assert 'stroke-dasharray="6,4"' in svg and "no height, counted flat" in svg
+    # With no height at all, no profile, and the day says why.
+    assert profile_svg(bare.maps[0], "Height of the trip") == ""
+    assert "so the day has no height profile" in "\n".join(day_lines(bare))
+    assert content(written_plan()).days[0].flat_km is None

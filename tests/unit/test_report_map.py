@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 from helpers.report_helpers import written_plan
 
 from gpx_to_trip.report.content import day_contents
-from gpx_to_trip.report.map import report_maps
+from gpx_to_trip.report.map import profiled, report_maps
 from gpx_to_trip.utils.geo import Point, cumulative_distances_m, point_at_km
 
 # A straight track east along 50° N, about 72 km, a point every 72 m.
@@ -86,13 +88,24 @@ def test_without_a_track_there_is_no_map():
 
 def test_a_stretch_without_heights_breaks_the_profile_and_too_few_heights_give_none():
     plan = written_plan()
-    days = day_contents(plan)
     gap = [Point(p.lat, p.lon, ele=None if 300 <= i < 500 else 200.0) for i, p in enumerate(TRACK)]
     sparse = [Point(p.lat, p.lon, ele=200.0 if i < 300 else None) for i, p in enumerate(TRACK)]
 
-    (view,) = report_maps(plan, days, gap, DISCOVERY)
-    (bare,) = report_maps(plan, days, sparse, DISCOVERY)
+    (view,) = report_maps(plan, day_contents(plan, track=gap), gap, DISCOVERY)
+    (bare,) = report_maps(plan, day_contents(plan, track=sparse), sparse, DISCOVERY)
 
     first, second = (line for _, line in view.profile)
     assert first[-1][0] < 21.5 and second[0][0] > 35.7
-    assert bare.profile == ()
+    # The stretch the profile breaks at is carried to be drawn at the held level.
+    ((day, from_km, to_km),) = view.flat
+    assert day == 1 and from_km == first[-1][0] and to_km == second[0][0]
+    assert bare.profile == () and bare.flat == ()
+
+
+def test_a_day_has_a_profile_where_the_track_has_heights_for_half_its_km():
+    """The text and the drawing read one rule, by km, from the day's flat stretches."""
+    (day,) = day_contents(written_plan())
+
+    assert profiled(dataclasses.replace(day, flat_km=((0.0, 32.3),)))
+    assert not profiled(dataclasses.replace(day, flat_km=((0.0, 20.0), (40.0, 52.4))))
+    assert profiled(dataclasses.replace(day, flat_km=None))

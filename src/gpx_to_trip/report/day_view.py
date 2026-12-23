@@ -125,7 +125,10 @@ def _stop_cells(number: int, stop: StopRow) -> dict[str, str]:
         "Stop": name,
         "Whose": _whose(stop),
         "Minutes": _minutes(stop.minutes) + (f" *({mark})*" if mark else ""),
-        "Detour": "—" if stop.detour_min is None else f"{stop.detour_min:.1f} min",
+        # Off the ride no detour applies (D-86): a dash, as for a row with no such value.
+        "Detour": "—"
+        if stop.detour_min is None or stop.riding != "during"
+        else f"{stop.detour_min:.1f} min",
         "Research": _research(stop) or "—",
     }
 
