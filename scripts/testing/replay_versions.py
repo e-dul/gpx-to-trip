@@ -111,7 +111,7 @@ def _source(ref: str, scratch: Path) -> Path:
 def _first_failing(steps: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
     """The first step not as recorded, or breaking its expectation: what a reader looks at first."""
     for step in steps:
-        if step["status"] != step["recorded"] or step["broken"]:
+        if not step["as_recorded"] or step["broken"]:
             return {
                 "seq": step["seq"],
                 "command": step["command"],

@@ -1,0 +1,39 @@
+{
+ "request": {
+  "preferences": {
+   "interests": [
+    "I don't want churches or museums with tours"
+   ],
+   "stop_preferences": [
+    "No other stops needed besides food and resupply",
+    "no sit-down meal needed",
+    "Day 1: up to 30 min for things to see from outside along the way, nothing with a tour or a ticket",
+    "No outside-only sights on day 2"
+   ],
+   "interest_categories": [
+    "food",
+    "supplies"
+   ],
+   "declined_places": [
+    "way/411235646"
+   ]
+  },
+  "mandatory_stops": [
+   "Day 1 make a stop at the palace in Milicz for 20min",
+   "day 2 I want 30min at Zamek Książąt Głogowskich in Głogów",
+   "on day 2, after the ride, I want 1 h walking Głogów old town"
+  ]
+ },
+ "quotes": {
+  "preferences.stop_preferences": {
+   "No outside-only sights on day 2": [
+    "No outside-only sights on day 2."
+   ]
+  },
+  "mandatory_stops": {
+   "on day 2, after the ride, I want 1 h walking Głogów old town": [
+    "And on day 2, after the ride, I want 1 h walking Głogów old town."
+   ]
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "request": {
+  "preferences": {
+   "interests": [
+    "I don't want churches or museums with tours"
+   ],
+   "stop_preferences": [
+    "No other stops needed besides food and resupply"
+   ],
+   "interest_categories": [
+    "food",
+    "supplies"
+   ],
+   "declined_places": [
+    "way/411235646"
+   ]
+  }
+ },
+ "stated": {
+  "preferences.interest_categories": "No other stops needed besides food and resupply",
+  "preferences.declined_places": "I don't want churches or museums with tours"
+ }
+}

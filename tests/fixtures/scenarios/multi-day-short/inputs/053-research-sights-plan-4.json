@@ -1,0 +1,197 @@
+{
+ "worker": "research-sights",
+ "task": "Access, hours, visit minutes and visit forms on 2027-06-06 for the Głogów castle (relation/8156873), quota 12.",
+ "brief": "/home/emil/gpx-trial-11a/run-20261223T170133Z/runs/20261223T170138Z-multi-day-short/workers/brief-research-sights-v3.json",
+ "candidates": [
+  {
+   "name": "Zamek Książąt Głogowskich",
+   "kind": "attraction",
+   "osm_type": "relation",
+   "osm_id": 8156873,
+   "at_km": 151.568,
+   "source_ids": [
+    "research-sights-4-home",
+    "research-sights-4-price",
+    "research-sights-4-regulamin",
+    "research-sights-4-wikivoyage",
+    "research-sights-4-komoot"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-4-home",
+      "research-sights-4-price",
+      "research-sights-4-regulamin"
+     ],
+     "value": "Individuals may visit; Sat-Sun only at set times (notice, no end date); renovation: entrance on ul. Zamkowa, call to arrange"
+    },
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-4-home",
+      "research-sights-4-price",
+      "research-sights-4-regulamin"
+     ],
+     "value": "Sun 6 Jun: visits only at 10:00, 11:30, 13:00, 14:30, 15:30 (notice of 14.08.2026, no end date); Mo-Tu closed; Wed-Fri 10-17 (regulamin says Wed-Sun 10-17)"
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_forms": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-4-price",
+      "research-sights-4-regulamin"
+     ],
+     "value": [
+      "interior exhibitions",
+      "castle tower",
+      "courtyard",
+      "guided tour"
+     ]
+    }
+   },
+   "notes": "Interior exhibitions: normal 15 zl, reduced 9 zl, family (2 adults + 1-4 children) 35 zl, temporary exhibition 7 zl; Friday entry free (price page). Castle tower: separate 8 zl ticket, open 1 Apr-31 Oct, weather-dependent; last entry to exhibitions and tower 45 min before closing (regulamin). Courtyard: free, Sat-Sun 10:00-17:00 (price page). Guide: 30 zl for up to 30 people, optional for individuals and subject to availability (regulamin). Group visits (10 or more) by booking at least 3 working days ahead, (76) 834 10 81 ext. 43; the notice asks callers to ring (76) 834 10 81 or <phone> for access. Closed on public holidays including 1 Jan, 1 and 3 May, 1 Nov, 11 Nov, 25-26 Dec. Wikivoyage (crowd-sourced) lists Wed-Sun 10:00-17:00 and 12 zl, out of date against the operator's pages. Identity not claimed here: the prefetched Wikipedia summary already answers it. Position at_km from the brief; the castle lies by Brama Brzostowska, Glogow.",
+   "uncertainty": "Sunday hours rest on an undated-end notice that the museum's own regulamin contradicts; the visit length is unknown."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-4-home",
+   "title": "Muzeum Archeologiczno-Historyczne w Głogowie - home page with notice of 14.08.2026",
+   "publisher": "Muzeum Archeologiczno-Historyczne w Głogowie",
+   "url": "https://muzeum.glogow.pl",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access and hours of the castle museum: weekend visits at set times, Monday and Tuesday closed, holiday notices",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "The notice has no end date, so its period cannot be tested against the ride date; the page carries a holiday notice of 21 Dec 2026 for the winter, which does not reach June 2027.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "id": "research-sights-4-price",
+   "title": "Godziny pracy i cennik (opening hours and price list)",
+   "publisher": "Muzeum Archeologiczno-Historyczne w Głogowie",
+   "url": "https://muzeum.glogow.pl/p,91,godziny-pracy-i-cennik",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "hours, prices, courtyard hours and tower season for the castle museum",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Gives the Sunday visit times as 10:00, 11:30, 13:00, 14:30 and 15:00, while the notice repeats them with 15:30 for the last visit; no end date on the notice. Does not say whether individual visits are possible without a guide; the regulamin says they are.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "id": "research-sights-4-regulamin",
+   "title": "Regulamin zwiedzania (visitor regulations)",
+   "publisher": "Muzeum Archeologiczno-Historyczne w Głogowie",
+   "url": "https://muzeum.glogow.pl/p,117,regulamin-zwiedzania",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "individual and guided visits, booking, tower season and last entry",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States Wed-Sun 10:00-17:00, which conflicts with the later notice on opening days and Sunday hours; the page itself says the notice is the more recent document. States no visit or tour length in minutes.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "id": "research-sights-4-wikivoyage",
+   "title": "Głogów - Wikivoyage (castle entry)",
+   "publisher": "Wikivoyage",
+   "url": "https://en.wikivoyage.org/wiki/G%C5%82og%C3%B3w",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "crowd-sourced hours and price of the castle museum",
+   "status": "conflicting",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Lists Wed-Sun 10:00-17:00 and 12 zl, which the operator's own pages contradict; cited only to show the disagreement.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "id": "research-sights-4-komoot",
+   "title": "Komoot highlight 2903795 - castle FAQ",
+   "publisher": "Komoot",
+   "url": "https://www.komoot.com/highlight/2903795",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "general hours and free Friday entry",
+   "status": "inconclusive",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Its FAQ hours are unsourced and it tells the reader to check the official site; gives no prices, visit length or tower rules.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Which hours hold on Sunday 6 June 2027: the notice of 14 Aug 2026 (weekend visits at five set times, no end date) or the regulamin's Wed-Sun 10:00-17:00. The museum's pages disagree; ask (76) 834 10 81.",
+  "Visit length in minutes is unknown: no source gives one; the last entry is 45 minutes before closing, which bounds the timing only.",
+  "Whether a Sunday visitor can walk into the exhibitions without a booked tour: the notice limits weekend visits to set times and asks callers to phone; not settled.",
+  "Sunday list shows 15:00 on the price page and 15:30 in the notice; the last weekend time is uncertain.",
+  "The tower is open 1 Apr-31 Oct, depends on weather, and its closure on a given day is unknown."
+ ],
+ "failed_research": [
+  {
+   "what": "Wikidata Q9386534 fetch: no official website (P856), no address and no museum statement; nothing on access or hours.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "what": "Search 'Muzeum Archeologiczno-Historyczne Głogów zamek godziny otwarcia': only snippets of an undated local-news article on the tower (hours and 4 zl); page not fetched and superseded by the operator's pages.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "what": "Search on castle tower tickets and visit time: undated local-news snippets only; no visit duration or current prices.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "what": "Search for the museum's official site: no official URL in the results, only undated local news.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "what": "Fetch of a miedziowefakty.pl local-news article on the tower: HTTP 403, body not retrieved.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "what": "Search 'Glogow castle Gothic tower guided tour': no tour length and no tower-climbing rule; pointed to the Wikivoyage page, which was read as a source.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  },
+  {
+   "what": "Search for the visit duration in Polish (tower and museum time): nothing that applies to this castle; a 40-60 minute figure found belongs to another museum's regulations and is not used.",
+   "candidate_refs": [
+    "relation/8156873"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 12,
+ "budget_note": null
+}

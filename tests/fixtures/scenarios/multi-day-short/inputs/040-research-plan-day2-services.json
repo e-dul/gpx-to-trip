@@ -1,0 +1,47 @@
+{
+ "day": 2,
+ "from_km": 78.0,
+ "to_km": 152.556,
+ "topics": [
+  {
+   "name": "Food and resupply on a Sunday, day 2",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 391820258,
+     "note": "The only food in the thin stretch from Wąsosz to the meal stop."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 422643805,
+     "selected_by": "rider",
+     "note": "The planned meal stop, a shop on a Sunday; the rider left the food check to the planner."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 3267999229,
+     "selected_by": "rider",
+     "note": "The planned rest break at a food place in Wąsosz; mapped open daily, to confirm."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 5923950925,
+     "selected_by": "rider",
+     "note": "A shop in Wąsosz of a chain that may open on Sunday, as a resupply before the thin stretch."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 3120151344,
+     "selected_by": "rider",
+     "note": "The first mapped food after the gap, km 139."
+    }
+   ]
+  }
+ ]
+}

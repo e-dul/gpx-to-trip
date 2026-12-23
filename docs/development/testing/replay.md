@@ -20,7 +20,9 @@ alone with its report:
 uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [--baseline] [--against runs/<run>]
 ```
 
-- **What fails.** A step whose status is not the recorded one, a step that
+- **What fails.** A step whose status is not the recorded one (a step marked
+  `projection_refused`, refused in the run for its `--field` alone, which the
+  script drops, fails only if refused), a step that
   breaks its authored expectation (`must`: codes it returns or not, a value its
   data holds, the decision it cites), any property of § 4, and, in a recorded
   run's own script (no `base`, no `faults`), a probe of its track (§ 13) the
@@ -44,7 +46,10 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
   runs/<run> --out tests/fixtures/scenarios/<id> --recordings
   tests/fixtures/recordings/<route>`, the recordings first made by
   `scripts/testing/record_responses.py` (D-100), then `--against runs/<run>` until every
-  difference is explained, then `--write-baseline`. An authored case is a
+  difference is explained, then `--write-baseline`. Copy a run with its file
+  times (`cp -a`): a file written after the call that read it is a refused
+  attempt, left out. A path the run named from another checkout (a trial
+  worktree) is written as the relative path another call named it by. An authored case is a
   `script.json` whose `base` names another's: its steps run after the base's,
   each with the status and `must` its rule gives, and its own inputs beside it.
   A fault is a step's `faults`: a recording's name or a pattern of names

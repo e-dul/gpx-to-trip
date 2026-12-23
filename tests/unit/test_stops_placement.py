@@ -190,10 +190,12 @@ def test_a_placed_break_is_counted_where_it_was_placed_before_a_stop_just_past_i
 
     meal = next(stop for stop in placed.stops if stop.get("at_km") == pytest.approx(39.904))
     rider = placed.decided[0].stop
-    # 39.904 km at 20 km/h is 1.995 h of riding; 39.94 km 1.997 h.
-    assert meal["arrival"] == "10:59"
-    # 30 minutes later, and the ride out to the bar and half the one to the lake.
-    assert rider["arrival"] == "11:30"
+    # 39.904 km at 20 km/h is 1.995 h of riding, 10:59.7 rounded up (D-74);
+    # 39.94 km 1.997 h.
+    assert meal["arrival"] == "11:00"
+    # 30 minutes later, and the ride out to the bar and half the one to the
+    # lake, rounded up (D-74).
+    assert rider["arrival"] == "11:31"
 
 
 @pytest.mark.parametrize("how", ["matched", "settled"])

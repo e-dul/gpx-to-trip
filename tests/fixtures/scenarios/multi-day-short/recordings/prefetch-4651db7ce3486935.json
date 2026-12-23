@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek_w_W%C4%85soszu_%28wojew%C3%B3dztwo_dolno%C5%9Bl%C4%85skie%29",
+ "recorded_at": "2026-12-17T09:05:40.423967Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Zamek w Wąsoszu (województwo dolnośląskie)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-17T09:05:40.423967Z"
+  }
+ ]
+}

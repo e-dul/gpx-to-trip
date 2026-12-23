@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://uciechow.ostrowwlkp.pl/",
+ "recorded_at": "2026-12-17T09:06:01.055321Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Parafia p.w. Podwyższenia Krzyża św.</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-17T09:06:01.055321Z"
+  }
+ ]
+}

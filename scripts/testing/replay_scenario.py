@@ -75,7 +75,18 @@ class Replayed:
     @property
     def mismatched(self) -> list[dict[str, Any]]:
         """Steps whose status is not the recorded one, or that break their authored expectation."""
-        return [s for s in self.steps if s["status"] != s["recorded"] or s["broken"]]
+        return [s for s in self.steps if not s["as_recorded"] or s["broken"]]
+
+
+def _as_recorded(step: dict[str, Any]) -> bool:
+    """Whether a replayed step returned its recorded status.
+
+    A call refused for its ``--field`` alone (``projection_refused``) did its
+    work; the script drops ``--field``, so it is as recorded unless refused.
+    """
+    if step.get("projection_refused"):
+        return step["status"] != "error"
+    return step["status"] == step["recorded"]
 
 
 def _resolve(value: str, places: dict[str, str]) -> str:
@@ -324,9 +335,11 @@ def _steps(steps: list[tuple[Path, dict]], places: dict[str, str]) -> Replayed:
                 "codes": sorted(codes),
                 "broken": _broken(step, envelope, codes),
                 "why": (step.get("must") or {}).get("why"),
+                "projection_refused": bool(step.get("projection_refused")),
                 "message": envelope["message"],
             }
         )
+        replayed.steps[-1]["as_recorded"] = _as_recorded(replayed.steps[-1])
     if replayed is None:
         raise ValueError("the script has no steps")
     return replayed

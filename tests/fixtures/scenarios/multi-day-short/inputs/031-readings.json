@@ -1,0 +1,23 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-day-1-make-a-stop-at-the-528a50",
+   "name": "Pałac Maltzanów",
+   "settlement": "Milicz",
+   "kind": "attraction",
+   "minutes": 20.0
+  },
+  {
+   "candidate_id": "stop-day-2-i-want-30min-at-za-a7e874",
+   "name": "Zamek Książąt Głogowskich",
+   "settlement": "Głogów",
+   "kind": "attraction",
+   "minutes": 30.0
+  },
+  {
+   "candidate_id": "stop-night-in-zmigrod-4ccf09",
+   "day": 1,
+   "settlement": "Żmigród"
+  }
+ ]
+}

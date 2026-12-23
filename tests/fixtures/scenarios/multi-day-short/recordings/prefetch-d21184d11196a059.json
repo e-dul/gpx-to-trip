@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Andrzeja_Boboli_w_Miliczu",
+ "recorded_at": "2026-12-17T09:05:27.350628Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół św. Andrzeja Boboli w Miliczu\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-17T09:05:27.350628Z"
+  }
+ ]
+}

@@ -8,7 +8,9 @@ Testing § 6 made a script. Reads a run's event log up to its first
 
 - `script.json`: one step per call, its argv with placeholders (`{repo}`,
   `{runs}`, `{run}`, `{inputs}`) and the status the run recorded; the calls
-  left out, each with why. Notes, reads (`query-*`) and the close are left out:
+  left out, each with why. A call refused for its `--field` alone, its
+  documents written, is marked `projection_refused`: the script drops
+  `--field`, so its replay is not refused. Notes, reads (`query-*`) and the close are left out:
   they change nothing a later step reads.
 - `inputs/`: each step's file inputs. A file the call read is used as it is
   where it was not written after the call; otherwise it is rebuilt from the
@@ -308,6 +310,20 @@ class Extraction:
         self.inputs = out / "inputs"
         self.subparsers = _subparsers()
         self.prefix = f"runs/{run.path.name}/"
+        # The relative paths the run's calls named: one named whole from
+        # another checkout's root (a trial worktree) is written as the relative
+        # one it ends in, as a replay starts from the repository.
+        self.relative = sorted(
+            {
+                str(item)
+                for call in run.calls
+                for value in (call.get("args") or {}).values()
+                for item in (value if isinstance(value, list) else [value])
+                if isinstance(item, str) and "/" in item and not item.startswith("/")
+            },
+            key=len,
+            reverse=True,
+        )
         # Per call seq, the recordings it reads with answers of its own.
         self.faults: dict[int, dict[str, list[dict]]] = {}
 
@@ -345,12 +361,21 @@ class Extraction:
             return "{run}/" + relative
         return "{scenario}/" + source
 
+    def _relative(self, path: str) -> str:
+        """``path`` as the relative path another call named it by, else as it is."""
+        return next((rel for rel in self.relative if path.endswith("/" + rel)), path)
+
     def step(self, number: int, call: dict) -> dict:
         command = call["command"]
         args = dict(call.get("args") or {})
         parser = self.subparsers[command]
         files = _file_arguments(parser, command)
         step: dict[str, Any] = {"seq": call["seq"], "command": command, "status": call["status"]}
+        codes = call.get("issue_codes") or []
+        if call["status"] == "error" and "field_unknown" in codes and self.run.written(call):
+            # Refused for its --field alone, after the call wrote its documents:
+            # the script drops --field, so the replay's step is not refused.
+            step["projection_refused"] = True
         positional: list[str] = []
         options: list[str] = []
         for action in parser._actions:
@@ -375,6 +400,8 @@ class Extraction:
                     rendered.append(self._file(call, number, dest, str(item), index, step))
                 elif isinstance(item, str) and item.startswith(self.prefix):
                     rendered.append("{run}/" + item[len(self.prefix) :])
+                elif isinstance(item, str) and item.startswith("/"):
+                    rendered.append(self._relative(item))
                 else:
                     rendered.append(item if isinstance(item, str) else json.dumps(item))
             if action.option_strings:

@@ -101,8 +101,8 @@ the case a rule does not name.
     it says is a product decision. When sorting prose out of a document or a
     docstring, sort each item by its level first. *Why:* a specification
     hidden in code stops being the single source.
-14. **An amended entry is rewritten as one rule** (on trial until slice
-    11a closes; the owner then keeps, changes or drops it). A rule change
+14. **An amended entry is rewritten as one rule** (tried through slice
+    11a; kept, owner, 2026-12-23). A rule change
     lists the `D-` entries it touches, each with its cases today and
     after. Each amended entry is rewritten so its *Rule* states one rule
     as it now stands, never given another dated paragraph; a case the new

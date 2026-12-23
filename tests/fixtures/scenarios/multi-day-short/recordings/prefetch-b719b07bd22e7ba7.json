@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://zagrodaedukacyjna.pl/zag_edu_farm/stodola-za-winklem-emilia-sznajder/",
+ "recorded_at": "2026-12-17T09:06:04.165302Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Stodoła za Winklem Emilia Sznajder – Zagroda Edukacyjna</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-17T09:06:04.165302Z"
+  }
+ ]
+}

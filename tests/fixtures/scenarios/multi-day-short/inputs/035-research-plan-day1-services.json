@@ -1,0 +1,30 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 78.0,
+ "topics": [
+  {
+   "name": "Food around the day 1 stretch with no shop",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 4328275328,
+     "selected_by": "rider",
+     "note": "The one backup inside the stretch with no shop; taken out of order because the rider left the check to the planner."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 302344552,
+     "selected_by": "rider",
+     "note": "The last mapped shop before the stretch with no shop."
+    }
+   ]
+  }
+ ]
+}

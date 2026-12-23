@@ -301,3 +301,63 @@ def test_a_url_two_calls_asked_serves_each_call_its_own_answers(tmp_path):
     earlier = extraction.faults[10][name]
     assert [json.loads(a["body"]).get("error") is None for a in earlier] == [False, False]
     assert 20 not in extraction.faults
+
+
+def test_a_track_named_from_another_checkout_is_the_one_new_run_named(tmp_path):
+    """Run 20261223T170138Z-multi-day-short, a smoke run in a trial worktree: one
+    `find-places-along-route` named the track by its absolute path there, which no
+    replay from the repository finds."""
+    calls = [
+        {
+            "seq": 1,
+            "ts": "2026-12-23T17:01:40+00:00",
+            "command": "new-run",
+            "status": "ok",
+            "args": {"track": "example/multi-day-short.gpx"},
+        },
+        {
+            "seq": 11,
+            "ts": "2026-12-23T17:02:40+00:00",
+            "command": "find-places-along-route",
+            "status": "warning",
+            "args": {"gpx": "/home/someone/trial/run-1/example/multi-day-short.gpx"},
+        },
+    ]
+    run = _run(tmp_path, [], calls, {})
+    extraction = extract.Extraction(run, tmp_path / "out")
+
+    argv = extraction.step(2, calls[1])["argv"]
+
+    assert "example/multi-day-short.gpx" in argv
+    assert not any("/home/someone" in item for item in argv)
+
+
+def test_a_call_refused_for_its_field_alone_replays_as_not_refused(tmp_path):
+    """Run 20261223T170138Z-multi-day-short: `propose-stages` (seq 22) and `validate-plan`
+    (seq 84) wrote their documents, then refused an unknown `--field`. The script drops
+    `--field`, so the replay returned a warning where the run recorded an error."""
+    wrote = {
+        "seq": 22,
+        "ts": "2026-12-23T17:02:58.296+00:00",
+        "duration_ms": 900,
+        "command": "propose-stages",
+        "status": "error",
+        "issue_codes": ["stop_candidates_stale", "field_unknown"],
+        "args": {},
+    }
+    refused = {**wrote, "seq": 23, "ts": "2026-12-23T17:04:00+00:00"}
+    row = {
+        "kind": "stages",
+        "number": 2,
+        "path": "stages/stages-v2.json",
+        "written_at": "2026-12-23T17:02:58.291+00:00",
+    }
+    run = _run(tmp_path, [row], [wrote, refused], {})
+    extraction = extract.Extraction(run, tmp_path / "out")
+
+    assert extraction.step(1, wrote)["projection_refused"] is True
+    assert "projection_refused" not in extraction.step(2, refused)
+    marked = {"recorded": "error", "projection_refused": True}
+    assert replay._as_recorded({**marked, "status": "warning"})
+    assert not replay._as_recorded({**marked, "status": "error"})
+    assert not replay._as_recorded({"recorded": "error", "status": "warning"})

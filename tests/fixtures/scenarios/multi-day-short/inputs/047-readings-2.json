@@ -1,0 +1,12 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-on-day-2-after-the-ride-0d71fd",
+   "settlement": "Głogów",
+   "kind": "attraction",
+   "minutes": 60.0,
+   "day_part": "after_ride",
+   "day": 2
+  }
+ ]
+}

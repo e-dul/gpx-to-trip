@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Krzy%C5%BCa_w_G%C5%82ogowie",
+ "recorded_at": "2026-12-17T09:05:28.688150Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół św. Krzyża w Głogowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-17T09:05:28.688150Z"
+  }
+ ]
+}

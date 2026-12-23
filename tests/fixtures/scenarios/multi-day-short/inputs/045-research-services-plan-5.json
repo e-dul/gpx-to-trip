@@ -1,0 +1,80 @@
+{
+ "worker": "research-services",
+ "task": "Identity and hours on 2027-06-06 for the brief's five food and resupply candidates, quota 5.",
+ "candidates": [
+  {
+   "name": "U Lachery",
+   "kind": "food",
+   "osm_type": "node",
+   "osm_id": 3267999229,
+   "at_km": 98.409,
+   "source_ids": [
+    "research-services-1-wanderlog"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-1-wanderlog"
+     ],
+     "value": "Listed as 'restauracja dębno', also known as U Lachery; location at Podmieście not confirmed"
+    }
+   },
+   "notes": "Settled from a search summary only; the listing was not opened. No address or phone found, so the Podmieście location is unconfirmed. The hours turn was not reached. A phone or address from the operator would close the lead.",
+   "uncertainty": "Whether this listing is the OSM node at Podmieście."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-services-1-wanderlog",
+   "title": "Restauracja Dębno (listing also known as U Lachery)",
+   "publisher": "Wanderlog",
+   "url": "https://wanderlog.com/place/details/3719665/restauracja-dębno",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "identity of U Lachery, from a search result",
+   "status": "inconclusive",
+   "tier": "unknown",
+   "original_id": null,
+   "limitations": "Read only as a search summary, the page not opened. Names the place as also known as U Lachery but gives no location, so it does not place the node at Podmieście. Crowd-sourced listing; no hours read.",
+   "candidate_refs": [
+    "node/3267999229"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Hours of all five candidates on 2027-06-06 are unknown: the quota went to the five identity turns and no hours turn was reached. For the day's food and resupply stops this means no operating hours are established at all.",
+  "The trading-day question for Sunday 2027-06-06 in PL (Żabka and the convenience store) is unresolved, so their mapped hours cannot be relied on even once found.",
+  "Gmina Wąsosz with postcode 56-210 was not confirmed by any result: searches for Wąsosz returned villages in Podlaskie, Konopiska and Koniecpol, and Osetno returned Lower Silesia, West Pomeranian and Podlaskie places, so the four unfound places may not be in the area the brief names."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'sklep Osetno gmina Wąsosz': no shop found; Osetno appears only in other gminas, not Wąsosz.",
+   "candidate_refs": [
+    "way/422643805"
+   ]
+  },
+  {
+   "what": "Search 'Żabka Wąsosz Świętego Jana Pawła II 28': no Żabka at that address; results gave Żabka branches in Gdańsk and Warsaw only.",
+   "candidate_refs": [
+    "node/5923950925"
+   ]
+  },
+  {
+   "what": "Search 'restauracja Wilków gmina Wąsosz': no restaurant in Wilków; Wilków appeared only as an accommodation listing abroad.",
+   "candidate_refs": [
+    "node/3120151344"
+   ]
+  },
+  {
+   "what": "Search 'bar Wąsosz Pocztowa 15c': no bar at that address; the Wąsosz brewery in Gmina Konopiska is not tied to it.",
+   "candidate_refs": [
+    "way/391820258"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 5,
+ "brief": "/home/emil/gpx-trial-11a/run-20261223T170133Z/runs/20261223T170138Z-multi-day-short/workers/brief-research-services-v2.json",
+ "budget_note": null
+}

@@ -299,6 +299,30 @@ def test_a_headless_sessions_rider_has_no_origin_and_is_still_the_rider(tmp_path
     ]
 
 
+def test_a_headless_sessions_message_queued_mid_turn_is_the_riders(tmp_path, run):
+    """D-97: the 2026-12-23 smoke run lost «… I want 1 h walking Głogów old town», sent while
+    the planner worked: the Agent SDK queued it with no origin, beside the planner's own task
+    notifications, which carry one."""
+    queued = _queued(4, "and 1 h in the old town after the ride")
+    del queued["attachment"]["origin"]
+    notice = _queued(4, "<task-notification>a worker returned</task-notification>")
+    notice["attachment"].update(
+        commandMode="task-notification",
+        origin={"kind": "task-notification", "producer": "session-task"},
+    )
+    records = _headless(
+        [_invoked(1, "a trip"), _planner(3, _text(f"working in runs/{RUN}")), notice, queued]
+    )
+
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+
+    assert [(row["role"], row["text"]) for row in rows] == [
+        ("rider", "a trip"),
+        ("planner", f"working in runs/{RUN}"),
+        ("rider", "and 1 h in the old town after the ride"),
+    ]
+
+
 def test_a_tool_result_quoting_the_rejection_phrase_is_not_a_rejection(tmp_path, run):
     """D-97: a planner printed this script's source, phrase and all."""
     output = f'source of the exporter: REJECTED = "{export.REJECTED}" and more'

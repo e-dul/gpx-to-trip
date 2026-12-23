@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Dw%C3%B3r_we_Wroni%C5%84cu",
+ "recorded_at": "2026-12-17T09:05:25.505559Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Dwór we Wronińcu\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-17T09:05:25.505559Z"
+  }
+ ]
+}

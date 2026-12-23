@@ -19,7 +19,7 @@ from typing import Any
 
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.types.route import Leg
-from gpx_to_trip.utils.clock import Moment, add_hours, read_clock
+from gpx_to_trip.utils.clock import Moment, add_hours_up, read_clock
 
 __all__ = ["DayClock", "order_mark"]
 
@@ -110,7 +110,9 @@ class DayClock:
         self.spent_min += minutes + detour_min
 
     def _moment(self, start: dt.time, hours: float) -> Moment:
-        clock, rollover = add_hours(start, hours)
+        # Rounded up as the schedule's own times are (D-74): an after-ride stop
+        # written a minute before the riding ends would read as reached on it.
+        clock, rollover = add_hours_up(start, hours)
         if self.date is None:
             return clock
         return dt.datetime.combine(self.date + dt.timedelta(days=rollover), clock)

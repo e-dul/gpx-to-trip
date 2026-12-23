@@ -781,10 +781,22 @@ def test_each_placed_rider_stop_records_its_part_of_the_day():
 
     parts = {s.candidate_id: s.day_part for s in variant.days[0].stops if s.candidate_id}
     assert parts == {walk.candidate_id: "after_ride", viewpoint.candidate_id: "ride"}
-    # Reached once the riding ends -- 40 km at 20 km/h and 40 min of stops from
-    # 09:00 -- not at km 38.5: its hours are read at that time (D-107).
+    # Reached once the riding ends -- 40 km at 20 km/h, 40 min of stops and
+    # their detours from 09:00, 160.6 min rounded up (D-74) -- not at km 38.5:
+    # its hours are read at that time (D-107).
     (placed,) = [s for s in variant.days[0].stops if s.candidate_id == walk.candidate_id]
-    assert placed.arrival == "11:40"
+    assert placed.arrival == "11:41"
+
+
+def test_an_after_ride_stop_is_reached_when_the_riding_ends_to_the_minute():
+    """The 2026-12-23 smoke run: «Riding ends 14:29», then the walk after it «arrives 14:28»."""
+    walk = _read_as(_candidate("Walk after the ride, 60 min", 38.5, minutes=60), "after_ride", 1)
+    viewpoint = _candidate("Viewpoint, 10 min", 20.0, minutes=10.5)  # the riding ends at :30 s
+
+    first = _area_day(walk, viewpoint, context=StopContext(_discovered())).days[0]
+
+    (placed,) = [s for s in first.stops if s.candidate_id == walk.candidate_id]
+    assert placed.arrival == first.schedule["end_arrival"]
 
 
 def test_an_evening_meal_in_the_nights_town_keeps_the_days_own_meal():

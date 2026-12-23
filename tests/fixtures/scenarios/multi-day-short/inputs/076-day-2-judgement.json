@@ -1,0 +1,14 @@
+{
+ "date": "2027-06-06",
+ "assumptions": [
+  "The Głogów castle stop is outside and in the courtyard, with no ticket or tour.",
+  "No sit-down meal: food is bought before the long stretch after Wąsosz and eaten at the breaks."
+ ],
+ "uncertainties": [
+  "No Sunday opening hours were found for any food or shop stop; the shop at the planned meal break may be shut.",
+  "U Lachery is mapped as open daily, but research did not confirm the listing is the same place.",
+  "The castle museum's pages say weekend visits are only at set times; whether the courtyard can be entered outside them is not stated."
+ ],
+ "boundary_reason": "The route ends in Głogów.",
+ "provisional": false
+}

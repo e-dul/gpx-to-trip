@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Synagoga_w_Odolanowie",
+ "recorded_at": "2026-12-17T09:05:37.944086Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Synagoga w Odolanowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-17T09:05:37.944086Z"
+  }
+ ]
+}

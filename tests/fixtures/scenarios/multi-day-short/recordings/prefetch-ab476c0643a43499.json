@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=51.4765081%7C17.2369763&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-17T09:05:42.158837Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Park w Postolinie\", \"dist\": 10.7}, {\"title\": \"Postolin (województwo dolnośląskie)\", \"dist\": 44.3}, {\"title\": \"Postolin (gromada w powiecie milickim)\", \"dist\": 201.0}]}}",
+   "fetched_at": "2026-12-17T09:05:42.158837Z"
+  }
+ ]
+}

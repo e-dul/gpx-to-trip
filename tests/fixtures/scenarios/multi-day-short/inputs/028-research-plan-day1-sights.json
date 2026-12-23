@@ -1,0 +1,27 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 78.0,
+ "topics": [
+  {
+   "name": "The rider's stop at the palace in Milicz",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 3092733545,
+     "selected_by": "rider",
+     "note": "The rider's 20 min stop on a Saturday; mapped hours read as shut. What can be seen, and how, without a church or a museum tour."
+    }
+   ]
+  }
+ ]
+}

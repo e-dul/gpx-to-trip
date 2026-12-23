@@ -24,8 +24,8 @@ close, or to the transcript's end for an open run:
 - **rider**: a user record whose `origin.kind` is `human` and that is not meta;
   in a headless session (`claude -p`, the Agent SDK: an `entrypoint` starting
   `sdk-`), which records the rider's message with no `origin`, a user record
-  with no `origin` that is not meta; a message queued mid-turn (an attachment of type `queued_command`, mode
-  `prompt`, human origin); and the reason given with a rejected tool call,
+  with no `origin` that is not meta; a message queued mid-turn (an attachment
+  of type `queued_command`, mode `prompt`, its origin read the same way); and the reason given with a rejected tool call,
   without the harness's wording around it. Blocks that are wholly IDE context
   or a system reminder are left out.
 - **planner**: the main chain's assistant text, less the harness's filler.
@@ -86,9 +86,8 @@ def _blocks(content: object) -> list[str]:
     return [block["text"] for block in content if block.get("type") == "text"]
 
 
-def _from_rider(record: dict) -> bool:
-    """Whether a user record that is not a tool result is the rider's message."""
-    origin = record.get("origin")
+def _from_rider(origin: object, record: dict) -> bool:
+    """Whether a message with this ``origin``, in this record, is the rider's."""
     if origin is None:
         return str(record.get("entrypoint") or "").startswith(HEADLESS)
     return isinstance(origin, dict) and origin.get("kind") == "human"
@@ -98,12 +97,10 @@ def _rider_texts(record: dict) -> list[str]:
     """What the rider wrote in this record, as text blocks; none where it is not theirs."""
     if record["type"] == "attachment":
         attachment = record.get("attachment") or {}
-        origin = attachment.get("origin") or {}
         if (
             attachment.get("type") != "queued_command"
             or attachment.get("commandMode") != "prompt"
-            or not isinstance(origin, dict)
-            or origin.get("kind") != "human"
+            or not _from_rider(attachment.get("origin"), record)
             or record.get("isMeta")
         ):
             return []
@@ -119,7 +116,7 @@ def _rider_texts(record: dict) -> list[str]:
                 if result.get("is_error") and REJECTED in text:
                     reasons.append(text.split(REJECTED, 1)[1].strip())
             return [reason for reason in reasons if reason]
-        if record.get("isMeta") or not _from_rider(record):
+        if record.get("isMeta") or not _from_rider(record.get("origin"), record):
             return []
         texts = _blocks(content)
     else:

@@ -146,7 +146,7 @@ def test_the_summary_gives_the_step_and_the_proposals_issues_and_no_later_word(l
     assert "Stop preferences, in the rider's words: «If there are interesting historic" in text
     assert "Declined places: node/2931594555" in text
     # The selected variant's stops, so the planner need not read the stages file whole.
-    assert "      - stop 12:24, km 40.658: Jezioro Bielawskie, 20.0 min; minutes from rider" in text
+    assert "      - stop 12:25, km 40.658: Jezioro Bielawskie, 20.0 min; minutes from rider" in text
     assert restart_summary.READS in text
 
 

@@ -1,0 +1,135 @@
+{
+ "worker": "research-sights",
+ "task": "Access, hours, visit minutes and visit forms on 2027-06-05 for the rider's stop at Pałac Maltzanów in Milicz, quota 12.",
+ "candidates": [
+  {
+   "name": "Pałac Maltzanów",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 3092733545,
+   "at_km": 40.166,
+   "source_ids": [
+    "research-sights-1-zabytek",
+    "research-sights-1-tlmilicz",
+    "research-sights-1-treespot"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-zabytek",
+      "research-sights-1-treespot"
+     ],
+     "value": "Interior by prior arrangement with the school administration; grounds reported open to the public (editorial, undated)"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_minutes": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_forms": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-zabytek",
+      "research-sights-1-treespot"
+     ],
+     "value": [
+      "walk the palace grounds and park (open to the public, per editorial page)",
+      "interior only by prior arrangement with the school"
+     ]
+    }
+   },
+   "notes": "The palace is the Technikum Lesne w Miliczu (forestry technical school) since 1950. Grounds: the cycling-route page says the grounds are open to the public; no hours, fee or route through them is stated. Interior: zabytek.pl says the monument can be visited by prior arrangement with the school administration; no public entrance, guided tour, booking or price is published in any page read. Visiting hours: none published. The mapped opening_hours Mo-Fr 07:30-15:30 matches the school secretariat's office hours on tlmilicz.pl (research-sights-1-tlmilicz); these are not a visiting schedule, and the ride date 2027-06-05 is a Saturday. Contact that would close the access lead: Technikum Lesne w Miliczu, Kasztelanska 1, 56-300 Milicz, phone 71 384 07 18 and <email>, both from a third-party directory listing and not yet confirmed on the school's own Kontakt page (tlmilicz.pl/kontakt/, not read).",
+   "uncertainty": "Whether the interior can be seen on a Saturday in June 2027 is unknown; no visit length was priced by any source."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-zabytek",
+   "title": "Milicz Palace (Pałac w Miliczu), heritage register entry",
+   "publisher": "zabytek.pl",
+   "url": "https://zabytek.pl/en/obiekty/milicz-palac",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access (visits by prior arrangement with the school) and visit forms (exterior and grounds description)",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Description compiled 2014. States no hours, visit duration, tour or booking details.",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  },
+  {
+   "id": "research-sights-1-tlmilicz",
+   "title": "Technikum Leśne w Miliczu, homepage (secretariat hours in Kontakt section)",
+   "publisher": "Technikum Leśne w Miliczu",
+   "url": "https://www.tlmilicz.pl/",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "school secretariat hours, used to show that the mapped opening_hours are office hours and not visiting hours",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Secretariat hours only, Mo-Fr 07:30-15:30. No visiting hours, tours or admission. Read through a summarising fetch; the Kontakt page itself was not read.",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  },
+  {
+   "id": "research-sights-1-treespot",
+   "title": "199 Palace of Maltzan in Milicz, Dolnośląska Kraina Rowerowa cycling route",
+   "publisher": "treespot (Dolnośląska Kraina Rowerowa)",
+   "url": "https://dolnoslaskakrainarowerowa.treespot.pl/en/199-dolnoslaskakrainarowerowa-palace-of-maltzan-in-milicz",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "grounds open to the public (visit forms)",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Undated cycling-route description. Says nothing about the interior, hours or fees.",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Whether the interior can be entered on Saturday 2027-06-05 is unknown: visits are only by prior arrangement and no booking route is published.",
+  "No source prices a visit, so the time a stop takes cannot be stated from the sources."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Pałac Maltzanów Milicz zwiedzanie godziny': no visiting hours or tour times found; the heritage register page it pointed to was read (research-sights-1-zabytek).",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  },
+  {
+   "what": "Search 'Zespół Szkół Leśnych Milicz pałac zwiedzanie kontakt': no tour schedule or booking page found; only third-party contact listings and the school's homepage.",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  },
+  {
+   "what": "Search for palace tours and visit length in Polish: no tour schedule or visit length found in any source.",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  },
+  {
+   "what": "Search for municipal guidance on arranged visits: no official visiting rules or hours found.",
+   "candidate_refs": [
+    "node/3092733545"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 7,
+ "brief": "workers/brief-research-sights-v2.json",
+ "budget_note": null
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=51.5425737%7C17.6485848&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-17T09:05:48.149483Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Parafia św. Judy Tadeusza w Garkach\", \"dist\": 12.9}, {\"title\": \"Garki (przystanek kolejowy)\", \"dist\": 224.4}]}}",
+   "fetched_at": "2026-12-17T09:05:48.149483Z"
+  }
+ ]
+}
