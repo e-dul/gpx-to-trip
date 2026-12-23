@@ -207,6 +207,7 @@ STRIPPED = (
     "notes.md",
     "dialogue.jsonl",
     "report/report-*.md",
+    "report/report-*.html",
     "*-draft.json",
     "*/*-draft.json",
     "plans/day-*-judgement.json",

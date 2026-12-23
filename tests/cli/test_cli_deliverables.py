@@ -275,7 +275,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
         if row["kind"] == "report"
     ]
     assert rows[1]["supersedes"] == "report/report-v1.md"
-    assert rows[1]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows[1]["derived_from"] == ["plans/plan-v1.json", "report/report-v2.html"]
 
 
 def test_the_reports_drawings_share_its_version_in_its_own_folder(capsys, tmp_path, multi_day_gpx):
@@ -300,7 +300,8 @@ def test_the_reports_drawings_share_its_version_in_its_own_folder(capsys, tmp_pa
     rows = json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
     assert not [row for row in rows if row["path"].endswith(".svg")]
     report = next(row for row in rows if row["path"] == "report/report-v2.md")
-    assert report["derived_from"][-len(maps) :] == maps
+    # The maps, then the rider page: the report's parts, named by its row.
+    assert report["derived_from"][-len(maps) - 1 :] == [*maps, "report/report-v2.html"]
 
 
 def test_a_report_on_a_validated_plan_names_its_verdict(capsys, tmp_path):
@@ -316,7 +317,11 @@ def test_a_report_on_a_validated_plan_names_its_verdict(capsys, tmp_path):
         for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
         if row["kind"] == "report"
     )
-    assert row["derived_from"] == ["plans/plan-v1.json", "validation/validation-001.json"]
+    assert row["derived_from"] == [
+        "plans/plan-v1.json",
+        "validation/validation-001.json",
+        "report/report-v1.html",
+    ]
 
 
 def test_a_report_on_a_plan_never_validated_says_so(capsys, tmp_path):
@@ -447,7 +452,7 @@ def test_the_prose_is_stored_beside_the_report_and_rendered(capsys, tmp_path):
         for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
         if row["kind"] == "report"
     )
-    assert row["derived_from"][-1] == "report/report-prose-v1.json"
+    assert row["derived_from"][-2:] == ["report/report-prose-v1.json", "report/report-v1.html"]
 
 
 def test_prose_for_another_plan_version_is_refused_and_nothing_written(capsys, tmp_path):

@@ -31,6 +31,7 @@ from gpx_to_trip.models.report import ReportProse
 from gpx_to_trip.models.research import MergedCandidates
 from gpx_to_trip.report.content import report_content
 from gpx_to_trip.report.document import report_sections, report_template
+from gpx_to_trip.report.html import report_html
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.report.prose import plain, plain_line
 from gpx_to_trip.report.svg import map_svg
@@ -95,8 +96,8 @@ def _add_save_report(subparsers: Any) -> None:
             "the newest plan, the one before it, its verdict, its discovery pass, the newest "
             "merge, and the agent's prose (--prose)"
         ),
-        writes="report/report-v<N>.md, its drawings in report/report-v<N>/, "
-        "report/report-prose-v<N>.json",
+        writes="report/report-v<N>.md, its drawings in report/report-v<N>/, the rider page "
+        "report/report-v<N>.html (the MD as HTML), report/report-prose-v<N>.json",
         decisions="D-16, D-35, D-66, D-84, D-109",
     )
     parser.add_argument(
@@ -178,21 +179,22 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         day: [(alt, path.removeprefix(f"{REPORT_FOLDER}/")) for alt, path in pairs]
         for day, pairs in images.items()
     }
+    text = report_template(content, links)
+    page = _write_page(run, text, version)
+    # What the report answers, where it is about a plan; then its own parts.
+    inputs = [
+        plan_relative,
+        (validation or {}).get("path"),
+        parts.merged,
+        stored and stored.relative,
+    ]
     document = run.write_revision(
         "report",
-        text=report_template(content, links),
+        text=text,
         directory=REPORT_FOLDER,
         suffix=".md",
         now=now,
-        derived_from=[
-            plan_relative,
-            *([validation["path"]] if validation else []),
-            *([parts.merged] if parts.merged else []),
-            *([stored.relative] if stored else []),
-            *maps,
-        ]
-        if plan_relative
-        else [],
+        derived_from=[*filter(None, inputs if plan_relative else []), *maps, page],
     )
     sections = report_sections(content)
     register = content.register
@@ -210,6 +212,7 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         "register": _register_counts(register),
         "sections": sections,
         "maps": maps,
+        "page": page,
         "prose": None
         if stored is None or prose is None
         else {
@@ -234,7 +237,8 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         ],
     }
     message = (
-        f"Wrote version {document.number} of the report to {document.relative}, naming "
+        f"Wrote version {document.number} of the report to {document.relative}, its rider "
+        f"page to {page}, naming "
         + (
             f"plan version {plan_version} and the {len(built_from)} document(s) it was built from"
             if plan_version is not None
@@ -282,6 +286,17 @@ def _write_maps(
             run.write_text(relative, text)
             written.setdefault(view.day, []).append((alt, relative))
     return written
+
+
+def _write_page(run: Run, text: str, version: int) -> str:
+    """The rider page: the report's MD converted to HTML beside it, its run path (D-16).
+
+    Like the maps, a part of the report with no row of its own: the report's
+    row names it. Written before the MD's row, which names it.
+    """
+    relative = f"{REPORT_FOLDER}/report-v{version}.html"
+    run.write_text(relative, report_html(text))
+    return relative
 
 
 def _register_counts(register: Register) -> dict[str, int]:

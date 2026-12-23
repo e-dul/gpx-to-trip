@@ -561,7 +561,10 @@ def test_the_manifest_maps_a_plan_version_to_the_documents_it_was_built_from(
     _, report = _run(capsys, "save-report", "--run", run)
 
     rows = {row["path"]: row for row in open_run(run).documents()}
-    assert rows["report/report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows["report/report-v1.md"]["derived_from"] == [
+        "plans/plan-v1.json",
+        "report/report-v1.html",
+    ]
     # The pin's candidates are read by the proposal and answered by the plan.
     assert rows["plans/plan-v1.json"]["derived_from"] == [
         "input/request-record-v1.json",

@@ -16,6 +16,7 @@ import importlib.util
 import json
 import sys
 import warnings
+from pathlib import Path
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
@@ -72,6 +73,9 @@ def test_the_scenario_replays_as_recorded_and_its_properties_hold(
         if o.outcome == "fail"
     ]
     assert not failed, "\n".join(failed)
+    # Every report version has its rider page beside it (D-16).
+    reports = sorted(Path(replayed.run).glob("report/report-v*.md"))
+    assert all(md.with_suffix(".html").is_file() for md in reports), reports
     if _answers_as_recorded(scenario):
         rows = probes.check_run(replayed.run) or []
         missed = [row for row in rows if not row["held"]]

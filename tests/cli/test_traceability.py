@@ -100,7 +100,10 @@ def test_the_report_names_the_plan_and_the_plan_names_what_it_was_built_from(pla
 
     # The report says which plan version it is about, and the row agrees.
     assert "Plan version 1 (`plans/plan-v1.json`)" in report
-    assert rows["report/report-v1.md"]["derived_from"] == ["plans/plan-v1.json"]
+    assert rows["report/report-v1.md"]["derived_from"] == [
+        "plans/plan-v1.json",
+        "report/report-v1.html",
+    ]
 
     # plan -> selection -> proposal -> the pass and the table it was built on.
     built_from = rows["plans/plan-v1.json"]["derived_from"]

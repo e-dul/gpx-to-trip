@@ -8,16 +8,15 @@ of decisions, are in [index.md](index.md).
 
 **Rule.** The experimental notice, the source register, the preparation and
 verification checklist, and the per-statement provenance classes are emitted
-from a report template rather than reproduced by the agent, so none of them
-depends on the agent remembering it; `save-report` writes them and every
-figure the plan holds. The agent's prose — an intro, the decisions and
-trade-offs, the trip's judgement, what was left out — is a document of its
-own for one plan version, each section optional and capped, refused rather
-than cut; code renders it as plain text, and a section not written is left
-out.
-Whether the resulting plan and report make sense *to a rider* is judgement:
-a delegated audit pass's, not a deterministic check, and until there is one
-it rests on the agent following procedure §9.
+from a report template, never reproduced by the agent: `save-report` writes
+them and every figure the plan holds, and converts that report into the
+rider page, the same report as HTML. The agent's prose — an intro, the
+decisions and trade-offs, the trip's judgement, what was left out — is a
+document of its own for one plan version, each section optional and capped,
+refused rather than cut; code renders it as plain text, and a section not
+written is left out. Whether the plan and report make sense *to a rider* is
+judgement: a delegated audit pass's, and until there is one it rests on the
+agent following procedure §9.
 
 **Why.** These four obligations are not decidable from the plan's own data —
 whether a notice reads prominently, or a trip reads as sensible, is judgement.
@@ -45,7 +44,21 @@ The shown name is accepted because a planner names a stop as it showed it to
 the rider: a run's «Sightseeing in Olkusz», the plan's «Olkusz», was refused
 and the item left without its stop (2026-12-23).
 
-**Rejected.** Markers in the written report for the agent to replace by
+The rider page is the MD converted because code writes the whole report and
+nothing edits it: what it quotes is escaped, so the conversion says what
+the MD says and no second renderer words it again (owner, 2026-12-23). The
+earlier rule against converting the MD came with markers the agent filled
+by editing the report in place, whose edited text could not be matched
+back to its blocks; it went when code came to write the whole report.
+
+**Rejected.** For the rider page (owner, 2026-12-23): a document tree with
+a writer per format, which meant rewriting the MD renderer's 1,160 lines
+into blocks; a worded view model with a layout per format; templates per
+format over a phrase catalogue. Each writes the report's words a second
+time or moves them out of the renderer first; what they add over a converted
+page (the agent's text marked apart, a badge per cell, a card per place, one
+file with its drawings inlined) the converter cannot do without
+post-processing its HTML. Markers in the written report for the agent to replace by
 editing the file in place: the agent's text was kept nowhere but in the
 report, and a report could reach the rider with a marker left. A skill line
 to rewrite the checklist in order at each save, the guard that run failed; a
@@ -90,8 +103,17 @@ visible without being listed (2026-12-21). Beside the report,
 one of the whole trip and, on a plan of several days, one per day under the
 day's heading; the track from the input GPX, each stop numbered as its day's
 timeline, each day's end, the towns from discovery, OpenStreetMap
-attribution. A profile is drawn only where the track records heights
-(2026-12-21).
+attribution. A profile is drawn for a day whose track has heights for at
+least half its km, a stretch without drawn dashed at the level held, and a
+day without one says why (D-09; 2026-12-23). The rider page,
+`report-v<N>.html` beside the MD, holds every word, path and section the MD
+holds: CommonMark with tables, raw HTML not passed through, the maps linked
+from `report-v<N>/` as the MD links them, and a stylesheet that adjusts
+widths, so it reads on a phone, and rules a table's cells, as the MD's
+pipes do; no script and nothing fetched. The
+notice, the checklist, print and the closing metadata's paths are as the
+converter renders them (owner, 2026-12-23). The planner reads neither the
+MD report nor the page back (procedure §9).
 The timeline is also how a day's stops are shown in the chat, in one
 layout at every stage, code's and quoted as is: the stops a draft proposes,
 priced and not scheduled (no arrival); the selected or adjusted variant's,

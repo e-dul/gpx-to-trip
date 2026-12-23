@@ -142,6 +142,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `report.markdown` | The report's sections laid out in Markdown from the content core: the legend, each day's figures and stop table, the backups, the researched stops, the assumptions, the register and the checklist |
 | `report.trip` | The report's section *The trip as a whole*: §7's figures from the plan's recorded validation, laid out as a table, then the agent's judgement where its prose holds one (D-108); the header's lines naming the days changed since the previous plan version and a partial result's gap |
 | `report.document` | The whole report in the rider's order: the intro and what changed, `constants.result`'s notice and headings, each section from `report.markdown` and `report.trip`, the agent's prose where it was written, and the metadata last (*About this report*); the headings a version is written with |
+| `report.html` | The rider page: the report's MD converted to HTML as written (CommonMark with GFM tables, raw HTML not passed through), its first heading the title, a stylesheet of widths and table rules; the package's one use of `markdown-it-py` (D-16) |
 | `research.done_for` | What each researched stop's research was done for, worked out from the newest merge: the dates its findings were asked for, a schedule read for the stop's date, the research plans and any whose worker a later plan of its day briefed again (D-109, D-71); `types.research.DoneFor` |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, and the shared `--run` and `--field` with its projection |
@@ -203,6 +204,7 @@ committed.
 |---|---|
 | `gpxpy` | GPX reading and writing. Daily exports must emit valid GPX, so a tested library is preferred over hand-written XML. |
 | `pydantic` | Validated, self-describing models at the tool and persistence boundaries. Rejects unknown fields, so a typo in an artifact fails loudly. |
+| `markdown-it-py` (MIT) | The rider page converts the MD report (`report.html`). CommonMark, which the report's escaping is written for; Python-Markdown is not, and the report's escapes and table cells rely on it. Raw HTML is switched off. |
 
 `overpass` uses `urllib.request` from the standard library rather than an HTTP
 client dependency: one POST with a timeout and a few retries does not justify

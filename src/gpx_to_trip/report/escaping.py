@@ -4,8 +4,9 @@ A report's own text is code's; what it quotes is not: a place's name from
 the map, a source's title, a claim's value, the plan's assumptions, the
 rider's lines, the agent's prose. Each would be read as markup where it
 holds a ``*``, a ``|``, a ``<tag>`` or a ``#`` at a line's start, so the
-renderer escapes every such text and words nothing (§9: the output is never
-edited or parsed).
+renderer escapes every such text and words nothing. The report is never
+edited after it is written; the rider page converts it as written, so the
+escaping holds there too (D-16).
 
 The agent's prose arrives as plain text, its markup taken out on ingest
 (``report.prose.plain``); its paragraphs and lists are laid out here from

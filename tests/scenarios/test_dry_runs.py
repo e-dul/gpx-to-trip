@@ -77,6 +77,11 @@ def _reached_the_report(case: dict) -> None:
     assert case["steps"][-1]["command"] == "save-report"
     failed = {p: m for p, (outcome, m) in case["properties"].items() if outcome == "fail"}
     assert not failed, failed
+    # The report and its rider page beside it, the MD's words in it (D-16).
+    report = Path(case["run"]) / "report"
+    for md in report.glob("report-v*.md"):
+        page = md.with_suffix(".html").read_text(encoding="utf-8")
+        assert page.startswith("<!DOCTYPE html>") and "<table>" in page, md
 
 
 # --- route 2 --------------------------------------------------------------------------

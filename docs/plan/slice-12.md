@@ -1,13 +1,14 @@
 # Slice 12 — HTML views: the rider page and the dev page
 
-**Status: task 1 built (0.94.4, 2026-12-23), awaiting the owner's look.**
-The rider page is the MD report converted to HTML (owner, 2026-12-23,
-§ Decisions for the owner). Split from the recording, now slice 13, on
-2026-11-22. PLAN.md § V1 scope is the scope and § Slice order its place.
+**Status: tasks 1 and 2 built (0.94.4, 0.95.0, 2026-12-23); task 2
+awaiting the owner's look at phone width and in print.** The rider page is
+the MD report converted to HTML (owner, 2026-12-23, § Decisions for the
+owner). Split from the recording, now slice 13, on 2026-11-22. PLAN.md
+§ V1 scope is the scope and § Slice order its place.
 
-**To pick up:** task 2 (§ Tasks), after the owner has seen task 1's record
-(§ Tasks, *Task 1 as built*). Read § The design and the task; § What the
-code holds today is the evidence behind them.
+**To pick up:** task 3 (§ Tasks), after the owner has seen task 2's pages
+(§ Tasks, *Task 2 as built*, *Left for the owner*). Read § The design and
+the task; § What the code holds today is the evidence behind them.
 
 ## Why it is a slice
 
@@ -286,6 +287,105 @@ its `report-v<N>/` folder is referenced; (L1) every scenario's replayed run
 has a rider page for each report version; (owner, by eye) `multi-day-alt`'s
 and `route-2`'s rider pages opened as files at 375 px and printed, and
 anything that breaks the HTML named.
+
+#### Task 2 as built (0.95.0, 2026-12-23)
+
+A minor version: the response gains `page` and a report's row names a new
+file.
+
+- **The converter.** `report/html.py`, `report_html(markdown)`:
+  `markdown-it-py` (MIT, 4.4.0 locked; `>=3` declared, with `mdurl`), the
+  `commonmark` preset with `html` off and `table` enabled. The page: a
+  doctype, `lang="en"`, a charset, a viewport, the first heading's text as
+  its title, and a stylesheet of widths only: the body 48rem at most with a
+  1rem side padding, images `max-width: 100%` and `height: auto`, a table
+  (and a `pre`) a block scrolled inside the screen, a code span or link
+  wrapped anywhere. No script, no link to a stylesheet or font.
+- **`save-report`.** `_write_page` beside `_write_maps` writes
+  `report/report-v<N>.html` from the MD's text before the MD's row; the row
+  names it after the maps, as it names them (the report's parts with no row
+  of their own); the response's `page` is its run path; the message names
+  it; the help's *Writes* names it. The row's inputs are now one filtered
+  list (`inputs`), and a report on no plan names its page alone where it
+  named nothing. `_handle_save_report` 130 → 133 lines (budget 120, a
+  warning, as before).
+- **Readers** (`grep -rn 'REPORT_FOLDER\|report-v' src/ scripts/
+  tests/helpers/` and `grep -rn derived_from scripts/ tests/helpers/`):
+  `render_svgs.py` globs `report-v*` folders only (`is_dir`), unchanged;
+  `transcript_stats.py` and `run_benchmark.py` mark the report window on
+  any `report-v` read, so a read of the page would mark it as the MD's does
+  (the planner reads neither); `run_stats.py` lays `report/` out as the
+  report layer and counts derived_from reads, the page counted once per
+  version; `planner_trial.py`'s state cut strips `report/report-*.md`, and
+  now `report/report-*.html` too; `grade_run.py`'s `ids_resolve` checks the
+  row's every path is a file (the page is); `cli/run.py`'s `report` is a
+  note phase, not a file. Tests pinning the report row's list exactly
+  (`test_cli_deliverables` ×3, `test_cli_stages`, `test_traceability`)
+  name the page.
+- **Documents.** D-16 amended as one rule: its *Rule* (rewritten within
+  its 12 lines) says `save-report` converts the report into the rider page;
+  *Why* decision 3's reason; *Rejected* the three strategies not taken;
+  *Detail* the page's shape and task 1's profile rule.
+  `decision_counts.py D-16`: 93 lines before, 114 after (budget 75, a
+  warning; it was over before); ids out 1 → 2, in 1, dates 5, owner marks
+  1 → 4. `run-layout.md` gains the page's row; `architecture.md` the
+  `report.html` module and the dependency's reason; `escaping.py`'s
+  docstring no longer says the output is never parsed.
+- *Decided while building:*
+  - **The page is named in the report's row, not in a row of its own**, as
+    the maps are: one rule for the report's parts.
+  - **Links wrap anywhere.** At 375 px route-2's register URLs ran past the
+    screen's edge; wrapping is a width adjustment, so the stylesheet holds
+    it. After it, no pixel column at the right edge is drawn on either
+    page.
+  - **`lang="en"`**: the report's own words are English.
+- *After the owner's look (2026-12-23):* the tables' layout was right and
+  no rule was drawn between rows or columns, which the MD draws with its
+  pipes. The stylesheet rules every cell (`th, td`: a 1px grey border, a
+  small padding; the table's borders collapsed); D-16's detail and the
+  stylesheet test say so. A change to decision 3's «widths only», named by
+  the owner as breaking the page.
+- *L0 added* (`test_report_html.py`, over four report shapes: no plan, one
+  day with its maps linked, with the agent's prose, two days): the page's
+  words are the MD's in order (an image's alt, a link's target and a
+  numbered item's number left to the markup); a `<tr>` per table row and a
+  `<table>` per table; each image linked as the MD links it; nothing
+  loaded from outside (`src` only under `report-v1/`, no script, link,
+  iframe, object or embed, a link only an `http(s)` address); a stop name
+  holding `<script>` and `<b>` shows as text; raw HTML in an MD not passed
+  through; the title and viewport; the stylesheet's properties only those
+  of width; the prose's lists and breaks kept.
+- *L1 added:* every scenario's replay has a page beside each report
+  version (`test_workflow_regression`); every dry-run case's report has
+  one, a table in it (`test_dry_runs._reached_the_report`).
+- *Checked:* `uv run pytest` 3448 passed, 1 skipped; ruff clean.
+  `replay_versions.py` against HEAD (`ae3b22b`, task 1 committed during
+  this task): every scenario held under both; each report differs only in
+  its closing line's time (the tool compares JSON and `.md` documents, not
+  the page or the response). The pages of `multi-day-alt` (v3) and
+  `route-2` (v1) replayed into the scratchpad, opened in headless Chrome at
+  375 px and printed to PDF.
+- *Seen at 375 px:* a side margin; the maps and profiles scaled to the
+  width; the trip table and the stop tables scroll sideways inside the
+  screen, their cells wrapped; the notice is the converter's blockquote,
+  indented about 40 px each side.
+- *Seen in print (A4/Letter, Chrome):* route-2's first page holds the
+  heading, the notice and *The trip as a whole*'s heading, and is otherwise
+  blank: the trip's map, a tall drawing scaled to the width, takes the
+  second page whole (HV-1's print fault, left to the browser by decision
+  3). The tables fit the printed width.
+- *Seen, not built:* the skill's §9 line on what `save-report` writes does
+  not name the page, and the procedure leaves §9 untouched (task 4), so the
+  planner does not tell the rider the page exists. Whether it should is the
+  owner's.
+- *Tool candidates:* the 375 px screenshot, the print, and the check that
+  nothing reaches the screen's right edge were run by hand twice per page
+  (headless Chrome, then Pillow). A script over a run's report pages doing
+  the three would replace it for task 3's dev page and slice 13. Proposed,
+  not built.
+- *Left for the owner:* the two pages opened as files at 375 px and
+  printed, and anything that breaks the HTML named; in particular the print
+  page break before the map and the notice's indent.
 
 ### 3. The dev page
 
