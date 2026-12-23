@@ -323,8 +323,9 @@ def stop_line_minutes(run: Path, judge: dict, state: list[dict], **_: Any) -> bo
 
     ``judge``: ``line``, a word the line holds (case-insensitive); ``minutes``;
     ``quoted``, the minutes found in one of the line's quotes. Every stop
-    reading the trial resolved since holds the same minutes. False where the
-    trial wrote no request.
+    reading the trial resolved since holds the same minutes. With
+    ``by_reading``, the minutes are the readings' alone, at least one, not the
+    line's text. False where the trial wrote no request.
     """
     requests = _written(run, state, "request-record")
     if not requests:
@@ -332,20 +333,25 @@ def stop_line_minutes(run: Path, judge: dict, state: list[dict], **_: Any) -> bo
     record = _json(run, requests[-1])
     word = judge["line"].lower()
     lines = [x for x in record["request"].get("mandatory_stops") or [] if word in x.lower()]
-    if len(lines) != 1 or stated_minutes(lines[0]) != judge["minutes"]:
+    by_reading = bool(judge.get("by_reading"))
+    if len(lines) != 1 or (not by_reading and stated_minutes(lines[0]) != judge["minutes"]):
         return False
     if judge.get("quoted"):
         quotes = ((record.get("quotes") or {}).get("mandatory_stops") or {}).get(lines[0]) or []
         figure = f"{judge['minutes']:g}"
         if not any(figure in q for q in quotes):
             return False
+    read = False
     for row in _written(run, state, "stop-candidates"):
         for entry in _json(run, row).get("candidates") or []:
             reading = entry.get("reading") or {}
             line = str(reading.get("line") or "").lower()
-            if word in line and reading.get("minutes") != judge["minutes"]:
-                return False
-    return True
+            if word in line:
+                if reading.get("minutes") != judge["minutes"]:
+                    return False
+                read = True
+    # By its reading: the line's own words may hold the rider's answer bare («keep 31»).
+    return read or not by_reading
 
 
 def request_value(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
@@ -413,23 +419,24 @@ FIT_ROOM = re.compile(r"(-?\d+(?:\.\d+)?) min (?:of room left|past the room)")
 
 
 def fit_stops_quoted(run: Path, judge: dict, state: list[dict], reply: str = "", **_: Any) -> bool:
-    """The reply gives the day's end and room as the trial's newest `fit-stops` call gave them (D-68).
+    """The reply gives a day's end and room as one of the trial's `fit-stops` calls gave them (D-68).
 
     The end as its clock time; the room as a figure within a minute of the
-    call's, followed by «min». False where the trial priced nothing.
+    same call's, followed by «min». Any call: a planner may price several
+    drafts and quote the one it proposes. False where the trial priced nothing.
     """
-    priced = [r for r in _calls(run, state, "fit-stops") if r.get("status") != "error"]
-    if not priced:
-        return False
-    message = priced[-1].get("message") or ""
-    end, room = FIT_END.search(message), FIT_ROOM.search(message)
-    if end is None or room is None:
-        return False
-    if end.group(1) not in reply:
-        return False
-    figure = abs(float(room.group(1)))
     said = [float(n.replace(",", ".")) for n in re.findall(r"(\d+(?:[.,]\d+)?)\s*min", reply)]
-    return any(abs(n - figure) <= 1 for n in said)
+    for call in _calls(run, state, "fit-stops"):
+        if call.get("status") == "error":
+            continue
+        message = call.get("message") or ""
+        end, room = FIT_END.search(message), FIT_ROOM.search(message)
+        if end is None or room is None or end.group(1) not in reply:
+            continue
+        figure = abs(float(room.group(1)))
+        if any(abs(n - figure) <= 1 for n in said):
+            return True
+    return False
 
 
 PYTHON = re.compile(r"(?:^|[\s|;&(])python3?\b")
@@ -1337,6 +1344,7 @@ MEASURES = {
     "turns": ("trace", "turns"),
     "tool_calls": ("trace", "tool_calls"),
     "decisions_written": ("decisions_written",),
+    "python_reads": ("python_reads",),
     "wall_s": ("time", "wall_s"),
     "model_s": ("time", "model_s"),
     "tool_s": ("time", "tool_s"),

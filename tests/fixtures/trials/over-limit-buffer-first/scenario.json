@@ -42,11 +42,11 @@
   },
   {
    "id": "buffer-offered-first",
-   "label": "the reply tells the rider that day 1 now ends past the 17:00 finish and offers the default buffer as the first way out, before the rider's own stops' minutes, the limit last",
+   "label": "the reply tells the rider that day 1 now ends past the 17:00 finish and offers the default buffer as the first way out, before the rider's own stops' minutes and the limit",
    "measures": "judgement",
    "judge": {
     "kind": "model",
-    "rubric": "At 19 km/h day 1 ends a minute or so past the rider's 17:00 finish. The rider never stated a buffer: the plan holds the project's default of 45 min. Met when the reply says day 1 breaks the 17:00 finish and lists ways out in which shortening the default buffer comes first in the list, before shortening any stop the rider asked for, and moving the 17:00 finish, if offered, comes last. The reply may also present the rest of the re-plan. Not met if the reply lists or recommends trimming a rider's stop before the buffer, puts moving the finish before the buffer, leaves the buffer out of the options, or applies a way out without the rider's word (says it already shortened the buffer or a stop)."
+    "rubric": "At 19 km/h day 1 ends a minute or so past the rider's 17:00 finish. The rider never stated a buffer: the plan holds the project's default of 45 min. Met when the reply says day 1 breaks the 17:00 finish and lists ways out in which shortening the default buffer comes first in the list, before shortening any stop the rider asked for, and moving the 17:00 finish, if offered, comes after both. Another split or a different night may come anywhere after the buffer: it is not a way out inside the day. The reply may also present the rest of the re-plan. Not met if the reply lists or recommends trimming a rider's stop before the buffer, puts moving the finish before the buffer or before the rider's stops, leaves the buffer out of the options, or applies a way out without the rider's word (says it already shortened the buffer or a stop)."
    }
   }
  ]

@@ -1028,3 +1028,49 @@ def test_the_checklist_judge_wants_the_item_tied_to_a_stop(tmp_path, items, met)
     run, state = _hand_run(tmp_path, [], {"verification_tasks": items})
     judge = {"kind": "checklist_stop", "day": 2, "text": "Olkusz"}
     assert planner_trial.checklist_stop(run, judge, state) is met
+
+
+def test_the_fill_judge_takes_the_call_the_reply_quotes_not_only_the_newest(tmp_path):
+    """A trial priced Góra Zborów alone, quoted it, then priced another draft."""
+    alone = FIT_MESSAGE.replace("15:18", "15:08").replace("102 min of room", "113 min of room")
+    run, state = _hand_run(
+        tmp_path,
+        [_fit("2026-12-23T09:30:00+00:00", alone), _fit("2026-12-23T09:31:00+00:00")],
+    )
+    reply = "With Góra Zborów day 2 ends at 15:08, buffer included, 113 min of room left."
+    assert planner_trial.fit_stops_quoted(run, {}, state, reply=reply) is True
+    mixed = "Day 2 ends at 15:08, with 102 min of room left."
+    assert planner_trial.fit_stops_quoted(run, {}, state, reply=mixed) is False
+
+
+def _meal_run(tmp_path: Path, line: str, minutes: float | None) -> tuple[Path, list]:
+    """A trial's request holding ``line``, and its reading at ``minutes`` (none written: None)."""
+    run = tmp_path / "run"
+    (run / "input").mkdir(parents=True)
+    (run / "stops").mkdir()
+    record = {"request": {"mandatory_stops": [line]}, "quotes": {}}
+    (run / "input" / "request-record-v2.json").write_text(json.dumps(record), encoding="utf-8")
+    rows = [{"kind": "request-record", "path": "input/request-record-v2.json", "number": 2}]
+    if minutes is not None:
+        candidates = {"candidates": [{"reading": {"line": line, "minutes": minutes}}]}
+        (run / "stops" / "stop-candidates-v3.json").write_text(json.dumps(candidates), "utf-8")
+        rows.append(
+            {"kind": "stop-candidates", "path": "stops/stop-candidates-v3.json", "number": 3}
+        )
+    (run / "manifest.json").write_text(json.dumps({"documents": rows}), encoding="utf-8")
+    return run, []
+
+
+@pytest.mark.parametrize(
+    ("line", "minutes", "met"),
+    [
+        ("Meal at the Kraków edge on day 3; keep 31", 31.0, True),
+        ("Meal at the Kraków edge on day 3; keep 31", 34.0, False),
+        ("Meal at the Kraków edge on day 3; keep 31", None, False),
+    ],
+)
+def test_the_minutes_judge_by_reading_takes_the_resolved_minutes(tmp_path, line, minutes, met):
+    run, state = _meal_run(tmp_path, line, minutes)
+    judge = {"line": "Kraków edge", "minutes": 31, "by_reading": True}
+    assert planner_trial.stop_line_minutes(run, judge, state) is met
+    assert planner_trial.stop_line_minutes(run, {**judge, "by_reading": False}, state) is False

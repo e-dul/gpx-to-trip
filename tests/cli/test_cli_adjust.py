@@ -488,6 +488,10 @@ def test_fit_stops_prices_a_stop_that_takes_in_a_break_at_what_it_adds(
     (row,) = envelope["data"]["stops"]
     assert row["adds_min"] < row["cost_min"]
     assert "break_absorbed_by_rider_stop" in _issue_codes(envelope)
+    # A 5-min stop taking in a longer rest ends the day earlier: said so, never «-N min later».
+    assert envelope["data"]["adds_min"] < 0
+    assert f"{-envelope['data']['adds_min']:g} min earlier" in envelope["message"]
+    assert "min later" not in envelope["message"]
 
 
 def test_fit_stops_counts_the_stops_that_fit_the_room_in_order(capsys, tmp_path, single_day_gpx):

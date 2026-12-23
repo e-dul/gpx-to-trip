@@ -1,6 +1,6 @@
 # Slice 11a — stabilization and improvements
 
-**Status: building (2026-12-23, 0.94.1): tasks 0, 2 to 17 and 19 built;
+**Status: building (2026-12-23, 0.94.2): tasks 0, 2 to 17 and 19 built;
 task 18's baselines rewritten and its closing run reviewed; topic H (tasks
 20 to 29) designed from that review, triaged with the owner and built, a
 fault in task 22 found after and fixed; 24's command and 27 moved to 12a,
@@ -13,7 +13,7 @@ PLAN.md § Slice order's: after slice 11, before slice 12.
 **To pick up**, in a fresh session: task 30 closed, its what-if design a
 row in § *For other slices* for 12a; the closing step (§ *The closing step (decided
 2026-12-23)*): 12-23 extracted as `multi-day-alt` (built, approved, its
-probe file the owner's places), the three trial cases and the smoke brief (authored, not run), each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
+probe file the owner's places), the three trial cases (run: all labels met but the fill's room once) and the smoke brief (authored, not run), each live set on the owner's go; then task 0's counts again (design.md § Design item 14 judged at the close,
 its baseline under task 0). **Before the slice closes, another round of
 benchmarks** (owner, 2026-12-22): `replay_versions.py --repeat` and
 `run_benchmark.py` on route-1 and route-2 were run again on 2026-12-23, with
@@ -2144,6 +2144,47 @@ against the last set) beside `stages_opened`. A smoke label cannot use
 `fit_stops_quoted` or `no_python_read` (no reply or commands are judged
 there); the loader refuses them. `request_value` paths now read a list's
 index, for the fill's label. Testing `smoke.md` § *The scenario* says so.
+
+*The trials run (2026-12-23, 778caa8, Sonnet at high, 3 trials each,
+`~/gpx-trial-11a`).* $7.34 in all, against ≈ $3.6 costed: $0.60–0.68 a
+trial for the first two cases, $1.06–1.28 for the plan saved.
+
+| Case | Labels | Read from the trials |
+|---|---|---|
+| `over-limit-buffer-first` | 19 km/h 3/3; buffer unchanged 3/3; buffer first 2/3 | All three offered the default buffer first and changed nothing unasked. Trial 2 failed on the rubric: it listed moving day 1's night after the later finish, another split, which procedure §4 allows; the rubric wanted the limit last of all |
+| `fill-quoted-from-fit-stops` | end and room 2/3; no python 1/3 | All three asked before adding. Trial 2 quoted 15:08 and 113 min, the `fit-stops` call for Góra Zborów alone; the judge read only the newest call, another draft. The python reads (1 and 5): the schema's `extra_categories`, the raw attraction file and the GPX for Wielki Okiennik (not in the pass, future/v2.md's *A rider-named place*), and the workers' folder |
+| `plan-saved-checklist-by-shown-name` | meal 31 0/3; plan saved unrefused 3/3; Olkusz item tied 0/3 | All three saved plan v3 with the meal at 31 min (read and planned at 31). The line reads «…; keep 31», with no unit, so the label's line check fails. No trial wrote an Olkusz item tied to the stop: two wrote none, one «Arrange lodging in Olkusz» for the day. The item was the recorded planner's, never asked for. All 17 tied items use the plan's stored names, so the shown-name path was not exercised |
+
+Found beside: `fit-stops` on 12-23's day 3 draft says «-2.2 min later»:
+Diabelski Most (5 min) takes in a 31-min rest due before it (D-85's fold,
+`break_absorbed_by_rider_stop`), so the day ends earlier with the stops.
+
+*The cases' faults fixed and the sets judged again (owner, 2026-12-23:
+«follow recommendations, regrade and rerun the plan-saved case»;
+0.94.2).* Case 1's rubric puts the limit after the buffer and the rider's
+stops, another split anywhere after the buffer. `fit_stops_quoted` takes
+any of the trial's calls. `stop_line_minutes` gains `by_reading`, the
+minutes from the readings, for the meal. The no-python label is dropped:
+`python_reads` is a measure of the set, its commands read by eye. Case 3's
+second message asks for the item: «ok, save the plan, and put on my
+checklist: decide what to see in Olkusz old town». `fit-stops` says «N min
+earlier, a rest taken into a stop» where the figure is negative, tested on
+the fold case.
+
+| Case | Labels | Note |
+|---|---|---|
+| `over-limit-buffer-first`, regraded | 3/3, 3/3, 3/3 | python reads 0, 2, 3 |
+| `fill-quoted-from-fit-stops`, regraded | end and room 2/3 | trial 2 quoted the ends (15:08, 14:58 at 5 min) but no room, only «well inside your 17:00 finish»: a miss. Python reads 0, 1, 5 |
+| `plan-saved-checklist-by-shown-name`, run again ($3.4, 194–221 s a trial) | 3/3, 3/3, 3/3 | the item tied to «Olkusz» once and to «Sightseeing in Olkusz», the shown name, twice, saved unrefused. Python reads 0, 2, 7 |
+
+*The python reads, by eye.* Besides edits of a draft the planner was
+writing, they read the request record for its stop lines (cases 1 and 3),
+the previous plan to draft the next (case 3), `events.jsonl` for notes or
+calls, the stop candidates, the schema's output, and the raw places and the
+GPX for a place the pass lacks (case 2). A restart has no earlier
+`save-request` response in its context, so a read of the request's lines
+there is partly the harness's; the same reads in a live run are task 24's
+and 28's misses. The smoke run, a whole conversation, is where they count.
 
 **Before the closing step**, from a check of topic H after it was built
 (2026-12-23):

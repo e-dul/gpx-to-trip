@@ -421,6 +421,13 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     return Result.from_issues(FIT_STOPS, message, data, issues)
 
 
+def _later(adds_min: float) -> str:
+    """How much later the stops end the day; earlier where a rest they take in was longer (D-85)."""
+    if adds_min < 0:
+        return f"{-adds_min:g} min earlier, a rest taken into a stop"
+    return f"{adds_min:g} min later"
+
+
 def _fit_message(pricing: Pricing, data: dict[str, Any]) -> str:
     """The response's one line: the stops' cost, what fits, and the day placed with them."""
     placed = pricing.placed
@@ -444,7 +451,7 @@ def _fit_message(pricing: Pricing, data: dict[str, Any]) -> str:
             ""
             if placed.get("day_end_time") is None
             else f"; with them the day ends at {placed['day_end_time']}, buffer included, "
-            f"{data['adds_min']:g} min later"
+            + _later(data["adds_min"])
             + (
                 ""
                 if placed.get("room_minutes") is None

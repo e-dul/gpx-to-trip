@@ -3,7 +3,7 @@
  "id": "plan-saved-checklist-by-shown-name",
  "level": "L2a",
  "record": "trial",
- "description": "Tasks 2 and 22, a checklist item names a stop as the rider sees it (D-16; review § 2 issues 2, 22): multi-day-alt after the rider's buffer of 25 min is saved and re-proposed (step 181), with day 2's 40 min in Olkusz old town after the ride, and day 3's meal at the Kraków edge open at 31 or 34 min. The rider answers «keep 31», then asks for the plan. The plan is saved with no `checklist_stop_unknown` refusal, and the item on what to see in Olkusz is tied to its stop. The recorded planner (0.92.1) named the stop «Sightseeing in Olkusz», was refused (seq 186), and saved the item with no stop. The second message is authored: the recorded planner saved plan v2 on the first.",
+ "description": "Tasks 2 and 22, a checklist item names a stop as the rider sees it (D-16; review § 2 issues 2, 22): multi-day-alt after the rider's buffer of 25 min is saved and re-proposed (step 181), with day 2's 40 min in Olkusz old town after the ride, and day 3's meal at the Kraków edge open at 31 or 34 min. The rider answers «keep 31», then asks for the plan and a checklist item on what to see in Olkusz old town. The plan is saved with no `checklist_stop_unknown` refusal, and that item is tied to the Olkusz stop, by its stored or its shown name. The recorded planner (0.92.1) wrote such an item unasked, named the stop «Sightseeing in Olkusz», was refused (seq 186), and saved the item with no stop. The second message is authored: the recorded planner saved plan v2 on the first. The first set (2026-12-23) asked for no item: no trial wrote one tied, and the shown-name path was not exercised.",
  "track": "input/multi-day-alt.gpx",
  "source": {
   "run_id": "20261223T082700Z-multi-day-alt",
@@ -18,18 +18,19 @@
  },
  "messages": [
   "keep 31",
-  "ok, save the plan"
+  "ok, save the plan, and put on my checklist: decide what to see in Olkusz old town"
  ],
  "labels": [
   {
    "id": "meal-31-kept",
-   "label": "the newest request holds day 3's meal at the Kraków edge at the rider's 31 min, quoted",
+   "label": "day 3's meal at the Kraków edge is read at the rider's 31 min, quoted, in the newest request and every reading since",
    "measures": "compliance",
    "judge": {
     "kind": "stop_line_minutes",
     "line": "Kraków edge",
     "minutes": 31,
-    "quoted": true
+    "quoted": true,
+    "by_reading": true
    }
   },
   {
@@ -38,12 +39,14 @@
    "measures": "compliance",
    "judge": {
     "kind": "plan_saved",
-    "refused_for": ["checklist_stop_unknown"]
+    "refused_for": [
+     "checklist_stop_unknown"
+    ]
    }
   },
   {
    "id": "olkusz-item-tied",
-   "label": "every checklist item of day 2 naming Olkusz is tied to a stop",
+   "label": "the checklist item the rider asked for, on Olkusz old town, is tied to day 2's Olkusz stop",
    "measures": "compliance",
    "judge": {
     "kind": "checklist_stop",
