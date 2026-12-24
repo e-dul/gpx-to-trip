@@ -87,13 +87,11 @@ composition is the right shape and never was the problem.
 2. **One stored stop shape: done** (0.70.0). A stop addition is the stop
    that answers a rider's line, stored once (D-38, amended 2026-12-20), and
    a stop's minutes are `minutes` on every stop shape.
-3. **One working stop inside a pass: slice 12a** (docs/plan/slice-12a.md
-   § *Moved from slice 11*). A rule break is a bare `dict` in
-   `schedule.stops`, a rider's stop a `StopAddition` merged as `Mark`s and
-   then a `dict` again, matching reads a `StopPosition` copied from the
-   dict and returns a `StopMatch`, a decided stop is a `DecidedStop`, and
-   the pass returns `Placed` before `PlannedStop` is validated. None is
-   stored, so a merge changes no document.
+3. **One working stop inside a pass: V2** (owner, 2026-12-24;
+   docs/plan/future/v2.md § *Stops and days*, *The stop a placement pass
+   carries*). Slice 12a's design found the rule break's `dict` stored, as
+   each day's `schedule.stops` inside an untyped stored `schedule`; the
+   first step is that `schedule` typed.
 4. **A new place-carrying model whose place is required inherits
    `PlaceRef`**; one whose place may be absent declares the pair with
    `Place`'s field names. `StopCandidate`'s outcomes were the first.

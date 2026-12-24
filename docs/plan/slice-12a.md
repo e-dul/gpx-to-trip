@@ -1,13 +1,15 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: not started; scope decided (owner, 2026-12-24).** A
-placeholder (owner, 2026-12-17) so the consolidation after slices 11, 11a
-and 12 is planned. The rows that change behaviour moved to slice 12b
-(owner, 2026-12-24), so this slice changes none and needs no run. Its place
-in the sequence is PLAN.md § Slice order's: after slice 12, before slice
-12b.
+**Status: not started; scope and design decided (owner, 2026-12-24).**
+The consolidation after slices 11, 11a and 12; the rows that change
+behaviour moved to slice 12b (owner, 2026-12-24), so this slice changes
+none and needs no run. Designed at 941965b, the design reviewed and its
+findings applied, every item put to the owner answered (§ *Design*,
+*Put to the owner at design*). Its place in the sequence is PLAN.md
+§ Slice order's: after slice 12, before slice 12b.
 
-**To pick up:** § *Tasks*, batch 0, the baseline.
+**To pick up:** § *Tasks*, batch 0, the baseline. Each task's design,
+premise checked against the code at 941965b, is § *Design*.
 
 ## Why it is a slice
 
@@ -23,24 +25,27 @@ product behaviour, which a replay over every scenario shows (testing § 6).
 In the order that makes each next one safe: the baseline before any change,
 the tools the later batches use, the code before the documents that
 describe it. Each row's text is in § *The items as found*, by its heading.
-None changes what a command returns or the report shows; the two stored
-shapes it changes on purpose are named in the replay with `--expect`.
+None changes what a command returns or the report shows; the one stored
+shape it changes on purpose, where the manifest's rows live (§ *Design*,
+3.1), is shown by its own tests, since the replay compares the documents
+the rows list and not the manifest.
 
 | Batch | Tasks | Shown by |
 |---|---|---|
 | 0 Baseline | `replay_versions.py --repeat 3` against 7731e8d and against HEAD, which settles *the replay's time across slice 11* (§ *Moved from slice 11*); `test_doc_budget.py`'s size distribution and warnings beside 10b's (§ *Decided at scoping*, *The state at scoping*); the manifest's document rows measured on the `multi-day` replay (§ *Moved from slice 10b*, *the two costs*) | the figures recorded here |
 | 1 Tools | `replay_versions.py --full`; `scripts/testing/open_copy.py`; `transcript_stats.py --errors` and `--reads`; the pages at set widths and in print (§ *Tool candidates*, *Run-review tools*) | each run once on a recorded run; a test where the script has one |
-| 2 Code structure | the dependency table and definition map recomputed; one working stop inside a pass (no stored change); one model for hours read at a moment (a stored change); the dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) in a subpackage of their own, by 10b's family rule; `save-report`'s logic out of `cli/` (`_handle_save_report` 133 lines, `cli.deliverables` fan-out 25); the shared options `--places`, `--bin-km` and `--ascent-threshold-m` declared once (§ *From the registers' triage*); the dataclass rule, the families and `cli/`'s content checked (§ *The items as found*, *A consolidation's standing work*) | `tests/repo`; the replay: no document differs but the hours' `placement.hours`, named |
-| 3 Two designs | the manifest's document rows, designed on batch 0's figures and built step by step (owner, 2026-12-15: «can be addressed step by step»); a what-if on one day, its design looked at again (owner, 2026-12-24; § *Moved from slice 11a*): what a day's build depends on, whether `fit-stops`' prefixes share their work, the sweep and replay that show one day built alone equals the variant's day | the replay: only the manifest differs, named; the what-if's design put to the owner before any build |
-| 4 Documents | the registers triaged by marks (engineering.md, future/, lessons.md, the specification), with `rewrite_coverage.py`; the specification over budget: `research.md` and `stops.md` split by topic, D-16, D-68 and D-88 rewritten as one rule each (design.md item 14), the other ten recorded (§ *Decided at scoping*, item 3); `future/v2.md` and `plan-trip/SKILL.md` under their limits; the amendment rule (design.md item 14) placed beside docs/documentation.md, its counts read again with `decision_counts.py`; what the triage finds that changes behaviour sent to slice 12b (§ *For other slices*) | `tests/repo`; the owner's marks |
+| 2 Code structure | the dependency table and definition map recomputed; the stop a pass carries: moved to V2 (§ *Design*, 2.2; owner, 2026-12-24); one model for hours read at a moment, `StopHours` in place of `Verdict` (no stored change, 2.3); the dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) a subpackage `dev/` at the root (2.4); `save-report`'s handler under the handler limit (2.5); the shared options `--places`, `--bin-km` and `--ascent-threshold-m` declared once (2.6, § *From the registers' triage*); the dataclass rule, the families and `cli/`'s content checked (§ *The items as found*, *A consolidation's standing work*) | `tests/repo`; the replay: no document differs |
+| 3 Two designs | the manifest's document rows split from the run's description into an append-only `documents.jsonl`, rows unchanged (§ *Design*, 3.1; owner, 2026-12-24); a what-if on one day: one day built by one function that the variant's build also calls, `fit-stops` rebuilding only its day (3.2; owner, 2026-12-24) | the replay: no document differs, `fit-stops`' responses unchanged; 3.1's tests and dry-run case for the rows' new place |
+| 4 Documents | the registers triaged by marks (engineering.md, future/, lessons.md, the specification), with `rewrite_coverage.py`; the specification over budget: `research.md` and `stops.md` split by topic (§ *Design*, 4.1), D-16, D-68 and D-88 rewritten as one rule each (design.md item 14), the other ten recorded (§ *Decided at scoping*, item 3); `future/v2.md` and `plan-trip/SKILL.md` under their limits; the amendment rule (design.md item 14) placed beside docs/documentation.md, its counts read again with `decision_counts.py`; what the triage finds that changes behaviour sent to slice 12b (§ *For other slices*) | `tests/repo`; the owner's marks |
 | 5 Close | the load re-measured with each growth named; the closed slice files of 11, 11a and 12 checked (already deleted, each with its history.md row); this slice's row in history.md; PLAN.md | § *Done when* |
 
 ## What it deliberately leaves out
 
-- Behaviour: any change a replay shows is a fault of the slice, but a
-  stored shape this slice changes on purpose (the hours' model, § *Moved
-  from slice 11*), named with `--expect`. The rows that change behaviour
-  are slice 12b's (owner, 2026-12-24).
+- Behaviour: any change a replay shows is a fault of the slice. The one
+  stored shape it changes on purpose, the manifest's rows moved to
+  `documents.jsonl` (§ *Design*, 3.1), the replay does not compare; its
+  own tests show it. The rows that change behaviour are slice 12b's
+  (owner, 2026-12-24).
 - The skill, the procedure and the workers' contract.
 - A closing run: a consolidation serves no request (PLAN.md § Planning the
   next slice); slice 12b ends in one.
@@ -56,12 +61,494 @@ level that shows it:
   each growth named with its reason.
 - No behaviour changed: `uv run pytest` passes, and
   `replay_versions.py --ref <the slice's first commit>` over every
-  scenario shows no difference but those named with `--expect` (the hours'
-  model, the manifest's rows).
+  scenario shows no difference; the manifest's rows moved to
+  `documents.jsonl` are shown by 3.1's own tests.
 - Each of `test_doc_budget.py`'s warnings at the baseline either gone or
   kept with its reason recorded here; no `src/` module over 800 lines.
 - The registers triaged: every item marked by the owner and moved, its
   move checked at both ends.
+
+## Design (2026-12-24, at 941965b)
+
+Each task's premise checked against the code before building, by
+AGENTS.md § Working approach's table. Numbered by batch. A choice marked
+*decided at design* is a build choice by design.md item 5 and stands
+until the owner overrules it; the items that change a stored shape or
+the slice's scope are § *Put to the owner at design*, all answered.
+
+### Batch 0 — the baseline
+
+Unchanged from § *Tasks*. Two figures added here, the baseline 3.1's
+change is measured against (they no longer choose its direction), both
+on the `multi-day` replay at HEAD: the time `Run._write_document`
+and `Run.documents` take, by `cProfile` over the replay, beside the
+replay's whole time; and the manifest's size and row count at the
+replay's end. Measured on the latest recorded run
+(`20261223T082700Z-multi-day-alt`): `manifest.json` 114,836 bytes,
+252 document rows (173 `call`, 79 `version`) taking 106,993 of them,
+244 with parameters, 541 `derived_from` paths, 323 artifacts.
+
+### Batch 1 — tools
+
+As § *Tool candidates* proposes them. *Shown by:* each run once on
+`20261223T082700Z-multi-day-alt`; `--errors` and `--reads` each with a
+unit test on a cut transcript (testing § 10), `open_copy.py` with one that
+a `query-*` command runs on the copy and the original's manifest is
+unchanged. The pages script needs a browser: a development script, no
+test.
+
+### Batch 2 — code structure
+
+**2.1 The dependency table and definition map**: unchanged, by
+`state_summary.py --modules` and `--definitions`.
+
+**2.2 The stop a pass carries: moved to V2** (owner, 2026-12-24). The
+design pass found the item's premise wrong (the `dict` is the stored
+rule stop inside an untyped stored `schedule`, and placement grows a copy
+of it); its trace, sweep, readers and options are in
+docs/plan/future/v2.md § *Stops and days*, *The stop a placement pass
+carries*.
+
+**2.3 Hours read at a moment, one model.** *Rule:* a reading of a
+place's mapped hours is `StopHours`, from the parser to the stored stop.
+
+*Readers* (grep `-w Verdict` over `src/`, `scripts/`, `tests/` at
+941965b, each hit read): 27 references. 19 in `hours.py` (`evaluate` and
+`read_place` return one; `stop_hours`, `hours_sentence` and `shut_issue`
+read one); 3 in `types/stops.py`, the class and the two that hold one,
+`InReach.hours` and `StopMatch.hours`, beside its mention in that
+module's docstring; 1 in `types/local_facts.py`'s docstring (the
+closest type it names, to repoint); 3 in `tests/unit/test_types_stops.py`.
+The 2 in `scripts/testing/grade_run.py` are the word in a message, not
+the type. 35 quoted earlier was a looser count.
+
+*Premise, corrected.* § *Moved from slice 11* calls this a stored change.
+It is not. `Verdict.facts` holds the local facts as objects, but every
+fact is registered in the day's `LocalFacts.cited` when the hours are
+read (`hours.py:488`), and the only reader of `Verdict.facts` is
+`stop_hours` (`hours.py:519`), which keeps their ids. `Verdict.to_dict`
+has no caller found by grep (to confirm at build, then delete).
+`StopHours` already holds the ids and `opening_hours`, the value
+`evaluate` reads. So `Verdict` goes, `evaluate` and `read_place` return
+`StopHours`, the `shut` property moves to it, and `stop_hours` goes;
+the stored `placement.hours` is unchanged.
+
+*Cost to check:* `evaluate` runs once per candidate in reach per stop;
+a validated model per reading may slow `propose-stages`. Batch 0's
+per-command times are the baseline; *decided at design:* if the replay's
+`propose-stages` time grows by more than its run-to-run spread, build
+with `model_construct` inside `hours.py`, whose own values need no
+validation.
+
+*Done when:* the replay shows no document differs; `Verdict` has no
+reference in `src/`, `scripts/` or `tests/`; `propose-stages`' replay
+time within batch 0's spread.
+
+**2.4 The dev page's modules.** *Decided at design:* a subpackage
+`gpx_to_trip/dev/` at the root (`page.py`, `html.py`, `svg.py`), not
+`report/dev/`. They are the only modules under `report/` that read a run
+directory (`report/dev_page.py` imports `Run`; every other `report/`
+module renders content it is given), they render no part of the rider's
+report, and their one reader is `scripts/inspect/dev_page.py`. 10b's
+family rule is a family of three at the root made a subpackage; these
+three are one family by their reader. By
+`move_definitions.py --module`. *Done when:* `tests/repo` passes, the
+three test files renamed with them, `dev_page.py` writes the same page
+on `20261223T082700Z-multi-day-alt` (byte-equal).
+
+**2.5 `save-report`'s logic out of `cli/`** (the scoped task; owner,
+2026-12-24: the recommendation taken, as built below). *Premise,
+checked line by line* (`cli/deliverables.py:121-255`, `:302-420`): the
+handler is the run's reads (plan version and row, validation, pass,
+prose, the plan's parts, the previous plan), its writes (prose, maps,
+page, revision) and the response, and calls into `report/` for the
+content, the issues and the template. Three helpers were taken for
+logic at the review; read whole, they are:
+
+- `_stop_counts` and `_register_counts`: `StopCounts` and `Register`
+  (`types/report.py:201`, `:307`) written as the response's figures,
+  field by field. Logic about a type, kept in `cli/`.
+- `_changed_since`: a read of the previous plan version from the run,
+  then `correction_reach.days_compared`, which is already outside
+  `cli/`. A read: it stays in `cli/`.
+
+*The change.* `_stop_counts` and `_register_counts` become `to_dict`
+on `StopCounts` and `Register`, the convention the repository's records
+follow (`Verdict.to_dict`, `StopPlan.to_dict`,
+`EffortModelMinutes.to_dict`), so the logic leaves `cli/` for the types
+it describes. *Decided at design,* against the recommendation's words
+(«moved to `report/`»): `types/report.py`, not `report/`, because a
+type's own figures belong with the type and a module of two
+serialisers in `report/` would hold nothing else. The reads at the top
+of the handler (plan version, plan row and `built_from`, validation and
+verdict, pass, `_plan_parts`, `_changed_since`, over-limits) are
+gathered by growing `_PlanParts` (line 335) and `_plan_parts` into the
+report's inputs, not by a new type (design.md item 11). Nothing else
+leaves `cli/`; `cli.deliverables`' fan-out of 25 is re-measured at the
+close and named.
+*Done when:* the handler under 120 lines and no helper in
+`cli/deliverables.py` computes from a type what the type could say;
+`save-report`'s response unchanged (the replay shows no document
+differs, and the `multi-day` replay's `save-report` responses compared
+by `--json`).
+
+**2.6 Options declared once.** As § *From the registers' triage* gives
+it; counts re-checked at 941965b: `--places` in the same 7 modules,
+`--bin-km` and `--ascent-threshold-m` in `cli.places` and `cli.route`.
+*Done when:* each flag declared once in `cli.parsing`; a unit test pins
+the shared clause; no `--help` text changes but that clause (diffed over
+every command's `--help --verbose`); the replay shows no difference.
+
+**2.7 The standing checks** (dataclass rule, families, `cli/`'s
+content, module sizes): unchanged; the nearest to 800 lines
+(`resolve` 775, `report.dev_page` 774, `cli.places` 761, `utils.geo`
+750) re-read at the close.
+
+### Batch 3 — two designs
+
+**3.1 The manifest's document rows: split from the run's description,
+and appended.** *Rule:* `manifest.json` describes the run; the document
+rows are a log in `documents.jsonl`, one line appended per document
+written, never rewritten. *Decided (owner, 2026-12-24), § Put to the
+owner at design, item 2.*
+
+*The problem.* The manifest holds two things with different lives in one
+file: the run's description (id, status, model, commit, inputs, and at
+close the file list), written at `new-run` and at `close-run`; and one
+row per document written, 252 on `20261223T082700Z-multi-day-alt`. The
+rows are already an append-only log: `runs.py:354` is their one writer
+and only adds one, and `close_run` (`runs.py:652`) changes the
+description, never a row. But the log is stored as one document,
+rewritten whole on each write: `_write_document` reads it through
+`documents()`, adds the row, and `update_manifest` (`runs.py:459`) reads
+and writes it again. With 252 rows that is two reads and a write of
+about 110 KB per document, so the cost grows with the square of the
+documents written; and `documents()` and `latest_document()`, called
+from 81 places in `src/` and `scripts/` (21 in `report/dev_page.py`, 10
+in `cli/support.py`), parse it again on each call. 10b measured 11 % of
+the `multi-day` replay's time in the writes, before it took the file
+list out (§ *Moved from slice 10b*). The read-change-write could also
+lose a row where two processes write one run at once (a worker's
+`save-worker-result` beside a coordinator's command): each reads the
+old list and the last write drops the other's row. *Not observed* in
+any run or review; read from the code. Appending removes that race and
+not the other: `_next_number` reads the folder, so two writers of one
+series can still take one number. Neither is a reason for the change;
+the structure and the cost are.
+
+*The example*, from `20261209T160114Z-single-day` (0.57.0, 113 rows,
+139 artifacts). Today, `manifest.json`:
+
+```json
+{
+  "run_id": "20261209T160114Z-single-day",
+  "created_at": "2026-12-09T16:01:14+00:00",
+  "tool_version": "0.57.0", "planner_model": "sonnet", "planner_effort": "high",
+  "source_commit": "1f4a025…", "source_dirty": true,
+  "status": "complete", "closed_at": "2026-12-09T16:32:37+00:00",
+  "inputs": {"track": "input/single-day.gpx"},
+  "artifacts": [ …139 paths… ],
+  "documents": [
+    {
+      "path": "input/request-record-v2.json",
+      "kind": "request-record",
+      "discriminator": null,
+      "numbering": "version",
+      "number": 2,
+      "parameters": {"record": "runs/…/drafts/amendment-v2.json", "amend": true},
+      "derived_from": ["input/request-record-v1.json"],
+      "written_at": "2026-12-09T16:09:37+00:00",
+      "supersedes": "input/request-record-v1.json"
+    },
+    …112 more
+  ]
+}
+```
+
+After: `manifest.json` the same less `documents`, written at `new-run`
+and `close-run` only; `documents.jsonl` the rows, each unchanged, one a
+line:
+
+```
+{"path": "input/request-record-v2.json", "kind": "request-record", "discriminator": null, "numbering": "version", "number": 2, "parameters": {"record": "runs/…/drafts/amendment-v2.json", "amend": true}, "derived_from": ["input/request-record-v1.json"], "written_at": "2026-12-09T16:09:37+00:00", "supersedes": "input/request-record-v1.json"}
+{"path": "workers/worker-result-research-services-001.json", "kind": "worker-result", "discriminator": "research-services", "numbering": "call", "number": 1, "parameters": {"worker": "research-services", "research_plan": 1}, "derived_from": ["workers/research-plan-001.json", "workers/brief-research-services-v1.json", "places/places-001.json", "places/sources-001.json"], "written_at": "2026-12-09T16:12:05+00:00"}
+```
+
+*The change.* `Run._write_document` appends the row to
+`documents.jsonl`; `Run.documents` reads that file on each call, as it
+reads the manifest today, so it sees every process's appends.
+*Decided at design:* no cache. Caching the rows for a command is the
+rejected option below with the case it adds (rows another process
+appends during the command), and after the split a read parses only the
+rows, not a rewrite's worth of file. If the change's timing (below)
+shows the reads still a cost, the cache is a later step with that case
+stated. `update_manifest` loses its `documents` caller.
+`RunManifest` loses `documents`; `ManifestDocument` stays, as the
+model of one line, the repo test validating a real run's
+`documents.jsonl` against it as it does the manifest today. D-45
+(the manifest carries a row per document) amended to the rows' new
+place, rewritten as one rule (design.md item 14); run-layout.md gains the
+file. The one other writer of rows, `scripts/testing/planner_trial.py:238`,
+which removes rows to roll a copy of a run back for a trial, rewrites
+`documents.jsonl` instead: a test's setup, not a run's write.
+
+*Readers to change* (`manifest["documents"]`, `.documents(`,
+`latest_document(` by grep over `scripts/` and `tests/helpers/` at
+941965b): `grade_run`, `extract_scenario`, `restart_summary`,
+`run_stats`, `replay_versions`, `replay_scenario`, `smoke_run`, `probes`,
+`record_responses`, `worker_trial`, `planner_trial`; and the recorded
+scenarios' fixtures, which each hold a manifest. *Decided at design:*
+the scripts read the rows through `Run.documents`, never the file, so
+the shape is known in one place; the fixtures are converted once by a
+script run at the build. The runs in `runs/` closed before the change
+are still read by the review scripts (`grade_run`, `run_stats`,
+`dev_page`); `Run.documents` reads a manifest's `documents` where a run
+has no `documents.jsonl`, the one place the old shape is kept, with its
+reason in the docstring. *To check at build:* whether a command reads a
+closed run's rows (its answer settles whether that fallback is for the
+scripts only).
+
+*The replay across the change.* `replay_versions.py` replays `--ref`'s
+package and the working tree's, but its harness is the working tree's
+in both (`replay_versions.py:8-15`): the old version's runs, written in
+the old shape, are read by the new harness. Its `documents()`
+(`replay_versions.py:213`) lists a run's documents from
+`grade_run.Run(run).rows`, which reads `manifest["documents"]`
+(`grade_run.py:67-68`). So `grade_run.Run` reads its rows through the
+package's `Run.documents`, whose fallback reads the old side; then
+both sides list the same documents, compared as before. The replay
+compares the documents the rows list, never the manifest itself, so the
+rows' new place shows no difference there, and `--expect` has nothing
+to name: the change is shown by the tests in *Done when*, not by the
+replay. A replay against the slice's first commit listing fewer
+documents on either side is the fault to watch.
+
+*Options considered and rejected*, with what each adds and removes:
+
+- **Read once per command, the file as it is.** `Run` keeps the parsed
+  rows after the first read. No stored change. Removes the repeated
+  parsing, keeps the rewrite per write and the lost-row race, and adds
+  a case: a cache kept right across processes. Rejected: it adds a case
+  to save part of a cost the split removes whole.
+- **Slimmer rows.** `numbering`, `number` and `supersedes` dropped as
+  readable from the path (`-vN` a version numbered N superseding
+  `-vN-1`, `-NNN` call N). Measured: 11.1 % of the rows' bytes on both
+  runs (106,489 → 94,708 on `20261223T082700Z-multi-day-alt`, 44,996 →
+  39,986 on `20261209T160114Z-single-day`); `parameters` and
+  `derived_from`, which no name holds, take 42–44 %. After the split a
+  row's size costs only the one read per command, so the saving is
+  negligible; the gain left is one fact not stated twice, and one
+  function writes both, so they cannot drift today. The cost: `number`
+  read 10 times in `src/` and 17 in `scripts/`, `supersedes` 3 times in
+  `src/`, moved to a function reading the name, and D-45 amended for
+  it. Rejected for this slice (owner, 2026-12-24).
+- **The names as the index**, the rows only for what a name cannot hold
+  (`parameters`, `derived_from`, `written_at`). Rejected while building
+  the example: `kind` and `discriminator` cannot be read back from a
+  name, since the run above holds the kinds `prefetch` and
+  `prefetch-raw`, so `prefetch-raw-x-001.json` is kind `prefetch-raw`
+  with discriminator `x` or kind `prefetch` with discriminator `raw-x`.
+  The numbering is the directory's already (`_next_number`,
+  `runs.py:401`, scans the folder, so a file the manifest never
+  recorded still cannot be overwritten); the rows stay the index for
+  kinds.
+
+*Batch 0's figures* (the share of the replay's time in
+`_write_document` and `Run.documents`) no longer choose the direction;
+they are recorded, and the replay after the change is measured beside
+them.
+
+*Done when:*
+
+- `replay_versions.py --ref <the slice's first commit>` over every
+  scenario shows no difference, each side listing the same documents
+  (the count per scenario recorded beside batch 0's).
+- Unit (testing § 2): a write appends one line and leaves
+  `manifest.json` unchanged; `Run.documents` and `latest_document`
+  return on a new run what they return on an old one holding the same
+  rows in its manifest (the fallback); `grade_run.Run` lists the same
+  rows on both.
+- A dry-run case (testing § 6) carries a run through every command to
+  `close-run`, then `grade_run.py`, `run_stats.py` and `dev_page.py` on
+  it; the same three on `20261223T082700Z-multi-day-alt`, an old run,
+  answer as before.
+- The repo test validates a real run's `documents.jsonl` against
+  `ManifestDocument`; D-45 counted with `decision_counts.py` before and
+  after.
+- Timed, as 3.2: the `multi-day` replay's time in `_write_document` and
+  `Run.documents` beside batch 0's, by the same `cProfile` run, before
+  the change is kept; a change that is not faster goes back to design.
+
+**3.2 A what-if on one day** (owner, 2026-12-24: built in this slice;
+design pass 2026-12-24). *Rule:* a day is built by one function from
+that day's inputs, and a variant is its days built in order plus the
+figures across them; `fit-stops` rebuilds only the day it prices and
+takes the variant's other days as the current variant holds them.
+
+*What a day's build depends on* (`stage/proposal.py:119-217`, read at
+941965b): its span (from the split and the view), the night area at its
+end and at its start (from the split and `day_ends`), the request's
+terms for its number, the candidates, the stop context, `area_h`, and
+the adjustments for that day (`adjust_variant` groups them by day,
+`stage/adjust.py:65`). Nothing passes from one day's build to the next:
+`previous` and `mean_ascent` feed only `DayCharacteristics`, which read
+no candidate, and the variant's figures (`meets_hard_limits`, longest
+day, breaches, detour total) are read from the built days afterwards.
+`with_daylight` reads each day alone (`stage/readings.py:214`). A place
+one stop takes is kept from another stop of the same day only
+(`taken_elsewhere`, `stops/match.py:177`).
+
+*What `fit-stops` does with the build* (`cli/adjust.py:322-400`):
+`current_variant` builds the whole adjusted variant once where an
+adjustment exists (`cli/support.py:344`), for the day's bounds; then
+for each prefix of the draft `apply_adjustments` builds the whole
+variant again, and the call reads, from each: the day (its schedule and
+stops), `spare_time` of the variant filtered to the day (which reads
+that day and its `day_characteristics`), and from the last
+`research_pick_readings` of the variant filtered to the day, which
+collects the places taken by **every** day's stops (`variants.py:413`).
+The issues of a build are read only where it fails.
+
+*The change.* `build_day`, the loop body of `build_variant`, which
+calls it. `adjust_variant` gains the day to build: it checks the whole
+set of adjustments as today (no build needed for that), and builds that
+day only. `fit-stops` takes the current variant once, as today, and for
+each prefix replaces its day by the day built with that prefix
+(`model_copy` of the variant), so `spare_time` and
+`research_pick_readings` read a whole variant.
+
+*The sweep*, a column for each input the one-day path does not rebuild:
+
+| Input | Today (whole variant per prefix) | One day per prefix | Same |
+|---|---|---|---|
+| a valid adjustment on another day | applied in each rebuild | applied in the current variant's build | yes |
+| an invalid adjustment on another day | refused (`adjust_variant` checks all) | refused: the whole set still checked | yes |
+| a draft stop inside its day, start ≤ km < end | on the day | on the day | yes |
+| a draft stop at the day's start km | the day's (`stop_on_day`, `day/stops.py:214`) | the same | yes |
+| a draft stop at the last day's end km | the last day's | the same | yes |
+| a draft stop at a non-last day's end km | accepted by `price_stops` (inclusive bound, `stops/fit.py:70`) but placed on the **next** day; the priced day's figures leave it out | the priced day leaves it out as today; the next day, taken from the current variant, lacks it | the day's figures yes; `research_pick_readings` differs where that place is also a research pick (taken today by the next day's stop, reported after) |
+| a draft stop that a line already resolved to (`_stands_in_for`) | the line's candidate dropped from every day | the same candidates; only its day rebuilt | yes: the place is in the priced day (`price_stops`' bound), so the line's stop is too, but at the boundary above |
+| a draft stop that folds a break an adjustment settles | **crashes**: `KeyError` at `day/stops.py:509` | crashes alike (same `place_stops`) | yes, both wrong |
+| `day_characteristics` | rebuilt, unchanged by candidates | the current variant's | yes |
+
+*The two faults the sweep found*, both before this change and both
+behaviour, moved to slice 12b § *From slice 12a*, rows 4–5 (owner,
+2026-12-24):
+
+- **A draft stop at a non-last day's end kilometre is priced for one day
+  and placed on the next.** `price_stops` accepts `day.start_km ≤ km ≤
+  day.end_km`; `stop_on_day` gives a kilometre at `to_km` to the next day
+  unless the day is the last. A planner who types the day's end
+  kilometre as a stop's `at_km` gets day N's figures without the stop.
+  Not tried on a run; read from the two bounds. The fix (one bound for
+  both) would also remove 3.2's one difference above.
+- **`fit-stops` crashes where a draft stop folds a break that the newest
+  adjustment names.** Reproduced at 941965b on the `multi-day` scenario's
+  replay (a scratch copy): a one-stop draft at km 2 or km 20 of day 1
+  folds the rest mark at 1.00 h into the drafted stop (D-85), the newest
+  adjustment settles `d1-rest-1.00h`, and `place_stops` raises
+  `KeyError: 'd1-rest-1.00h'`, a traceback, no response. The same draft
+  at km 45 answers. `adjust_variant` checks a `break_id` against the
+  selected variant, not against the day the prefix builds. What the
+  agent should be told (the break gone, the settle not carried, D-89) is
+  12b's to design.
+
+*The cost.* Today, with an adjustment, a call builds the variant
+(prefixes + 2) times; after, once and then (prefixes + 1) single days.
+The slowest recorded call (a four-stop draft, three days) goes from 18
+day builds to 8. Not timed on a prototype: *Done when* asks for the
+replay's `fit-stops` time beside batch 0's before the change is kept,
+and the change is reverted if it is not faster.
+
+*Done when:*
+
+- `build_variant` calls `build_day`; `fit-stops` builds only its day per
+  prefix (a unit test counts the `build_day` calls).
+- Unit (testing § 2): for each scenario's selected variant, each day
+  built alone equals the variant's day (`DayPlan` equal).
+- Dry-run cases (testing § 6), one per sweep row no scenario holds: an
+  adjustment on another day, valid and invalid; a draft stop at a day's
+  start km and at the last day's end km; each answers as at the slice's
+  first commit. The non-last day's end km and the folded settled break
+  are 12b's: the first recorded with its known difference, the second
+  with its crash, so 12b's fix shows as a change.
+- The replay shows no document differs and every `fit-stops` response
+  unchanged; its time over the replays' `fit-stops` calls recorded
+  beside batch 0's.
+
+### Batch 4 — documents
+
+**4.1 The specification split by topic** (the owner's (a), § *Decided at
+scoping*, item 3). *Decided at design*, by the entries' lines at 941965b:
+
+| File | Entries | Lines |
+|---|---|---|
+| `research.md`: the plan, its budget, the days | D-29, D-36, D-36a, D-64, D-67, D-70, D-71, D-106, D-109 | 488 |
+| `workers.md` (new): briefs, results, sources, claims | D-12, D-17, D-37, D-41, D-76, D-77, D-77a, D-79, D-79a, D-91, D-96 | 523 |
+| `ranking.md` (new): what research gets, the ranking and the prefetch | D-19, D-78, D-78a, D-78b, D-80, D-80a, D-80b, D-80c | 338 |
+| `stops.md`: a day's stop time and the merge | D-14, D-14a, D-33, D-38, D-39, D-85, D-89, D-90, D-107 | 506 |
+| `placement.md` (new): a stop at a place | D-25, D-26, D-40, D-40a, D-55, D-55a, D-65, D-86, D-87, D-88 | 637 before D-88's rewrite |
+
+Read against docs/documentation.md (its opening, on a layer split by
+topic; § *How a document stays current*): a decision is cited
+by bare id, never by file, so moving an entry breaks no citation, and
+`tests/repo/test_specification_index.py` keeps the index's table and the
+files in step. Entries move whole (an entry outgrowing one decision
+splits into lettered ids, not cut; none is split here); the index's
+file table gains the three files, each named for its topic as the
+others are, and §9's rows name each entry's new file. A path to
+`specification/research.md` or `stops.md` anywhere else is a citation by
+file, which the rule forbids: grep over `docs/`, `.claude/`, `src/`,
+`scripts/` and `tests/`, each hit made a bare id or the index. Then D-16, D-68 and D-88 rewritten as one rule each (design.md
+item 14), with `rewrite_coverage.py` on each and `decision_counts.py`
+before and after. *Done when:* `tests/repo` passes (the doc budget and
+link checks), the two file warnings gone, the three entries under 75
+lines or kept with their reason here.
+
+**4.2 to 4.4** — the register triage, `future/v2.md` and `SKILL.md`
+under their limits, the amendment rule beside docs/documentation.md:
+unchanged from § *Tasks*.
+
+### Put to the owner at design
+
+1. **Build the one-day build in this slice, or record it.** `fit-stops`
+   builds the whole variant once per prefix of a draft; reading the
+   build shows each day depends only on its own inputs, so the loop's
+   body can be one function the variant's build also calls, and one day
+   built alone is then the variant's day by construction (3.2). It adds
+   no case and removes the rebuild of the other days (15 day builds → 5
+   on the slowest recorded call). The time is no bottleneck (5.74 s over
+   10 calls); the reason is that every later «the day with this changed»
+   reuses it. Recommended: build it here, batch 3, since it changes no
+   stored shape and a replay shows it. The alternative is a note in
+   engineering.md with this design. *(what-if, § Moved from slice 11a)*
+   **Answered (owner, 2026-12-24): built in this slice, batch 3.**
+2. **The manifest's document rows: which direction.** Each document
+   written reads and rewrites the whole manifest (110 KB, 252 rows on
+   the latest run), because a log that is only ever appended to is
+   stored as one document. Options: cache the read (no stored change;
+   adds a cross-process cache case); slim the rows; split the rows into
+   an append-only `documents.jsonl`. The slimming was measured at
+   11.1 % of the rows' bytes, negligible once rows are appended, for
+   about 30 readers moved; the names as the index fail because a kind
+   cannot be read back from a name (`prefetch` beside `prefetch-raw`).
+   Recommended: the split and the append alone, rows unchanged, whatever
+   batch 0 measures (3.1). *(manifest rows, D-45)* **Answered (owner,
+   2026-12-24): the split and the append, rows unchanged; the slimming
+   rejected for this slice.**
+3. **The stop a placement pass carries: in this slice, or V2.** The
+   item assumed the `dict` a stop passes through is working data; it is
+   the stored rule stop (13 keys, the same on all 175 stops of the 16
+   scenarios' replays) inside a `schedule` that is itself an untyped
+   `dict` in storage, and placement then copies it and grows the copy
+   into a planned stop by setting keys in three modules. Typing the
+   stored stop alone adds one or two types, removes none, and leaves
+   the pass's `dict`; typing the pass too rewrites about 2,150 lines of
+   the placement core for no stored or rider-visible gain; no run or
+   review has shown a fault from it. Recommended: V2, with the typed
+   `schedule` as its first step (2.2). *(working stop, § Moved from
+   slice 11)* **Answered (owner, 2026-12-24): V2;** moved to
+   future/v2.md § *Stops and days*, *The stop a placement pass carries*.
 
 ## Decided at scoping (owner, 2026-12-24)
 
@@ -129,6 +616,8 @@ importer in `src/`; `scripts/inspect/dev_page.py` is their one reader.
 | Row | To | State |
 |---|---|---|
 | What batch 4's register triage finds that changes behaviour | slice 12b, § *From slice 12a* | at batch 4 |
+| A `fit-stops` draft stop at a non-last day's end kilometre priced for that day and placed on the next (`price_stops`' inclusive bound against `stop_on_day`'s; § *Design*, 3.2) | slice 12b, § *From slice 12a* | moved 2026-12-24 (owner), its rows 4–5 |
+| `fit-stops` crashes (`KeyError`, no response) where a draft stop folds a break the newest adjustment settles; reproduced on the `multi-day` replay, a draft at km 2 or 20 of day 1 (§ *Design*, 3.2) | slice 12b, § *From slice 12a* | moved 2026-12-24 (owner), its rows 4–5 |
 
 ## The items as found
 
@@ -206,32 +695,16 @@ What slice 11's task 1 (0.70.0, 7731e8d) left of the stop and place
 models; docs/plan/engineering.md § *Stop and place models — the outlook*,
 item 3, points here.
 
-- **One working stop inside a pass.** Task 1 made the stored stop one shape
-  (a stop addition is the stop answering a rider's line, stored once, D-38)
-  and did not settle the classes a stop passes through on its way to a
-  `PlannedStop`, which its design left to the build by design.md rule 11.
-  Today: a rule break is a bare `dict` in `schedule.stops` with working keys
-  (`after_h`, `criterion`, `rule`, `prefer`, the place pair, dropped by
-  `SCHEDULE_ONLY_STOP_FIELDS`); a rider's stop is a `StopAddition`
-  (`types/stops.py`), merged with the rule's marks as `Mark`s
-  (`stops/marks.py`) and turned into a `dict` again (`day/stops.py`,
-  `_decided`); matching reads a `StopPosition`, three fields copied from the
-  dict, and returns a `StopMatch` (`stops/match.py`); a decided stop is a
-  `DecidedStop`, the dict with the `Place` it names (`stops/decided.py`);
-  the pass returns `Placed` (`stops/placement.py`) and `PlannedStop` is
-  validated from its dicts. Uses at 0.70.0: `StopAddition` 20 in 7
-  modules, `StopMatch` 21 in 3, `Mark` 19 in 3, `StopPosition` 9 in 3,
-  `StopPlan` 9 in 3, `Placed` 7 in 4, `DecidedStop` 6 in 2. *Starting
-  point, not checked against the code:* one typed working stop in place of
-  the `dict`, `StopAddition` and `StopPosition`; `StopMatch`, `StopPlan`
-  and `Placed` kept, as records of a pass rather than of a stop. None is
-  stored, so the replays show no difference.
+- **One working stop inside a pass: moved to V2** (owner, 2026-12-24).
+  Its text, with slice 12a's design pass, is docs/plan/future/v2.md
+  § *Stops and days*, *The stop a placement pass carries*.
 - **One model for hours read at a moment** (task 1's survey).
   `types.stops.Verdict` (reading, reason, rule, checked_at, local facts as
   objects) and `models.stops.StopHours` (the same and `opening_hours`, local
   facts as ids) are one record twice, the second built from the first
-  (`hours.py`). A stored shape: `StopHours` is in every placed stop's
-  `placement.hours`.
+  (`hours.py`). `StopHours` is stored, in every placed stop's
+  `placement.hours`; replacing `Verdict` by it leaves that unchanged
+  (§ *Design*, 2.3).
 - **The replay's time across slice 11** (owner, 2026-12-21). At 0.77.0,
   `replay_versions.py --ref 7731e8d` (the last commit before slice 11), one
   replay per version, took 38.1 s against 30.4 s, with every command about
