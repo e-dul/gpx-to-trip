@@ -438,6 +438,18 @@ class Run:
                 "document was derived from. A run names its own documents only."
             ) from None
 
+    def read_json(self, relative_path: str) -> Any:
+        """A JSON document of this run by its run path, None where it cannot be read.
+
+        For a reader that shows what a run holds (the dev page), not for a
+        command: a command resolves its input through ``run_inputs`` and
+        refuses what it cannot read.
+        """
+        try:
+            return json.loads((self.path / relative_path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
     def artifacts(self) -> list[str]:
         """Paths of every file in the run, relative to the run directory."""
         return sorted(

@@ -378,3 +378,13 @@ def test_a_document_written_without_a_manifest_row_still_cannot_be_overwritten(t
     assert run.write_document(
         "areas", {"windows": 2}, directory="plans", discriminator="cafe"
     ).relative == ("plans/areas-cafe-002.json")
+
+
+def test_a_document_is_read_by_its_run_path_and_an_unreadable_one_is_none(tmp_path):
+    run = create_run("velo-dunajec", runs_dir=tmp_path)
+    run.write_json("route/profile-x.json", {"length_km": 1.5})
+    (run.path / "route" / "broken.json").write_text("{", encoding="utf-8")
+
+    assert run.read_json("route/profile-x.json") == {"length_km": 1.5}
+    assert run.read_json("route/broken.json") is None
+    assert run.read_json("route/missing.json") is None

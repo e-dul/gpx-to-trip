@@ -19,9 +19,16 @@ import bisect
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from gpx_to_trip.constants.route import MIN_FLAT_STRETCH_KM
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.types.report import DayContent, MapContent, MapEnd, MapLabel, MapStop
-from gpx_to_trip.utils.geo import Point, cumulative_distances_m, haversine_m, point_at_km
+from gpx_to_trip.utils.geo import (
+    Point,
+    cumulative_distances_m,
+    haversine_m,
+    point_at_km,
+    unmeasured_stretches,
+)
 
 # The kinds of settlement a map names for orientation: about one a 20 km on
 # the recorded runs, one to three on a day's map (owner, 2026-12-19).
@@ -97,7 +104,7 @@ def _map(
         begin = at(plan_days[0].start_km)
         named.append(MapLabel(start, begin.lat, begin.lon, True, plan_days[0].start_km))
     for day in plan_days:
-        kept = _kept(cumulative, day.start_km, day.end_km)
+        kept = thinned(cumulative, day.start_km, day.end_km)
         lines.append((day.day, tuple((points[i].lat, points[i].lon) for i in kept)))
         row = rows.get(day.day)
         if row is None or profiled(row):
@@ -144,6 +151,27 @@ def _map(
     )
 
 
+def track_profile(points: Sequence[Point]) -> MapContent:
+    """The whole track's height as one day's profile, no stop or name: the dev page's §2.
+
+    Its stretches with no height are the report's (D-09): those of
+    ``MIN_FLAT_STRETCH_KM`` or more, drawn at the level held.
+    """
+    if len(points) < 2:
+        return MapContent(None, (), (), (), ())
+    cumulative = cumulative_distances_m(points)
+    kept = thinned(cumulative, 0.0, cumulative[-1] / 1000.0)
+    runs = _height_runs(points, cumulative, kept)
+    flat = tuple(
+        (1, a, b)
+        for a, b in unmeasured_stretches(points, cumulative)
+        if round(b - a, 6) >= MIN_FLAT_STRETCH_KM
+    )
+    line = tuple((points[i].lat, points[i].lon) for i in kept)
+    heights = tuple((1, run) for run in runs if len(run) > 1)
+    return MapContent(None, ((1, line),), (), (), (), heights, flat if heights else ())
+
+
 def profiled(day: DayContent) -> bool:
     """Whether the day's track has heights for at least half its km, so a profile is drawn."""
     return 2 * sum(b - a for a, b in day.flat_km or ()) <= day.distance_km
@@ -159,7 +187,7 @@ def _nearest(settlements: Sequence[Mapping[str, Any]], point: Point) -> str | No
     return best
 
 
-def _kept(cumulative: Sequence[float], from_km: float, to_km: float) -> list[int]:
+def thinned(cumulative: Sequence[float], from_km: float, to_km: float) -> list[int]:
     """The track's points between two km, thinned to about one a pixel of the map's width."""
     lo = max(bisect.bisect_left(cumulative, from_km * 1000.0) - 1, 0)
     hi = min(bisect.bisect_right(cumulative, to_km * 1000.0) + 1, len(cumulative))

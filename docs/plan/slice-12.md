@@ -1,14 +1,14 @@
 # Slice 12 — HTML views: the rider page and the dev page
 
-**Status: tasks 1 and 2 built (0.94.4, 0.95.0, 2026-12-23); task 2
-awaiting the owner's look at phone width and in print.** The rider page is
-the MD report converted to HTML (owner, 2026-12-23, § Decisions for the
-owner). Split from the recording, now slice 13, on 2026-11-22. PLAN.md
-§ V1 scope is the scope and § Slice order its place.
+**Status: tasks 1 to 3 built (0.94.4, 0.95.0, 2026-12-23); task 3's dev
+page is a first version, awaiting the owner's look.** The rider page is the
+MD report converted to HTML (owner, 2026-12-23, § Decisions for the owner).
+Split from the recording, now slice 13, on 2026-11-22. PLAN.md § V1 scope
+is the scope and § Slice order its place.
 
-**To pick up:** task 3 (§ Tasks), after the owner has seen task 2's pages
-(§ Tasks, *Task 2 as built*, *Left for the owner*). Read § The design and
-the task; § What the code holds today is the evidence behind them.
+**To pick up:** the owner's corrections to the dev page (§ Tasks, *Task 3
+as built*, *Left for the owner*), then task 4. Read § The design and the
+task; § What the code holds today is the evidence behind them.
 
 ## Why it is a slice
 
@@ -374,6 +374,11 @@ file.
   blank: the trip's map, a tall drawing scaled to the width, takes the
   second page whole (HV-1's print fault, left to the browser by decision
   3). The tables fit the printed width.
+- *Found at the owner's look, moved:* *Decisions and trade-offs* reads as
+  one block; the agent wrote it so, nothing stripped. Decided (owner,
+  2026-12-23): `decisions` a list, an item suggested at about 60 words
+  and refused over 100; planned in slice 12a (§ *Moved from slice 12*),
+  with the evidence and the options weighed.
 - *Seen, not built:* the skill's §9 line on what `save-report` writes does
   not name the page, and the procedure leaves §9 untouched (task 4), so the
   planner does not tell the rider the page exists. Whether it should is the
@@ -442,6 +447,146 @@ category, the gaps the pass's per-category summary counts over the warning
 (the same count), each plan version and each export, the sections in the
 procedure's step order; (owner, by eye) the
 dev pages of `multi-day-alt` and `route-2` opened as files.
+
+#### Task 3 as built (0.95.0, 2026-12-23): a first version
+
+No version: no command and nothing a run records changes.
+
+- **Modules.** `report/dev_page.py`, `dev_page(run, track)`: the nine
+  sections in step order, each from the run's documents by kind through
+  the manifest's rows, a section left out where its documents hold
+  nothing; one HTML file, its SVGs inline, no script, no `src` or `href`.
+  `report/dev_svg.py`, `corridor_svg`: a category's map. Both listed in
+  `architecture.md`. `scripts/inspect/dev_page.py runs/<run> [--out PATH]`
+  loads the run's track and writes `runs/<run-id>-dev.html` beside the run.
+- **Changes elsewhere.** `Run.read_json(relative)`: the run's own reader of
+  a JSON document, None where it cannot be read. A package module below
+  the command line opens no file and lists no run directory
+  (`test_architecture.py`, D-22, D-43), so the page reads through it and
+  finds the route profile among `Run.artifacts()`; the script loads the
+  track. `report.svg._projection` → `projection` and `report.map._kept`
+  → `thinned`, now shared; `report.map.track_profile(points)`: the whole
+  track's height as profile content, its flat stretches by task 1's rule.
+- **What each section shows.**
+  - §1: each request version, the first whole and each later one by the
+    lines it added (+) and dropped (−), «as before» for unchanged days,
+    limits and stated fields; the plan versions that read it.
+  - §2: each `route/profile-*.json`'s figures; the track's point count,
+    its stretches with no height, and its height profile.
+  - §3: the newest pass (earlier ones named); per category its status,
+    radius, count, longest gap and gaps over the warning as the pass
+    counts them beside the page's own count (`survey.stretch_gaps` over
+    the pass's km); a corridor map per category, two to a row; then per
+    category every gap at or over the warning and the five longest.
+  - §3.1: the newest stop candidates: each line, its field, its
+    resolution, the place it resolved to (name, OSM ref, km, offset,
+    matched on) or the outcome's fields, the places considered as a count
+    and the distinct reasons they were set aside.
+  - §4: each stage proposal, its inputs, a row per variant and day (km,
+    distance, climbing, stops, night), «(chosen)» where a selection read
+    it, with the selection's reason; «No variant offered» where none was;
+    each adjustment document with its adjustments.
+  - §5: the newest merge, a row per place with its claims, undated and per
+    date, each with its status, value and sources; the workers' failed and
+    not researched items.
+  - §6: each plan version's days and stops: arrival, km, name, kind,
+    minutes, candidate id, place ref.
+  - §7–8: per plan version the days changed from the version before, what
+    it was built from, and each validation of it with its status and every
+    check that did not pass.
+  - §9: each report version with what its row names; each export record,
+    its plan and boundaries, a row per day.
+- *Decided while building:*
+  - **The newest discovery pass only**, earlier ones named: a pass
+    replaces the one before.
+  - **§1 by change**: on `multi-day-alt` twelve versions repeated up to 25
+    lines each; the first draw was 23,000 px tall, with this and the
+    tables below 16,500.
+  - **An adjustment's variant is not shown**: `stages/adjustment-v<N>.json`
+    stores the adjustments only, and the variant is computed by
+    `adjust-variant` from the selection; the page says so rather than
+    recompute. Storing it, or computing it here through
+    `stage.apply_adjustments`, is the owner's.
+  - **Category colours** from the report's day colours, in the pass's
+    category order; the corridor a light blue, the gaps the report's red.
+- *Tests* (L0 over route-2's scenario replayed offline,
+  `tests/unit/test_report_dev_page.py`): the sections in step order; a map
+  per category, a corridor per searched one; per category the gaps over
+  the warning counted by `stretch_gaps` equal the pass's count and the
+  page's two columns; every plan version and export shown; no script,
+  link, image, frame, `src` or `href`; the run's files byte-identical
+  after; the script writing beside the run. `test_report_dev_svg.py`: the
+  corridor twice the radius wide, none where not searched, the places as
+  dots, a gap drawn over its km only. `test_runs.py`: `read_json`.
+- *Checked:* `uv run pytest` 3457 passed, 1 skipped; ruff clean. Pages
+  written for `runs/20261223T082700Z-multi-day-alt` and route-2's
+  `runs/20261203T090048Z-single-day-alt` (0.6 s each), every section
+  present in both, and the first read in headless Chrome at 1200 px: §1
+  to §9 as above, food's one gap over 30 km (km 87.3–117.6) in red on its
+  map and counted 1 by the pass and the page.
+- *Tool candidates:* the full-page screenshot cut into parts for reading,
+  done five times; with task 2's, a script over a run's pages (rider and
+  dev) doing screenshots at set widths, the print and the edge check.
+  Proposed, not built.
+- *Left for the owner:* both pages opened as files
+  (`runs/20261223T082700Z-multi-day-alt-dev.html`,
+  `runs/20261203T090048Z-single-day-alt-dev.html`) and the corrections
+  expected of a first version: what each section shows, what it leaves
+  out (the drafts, the rankings, the briefs, the research plans, the
+  prefetch), the adjustment's variant.
+- *After the owner's look (2026-12-23):*
+  - **§1 Stated with values** (1.1): each stated field as
+    `field = value: «the rider's words»`, the value read from the
+    request at the field's path; a later version shows the fields added
+    (+) and dropped (−), as the rider's lines do.
+  - **§2 climbs** (1.2): `climbs.find_climbs` over the track at the
+    default prominence (20 m), the count found and the 12 highest by score
+    in route order: km, gain, length, average and steepest grade, score.
+    On `multi-day-alt` 35 found. Not marked on the profile.
+  - **The header's «nothing here is the rider's» dropped**: §1 quotes the
+    rider's words.
+  - Test added: each stated field with its value, the climbs' count and
+    the highest-scoring climb's km. `uv run pytest` 3458 passed,
+    1 skipped; ruff clean; both pages written again.
+  - Proposed and answered: the owner chose the area bands, the ranking
+    section and the fetched cell, and added climb pins on the profile; the
+    adjustment's variant stays unshown (the recommendation: its plan's days
+    are §6's, the days it changed §7–8's).
+- *Second round (owner, 2026-12-23), built:*
+  - **Overnight areas** (1.3): the newest stage proposal's areas as
+    translucent yellow (`#e6b800`, no category's colour) bands along the
+    track, unnamed, **on the overnight map only** (owner: «overnight areas
+    should be only on overnight plot, when other areas will be used then
+    other categories should get marks»; the first draw banded every map).
+    An areas table in §4 under the proposals: id, name, size, km, night km,
+    places to stay, isolated.
+  - **Climb pins** on §2's profile: each listed climb's top pinned with its
+    number, in the report's stop pins (`replace(content, stops=...)`, no
+    change to `report.profile`); the table gains a `#` column. Pins that
+    would overlap merge as the report's do («7–8»).
+  - **§5 The ranking, per day**, before §5 Research: each day's newest
+    ranking; per topic the worker, categories, quota and the funnel's counts
+    (ranked, cut by reason, unranked or clustered, outside the day,
+    clusters), then the ranked places to twice the quota and any further
+    one the newest merge holds, «researched» marked; the pass-by list by
+    name with the omitted count.
+  - **Fetched** column in §5 Research: per place every page the prefetch
+    passes fetched for it, once each, as `source id · kind · title` with
+    its first line as a tooltip (a `title` attribute; still no script),
+    failed ones as `failed · kind · error`, geosearches by outcome; then a
+    table of the prefetch passes: ranking, made, failed, carried, refused,
+    skipped, geosearches.
+  - Tests: the pins equal the listed numbers; on the short multi-day
+    scenario (replayed, 3.5 s) the bands on the overnight map only and
+    every area in §4's table, each day's newest ranking with «researched»
+    matching the merge (7 rows marked); on route-2 every fetched page of a
+    researched place shown and every prefetch pass listed;
+    `test_report_dev_svg.py`: a band over its km only. `uv run pytest`
+    3463 passed, 1 skipped; ruff clean; both pages written again
+    (`multi-day-alt` 570 KB).
+  - *Seen:* `dev_page.py` is 814 lines, over the 800-line module budget
+    (`test_doc_budget.py`, a warning). Splitting §5 into its own module
+    (with the shared table helpers) is the remedy; not done, the owner's.
 
 ### 4. Documents
 

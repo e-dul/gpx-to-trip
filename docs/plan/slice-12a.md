@@ -222,6 +222,65 @@ here, is at the commit docs/plan/history.md gives.
   `cli/parsing.FIELD_EXAMPLES` holds `propose-stages` and `query-stages`
   only.
 
+## Moved from slice 12 (owner, 2026-12-23)
+
+- **The agent's decisions as a list, an item a decision, each capped**
+  (owner, 2026-12-23, decided; found at slice 12 task 2's look at the
+  rider page).
+  - *The problem.* *Decisions and trade-offs* reads as one block of about
+    200 words on `multi-day-alt`'s rider page and in its MD. Nothing is
+    stripped: the agent wrote it as one paragraph. In both runs holding a
+    prose file (`20261221T143734Z-multi-day-alt`,
+    `20261223T082700Z-multi-day-alt`) `intro`, `decisions` and `judgement`
+    hold no line break; `report-prose-v3.json` equals the agent's
+    `report-prose.json`. The skill's step 9 says paragraphs, line breaks
+    and `- ` lists are kept (`.claude/skills/plan-trip/SKILL.md`, «Write
+    plain text: paragraphs, line breaks …»), never asks for them, and
+    neither run used them. `left_out`, the one section stored as a list
+    (`capped_lines(LEFT_OUT_LINES)`, 8 lines), is the one the report shows
+    as a list.
+  - *The example* (12-23 run, report v3, 1,270 characters, under today's
+    `DECISIONS_CHARS = 1300`, about 200 words at D-16's 6.5 characters a
+    word), splitting on its own topics with no word changed into 8 items of
+    15–45 words: the nights pinned to the recommended split; the finish
+    time a hard limit for the whole day; the 19 km/h average and the
+    shortened buffers; castle stops as looks from outside; the climb rule
+    as chosen; lunch on days 1 and 3 as positions, the day 3 meal at its
+    earlier length; lunch on day 2 at Podzamcze and the shop stop after it;
+    the Okiennik read as the rock named, Lewiatan the planner's choice.
+  - *Options weighed.* (1) `decisions` a list of strings, as `left_out`:
+    code lays it out as a list in every view; a stored document's shape
+    changes (minor version). (2) A skill line asking for a `- ` list: no
+    code, and rests on the agent following one more line, where both runs
+    ignored the option already stated. (3) Leave it. A list alone fixes the
+    layout, not the split: a string, or a one-item list, holds the block as
+    one item. A cap of 200 words an item would still take the example
+    whole, being today's whole-section cap.
+  - *Decided (owner):* option 1, an item suggested at about 60 words
+    (≈390 characters, in the schema's description and example and the
+    skill's line) and refused over 100 words (650 characters), so the
+    example cannot stand as one item: a refused item is sent again split,
+    never cut (D-16). *Recommended, to confirm at design:* at most 10
+    items, so the section keeps a total as `left_out` does; a prose file
+    written before reads a string `decisions` as one item, not refused,
+    so replays and recorded runs still render.
+  - *What it touches* (grep for `decisions` over `src/`, `scripts/`,
+    `tests/helpers/`, the skill, docs/trip-planning/, 2026-12-23):
+    `models/report.py` (`ReportProse.decisions`, `capped_text(DECISIONS_CHARS)`),
+    `constants/result.py` (`DECISIONS_CHARS`), `cli/deliverables.py`
+    (`_read_prose`: `decisions` made plain as text, to be made plain per
+    line as `left_out`; the response's `prose.written`),
+    `report/document.py` (`prose(text.decisions)`, to lay out a list),
+    `scripts/testing/planner_trial.py` (`PROSE_SECTIONS`, a
+    `report_prose` judge's sections and caps), the skill's step 9 and
+    `schema --model report-prose --example`, D-16's caps (*Why*: «the why
+    160–415 words»). `intro` and `judgement` are single blocks too and are
+    not part of this item.
+  - *Done when* (to set at design): L0, the example refused as one item
+    and accepted as its 8; an old string read as one item. L1, a dry-run
+    case carrying a list through `save-report` to the MD, the rider page
+    and the graders. The agent's split is seen in the next driven run.
+
 ## Tool candidates
 
 - **A rewrite's coverage check: built in slice 10b** (owner, 2026-12-17,

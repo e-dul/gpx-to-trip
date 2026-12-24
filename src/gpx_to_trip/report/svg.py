@@ -30,7 +30,7 @@ def map_svg(content: MapContent, title: str) -> str:
     points = [p for _, line in content.lines for p in line]
     if not points:
         return ""
-    project, height = _projection(points)
+    project, height = projection(points)
     out = [
         (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{_WIDTH}" height="{height}" '
@@ -88,7 +88,7 @@ def map_svg(content: MapContent, title: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def _projection(points: Sequence[tuple[float, float]]):
+def projection(points: Sequence[tuple[float, float]]):
     """A flat projection of ``points`` into the map's box, and the box's height."""
     lats = [lat for lat, _ in points]
     lons = [lon for _, lon in points]
