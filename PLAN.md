@@ -30,8 +30,9 @@ written by code from a content core, with the agent's sections, maps and
 profiles (11, closed 2026-12-21 at 0.79.0), the fixes earlier slices
 found are built under one replay (11a, closed 2026-12-23 at 0.94.3), and
 the report is also a page for a browser, with a dev page per run (12, closed
-2026-12-24 at 0.95.0). What is left is a consolidation (12a) and the
-recording with the publication check (13). Closed
+2026-12-24 at 0.95.0). What is left is a consolidation (12a), a second
+round of stabilisation and improvements (12b), and the recording with the
+publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -75,6 +76,7 @@ left out of V1 is in docs/plan/future/.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
+| Stabilisation | 12b | the rows 11a and 12 left that change behaviour (slice-12b.md), and a closing run | | its tasks and closing step |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
@@ -143,12 +145,17 @@ deleted are in docs/plan/history.md.
 
 ```
 12a structure and maintenance                        placeholder
-└── 13  the recording                                placeholder
+└── 12b stabilisation and improvements, second round placeholder
+    └── 13  the recording                            placeholder
 ```
 
 - **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and
   12, so the package slice 13 records and publishes keeps the structure slice
   10b gave it (docs/plan/history.md).
+- **12b after 12a, before 13** (owner, 2026-12-24): split from 12a to keep
+  slices small. 12a changes no behaviour; 12b takes the rows that do and
+  ends in a run, so the package 13 records was seen run after its last
+  change, and 12a's register triage feeds it.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the

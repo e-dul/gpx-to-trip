@@ -1,9 +1,14 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: not started, and not designed yet.** A placeholder (owner,
-2026-12-17) so the consolidation after slices 11, 11a and 12 is planned.
-Its place in the sequence is PLAN.md § Slice order's: after slice 12, before
-slice 13's recording and publication check.
+**Status: not started; tasks proposed (2026-12-24), four items open.** A
+placeholder (owner, 2026-12-17) so the consolidation after slices 11, 11a
+and 12 is planned. The rows that change behaviour moved to slice 12b
+(owner, 2026-12-24), so this slice changes none and needs no run. Its place
+in the sequence is PLAN.md § Slice order's: after slice 12, before slice
+12b.
+
+**To pick up:** the owner's answer to § *Not decided*, *For the owner*;
+then § *Tasks*, batch 0.
 
 ## Why it is a slice
 
@@ -14,7 +19,119 @@ slice 10b's structure work to what they add, so the package that slice 13
 records and publishes has kept the shape 10b gave it. It changes no
 product behaviour, which a replay over every scenario shows (testing § 6).
 
-## What it would hold
+## Tasks (proposed 2026-12-24)
+
+In the order that makes each next one safe: the baseline before any change,
+the tools the later batches use, the code before the documents that
+describe it. Each row's text is in § *The items as found*, by its heading.
+None changes what a command returns or the report shows; the two stored
+shapes it changes on purpose are named in the replay with `--expect`.
+
+| Batch | Tasks | Shown by |
+|---|---|---|
+| 0 Baseline | `replay_versions.py --repeat 3` against 7731e8d and against HEAD, which settles *the replay's time across slice 11* (§ *Moved from slice 11*); `test_doc_budget.py`'s size distribution and warnings beside 10b's (§ *Not decided*, *The state at scoping*); the manifest's document rows measured on the `multi-day` replay (§ *Moved from slice 10b*, *the two costs*) | the figures recorded here |
+| 1 Tools | `replay_versions.py --full`; `scripts/testing/open_copy.py`; `transcript_stats.py --errors` and `--reads`; the pages at set widths and in print (§ *Tool candidates*, *Run-review tools*) | each run once on a recorded run; a test where the script has one |
+| 2 Code structure | the dependency table and definition map recomputed; one working stop inside a pass (no stored change); one model for hours read at a moment (a stored change); the dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) in a subpackage of their own, by 10b's family rule; `save-report`'s logic out of `cli/` (`_handle_save_report` 133 lines, `cli.deliverables` fan-out 25); the dataclass rule, the families and `cli/`'s content checked (§ *The items as found*, *A consolidation's standing work*) | `tests/repo`; the replay: no document differs but the hours' `placement.hours`, named |
+| 3 The manifest | its document rows designed on batch 0's figures and built step by step (owner, 2026-12-15: «can be addressed step by step») | the replay: only the manifest differs, named |
+| 4 Documents | the registers triaged by marks (engineering.md, future/, lessons.md, the specification), with `rewrite_coverage.py`; the specification over budget (§ *Not decided*, item 3); `future/v2.md` and `plan-trip/SKILL.md` under their limits; the amendment rule (design.md item 14) placed beside docs/documentation.md, its counts read again with `decision_counts.py`; what the triage finds that changes behaviour sent to slice 12b (§ *For other slices*) | `tests/repo`; the owner's marks |
+| 5 Close | the load re-measured with each growth named; the closed slice files of 11, 11a and 12 checked (already deleted, each with its history.md row); this slice's row in history.md; PLAN.md | § *Done when* |
+
+## What it deliberately leaves out
+
+- Behaviour: any change a replay shows is a fault of the slice, but a
+  stored shape this slice changes on purpose (the hours' model, § *Moved
+  from slice 11*), named with `--expect`. The rows that change behaviour
+  are slice 12b's (owner, 2026-12-24).
+- The skill, the procedure and the workers' contract.
+- A closing run: a consolidation serves no request (PLAN.md § Planning the
+  next slice); slice 12b ends in one.
+
+## Done when
+
+The consolidation's own (PLAN.md § Planning the next slice), each at the
+level that shows it:
+
+- The load re-measured against slice 10b's figures (§ *Not decided*, *The
+  state at scoping*): the planning load, research-worker.md, the
+  development session's default load, the package, the size distribution;
+  each growth named with its reason.
+- No behaviour changed: `uv run pytest` passes, and
+  `replay_versions.py --ref <the slice's first commit>` over every
+  scenario shows no difference but those named with `--expect` (the hours'
+  model, the manifest's rows).
+- Each of `test_doc_budget.py`'s warnings at the baseline either gone or
+  kept with its reason recorded here; no `src/` module over 800 lines.
+- The registers triaged: every item marked by the owner and moved, its
+  move checked at both ends.
+
+## Not decided
+
+### For the owner
+
+1. **What is current** (one rule for when a step's output still answers the
+   newest request; § *Moved from slice 11a*). Dropped in 11a (owner,
+   2026-12-22) as one more place to keep correct at every tool change;
+   nothing new found since. Recommended: moved to future/v2.md with 11a's
+   design and the 12-21 run's costs.
+2. **A what-if on one day** (`fit-stops` builds the whole variant once per
+   prefix of a draft, 0.28 → 5.74 s over the replays' 10 calls). The owner
+   said it needs careful design; 5.74 s is no bottleneck by the rule of
+   optimising on evidence. Recommended: its design questions recorded in
+   engineering.md or future/v2.md, no design in this slice.
+3. **The specification over budget.** (a) `research.md` and `stops.md`
+   split by topic, and the three entries over 100 lines (D-16 the report's
+   prose, D-68 the room's question and pricing a draft, D-88) rewritten as
+   one rule each by design.md item 14, the rest recorded; (b) all 13
+   rewritten, about 1,100 lines reviewed; (c) recorded only. Recommended:
+   (a): the three grew by 11a's dated amendments, the case item 14 is for.
+4. **Two tool candidates each needed once** (a plan draft from a saved
+   plan; an old run's reports in two places). Recommended: not built, a
+   line each in engineering.md; neither has come back, and the second meets
+   only copies of runs before 0.78.0.
+
+### The state at scoping (2026-12-24, 0.95.0, at 22b6d97)
+
+Measured before any change, beside slice 10b's close (b2c92cb). Batch 0
+measures again with the replay.
+
+| Figure | 10b | Now | Difference |
+|---|---|---|---|
+| Planning load: SKILL.md + procedure/ | 155.1 KB (69.6 + 85.5) | 161.3 KB (73.3 + 88.0) | +6.2 KB, grew |
+| research-worker.md | 16.5 KB | 16.5 KB | none |
+| Package, without `__init__`s | 125 modules, 44,557 lines, 70 at the root | 150 modules, 50,557 lines, 32 at the root | +25 modules (`report/` 18), +6,000 lines |
+| Modules over 800 lines | 0 | 0 | nearest: `resolve` 775, `report.dev_page` 774, `cli.places` 761, `utils.geo` 750 |
+| Largest fan-out | `cli.stages` 25 | `cli.deliverables` 25 | |
+| Specification | 5,307 lines | 6,203 lines | +896 |
+| Budget warnings | 13 | 18 | below |
+
+`test_doc_budget.py`'s 18 warnings: files `specification/research.md` 1,355
+and `stops.md` 1,149 (limit 1,000), `future/v2.md` 2,270 (2,000),
+`plan-trip/SKILL.md` 1,201 (1,200); 13 entries over 75 lines, against 7 at
+10b's close: grown D-68 99 → 111, D-74 85 → 90, D-101 84 → 88; new D-16 116,
+D-88 107, D-96 89, D-20 85, D-60 77, D-14a 77; kept D-57 90, D-11 84, D-85
+81, D-42 77; one handler, `cli/deliverables._handle_save_report` 133 (limit
+120). `tests/repo`: 611 passed.
+
+The closed slice files of 11, 11a and 12 are already deleted, each with its
+row in docs/plan/history.md: the standing task is a check.
+
+The dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) have no
+importer in `src/`; `scripts/inspect/dev_page.py` is their one reader.
+
+## For other slices
+
+| Row | To | State |
+|---|---|---|
+| What batch 4's register triage finds that changes behaviour | slice 12b, § *From slice 12a* | at batch 4 |
+| *What is current*, if the owner takes item 1's recommendation | future/v2.md | after the owner's answer |
+| *A what-if on one day*'s design questions, if item 2's | engineering.md or future/v2.md | after the owner's answer |
+| The two tool candidates needed once, if item 4's | engineering.md | after the owner's answer |
+
+## The items as found
+
+What each task rests on, as it was placed here, with its evidence.
+
+### A consolidation's standing work
 
 A consolidation's standing work (PLAN.md § Planning the next slice):
 
@@ -41,7 +158,8 @@ the tools 10b built (docs/plan/history.md has its row):
   stays current): docs/plan/engineering.md, docs/plan/future/,
   docs/trip-planning/lessons.md, the specification's entries.
 
-## Moved from slice 10b (owner, 2026-12-17)
+
+### Moved from slice 10b (owner, 2026-12-17)
 
 - **The stop lifecycle collapsed into one shape: moved to slice 11**
   (owner, 2026-12-19: built with the place reference `PlaceRef`, «to
@@ -79,7 +197,7 @@ the tools 10b built (docs/plan/history.md has its row):
   the writers reported (D-84a's last paragraph; D-28's, kept as they are by
   the owner, 2026-12-18). The size was not 10b's aim, so none was cut for it.
 
-## Moved from slice 11 (owner, 2026-12-20)
+### Moved from slice 11 (owner, 2026-12-20)
 
 What slice 11's task 1 (0.70.0, 7731e8d) left of the stop and place
 models; docs/plan/engineering.md § *Stop and place models — the outlook*,
@@ -127,10 +245,14 @@ item 3, points here.
   added to every schedule). Only `save-report` was meant to grow (0.35 s a
   call on the multi-day scenario: the maps and profiles).
 
-## Moved from slice 11a (owner, 2026-12-23)
+### Moved from slice 11a (owner, 2026-12-23)
 
 Slice 11a's rows for this slice; its text, with the tasks and runs named
-here, is at the commit docs/plan/history.md gives.
+here, is at the commit docs/plan/history.md gives. Its rows that change
+behaviour moved to slice 12b (owner, 2026-12-24): `query-request`, the
+requests' contact, the two closing checks, a worker result checked against
+another day's plan, `validate-plan --field checks_passed`, the planner
+reading package source, `schema --help`'s example path.
 
 - **The rule for amending the specification** (11a's task 0). Its counts
   were taken at 11a's close (626 lines, +116; owner marks 11 → 9) and the
@@ -146,15 +268,6 @@ here, is at the commit docs/plan/history.md gives.
   grep. `scripts/testing/open_copy.py <run> <dir>`: a closed run copied and
   marked in progress, so a `query-*` command runs on it; that review edited
   a manifest by hand (testing § 6). Both serve every review, none a run.
-- **`query-request`: a request's stop lines and locks with their ids.**
-  `query-request [--version N]` would return the newest request record, each
-  line as `{line, candidate_id, field, day}`, with `--field` over it, read
-  alone and never re-checked (docs/development/adding-a-tool.md). On 12-23
-  the planner read `request-record-v7/v10/v11/v12.json` with python four
-  times and called `resolve-stops` with a made-up reading to list the ids;
-  11a's closing smoke run read `request-record-v6.json` once for `day_terms`.
-  11a pointed the planner at `save-request`'s `stop_lines` instead. A new
-  command, not a fix (owner, 2026-12-23).
 - **Whether *what is current* is worth building now** (11a's task 1,
   dropped). One rule for when a step's output still answers the newest
   request, in place of recalculating every step after each correction;
@@ -175,113 +288,14 @@ here, is at the commit docs/plan/history.md gives.
   its nearest entry. The owner (2026-12-23): «it needs more careful design
   … overall that another poor design decision»; the cost was measured only
   after building.
-- **The requests' contact, set by the user.** `constants/network.CONTACT`
-  is the project's planner address, fixed in code, and `USER_AGENT` sends
-  it to Overpass (`overpass.py`) and to every page `prefetch.fetch` reads
-  (Wikipedia's among them, where a User-Agent without a contact is
-  throttled, D-11, D-80). To build at V1's pre-release cleanup: the contact
-  read from an environment variable alone, the planner address removed from
-  the code; unset, the User-Agent carries no contact, so a user of the
-  package never sends the planner address. The owner's own development
-  environment sets it. README names the variable and why to set it: without
-  a contact Wikimedia counts the client as unidentified (10 requests a
-  minute). Its decision (D-11 or D-80) says so. The owner (2026-12-23): «use
-  planner email conditionally, when V1 pre release cleanup happens make it
-  contact email in readme and set via env to OSM and Wiki requests»; «when
-  it's unset is unset, so if someone uses this package doesn't use my
-  planner email. Then my local dev env get this set».
-- **Two closing checks for this slice's driven run.** 11a closed on a smoke
-  run whose rider left food to the planner and stated no wish the plan
-  could hold only as an assumption, so two of its checks are left here: the
-  meal's place is the rider's pick before its services research (met in the
-  12-23 driven run), and the report's *Decisions and trade-offs* names each
-  wish held only as an assumption as not served (SKILL.md step 9; slice 11
-  checked it offline only).
-- **A worker result checked against another day's plan.** In 11a's closing
-  smoke run (`20261223T170138Z-multi-day-short`, now the scenario
-  `multi-day-short`) two day 1 sights plans were in flight; the second's
-  brief replaced the first's (MD-3), so the first result was refused
-  `worker_brief_mismatch`. The planner saved a python copy with `brief`
-  null, which is checked against the run's newest plan
-  (`cli/worker_results._read_review_inputs`), day 2's: its claims dated 6
-  June, not 5, its retrievals counted twice, nothing said. A second copy
-  named brief v2. To design: a result with no brief refused or warned where
-  the newest plan is another day's or topic's; and a way for a result whose
-  brief a later plan replaced to be saved. Kin: *a repair changes only what
-  its refusal named* (12-11), dropped at 11a's triage as not seen since.
-- **`validate-plan --field checks_passed` refused.** The short view adds
-  `checks_passed` (`cli/short._failing_checks`); `--field` reads the full
-  data, which lacks it, so a key the response shows is refused
-  `field_unknown` (the same run, seq 84; one retry).
-- **The planner read package source.** The same run read
-  `src/gpx_to_trip/worker/review.py` and `request/review.py` (after the
-  brief refusal, and to write an amendment) and `docs/vision.md`. A planning
-  run reads commands' responses: find what answer it lacked there.
-- **`schema --help` gives no example path.** Three `schema --field` tries
-  into `$defs` failed before one resolved (the same run);
-  `cli/parsing.FIELD_EXAMPLES` holds `propose-stages` and `query-stages`
-  only.
 
-## Moved from slice 12 (owner, 2026-12-23)
+### Moved from slice 12 (owner, 2026-12-23)
 
-- **The agent's decisions as a list, an item a decision, each capped**
-  (owner, 2026-12-23, decided; found at slice 12 task 2's look at the
-  rider page).
-  - *The problem.* *Decisions and trade-offs* reads as one block of about
-    200 words on `multi-day-alt`'s rider page and in its MD. Nothing is
-    stripped: the agent wrote it as one paragraph. In both runs holding a
-    prose file (`20261221T143734Z-multi-day-alt`,
-    `20261223T082700Z-multi-day-alt`) `intro`, `decisions` and `judgement`
-    hold no line break; `report-prose-v3.json` equals the agent's
-    `report-prose.json`. The skill's step 9 says paragraphs, line breaks
-    and `- ` lists are kept (`.claude/skills/plan-trip/SKILL.md`, «Write
-    plain text: paragraphs, line breaks …»), never asks for them, and
-    neither run used them. `left_out`, the one section stored as a list
-    (`capped_lines(LEFT_OUT_LINES)`, 8 lines), is the one the report shows
-    as a list.
-  - *The example* (12-23 run, report v3, 1,270 characters, under today's
-    `DECISIONS_CHARS = 1300`, about 200 words at D-16's 6.5 characters a
-    word), splitting on its own topics with no word changed into 8 items of
-    15–45 words: the nights pinned to the recommended split; the finish
-    time a hard limit for the whole day; the 19 km/h average and the
-    shortened buffers; castle stops as looks from outside; the climb rule
-    as chosen; lunch on days 1 and 3 as positions, the day 3 meal at its
-    earlier length; lunch on day 2 at Podzamcze and the shop stop after it;
-    the Okiennik read as the rock named, Lewiatan the planner's choice.
-  - *Options weighed.* (1) `decisions` a list of strings, as `left_out`:
-    code lays it out as a list in every view; a stored document's shape
-    changes (minor version). (2) A skill line asking for a `- ` list: no
-    code, and rests on the agent following one more line, where both runs
-    ignored the option already stated. (3) Leave it. A list alone fixes the
-    layout, not the split: a string, or a one-item list, holds the block as
-    one item. A cap of 200 words an item would still take the example
-    whole, being today's whole-section cap.
-  - *Decided (owner):* option 1, an item suggested at about 60 words
-    (≈390 characters, in the schema's description and example and the
-    skill's line) and refused over 100 words (650 characters), so the
-    example cannot stand as one item: a refused item is sent again split,
-    never cut (D-16). *Recommended, to confirm at design:* at most 10
-    items, so the section keeps a total as `left_out` does; a prose file
-    written before reads a string `decisions` as one item, not refused,
-    so replays and recorded runs still render.
-  - *What it touches* (grep for `decisions` over `src/`, `scripts/`,
-    `tests/helpers/`, the skill, docs/trip-planning/, 2026-12-23):
-    `models/report.py` (`ReportProse.decisions`, `capped_text(DECISIONS_CHARS)`),
-    `constants/result.py` (`DECISIONS_CHARS`), `cli/deliverables.py`
-    (`_read_prose`: `decisions` made plain as text, to be made plain per
-    line as `left_out`; the response's `prose.written`),
-    `report/document.py` (`prose(text.decisions)`, to lay out a list),
-    `scripts/testing/planner_trial.py` (`PROSE_SECTIONS`, a
-    `report_prose` judge's sections and caps), the skill's step 9 and
-    `schema --model report-prose --example`, D-16's caps (*Why*: «the why
-    160–415 words»). `intro` and `judgement` are single blocks too and are
-    not part of this item.
-  - *Done when* (to set at design): L0, the example refused as one item
-    and accepted as its 8; an old string read as one item. L1, a dry-run
-    case carrying a list through `save-report` to the MD, the rider page
-    and the graders. The agent's split is seen in the next driven run.
+Its one row, *the agent's decisions as a list, an item a decision, each
+capped*, moved to slice 12b (owner, 2026-12-24): it changes a stored
+document and what the rider sees.
 
-## Tool candidates
+### Tool candidates
 
 - **A rewrite's coverage check: built in slice 10b** (owner, 2026-12-17,
   its batch 4's *Decisions* 1): `scripts/repo/rewrite_coverage.py <file>
@@ -331,17 +345,3 @@ here, is at the commit docs/plan/history.md gives.
   over a run's report pages and its dev page doing the three, for slice
   13's recording and any later change to the stylesheets. It needs a
   browser, so it is a development script, never a test.
-
-## What it deliberately leaves out
-
-- Behaviour: any change a replay shows is a fault of the slice, but a
-  stored shape this slice changes on purpose (the hours' model, § *Moved
-  from slice 11*), named with `--expect`.
-- The skill, the procedure and the workers' contract.
-
-## Not decided
-
-Its scope beyond the standing work, its tasks and order, and its *Done
-when*, beyond the consolidation's own (PLAN.md § Planning the next slice):
-the load re-measured, each growth named, the suite and the offline replays
-passing as before.
