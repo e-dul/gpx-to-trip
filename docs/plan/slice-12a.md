@@ -1,14 +1,13 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: not started; tasks proposed (2026-12-24), four items open.** A
+**Status: not started; scope decided (owner, 2026-12-24).** A
 placeholder (owner, 2026-12-17) so the consolidation after slices 11, 11a
 and 12 is planned. The rows that change behaviour moved to slice 12b
 (owner, 2026-12-24), so this slice changes none and needs no run. Its place
 in the sequence is PLAN.md § Slice order's: after slice 12, before slice
 12b.
 
-**To pick up:** the owner's answer to § *Not decided*, *For the owner*;
-then § *Tasks*, batch 0.
+**To pick up:** § *Tasks*, batch 0, the baseline.
 
 ## Why it is a slice
 
@@ -29,11 +28,11 @@ shapes it changes on purpose are named in the replay with `--expect`.
 
 | Batch | Tasks | Shown by |
 |---|---|---|
-| 0 Baseline | `replay_versions.py --repeat 3` against 7731e8d and against HEAD, which settles *the replay's time across slice 11* (§ *Moved from slice 11*); `test_doc_budget.py`'s size distribution and warnings beside 10b's (§ *Not decided*, *The state at scoping*); the manifest's document rows measured on the `multi-day` replay (§ *Moved from slice 10b*, *the two costs*) | the figures recorded here |
+| 0 Baseline | `replay_versions.py --repeat 3` against 7731e8d and against HEAD, which settles *the replay's time across slice 11* (§ *Moved from slice 11*); `test_doc_budget.py`'s size distribution and warnings beside 10b's (§ *Decided at scoping*, *The state at scoping*); the manifest's document rows measured on the `multi-day` replay (§ *Moved from slice 10b*, *the two costs*) | the figures recorded here |
 | 1 Tools | `replay_versions.py --full`; `scripts/testing/open_copy.py`; `transcript_stats.py --errors` and `--reads`; the pages at set widths and in print (§ *Tool candidates*, *Run-review tools*) | each run once on a recorded run; a test where the script has one |
-| 2 Code structure | the dependency table and definition map recomputed; one working stop inside a pass (no stored change); one model for hours read at a moment (a stored change); the dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) in a subpackage of their own, by 10b's family rule; `save-report`'s logic out of `cli/` (`_handle_save_report` 133 lines, `cli.deliverables` fan-out 25); the dataclass rule, the families and `cli/`'s content checked (§ *The items as found*, *A consolidation's standing work*) | `tests/repo`; the replay: no document differs but the hours' `placement.hours`, named |
-| 3 The manifest | its document rows designed on batch 0's figures and built step by step (owner, 2026-12-15: «can be addressed step by step») | the replay: only the manifest differs, named |
-| 4 Documents | the registers triaged by marks (engineering.md, future/, lessons.md, the specification), with `rewrite_coverage.py`; the specification over budget (§ *Not decided*, item 3); `future/v2.md` and `plan-trip/SKILL.md` under their limits; the amendment rule (design.md item 14) placed beside docs/documentation.md, its counts read again with `decision_counts.py`; what the triage finds that changes behaviour sent to slice 12b (§ *For other slices*) | `tests/repo`; the owner's marks |
+| 2 Code structure | the dependency table and definition map recomputed; one working stop inside a pass (no stored change); one model for hours read at a moment (a stored change); the dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) in a subpackage of their own, by 10b's family rule; `save-report`'s logic out of `cli/` (`_handle_save_report` 133 lines, `cli.deliverables` fan-out 25); the shared options `--places`, `--bin-km` and `--ascent-threshold-m` declared once (§ *From the registers' triage*); the dataclass rule, the families and `cli/`'s content checked (§ *The items as found*, *A consolidation's standing work*) | `tests/repo`; the replay: no document differs but the hours' `placement.hours`, named |
+| 3 Two designs | the manifest's document rows, designed on batch 0's figures and built step by step (owner, 2026-12-15: «can be addressed step by step»); a what-if on one day, its design looked at again (owner, 2026-12-24; § *Moved from slice 11a*): what a day's build depends on, whether `fit-stops`' prefixes share their work, the sweep and replay that show one day built alone equals the variant's day | the replay: only the manifest differs, named; the what-if's design put to the owner before any build |
+| 4 Documents | the registers triaged by marks (engineering.md, future/, lessons.md, the specification), with `rewrite_coverage.py`; the specification over budget: `research.md` and `stops.md` split by topic, D-16, D-68 and D-88 rewritten as one rule each (design.md item 14), the other ten recorded (§ *Decided at scoping*, item 3); `future/v2.md` and `plan-trip/SKILL.md` under their limits; the amendment rule (design.md item 14) placed beside docs/documentation.md, its counts read again with `decision_counts.py`; what the triage finds that changes behaviour sent to slice 12b (§ *For other slices*) | `tests/repo`; the owner's marks |
 | 5 Close | the load re-measured with each growth named; the closed slice files of 11, 11a and 12 checked (already deleted, each with its history.md row); this slice's row in history.md; PLAN.md | § *Done when* |
 
 ## What it deliberately leaves out
@@ -51,7 +50,7 @@ shapes it changes on purpose are named in the replay with `--expect`.
 The consolidation's own (PLAN.md § Planning the next slice), each at the
 level that shows it:
 
-- The load re-measured against slice 10b's figures (§ *Not decided*, *The
+- The load re-measured against slice 10b's figures (§ *Decided at scoping*, *The
   state at scoping*): the planning load, research-worker.md, the
   development session's default load, the package, the size distribution;
   each growth named with its reason.
@@ -64,30 +63,37 @@ level that shows it:
 - The registers triaged: every item marked by the owner and moved, its
   move checked at both ends.
 
-## Not decided
+## Decided at scoping (owner, 2026-12-24)
 
-### For the owner
+### Put to the owner
 
 1. **What is current** (one rule for when a step's output still answers the
    newest request; § *Moved from slice 11a*). Dropped in 11a (owner,
    2026-12-22) as one more place to keep correct at every tool change;
    nothing new found since. Recommended: moved to future/v2.md with 11a's
-   design and the 12-21 run's costs.
+   design and the 12-21 run's costs. **Answered (owner, 2026-12-24): V2;**
+   moved to future/v2.md § *What is current*, with the two gaps it would
+   close (a ranking's span unchecked after a correction; four checks
+   written apart), neither seen in a run.
 2. **A what-if on one day** (`fit-stops` builds the whole variant once per
    prefix of a draft, 0.28 → 5.74 s over the replays' 10 calls). The owner
    said it needs careful design; 5.74 s is no bottleneck by the rule of
    optimising on evidence. Recommended: its design questions recorded in
-   engineering.md or future/v2.md, no design in this slice.
+   engineering.md or future/v2.md, no design in this slice. **Answered
+   (owner, 2026-12-24): kept in this slice, as the point to take another
+   look at the design** (§ *Tasks*, batch 3).
 3. **The specification over budget.** (a) `research.md` and `stops.md`
    split by topic, and the three entries over 100 lines (D-16 the report's
    prose, D-68 the room's question and pricing a draft, D-88) rewritten as
    one rule each by design.md item 14, the rest recorded; (b) all 13
    rewritten, about 1,100 lines reviewed; (c) recorded only. Recommended:
    (a): the three grew by 11a's dated amendments, the case item 14 is for.
+   **Answered (owner, 2026-12-24): (a).**
 4. **Two tool candidates each needed once** (a plan draft from a saved
    plan; an old run's reports in two places). Recommended: not built, a
    line each in engineering.md; neither has come back, and the second meets
-   only copies of runs before 0.78.0.
+   only copies of runs before 0.78.0. **Answered (owner, 2026-12-24): a
+   note in V2;** moved to future/v2.md § *From slice 12a's scoping*.
 
 ### The state at scoping (2026-12-24, 0.95.0, at 22b6d97)
 
@@ -123,9 +129,6 @@ importer in `src/`; `scripts/inspect/dev_page.py` is their one reader.
 | Row | To | State |
 |---|---|---|
 | What batch 4's register triage finds that changes behaviour | slice 12b, § *From slice 12a* | at batch 4 |
-| *What is current*, if the owner takes item 1's recommendation | future/v2.md | after the owner's answer |
-| *A what-if on one day*'s design questions, if item 2's | engineering.md or future/v2.md | after the owner's answer |
-| The two tool candidates needed once, if item 4's | engineering.md | after the owner's answer |
 
 ## The items as found
 
@@ -268,12 +271,6 @@ reading package source, `schema --help`'s example path.
   grep. `scripts/testing/open_copy.py <run> <dir>`: a closed run copied and
   marked in progress, so a `query-*` command runs on it; that review edited
   a manifest by hand (testing § 6). Both serve every review, none a run.
-- **Whether *what is current* is worth building now** (11a's task 1,
-  dropped). One rule for when a step's output still answers the newest
-  request, in place of recalculating every step after each correction;
-  dropped in 11a as adding a place to keep correct at every tool change
-  (owner, 2026-12-22). 11a's task 1 holds the design and the 12-21 run's
-  costs to compare against.
 - **A what-if on one day, designed.** `fit-stops` (D-68, priced by placing
   the draft) builds the whole selected variant once per prefix of a draft
   through `apply_adjustments`: 0.28 → 5.74 s over the replays' 10 calls,
@@ -294,6 +291,32 @@ reading package source, `schema --help`'s example path.
 Its one row, *the agent's decisions as a list, an item a decision, each
 capped*, moved to slice 12b (owner, 2026-12-24): it changes a stored
 document and what the rider sees.
+
+### From the registers' triage (owner, 2026-12-24)
+
+- **Options declared more than once** (from future/v2.md § *The
+  interface*; found by slice 7a's task 6 on 2026-11-09, re-counted
+  2026-11-22, 2026-12-18 and 2026-12-24). `--field` is added once for every
+  subcommand rather than per command (D-02e), on the owner's rule that
+  multiplying a common option into per-command entries is obsolete. Three
+  flags still are:
+
+  | Flag | Declared in | What repeats |
+  | --- | --- | --- |
+  | `--places` | 7 modules at 2026-12-24: `cli.merge_research`, `query_places`, `research`, `research_plan`, `stages`, `stop_candidates`, `worker_results` | the flag, `default=None`, and a help saying it is the run's own pass by default; most then state why that command reads it |
+  | `--ascent-threshold-m` | `cli.places`, `cli.route` | the flag and its default |
+  | `--bin-km` | `cli.places`, `cli.route` | the flag and its default |
+
+  `--run` is the pattern to copy: one
+  `cli.parsing.add_run_option(parser, required=...)`, the required or
+  optional half of the help chosen by the argument. *The change*:
+  `add_places_option(parser, why)` and its two siblings in `cli.parsing`,
+  the flag, the default and the shared clause there, the per-command
+  reason passed in, because that reason is the command's own and is why
+  these were not shared in the first place. *Shown by*: no `--help` text
+  changes but the shared clause's wording, pinned by a test; the replay
+  shows no difference. The review of the whole tool surface it belonged to
+  was dropped (owner, 2026-12-18).
 
 ### Tool candidates
 
@@ -325,17 +348,6 @@ document and what the rider sees.
   changed at 0.79.0 and its whole value had to be reasoned out from the
   other differences. A `--full` (or the values whole in `--json`) would
   replace it. Needed once.
-- **A plan draft from a saved plan** (the same build). An offline re-save
-  of a recorded run's plan, as slice 11's last *Done when* check did, needs
-  the saved plan less the fields `save-plan` fills (`PLAN_TOOL_FIELDS`),
-  written by hand each time. Needed once there, and at each offline check
-  of a report after a change to the plan's shape.
-- **An old run's reports in two places** (slice 11, 0.78.0, seen and not
-  built). A run from before 0.78.0 that gets a new report numbers it from
-  1 in `report/` while its old ones stay at the top (report-v9 at the top,
-  then `report/report-v1.md`). Only a replay or review on an old run's
-  copy meets it; a live run is written by one version.
-
 - **A run's pages at set widths and in print** (slice 12, tasks 2 and 3,
   2026-12-23; moved at its close). Each look at the rider page and the dev
   page was by hand: a headless Chrome screenshot at 375 px (and 1200 px for

@@ -16,7 +16,7 @@ questions, measurements). An item is in exactly one version's file.
 | --- | --- | --- |
 | [v2.md](v2.md) | V2 — Refine plans and learn from trips | what PLAN.md § V1 scope leaves out for a single rider on one track: rest days, parameters configured, scheduling, the audit agent, the UI; the engineering notes moved from docs/plan/engineering.md |
 | [v3.md](v3.md) | V3 — Broader trip composition | feedback and preferences remembered, transport, information refresh, weather and time zones, scope needing separate decisions; reliability, runs compared, Overpass, places data, research across runs |
-| [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, group planning, collaboration |
+| [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, a routed detour, group planning, collaboration |
 
 V1 is PLAN.md § V1 scope. An item V1 takes leaves this folder for the slice
 that builds it, or for docs/plan/engineering.md with a note naming its V1 row;
@@ -77,7 +77,7 @@ tests, and the findings by run.
 | Section | What it is | Marks |
 | --- | --- | --- |
 | Multi-day: not in the basic version | a loop track, a position relative to a day, the overnight area (time near it, a stop on a day's end, evening food, its description, equipment, a night's options), the request's day section, the buffer, days in parallel | |
-| Discovery: one query for several categories | a faster discovery pass: five query forms, a bench and its pass criteria; an Overpass error page retried | |
+| Discovery: one query for several categories | a faster discovery pass: five query forms, a bench and its pass criteria; an Overpass error page retried, and whether the retries clear gateway faults | |
 | Cheaper models and further delegation | the coordinator's model, a worker's writing turn, the report delegated | |
 | The planning workflow's structure | the step files split by reader, the skill's structure, asking the rider while the workers run, a pipeline building its tools | |
 | Systematic candidate selection | spread, clusters as areas, a cluster's most notable member | |
@@ -87,7 +87,6 @@ tests, and the findings by run.
 | Research: evidence and the prefetch | what a research cache may hold; reusing a previous run's results; the geosearch review; the prefetch's timeout | NOTE, V2? |
 | What a day's stop time may contain | meals, a meal's place preference, where the breaks fall, break rhythm, the model's minutes rounded, a stop serving several needs, the final hour | |
 | Stops and days | the two-minute stop | V2? |
-| The interface | options declared more than once | |
 | Runtime and integration | the CLI's cost, a typed entry per command, a worker bound to its run, a chat viewer | NOTE |
 | A harness-neutral planner | preparing for another harness; references and the deferred reading | NOTE, V2? |
 | Test levels: from slice 10a's close | planner cases, a labelled set, regression thresholds, the rider model | |
@@ -116,10 +115,10 @@ tests, and the findings by run.
 | --- | --- | --- |
 | Reliability | failed and interrupted runs, retries, resume | |
 | Runs compared and grouped | what differs between two versions; runs grouped | |
-| Discovery and Overpass | the cache root, a local instance, retries, rotating instances, query cost | NOTE |
-| Places and data | trading rules, petrol stations, a GPX's own ascent | |
-| Research | Wikipedia over MCP, N workers, facts across runs, stops added after research, year-less pages, a town's sights | NOTE |
-| Runtime | where an installation keeps its data; a routed detour | |
+| Discovery and Overpass | a local instance, rotating instances | NOTE |
+| Places and data | petrol stations, a GPX's own ascent | |
+| Research | Wikipedia over MCP, N workers, facts across runs, stops added after research, a town's sights | NOTE |
+| Runtime | where an installation keeps its data | |
 | What can leave the planner's context mid-run | the mechanisms that remove content, the measured peaks, profiling where tokens go | |
 | Mutation testing | a framework seeding faults | V3? |
 
@@ -128,5 +127,6 @@ tests, and the findings by run.
 | Section | What it is | Marks |
 | --- | --- | --- |
 | Multiple tracks: sections and connectors | several tracks, sections combined and connected | |
+| A routed detour | road distance from a routing engine in place of the straight line | |
 | Basic group planning | an organiser and participant profiles | |
 | Advanced collaboration and planning, later | subgroups, collaborative editing, monitoring | |
