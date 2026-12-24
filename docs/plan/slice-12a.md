@@ -322,6 +322,16 @@ here, is at the commit docs/plan/history.md gives.
   then `report/report-v1.md`). Only a replay or review on an old run's
   copy meets it; a live run is written by one version.
 
+- **A run's pages at set widths and in print** (slice 12, tasks 2 and 3,
+  2026-12-23; moved at its close). Each look at the rider page and the dev
+  page was by hand: a headless Chrome screenshot at 375 px (and 1200 px for
+  the dev page), cut into parts to read, the page printed to PDF, and
+  Pillow's check that nothing reaches the screen's right edge; done twice
+  per rider page and five times for the dev page. **Proposal:** a script
+  over a run's report pages and its dev page doing the three, for slice
+  13's recording and any later change to the stylesheets. It needs a
+  browser, so it is a development script, never a test.
+
 ## What it deliberately leaves out
 
 - Behaviour: any change a replay shows is a fault of the slice, but a

@@ -27,10 +27,11 @@ from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. The package's
 structure is settled (10b, closed 2026-12-18 at 0.69.3), the report is
 written by code from a content core, with the agent's sections, maps and
-profiles (11, closed 2026-12-21 at 0.79.0), and the fixes earlier slices
-found are built under one replay (11a, closed 2026-12-23 at 0.94.3). What is
-left is the HTML views (12), a consolidation (12a) and the recording with
-the publication check (13). Closed
+profiles (11, closed 2026-12-21 at 0.79.0), the fixes earlier slices
+found are built under one replay (11a, closed 2026-12-23 at 0.94.3), and
+the report is also a page for a browser, with a dev page per run (12, closed
+2026-12-24 at 0.95.0). What is left is a consolidation (12a) and the
+recording with the publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -74,7 +75,6 @@ left out of V1 is in docs/plan/future/.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
-| HTML views | 12 | rider page converted from the MD report, separate dev page | basemap, interactivity, the prototype's layout extras | |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
@@ -142,9 +142,8 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-12  HTML views                                       placeholder
-└── 12a structure and maintenance                    placeholder
-    └── 13  the recording                            placeholder
+12a structure and maintenance                        placeholder
+└── 13  the recording                                placeholder
 ```
 
 - **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and
@@ -263,13 +262,15 @@ does not.
 
 ### 6.1. HTML views
 
-Slice 12 (docs/plan/slice-12.md), on the MD report and its maps (D-16).
+Slice 12 (closed 2026-12-24: docs/plan/history.md), on the MD report and
+its maps (D-16).
 
-- [ ] Render the rider page by converting the MD report to HTML: its
+- [x] Render the rider page by converting the MD report to HTML: its
       content as the MD has it, its closing metadata's paths included, and
-      a stylesheet that adjusts widths only (owner, 2026-12-23). Converting
+      a stylesheet that adjusts widths and rules a table's cells (owner,
+      2026-12-23). Converting
       is safe because code writes the whole MD and nothing edits it.
-- [ ] Render a separate dev page of a run's intermediate data, in the
+- [x] Render a separate dev page of a run's intermediate data, in the
       procedure's step order: the request versions, the track, the places
       found with their categories, the service gaps, the elevation profile,
       what the rider named and what it resolved to, the variants, the
@@ -277,19 +278,19 @@ Slice 12 (docs/plan/slice-12.md), on the MD report and its maps (D-16).
       exports. What it
       shows of the run stays on it: the rider page holds the report's own
       paths and nothing more.
-- [ ] Both are written by the package and open as a file: no server, no
+- [x] Both are written by the package and open as a file: no server, no
       script that recomputes a figure, no second interface to the tools, and
       no write to a plan. Anything shown comes from an artifact, the boundary
       D-06c draws for notes.
-- [ ] Draw the searched corridor and the service gaps explicitly, and show
+- [x] Draw the searched corridor and the service gaps explicitly, and show
       where elevation was not measured, which the model counts flat (D-09).
       A blank region of a map reads as "nothing is there" when it means
       "nothing was searched", which is D-04's rule with more at stake than in
       text.
-- [ ] Attribute OpenStreetMap contributors (ODbL, D-11). The map is offline
+- [x] Attribute OpenStreetMap contributors (ODbL, D-11). The map is offline
       SVG with no tiles, so opening a page discloses no location; a basemap is
       V2.
-- [ ] Test both pages offline over a fixture run, without a browser.
+- [x] Test both pages offline over a fixture run, without a browser.
 
 Read-only on purpose. Clicking a candidate set, adjudicating which place a
 name meant, or anything else that feeds a choice back into planning is not part

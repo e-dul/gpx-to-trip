@@ -1,14 +1,19 @@
 # Slice 12 — HTML views: the rider page and the dev page
 
-**Status: tasks 1 to 3 built (0.94.4, 0.95.0, 2026-12-23); task 3's dev
-page is a first version, awaiting the owner's look.** The rider page is the
-MD report converted to HTML (owner, 2026-12-23, § Decisions for the owner).
-Split from the recording, now slice 13, on 2026-11-22. PLAN.md § V1 scope
-is the scope and § Slice order its place.
+**Status: closed 2026-12-24 at 0.95.0 (owner); this is its final text.**
+Tasks 1 to 4 built, every *Done when* met, the owner's checks given. The
+rider page is the MD report converted to HTML (owner, 2026-12-23, § Decisions
+for the owner). Split from the recording, now slice 13, on 2026-11-22.
 
-**To pick up:** the owner's corrections to the dev page (§ Tasks, *Task 3
-as built*, *Left for the owner*), then task 4. Read § The design and the
-task; § What the code holds today is the evidence behind them.
+**Where its contents went at the close:** the rider page's rule, reasons and
+rejected strategies in D-16, the flat stretches in D-09, the off-ride
+detour's dash in D-107's detail; the dev page's design choices in
+`report/dev_page.py`'s docstring; the screenshot and print script to slice
+12a's *Tool candidates*; the rider page's layout extras, the print break and
+the flat stretches the chat and the trip's profile do not name to
+future/v2.md § *The report's wording*; the budget warnings it leaves (the
+plan-trip skill, `_handle_save_report`, D-16) to slice 12a's standing work.
+No lesson: nothing here was a planner's behaviour.
 
 ## Why it is a slice
 
@@ -595,6 +600,66 @@ decisions 1 and 3); docs/trip-planning/run-layout.md (the HTML beside the
 report); D-16's detail: the rider page is the report converted, with its
 reason (decision 3); the procedure's §9 untouched (the planner reads
 neither page); README's status.
+
+#### Task 4 as built (2026-12-24)
+
+No version: documents only.
+
+- **PLAN.md § 6.1**: all six items ticked, each checked against what is
+  built: the rider page converted (task 2); the dev page in step order
+  (task 3, two rounds of the owner's corrections); both written by the
+  package (`report/html.py`, `report/dev_page.py`), no script, nothing
+  fetched; the corridor and gaps on the dev page's category maps and the
+  flat stretches on both profiles (tasks 1, 3); OpenStreetMap attributed
+  on the rider page's maps and register and on every dev page map
+  (`dev_svg` draws `MAP_ATTRIBUTION`); both pages tested offline
+  (`test_report_html.py`, `test_report_dev_page.py`). Item 1's
+  «a stylesheet that adjusts widths only» now names the table rules the
+  owner added at task 2's look, as D-16's detail does.
+- **run-layout.md and D-16**: already as the task asks, written with
+  task 2 (the page's row; D-16's rule, reason, rejected and detail). The
+  dev page is outside the run and gets no row.
+- **The procedure's §9**: untouched.
+- **README**: the run directory's sentence names the HTML page and the
+  maps' folder; *What is not finished yet* rewritten, as it was stale
+  against PLAN.md § Orientation (it said only single-day trips were planned
+  end to end and the agent wrote most of the report): multi-day planning
+  basic, split by the rider's overnight areas (D-103, D-104); §7 code's
+  figures and the planner's judgement, no independent audit (D-108,
+  future/v2.md); the pages without a basemap or interactivity.
+- **The dev page script listed**: `scripts/inspect/dev_page.py` in the
+  dev skill's commands and docs/development/index.md's, and `inspect/` in
+  the latter's description of `scripts/`.
+- *Checked:* `grep -rn 'scripts/inspect'` outside docs/plan/ found only
+  `architecture.md`'s row before the change; the listed command run on
+  route-2's run, writing the page to a scratch path; `uv run pytest` 3463
+  passed, 1 skipped, the budget warnings the same 18 as before the change;
+  ruff clean. *Tool candidates:* none.
+- *The owner's answers (2026-12-24)*, on the three carried from tasks 2
+  and 3, built:
+  - **`report/dev_page.py` over its budget** (814 lines of 800): the small
+    formatting helpers moved, not §5 (owner: «how about moving smaller
+    utils?»), into `report/dev_html.py`: `table` (with its private `_cell`),
+    `Html`, `code`, `json_text`, `value_text`, `km_span`, `gap_text`, made
+    public as `_projection` and `_kept` were when shared; `_read` and
+    `_readers` stay, as they read the run. Moved by
+    `scripts/repo/move_definitions.py`, renamed after. `dev_page.py` 768
+    lines; `architecture.md` gains the row; `test_report_dev_html.py`
+    (six tests: a cell escaped and its lines broken, an `Html` cell as
+    written, no rows read «None.», a code span escaped, an unknown a dash and
+    0 as 0, a gap's text). Both pages written again are byte-identical to
+    those written before the move.
+  - **The planner names the HTML page** (owner: «ok»): the skill's step 9
+    says `report-v<N>.html` is the same report as a web page, to be named
+    to the rider with the MD and read by neither (D-16). The procedure's §9
+    stays as it is: it names no format or path, so the page's path is the
+    skill's. The workflow drawings name commands only and do not change.
+    The skill is now 1,201 lines, one over its 1,200 budget (a warning):
+    reflowing the step's two paragraphs saved no line.
+  - **The rider page at 375 px and in print**: good enough (owner).
+- *Checked:* `uv run pytest` 3469 passed, 1 skipped; ruff clean; budget
+  warnings 18, the same count as before: `dev_page.py`'s gone, the skill's
+  added.
 
 ## What it deliberately leaves out
 

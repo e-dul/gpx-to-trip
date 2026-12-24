@@ -8,7 +8,8 @@ scope and § Slice order its place.
 
 PLAN.md § 6.2 is untouched: no recording shows the workflow running. It needs
 what the slices before it build, a multi-day run with a correction (slice 10),
-the report (slice 11) and the rider page (docs/plan/slice-12.md).
+the report (slice 11) and the rider page (slice 12, closed 2026-12-24:
+docs/plan/history.md; D-16).
 
 ## What it would hold
 

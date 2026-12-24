@@ -1144,3 +1144,6 @@ A stored reading naming no day is on no day, and `propose-stages` warns of
 it, and of each variant too short for a reading's day, under the same codes.
 Every reader of the part takes it from the stop: the day's timing, the
 placement and its clock, `validate-plan`.
+An off-ride stop's detour is shown as «—» in the report's and the chat's
+timeline, not «0.0 min», which reads as a detour measured as none; the
+stored `detour_min` is as it was (owner, 2026-12-23).

@@ -1086,7 +1086,8 @@ backups; what was not searched; the source register; the metadata (the plan
 version, a revision's changed days); and a map and height profile of the trip
 and of each day in `report/report-v<N>/`, embedded (`maps`). **None of it is
 yours to retype, reword or recompute** (D-13): a wrong figure is a plan to
-correct and save again, then `save-report` again.
+correct and save again, then `save-report` again. `report-v<N>.html` beside it
+is the same report as a web page: name both to the rider, read neither (D-16).
 
 **Your part is the prose no document holds**, written before `save-report`
 to `<run>/report/report-prose.json` for the newest plan version (`schema --model
