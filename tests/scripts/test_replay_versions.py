@@ -19,6 +19,7 @@ from pydantic import AliasChoices, BaseModel, Field
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.runs import open_run
 
 _spec = importlib.util.spec_from_file_location(
     "replay_versions", REPO_ROOT / "scripts" / "testing" / "replay_versions.py"
@@ -68,9 +69,9 @@ def test_a_moved_place_and_a_missing_document_are_differences(route_2, tmp_path)
     places.write_text(json.dumps(data), encoding="utf-8")
     gone = "validation/validation-001.json"
     (copy / gone).unlink()
-    manifest = json.loads((copy / "manifest.json").read_text(encoding="utf-8"))
-    manifest["documents"] = [r for r in manifest["documents"] if r["path"] != gone]
-    (copy / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    rows = [r for r in open_run(copy).documents() if r["path"] != gone]
+    lines = "".join(json.dumps(r) + "\n" for r in rows)
+    (copy / "documents.jsonl").write_text(lines, encoding="utf-8")
 
     found = replay_versions.compare(original, copy)
     assert any(line.startswith("/places[0]/at_km:") for line in found["places/places-001.json"])

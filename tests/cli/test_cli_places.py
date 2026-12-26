@@ -716,13 +716,7 @@ def test_a_second_search_is_its_own_pass_and_destroys_nothing(
     # The first pass is untouched, and each row carries what distinguished the
     # call rather than leaving it in the filename.
     assert (Path(run) / "places" / "places-001.json").read_text(encoding="utf-8") == first
-    rows = [
-        row
-        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
-            "documents"
-        ]
-        if row["kind"] == "places"
-    ]
+    rows = open_run(run).documents("places")
     assert [row["parameters"]["gap_warning_km"] for row in rows] == [30.0, 12.0]
     assert [row["path"] for row in rows] == ["places/places-001.json", "places/places-002.json"]
     # Every chunk's query and answer is numbered with its pass, so the first

@@ -95,9 +95,9 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `day.split` | §4's day counts and where each day ends: the nights a day may end at, a count's starting split, the counts offered and ruled out (D-57) |
 | `day.stops` | A variant's day: its schedule assessed, its stops placed through `stops.placement` and labelled, a rule break named (D-58, D-61, D-83) |
 | `stage.readings` | What a proposal says about its variants: the density windows, each day's spare time, the sun's times, the call's one verdict (D-58, D-68, D-75) |
-| `stage.proposal` | §4's stage variants: the split assessed in full once it is the rider's, one day or every night pinned (D-57, D-103) |
+| `stage.proposal` | §4's stage variants: the split assessed in full once it is the rider's, one day or every night pinned (D-57, D-103); a variant built day by day, each day from its own inputs (`build_day`) |
 | `stage.outline` | §4's outline: each count's starting split weighed per day, and each night's other areas (D-104) |
-| `stage.adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60) |
+| `stage.adjust` | §6's adjustment of the selected variant, recomputed from its own split (D-60), whole or one day of it (`fit-stops`) |
 | `replan` | §10: a new proposal against the last saved plan, stop by stop: a place it no longer holds read by the breaks' windows, a rider's stop whose minutes changed, the rest told (D-89) |
 | `checks.days` | The checks on a plan's days as a chain: they exist, start, measure and join up |
 | `day.figures` | §7's figures per saved day: its load through `day_load`, the rider's lines it answers, its stops by kind, where it ends; `checks.limits` reads the same load (D-108) |
@@ -128,7 +128,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `prefetch.page` | What the prefetch reads of a response: a summary's extract, a page's title, description and readable text and links, whether a URL is a site's homepage (D-80) |
 | `prefetch.fetch` | The prefetch: fetching a ranked candidate's own Wikipedia and website references, paced, in the order planned, carrying what the run already holds; the second network module (D-80); what each topic's research reads, which a call fetches |
 | `prefetch.records` | What a fetch becomes in the run: its source record, an entry per candidate it served, a refused geosearch as a failed fetch, the failures' issue (D-80) |
-| `runs` | Run directories and manifests |
+| `runs` | Run directories, their manifests and document rows (D-45) |
 | `run_inputs` | What a call reads from a run: the document named or the newest, the inputs outside the run, the inputs since revised |
 | `report.map` | The report's maps as data (`types.report.MapContent`): the whole trip's and, on a plan of several days, each day's; the track per day thinned for drawing, each stop at its km on the track numbered as its day's timeline, each day's end, towns and cities from discovery's settlements and each day's start and end named |
 | `report.svg` | A report's map drawn as SVG from `MapContent`: a flat projection 800 px wide, each day's colour, markers that would overlap merged («3–5»), the attribution; no position computed |
@@ -151,7 +151,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, the shared `--run` and `--field` with its projection, and the options several commands share (`--places`, `--bin-km`, `--ascent-threshold-m`), each command passing in its own reason |
 | `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |
-| `cli.support` | What a handler reads a run through: the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its manifest row names (`read_discovered`) |
+| `cli.support` | What a handler reads a run through: the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its row names (`read_discovered`) |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |
 
@@ -243,7 +243,7 @@ bytes, with about 4 bytes to a token.
 | §4.1 | `rank-candidates` (`ranking.cut`) | tool | the selection, the pass, the request | `places/ranking-day-<D>-v<N>.json` | 574 KB ×2 | 21.2 KB, 2 calls |
 | | `prefetch-references` (`prefetch.fetch`) | tool | the ranking | `workers/prefetch-<NNN>.json`, raw pages, page text | 24 KB ×2, raw 2.8 MB, text 195 KB | 14.1 KB, 2 calls |
 | | the research question to the rider | LLM | the ranking's and prefetch's responses | a request amendment | 0.2 KB | — |
-| | `fit-stops` (`stops.fit`), for a day's room or a figure the rider agreed (also at §5) | tool | the stops drafted, the selection, its adjustment applied again with the draft's stops among the rider's, once per prefix of the draft, the pass | nothing | — | not measured |
+| | `fit-stops` (`stops.fit`), for a day's room or a figure the rider agreed (also at §5) | tool | the stops drafted, the selection, its adjustment applied again with the draft's stops among the rider's, its day alone once per prefix of the draft, the pass | nothing | — | not measured |
 | §5 | selecting what to research | LLM | the responses above | `workers/research-plan-draft.json` | 2.0 KB | — |
 | | `save-research-plan` (`research`, `brief`) | tool | the draft, the ranking, the pass, the prefetch, the merged research | `workers/research-plan-<NNN>.json`, a brief per topic, the worker contract | 5.7 KB; briefs 3.0 and 10.5 KB; contract 33 KB | 8.7 KB, 2 calls |
 | | researching a topic | LLM, a worker | its brief, the contract, the page text it names; research-worker.md 16 KB and its definition 3–5 KB | `workers/inbox/<worker>-plan-<v>.json` | 3.3 and 13.3 KB | — |

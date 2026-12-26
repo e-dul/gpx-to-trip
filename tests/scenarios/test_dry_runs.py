@@ -249,3 +249,58 @@ def test_the_day_loop_ranks_each_day_once_and_merges_each_day_in_turn(multi_day)
     codes = _codes(multi_day["cases"]["research-day-loop"], "save-research-plan")
     assert not codes & {"research_plan_without_ranking", "research_ranking_other_day"}
     assert all(step["status"] != "error" for step in steps if step["command"] == "merge-research")
+
+
+def _steps(case: dict, command: str) -> list[dict]:
+    return [step for step in case["steps"] if step["command"] == command]
+
+
+def test_a_what_if_on_one_day_reads_another_days_adjustment(multi_day):
+    """D-68: fit-stops builds its day alone, the adjustment on day 2 read with
+    the variant, for a stop at a day's start and at the last day's end."""
+    case = multi_day["cases"]["what-if-other-day-adjusted"]
+    _reached_the_report(case)
+    (adjusted,) = _steps(case, "adjust-variant")
+    start, last_end, _ = _steps(case, "fit-stops")
+
+    assert adjusted["status"] == "ok"
+    assert start["status"] == last_end["status"] == "ok"
+    assert start["message"].startswith("Day 1: 1 stop(s), 10 min")
+    assert last_end["message"].startswith("Day 3: 1 stop(s), 10 min")
+    assert start["message"].endswith("10 min later.") and last_end["message"].endswith(
+        "10 min later."
+    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="open (D-68): a stop at a non-last day's end km is priced "
+    "for that day and placed on the next",
+)
+def test_a_stop_at_a_non_last_days_end_is_placed_on_the_day_it_is_priced_for(multi_day):
+    _, _, day_end = _steps(multi_day["cases"]["what-if-other-day-adjusted"], "fit-stops")
+    assert day_end["message"].endswith("10 min later."), day_end["message"]
+
+
+def test_a_refused_adjustment_leaves_fit_stops_reading_the_selection(multi_day):
+    case = multi_day["cases"]["what-if-adjustment-refused"]
+    _reached_the_report(case)
+    (adjusted,) = _steps(case, "adjust-variant")
+    (fit,) = _steps(case, "fit-stops")
+
+    assert adjusted["status"] == "error" and _codes(case, "adjust-variant") == {"break_not_found"}
+    assert fit["status"] == "ok" and fit["message"].startswith("Day 1: 1 stop(s), 10 min")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="open (D-85, D-89): fit-stops crashes where a drafted stop folds "
+    "the break the newest adjustment settles",
+)
+def test_a_draft_folding_a_settled_break_is_answered(multi_day):
+    case = multi_day["cases"]["what-if-folds-a-settled-break"]
+    (adjusted,) = _steps(case, "adjust-variant")
+    (fit,) = _steps(case, "fit-stops")
+
+    assert adjusted["status"] == "ok"
+    assert fit["status"] != "crash", fit["message"]

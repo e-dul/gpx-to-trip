@@ -22,9 +22,22 @@ Standard library only. Reads the run; writes nothing.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import sys
 from pathlib import Path
+
+
+def _grade_run():
+    """``grade_run.py``, whose ``document_rows`` reads a run's rows (D-45)."""
+    if "grade_run" not in sys.modules:
+        file = Path(__file__).resolve().parent / "grade_run.py"
+        spec = importlib.util.spec_from_file_location("grade_run", file)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["grade_run"] = module
+        spec.loader.exec_module(module)
+    return sys.modules["grade_run"]
+
 
 # A trial runs after the recorded run, often after its ride date: without this the
 # planner raises the passed date, a question the recorded rider never had.
@@ -75,12 +88,12 @@ def revision() -> str:
     return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
 
 
-def _rows(manifest: dict, kind: str) -> list[dict]:
-    return [d for d in manifest.get("documents") or [] if d.get("kind") == kind]
+def _rows(rows: list[dict], kind: str) -> list[dict]:
+    return [d for d in rows if d.get("kind") == kind]
 
 
-def _newest(run: Path, manifest: dict, kind: str) -> dict | None:
-    rows = _rows(manifest, kind)
+def _newest(run: Path, rows: list[dict], kind: str) -> dict | None:
+    rows = _rows(rows, kind)
     if not rows:
         return None
     row = max(rows, key=lambda d: (d.get("number") or 0, d.get("written_at") or ""))
@@ -175,7 +188,7 @@ def _stop_row(stop: dict) -> str:
     return "; ".join(parts) + "."
 
 
-def _open_lines(run: Path, manifest: dict, request: dict | None) -> list[str]:
+def _open_lines(run: Path, rows: list[dict], request: dict | None) -> list[str]:
     """What the documents themselves leave open: the request's questions, unresolved lines."""
     out = []
     if request:
@@ -183,7 +196,7 @@ def _open_lines(run: Path, manifest: dict, request: dict | None) -> list[str]:
             f"    - a question the request holds open: {q}"
             for q in request["data"].get("open_questions") or []
         ]
-    candidates = _newest(run, manifest, "stop-candidates")
+    candidates = _newest(run, rows, "stop-candidates")
     if candidates:
         for entry in candidates["data"].get("candidates") or []:
             resolution = (entry.get("outcome") or {}).get("resolution")
@@ -196,13 +209,14 @@ def _open_lines(run: Path, manifest: dict, request: dict | None) -> list[str]:
 def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
     """The message; ``removed``, the files the cut took out, named so none is written again."""
     manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    rows = _grade_run().document_rows(run)
     calls = _calls(run)
     lines = [f"/plan-trip Restart run {manifest['run_id']}.", "", INSTRUCTION, "", "State:"]
     at = step(calls)
     if at:
         lines.append(f"- The procedure step the run is at: {at}.")
 
-    request = _newest(run, manifest, "request-record")
+    request = _newest(run, rows, "request-record")
     if request:
         lines += _request_lines(request)
 
@@ -214,8 +228,8 @@ def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
             f"(exit {call.get('exit_code')}): {call.get('message')} Issue codes: {codes}."
         )
 
-    stages = _newest(run, manifest, "stages")
-    selection = _newest(run, manifest, "selection")
+    stages = _newest(run, rows, "stages")
+    selection = _newest(run, rows, "selection")
     if stages:
         selected = selection["data"].get("variant_id") if selection else None
         lines += _proposal_lines(stages, selected)
@@ -224,7 +238,7 @@ def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
             f"- The selection in force: {selection['row']['path']}, "
             f"variant {selection['data'].get('variant_id')}."
         )
-    lines += _open_lines(run, manifest, request)
+    lines += _open_lines(run, rows, request)
 
     for kind, label in (
         ("research-plan", "Research plan"),
@@ -233,7 +247,7 @@ def summary(run: Path, removed: list[str] | tuple[str, ...] = ()) -> str:
         ("plan", "Plans saved"),
         ("validation", "Validations"),
     ):
-        paths = [d["path"] for d in _rows(manifest, kind)]
+        paths = [d["path"] for d in _rows(rows, kind)]
         lines.append(f"- {label}: {', '.join(paths) or 'none'}.")
     if removed:
         lines.append(

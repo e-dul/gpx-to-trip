@@ -15,9 +15,10 @@ from gpx_to_trip.models.stages import BreakAdjustment, StageProposal, StageSelec
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.models.stops import PlannedStop
 from gpx_to_trip.reach import in_reach
-from gpx_to_trip.stage.adjust import adjust_variant
-from gpx_to_trip.stage.readings import with_daylight
+from gpx_to_trip.stage.adjust import adjust_day, adjust_variant
+from gpx_to_trip.stage.readings import day_with_daylight, with_daylight
 from gpx_to_trip.types.local_facts import LocalFacts
+from gpx_to_trip.types.pacing import TripPacing
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.result import Issue, Refusal
 from gpx_to_trip.types.route import ViewBin
@@ -285,27 +286,64 @@ def adjusted_variant(
     sun's times are read at, None where the request's track cannot be read. The
     variant is None where an adjustment cannot be applied.
     """
-    # The pacing the proposal was made at, buffer included, rather than one
-    # decided again: the adjusted days differ from the proposed ones by the
-    # adjustments only.
+    view, pacing, context = _adjusting(proposal, request, discovered, researched, picks)
     adjusted, issues = adjust_variant(
-        [ViewBin(**row) for row in proposal.view],
-        variant,
-        request,
-        proposal_pacing(proposal, request),
-        candidates,
-        StopContext(
-            discovered,
-            researched=researched,
-            priority=(*request.preferences.interest_categories, *picks),
-        ),
-        adjustments,
+        view, variant, request, pacing, candidates, context, adjustments
     )
     if adjusted is None:
         return None, issues
     if locate is None:
         issues = [*issues, track_unreadable(request.track)]
     return with_daylight(adjusted, request, locate), issues
+
+
+def adjusted_day(
+    proposal: StageProposal,
+    variant: StageVariant,
+    request: TripRequest,
+    candidates: Sequence[StopCandidate],
+    discovered: Discovered,
+    adjustments: Sequence[BreakAdjustment],
+    day: int,
+    *,
+    researched: Mapping[tuple[str, int], list[str]],
+    picks: Sequence[str],
+    locate: Callable[[float], tuple[float, float]] | None,
+) -> tuple[DayPlan | None, list[Issue]]:
+    """Day ``day`` of ``adjusted_variant``'s variant, built alone, and what applying them found.
+
+    The same arguments and the same day; the other days are not built.
+    """
+    view, pacing, context = _adjusting(proposal, request, discovered, researched, picks)
+    built, issues = adjust_day(
+        view, variant, request, pacing, candidates, context, adjustments, day
+    )
+    if built is None:
+        return None, issues
+    if locate is None:
+        issues = [*issues, track_unreadable(request.track)]
+    return day_with_daylight(built, request, locate), issues
+
+
+def _adjusting(
+    proposal: StageProposal,
+    request: TripRequest,
+    discovered: Discovered,
+    researched: Mapping[tuple[str, int], list[str]],
+    picks: Sequence[str],
+) -> tuple[list[ViewBin], TripPacing, StopContext]:
+    """The view, pacing and stop context an adjustment is applied with.
+
+    The pacing the proposal was made at, buffer included, rather than one
+    decided again: the adjusted days differ from the proposed ones by the
+    adjustments only.
+    """
+    context = StopContext(
+        discovered,
+        researched=researched,
+        priority=(*request.preferences.interest_categories, *picks),
+    )
+    return [ViewBin(**row) for row in proposal.view], proposal_pacing(proposal, request), context
 
 
 def days_adjusted(variant: StageVariant, adjustments: Sequence[BreakAdjustment]) -> set[int]:

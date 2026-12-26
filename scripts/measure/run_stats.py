@@ -3,15 +3,15 @@
     uv run python scripts/measure/run_stats.py RUN [RUN ...] [--json] [--files]
 
 A development script, not a package command: the runtime agent has no use for
-it. It reads only what a run records -- its files, `manifest.json` and
-`events.jsonl` -- and prints, per run:
+it. It reads only what a run records -- its files, `manifest.json`,
+`documents.jsonl` and `events.jsonl` -- and prints, per run:
 
 - **Layers.** Every file grouped into a data layer (request, discovery,
   ranking, briefs, worker results, stages, plan, ...), with its versions or
   calls, its bytes and bytes / 4 as a rough token count. A file is the
   agent's where its name says so (a draft, a judgement, the stop readings, a
   request amendment, a worker's own result); every other file is a tool's or
-  the run's own record, named in the manifest or not. A worker's own result,
+  the run's own record, named in the run's rows or not. A worker's own result,
   in the run's `workers/inbox/` or, before 0.29.0, beside the run in
   `<run>-results/`, is counted with the worker results.
 - **Read by tools.** How many documents name each layer's documents in their
@@ -50,6 +50,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from gpx_to_trip.name_rule import picks_reach
+from gpx_to_trip.runs import open_run
 
 TOKENS_PER_BYTE = 0.25
 
@@ -82,7 +83,7 @@ LAYERS: tuple[tuple[str, str], ...] = (
     (r"^validation/", "validation"),
     (r"^report[-/]", "report"),
     (r"^exports/", "exports"),
-    (r"^(events\.jsonl|manifest\.json|notes\.md)$", "run record"),
+    (r"^(events\.jsonl|documents\.jsonl|manifest\.json|notes\.md)$", "run record"),
 )
 
 
@@ -283,7 +284,7 @@ def run_stats(run_dir: Path) -> RunStats:
     """Everything this script reports about one run directory."""
     manifest = _read_json(run_dir / "manifest.json")
     manifest = manifest if isinstance(manifest, dict) else {}
-    rows = manifest.get("documents") or []
+    rows = open_run(run_dir).documents() if (run_dir / "manifest.json").is_file() else []
     read_count: Counter = Counter()
     for row in rows:
         for source in row.get("derived_from") or []:

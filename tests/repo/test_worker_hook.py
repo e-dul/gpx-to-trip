@@ -3,7 +3,7 @@
 Run as the harness runs it, a subprocess reading the hook's JSON on stdin with
 ``CLAUDE_PROJECT_DIR`` set, so what is tested is the exit code a worker's call
 meets. The project and its run are real directories: the hook reads the run's
-manifest and the briefs it lists.
+manifest, its document rows and the briefs they list.
 """
 
 from __future__ import annotations
@@ -22,8 +22,13 @@ RUN_ID = "20261117T120000Z-single-day"
 WORKERS = ("research-sights", "research-services")
 
 
-def _make_run(project: Path, run_id: str = RUN_ID, status: str = "in_progress") -> Path:
-    """A run whose manifest lists one brief per worker, each naming its inbox path."""
+def _make_run(
+    project: Path, run_id: str = RUN_ID, status: str = "in_progress", old: bool = False
+) -> Path:
+    """A run whose rows list one brief per worker, each naming its inbox path.
+
+    ``old``: the rows in the manifest, as a run before 0.96.0 holds them.
+    """
     run = project / "runs" / run_id
     (run / "workers" / "inbox").mkdir(parents=True)
     rows = []
@@ -32,7 +37,12 @@ def _make_run(project: Path, run_id: str = RUN_ID, status: str = "in_progress") 
         output = run / "workers" / "inbox" / f"{worker}-plan-1.json"
         (run / brief).write_text(json.dumps({"output_path": str(output)}), encoding="utf-8")
         rows.append({"kind": "brief", "discriminator": worker, "path": brief})
-    manifest = {"run_id": run_id, "status": status, "documents": rows}
+    manifest = {"run_id": run_id, "status": status}
+    if old:
+        manifest["documents"] = rows
+    else:
+        lines = "".join(json.dumps(row) + "\n" for row in rows)
+        (run / "documents.jsonl").write_text(lines, encoding="utf-8")
     (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return run
 
@@ -140,6 +150,15 @@ def test_a_worker_writes_only_at_its_own_briefs_output_path(run):
         ("Write", run / "workers/inbox/research-services-plan-1.json"),
     ):
         assert _call(project, tool, path) == (2, _not_own_result(path))
+
+
+def test_a_run_before_0_96_holds_its_briefs_rows_in_the_manifest_and_is_written_alike(tmp_path):
+    run = _make_run(tmp_path / "work", old=True)
+    project = run.parent.parent
+    assert not (run / "documents.jsonl").exists()
+    assert _call(project, "Write", run / "workers/inbox/research-sights-plan-1.json") == (0, "")
+    path = run / "workers/inbox/research-sights-plan-2.json"
+    assert _call(project, "Write", path) == (2, _not_own_result(path))
 
 
 def test_a_write_outside_the_project_is_refused(project, tmp_path):

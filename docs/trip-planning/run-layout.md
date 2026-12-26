@@ -14,11 +14,12 @@ needed seven query chunks. `<track>` is the track filename slugified,
 A run directory is not tracked and may be deleted at any time, so this table
 is the durable statement of the layout and `manifest.json` is not: the
 manifest lists the same paths as bare filenames with no writer and no
-description.
+description, and `documents.jsonl` lists only the documents a tool named.
 
 | Path | Writer | Holds |
 |---|---|---|
-| `manifest.json` | `new-run`, a row added by every tool that writes a document | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs, the document rows and, once the run is closed, the artifact listing |
+| `manifest.json` | `new-run`; `close-run` | Run id, times, `tool_version`, source commit and dirty flag, status, the two inputs and, once the run is closed, the artifact listing. A run before 0.96.0 holds its document rows here too |
+| `documents.jsonl` | every tool that writes a document, a line appended as it writes it | One row per document: path, kind, discriminator, call or version and its number, the call's parameters, `derived_from`, when it was written, what it supersedes (D-45) |
 | `events.jsonl` | `cli.app`, automatically for every call | One event per tool call: arguments, duration, response size, status, issue codes, `refused_path` where a `--field` path was refused (D-02e), and `replayed` naming a test's recordings where a call was answered from them (D-100) — plus one `overpass_query` event per category chunk, with each attempt it took and that attempt's outcome (D-21) |
 | `notes.md` | the agent, via `append-note` | Why a decision was made, what was rejected, what is unresolved |
 | `dialogue.jsonl` | `scripts/runtime/export_dialogue.py`, run by the skill before the close | The session's rider and planner text, one `{ts, role, text}` row per block, replaced where the export runs again; by hand for a session that ended unclosed (D-97). A closed run gets it beside, `<run>-dialogue.jsonl`, as runs 1–3 of 0.23.7 hold theirs |
@@ -36,7 +37,7 @@ description.
 | `places/raw-<category>-<chunk>-<NNN>.json` | `find-places-along-route` | The Overpass response body, unaltered |
 | `places/places-<NNN>.json` | `find-places-along-route` | Every candidate kept: position along the route, offset from the track, the tags it matched on and those in `_KEPT_TAGS` — plus the per-category summary the response carries, including each category's longest gap and which other categories cover it (D-35) |
 | `places/sources-<NNN>.json` | `find-places-along-route` | One source record per query, including the queries that returned nothing |
-| `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category and terrain, with no time: the trip's pace is applied by `route_view` where the request is known (D-23). `<NNN>` is the call, and the track it was built from is in the manifest row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
+| `places/route-bins-<NNN>.json` | `find-places-along-route` | The joined per-kilometre table: candidate counts per category and terrain, with no time: the trip's pace is applied by `route_view` where the request is known (D-23). `<NNN>` is the call, and the track it was built from is in its row rather than in the name (D-22). Terrain is recomputed here rather than read from `route/`, so this step does not depend on `inspect-route` having run |
 | `places/ranking-day-<D>-v<N>.json` | `rank-candidates` | A revision over the discovery pass in its row, one series per day: per research topic over one day (the area it ends in included; a place in the area it starts from cut `evening_before`), every place with its rank or the cut's reason, the clusters, the services' triggers from the selected day and its thin stretches (D-88), and the pass-by list (D-78) |
 | `stops/stop-candidates-v<N>.json` | `resolve-stops`, then `save-stop-candidates` or `settle-stop` | One candidate per request line §3.1 read: the line verbatim, the agent's reading, the outcome (a place, a position, or unresolved with the options it considered), the request version and the pass it was resolved against (D-55). `-v1` is the tool's match; a later version is the agent's choice or a re-run against a newer request |
 | `drafts/<draft>.json` | the agent | The inputs it writes for a command (a request, an amendment, a research plan, a fit) where the skill's step names no other path. Read by the command it is passed to; the command's own document is the record |

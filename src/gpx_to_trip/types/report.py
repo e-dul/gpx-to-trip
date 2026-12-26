@@ -395,7 +395,7 @@ class Metadata:
     renderer lays them out last.
 
     ``tool_version`` is the code that wrote the report and ``written_at``
-    when, as its manifest row records it. ``validation_path`` and
+    when, as its row records it. ``validation_path`` and
     ``validation_status`` are the plan's newest recorded verdict, None
     where it has none.
     """

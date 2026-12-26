@@ -23,7 +23,15 @@ from helpers.paths import FIXTURES, REPO_ROOT
 from helpers.reported import BaselineDifference
 
 from gpx_to_trip import overpass
+from gpx_to_trip.cli.support import (
+    apply_adjustments,
+    apply_adjustments_to_day,
+    newest_adjustment,
+    read_selected,
+)
 from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.runs import open_run
+from gpx_to_trip.types.result import Refusal
 
 _spec = importlib.util.spec_from_file_location(
     "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
@@ -80,6 +88,7 @@ def test_the_scenario_replays_as_recorded_and_its_properties_hold(
         rows = probes.check_run(replayed.run) or []
         missed = [row for row in rows if not row["held"]]
         assert not missed, "; ".join(probes.report(missed))
+    assert not _days_unlike_alone(Path(replayed.run))
     baseline = scenario / "baseline.json"
     if baseline.is_file():
         found = replay_scenario.differences(
@@ -91,6 +100,33 @@ def test_the_scenario_replays_as_recorded_and_its_properties_hold(
                 BaselineDifference,
                 stacklevel=1,
             )
+
+
+def _days_unlike_alone(run: Path) -> list[int]:
+    """The days of the selected variant, as its newest adjustment leaves it, that differ built alone.
+
+    ``fit-stops`` builds its day alone and takes the others from the variant
+    (D-68): a day is built from its own inputs only, so each is
+    equal to the variant's. A run with no selection holds nothing to compare.
+    """
+    opened = open_run(run)
+    try:
+        selected = read_selected(opened)
+    except Refusal:
+        return []
+    newest = newest_adjustment(opened, selected)
+    adjustments, research = ([], None) if newest is None else newest[1:]
+    whole, _ = apply_adjustments(opened, selected, adjustments, research)
+    if whole is None:
+        return []
+    return [
+        day.day
+        for day in whole.days
+        if apply_adjustments_to_day(
+            opened, selected, adjustments, research, day.day, selected.candidates
+        )[0]
+        != day
+    ]
 
 
 def _answers_as_recorded(scenario) -> bool:

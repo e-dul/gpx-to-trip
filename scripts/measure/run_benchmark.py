@@ -49,6 +49,7 @@ from typing import Any
 
 import gpx_to_trip
 from gpx_to_trip.hours import schedule_unreadable
+from gpx_to_trip.runs import open_run
 
 BENCHMARK = "benchmark.json"
 FORMAT = 1
@@ -81,8 +82,8 @@ FIELDS: dict[str, str] = {
     "/replay/duration_ms": "the fastest replay's summed `duration_ms` over all calls",
     "/replay/layers/<layer>/files": (
         "the files of one data layer, by `scripts/measure/run_stats.py`'s `LAYERS` patterns on "
-        "the run-relative path; the run's own record (`events.jsonl`, `manifest.json`, "
-        "`notes.md`) is not a row"
+        "the run-relative path; the run's own record (`events.jsonl`, `documents.jsonl`, "
+        "`manifest.json`, `notes.md`) is not a row"
     ),
     "/replay/layers/<layer>/bytes": "those files' sizes on disk",
     "/replay/commands/<command>/calls": (
@@ -488,7 +489,7 @@ def recorded_figures(
             events.append(event)
         rows = [
             r
-            for r in manifest.get("documents") or []
+            for r in open_run(copy).documents()
             if closed is None or str(r.get("written_at") or "") <= closed
         ]
         workers = worker_figures(copy, rows, events, agents)

@@ -67,7 +67,7 @@ is the boundary that turns the draft into an input: it validates a
 `RequestRecord` — the `TripRequest` plus `stated`, the rider's own words per
 field, `derived` (D-69), `assumed`, why anything else was supplied, and
 `open_questions` — and writes `input/request-record-v<N>.json`, one version per
-correction. Each is a revision with a manifest row naming the version it
+correction. Each is a revision with a row naming the version it
 supersedes (D-44, D-45), and a consumer reads the newest through the run. Only
 `save-request` writes one, so a record named from outside the run is refused
 (D-30's severity rule). A request field carrying a value that neither `stated`,
@@ -197,7 +197,7 @@ field per fact at the top of the request would grow it without bound; a
 free-form map of parameters would lose what a typed model buys — an unknown
 key refused, the accepted fields published by `schema`, provenance per field.
 A tool's own settings are the agent's choices, recorded per call in the
-manifest (D-45); repeating them here would give one value two homes.
+document's row (D-45); repeating them here would give one value two homes.
 
 **Rejected.** `custom_params`, a free-form map, for those reasons; and
 mirroring every tool flag in the request, which makes it a second home for the

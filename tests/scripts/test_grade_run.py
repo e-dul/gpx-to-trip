@@ -26,7 +26,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip.cli import main
 from gpx_to_trip.models.stops import candidate_id
-from gpx_to_trip.runs import open_run
+from gpx_to_trip.runs import create_run, open_run
 
 SCRIPT = REPO_ROOT / "scripts" / "testing" / "grade_run.py"
 _spec = importlib.util.spec_from_file_location("grade_run", SCRIPT)
@@ -195,18 +195,39 @@ def _edit(run: Path, relative: str, change: Callable[[dict], object]) -> None:
     path.write_text(json.dumps(document), encoding="utf-8")
 
 
+def _edit_rows(run: Path, change: Callable[[list[dict]], object]) -> None:
+    """The run's rows changed in place, in ``documents.jsonl`` (D-45)."""
+    path = run / "documents.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    change(rows)
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+
+def test_the_grader_reads_the_rows_the_package_reads_in_either_place(tmp_path):
+    """``document_rows`` restates ``Run.documents``' rule standard-library only (D-45)."""
+    made = create_run("rows", runs_dir=tmp_path)
+    made.write_document("places", {}, directory="places")
+    made.write_document("areas", {}, directory="plans", discriminator="cafe")
+    new = open_run(made.path).documents()
+    assert grade.document_rows(made.path) == new
+    assert list(grade.Run(made.path).rows.values()) == new
+
+    manifest = json.loads(made.manifest_path.read_text(encoding="utf-8"))
+    made.manifest_path.write_text(json.dumps({**manifest, "documents": new[:1]}))
+    made.documents_path.write_text(json.dumps(new[1]) + "\n", encoding="utf-8")
+    assert grade.document_rows(made.path) == open_run(made.path).documents() == new
+
+
 def _add_version(run: Path, kind: str, source: str, target: str, change: Callable[[dict], object]):
     """A later version of a document, as its tool would row it, from a copy of an earlier one."""
     shutil.copy(run / source, run / target)
     _edit(run, target, change)
 
-    def row(manifest: dict):
-        (old,) = [r for r in manifest["documents"] if r["path"] == source]
-        manifest["documents"].append(
-            {**old, "path": target, "number": old["number"] + 1, "supersedes": source}
-        )
+    def row(rows: list[dict]):
+        (old,) = [r for r in rows if r["path"] == source]
+        rows.append({**old, "path": target, "number": old["number"] + 1, "supersedes": source})
 
-    _edit(run, "manifest.json", row)
+    _edit_rows(run, row)
 
 
 def _plan(run: Path) -> str:
@@ -391,11 +412,11 @@ def test_a_source_the_run_does_not_hold_fails(run):
 
 
 def _derive_from_nothing(run: Path) -> None:
-    def gone(manifest):
-        (row,) = [r for r in manifest["documents"] if r["kind"] == "plan"]
+    def gone(rows):
+        (row,) = [r for r in rows if r["kind"] == "plan"]
         row["derived_from"].append("stages/selection-v9.json")
 
-    _edit(run, "manifest.json", gone)
+    _edit_rows(run, gone)
 
 
 def test_a_row_deriving_from_a_missing_document_fails(run):
@@ -481,13 +502,13 @@ def test_a_category_a_later_pass_retried_is_not_lost(run):
         lambda pass_: pass_["categories"]["supplies"].update(status="ok", found=1),
     )
 
-    def retried(manifest):
-        for row in manifest["documents"]:
+    def retried(rows):
+        for row in rows:
             inputs = row.get("derived_from") or []
             row["derived_from"] = [
                 "places/places-002.json" if p == "places/places-001.json" else p for p in inputs
             ]
-        manifest["documents"].append(
+        rows.append(
             {
                 "path": "places/places-002.json",
                 "kind": "places",
@@ -497,7 +518,7 @@ def test_a_category_a_later_pass_retried_is_not_lost(run):
             }
         )
 
-    _edit(run, "manifest.json", retried)
+    _edit_rows(run, retried)
     _edit(run, _validation(run), lambda validation: validation.update(status="pass"))
 
     outcome = _outcome(run, "less_evidence_never_improves_the_verdict")
@@ -510,8 +531,8 @@ def test_an_unanswered_research_topic_caps_the_verdict_at_fail(run):
     (run / "workers").mkdir(exist_ok=True)
     (run / "workers" / "research-plan-001.json").write_text(json.dumps(research))
 
-    def row(manifest):
-        manifest["documents"].append(
+    def row(rows):
+        rows.append(
             {
                 "path": "workers/research-plan-001.json",
                 "kind": "research-plan",
@@ -521,7 +542,7 @@ def test_an_unanswered_research_topic_caps_the_verdict_at_fail(run):
             }
         )
 
-    _edit(run, "manifest.json", row)
+    _edit_rows(run, row)
 
     outcome = _outcome(run, "less_evidence_never_improves_the_verdict")
     assert outcome.outcome == "fail"  # the built plan's verdict is warn
@@ -575,7 +596,7 @@ def _closed(
 ) -> Path:
     """A complete run with ``save-plan`` calls (minute, exit code) and dialogue rows (minute, role)."""
     directory.mkdir(parents=True)
-    manifest = {"run_id": directory.name, "status": "complete", "documents": []}
+    manifest = {"run_id": directory.name, "status": "complete"}
     (directory / "manifest.json").write_text(json.dumps(manifest))
     events = [
         {"kind": "tool_call", "command": "save-plan", "exit_code": code, "ts": _at(minute)}
@@ -641,7 +662,7 @@ def test_of_the_three_recorded_closes_only_run_2_has_no_rider_turn(tmp_path, fix
     data = json.loads(fixture.read_text(encoding="utf-8"))
     run = tmp_path / data["run_id"]
     run.mkdir()
-    (run / "manifest.json").write_text(json.dumps({"status": "complete", "documents": []}))
+    (run / "manifest.json").write_text(json.dumps({"status": "complete"}))
     (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in data["events"]))
     (run / "dialogue.jsonl").write_text("".join(json.dumps(row) + "\n" for row in data["rows"]))
 
@@ -719,8 +740,8 @@ def _merged(run: Path, source_ids: list[str], value: object) -> None:
     (run / "workers").mkdir(exist_ok=True)
     (run / "workers" / "merged-candidates-v1.json").write_text(json.dumps(merged))
 
-    def row(manifest):
-        manifest["documents"].append(
+    def row(rows):
+        rows.append(
             {
                 "path": "workers/merged-candidates-v1.json",
                 "kind": "merged-candidates",
@@ -730,7 +751,7 @@ def _merged(run: Path, source_ids: list[str], value: object) -> None:
             }
         )
 
-    _edit(run, "manifest.json", row)
+    _edit_rows(run, row)
 
 
 def test_no_stop_at_a_source_minutes_is_skipped(run):

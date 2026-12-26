@@ -37,7 +37,7 @@ CANDIDATE_CAP_REASON = (
 )
 
 
-# The kinds of the research documents, as their manifest rows name them. A
+# The kinds of the research documents, as their rows name them (D-45). A
 # reader finds them through the rows rather than a glob over ``workers/``, which
 # also holds the contract and anything an agent drops there (D-22): the
 # agent's ``research-plan-draft.json`` crashed ``save-research-plan`` twice

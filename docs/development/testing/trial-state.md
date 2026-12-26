@@ -119,7 +119,7 @@ uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --se
 - **The state.** The script replayed to its step by the code under test
   (`replay_scenario.replay`), then cut to data documents: notes, dialogue,
   reports, drafts, day judgements and the agent's readings removed with
-  their manifest rows, and every absolute path outside the run replaced by a
+  their rows, and every absolute path outside the run replaced by a
   placeholder. The run id is the replay's, new each time. Where a recorded
   run must be cut at an instant instead, § 12's cut does it; no case needs it
   yet.

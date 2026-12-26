@@ -17,7 +17,7 @@ from helpers.cli_helpers import (
 )
 
 from gpx_to_trip.models import MODELS
-from gpx_to_trip.models.manifest import RunManifest
+from gpx_to_trip.models.manifest import ManifestDocument, RunManifest
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
@@ -240,9 +240,9 @@ def test_closing_a_run_marks_the_manifest(capsys, tmp_path):
 def test_the_published_manifest_shape_is_the_one_a_run_writes(capsys, tmp_path, single_day_gpx):
     """`runs` writes plain data and imports no model, so the test is the join.
 
-    The manifest is a document a caller reads — the rows are what a figure in a
-    report is traced through — so its shape is published. Nothing keeps the two
-    together except this.
+    The manifest and its rows are documents a caller reads — the rows are what
+    a figure in a report is traced through — so their shapes are published.
+    Nothing keeps the two together except this (D-45).
     """
     run = _new_run(capsys, tmp_path)
     _run(capsys, "inspect-route", str(single_day_gpx), "--run", run)
@@ -253,10 +253,16 @@ def test_the_published_manifest_shape_is_the_one_a_run_writes(capsys, tmp_path, 
         (Path(run) / "manifest.json").read_text(encoding="utf-8")
     )
 
+    rows = [
+        ManifestDocument.model_validate_json(line)
+        for line in (Path(run) / "documents.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+
     assert manifest.run_id == Path(run).name
     assert manifest.status == "abandoned"
-    assert [row.kind for row in manifest.documents] == ["report"]
-    assert manifest.documents[0].numbering == "version"
+    assert [row.kind for row in rows] == ["report"]
+    assert rows[0].numbering == "version"
+    assert "documents.jsonl" in manifest.artifacts
     assert "manifest" in MODELS and "manifest-document" in MODELS
 
 
@@ -482,7 +488,7 @@ def test_saving_the_same_request_again_writes_nothing(capsys, tmp_path):
     assert not (Path(run) / "input" / "request-record-v2.json").exists()
 
 
-def test_each_version_has_a_manifest_row_naming_what_it_supersedes(capsys, tmp_path):
+def test_each_version_has_a_row_naming_what_it_supersedes(capsys, tmp_path):
     """A consumer asks the run for the newest request instead of globbing (D-44, D-45)."""
     run = _new_run(capsys, tmp_path)
     path = _write(tmp_path / "record.json", _record_document())
@@ -491,8 +497,7 @@ def test_each_version_has_a_manifest_row_naming_what_it_supersedes(capsys, tmp_p
     _write(tmp_path / "record.json", _record_document(source="a correction"))
     _run(capsys, "save-request", path, "--run", run)
 
-    manifest = json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))
-    rows = [row for row in manifest["documents"] if row["kind"] == "request-record"]
+    rows = open_run(run).documents("request-record")
     assert [row["path"] for row in rows] == [
         "input/request-record-v1.json",
         "input/request-record-v2.json",

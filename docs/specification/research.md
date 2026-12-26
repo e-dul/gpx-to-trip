@@ -1112,7 +1112,7 @@ definition grants to paths. A worker reads its own brief, the contract the
 brief names and its example, the prefetched pages' text (D-80), each named in
 the brief by an absolute path as `output_path` is; `research-worker.md`,
 `source-records.md` and the agent definitions. It writes only at the
-`output_path` of one of its own briefs that the run's manifest lists, in the
+`output_path` of one of its own briefs that the run's rows list (D-45), in the
 run's inbox, which `save-worker-result` brings in (D-17); it reads its result
 there too. Every path is anchored to the project, after symlinks are resolved,
 and a run's file to a run that is `in_progress`. Anything else is refused,

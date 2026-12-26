@@ -218,7 +218,7 @@ STRIPPED = (
 def to_documents(run: Path, roots: tuple[Path, ...] = (REPO,)) -> list[str]:
     """Cut a run to its data documents, in place; the files removed.
 
-    Removes what is not data and its manifest rows, and replaces every
+    Removes what is not data and its rows, and replaces every
     absolute path into one of ``roots`` outside the run, or into a session's
     scratch, by a placeholder: a replayed step's input path names the fixture
     that holds the case's answer. A file a kept document derives from is data
@@ -227,7 +227,8 @@ def to_documents(run: Path, roots: tuple[Path, ...] = (REPO,)) -> list[str]:
     """
     manifest_path = run / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    inputs = {p for d in manifest["documents"] for p in d.get("derived_from") or []}
+    rows = grade_run.document_rows(run)
+    inputs = {p for d in rows for p in d.get("derived_from") or []}
     removed = []
     for path in sorted(run.rglob("*")):
         relative = path.relative_to(run).as_posix()
@@ -235,7 +236,13 @@ def to_documents(run: Path, roots: tuple[Path, ...] = (REPO,)) -> list[str]:
         if path.is_file() and stripped and relative not in inputs:
             path.unlink()
             removed.append(relative)
-    manifest["documents"] = [d for d in manifest["documents"] if d["path"] not in removed]
+    # The copy's rows rewritten whole, in the file a run since 0.96.0 holds
+    # them in: a test's setup, never a run's write (D-45).
+    kept = "".join(
+        json.dumps(d, ensure_ascii=False) + "\n" for d in rows if d["path"] not in removed
+    )
+    (run / "documents.jsonl").write_text(kept, "utf-8")
+    manifest.pop("documents", None)
     manifest["artifacts"] = [a for a in manifest.get("artifacts") or [] if a not in removed]
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
     alternatives = "|".join(
@@ -290,7 +297,7 @@ def restart_messages(
 
 
 def documents(run: Path) -> list[dict]:
-    return json.loads((run / "manifest.json").read_text(encoding="utf-8"))["documents"]
+    return grade_run.document_rows(run)
 
 
 # --- the judges -----------------------------------------------------------------------

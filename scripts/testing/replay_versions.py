@@ -215,7 +215,7 @@ def rounds(ref: str, names: list[str], scratch: Path, repeat: int) -> list[dict[
 
 
 def documents(run: Path) -> dict[str, str]:
-    """The JSON and ``.md`` documents a run's manifest lists, by path to kind; no raw answers."""
+    """The JSON and ``.md`` documents a run's rows list, by path to kind; no raw answers."""
     grade_run = _script("testing/grade_run")
     rows = grade_run.Run(run).rows
     return {

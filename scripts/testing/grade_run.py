@@ -59,13 +59,32 @@ class Outcome:
 # --- the run, as a grader reads it ----------------------------------------------------
 
 
+def document_rows(path: Path) -> list[dict]:
+    """A run's document rows, oldest first: an old run's manifest rows, then ``documents.jsonl``.
+
+    The rule ``gpx_to_trip.runs.Run.documents`` reads by (D-45), restated
+    here because a grader reads a run independently of the code that wrote
+    it; the scripts that import no package read rows through this.
+    """
+    try:
+        manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        manifest = {}
+    rows = list(manifest.get("documents") or []) if isinstance(manifest, dict) else []
+    log = path / "documents.jsonl"
+    if log.is_file():
+        lines = log.read_text(encoding="utf-8").splitlines()
+        rows += json.loads("[" + ",".join(line for line in lines if line.strip()) + "]")
+    return [row for row in rows if isinstance(row, dict)]
+
+
 class Run:
     """A run directory's manifest, documents and log, read and never written."""
 
     def __init__(self, path: Path, dialogue: Path | None = None):
         self.path = path
         self.manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-        self.rows = {row["path"]: row for row in self.manifest.get("documents") or []}
+        self.rows = {row["path"]: row for row in document_rows(path)}
         self._dialogue = dialogue
 
     @property
@@ -385,7 +404,7 @@ def ids_resolve(run: Run, record: str) -> Outcome:
     ``sources[].id``, the run's ``places/sources-<NNN>.json`` and the
     ``osm-<type>-<id>`` of the places its passes hold; stops' and
     ``unresolved_stops``' ``candidate_id`` against its stop candidates) and the
-    manifest's rows (each ``derived_from`` path a file in the run). Known bad: a
+    run's document rows (each ``derived_from`` path a file in the run). Known bad: a
     stop citing a source the run does not hold.
     """
     name = "ids_resolve"
@@ -395,7 +414,11 @@ def ids_resolve(run: Run, record: str) -> Outcome:
         for source in row.get("derived_from") or []
         if not (run.path / source).is_file()
     ]
-    reads: tuple[str, ...] = ("manifest.json",)
+    # Where the rows were read: an old run's manifest, the log, or both.
+    reads: tuple[str, ...] = (
+        *(("manifest.json",) if "documents" in run.manifest else ()),
+        *(("documents.jsonl",) if (run.path / "documents.jsonl").is_file() else ()),
+    )
     found = run.plan()
     if found is not None:
         plan_path, plan = found

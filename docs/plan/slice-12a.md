@@ -1,6 +1,6 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: batches 0 to 2 done (2026-12-26); scope and design decided (owner, 2026-12-24).**
+**Status: batches 0 to 3 done (2026-12-26, 0.96.0); scope and design decided (owner, 2026-12-24).**
 The consolidation after slices 11, 11a and 12; the rows that change
 behaviour moved to slice 12b (owner, 2026-12-24), so this slice changes
 none and needs no run. Designed at 941965b, the design reviewed and its
@@ -8,8 +8,8 @@ findings applied, every item put to the owner answered (§ *Design*,
 *Put to the owner at design*). Its place in the sequence is PLAN.md
 § Slice order's: after slice 12, before slice 12b.
 
-**To pick up:** § *Tasks*, batch 3, the two designs. What batches 0 to
-2 built and measured is § *As built*; each task's design, premise checked
+**To pick up:** § *Tasks*, batch 4, the documents. What batches 0 to
+3 built and measured is § *As built*; each task's design, premise checked
 against the code at 941965b, is § *Design*.
 
 ## Why it is a slice
@@ -806,6 +806,152 @@ wrapper (once): `replay_versions.py` compares documents, not responses,
 so a task whose *Done when* names a response checks it by hand. Not
 proposed until a second task needs it.
 
+### Batch 3 — two designs (2026-12-26)
+
+0.96.0, a minor version: a stored document's shape changes (3.1). `uv
+run pytest`: 3,487 passed, 1 skipped, 2 xfailed (12b's two faults);
+`ruff check` clean (`ruff format --check` flags
+`router-cascade.md`, as at batch 2). `replay_versions.py --ref 22ae6fd
+--repeat 3` over the 16 scenarios, both designs in: no document
+differs, every scenario held on both sides, each side listing the same
+documents (a list one side lacks shows as `only before`/`only after`;
+none). Raw outputs in the session's scratch folder, not kept.
+
+| Command, medians of 3 | 22ae6fd | 0.96.0 | |
+|---|---:|---:|---|
+| `fit-stops` | 9.26 s | 7.82 s | −16 % (3.2) |
+| `prefetch-references` | 1.15 s | 0.61 s | −47 %, the most documents a call (3.1) |
+| `save-research-plan` | 2.10 s | 1.83 s | −13 % |
+| `propose-stages` | 15.50 s | 14.48 s | −7 % |
+| Every command | 57.1 s | 52.6 s | −8 %; the processes' wall 64.7 → 58.6 s |
+
+The other commands within ±7 %.
+
+**3.1 The manifest's rows in `documents.jsonl`.** `Run._write_document`
+appends the row, compact, to `documents.jsonl`; the manifest is written
+by `create_run` and `close_run` only (`update_manifest`'s docstring says
+so). `RunManifest` loses `documents`; `ManifestDocument` is a line.
+D-45 rewritten as one rule, renamed *A run carries a row per document*:
+`decision_counts.py` 21 → 31 lines, 2 ids out and 7 in both times (the
+*Why* gains the split's evidence, the *Detail* the old shape).
+run-layout.md gains the file; «manifest row» renamed in request.md,
+runs.md, places.md, research.md (D-91's hook), architecture.md,
+isolation.md, trial-state.md and six docstrings and comments.
+
+- *Readers* (`\["documents"\]`, `get("documents")`, `.documents(`,
+  `latest_document(` over `src/`, `scripts/`, `tests/`, `.claude/`):
+  `src/` none but `runs.py`; scripts `grade_run`, `extract_scenario`,
+  `restart_summary`, `run_stats`, `run_benchmark`, `probes`,
+  `record_responses`, `worker_trial`, `planner_trial` (`replay_scenario`,
+  `replay_versions`, `smoke_run` through `grade_run`); the tests reading
+  or editing `manifest["documents"]` of a run a command wrote (57 failed
+  on the first full run, in 9 files), moved to `open_run(…).documents()`
+  or the file; the old-shape manifests the
+  script tests build by hand kept, the fallback their reader. **Missed
+  by the design's grep**: `.claude/hooks/worker-paths.py` (D-91), which
+  allows a worker's write only at a brief the rows list; a live worker
+  would have been refused every write. Changed with the rest, a test for
+  each shape.
+- *Decided while building:* `Run.documents` reads an old run's manifest
+  rows **then** `documents.jsonl`'s, not «the manifest where the run has
+  no log»: a copy of an old run written into again (`open_copy.py`, a
+  trial's state, the benchmark's copy) would otherwise lose its old rows.
+  One rule, no case per shape; the design's «to check at build» (does a
+  command read a closed run's rows) is answered by this too: whatever
+  reads, reads both. *Decided while building:* the scripts that import
+  the package read through `open_run(…).documents()`; `grade_run.py`,
+  standard library only so a grader reads a run apart from the code that
+  wrote it, restates the rule in `document_rows`, which the stdlib
+  scripts (`restart_summary`, `planner_trial`) read through; the hook its
+  own copy, as it runs before any environment. Three places for one
+  rule, each with its reason in the docstring, and a test pinning
+  `grade_run`'s to the package's on both shapes. The design's «the
+  fixtures converted by a script»: no fixture holds a manifest (the
+  scenarios hold scripts, inputs and a `baseline.json` of counts by
+  kind), so nothing to convert. `close-run`'s `artifacts` lists
+  `documents.jsonl` too.
+- *Time* (`cProfile` over the `multi-day` replay, batch 0's run):
+  `_write_document` 0.61 → 0.30 s (215 calls, 212 rows both),
+  `Run.documents` 0.39 s over 1,140 calls → 0.43 s over 928, of which
+  0.04 inside the writes; together 0.94 → 0.69 s, the replay profiled
+  30.7 → 25.1 s (3.2 in it). One parse of the whole log, not one a
+  line: the first build read a line at a time and `Run.documents` cost
+  0.80 s profiled, 0.49 ms a call on 212 rows; one parse, 0.32 ms,
+  against 0.28 ms for the same rows read from a 115 KB manifest by
+  22ae6fd's reader. A read is 14 % slower, a write no longer reads and
+  rewrites the manifest: kept.
+- *Shown by:* L0 `test_a_write_appends_one_line_and_leaves_the_manifest_unchanged`,
+  `test_a_run_holding_its_rows_in_the_manifest_reads_as_one_holding_them_in_the_log`
+  (an old run, and its copy written again), `grade_run`'s
+  `test_the_grader_reads_the_rows_the_package_reads_in_either_place`,
+  the hook's `test_a_run_before_0_96_holds_its_briefs_rows_in_the_manifest_and_is_written_alike`;
+  `test_the_published_manifest_shape_is_the_one_a_run_writes` validates
+  a real run's `documents.jsonl` line by line against
+  `ManifestDocument`. The dry run's `base` case run with `--work`,
+  closed `complete` (57 artifacts), then `grade_run.py` (exit 0),
+  `run_stats.py` (every layer's *Read by tools* counted from the rows,
+  `documents.jsonl` in the run record) and `dev_page.py` (written) on
+  it; on `20261223T082700Z-multi-day-alt`, an old run, the three under
+  HEAD's scripts and package and the working tree's answer byte-equal
+  (after `ids_resolve`'s `reads` names where the rows were, the one
+  difference the first comparison showed).
+
+**3.2 A what-if on one day.** `build_day` in `stage.proposal`, the loop
+body of `build_variant`, which calls it per day and sums the figures
+across days from the built days. The one-day path: `adjust_day`
+(`stage.adjust`, the whole set checked by `_checked` as
+`adjust_variant` checks it, one day built), `adjusted_day`
+(`stage.selected`), `apply_adjustments_to_day` (`cli.support`),
+`day_with_daylight` (`stage.readings`, `with_daylight` mapping it);
+`fit-stops` builds its day once per prefix and splices it into the
+current variant (`model_copy`) for `spare_time` and
+`research_pick_readings`. `apply_adjustments` loses `candidates`, its
+one caller gone.
+
+- *Decided while building:* a one-day function beside each variant
+  function, sharing its checks and reads (`_checked`, `_adjusting`,
+  `_researched`), rather than an optional `day` argument the design
+  named, which would make each function return a variant or a day.
+- *Decided while building:* the variant's `detour_m` summed from `0.0`,
+  so a variant with no detour still stores `0.0`, as before.
+- *Readers* (`build_variant`, `adjust_variant`, `adjusted_variant`,
+  `apply_adjustments(` over `src/`, `scripts/`, `tests/`): the two
+  `propose_variants` calls, `adjust_variant`, `dry_run.py:610`, the
+  adjust tests; none relied on `candidates=` but `fit-stops`.
+- *The cost:* with no adjustment, `fit-stops` builds 3 days for a
+  two-stop draft and no variant (before: 3 variants); with one, the
+  variant once and a day per prefix. Not shared between prefixes (the
+  item's «whether the prefixes share their work»): not designed, the
+  time no bottleneck.
+- *Shown by:* L0 `test_fit_stops_builds_its_day_once_per_prefix_and_no_variant`
+  (3 `build_day` calls, no `build_variant`); L1 the workflow regression
+  now checks, on every scenario's replay, that each day of the selected
+  variant as its newest adjustment leaves it is equal built alone
+  (`DayPlan` equal; read by hand on `multi-day`, 2 adjustments, 3 days,
+  `multi-day-alt` 3 days, `route-2` 1 day: all equal). L1 dry run: the
+  dry run gains `adjust` and `fit` case fields and records a command
+  that raises as a `crash` step (testing § 6 says so); three `multi-day`
+  cases, `what-if-other-day-adjusted` (a move on day 2; stops at day
+  1's start, day 3's end and day 1's end), `what-if-adjustment-refused`
+  (`break_not_found`, then `fit-stops` on the selection) and
+  `what-if-folds-a-settled-break` (the crash). Every `fit-stops`
+  answer of the three, run on each version's own dry-run run under
+  22ae6fd's package and 0.96.0's, is the same, the crash included
+  (`KeyError: 'd1-rest-1.00h'`): the sweep's one predicted difference
+  (`research_pick_readings` at a non-last day's end) needs a research
+  pick at that place, which the case has not. Day 1's end km answers
+  «0 min later», 12b's row 5, and the folded settle crashes, its row 4:
+  each a strict expected failure.
+
+*Seen and not built:* none new.
+
+*Tool candidates:* `fit-stops` answers compared across two versions by
+a scratch shell loop, once (each version on its own run: the old
+package cannot read a new run's rows); responses again, the second task
+after 2.5's. Proposed for slice 12b, which changes both faults' answers:
+`replay_versions.py` comparing the responses of read-only commands, or
+a dry run under `--ref`.
+
 ## Decided at scoping (owner, 2026-12-24)
 
 ### Put to the owner
@@ -874,6 +1020,7 @@ importer in `src/`; `scripts/inspect/dev_page.py` is their one reader.
 | What batch 4's register triage finds that changes behaviour | slice 12b, § *From slice 12a* | at batch 4 |
 | A `fit-stops` draft stop at a non-last day's end kilometre priced for that day and placed on the next (`price_stops`' inclusive bound against `stop_on_day`'s; § *Design*, 3.2) | slice 12b, § *From slice 12a* | moved 2026-12-24 (owner), its rows 4–5 |
 | `fit-stops` crashes (`KeyError`, no response) where a draft stop folds a break the newest adjustment settles; reproduced on the `multi-day` replay, a draft at km 2 or 20 of day 1 (§ *Design*, 3.2) | slice 12b, § *From slice 12a* | moved 2026-12-24 (owner), its rows 4–5 |
+| The two rows above are now dry-run cases with a strict expected failure each (`tests/scenarios/test_dry_runs.py`: `test_a_draft_folding_a_settled_break_is_answered`, `test_a_stop_at_a_non_last_days_end_is_placed_on_the_day_it_is_priced_for`; the `multi-day` dry run's `what-if-*` cases): each fix shows as an unexpected pass, its marker then removed | slice 12b, § *From slice 12a*, rows 4–5 | at batch 3 (2026-12-26), not moved |
 
 ## The items as found
 

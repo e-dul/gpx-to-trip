@@ -50,6 +50,7 @@ from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch.fetch import ranking_lang, references, summary_url
 from gpx_to_trip.prefetch.geosearch import geosearch_reach, linkless
 from gpx_to_trip.recorded import recording, recording_name
+from gpx_to_trip.runs import open_run
 
 LEFT_OUT = {"append-note", "close-run", "schema"}
 SELECTION_KEYS = ("variant_id", "reason", "alternatives")
@@ -108,7 +109,7 @@ class Recorded:
     def __init__(self, path: Path):
         self.path = path
         self.manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-        self.rows = self.manifest.get("documents") or []
+        self.rows = open_run(path).documents()
         self.calls: list[dict] = []
         for line in (path / "events.jsonl").read_text(encoding="utf-8").splitlines():
             if not line.strip():

@@ -24,7 +24,7 @@ evaluation replays a scenario's script to its step and cuts that (§ 5); a
 recorded run cut at an instant uses the 2026-11-24 trial's `cut_run.py`
 (§ 11, *The scripts*). Either cut keeps:
 
-- the manifest's documents written before the cut, and any other file last
+- the documents the run's rows list written before the cut, and any other file last
   written before it; the events before it;
 - not what is not data, whenever written: notes, the dialogue, reports,
   drafts, day judgements, the agent's readings;

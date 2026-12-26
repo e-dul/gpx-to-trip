@@ -31,6 +31,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.runs import open_run
+
 REPO = Path(__file__).resolve().parents[2]
 PROBES = REPO / "tests" / "fixtures" / "probes"
 EXIT_OK, EXIT_FAILED, EXIT_MISSED = 0, 1, 3
@@ -90,9 +92,8 @@ def check(places: dict, probes: dict) -> list[dict[str, Any]]:
 
 
 def newest_pass(run: Path) -> Path | None:
-    """The run's newest discovery pass, by the manifest's number."""
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    rows = [d for d in manifest.get("documents") or [] if d.get("kind") == "places"]
+    """The run's newest discovery pass, by its row's number."""
+    rows = open_run(run).documents("places")
     if not rows:
         return None
     return run / max(rows, key=lambda d: d.get("number") or 0)["path"]

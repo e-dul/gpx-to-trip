@@ -131,7 +131,7 @@ def document_read(
 ) -> DocumentRead:
     """The document this call reads: the one named, or the run's newest of ``kind``.
 
-    *Newest* is the highest number of that kind in the manifest -- a defined
+    *Newest* is the highest number of that kind in the run's rows -- a defined
     thing now that a document's number is assigned by the run (D-43), rather
     than the first of a sorted glob or the latest modification time, neither of
     which answers *which call*.

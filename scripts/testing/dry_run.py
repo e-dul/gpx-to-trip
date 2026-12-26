@@ -20,7 +20,13 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `validate-plan`, `export-days`, `save-report`. With `"checklist": "shown"`
   the plan's draft holds one checklist item per stop of each day, named as
   `select-variant`'s day view shows it, as a planner names what it showed the
-  rider (D-16). A refusal stops the case,
+  rider (D-16). With `adjust`, `adjust-variant` after `query-break`: each
+  entry a break named by `day` and `break` (its index among the day's
+  breaks), moved `by_km` or settled at the first place `query-break` listed
+  for it, or an entry with a `break_id` sent as written. With `fit`, one
+  `fit-stops` call per entry: a stop of `minutes` on `day` at its `start` or
+  `end` kilometre or at its `break`'s mark. Neither stops the case, and a
+  command that raises is recorded as a `crash` step. A refusal stops the case,
   but one in research, which the plan goes on without; with research, the
   days are ranked by it and not again;
 - research, by `research`: `day-by-day` (plan a day, answer it, next day),
@@ -143,6 +149,16 @@ def load(path: Path) -> dict:
     for case in spec.get("cases") or []:
         if case.get("research") not in (None, *RESEARCH_ORDERS):
             problems.append(f"case {case.get('id')}: research is one of {RESEARCH_ORDERS}")
+        for entry in case.get("adjust") or []:
+            if "break_id" not in entry and not {"day", "break", "action"} <= set(entry):
+                problems.append(
+                    f"case {case.get('id')}: an adjust entry names a break_id or a day, break and action"
+                )
+        for entry in case.get("fit") or []:
+            if not {"day", "at"} <= set(entry) or entry["at"] not in ("start", "end", "break"):
+                problems.append(
+                    f"case {case.get('id')}: a fit entry names a day and at: start, end or break"
+                )
     if problems:
         raise ValueError(f"{path}: " + "; ".join(problems))
     return spec
@@ -274,6 +290,9 @@ class Chain:
                     cli_main([*argv, *(["--run", self.run] if self.run else [])], full=True)
                 except SystemExit:
                     pass
+                except Exception as exc:  # noqa: BLE001 - a traceback is a step, not the end
+                    crashed = f"{type(exc).__name__}: {exc}"
+                    out = io.StringIO(json.dumps(_crashed(argv[0], crashed)))
         finally:
             os.environ.pop(ENVIRONMENT, None)
             if before is not None:
@@ -306,6 +325,47 @@ class Chain:
             self.stopped = {"seq": len(self.steps), "command": envelope["command"]}
             return True
         return False
+
+
+def _crashed(command: str, message: str) -> dict:
+    """The step a command that raised is recorded as: status `crash`, one error naming it."""
+    issue = {"code": "crash", "severity": "error", "message": message}
+    return {"command": command, "status": "crash", "message": message, "issues": [issue]}
+
+
+def _breaks(variant: dict, day: int) -> list[dict]:
+    return [stop for stop in variant["days"][day - 1]["stops"] if stop.get("break_id")]
+
+
+def _adjustment(entry: dict, variant: dict, queried: dict[str, dict]) -> dict:
+    """A case's adjust entry as `adjust-variant` reads it (the module's docstring)."""
+    reason = {"reason": "Dry run: the case's adjustment."}
+    if "break_id" in entry:
+        return {**reason, **entry}
+    stop = _breaks(variant, entry["day"])[entry["break"]]
+    if entry["action"] == "move":
+        at_km = round(stop["at_km"] + entry["by_km"], 3)
+        return {"break_id": stop["break_id"], "action": "move", "at_km": at_km, **reason}
+    place = queried[stop["break_id"]]["data"]["places"][0]
+    return {
+        "break_id": stop["break_id"],
+        "action": entry["action"],
+        "osm_type": place["osm_type"],
+        "osm_id": place["osm_id"],
+        **reason,
+    }
+
+
+def _fit_draft(entry: dict, variant: dict) -> dict:
+    """A case's fit entry as `fit-stops` reads it: one stop at a kilometre of its day."""
+    day = variant["days"][entry["day"] - 1]
+    at_km = (
+        _breaks(variant, entry["day"])[entry.get("break", 0)]["at_km"]
+        if entry["at"] == "break"
+        else day[f"{entry['at']}_km"]
+    )
+    stop = {"at_km": at_km, "minutes": entry.get("minutes", 10), "name": "Dry-run stop"}
+    return {"day": entry["day"], "stops": [stop]}
 
 
 def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
@@ -352,10 +412,18 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     selected = chain.call("select-variant", selection, input=selection)
     if chain.stop(selected):
         return chain
+    queried = {}
     for day in variant["days"]:
         for stop in day["stops"]:
             if stop.get("break_id"):
-                chain.call("query-break", "--break", stop["break_id"])
+                queried[stop["break_id"]] = chain.call("query-break", "--break", stop["break_id"])
+    if case.get("adjust"):
+        adjustments = [_adjustment(entry, variant, queried) for entry in case["adjust"]]
+        path = chain.write("stages/adjustment-draft.json", {"adjustments": adjustments})
+        chain.call("adjust-variant", path, input=path)
+    for number, entry in enumerate(case.get("fit") or [], start=1):
+        path = chain.write(f"stages/fit-{number}-draft.json", _fit_draft(entry, variant))
+        chain.call("fit-stops", path, input=path)
     days = len(variant["days"])
     if case.get("research"):
         # Research ranks each day it plans; ranking again would revise what it read.

@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 from gpx_to_trip.constants.research import BRIEF, PREFETCH, RANKING, RESEARCH_PLAN, WORKER_RESULT
 from gpx_to_trip.gpx_io import GpxError, load_track
+from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
@@ -45,7 +46,7 @@ from gpx_to_trip.research.merge import brief_dates
 from gpx_to_trip.research.query import picked_refs, visit_minutes
 from gpx_to_trip.run_inputs import document_read, nearest_document
 from gpx_to_trip.runs import Run
-from gpx_to_trip.stage.selected import adjusted_variant
+from gpx_to_trip.stage.selected import adjusted_day, adjusted_variant
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.report import SourceOrigin
 from gpx_to_trip.types.result import Issue, Refusal
@@ -57,6 +58,7 @@ __all__ = [
     "DAY_OPTION_HELP",
     "Selected",
     "apply_adjustments",
+    "apply_adjustments_to_day",
     "asked_days",
     "call_parameters",
     "current_variant",
@@ -272,7 +274,6 @@ def apply_adjustments(
     selected: Selected,
     adjustments: list[BreakAdjustment],
     research_path: Path | None,
-    candidates: Sequence[Any] | None = None,
 ) -> tuple[StageVariant | None, list[Issue]]:
     """The selected variant with ``adjustments`` applied, and what applying them found.
 
@@ -281,32 +282,63 @@ def apply_adjustments(
     again from what the adjustment names rather than reading a stored copy
     (D-60, D-94). ``research_path`` is the merged research the adjustment was made
     with; the variant is None where an adjustment cannot be applied.
-    ``candidates`` replaces the selection's rider stops, for ``fit-stops``,
-    which builds the day with a draft's stops among them (D-68).
     """
-    researched: dict[tuple[str, int], list[str]] = {}
-    if research_path is not None:
-        try:
-            researched = merge.researched(
-                MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
-            ).source_ids
-        except (OSError, ValueError) as exc:
-            raise Refusal(
-                "research_unreadable",
-                f"Could not read the run's research from {research_path}: {exc}.",
-            ) from exc
     request = selected.request
     return adjusted_variant(
         selected.proposal,
         selected.variant,
         request,
-        selected.candidates if candidates is None else candidates,
+        selected.candidates,
         selected.discovered,
         adjustments,
-        researched=researched,
+        researched=_researched(research_path),
         picks=rider_picks(run),
         locate=track_locator(request),
     )
+
+
+def apply_adjustments_to_day(
+    run: Run,
+    selected: Selected,
+    adjustments: list[BreakAdjustment],
+    research_path: Path | None,
+    day: int,
+    candidates: Sequence[Any],
+) -> tuple[DayPlan | None, list[Issue]]:
+    """Day ``day`` of ``apply_adjustments``' variant, with ``candidates`` for the selection's.
+
+    For ``fit-stops``, which builds the day with a draft's stops among the
+    rider's once per prefix (D-68): the adjustments are checked whole and only
+    the day is built, so the other days are the current variant's.
+    """
+    request = selected.request
+    return adjusted_day(
+        selected.proposal,
+        selected.variant,
+        request,
+        candidates,
+        selected.discovered,
+        adjustments,
+        day,
+        researched=_researched(research_path),
+        picks=rider_picks(run),
+        locate=track_locator(request),
+    )
+
+
+def _researched(research_path: Path | None) -> dict[tuple[str, int], list[str]]:
+    """The places the merged research at ``research_path`` answered, with their sources."""
+    if research_path is None:
+        return {}
+    try:
+        return merge.researched(
+            MergedCandidates.model_validate_json(research_path.read_text(encoding="utf-8"))
+        ).source_ids
+    except (OSError, ValueError) as exc:
+        raise Refusal(
+            "research_unreadable",
+            f"Could not read the run's research from {research_path}: {exc}.",
+        ) from exc
 
 
 def newest_adjustment(
@@ -372,7 +404,7 @@ def day_ranking(run: Run, day: int) -> DocumentRead:
 def worker_result_paths(run: Run) -> list[Path]:
     """Every worker result saved in the run, in the order they were saved.
 
-    Read off the manifest rows ``save-worker-result`` and
+    Read off the rows ``save-worker-result`` and
     ``save-research-plan`` wrote, so the contract, a plan, a merge or a draft
     an agent left in ``workers/`` is never taken for a result (D-22).
     """

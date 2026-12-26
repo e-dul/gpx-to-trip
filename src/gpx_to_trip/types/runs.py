@@ -19,12 +19,12 @@ from gpx_to_trip.types.stops import InReach
 
 @dataclass(frozen=True)
 class Document:
-    """A document a tool wrote, as the writer and the manifest both see it.
+    """A document a tool wrote, as the writer and its row both see it.
 
-    ``path`` is what a response hands back, ``relative`` is what the manifest
-    row and a ``derived_from`` elsewhere name it by, and ``row`` is the row as
+    ``path`` is what a response hands back, ``relative`` is what the row and
+    a ``derived_from`` elsewhere name it by, and ``row`` is the row as
     written -- returned so a caller can put the same figures in its response
-    without reading the manifest again.
+    without reading the rows again.
     """
 
     path: Path

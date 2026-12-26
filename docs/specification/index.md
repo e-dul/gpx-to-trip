@@ -291,7 +291,7 @@ by its bare id; the table below says which file holds it, and
 | D-42 | A request is drafted from the rider's words, and every value says whose it is | [request.md](request.md) |
 | D-43 | A document a tool writes is named by the run, per call | [runs.md](runs.md) |
 | D-44 | A number is not a version | [runs.md](runs.md) |
-| D-45 | The manifest carries a row per document | [runs.md](runs.md) |
+| D-45 | A run carries a row per document | [runs.md](runs.md) |
 | D-46 | Run identity is `manifest.run_id`; `--run` stays a path | [runs.md](runs.md) |
 | D-47 | A closed run is immutable at the write | [runs.md](runs.md) |
 | D-48 | No run is migrated; a reader accepts its own compatibility line | [runs.md](runs.md) |

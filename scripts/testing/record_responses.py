@@ -64,6 +64,7 @@ from gpx_to_trip.overpass import status_url
 from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.recorded import recording, recording_name
+from gpx_to_trip.runs import open_run
 
 # Tag keys holding a contact: personal data in a fixture (testing § 8).
 SCRUBBED = re.compile(r"(^|:)(email|phone|fax|mobile)($|:)")
@@ -144,8 +145,7 @@ def _status_attempt(attempt: dict[str, str]) -> dict[str, Any]:
 
 def recordings(run: Path, note: str) -> tuple[list[dict[str, Any]], int]:
     """Every query of the run's passes as a recording, and the contact tags scrubbed."""
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    rows = manifest.get("documents") or []
+    rows = open_run(run).documents()
     events = [
         json.loads(line)
         for line in (run / "events.jsonl").read_text(encoding="utf-8").splitlines()

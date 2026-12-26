@@ -300,11 +300,7 @@ def test_a_verdict_is_recorded_against_the_plan_version_it_checked(capsys, tmp_p
     # The document has no envelope, so unlike the response it carries the status.
     assert recorded["status"] in ("pass", "warn", "fail")
     assert recorded["checks"] == envelope["data"]["checks"]
-    row = next(
-        row
-        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
-        if row["kind"] == "validation"
-    )
+    (row,) = open_run(run).documents("validation")
     assert row["derived_from"] == ["plans/plan-v1.json"]
 
 

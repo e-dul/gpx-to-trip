@@ -405,7 +405,7 @@ def inputs_changed(
 ) -> list[str]:
     """The inputs besides the request that differ from a previous proposal's: a day's change explained.
 
-    ``previous`` is that proposal's manifest row. Compared: the documents it was
+    ``previous`` is that proposal's row. Compared: the documents it was
     derived from, ``request_records`` aside, and the settings a call gives (the
     buffer, the splits asked).
     """

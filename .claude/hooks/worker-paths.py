@@ -9,8 +9,8 @@ worker's brief or result.
 Every path is anchored to the project, and a run's file to a run that is
 ``in_progress``: the run is the nearest directory above the path holding a
 ``manifest.json``. A write is allowed only at the ``output_path`` of one of
-the worker's own briefs that the run's manifest lists, so the inbox takes no
-file a brief did not ask for. The worker's own result is read at the same
+the worker's own briefs that the run's document rows list, so the inbox takes
+no file a brief did not ask for. The worker's own result is read at the same
 paths.
 
     worker-paths.py <worker>      # reads the hook's JSON on stdin
@@ -68,11 +68,26 @@ def _manifest(run: str) -> dict:
         return json.load(stream)
 
 
+def _rows(run: str, manifest: dict) -> list[dict]:
+    """The run's document rows: ``documents.jsonl``'s lines, after an old run's manifest rows.
+
+    The rule ``gpx_to_trip.runs.Run.documents`` reads by, restated because
+    this hook imports nothing of the project (D-45).
+    """
+    rows = list(manifest.get("documents") or [])
+    path = os.path.join(run, "documents.jsonl")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as stream:
+            lines = [line for line in stream.read().splitlines() if line.strip()]
+            rows += json.loads("[" + ",".join(lines) + "]")
+    return [row for row in rows if isinstance(row, dict)]
+
+
 def _own_briefs(worker: str, run: str, manifest: dict) -> list[str]:
-    """The worker's briefs the run's manifest lists, as real paths."""
+    """The worker's briefs the run's document rows list, as real paths."""
     return [
         os.path.realpath(os.path.join(run, str(row["path"])))
-        for row in manifest.get("documents") or []
+        for row in _rows(run, manifest)
         if row.get("kind") == "brief" and row.get("discriminator") == worker
     ]
 

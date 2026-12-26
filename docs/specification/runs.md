@@ -131,7 +131,7 @@ places the run held the opposite.
 **Rejected.** Parameters in the filename were considered and rejected: they
 read well for the one or two a `propose-areas` call distinguishes and become
 unreadable at `match-stops`' four. **They go in the document and in its
-manifest row instead** (D-45), which is what makes the name disposable.
+row instead** (D-45), which is what makes the name disposable.
 
 **Rests on.** D-22.
 
@@ -167,19 +167,26 @@ version it revises. The same content over moved inputs is written, so a row
 always names the inputs its document answers, which `plan_inputs_are_current`
 (D-56) walks. A report never matches: its text names its own version.
 
-### D-45 — The manifest carries a row per document
+### D-45 — A run carries a row per document
 
-**Rule.** `manifest.documents` holds, per document: the path, the kind, the
-discriminator, whether it is a call or a version, its number, the call's
+**Rule.** A run's `documents.jsonl` holds one line per document a tool wrote,
+appended as the document is written and never rewritten: the path, the kind,
+the discriminator, whether it is a call or a version, its number, the call's
 parameters, `derived_from`, when it was written, and what it supersedes. The
 row is written by the same helper that writes the document, so a writer cannot
 record one and forget the other, and the kinds are data in the row rather than
 a list in the code — a new kind of document needs no change to the shape.
-`RunManifest` publishes it (`schema --model manifest`).
+`manifest.json` describes the run and holds no row. `ManifestDocument`
+publishes a line (`schema --model manifest-document`), `RunManifest` the
+manifest.
 
 **Why.** This is the price of D-43. With the parameters out of the name,
 nothing else can answer *which call produced this*, and the mapping from a
 report to a plan version to the documents behind it is read off these rows.
+The rows are a log and the manifest a description, written at `new-run` and
+`close-run`: held in the manifest, each document written read and rewrote
+all of it (110 KB, 252 rows on `20261223T082700Z-multi-day-alt`), and two
+processes writing one run could drop each other's row.
 
 **Rests on.** D-43, D-06d.
 
@@ -187,7 +194,10 @@ report to a plan version to the documents behind it is read off these rows.
 no freshness field and no second relation beside it: D-06d forbids a run
 reading another run's output at all, so there is no second consumer to design
 for. Cross-run reuse, if it is ever built, adds its own per-claim freshness
-record beside this relation rather than inside it.
+record beside this relation rather than inside it. A run written before
+0.96.0 holds its rows in the manifest's `documents`; a reader takes those
+first, then the file's, so such a run, or a copy of it written into again,
+reads whole.
 
 ### D-46 — Run identity is `manifest.run_id`; `--run` stays a path
 

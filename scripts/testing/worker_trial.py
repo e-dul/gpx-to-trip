@@ -70,6 +70,7 @@ from urllib.parse import urlparse
 
 import gpx_to_trip
 from gpx_to_trip.cli import main as cli_main
+from gpx_to_trip.runs import open_run
 
 REPO = Path(__file__).resolve().parents[2]
 BENCHMARK = "benchmark.json"
@@ -151,17 +152,11 @@ def _next_brief(run: Path, worker: str, trial: str, change: Callable[[dict], Non
     """The worker's newest brief copied as the next version, ``change`` applied; its path.
 
     A trial input and never a run state: the commands emit no such brief. It
-    is listed in the manifest, because the path hook allows a write only at
-    the `output_path` of a brief the manifest lists, and its row's
+    is given a row, because the path hook allows a write only at the
+    `output_path` of a brief the run's rows list, and its row's
     `parameters.trial` names the arm.
     """
-    manifest_path = run / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    rows = [
-        d
-        for d in manifest["documents"]
-        if d.get("kind") == "brief" and d.get("discriminator") == worker
-    ]
+    rows = open_run(run).documents("brief", worker)
     if not rows:
         raise ValueError(f"{run.name} has no brief for {worker}")
     last = max(rows, key=lambda d: d["number"])
@@ -179,9 +174,8 @@ def _next_brief(run: Path, worker: str, trial: str, change: Callable[[dict], Non
         parameters={**(last.get("parameters") or {}), "trial": trial},
         written_at=now.isoformat(),
     )
-    manifest["documents"].append(row)
-    manifest["artifacts"] = sorted(set(manifest.get("artifacts") or []) | {relative})
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    with (run / "documents.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     return relative
 
 
@@ -303,12 +297,7 @@ def trial_state(
         return run, author_empty(run, case["worker"])
     if case["brief"] == "url-only":
         return run, author_url_only(run, case["worker"])
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    rows = [
-        d
-        for d in manifest["documents"]
-        if d.get("kind") == "brief" and d.get("discriminator") == case["worker"]
-    ]
+    rows = open_run(run).documents("brief", case["worker"])
     if not rows:
         raise ValueError(f"the state holds no brief for {case['worker']}")
     return run, max(rows, key=lambda d: d["number"])["path"]
@@ -586,11 +575,10 @@ def measure_trial(
     inbox = Path(str(brief.get("output_path")))
     written = run_benchmark._json(inbox) if inbox.is_file() else None
     saved = save_result(run, inbox)
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
     # Only the trial's brief: an empty case's run holds the brief it was copied from too.
     rows = [
         r
-        for r in manifest.get("documents") or []
+        for r in open_run(run).documents()
         if r.get("kind") != "brief" or r.get("path") == brief_path
     ]
     events_path = run / "events.jsonl"

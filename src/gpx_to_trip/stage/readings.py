@@ -206,21 +206,21 @@ def with_daylight(
     Unknown, never guessed, where a figure it rests on is missing: no
     zone, no date, no track position, or a sun that does not set.
     """
-    if locate is None:
-        reason = "the track could not be read, so the days have no position"
-    else:
-        reason = None
-    days = []
-    for day in variant.days:
-        schedule = dict(day.schedule or {})
-        reading, issues = _day_daylight(day, request, locate, reason)
-        schedule["daylight"] = reading
-        schedule["violations"] = [
-            *(schedule.get("violations") or []),
-            *(issue.to_dict() for issue in issues),
-        ]
-        days.append(day.model_copy(update={"schedule": schedule}))
+    days = [day_with_daylight(day, request, locate) for day in variant.days]
     return variant.model_copy(update={"days": days})
+
+
+def day_with_daylight(day: DayPlan, request: TripRequest, locate: Locate | None) -> DayPlan:
+    """One day as ``with_daylight`` reads it: each day is read alone."""
+    reason = "the track could not be read, so the days have no position" if locate is None else None
+    schedule = dict(day.schedule or {})
+    reading, issues = _day_daylight(day, request, locate, reason)
+    schedule["daylight"] = reading
+    schedule["violations"] = [
+        *(schedule.get("violations") or []),
+        *(issue.to_dict() for issue in issues),
+    ]
+    return day.model_copy(update={"schedule": schedule})
 
 
 def _day_daylight(

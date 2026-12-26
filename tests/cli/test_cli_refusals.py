@@ -25,6 +25,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 _spec = importlib.util.spec_from_file_location(
@@ -85,8 +86,7 @@ def recordings(monkeypatch, replayed_run):
 def _corrupted(base: Path, kind: str, target: Path) -> Path:
     """A copy of ``base`` whose newest document of ``kind`` is not JSON."""
     run = shutil.copytree(base, target)
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    rows = [row for row in manifest["documents"] if row["kind"] == kind]
+    rows = open_run(run).documents(kind)
     (run / rows[-1]["path"]).write_text("{not json", encoding="utf-8")
     return run
 
@@ -231,8 +231,7 @@ def test_a_document_the_run_does_not_hold_is_refused_and_says_what_to_run_first(
 def _deleted(base: Path, kind: str, target: Path) -> Path:
     """A copy of ``base`` whose newest document of ``kind`` is listed but no longer on disk."""
     run = shutil.copytree(base, target)
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    rows = [row for row in manifest["documents"] if row["kind"] == kind]
+    rows = open_run(run).documents(kind)
     (run / rows[-1]["path"]).unlink()
     return run
 

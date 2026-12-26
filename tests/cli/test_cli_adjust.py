@@ -24,6 +24,7 @@ from gpx_to_trip.models.stop_candidates import (
 )
 from gpx_to_trip.models.stops import candidate_id
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.stage import proposal
 from gpx_to_trip.types.result import EXIT_CHECKS_FAILED, EXIT_INPUT_ERROR, EXIT_OK
 
 # --- the selection and the plan built from it (D-59) ------------------
@@ -412,6 +413,32 @@ def test_fit_stops_prices_a_draft_against_the_agreed_figure_and_the_room(
     assert "| Arrive |" in view
     assert any("Rynek" in line and "planner's" in line for line in view.splitlines())
     assert any("Church B" in line and "planner's" in line for line in view.splitlines())
+
+
+def test_fit_stops_builds_its_day_once_per_prefix_and_no_variant(
+    capsys, tmp_path, single_day_gpx, monkeypatch
+):
+    """A what-if on one day rebuilds that day only (D-68)."""
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+    built = {"day": 0, "variant": 0}
+
+    def counted(name, function):
+        def call(*args, **kwargs):
+            built[name] += 1
+            return function(*args, **kwargs)
+
+        return call
+
+    # Counted where stage.adjust calls them.
+    for name, function in (("day", proposal.build_day), ("variant", proposal.build_variant)):
+        monkeypatch.setattr(f"gpx_to_trip.stage.adjust.build_{name}", counted(name, function))
+    stops = [{"place": "node/951", "minutes": 10}, {"at_km": 30.0, "minutes": 5, "name": "B"}]
+
+    code, envelope = _fit(capsys, tmp_path, run, agreed_minutes=20, stops=stops)
+
+    assert code == EXIT_OK, envelope
+    # None, the first stop, both: one day each, and the variant not built again.
+    assert built == {"day": 3, "variant": 0}
 
 
 def test_fit_stops_quotes_the_day_the_next_proposal_holds(capsys, tmp_path, single_day_gpx):

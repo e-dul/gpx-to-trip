@@ -1,7 +1,8 @@
-"""A run's manifest as a model; ``runs`` writes it as plain data (D-06b).
+"""A run's manifest and its document rows as models; ``runs`` writes both as plain data (D-06b, D-45).
 
-``runs`` imports no model: a test validates a real run's manifest against
-``RunManifest``, which is the one thing keeping the two together.
+``runs`` imports no model: a test validates a real run's ``manifest.json``
+against ``RunManifest`` and each line of its ``documents.jsonl`` against
+``ManifestDocument``, which is the one thing keeping the two together.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from gpx_to_trip.models.base import StrictModel
 
 
 class ManifestDocument(StrictModel):
-    """One row of the manifest: a document a tool wrote, and what produced it.
+    """One line of a run's ``documents.jsonl``: a document a tool wrote, and what produced it.
 
     The row is the price of naming a document by a number rather than by its
     parameters: with the figures out of the name, nothing else can answer
@@ -53,11 +54,11 @@ class ManifestDocument(StrictModel):
 
 
 class RunManifest(StrictModel):
-    """A run's manifest, as `new-run` writes it and every tool refreshes it.
+    """A run's manifest, as `new-run` writes it and `close-run` completes it.
 
-    Published because the manifest is a document a caller reads: the rows below
-    are what a figure in a report is traced through, and a reader needs to know
-    their shape without opening the code that writes them.
+    Published because the manifest is a document a caller reads. The document
+    rows a figure in a report is traced through are not in it: they are
+    `documents.jsonl`, one `ManifestDocument` a line (D-45).
 
     `runs` writes this as plain data and does not import this model -- that
     module depends on nothing, deliberately. The test suite validates a real
@@ -92,12 +93,5 @@ class RunManifest(StrictModel):
     )
     artifacts: list[str] = Field(
         default_factory=list,
-        description="Every file in the run, relative to it. Derived, refreshed on each write.",
-    )
-    documents: list[ManifestDocument] = Field(
-        default_factory=list,
-        description=(
-            "A row per document a tool wrote. The kinds are data here rather than a list in "
-            "the code, so a new kind of document needs no change to this shape."
-        ),
+        description="Every file in the run, relative to it, listed by `close-run`.",
     )

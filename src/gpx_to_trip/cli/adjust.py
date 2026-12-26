@@ -9,6 +9,7 @@ from typing import Any
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.support import (
     apply_adjustments,
+    apply_adjustments_to_day,
     call_parameters,
     current_variant,
     newest_adjustment,
@@ -326,6 +327,9 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     it, with the draft's stops among the rider's, once per prefix of the
     draft, so every figure -- the end, the room, the breaks a stop takes in --
     is the one the plan will hold, and none is summed beside the schedule.
+    Only the day is built per prefix (``build_day``); the variant read
+    across days (its spare time, the research picks other days take) is the
+    current one with that day in place.
     """
     run = open_run(args.run)
     draft = read_model(Path(args.draft), StopFit, "fit_draft_invalid", "the fit-stops draft")
@@ -349,12 +353,13 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     drafted = {c.candidate_id for c in prefixes[-1]} - {c.candidate_id for c in selected.candidates}
     placed_days = []
     for candidates in prefixes:
-        built, issues = apply_adjustments(
-            run, selected, adjustments, research_path, candidates=candidates
+        built, issues = apply_adjustments_to_day(
+            run, selected, adjustments, research_path, day.day, candidates
         )
         if built is None:
             raise unapplied(issues)
-        placed_days.append((built, next(d for d in built.days if d.day == day.day)))
+        days = [built if d.day == day.day else d for d in variant.days]
+        placed_days.append((variant.model_copy(update={"days": days}), built))
     entries = [
         next(e for e in spare_time(built, selected.request) if e["day"] == day.day)
         for built, _ in placed_days

@@ -230,7 +230,7 @@ def test_a_document_is_numbered_per_call_and_a_second_call_destroys_nothing(tmp_
     assert other.relative == "plans/areas-water-001.json"
 
 
-def test_the_manifest_carries_a_row_per_document(tmp_path):
+def test_the_run_carries_a_row_per_document(tmp_path):
     """With the parameters out of the name, the row is what answers which call."""
     run = create_run("rows", runs_dir=tmp_path)
     bins = run.write_document("route-bins", {"bins": []}, directory="places")
@@ -254,6 +254,51 @@ def test_the_manifest_carries_a_row_per_document(tmp_path):
     assert row["numbering"] == "call"
     # Both documents are listed, and the kinds are data in the rows.
     assert [entry["kind"] for entry in run.documents()] == ["route-bins", "areas"]
+
+
+def test_a_write_appends_one_line_and_leaves_the_manifest_unchanged(tmp_path):
+    """D-45: the manifest describes the run; the rows are a log beside it."""
+    run = create_run("log", runs_dir=tmp_path)
+    manifest = run.manifest_path.read_bytes()
+
+    first = run.write_document("places", {"places": []}, directory="places")
+    lines = (run.path / "documents.jsonl").read_text(encoding="utf-8").splitlines()
+    second = run.write_document("places", {"places": [1]}, directory="places")
+    after = (run.path / "documents.jsonl").read_text(encoding="utf-8").splitlines()
+
+    assert run.manifest_path.read_bytes() == manifest
+    assert "documents" not in json.loads(manifest)
+    assert [json.loads(line) for line in after] == [first.row, second.row]
+    assert after[: len(lines)] == lines
+
+
+def _old_shape(run, rows: list[dict]) -> None:
+    """``run``'s rows moved into its manifest, as a run before 0.96.0 holds them."""
+    manifest = json.loads(run.manifest_path.read_text(encoding="utf-8"))
+    run.manifest_path.write_text(json.dumps({**manifest, "documents": rows}), encoding="utf-8")
+    (run.path / "documents.jsonl").unlink(missing_ok=True)
+
+
+def test_a_run_holding_its_rows_in_the_manifest_reads_as_one_holding_them_in_the_log(tmp_path):
+    """The one place the old shape is read: a closed run before 0.96.0 (D-45)."""
+    run = create_run("new", runs_dir=tmp_path)
+    run.write_document("places", {}, directory="places")
+    run.write_document("areas", {"windows": 1}, directory="plans", discriminator="cafe")
+    run.write_document("areas", {"windows": 2}, directory="plans", discriminator="cafe")
+    rows = run.documents()
+    old = create_run("old", runs_dir=tmp_path)
+    for relative in ("places/places-001.json", "plans/areas-cafe-001.json"):
+        old.write_json(relative, {})
+    old.write_json("plans/areas-cafe-002.json", {})
+    _old_shape(old, rows)
+
+    assert old.documents() == rows
+    assert old.documents("areas", "cafe") == run.documents("areas", "cafe")
+    assert old.latest_document("areas", "cafe") == run.latest_document("areas", "cafe")
+    # A copy of it written into again (a trial's state, open_copy.py) keeps every row.
+    written = old.write_document("areas", {"windows": 3}, directory="plans", discriminator="cafe")
+    assert old.documents() == [*rows, written.row]
+    assert old.latest_document("areas", "cafe") == written.row
 
 
 def test_a_revision_supersedes_and_a_number_does_not(tmp_path):
@@ -370,7 +415,7 @@ def test_a_closed_run_refuses_a_write(tmp_path):
     }
 
 
-def test_a_document_written_without_a_manifest_row_still_cannot_be_overwritten(tmp_path):
+def test_a_document_written_without_a_row_still_cannot_be_overwritten(tmp_path):
     """The number is counted off the files, the way plan versions are."""
     run = create_run("counting", runs_dir=tmp_path)
     run.write_json("plans/areas-cafe-001.json", {"windows": 1})

@@ -5,14 +5,14 @@ Each day count's starting split, assessed (``propose_variants``): the nights
 schedule's own day arithmetic, from the day's own start, holding the rider's
 stops. A day count with too few nights has no variant, which the summary
 reports. ``offered`` is the day counts to propose and those ruled out.
-``build_variant`` is one variant from a split -- each day's figures, stops and
-characteristics -- and is what §6's adjustment builds again from the selected
-variant's own split (``stage.adjust``).
+``build_variant`` is one variant from a split -- each day built by
+``build_day`` from that day's inputs alone, then the figures across them --
+and is what §6's adjustment builds again from the selected variant's own
+split (``stage.adjust``); ``fit-stops`` builds its one day.
 """
 
 from __future__ import annotations
 
-import itertools
 from collections.abc import Mapping, Sequence
 from functools import cached_property
 from typing import Any
@@ -103,131 +103,36 @@ def build_variant(
     windows: Sequence[StopSpan] = (),
     adjust: Mapping[int, Sequence[BreakAdjustment]] | None = None,
 ) -> StageVariant:
-    area_at = dict(ends)
-    unresolved = unresolved_note(candidates)
-    bounds = [-1, *split, len(view) - 1]
-    spans = [Span(tuple(view[a + 1 : b + 1])) for a, b in itertools.pairwise(bounds)]
-    whole = Span(tuple(view))
-    mean_ascent = whole.ascent_m / len(spans)
+    """The variant of ``split``: its days, each built by ``build_day``, and the figures across them."""
     days: list[DayPlan] = []
     characteristics: list[DayCharacteristics] = []
     errors = breaches = 0
-    riding_days: list[float] = []
-    detour_total = 0.0
-    # A stop's label is the place's, read from the pass where it is at hand.
-    places = context.discovered.by_reference() if context is not None else None
-    for number, (span, end_index) in enumerate(zip(spans, bounds[1:], strict=False), start=1):
-        last = number == len(spans)
-        area = None if last else area_at.get(end_index)
-        start_area = area_at.get(bounds[number - 1])
-        previous = None
-        preferred = request.for_day(number).limits.preferred_distance_km
-        if area is not None and preferred and span.distance_km > preferred:
-            target = span.from_km + preferred
-            before = [a for _, a in ends if span.from_km < a.to_km <= target]
-            previous = max(before, key=lambda a: a.to_km) if before else None
-        schedule, violations = assess_day(
-            span,
-            area,
+    for number in range(1, len(split) + 2):
+        day, read, violations = build_day(
+            view,
+            ends,
+            split,
+            number,
             request,
             pacing,
             candidates,
-            last,
-            number,
-            places=places,
-            start_area=start_area,
+            context,
+            area_h,
+            windows,
+            (adjust or {}).get(number, ()),
         )
-        name_breaks(schedule["stops"], number)
-        stops: list[PlannedStop] = []
-        backups: list[StretchBackups] | None = None
-        if context is not None:
-            stops, placement, backups = place_stops(
-                span,
-                schedule,
-                number,
-                request,
-                pacing,
-                candidates,
-                last,
-                context,
-                area_h,
-                (adjust or {}).get(number, ()),
-                area,
-                start_area,
-            )
-            # The ride out to the stops' places and back is known once they
-            # have places, and it is riding: the day is timed again with it,
-            # its stops and their placement kept (D-86).
-            detours = sum(stop.detour_min or 0.0 for stop in stops)
-            if detours > 0:
-                rule_stops = schedule["stops"]
-                schedule, violations = assess_day(
-                    span,
-                    area,
-                    request,
-                    pacing,
-                    candidates,
-                    last,
-                    number,
-                    detours,
-                    places,
-                    start_area,
-                )
-                schedule["stops"] = rule_stops
-            schedule["placement"] = placement
-        # The additions are the day's working: each is one of its stops, with the
-        # same minutes, so the stored day holds them once, as stops (D-38).
-        schedule.pop("stop_additions", None)
+        days.append(day)
+        characteristics.append(read)
         errors += sum(1 for v in violations if v.severity == "error")
         breaches += sum(1 for v in violations if v.code.startswith("preferred_"))
-        riding_days.append(schedule["riding_day_h"])
-        detour_total += schedule["detour_m"]
-        days.append(
-            DayPlan(
-                day=number,
-                date=request.date_of(number),
-                start_time=request.for_day(number).start_time,
-                start_km=round(span.from_km, 3),
-                end_km=round(span.to_km, 3),
-                distance_km=round(span.distance_km, 3),
-                ascent_m=span.ascent_m,
-                stops=stops,
-                backups=backups,
-                local_facts=(schedule.get("placement") or {}).pop("local_facts", []),
-                schedule=schedule,
-                provisional=bool(unresolved),
-                uncertainties=unresolved,
-                overnight=(
-                    OvernightArea(
-                        area=area.label,
-                        at_km=round(span.to_km, 3),
-                        offset_m=area.night_offset_m,
-                        candidates=area.candidates,
-                        source_ids=(
-                            _area_sources(area, context.discovered.source_ids) if context else []
-                        ),
-                        rationale=(
-                            f"{area.candidates} overnight candidate(s) mapped at "
-                            f"km {area.from_km:g}-{area.to_km:g}"
-                            + (", an isolated area" if area.isolated else "")
-                        ),
-                    )
-                    if area
-                    else None
-                ),
-            )
-        )
-        characteristics.append(
-            _characteristics(
-                number, span, mean_ascent, area, previous, request.for_day(number).limits, windows
-            )
-        )
+    riding_days = [(day.schedule or {})["riding_day_h"] for day in days]
+    detour_total = sum(((day.schedule or {})["detour_m"] for day in days), 0.0)
     deltas = [
         abs(c.preferred_delta_km) for c in characteristics if c.preferred_delta_km is not None
     ]
     return StageVariant(
-        variant_id=f"{len(spans)}d" + ("-area-based" if area_h is not None else ""),
-        day_count=len(spans),
+        variant_id=f"{len(days)}d" + ("-area-based" if area_h is not None else ""),
+        day_count=len(days),
         area_based=area_h is not None,
         days=days,
         day_characteristics=characteristics,
@@ -238,6 +143,131 @@ def build_variant(
         preference_breaches=breaches,
         detour_m=round(detour_total, 1),
     )
+
+
+def build_day(
+    view: Sequence[ViewBin],
+    ends: Sequence[tuple[int, StageArea]],
+    split: tuple[int, ...],
+    number: int,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    context: StopContext | None = None,
+    area_h: float | None = None,
+    windows: Sequence[StopSpan] = (),
+    adjust: Sequence[BreakAdjustment] = (),
+) -> tuple[DayPlan, DayCharacteristics, list[Issue]]:
+    """Day ``number`` of ``split``'s variant: the day, its characteristics and its violations.
+
+    Built from that day's inputs alone -- its span, the night areas at its
+    ends, the request's terms for it, the candidates, the stop context and
+    its own adjustments -- so a day built here is the variant's day, and a
+    change to one day (``fit-stops``' draft) rebuilds that day only.
+    """
+    area_at = dict(ends)
+    bounds = [-1, *split, len(view) - 1]
+    span = Span(tuple(view[bounds[number - 1] + 1 : bounds[number] + 1]))
+    mean_ascent = Span(tuple(view)).ascent_m / (len(bounds) - 1)
+    last = number == len(bounds) - 1
+    area = None if last else area_at.get(bounds[number])
+    start_area = area_at.get(bounds[number - 1])
+    unresolved = unresolved_note(candidates)
+    # A stop's label is the place's, read from the pass where it is at hand.
+    places = context.discovered.by_reference() if context is not None else None
+    previous = None
+    preferred = request.for_day(number).limits.preferred_distance_km
+    if area is not None and preferred and span.distance_km > preferred:
+        target = span.from_km + preferred
+        before = [a for _, a in ends if span.from_km < a.to_km <= target]
+        previous = max(before, key=lambda a: a.to_km) if before else None
+    schedule, violations = assess_day(
+        span,
+        area,
+        request,
+        pacing,
+        candidates,
+        last,
+        number,
+        places=places,
+        start_area=start_area,
+    )
+    name_breaks(schedule["stops"], number)
+    stops: list[PlannedStop] = []
+    backups: list[StretchBackups] | None = None
+    if context is not None:
+        stops, placement, backups = place_stops(
+            span,
+            schedule,
+            number,
+            request,
+            pacing,
+            candidates,
+            last,
+            context,
+            area_h,
+            adjust,
+            area,
+            start_area,
+        )
+        # The ride out to the stops' places and back is known once they
+        # have places, and it is riding: the day is timed again with it,
+        # its stops and their placement kept (D-86).
+        detours = sum(stop.detour_min or 0.0 for stop in stops)
+        if detours > 0:
+            rule_stops = schedule["stops"]
+            schedule, violations = assess_day(
+                span,
+                area,
+                request,
+                pacing,
+                candidates,
+                last,
+                number,
+                detours,
+                places,
+                start_area,
+            )
+            schedule["stops"] = rule_stops
+        schedule["placement"] = placement
+    # The additions are the day's working: each is one of its stops, with the
+    # same minutes, so the stored day holds them once, as stops (D-38).
+    schedule.pop("stop_additions", None)
+    day = DayPlan(
+        day=number,
+        date=request.date_of(number),
+        start_time=request.for_day(number).start_time,
+        start_km=round(span.from_km, 3),
+        end_km=round(span.to_km, 3),
+        distance_km=round(span.distance_km, 3),
+        ascent_m=span.ascent_m,
+        stops=stops,
+        backups=backups,
+        local_facts=(schedule.get("placement") or {}).pop("local_facts", []),
+        schedule=schedule,
+        provisional=bool(unresolved),
+        uncertainties=unresolved,
+        overnight=(
+            OvernightArea(
+                area=area.label,
+                at_km=round(span.to_km, 3),
+                offset_m=area.night_offset_m,
+                candidates=area.candidates,
+                source_ids=(_area_sources(area, context.discovered.source_ids) if context else []),
+                rationale=(
+                    f"{area.candidates} overnight candidate(s) mapped at "
+                    f"km {area.from_km:g}-{area.to_km:g}"
+                    + (", an isolated area" if area.isolated else "")
+                ),
+            )
+            if area
+            else None
+        ),
+    )
+    read = _characteristics(
+        number, span, mean_ascent, area, previous, request.for_day(number).limits, windows
+    )
+    return day, read, violations
 
 
 Key = tuple[int, int, int, bool]

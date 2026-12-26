@@ -20,6 +20,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.runs import open_run
 
 _spec = importlib.util.spec_from_file_location(
     "worker_trial", REPO_ROOT / "scripts" / "testing" / "worker_trial.py"
@@ -201,8 +202,7 @@ def test_the_url_only_brief_takes_the_websites_out_and_leaves_their_address(tmp_
     assert {k: v for k, v in brief.items() if k != "created_at"} == {
         k: v for k, v in constant.items() if k != "created_at"
     }
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    row = next(d for d in manifest["documents"] if d["path"] == brief_path)
+    row = next(d for d in open_run(run).documents() if d["path"] == brief_path)
     assert row["parameters"]["trial"] == "url-only"
 
 
@@ -246,8 +246,7 @@ def test_the_empty_brief_holds_nothing_and_is_listed(tmp_path):
     assert brief["candidates"] == brief["order"] == brief["settled"] == []
     assert brief["retrieval_quota"] == brief["candidate_floor"] == 0
     assert brief["output_path"] == str(run / "workers" / "inbox" / "research-services-empty.json")
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    row = next(d for d in manifest["documents"] if d["path"] == brief_path)
+    row = next(d for d in open_run(run).documents() if d["path"] == brief_path)
     assert row["kind"] == "brief" and row["discriminator"] == "research-services"
     assert row["parameters"]["trial"] == "empty"
     # A brief from before 0.47.0 names its turns `first_round`: emptied, and no `order` added.

@@ -3,7 +3,8 @@
 A run is a directory (D-06) holding its artifacts, ``events.jsonl`` and
 ``notes.md`` (D-06a, D-06c). No tool names its own output: ``Run.write_document``
 names a call's document (D-43), ``Run.write_revision`` a revision (D-44), and
-each writes the manifest row with it (D-45), then hands back the path.
+each appends the document's row to ``documents.jsonl`` with it (D-45), then
+hands back the path.
 
 ``create_run`` makes the directory with ``input/``, ``exports/``, ``workers/``
 and the manifest, copies the inputs in and refuses an existing directory; the
@@ -15,10 +16,14 @@ a run that is not ``in_progress`` raises ``RunClosedError`` (D-06b, D-47). The
 event log and the notes are not guarded here: the command line refuses a call
 naming a closed run before it runs, through ``Run.refuse_if_closed``.
 
-A document's number is counted off the files on disk, so a document the
-manifest never recorded still cannot be overwritten. ``Run.documents`` and
-``latest_document`` read the rows back, which is what makes the newest document
-of a kind definable without a glob; ``cli.support.call_parameters`` turns a
+The manifest describes the run and is written at ``create_run`` and
+``close_run`` only; the rows are a log, one line appended per document and
+never rewritten, so a write costs one line however many the run holds, and two
+processes writing one run (a worker's result beside a coordinator's command)
+cannot drop each other's row. A document's number is counted off the files on
+disk, so a document no row records still cannot be overwritten.
+``Run.documents`` and ``latest_document`` read the rows back, which is what
+makes the newest document of a kind definable without a glob; ``cli.support.call_parameters`` turns a
 parser namespace into a row's parameters, so this module never depends on the
 command line.
 
@@ -46,6 +51,7 @@ from gpx_to_trip.utils.output import dumps
 from gpx_to_trip.utils.text import slug
 
 _MANIFEST_NAME = "manifest.json"
+_DOCUMENTS_NAME = "documents.jsonl"
 _EVENTS_NAME = "events.jsonl"
 _NOTES_NAME = "notes.md"
 
@@ -99,6 +105,10 @@ class Run:
     @property
     def manifest_path(self) -> Path:
         return self.path / _MANIFEST_NAME
+
+    @property
+    def documents_path(self) -> Path:
+        return self.path / _DOCUMENTS_NAME
 
     @property
     def events_path(self) -> Path:
@@ -272,18 +282,32 @@ class Run:
         return self._next_number(folder, stem, suffix, numbering)
 
     def documents(self, kind: str | None = None, discriminator: str | None = None) -> list[dict]:
-        """The manifest's rows, oldest first, optionally narrowed to one series.
+        """The run's document rows, oldest first, optionally narrowed to one series.
 
         What makes *the newest matching document* definable: the rows carry
         the number the name was assigned, so a fallback can name the document
         it took and the parameters it was written with, rather than resolving
         a glob or a modification time.
+
+        Read from the file on each call, so a row another process appended
+        during this one's command is seen. A run written before 0.96.0 holds
+        its rows in the manifest's ``documents``; they are read first, then
+        the file's, so a copy of such a run that is written into again (a
+        trial's state, ``open_copy.py``) keeps every row. The one place the
+        old shape is read.
         """
         try:
             manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            return []
-        rows = [row for row in manifest.get("documents") or [] if isinstance(row, dict)]
+            manifest = {}
+        rows = list(manifest.get("documents") or []) if isinstance(manifest, dict) else []
+        try:
+            lines = self.documents_path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lines = []
+        # One parse of the whole log rather than one a line: a third faster.
+        rows += json.loads("[" + ",".join(line for line in lines if line.strip()) + "]")
+        rows = [row for row in rows if isinstance(row, dict)]
         if kind is not None:
             rows = [row for row in rows if row.get("kind") == kind]
         if discriminator is not None:
@@ -351,7 +375,8 @@ class Run:
         path = (
             self.write_text(relative, text) if text is not None else self.write_json(relative, data)
         )
-        self.update_manifest(documents=[*self.documents(), row])
+        with self.documents_path.open("a", encoding="utf-8") as stream:
+            stream.write(dumps(row, indent=None) + "\n")
         return Document(
             path=path,
             relative=relative,
@@ -457,7 +482,7 @@ class Run:
         )
 
     def update_manifest(self, **extra: Any) -> Path:
-        """Rewrite the manifest with ``extra`` in it.
+        """Rewrite the manifest with ``extra`` in it; ``create_run`` and ``close_run`` only.
 
         ``artifacts`` is not refreshed: the run's files are listed once, by
         ``close_run``, since a walk of the directory at every write grows with

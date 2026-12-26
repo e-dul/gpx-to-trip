@@ -16,11 +16,12 @@ from typing import Any
 from gpx_to_trip.constants.pacing import AREA_STRETCH_H
 from gpx_to_trip.day.split import day_ends
 from gpx_to_trip.legs import riding_h_at_km
+from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageVariant
 from gpx_to_trip.models.stop_candidates import StopCandidate
 from gpx_to_trip.route_table import overnight_areas
-from gpx_to_trip.stage.proposal import build_variant
+from gpx_to_trip.stage.proposal import build_day, build_variant
 from gpx_to_trip.stage.readings import route_windows
 from gpx_to_trip.stops.backups import only_service_removed
 from gpx_to_trip.types.pacing import TripPacing
@@ -51,6 +52,76 @@ def adjust_variant(
     None with the errors where an adjustment names a day, a break or a place
     the variant and the pass do not hold: the set is applied whole or not at all.
     """
+    split, by_day, issues = _checked(view, variant, pacing, context, adjustments)
+    if any(issue.severity == "error" for issue in issues):
+        return None, issues
+
+    adjusted = build_variant(
+        view,
+        day_ends(view, overnight_areas(view, context.discovered.places)),
+        split,
+        request,
+        pacing,
+        candidates,
+        context,
+        AREA_STRETCH_H if variant.area_based else None,
+        route_windows(view, context.discovered),
+        by_day,
+    )
+    issues += _adjustments_removed(variant, adjusted, by_day, context.discovered)
+    return adjusted, issues + _detours_past_breaks(adjusted.days)
+
+
+def adjust_day(
+    view: Sequence[ViewBin],
+    variant: StageVariant,
+    request: TripRequest,
+    pacing: TripPacing,
+    candidates: Sequence[StopCandidate],
+    context: StopContext,
+    adjustments: Sequence[BreakAdjustment],
+    day: int,
+) -> tuple[DayPlan | None, list[Issue]]:
+    """Day ``day`` of ``adjust_variant``'s variant, the other days not built.
+
+    The whole set of adjustments is checked as ``adjust_variant`` checks it,
+    and refused alike; only the day is built, with its own adjustments, which
+    is the day ``adjust_variant`` builds (``build_day``). For ``fit-stops``,
+    which prices a draft by its day built once per prefix.
+    """
+    split, by_day, issues = _checked(view, variant, pacing, context, adjustments)
+    if any(issue.severity == "error" for issue in issues):
+        return None, issues
+    built, _, _ = build_day(
+        view,
+        day_ends(view, overnight_areas(view, context.discovered.places)),
+        split,
+        day,
+        request,
+        pacing,
+        candidates,
+        context,
+        AREA_STRETCH_H if variant.area_based else None,
+        route_windows(view, context.discovered),
+        by_day.get(day, ()),
+    )
+    issues += _adjustments_removed(
+        variant,
+        variant.model_copy(update={"days": [built]}),
+        {day: by_day[day]} if day in by_day else {},
+        context.discovered,
+    )
+    return built, issues + _detours_past_breaks([built])
+
+
+def _checked(
+    view: Sequence[ViewBin],
+    variant: StageVariant,
+    pacing: TripPacing,
+    context: StopContext,
+    adjustments: Sequence[BreakAdjustment],
+) -> tuple[tuple[int, ...], dict[int, list[BreakAdjustment]], list[Issue]]:
+    """The variant's split, the adjustments by day, and what checking the whole set found."""
     issues: list[Issue] = []
     places = context.discovered.by_reference()
     # A day's end_km is the bin's own end, rounded as DayPlan records it.
@@ -137,33 +208,22 @@ def adjust_variant(
                     },
                 )
             )
-    if any(issue.severity == "error" for issue in issues):
-        return None, issues
+    return split, by_day, issues
 
-    adjusted = build_variant(
-        view,
-        day_ends(view, overnight_areas(view, context.discovered.places)),
-        split,
-        request,
-        pacing,
-        candidates,
-        context,
-        AREA_STRETCH_H if variant.area_based else None,
-        route_windows(view, context.discovered),
-        by_day,
-    )
-    issues += _adjustments_removed(variant, adjusted, by_day, context.discovered)
-    # A settle whose detour is longer than the break is recorded in the day's
-    # placement, and the response is what the agent reads: a run on route 2
-    # settled Dino 705 m off the track and nothing on the wire said so.
-    issues += [
+
+def _detours_past_breaks(days: Sequence[DayPlan]) -> list[Issue]:
+    """Each settle whose detour is longer than its break, as the day's placement records it.
+
+    The response is what the agent reads: a run on route 2 settled Dino 705 m
+    off the track and nothing on the wire said so.
+    """
+    return [
         Issue(**found)
-        for day in adjusted.days
+        for day in days
         for found in ((day.schedule or {}).get("placement") or {}).get("issues") or []
         if found.get("code") == "detour_exceeds_stop_time"
         and found.get("detail", {}).get("document") is None
     ]
-    return adjusted, issues
 
 
 def _adjustments_removed(

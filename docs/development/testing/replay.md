@@ -138,7 +138,8 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
 
 - **What it decides for the run.** The request file is the rider's words, every
   field stated; the first variant that meets every hard limit; nothing
-  adjusted; each research topic the ranking's first three candidates, each
+  adjusted and no stop priced but where the case's `adjust` and `fit` say
+  (below); each research topic the ranking's first three candidates, each
   worker an empty result naming its brief, one retrieval spent; one assumption in the plan saying
   all this. A refusal stops the case, except in research, which the plan goes
   on without.
@@ -171,8 +172,13 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
 - **Adding a case.** A case in an existing file: its `id`, a `request` patch (a
   null removes a key), `readings` for any stop line, `research` if it is the
   order under test, `"checklist": "shown"` to name every stop back in the
-  plan's checklist as the day view shows it, and `observe` saying what it
-  looks for; then a test in
+  plan's checklist as the day view shows it, `adjust` for an
+  `adjust-variant` after `select-variant` (a break by `day` and `break`
+  index, moved `by_km` or settled at `query-break`'s first place, or a
+  `break_id` sent as written), `fit` for a `fit-stops` per entry (a stop on
+  `day` at its `start` or `end` kilometre or its `break`'s mark), neither
+  stopping the case and a command that raises recorded as a `crash` step,
+  and `observe` saying what it looks for; then a test in
   `tests/scenarios/test_dry_runs.py` asserting the sound behaviour. A new route:
   a file whose discovery is first `--live --keep tests/fixtures/recordings/<route>`,
   the recordings scrubbed and reviewed as § 8 says, then named in `recordings`.

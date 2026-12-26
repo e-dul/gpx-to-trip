@@ -19,16 +19,15 @@ import pytest
 from helpers.cli_helpers import _found, _run, _staged_run
 
 from gpx_to_trip.arrivals import DayClock
-from gpx_to_trip.models.manifest import RunManifest
+from gpx_to_trip.models.manifest import ManifestDocument
 from gpx_to_trip.types.result import EXIT_OK
 
 
 def _rows(run: str) -> dict[str, dict]:
-    """The manifest's document rows, by path, as a reader of the run reads them."""
-    manifest = RunManifest.model_validate_json(
-        (Path(run) / "manifest.json").read_text(encoding="utf-8")
-    )
-    return {row.path: row.model_dump(mode="json") for row in manifest.documents}
+    """The run's document rows, by path, each validated as a reader of the run reads it."""
+    lines = (Path(run) / "documents.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [ManifestDocument.model_validate_json(line) for line in lines]
+    return {row.path: row.model_dump(mode="json") for row in rows}
 
 
 def _document(run: str, relative: str) -> dict:

@@ -213,7 +213,7 @@ not log as one that came first time — and, for a cache hit, which took none,
 ### D-22 — A discovery pass is a numbered call, and a second search destroys nothing
 
 **Rule.** A pass is a numbered call -- `places-<NNN>`, with the figures that
-distinguish it in the document's manifest row rather than in its name -- and
+distinguish it in the document's row (D-45) rather than in its name -- and
 its queries, answers and register are numbered with it, so discovery may be
 run at several settings in one run.
 

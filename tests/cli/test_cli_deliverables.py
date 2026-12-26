@@ -19,6 +19,7 @@ from helpers.cli_helpers import (
 from gpx_to_trip.constants.result import REQUIRED_NOTICE
 from gpx_to_trip.models.plan import DayPlan, Plan
 from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, EXIT_OK
 
 
@@ -267,13 +268,7 @@ def test_the_report_is_versioned_and_names_the_plan_it_is_about(capsys, tmp_path
     _, second = _run(capsys, "save-report", "--run", run)
     assert second["data"]["version"] == 2
     assert (Path(run) / "report/report-v1.md").is_file()
-    rows = [
-        row
-        for row in json.loads((Path(run) / "manifest.json").read_text(encoding="utf-8"))[
-            "documents"
-        ]
-        if row["kind"] == "report"
-    ]
+    rows = open_run(run).documents("report")
     assert rows[1]["supersedes"] == "report/report-v1.md"
     assert rows[1]["derived_from"] == ["plans/plan-v1.json", "report/report-v2.html"]
 
@@ -297,7 +292,7 @@ def test_the_reports_drawings_share_its_version_in_its_own_folder(capsys, tmp_pa
     assert (Path(run) / "report/report-v1/map.svg").is_file()
     written = (Path(run) / "report/report-v2.md").read_text(encoding="utf-8")
     assert "![Map of the trip](report-v2/map.svg)" in written
-    rows = json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
+    rows = open_run(run).documents()
     assert not [row for row in rows if row["path"].endswith(".svg")]
     report = next(row for row in rows if row["path"] == "report/report-v2.md")
     # The maps, then the rider page: the report's parts, named by its row.
@@ -312,11 +307,7 @@ def test_a_report_on_a_validated_plan_names_its_verdict(capsys, tmp_path):
 
     assert "report_plan_unvalidated" not in _issue_codes(report)
     assert report["data"]["validation"]["path"] == "validation/validation-001.json"
-    row = next(
-        row
-        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
-        if row["kind"] == "report"
-    )
+    (row,) = open_run(run).documents("report")
     assert row["derived_from"] == [
         "plans/plan-v1.json",
         "validation/validation-001.json",
@@ -447,11 +438,7 @@ def test_the_prose_is_stored_beside_the_report_and_rendered(capsys, tmp_path):
     written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
     assert "Two days to the lake." in written and "It arrives somewhere." in written
     assert "- The agent's content: `report/report-prose-v1.json`" in written
-    row = next(
-        row
-        for row in json.loads((Path(run) / "manifest.json").read_text("utf-8"))["documents"]
-        if row["kind"] == "report"
-    )
+    (row,) = open_run(run).documents("report")
     assert row["derived_from"][-2:] == ["report/report-prose-v1.json", "report/report-v1.html"]
 
 

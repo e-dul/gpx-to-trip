@@ -244,6 +244,93 @@
    ],
    "checklist": "shown",
    "observe": "one checklist item per stop of every day, named as the day view shows it (a rule break, a position, an after-ride item); save-plan keeps them (D-16, 20261223T082700Z-multi-day-alt's checklist_stop_unknown)."
+  },
+  {
+   "id": "what-if-other-day-adjusted",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "adjust": [
+    {
+     "day": 2,
+     "break": 0,
+     "action": "move",
+     "by_km": 0.5
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    },
+    {
+     "day": 3,
+     "at": "end"
+    },
+    {
+     "day": 1,
+     "at": "end"
+    }
+   ],
+   "observe": "fit-stops on day 1 and day 3 with an adjustment on day 2: each day built alone, its answer unchanged by that (D-68); a stop at a non-last day's end km is priced for that day and placed on the next, an open fault."
+  },
+  {
+   "id": "what-if-adjustment-refused",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "adjust": [
+    {
+     "break_id": "d9-rest-9.99h",
+     "action": "move",
+     "at_km": 1.0
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    }
+   ],
+   "observe": "an adjustment naming no break of the variant is refused whole; fit-stops then reads the selection (D-60, D-68)."
+  },
+  {
+   "id": "what-if-folds-a-settled-break",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "adjust": [
+    {
+     "day": 1,
+     "break": 0,
+     "action": "settle"
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "break"
+    }
+   ],
+   "observe": "a drafted stop folds the break the newest adjustment settles: fit-stops crashes with a KeyError, an open fault (D-85, D-89)."
   }
  ]
 }
