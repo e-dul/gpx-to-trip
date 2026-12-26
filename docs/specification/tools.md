@@ -133,7 +133,8 @@ its row and is counted (`field_absent`); a path no item holds, or one that does
 not resolve, is a usage error (`field_unknown`), never a null. With no
 `--field`, `data` is the command's **short view**: what the next step reads,
 with `omitted` naming the paths it left out. The projection reads the whole
-data, so the short view hides nothing a caller can name. Both are read-only:
+data, and a key the short view adds that the data lacks, so the short view
+hides nothing a caller can name and shows nothing it cannot. Both are read-only:
 the run's event records the call's message and size, the status, exit and
 issues its caller got, and the path a projection refused.
 
@@ -169,6 +170,13 @@ the opposite of what the caller saw. The codes alone do not say which path:
 12-21's `--field` calls replayed at 0.91.0, four `query-places` refusals
 asked up to seven paths each, one of them refused.
 
+A key the view adds is read too, since a key the caller saw it could not
+name: the 12-23 smoke run's `validate-plan --field checks_passed` was refused
+`field_unknown`, and a sweep of the views found five such keys in three
+shapes (2026-12-24). Moving each into its command's data was
+rejected: a stored stop-candidates outcome would carry a count beside the
+list it counts.
+
 **Rejected.** Dropping a read record whole (which document a call read is
 worth its path); a flag returning the whole response (a second way to data
 `--field` reaches, which a planner can pass on every call by habit). A `null`
@@ -191,6 +199,9 @@ projection).
   lacked it. `field_unknown` names the first item that lacks the path, or the
   keys at the step that failed; its `detail.path` is the path, the event's
   `refused_path`.
+- `--field` reads the data widened by the view: where both hold a key the
+  data's value is read; objects merge key by key, lists item by item where
+  their lengths match, and a list the view shortened is the data's whole.
 - In the short view a record of a document read is cut to that document's
   path, paths inside the run are relative to it, and `omitted` lists the paths
   it left out, by name.

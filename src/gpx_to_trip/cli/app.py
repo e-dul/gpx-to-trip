@@ -63,7 +63,7 @@ from gpx_to_trip.cli.parsing import (
     emit,
     project,
 )
-from gpx_to_trip.cli.short import short
+from gpx_to_trip.cli.short import short, widened
 from gpx_to_trip.constants.network import ENVIRONMENT
 from gpx_to_trip.gpx_io import GpxError
 from gpx_to_trip.recorded import RecordingMissing
@@ -197,6 +197,10 @@ def _viewed(args: argparse.Namespace, result: Result, *, full: bool = False) -> 
     With no ``--field``, ``data`` is the command's short view (:mod:`.short`):
     what the next step reads, and the paths it left out in ``omitted``.
 
+    ``--field`` reads the whole data and, where the short view adds a key the
+    data lacks, that key too (:func:`.short.widened`): a key the caller saw in
+    one response is one it can name in the next.
+
     The envelope keeps its five keys and only ``data`` narrows. The paths an
     item of a list lacked are counted in one ``field_absent`` info, so ``data``
     stays the projection. A path that does not resolve is a usage error,
@@ -217,8 +221,11 @@ def _viewed(args: argparse.Namespace, result: Result, *, full: bool = False) -> 
         return result
     if not paths:
         return replace(result, data=short(result.command, result.to_dict()["data"], _run_dir(args)))
+    whole = result.to_dict()["data"]
     try:
-        data, absent = project(result.to_dict()["data"], list(paths))
+        data, absent = project(
+            widened(whole, short(result.command, whole, _run_dir(args))), list(paths)
+        )
     except FieldPathError as exc:
         return Result(
             command=result.command,

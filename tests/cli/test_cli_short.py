@@ -5,8 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from gpx_to_trip.cli import main
-from gpx_to_trip.cli.short import SHAPES, short
+from gpx_to_trip.cli.parsing import FieldPathError, project
+from gpx_to_trip.cli.short import SHAPES, short, widened
 
 
 def _printed(capsys, *argv: str, full: bool = False) -> dict:
@@ -238,3 +241,66 @@ def test_every_shape_names_a_registered_command(capsys):
 
     commands = {command for _, group in COMMAND_GROUPS for command in group}
     assert set(SHAPES) <= commands
+
+
+def _read(command: str, data: dict, *paths: str) -> dict:
+    """What ``--field`` returns for ``paths`` on ``data`` (cli.app._viewed)."""
+    projected, _ = project(widened(data, short(command, data, None)), list(paths))
+    return projected
+
+
+def test_field_reads_every_key_the_short_view_adds():
+    """Five keys the views add, each refused field_unknown before (D-02e)."""
+    considered = [{"name": "X"}, {"name": "Y"}]
+    data = {"candidates": [{"outcome": {"resolution": "position", "considered": considered}}]}
+    for command in ("resolve-stops", "save-stop-candidates", "settle-stop"):
+        assert _read(command, data, "candidates.*.outcome.considered_count") == {
+            "candidates": [{"outcome.considered_count": 2}]
+        }
+    # The data wins where both hold a key: the options the view cut still read.
+    assert _read("resolve-stops", data, "candidates.0.outcome.considered") == {
+        "candidates.0.outcome.considered": considered
+    }
+
+    day = {"day": 1, "issues": [{"code": "c"}], "stops": [{}, {}]}
+    proposal = {
+        "variants": [
+            {"variant_id": "1d", "spare_time": [{"day": 1, "outcome": "ask"}], "days": [day]}
+        ]
+    }
+    read = _read(
+        "propose-stages",
+        proposal,
+        "variants.*.days.*.spare_time_outcome",
+        "variants.*.days.*.issue_codes",
+        "variants.*.days.*.counts.stops",
+        "variants.*.days.*.stops",
+    )
+    (row,) = read["variants"][0]["days"]
+    assert row == {
+        "spare_time_outcome": "ask",
+        "issue_codes": ["c"],
+        "counts.stops": 2,
+        "stops": [{}, {}],
+    }
+
+
+def test_a_list_the_view_shortened_reads_whole_and_a_path_neither_holds_is_refused():
+    checks = [{"check": "a", "outcome": "pass"}, {"check": "b", "outcome": "warn"}]
+    read = _read("validate-plan", {"checks": checks}, "checks_passed", "checks.*.check")
+    assert read == {"checks_passed": 1, "checks": [{"check": "a"}, {"check": "b"}]}
+    with pytest.raises(FieldPathError):
+        _read("validate-plan", {"checks": checks}, "checks_failed")
+
+
+def test_validation_answers_field_checks_passed(capsys, tmp_path):
+    """A refusal a planner met (20261223T170138Z, seq 84), through main (D-02e)."""
+    from helpers.cli_helpers import _sound_plan
+
+    plan = tmp_path / "plan.json"
+    plan.write_text(_sound_plan().model_dump_json(), encoding="utf-8")
+    default = _printed(capsys, "validate-plan", str(plan))
+    read = _printed(capsys, "validate-plan", str(plan), "--field", "checks_passed")
+    assert read["data"] == {"checks_passed": default["data"]["checks_passed"]}
+    refused = _printed(capsys, "validate-plan", str(plan), "--field", "checks_failed")
+    assert "field_unknown" in {issue["code"] for issue in refused["issues"]}

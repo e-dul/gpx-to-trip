@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 rows 6 and 7 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 rows 6 and 7 and task 1 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -10,8 +10,8 @@ slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** task 7 rows 6 and 7 are built (§ *Design*, *Task 7*, each
-row's *Built*); next task 1, then tasks 2 to 8 in § *Tasks*' order, each
+**To pick up:** task 7 rows 6 and 7 and task 1 are built (§ *Design*, each
+task's or row's *Built*); next task 2, then tasks 3 to 8 in § *Tasks*' order, each
 verified with `replay_versions.py --ref d93dcf2`, which now compares
 responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
@@ -46,7 +46,7 @@ one replay whose differences are named, as 11a did.
 |---|---|---|---|
 | 7.6 | A replay on the recording's clock (**built**, 2026-12-26) | a test-harness fix, no product change; a dev dependency (`time-machine`) | § *Design*, task 7 row 6: no `BaselineDifference` on a day after the recording; an L0 test of a date-only `retrieved_at` a day before the replay's clock |
 | 7.7 | `replay_versions.py` comparing the responses, not only the documents (**built**, 2026-12-26) | a development tool, no product change | § *Design*, task 7 row 7: `tests/scripts/test_replay_versions.py`, two replays answering alike and a changed response named; first used on rows 4 and 5's replay, the changed answers named with `--expect` |
-| 1 | `validate-plan --field checks_passed` refused | a local fix | L0: the key the short view shows is accepted by `--field` |
+| 1 | `validate-plan --field checks_passed` refused (**built**, 2026-12-26) | a local fix | L0: the key the short view shows is accepted by `--field` |
 | 2 | `schema --help` gives no example path | a local fix | L0: the help names a `$defs` path that resolves |
 | 3 | `query-request`: a request's stop lines and locks with their ids | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
 | 4 | The agent's decisions as a list, an item a decision, each capped | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
@@ -174,6 +174,31 @@ and `cli/short.py`'s docstring. *Done when* (L0): for each of the five keys, a
 `--field` on it returns the value the short view shows; a path neither holds
 is refused `field_unknown`. Replay: no difference (the view is not a
 document).
+
+*Built* (2026-12-26, on d93dcf2 with rows 6 and 7; 0.97.0, minor: a refusal
+removed). `cli.short.widened(data, view)`: the data with the keys only the
+view holds; the data wins on a key both hold, objects merge by key, lists
+item by item where their lengths match, else the data's list whole
+(`validate-plan`'s `checks`, which the view shortens). `cli.app._viewed`
+projects against `widened(data, short(...))` on every `--field` call, not
+only after a refusal: one path, and a path the data holds reads as before.
+*Decided while building:* a path neither holds is refused naming the keys
+of the widened level, so `checks_passed` and `omitted` are among the keys a
+refusal lists; `omitted` itself resolves, harmless. D-02e (rule, why,
+detail), docs/development/tools.md § *The short view* and both modules'
+docstrings say so. Readers' grep (`_viewed|cli.short import|widened|import
+.*project` over `src/`, `scripts/`, `tests/helpers/`): `cli/app.py` only
+(its two `_viewed` calls); no script projects. Tests
+(`tests/cli/test_cli_short.py`, 3 new): the five keys through `widened` and
+`project`, `considered` still read where the view cut it; `checks.*.check`
+reads all checks beside `checks_passed`, `checks_failed` refused; through
+`main`, `validate-plan --field checks_passed` returns the default view's
+count and a path neither holds is refused `field_unknown`. *Done when*, as
+run: `uv run pytest` 3495 passed, 1 skipped, 2 xfailed; `ruff check .`
+clean (`ruff format --check` flags `docs/plan/future/research/router-cascade.md`,
+untouched); `replay_versions.py --ref d93dcf2`: no document or response
+differs in 16 of 16, both held (wall 75.4 s against 75.5 s). Tool
+candidates: none.
 
 ### Task 2 — `schema --help` names a `$defs` path
 

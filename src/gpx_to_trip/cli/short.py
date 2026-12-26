@@ -7,7 +7,8 @@ paths, the trip's pacing after it was fixed, a ranking's density bins. So a
 command prints a short view by default, the keys the planners' own filters
 kept, and lists what it left out by path in ``omitted``, key names without
 their values: knowing what is there costs a line, and ``--field`` reads any of
-it, since ``--field`` resolves against the whole data (D-02e).
+it, since ``--field`` resolves against the whole data, widened by the keys the
+view adds (:func:`widened`, D-02e).
 
 The view is applied where ``--field`` is, after the call is recorded, so a
 run's event log holds the call and not the view. Nothing here changes a
@@ -30,7 +31,7 @@ from typing import Any
 
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 
-__all__ = ["SHAPES", "Shape", "short"]
+__all__ = ["SHAPES", "Shape", "short", "widened"]
 
 # The records of the document a call read, each a mapping holding its path.
 READ_RECORDS = (
@@ -261,6 +262,27 @@ def short(command: str, data: Any, run_dir: Path | None) -> Any:
     if omitted:
         view["omitted"] = omitted
     return view
+
+
+def widened(data: Any, view: Any) -> Any:
+    """``data`` with the keys only its short ``view`` holds: what ``--field`` reads.
+
+    A view can add a key the data lacks (``checks_passed``, a position's
+    ``considered_count``, a proposal day's ``counts``), and a projection of the
+    data alone refused every one the caller had just read. The data wins on a
+    key both hold, so every figure ``--field`` read before reads the same; two
+    objects merge key by key, and two lists item by item where their lengths
+    match. A list the view shortened (``validate-plan``'s ``checks``) is the
+    data's, whole, since its items no longer pair.
+    """
+    if isinstance(data, dict) and isinstance(view, dict):
+        merged = dict(data)
+        for key, value in view.items():
+            merged[key] = widened(data[key], value) if key in data else value
+        return merged
+    if isinstance(data, list) and isinstance(view, list) and len(data) == len(view):
+        return [widened(item, seen) for item, seen in zip(data, view, strict=True)]
+    return data
 
 
 def _copy(value: Any) -> Any:

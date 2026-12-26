@@ -88,7 +88,8 @@ document the call read (`places_read`, `ranking_read`, `merged_read`,
 `request_record`, `stop_candidates`), at the top or in each of `days`, is
 that document's path, and a path
 inside the run is relative to it. `--field` reads the whole data, the omitted
-paths included. A command's own cut is its `Shape` in `cli.short.SHAPES`;
+paths included, and a key the view adds (`checks_passed`, `considered_count`)
+through `cli.short.widened`. A command's own cut is its `Shape` in `cli.short.SHAPES`;
 a command with none prints its data whole but for those two.
 
 ### Reading one figure: `--field`
