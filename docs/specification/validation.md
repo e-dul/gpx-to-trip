@@ -6,119 +6,77 @@ of decisions, are in [index.md](index.md).
 
 ### D-16 — The report's §9 obligations are carried by a template, and audited
 
-**Rule.** The experimental notice, the source register, the preparation and
-verification checklist, and the per-statement provenance classes are emitted
-from a report template, never reproduced by the agent: `save-report` writes
-them and every figure the plan holds, and converts that report into the
-rider page, the same report as HTML. The agent's prose — an intro, the
-decisions and trade-offs, the trip's judgement, what was left out — is a
-document of its own for one plan version, each section optional and capped,
-refused rather than cut; code renders it as plain text, and a section not
-written is left out. Whether the plan and report make sense *to a rider* is
-judgement: a delegated audit pass's, and until there is one it rests on the
-agent following procedure §9.
+**Rule.** The report is code's: `save-report` writes from a template the
+experimental notice, the source register, the preparation and verification
+checklist, the provenance classes and every figure the plan holds, draws its
+maps and height profiles, and converts that report into the rider page, the
+same report as HTML; the agent reproduces none of it. The agent's prose — an
+intro, the decisions and trade-offs, the trip's judgement, what was left out —
+is a document of its own for one plan version, each section optional, capped
+and refused rather than cut, rendered as plain text. Whether the plan and
+report make sense *to a rider* is judgement: a delegated audit pass's, and
+until there is one it rests on the agent following procedure §9.
 
-**Why.** These four obligations are not decidable from the plan's own data —
-whether a notice reads prominently, or a trip reads as sensible, is judgement.
-A check can confirm a template was filled; only a reader can confirm it
-communicates. Splitting them this way keeps the mechanical half enforceable and
-names the other half as judgement rather than leaving it to whoever writes the
-report.
+**Why.** A check can confirm a template was filled, only a reader that it
+communicates; a figure the agent copies is one no check catches (D-13). With
+the agent writing the figures, the report took 5–7 turns and 0.73–1.05M tokens
+in three smoke runs, 2–3 turns projections; with code, 2 turns and 0.30M in
+two. The prose is asked for before the report so it stays a record of the run
+and the flow has one step (owner, 2026-12-19); code drops no text the agent
+believes it wrote. The caps are the reports' lengths (2026-12-19: the why
+160–415 words, the judgement 189–207, left out 117–325) at 6.5 characters a
+word. One run read about 101 distinct sources and cited 15, 75 of the rest
+prefetch summaries, hence full rows only for what the places rest on. A run's checklist, appended at each
+correction, ran day 1, 2, 3, 1, 2, 2, 1, 2 with three arrivals stale
+(2026-12-21), hence an item's day and stop; a planner names a stop as it
+showed it, and a run's «Sightseeing in Olkusz», the plan's «Olkusz», was
+refused, hence the shown name (2026-12-23). Code writes the whole report and
+escapes what it quotes, so a conversion says what the MD says and no second
+renderer words it again (owner, 2026-12-23).
 
-Code writes the figures because a figure the agent copies from the plan is one
-no check catches (D-13). With the agent writing them, the report took 5–7
-turns and 0.73–1.05M tokens of context in three smoke runs, 2–3 of the turns
-projections of the plan and the sources; with code writing them, 2 turns and
-0.30M in two runs (0.34.0, 0.35.0), and no projection.
-
-The prose is asked for before the report, as a document, so the agent's text
-stays a record of the run and the flow has one step (owner, 2026-12-19). A
-cap is refused and never cut: code does not drop text the agent believes it
-wrote. The caps are the reports' since 0.34.0 (2026-12-19: the why 160–415
-words, the judgement 189–207, left out 117–325), at 6.5 characters a word.
-Full register rows only for what the places rest on: one run read about 101
-distinct sources and cited 15, 75 of the rest prefetch summaries. A checklist
-item names its day and stop because, appended at each correction, a run's
-list ran day 1, 2, 3, 1, 2, 2, 1, 2 with three arrivals stale (2026-12-21).
-The shown name is accepted because a planner names a stop as it showed it to
-the rider: a run's «Sightseeing in Olkusz», the plan's «Olkusz», was refused
-and the item left without its stop (2026-12-23).
-
-The rider page is the MD converted because code writes the whole report and
-nothing edits it: what it quotes is escaped, so the conversion says what
-the MD says and no second renderer words it again (owner, 2026-12-23). The
-earlier rule against converting the MD came with markers the agent filled
-by editing the report in place, whose edited text could not be matched
-back to its blocks; it went when code came to write the whole report.
-
-**Rejected.** For the rider page (owner, 2026-12-23): a document tree with
-a writer per format, which meant rewriting the MD renderer's 1,160 lines
-into blocks; a worded view model with a layout per format; templates per
-format over a phrase catalogue. Each writes the report's words a second
-time or moves them out of the renderer first; what they add over a converted
-page (the agent's text marked apart, a badge per cell, a card per place, one
-file with its drawings inlined) the converter cannot do without
-post-processing its HTML. Markers in the written report for the agent to replace by
-editing the file in place: the agent's text was kept nowhere but in the
-report, and a report could reach the rider with a marker left. A skill line
-to rewrite the checklist in order at each save, the guard that run failed; a
-check for retyped times, which over 36 runs' plans flagged 103 times in 21,
+**Rejected.** For the rider page (owner, 2026-12-23): a document tree with a
+writer per format (the MD renderer's 1,160 lines rewritten into blocks), a
+worded view model with a layout per format, templates per format over a
+phrase catalogue: each words the report twice or moves the words out of the
+renderer first, for what a converter does not do (the agent's text marked
+apart, a badge per cell, a card per place, the drawings inlined). Markers the
+agent replaced by editing the report: its text was kept nowhere else, a marker
+could reach the rider, and edited text could not be matched to its blocks. A
+skill line to rewrite the checklist in order, the guard that run failed; a
+check for retyped times, which over 36 runs flagged 103 times in 21 plans,
 nearly all quoted opening hours, and missed a stale one matching another day.
 
 **Rests on.** D-13.
 
 **Detail.** The audit pass is V2's (docs/plan/future/v2.md § *The audit
 agent*). The provenance classes are a legend plus exceptions (owner,
-2026-11-22): the legend gives the class of each kind of figure that has
-one, and a value is marked only where its class varies, a stop's minutes.
-The template holds the notice and the section headings in the
-rider's order: the intro and a partial result's gap, the notice, the trip
-as a whole with its judgement, each day, the decisions, then the checklist,
-the assumptions, what was left out, the backups, the register, and last
-*About this report*, the one section naming the run, the tool version, the
-plan version with its verdict, the days a revision changed, the documents
-it was built from and the agent's prose document (2026-12-21). The report,
-the agent's prose and its stored copies live in the run's `report/`, and a
-report's maps and profiles in `report/report-v<N>/` under its version: they
-are its parts, with no versions of their own (2026-12-21). An
-area-level plan says at the top that it is a proposition to refine, and
-each area stop is written whole: its stretch, its count, its options and
-the choice put to the rider. The prose is plain text: markup is taken out
-as `save-report` reads it, every word kept, before the caps are checked;
-paragraphs, line breaks and lists stay, and it is escaped like every text
-the report quotes. A section not written is named in the metadata
-(2026-12-21). The figures are
-each day's distance, ascent, times, limits, sun times and `boundary_reason`,
-the stop table with each stop's research verdict and source tiers, the plan's
-assumptions, open questions, verification tasks and uncertainties (a task with
-the day and stop it is about, ordered by them, the stop's arrival written
-beside it; 2026-12-21; the stop named as the plan holds it or as the day view
-shows it, `save-plan` refusing any other with the day's shown names), and the
-register with fixed attribution for OpenStreetMap and Wikipedia (owner,
-2026-11-28): a row per distinct source a place the report shows rests on,
-with each time the run read it, and every other record the run holds counted
-by where it was read and by tier, so what was read and not cited stays
-visible without being listed (2026-12-21). Beside the report,
-`save-report` draws the maps and height profiles as SVGs the report embeds:
-one of the whole trip and, on a plan of several days, one per day under the
-day's heading; the track from the input GPX, each stop numbered as its day's
-timeline, each day's end, the towns from discovery, OpenStreetMap
-attribution. A profile is drawn for a day whose track has heights for at
-least half its km, a stretch without drawn dashed at the level held, and a
-day without one says why (D-09; 2026-12-23). The rider page,
-`report-v<N>.html` beside the MD, holds every word, path and section the MD
-holds: CommonMark with tables, raw HTML not passed through, the maps linked
-from `report-v<N>/` as the MD links them, and a stylesheet that adjusts
-widths, so it reads on a phone, and rules a table's cells, as the MD's
-pipes do; no script and nothing fetched. The
-notice, the checklist, print and the closing metadata's paths are as the
-converter renders them (owner, 2026-12-23). The planner reads neither the
-MD report nor the page back (procedure §9).
-The timeline is also how a day's stops are shown in the chat, in one
-layout at every stage, code's and quoted as is: the stops a draft proposes,
-priced and not scheduled (no arrival); the selected or adjusted variant's,
-before research (no research column); the saved plan's (owner, 2026-12-19;
-2026-12-21).
+2026-11-22): a value is marked only where its class varies, a stop's minutes.
+The sections, in the rider's order: the intro and a partial result's gap, the
+notice, the trip with its judgement, each day, the decisions, the checklist,
+the assumptions, what was left out, the backups, the register, last *About
+this report* (the run, the tool and plan versions, the verdict, the days a
+revision changed, the documents read, a prose section not written). An
+area-level plan says at the top it is a proposition to refine, and writes each area stop whole: stretch, count,
+options, the choice put. The prose loses its markup, never a word, paragraph,
+line break or list, before the caps are checked, and is escaped as any quote. The figures: each day's
+distance, ascent, times, limits, sun times and `boundary_reason`; the stops
+with research verdicts and source tiers; the assumptions, open questions,
+uncertainties, and verification tasks, each by its day and stop with the
+arrival beside it, the stop as the plan or the day view names it; the
+register, OpenStreetMap and Wikipedia attributed (owner, 2026-11-28), a row
+per source a shown place rests on with each read, every other record counted
+by where it was read and by tier. The maps: the trip's, and one per day on
+several days, the input track, stops numbered as the timeline, each day's end,
+discovery's towns. A day's profile needs heights for half its km, a gap dashed
+at the level held, else the day says why (D-09). All lives in the run's
+`report/`, drawings in `report/report-v<N>/` without versions of their own.
+The rider page, `report-v<N>.html`, holds every word, path and section of the
+MD: CommonMark with tables, raw HTML not passed, the drawings linked from
+`report-v<N>/` as the MD links them, a stylesheet for a phone's
+width and ruled cells, no script and nothing fetched. The planner reads
+neither back (procedure §9). The chat shows a day's stops in the same
+timeline, quoted as is: a draft's (no arrival), a variant's (no research
+column), the plan's (owner, 2026-12-19).
 
 ### D-28 — A check reads recorded data; whether a plan covered enough is judgement
 

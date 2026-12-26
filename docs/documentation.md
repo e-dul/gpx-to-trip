@@ -131,6 +131,16 @@ measured on, never a town or a landmark. `tests/repo/test_specification_structur
 checks the structure and that what the entries rest on forms no loop. An
 `R-` requirement is a statement and keeps its own form.
 
+**An amendment rewrites the entries it touches.** A rule change lists the
+`D-` entries it touches, each with its cases today and after, and rewrites
+each so its *Rule* states one rule as it now stands, never given another
+dated paragraph: a case the new rule covers is deleted and its evidence moves
+to *Why*; a new exception carries the sentence saying why no common rule
+covers it. `scripts/repo/decision_counts.py` counts the entries before and
+after, and the task's as-built record holds both. Entries had grown by a
+dated paragraph per amendment (D-86, D-88, D-107), so a reader rebuilt the
+rule from its history; tried and kept (owner, 2026-12-23).
+
 **A finding lives in one place.** A review or pass finding is recorded once,
 as a task in the slice that fixes it, or in plan/future/ under its version, carrying its
 source's id. The review or pass document is input: it is deleted once each

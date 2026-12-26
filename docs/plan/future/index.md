@@ -69,7 +69,7 @@ Grouped by category (owner, 2026-12-25), in place of Product and Engineering.
 
 | Section | What it is | Marks |
 | --- | --- | --- |
-| Runtime and integration | the CLI's cost and mcpfs, a typed entry per command, a worker bound to its run; run documents: a draft overwritten at its path, stderr in a response | |
+| Runtime and integration | the CLI's cost and mcpfs, a typed entry per command, a worker bound to its run; run documents: a draft overwritten at its path, the readings rewritten whole at a correction, stderr in a response | |
 | The procedure as a state machine | the owner's note on SKILL.md § 10, what is left of the workflow's structure (the rest dropped 2026-12-25, text at `ac97a06`) | |
 | A harness-neutral planner | V2 prepares for it by direction.md's experiments 2–4; references and the deferred reading | |
 | Cheaper models and further delegation | not pursued (owner, 2026-12-24); the measurements direction.md reads | |

@@ -420,112 +420,76 @@ fact (D-54); migrating old runs (D-48); and a duplicate-stop check in
 
 **Rule.** `propose-stages` and `adjust-variant` return `spare_time` per
 variant, one entry for every day: the deadline and its source, `day_end_time`,
-civil dusk where known (D-75), the buffer, the room, the minutes already agreed
-with their words, and an outcome. The deadline is the whole day's; with none
-set the day is `no_deadline`, its room unknown, not zero, and its time frame
-asked. The room is the limit less the whole day, the buffer included: at least
-one buffer is `ask`, the rider asked whether to fill it and shown with the
-question what the day already holds; under one buffer is `suggest`; no room is
-`none`. How much a day holds is the rider's, every figure put to them is
-code's (`fit-stops`), and an agreement is a typed record (`spare_time_taken`)
-that `save-plan` reads back.
+civil dusk where known (D-75), the buffer, the room, the minutes already
+agreed with their words, and an outcome. The deadline is the whole day's; with
+none set the day is `no_deadline`, its room unknown, not zero, and its time
+frame asked. The room is the limit less the whole day, the buffer included: at
+least one buffer is `ask`, the rider asked whether to fill it and shown with
+the question what the day already holds; under one buffer is `suggest`; no
+room is `none`. How much a day holds is the rider's, every figure put to them
+is code's, from the day placed with the stops (`fit-stops`), and an agreement
+is a typed record (`spare_time_taken`) that `save-plan` reads back.
 
 **Why.** A recorded run's day ended three hours inside its deadline, every
 check passed, and nothing put the hours to the rider, who filled them in
-request v3; another left an hour unscheduled at its route's densest stretch
-(km 63.0–64.7, 193 candidates). The buffer is a figure the plan already
-carries, so the threshold fits no constant to a route. A run's planner read an
-empty entry as no room on a day ending at 15:12 with sunset at 21:03. The
-question comes with a proposal (owner, 2026-12-08) because a run asked how
-much of 117 min to give, and to «how much more I should allocate?» answered
-«60 min still looks sensible», naming no place, its proposal 13 min later:
+request v3; another left an hour unscheduled at its densest stretch (km
+63.0–64.7, 193 candidates). A planner read an empty entry as no room on a day
+ending 15:12, sunset 21:03. The question comes with a proposal (owner,
+2026-12-08): a run asked how much of 117 min to give, and to «how much more I
+should allocate?» answered «60 min still looks sensible», naming no place:
 «without your plan propositions there is little to choose from». The fill
-(owner, 2026-12-01) is there because a run's plan v1 left 2 h 13 min unused
-and was rejected. An agreement is one entry each because a run merged a 40-min
-meal and a later 30 min of short stops into one entry with both quotes in one
-`stated`, after one entry per day had refused the save (owner, 2026-11-30); and
-it is read back because a recorded run turned "yes, 20 min" into four lines
-spread along the route that the rider saw only in the final stop table, and
-nothing read the agreement back. A draft is priced by placing it (owner,
-2026-12-23) because a sum beside the schedule disagreed with it twice: a
-stop the day already held was counted again (12-23's day 2 priced after the
-rider took it: 16:17 and 42 min of room against the day's 15:48 and 71), and
-a stop that took in a rule break kept the break's minutes the merge gives up
-(one stop swept over a flat 80 km day: 321 of 1,106 positions ended 15–45 min
-earlier than priced).
+(owner, 2026-12-01): a plan v1 left 2 h 13 min unused and was rejected. An
+agreement is one entry each because a run merged a 40-min meal and a later 30
+min of short stops into one, both quotes in one `stated` (owner, 2026-11-30);
+it is read back because a run turned "yes, 20 min" into four lines the rider
+saw only in the final table. A draft is priced by placing it (owner,
+2026-12-23) because a sum disagreed with the schedule twice: a held stop
+counted again (day 2: 16:17 and 42 min of room against 15:48 and 71), and a
+stop taking in a break kept the break's minutes the merge gives up (over a
+flat 80 km day, 321 of 1,106 positions ended 15–45 min earlier than priced).
 
-**Rejected.** A sum with a patch for each disagreement: a flag for a held
-stop, folds told as an upper bound (2026-12-23). Asking whether and how much, never where (until 2026-12-08: the
-rider had nothing to choose between); a margin threshold of its own (a
-constant fitted to one route); the agent filling the room by itself (*how much
-a day holds is the rider's*); the hard limits alone (owner, 2026-11-22: a
-recorded run ended 106 and 78 minutes before the rider's soft 17:00, and its
-`spare_time` was empty); a `validate-plan` check (a lesson is not a check by
-default); a separate question per day (a round covers every day, §4.1).
+**Rejected.** A sum with a patch per disagreement: a flag for a held stop,
+folds told as an upper bound (2026-12-23). Asking whether and how much, never
+where (until 2026-12-08: nothing to choose between); a margin threshold of its
+own (a constant fitted to one route); the agent filling the room itself; the
+hard limits alone (owner, 2026-11-22: a run ended 106 and 78 minutes before
+the rider's soft 17:00, `spare_time` empty); a `validate-plan` check (a lesson
+is not a check by default); a question per day (a round covers every day,
+§4.1).
 
 **Rests on.** D-39, D-74, D-86, D-105.
 
-**Detail.**
-
-- **The request version.** Each response names the request version it read
-  (`request_record`); where the run holds a newer one, `adjust-variant` and
-  `fit-stops` warn (`stages_stale`), as an agreement saved since is not in the
-  figures.
-- **The deadline** is taken from the day's own limits where it states them
-  (D-105), else the trip's, and its source says which: the nearest of the
-  rider's `preferred_finish_time`, `max_finish_time` (D-74) and the day's
-  start plus `max_day_duration_h`, each stated or worked out from their words
-  (D-69), against `day_end_time`, which holds the buffer and time off the bike
-  at either end (D-39) — an activity after the ride is still the rider's time.
-  Neither set is `no_deadline`, never read as no room (D-105).
-- **The room** uses the rider's buffer where stated (D-74). `ask`: the rider is
-  asked whether to fill it (procedure §4.1). `suggest`: close to the
-  contingency, and the report may say what it could go to. `none`: its figure
-  kept and no windows listed — the limit check speaks of the overrun.
-- **The proposal with the question**: the ranked places the day already holds,
-  from its labelled windows, the one the day ends in first, priced by
-  `fit-stops` and said to be unresearched, so the rider sees where research
-  would go — nothing special along the way, or the time in one town. A place
-  shown may prove closed or guided only; where the time goes is settled by the
-  proposal after research and at §6. A conflict a filled hour causes is
-  reported when it happens, by `adjust-variant`'s day verdict and
-  `off_ride_time_passes_the_day_limit`.
-- **The fill**: a deferred answer naming stops and their minutes ("many small
-  stops, 5 min each") fills the room at §4.1, before research: as many ranked
-  places as fit, in ranking order, more where the rider asks. Its stops are
-  request lines quoting those words, no `spare_time_taken` entry. A deferral
-  without such words is asked again with the plan.
-- **Priced by code, from the day placed with the stops**: `fit-stops` builds
-  the selected day as the next proposal would, with the agent's draft among
-  the rider's stops, once per prefix of the draft — a draft stop at a place a
-  line already stops at is that stop, at the draft's minutes — and reads every
-  figure from those days: each stop's cost, its minutes and detour (D-86), so
-  an agreed figure is day time, and what it moves the day by; the total
-  against the figure agreed; how many fit in order, the longest prefix whose
-  day keeps its room; the day's end and room with them; and the breaks a stop
-  takes in (D-85). The rider hears those figures, never the agent's own sum.
-- **The typed record**: the day's `spare_time_taken` (D-105's day entry), one
-  entry per agreement — the minutes the rider agreed, their words, and the
-  `mandatory_stops` lines placing them, which quote the entry itself rather
-  than a `stated` key. A second agreement on a day is a second entry with its
-  own lines, each checked against its own minutes; a line places one entry's
-  minutes, never two. Each entry lists the day's labelled windows (D-83), the
-  one the day ends in first, so the proposal names a place against the room
-  (minutes in a window's town). `save-plan` refuses a plan whose stops
-  answering those lines, joined by `candidate_id`, hold fewer minutes than
-  agreed, their detours counted (`spare_time_not_placed`), unless the entry
-  carries the rider's release in their own words, as a released lock does
-  (D-72).
-- **A worked example, D-39's.** A recorded run: start 09:00, a hard finish of
-  17:00 (`max_day_duration_h` 8), a buffer of 1.0 h, and the day free at
-  13:54. The room is 3 h 06 min, three buffers: `ask`. The rider takes 90
-  minutes at the end of the route. Nothing follows it but the overnight, so it
-  is an after-ride activity: its minutes are `off_ride_time_h`, outside the
-  `riding_day_h` the limit bounds and inside `total_time_h`, and
-  `day_end_time` moves to 15:24. The room is now 1 h 36 min, still at least a
-  buffer. Had the rider taken three hours, `day_end_time` would pass 17:00
-  while the riding day stayed inside the limit —
-  `off_ride_time_passes_the_day_limit`, a warning, at that call.
+**Detail.** Each response names the request version it read
+(`request_record`); `adjust-variant` and `fit-stops` warn `stages_stale` where
+the run holds a newer one. **The deadline** is the day's own limits (D-105),
+else the trip's, its source saying which: the nearest of
+`preferred_finish_time`, `max_finish_time` (D-74) and the start plus
+`max_day_duration_h`, stated or worked out (D-69), against `day_end_time`,
+which holds the buffer and time off the bike at either end (D-39). **The
+room** uses the rider's buffer where stated (D-74); `suggest` may be said in
+the report; `none` keeps its figure, with no windows. **The proposal** is the
+ranked places the day holds, from its labelled windows, the one it ends in
+first, priced and said to be unresearched; where the time goes is settled
+after research and at §6, a conflict reported when it happens
+(`off_ride_time_passes_the_day_limit`). **The fill**: a deferred answer naming
+stops and minutes ("many small stops, 5 min each") fills the room at §4.1 with
+ranked places in order, as request lines quoting those words, no
+`spare_time_taken`; a deferral without them is asked again with the plan.
+**The pricing**: `fit-stops` builds the selected day with the draft among the
+rider's stops, once per prefix (a draft at a place a line stops at is that
+stop, at the draft's minutes), and reads each stop's minutes and detour
+(D-86), the total against the agreement, the longest prefix keeping the room,
+the day's end and room, and the breaks a stop takes in (D-85). **The record**:
+one entry per agreement in the day's `spare_time_taken` — the minutes, the
+words, the `mandatory_stops` lines placing them, quoting the entry — listing
+the day's labelled windows (D-83); a line places one entry's minutes.
+`save-plan` refuses stops joined by `candidate_id` holding fewer minutes than
+agreed, detours counted (`spare_time_not_placed`), unless the entry carries
+the rider's release in their words (D-72). **Example** (D-39's): start 09:00,
+hard finish 17:00, buffer 1.0 h, free at 13:54: room 3 h 06 min, `ask`. 90
+minutes taken at the route's end are `off_ride_time_h`, outside
+`riding_day_h`, inside `total_time_h`; `day_end_time` 15:24, room 1 h 36 min;
+three hours would pass 17:00, a warning at that call.
 
 ### D-75 — A day carries the sun's times, computed, not remembered
 

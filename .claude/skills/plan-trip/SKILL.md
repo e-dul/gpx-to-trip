@@ -362,8 +362,7 @@ place, the `kind` of stop, one of `attraction`, `food`, `water`, `resupply`,
 takes the day's meal length; a stop the rider lengthened to be the meal is
 `meal`, so the meal stays on it when the day is re-planned; a snack is
 `food`, a shop `resupply`, a visit `attraction`, D-90), and `minutes` where
-the line
-states a length — with `minutes_source_ids` only where the figure is a source's the rider took
+the line states a length — with `minutes_source_ids` only where the figure is a source's the rider took
 (step 5c); `resolve-stops` refuses an id the run does not hold (D-90).
 **`day_part` and, off the ride, `day` are your reading of the rider's words
 or the conversation**: `after_ride` for «walk around town after the ride» or

@@ -1,6 +1,6 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: batches 0 to 3 done (2026-12-26, 0.96.0); scope and design decided (owner, 2026-12-24).**
+**Status: batches 0 to 3 done (2026-12-26, 0.96.0), batch 4 in progress; scope and design decided (owner, 2026-12-24).**
 The consolidation after slices 11, 11a and 12; the rows that change
 behaviour moved to slice 12b (owner, 2026-12-24), so this slice changes
 none and needs no run. Designed at 941965b, the design reviewed and its
@@ -8,9 +8,12 @@ findings applied, every item put to the owner answered (§ *Design*,
 *Put to the owner at design*). Its place in the sequence is PLAN.md
 § Slice order's: after slice 12, before slice 12b.
 
-**To pick up:** § *Tasks*, batch 4, the documents. What batches 0 to
-3 built and measured is § *As built*; each task's design, premise checked
-against the code at 941965b, is § *Design*.
+**To pick up:** batch 4's marks on future/ (4.2) and `future/v2.md`
+under its limit (4.3), both skipped for now (owner, 2026-12-26); then
+batch 5, the close. The record: § *As built*, *Put to the
+owner at batch 4*. 4.1, `SKILL.md` and the amendment rule are built
+(§ *As built*, batch 4); each task's design, premise checked against the
+code at 941965b, is § *Design*.
 
 ## Why it is a slice
 
@@ -952,6 +955,132 @@ after 2.5's. Proposed for slice 12b, which changes both faults' answers:
 `replay_versions.py` comparing the responses of read-only commands, or
 a dry run under `--ref`.
 
+### Batch 4 — documents (2026-12-26, in progress)
+
+**4.1 The specification split by topic.** As designed: `research.md`
+(9 entries, 494 lines), `workers.md` (11, 528), `ranking.md` (8, 343),
+`stops.md` (9, 512), `placement.md` (10, 610 after D-88's rewrite); each
+entry moved whole, in id order, a two-line preamble per file. The index's
+file table gains the three files, its topics renamed to say which half
+each holds, and its *Decisions* column recounted from the files (it read
+19 for `research.md`'s 28 entries, 12 for `runs.md`'s 14, and so on:
+stale before this change). §9's rows name each entry's file. A path to
+either file outside the specification: none (grep over `docs/`,
+`.claude/`, `src/`, `scripts/`, `tests/`, top-level `*.md`; the hits in
+the procedure's index and testing's index are their own topic files).
+`test_specification_structure.py` counts 12 files, not 9.
+
+**D-16, D-68 and D-88 rewritten as one rule each** (design.md item 14,
+now docs/documentation.md § How a document stays current). Each *Rule*
+kept or made one rule (D-16's now names the maps, profiles and page it
+already held in *Detail*; D-68's names the pricing by placing); the dated
+paragraphs folded into *Why*, the bullets of *Detail* into one paragraph,
+the cases the rule covers deleted. `decision_counts.py`:
+
+| Entry | File | Lines before | after | Out | In | Dates | Owner |
+|---|---|---:|---:|---|---|---|---|
+| D-16 | validation.md | 115 | 73 | 2 → 2 | 1 → 1 | 5 → 5 | 4 → 5 |
+| D-68 | stages.md | 110 | 75 | 9 → 9 | 6 → 6 | 5 → 5 | 3 → 2 |
+| D-88 | stops.md → placement.md | 106 | 74 | 9 → 9 | 4 → 4 | 3 → 3 | 2 → 2 |
+| total | | 331 | 222 | 20 | 11 | 13 | 9 |
+
+The owner column moves only by where a line breaks inside a mark
+(`decision_counts.py` reads one line): every `(owner, <date>)` of the
+three is kept. `rewrite_coverage.py` on each (D-88 against its old entry
+in `stops.md`): nothing lost but, *decided while building*, the build
+record (`0.34.0`, `0.35.0`, `0.86.0`, D-88's retired trigger `meal`), and
+the restaurant names in D-88's evidence (documentation.md: evidence names
+the route, never a town or a landmark: «Złota Perła», «Odido» and four
+others; the run ids kept).
+
+**The ten other entries over 75 lines: recorded, kept** (owner,
+2026-12-24, § *Decided at scoping*, item 3 (a); rewriting all 13 was
+(b)): D-11 84, D-20 85, D-101 88 (places.md), D-42 77, D-74 90
+(request.md), D-57 90, D-60 77 (stages.md), D-14a 77, D-85 81 (stops.md),
+D-96 88 (workers.md). Each is rewritten when a rule change next touches
+it, by the amendment rule.
+
+**`plan-trip/SKILL.md` 1,201 → 1,200**, its limit: one line broken mid
+sentence («`minutes` where / the line / states a length») joined; no
+word changed. No margin left.
+
+**The amendment rule beside docs/documentation.md.** Its text moves to
+documentation.md § How a document stays current, *An amendment rewrites
+the entries it touches*, after the entry structure it amends; design.md
+item 14 keeps its number (slice 12b cites it) and points there. Counts
+read again, the entries 11a counted (`decision_counts.py D-02e D-72 D-96
+D-39 D-86 D-107 D-89 D-88 D-20 D-110`): 626 lines at 11a's close → 635,
+owner marks 9 → 11. D-88 106 → 74 (this rewrite); D-107 39 → 42 and the
+owner marks by slice 12's amendments; the others unchanged.
+
+`tests/repo`: 612 passed, 11 warnings (18 at the baseline): the two
+specification files gone, D-16, D-68 and D-88 gone, `SKILL.md` gone;
+left `future/v2.md` 2,331 and the ten entries above.
+
+*Tool candidates:* `rewrite_coverage.py` compares a file with its own
+old text, so an entry that moved file (D-88, `stops.md` →
+`placement.md`) was compared by a scratch script over the two entries,
+once; an `--entry <id> --from <old path>` option would replace it. The
+split and the entry replacements were scratch scripts, once each: none.
+The version: none, no document a run records changes.
+
+**engineering.md's three notes** (owner, 2026-12-26). (i) *A correction
+rewrites `readings.json` in full* moved, with its run's line, to
+future/v2.md § *Runtime and integration*, *Run documents and the command
+line*, its [V1] tag and V1 line dropped; the run's «what worked» line not
+carried (an observation, no item). (ii) *A settlement is a category*
+deleted. (iii) *Stop and place models — the outlook* deleted, its item 4
+now docs/development/index.md § Conventions (`PlaceRef` in
+`models/base.py`, checked). Checked at both ends: gone from engineering.md
+(grep of the three headings: no hit but this file and history.md), present
+at the destinations; the one citation of the deleted section (§ *Moved
+from slice 11* here) rewritten. engineering.md now holds its preamble and
+*Observability and reuse*'s two V3 pointers, whose «the items below» has
+no items left.
+
+**Open, the owner's:** the register triage (4.2) and `future/v2.md`
+under 2,000 lines (4.3), § *Put to the owner at batch 4*.
+
+### Put to the owner at batch 4 (2026-12-26)
+
+1. **`future/v2.md` over its limit** (2,331 lines against 2,000; 2,270 at
+   scoping, the moves of 12-24 and 12-25 since). The file is read by
+   section, through future/index.md's table, only when V2 is scoped.
+   Options: (a) split it into `future/v2/` by its eight categories, an
+   `index.md` with today's table and a file per category (none over 500
+   lines), the 25 citations of `future/v2.md § …` (13 in this file, 7 in
+   the specification, 2 in slice 12b, one each in PLAN.md, slice 13,
+   testing) rewritten to the category's file: one more directory, the
+   warning gone while V2 grows; (b) the triage's marks (item 3) take it
+   under: 331 lines moved or dropped, e.g. *Cheaper models and further
+   delegation* (67 lines, «not pursued», owner 2026-12-24) or a closed
+   item (*A worker overrunning its quota*, closed 2026-12-25), and it
+   comes back as V2's items arrive; (c) kept over with its reason here.
+   Recommended: (a), because V2 is the next version (direction.md) and is
+   read by category; (b)'s cut is the owner's to make whatever the size.
+   Effort: (a) one script and the citations, an hour. **Answered (owner,
+   2026-12-26): skipped for now;** the warning stands.
+2. **engineering.md's three notes.** (i) *A correction rewrites
+   `readings.json` in full* (route-1 run of 2026-11-14; still so
+   2026-12-18): tagged [V1], its slice 11a closed without it. Options:
+   slice 12b; V2 § *Runtime and integration*; drop. Recommended `[V2?]`:
+   no run since has shown it costing the rider a round, and V2's typed
+   backend changes how a reading is stored. (ii) *A settlement is a
+   category*: built (slice 8b, D-83, D-84), what it left out already in
+   V2: recommended `[DONE?]`, deleted. (iii) *Stop and place models — the
+   outlook*: items 1 and 2 done (0.70.0), item 3 moved to V2 (2026-12-24),
+   item 4 a convention (a place-carrying model with a required place
+   inherits `PlaceRef`): recommended item 4 to docs/development/index.md
+   § Conventions and the section deleted. **Answered (owner, 2026-12-26):
+   (i) moved, (ii) deleted, (iii) as recommended;** done (§ *As built*,
+   batch 4).
+3. **The marks on future/.** The sheet is future/index.md's *Marks*
+   column, one row per section of v2.md, v3.md and v4.md, left empty for
+   the owner (design.md item 2); v3.md's three `[NOTE: …]` are unreviewed.
+   lessons.md holds L-08 alone, which four entries rest on: no mark
+   recommended. The specification's entries: nothing beyond the ten
+   recorded above. **Answered (owner, 2026-12-26): skipped for now.**
+
 ## Decided at scoping (owner, 2026-12-24)
 
 ### Put to the owner
@@ -1096,7 +1225,7 @@ the tools 10b built (docs/plan/history.md has its row):
 
 What slice 11's task 1 (0.70.0, 7731e8d) left of the stop and place
 models; docs/plan/engineering.md § *Stop and place models — the outlook*,
-item 3, points here.
+item 3, pointed here (the section deleted, owner, 2026-12-26).
 
 - **One working stop inside a pass: moved to V2** (owner, 2026-12-24).
   Its text, with slice 12a's design pass, is docs/plan/future/v2.md
