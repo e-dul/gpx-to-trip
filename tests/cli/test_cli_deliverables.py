@@ -432,6 +432,7 @@ def test_the_prose_is_stored_beside_the_report_and_rendered(capsys, tmp_path):
     assert stored == {
         "plan_version": 1,
         "intro": "Two days to the lake.",
+        "decisions": [],
         "judgement": "It arrives somewhere.",
         "left_out": [],
     }
@@ -463,7 +464,7 @@ def test_markup_is_taken_out_on_ingest_and_the_stored_prose_is_what_the_report_s
 ):
     """Only markup goes: every word stays, the cap counts the plain text, an info issue says so."""
     run, _ = _validated_run(capsys, tmp_path)
-    decisions = "## Why\n**Three days**, not two:\n* the castle\n* the lake"
+    decisions = ["## **Three days**, not two", "* the castle", "the  lake"]
     prose = _prose(
         tmp_path,
         intro="*" * 2 + "x" * 399 + "*" * 2,
@@ -480,16 +481,16 @@ def test_markup_is_taken_out_on_ingest_and_the_stored_prose_is_what_the_report_s
     }
     stored = json.loads((Path(run) / "report/report-prose-v1.json").read_text("utf-8"))
     assert stored["intro"] == "x" * 399
-    assert stored["decisions"] == "Why\nThree days, not two:\n- the castle\n- the lake"
+    assert stored["decisions"] == ["Three days, not two", "the castle", "the lake"]
     assert stored["left_out"] == ["Frydman manor: private."]
     written = (Path(run) / "report/report-v1.md").read_text(encoding="utf-8")
-    assert "Why\\\nThree days, not two:\n\n- the castle\n- the lake" in written
+    assert "- Three days, not two\n- the castle\n- the lake" in written
     assert "**" not in written.split("## Notice")[0]
 
 
 def test_plain_prose_is_stored_as_written_with_no_issue(capsys, tmp_path):
     run, _ = _validated_run(capsys, tmp_path)
-    prose = _prose(tmp_path, decisions="Three days.\n\nDay 2:\n- the castle\n- the lake")
+    prose = _prose(tmp_path, decisions=["Three days.", "Day 2: the castle, then the lake."])
 
     _, envelope = _run(capsys, "save-report", "--prose", prose, "--run", run)
 
@@ -502,8 +503,18 @@ def test_plain_prose_is_stored_as_written_with_no_issue(capsys, tmp_path):
         ({"why": "Because."}, "why"),
         ({"intro": "x" * 401}, "intro"),
         ({"left_out": ["a line"] * 9}, "left_out"),
+        ({"decisions": ["x" * 651]}, "decisions.0"),
+        ({"decisions": ["a decision"] * 11}, "decisions"),
+        ({"decisions": "One decision."}, "decisions"),
     ],
-    ids=["unknown section", "over its cap", "too many lines"],
+    ids=[
+        "unknown section",
+        "over its cap",
+        "too many lines",
+        "a decision over its cap",
+        "too many decisions",
+        "decisions as one string",
+    ],
 )
 def test_an_unknown_section_or_one_over_its_cap_is_refused_naming_it(
     capsys, tmp_path, fields, named

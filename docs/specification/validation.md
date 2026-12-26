@@ -25,7 +25,9 @@ two. The prose is asked for before the report so it stays a record of the run
 and the flow has one step (owner, 2026-12-19); code drops no text the agent
 believes it wrote. The caps are the reports' lengths (2026-12-19: the why
 160–415 words, the judgement 189–207, left out 117–325) at 6.5 characters a
-word. One run read about 101 distinct sources and cited 15, 75 of the rest
+word; the decisions are a list, a decision an item of about 60 words and at
+most 100, since one 200-word paragraph read as a block on the rider page
+(owner, 2026-12-23). One run read about 101 distinct sources and cited 15, 75 of the rest
 prefetch summaries, hence full rows only for what the places rest on. A run's checklist, appended at each
 correction, ran day 1, 2, 3, 1, 2, 2, 1, 2 with three arrivals stale
 (2026-12-21), hence an item's day and stop; a planner names a stop as it

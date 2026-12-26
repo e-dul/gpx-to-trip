@@ -124,6 +124,19 @@ def test_the_multi_day_chain_runs_over_synthetic_places_to_its_report(multi_day)
     assert multi_day["cases"]["base"]["figures"]["day_counts"]["value"]["offered"] == [3]
 
 
+def test_the_agents_decisions_reach_the_report_and_the_page_as_a_list(multi_day):
+    """D-16: a decision an item, from the prose through save-report to the MD and the page."""
+    case = multi_day["cases"]["base"]
+    _reached_the_report(case)
+    decisions = dry_run.load(DRY_RUNS / "multi-day.json")["cases"][0]["prose"]["decisions"]
+    md = max(Path(case["run"]).glob("report/report-v*.md"), key=lambda p: p.stat().st_mtime)
+    section = md.read_text(encoding="utf-8").split("## Decisions and trade-offs\n", 1)[1]
+    assert section.strip().split("\n\n", 1)[0].splitlines() == [f"- {d}" for d in decisions]
+    page = md.with_suffix(".html").read_text(encoding="utf-8")
+    after = page.split("Decisions and trade-offs</h2>", 1)[1].split("<h2", 1)[0]
+    assert "<ul>" in after and all(f"<li>{d}</li>" in after for d in decisions), after
+
+
 @pytest.mark.parametrize("case", ["stops-before-the-split", "day-1-finish-window"])
 def test_a_three_day_split_that_meets_every_hard_limit_exists(multi_day, case):
     """The premise of the two split cases, kept apart so their expected failure is the fault's."""

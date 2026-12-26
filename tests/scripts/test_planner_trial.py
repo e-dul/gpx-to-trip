@@ -803,7 +803,7 @@ def test_each_restart_sends_its_own_first_message(lake_state):
 _PROSE = {
     "plan_version": 1,
     "intro": "A day from Bardo to Świdnica over the Owl Mountains.",
-    "decisions": "The lake at Bielawa holds the meal, as you asked for 30 min there.",
+    "decisions": ["The lake at Bielawa holds the meal, as you asked for 30 min there."],
     "judgement": "The day gives every stop you asked for and ends at the station in Świdnica.",
     "left_out": ["Książ castle: too far off the route for the finish."],
 }

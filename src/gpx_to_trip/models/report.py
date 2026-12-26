@@ -14,7 +14,8 @@ from __future__ import annotations
 from pydantic import Field
 
 from gpx_to_trip.constants.result import (
-    DECISIONS_CHARS,
+    DECISION_CHARS,
+    DECISIONS_ITEMS,
     INTRO_CHARS,
     JUDGEMENT_CHARS,
     LEFT_OUT_LINES,
@@ -46,12 +47,13 @@ class ReportProse(StrictModel):
             "markup is taken out."
         ),
     )
-    decisions: capped_text(DECISIONS_CHARS) | None = Field(  # type: ignore[valid-type]
-        default=None,
+    decisions: capped_lines(DECISIONS_ITEMS, chars=DECISION_CHARS) = Field(  # type: ignore[valid-type]
+        default_factory=list,
         description=(
             "Decisions and trade-offs: the choices that shaped the plan and their reasons, "
-            "in the rider's terms, a conflict a correction leaves included. Refers to the "
-            "report's figures, never retypes one."
+            "in the rider's terms, a conflict a correction leaves included. One decision an "
+            "item, on one line, about 60 words. Refers to the report's figures, never "
+            "retypes one."
         ),
     )
     judgement: capped_text(JUDGEMENT_CHARS) | None = Field(  # type: ignore[valid-type]

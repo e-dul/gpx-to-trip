@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 rows 6 and 7 and tasks 1 to 3 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 rows 6 and 7 and tasks 1 to 4 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -10,8 +10,8 @@ slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** task 7 rows 6 and 7 and tasks 1 to 3 are built (§ *Design*,
-each task's or row's *Built*); next task 4, then tasks 5 to 8 in § *Tasks*' order, each
+**To pick up:** task 7 rows 6 and 7 and tasks 1 to 4 are built (§ *Design*,
+each task's or row's *Built*); next task 5, then tasks 6 to 8 in § *Tasks*' order, each
 verified with `replay_versions.py --ref d93dcf2`, which now compares
 responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
@@ -49,7 +49,7 @@ one replay whose differences are named, as 11a did.
 | 1 | `validate-plan --field checks_passed` refused (**built**, 2026-12-26) | a local fix | L0: the key the short view shows is accepted by `--field` |
 | 2 | `schema --help` gives no example path (**built**, 2026-12-26) | a local fix | L0: the help names a `$defs` path that resolves |
 | 3 | `query-request`: a request's stop lines and locks with their ids (**built**, 2026-12-26) | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
-| 4 | The agent's decisions as a list, an item a decision, each capped | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
+| 4 | The agent's decisions as a list, an item a decision, each capped (**built**, 2026-12-26) | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
 | 5 | The requests' contact, set by the user | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
 | 6 | A worker result checked against another day's plan | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
 | 7 (rows 1–5) | The rows from 12a: `--amend`'s comparison, the ride date's weekday, the Overpass cache root, `fit-stops`' two faults | by each row | by each row |
@@ -377,6 +377,50 @@ trade-offs*), the rider page (a `<ul>`) and `grade_run.py`. Replay:
 `multi-day-alt` and `multi-day-short`'s reports and `report-prose-v<N>`
 differ in that section alone (`--expect`). The agent's split is read in the
 closing run.
+
+*Built* (2026-12-26, after task 3; 0.99.0, minor: a stored document's
+shape). As designed: `capped_lines(items, chars=MAX_LINE_CHARS)`;
+`ReportProse.decisions: capped_lines(DECISIONS_ITEMS, chars=DECISION_CHARS)`,
+default `[]`; `DECISION_CHARS = 650`, `DECISIONS_ITEMS = 10` replace
+`DECISIONS_CHARS`. `_read_prose` makes `decisions` and `left_out` plain per
+line in one loop; `report/document.py` writes it as `- ` lines, as
+`left_out`. The example's three sentences are its three items. The field's
+description, D-16 (*Why*, two lines: 75 of its 75) and the skill's prose
+paragraph (rewrapped, 11 lines as before; SKILL.md 1200 of 1200) say a
+decision an item, about 60 words. The seven fixture prose inputs split by a
+script that asserts the items joined give the old text: `multi-day-alt`'s
+one item a sentence (160: 7; 177, 178: 8, the 12-23 example's 8 topics),
+`multi-day-short`'s one a paragraph (066, 074, 079, 088: 4); longest 323
+characters. *Decided while building:* an item over the cap is refused
+naming `decisions.0`, pydantic's spelling of `decisions[0]`; a string is
+refused «Input should be a valid list», the model's own message, no
+refusal of ours added; a stored prose now holds `"decisions": []` where none
+was written, as `left_out`; `test_the_agents_text_is_shown_as_written` moved
+its paragraph-and-list case to `judgement`, still prose, and checks the
+decisions' markup per item. Readers' grep (`decisions` less `locked_` and
+the manual's `decisions=` over `src/`, `scripts/`, `tests/helpers/`): the
+model, `_read_prose`, `document.py`, `examples.py`, `deliverables`'
+`written` list (unchanged), `planner_trial`'s `PROSE_SECTIONS` and
+`report_prose` (through the model, unchanged); the trials' fixtures name
+the section only. Tests: L0 (`tests/unit/test_report_document.py`) fixture
+178 joined is refused at `decisions.0`, its 8 items accepted, the string
+refused; (`tests/cli/test_cli_deliverables.py`) an item of 651 characters,
+an 11th item and a string refused `report_prose_unreadable`, markup taken
+out per item. L1: the dry run's case gains `prose` (sent with `save-report
+--prose` for the saved plan's version; testing § 6 and the script's
+docstring name it), on `multi-day`'s `base`;
+`test_the_agents_decisions_reach_the_report_and_the_page_as_a_list`: the
+MD's section is the items as `- ` lines, the page's a `<ul>` of them, every
+grader passing. *Done when*, as run: `uv run pytest` 3503 passed,
+1 skipped, 2 xfailed; `ruff check .` clean; `replay_versions.py --ref
+d93dcf2` without `--expect`: `multi-day-alt` 6 documents and
+`multi-day-short` 8 differ, `report-prose-v<N>`'s `/decisions` and the
+reports' contiguous section lines alone (155–164, 103–109); with `--expect
+'report/report-prose-v*.json::/decisions: *' --expect 'report/report-v*.md::*'`
+none differs in 16 of 16, 29 and 48 lines left out. With `--repeat 3` the
+medians are 64.7 s against 65.1 s: the worktree's 9–13 % in single
+replays here and in task 3 was order on a hot CPU (owner: throttling), not
+the change. Tool candidates: none.
 
 ### Task 5 — the requests' contact from an environment variable
 

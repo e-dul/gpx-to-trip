@@ -148,7 +148,9 @@ def _sections(
         ),
     ]
     if text.decisions:
-        sections.append((DECISIONS_HEADING, prose(text.decisions)))
+        sections.append(
+            (DECISIONS_HEADING, [f"- {inline(plain_line(line))}" for line in text.decisions])
+        )
     sections += [
         (
             CHECKLIST_HEADING,

@@ -71,7 +71,7 @@ def _two_days():
 _PROSE = ReportProse(
     plan_version=1,
     intro="A day to the lake.\nTwo lines, kept apart.",
-    decisions="- The castle before lunch.\n- The lake last.",
+    decisions=["The castle before lunch.", "The lake last."],
     judgement="1. It arrives.\n2. In daylight.",
     left_out=["The chapel: a steep climb."],
 )

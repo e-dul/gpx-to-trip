@@ -1,7 +1,12 @@
 {
  "plan_version": 2,
  "intro": "Two days along the Szlak Doliny Baryczy, from Odolanów past Milicz to Żmigród, then on through Wąsosz to Głogów. It holds your named stops, your old-town walk, and a couple of outside views on the first day.",
- "decisions": "The night is in Żmigród, as you asked, and both days sit well inside your distance limits and finish deadline.\n\nA church that came up as a break was removed, and breaks were put at places for rest or food rather than sights. No shop or food place was in reach of the first day's early break, so it is a picnic table.\n\nThe extra sights on the first day are my picks: the castle ruins by the Milicz palace and the castle park in Żmigród, both seen from outside with no ticket. The ride out to the Milicz ruins is longer than the look itself; they are close to the palace, so it is likely shorter in practice. Drop them if that is not worth it.\n\nNo sit-down meal is planned. That leaves the first day short of the food time the model would expect, so carry food and eat at the breaks.",
+ "decisions": [
+  "The night is in Żmigród, as you asked, and both days sit well inside your distance limits and finish deadline.",
+  "A church that came up as a break was removed, and breaks were put at places for rest or food rather than sights. No shop or food place was in reach of the first day's early break, so it is a picnic table.",
+  "The extra sights on the first day are my picks: the castle ruins by the Milicz palace and the castle park in Żmigród, both seen from outside with no ticket. The ride out to the Milicz ruins is longer than the look itself; they are close to the palace, so it is likely shorter in practice. Drop them if that is not worth it.",
+  "No sit-down meal is planned. That leaves the first day short of the food time the model would expect, so carry food and eat at the breaks."
+ ],
  "judgement": "The two days are even and light, with room on both. The last day ends with the Głogów castle and your walk in the old town, a real arrival.\n\nThe weak point is food, not distance. The first day has a long early stretch with no shop. The second is a Sunday, and research confirmed no opening hours anywhere, so buy what you need early and do not count on the shop at the meal break.",
  "left_out": [
   "The palaces at Karmin and Sułów: no page read said whether they can be approached or seen.",

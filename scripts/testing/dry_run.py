@@ -23,7 +23,8 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   rider (D-16). With `adjust`, `adjust-variant` after `query-break`: each
   entry a break named by `day` and `break` (its index among the day's
   breaks), moved `by_km` or settled at the first place `query-break` listed
-  for it, or an entry with a `break_id` sent as written. With `fit`, one
+  for it, or an entry with a `break_id` sent as written. With `prose`,
+  `save-report --prose` takes it, written for the saved plan's version. With `fit`, one
   `fit-stops` call per entry: a stop of `minutes` on `day` at its `start` or
   `end` kilometre or at its `break`'s mark. Neither stops the case, and a
   command that raises is recorded as a `crash` step. A refusal stops the case,
@@ -455,7 +456,12 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
         return chain
     chain.call("validate-plan", saved["data"]["path"])
     chain.call("export-days", track)
-    chain.call("save-report")
+    if case.get("prose") is not None:
+        prose = {"plan_version": saved["data"]["version"], **case["prose"]}
+        path = chain.write("report/report-prose-draft.json", prose)
+        chain.call("save-report", "--prose", path, input=path)
+    else:
+        chain.call("save-report")
     return chain
 
 

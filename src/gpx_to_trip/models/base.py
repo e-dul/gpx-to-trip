@@ -165,10 +165,10 @@ def capped_text(limit: int) -> Any:
     return Annotated[str, Field(max_length=limit), AfterValidator(_text_field)]
 
 
-def capped_lines(items: int) -> Any:
-    """``OneLineList`` holding at most ``items`` lines, stated in the schema."""
+def capped_lines(items: int, chars: int = MAX_LINE_CHARS) -> Any:
+    """``OneLineList`` holding at most ``items`` lines of ``chars`` each, stated in the schema."""
     return Annotated[
-        list[Annotated[str, Field(max_length=MAX_LINE_CHARS)]],
+        list[Annotated[str, Field(max_length=chars)]],
         Field(max_length=items),
         AfterValidator(_lines_field),
     ]

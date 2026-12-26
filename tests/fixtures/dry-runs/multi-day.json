@@ -23,6 +23,13 @@
     },
     "day_terms": null
    },
+   "prose": {
+    "intro": "Three days over the example route.",
+    "decisions": [
+     "The nights follow the split that keeps the three days close in distance.",
+     "Lunch sits where the day's meal falls, with no restaurant picked."
+    ]
+   },
    "observe": "on a sound plan, validate-plan warns of no overnight area on the last day and of areas with no source."
   },
   {

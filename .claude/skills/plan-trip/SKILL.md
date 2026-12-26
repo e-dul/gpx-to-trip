@@ -1088,17 +1088,17 @@ yours to retype, reword or recompute** (D-13): a wrong figure is a plan to
 correct and save again, then `save-report` again. `report-v<N>.html` beside it
 is the same report as a web page: name both to the rider, read neither (D-16).
 
-**Your part is the prose no document holds**, written before `save-report`
-to `<run>/report/report-prose.json` for the newest plan version (`schema --model
-report-prose --example`): `intro`, the trip in two or three lines;
-`decisions`, the choices that shaped the plan and why, a conflict a
-correction left included, and each wish of the rider's the plan holds only as
-an assumption named as not served (a stop after each climb, read as the
-model's rest per climb and no stop of its own); `judgement`, step 8.1's; `left_out`, what was
-considered and left out, a line each. Write plain text: paragraphs, line
-breaks and `- ` or `1.` lists are kept, other markup is taken out
-(`report_prose_unmarked`). Each is optional and capped: one over
-its cap is refused, naming it, and you shorten it.
+**Your part is the prose no document holds**, written before `save-report` to
+`<run>/report/report-prose.json` for the newest plan version (`schema --model
+report-prose --example`): `intro`, the trip in two or three lines; `decisions`,
+a list, each item one choice that shaped the plan and why in about 60 words, a
+conflict a correction left included, and each wish of the rider's the plan
+holds only as an assumption named as not served (a stop after each climb, read
+as the model's rest per climb and no stop of its own); `judgement`, step 8.1's;
+`left_out`, what was considered and left out, a line each. Write plain text:
+paragraphs, line breaks and `- ` or `1.` lists are kept, other markup is taken
+out (`report_prose_unmarked`). Each is optional and capped: one over its cap is
+refused, naming it, and you shorten it.
 
 **You write the prose before the report exists, so you do not see what it
 shows: everything above.** The prose says why, never what. Name a term or a

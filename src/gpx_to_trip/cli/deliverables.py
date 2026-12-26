@@ -467,15 +467,17 @@ def _read_prose(path: str | None, plan_version: int | None) -> tuple[ReportProse
     if not isinstance(raw, dict):
         raise Refusal("report_prose_unreadable", f"The prose {path} is not a JSON object.")
     unmarked = []
-    for section in ("intro", "decisions", "judgement"):
+    for section in ("intro", "judgement"):
         if isinstance(raw.get(section), str):
             text = plain(raw[section])
             unmarked += [section] if text != raw[section].strip() else []
             raw[section] = text
-    if isinstance(raw.get("left_out"), list) and all(isinstance(x, str) for x in raw["left_out"]):
-        lines = [plain_line(line) for line in raw["left_out"]]
-        unmarked += ["left_out"] if lines != [" ".join(x.split()) for x in raw["left_out"]] else []
-        raw["left_out"] = lines
+    for section in ("decisions", "left_out"):
+        given = raw.get(section)
+        if isinstance(given, list) and all(isinstance(x, str) for x in given):
+            lines = [plain_line(line) for line in given]
+            unmarked += [section] if lines != [" ".join(x.split()) for x in given] else []
+            raw[section] = lines
     try:
         prose = ReportProse.model_validate(raw)
     except ValueError as exc:

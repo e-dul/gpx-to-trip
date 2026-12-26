@@ -18,9 +18,13 @@ REQUIRED_NOTICE = (
 # The cap on each section of the agent's prose (``models.report.ReportProse``),
 # in characters, from the words earlier reports spent on it at about 6.5
 # characters a word; revisited after the planner trials. A section over its
-# cap is refused, never cut.
+# cap is refused, never cut. Decisions are a list, a decision an item: one
+# 200-word paragraph read as a block on the rider's page, so an item is
+# suggested at about 60 words and refused over 100, and the section keeps a
+# total in items, as the lines left out do.
 INTRO_CHARS = 400
-DECISIONS_CHARS = 1300
+DECISION_CHARS = 650
+DECISIONS_ITEMS = 10
 JUDGEMENT_CHARS = 1000
 LEFT_OUT_LINES = 8
 

@@ -225,11 +225,14 @@ def example_report_prose() -> dict[str, Any]:
             "A day from Example Town to Example Lake along the river, with the castle you "
             "asked for at mid-morning and lunch by the lake."
         ),
-        decisions=(
-            "The castle comes before lunch, not after: its last entry is early on Saturdays, "
-            "and the lake café opens late. The climb after the castle is taken before the meal "
-            "rather than on a full stomach. You kept the longer day over a second night."
-        ),
+        decisions=[
+            (
+                "The castle comes before lunch, not after: its last entry is early on "
+                "Saturdays, and the lake café opens late."
+            ),
+            "The climb after the castle is taken before the meal rather than on a full stomach.",
+            "You kept the longer day over a second night.",
+        ],
         judgement=(
             "One day, arriving at the lake rather than stopping where the distance ran out. "
             "The effort sits in the morning climb; the afternoon is flat. It answers what "

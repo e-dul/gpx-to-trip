@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import json
 import re
+from pathlib import Path
 
+import pytest
 from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.result import (
@@ -110,7 +113,7 @@ def test_the_agents_sections_stand_where_its_prose_holds_them():
     prose = ReportProse(
         plan_version=1,
         intro="A day to the lake.",
-        decisions="The castle before lunch.",
+        decisions=["The castle before lunch."],
         judgement="It arrives somewhere.",
         left_out=["The chapel: a steep climb."],
     )
@@ -195,22 +198,21 @@ def test_the_agents_text_is_shown_as_written_and_its_lists_kept():
     prose = ReportProse(
         plan_version=1,
         intro="# Not a heading | <b>bold</b> *really*",
-        decisions="Two reasons:\n1. First, the castle.\n- The lake: _later_.\n\nA second paragraph.",
+        judgement="Two reasons:\n1. First, the castle.\n- The lake: _later_.\n\nA second paragraph.",
+        decisions=["- The castle: *first*.", "The lake | <i>last</i>."],
         left_out=["[a link](http://x) and `code`"],
     )
 
     text = report_template(content(written_plan(), prose=prose))
 
     assert "Not a heading \\| \\<b\\>bold\\</b\\> really" in text
+    judgement = "Two reasons:\n\n1. First, the castle.\n\n- The lake: later.\n\nA second paragraph."
+    assert judgement in text
+    # A decision an item, its own marker and markup taken out.
     decisions = text.split(f"## {DECISIONS_HEADING}", 1)[1].split("\n## ", 1)[0]
     assert decisions.strip().splitlines() == [
-        "Two reasons:",
-        "",
-        "1. First, the castle.",
-        "",
-        "- The lake: later.",
-        "",
-        "A second paragraph.",
+        "- The castle: first.",
+        "- The lake \\| \\<i\\>last\\</i\\>.",
     ]
     assert "- a link (http://x) and code" in text
     assert [line for line in text.splitlines() if line.startswith("#")] == [
@@ -225,3 +227,16 @@ def test_nothing_internal_reaches_the_riders_part_of_the_report():
 
     assert not re.findall(r"\b[DRAL]-\d+\b", rider)
     assert not re.findall(r"crowd_sourced|research plan \d|\.json\b", rider)
+
+
+def test_a_decision_is_an_item_and_one_block_of_them_is_refused():
+    """The 12-23 report's decisions (D-16): one 200-word block refused, its 8 topics accepted."""
+    recorded = Path("tests/fixtures/scenarios/multi-day-alt/inputs/178-report-prose.json")
+    items = json.loads(recorded.read_text(encoding="utf-8"))["decisions"]
+    assert len(items) == 8
+
+    with pytest.raises(ValueError, match=r"decisions\.0\n.*at most 650 characters"):
+        ReportProse(plan_version=2, decisions=[" ".join(items)])
+    assert ReportProse(plan_version=2, decisions=items).decisions == items
+    with pytest.raises(ValueError, match="decisions\n.*valid list"):
+        ReportProse.model_validate({"plan_version": 2, "decisions": " ".join(items)})

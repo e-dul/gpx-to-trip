@@ -193,7 +193,9 @@ uv run python scripts/testing/dry_run.py tests/fixtures/dry-runs/<id>.json [--ca
   plan's checklist as the day view shows it, `adjust` for an
   `adjust-variant` after `select-variant` (a break by `day` and `break`
   index, moved `by_km` or settled at `query-break`'s first place, or a
-  `break_id` sent as written), `fit` for a `fit-stops` per entry (a stop on
+  `break_id` sent as written), `prose` for `save-report --prose` (the
+  agent's sections, written for the saved plan's version), `fit` for a
+  `fit-stops` per entry (a stop on
   `day` at its `start` or `end` kilometre or its `break`'s mark), neither
   stopping the case and a command that raises recorded as a `crash` step,
   and `observe` saying what it looks for; then a test in
