@@ -8,15 +8,24 @@ future feature unless it is part of the active task.
 
 ## How it is organised
 
-One file per version, each in two parts: **Product** (what a rider or an
-organiser gets) and **Engineering** (the notes behind it: tooling gaps, design
-questions, measurements). An item is in exactly one version's file.
+One file per version. V3 and V4 each in two parts: **Product** (what a rider
+or an organiser gets) and **Engineering** (the notes behind it: tooling gaps,
+design questions, measurements). V2 by category instead (owner, 2026-12-25),
+eight from the backend to development tooling. An item is in exactly one
+version's file.
 
 | File | Version | Holds |
 | --- | --- | --- |
-| [v2.md](v2.md) | V2 — Refine plans and learn from trips | what PLAN.md § V1 scope leaves out for a single rider on one track: rest days, parameters configured, scheduling, the audit agent, the UI; the engineering notes moved from docs/plan/engineering.md |
+| [v2.md](v2.md) | V2 — The planner as a core: a typed backend, its frontends and experiments | the backend and its runtime, the frontends, testing and evaluation, what a request and a plan hold, discovery, research, the day's schedule and multi-day, development tooling |
 | [v3.md](v3.md) | V3 — Broader trip composition | feedback and preferences remembered, transport, information refresh, weather and time zones, scope needing separate decisions; reliability, runs compared, Overpass, places data, research across runs |
 | [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, a routed detour, group planning, collaboration |
+
+Beside the version files:
+
+| File | Holds |
+| --- | --- |
+| [direction.md](direction.md) | the owner's direction for after V1, the planner as a core for technical experiments, with the evidence and the experiments so far; read when V2 is scoped |
+| [research/router-cascade.md](research/router-cascade.md) | an outside research note on routers and model cascades, the reference direction.md reads |
 
 V1 is PLAN.md § V1 scope. An item V1 takes leaves this folder for the slice
 that builds it, or for docs/plan/engineering.md with a note naming its V1 row;
@@ -54,46 +63,77 @@ portability its *A harness-neutral planner*).
 
 ### V2 — [v2.md](v2.md)
 
-**Product**
+Grouped by category (owner, 2026-12-25), in place of Product and Engineering.
+
+**1. Backend and runtime**
 
 | Section | What it is | Marks |
 | --- | --- | --- |
-| Rest days | rest days as days of their own, with dates recalculated | |
-| A country knowledge base for planning | the owner's notes on the local-facts store and its extraction | |
-| Planner parameters are configured, not hardcoded | one mechanism for profiles and a run's resolved parameters | |
-| The plan opens as a recommendation and is specified by the rider | a plan left open for the rider to specify | |
-| Better scheduling and fallback options | the rider's own place names, untrusted input, A-12 refined, fallbacks | |
-| A rider narrowing what is researched | a request field excluding a research topic, which a check reads | |
-| Judging a whole trip | the audit agent: a separate context auditing the plan and the report; a whole-run judge: one model grader of a whole run | |
+| Runtime and integration | the CLI's cost and mcpfs, a typed entry per command, a worker bound to its run; run documents: a draft overwritten at its path, stderr in a response | |
+| The procedure as a state machine | the owner's note on SKILL.md § 10, what is left of the workflow's structure (the rest dropped 2026-12-25, text at `ac97a06`) | |
+| A harness-neutral planner | V2 prepares for it by direction.md's experiments 2–4; references and the deferred reading | |
+| Cheaper models and further delegation | not pursued (owner, 2026-12-24); the measurements direction.md reads | |
+
+**2. Frontends and presentation**
+
+| Section | What it is | Marks |
+| --- | --- | --- |
+| Planner dynamic UI | V2's way to the plan: a simple, dynamic UI over the core; the busy console, a real map | |
+| A chat viewer on the Agent SDK | a local page holding the conversation and a live view of the run | |
 | The report's wording | provenance in a rider's words, rewording an entry, PDF | |
-| Planner dynamic UI | the plan through a simple, dynamic UI; richer interfaces | NOTE |
 
-**Engineering**
-
-Grouped by subject (consolidated 2026-12-18): multi-day, discovery, run cost
-and the workflow, research, a day's stop time, the interface and runtime,
-tests, and the findings by run.
+**3. Testing and evaluation**
 
 | Section | What it is | Marks |
 | --- | --- | --- |
-| Multi-day: not in the basic version | a loop track, a position relative to a day, the overnight area (time near it, a stop on a day's end, evening food, its description, equipment, a night's options), the request's day section, the buffer, days in parallel | |
-| Discovery: one query for several categories | a faster discovery pass: five query forms, a bench and its pass criteria; an Overpass error page retried, and whether the retries clear gateway faults | |
-| Cheaper models and further delegation | the coordinator's model, a worker's writing turn, the report delegated | |
-| The planning workflow's structure | the step files split by reader, the skill's structure, asking the rider while the workers run, a pipeline building its tools | |
-| Systematic candidate selection | spread, clusters as areas, a cluster's most notable member | |
-| A settlement: what slice 8b left out | radius per rank, administrative boundaries, labels, minor kinds | |
-| Services research for small shops | whether a chain's standard hours settle a shop's hours | |
-| Research as a list of small tasks | research issued by code as small tasks; the worker's scope; a search result as a source; one worker or two | |
-| Research: evidence and the prefetch | what a research cache may hold; reusing a previous run's results; the geosearch review; the prefetch's timeout | NOTE, V2? |
-| What a day's stop time may contain | meals, a meal's place preference, where the breaks fall, break rhythm, the model's minutes rounded, a stop serving several needs, the final hour | |
-| Stops and days | the two-minute stop | V2? |
-| Runtime and integration | the CLI's cost, a typed entry per command, a worker bound to its run, a chat viewer | NOTE |
-| A harness-neutral planner | preparing for another harness; references and the deferred reading | NOTE, V2? |
 | Test levels: from slice 10a's close | planner cases, a labelled set, regression thresholds, the rider model | |
 | Testing below the command line | a replay on the core functions | |
-| Continuous integration | none yet | V2? |
+| Logic review under regression tests: keeping solutions simple | a review by a value's chain, fixes one rule at a time, guards; one rule for a document's inputs, dropped | |
+| Judging a whole trip | the audit agent: a separate context auditing the plan and the report; a whole-run judge: one model grader of a whole run | |
+
+**4. What a request and a plan can hold**
+
+| Section | What it is | Marks |
+| --- | --- | --- |
+| Planner parameters are configured, not hardcoded | one mechanism for profiles and a run's resolved parameters | |
+| Rest days | rest days as days of their own, with dates recalculated | |
+| The plan opens as a recommendation and is specified by the rider | a plan left open for the rider to specify | |
+| Better scheduling and fallback options | the rider's own place names, untrusted input, A-12 refined, fallbacks | |
+| What the request asks and a stop records | a line without minutes asked before the first proposal; a stop's choice with its reason | |
+| A rider narrowing what is researched | a request field excluding a research topic, which a check reads | |
+
+**5. Discovery and places**
+
+| Section | What it is | Marks |
+| --- | --- | --- |
+| Discovery: one query for several categories | a faster discovery pass: five query forms, a bench and its pass criteria; an Overpass error page retried, and whether the retries clear gateway faults; a rider-named place, a city's boundary; a query shown unsent, what `query-places` cannot be asked | |
+| Systematic candidate selection | spread, clusters as areas, a cluster's most notable member | |
+| A settlement: what slice 8b left out | radius per rank, administrative boundaries, labels, minor kinds | |
+
+**6. Research**
+
+| Section | What it is | Marks |
+| --- | --- | --- |
+| Research as a list of small tasks | research issued by code as small tasks; the worker's scope; a search result as a source; one worker or two; a worker over its quota, closed | |
+| Services research for small shops | whether a chain's standard hours settle a shop's hours | |
+| Research: evidence and the prefetch | what a research cache may hold, with a V2 pilot; the geosearch review; the prefetch's timeout | |
+| A country knowledge base for planning | the owner's notes on the local-facts store and its extraction | |
+
+**7. Day schedule and multi-day rules**
+
+| Section | What it is | Marks |
+| --- | --- | --- |
+| What a day's stop time may contain | meals, a meal's place preference, where the breaks fall, break rhythm, the model's minutes rounded, a stop serving several needs, the final hour | |
+| Stops and days | the two-minute stop; the stop a placement pass carries; a stop's notes restating its placement; a climb's start | |
+| Multi-day: not in the basic version | a loop track, a position relative to a day, the overnight area (time near it, a stop on a day's end, evening food, its description, equipment, a night's options), the request's day section, the buffer, days in parallel | |
+
+**8. Development tooling and hygiene**
+
+| Section | What it is | Marks |
+| --- | --- | --- |
+| A pipeline that builds its own tools | tool candidates and run reviews built on; the analysis not yet written | |
+| Development tool candidates | a derived cache and run inventory; a plan draft from a saved plan; an old run's reports in two places | |
 | The sources the repository ships | the sources the shipped local facts quote, and the terms a public repository may have to name | |
-| Tooling gaps and run findings | a derived cache and run inventory; what past runs needed by hand, by run | |
 
 ### V3 — [v3.md](v3.md)
 
@@ -117,7 +157,7 @@ tests, and the findings by run.
 | Runs compared and grouped | what differs between two versions; runs grouped | |
 | Discovery and Overpass | a local instance, rotating instances | NOTE |
 | Places and data | petrol stations, a GPX's own ascent | |
-| Research | Wikipedia over MCP, N workers, facts across runs, stops added after research, a town's sights | NOTE |
+| Research | Wikipedia over MCP, N workers, facts across runs, stops added after research, a town's sights, reusing a previous run's worker results | NOTE |
 | Runtime | where an installation keeps its data | |
 | What can leave the planner's context mid-run | the mechanisms that remove content, the measured peaks, profiling where tokens go | |
 | Mutation testing | a framework seeding faults | V3? |

@@ -33,7 +33,7 @@ the rows list and not the manifest.
 | Batch | Tasks | Shown by |
 |---|---|---|
 | 0 Baseline | `replay_versions.py --repeat 3` against 7731e8d and against HEAD, which settles *the replay's time across slice 11* (§ *Moved from slice 11*); `test_doc_budget.py`'s size distribution and warnings beside 10b's (§ *Decided at scoping*, *The state at scoping*); the manifest's document rows measured on the `multi-day` replay (§ *Moved from slice 10b*, *the two costs*) | the figures recorded here |
-| 1 Tools | `replay_versions.py --full`; `scripts/testing/open_copy.py`; `transcript_stats.py --errors` and `--reads`; the pages at set widths and in print (§ *Tool candidates*, *Run-review tools*) | each run once on a recorded run; a test where the script has one |
+| 1 Tools | `replay_versions.py --full`; `scripts/testing/open_copy.py`; `transcript_stats.py --errors` and `--reads`; the pages at set widths and in print (§ *Tool candidates*, *Run-review tools*); the dev page's overnight areas drawn as they are defined (§ *The dev page's overnight areas*) | each run once on a recorded run; a test where the script has one |
 | 2 Code structure | the dependency table and definition map recomputed; the stop a pass carries: moved to V2 (§ *Design*, 2.2; owner, 2026-12-24); one model for hours read at a moment, `StopHours` in place of `Verdict` (no stored change, 2.3); the dev page's modules (`report/dev_page`, `dev_html`, `dev_svg`) a subpackage `dev/` at the root (2.4); `save-report`'s handler under the handler limit (2.5); the shared options `--places`, `--bin-km` and `--ascent-threshold-m` declared once (2.6, § *From the registers' triage*); the dataclass rule, the families and `cli/`'s content checked (§ *The items as found*, *A consolidation's standing work*) | `tests/repo`; the replay: no document differs |
 | 3 Two designs | the manifest's document rows split from the run's description into an append-only `documents.jsonl`, rows unchanged (§ *Design*, 3.1; owner, 2026-12-24); a what-if on one day: one day built by one function that the variant's build also calls, `fit-stops` rebuilding only its day (3.2; owner, 2026-12-24) | the replay: no document differs, `fit-stops`' responses unchanged; 3.1's tests and dry-run case for the rows' new place |
 | 4 Documents | the registers triaged by marks (engineering.md, future/, lessons.md, the specification), with `rewrite_coverage.py`; the specification over budget: `research.md` and `stops.md` split by topic (§ *Design*, 4.1), D-16, D-68 and D-88 rewritten as one rule each (design.md item 14), the other ten recorded (§ *Decided at scoping*, item 3); `future/v2.md` and `plan-trip/SKILL.md` under their limits; the amendment rule (design.md item 14) placed beside docs/documentation.md, its counts read again with `decision_counts.py`; what the triage finds that changes behaviour sent to slice 12b (§ *For other slices*) | `tests/repo`; the owner's marks |
@@ -95,7 +95,9 @@ As § *Tool candidates* proposes them. *Shown by:* each run once on
 unit test on a cut transcript (testing § 10), `open_copy.py` with one that
 a `query-*` command runs on the copy and the original's manifest is
 unchanged. The pages script needs a browser: a development script, no
-test.
+test. The dev page's areas: a unit test that `corridor_svg` draws two
+touching areas apart and each with its count, then the page rendered on
+the same run and read by eye.
 
 ### Batch 2 — code structure
 
@@ -790,6 +792,34 @@ document and what the rider sees.
   changes but the shared clause's wording, pinned by a test; the replay
   shows no difference. The review of the whole tool surface it belonged to
   was dropped (owner, 2026-12-18).
+
+### The dev page's overnight areas (owner, 2026-12-24)
+
+The owner, reading the dev page of `20261223T082700Z-multi-day-alt`:
+«area definition look off (wide areas with low counts) or debug is
+wrong». Checked the same day at 0.95.0: the definition is as decided,
+and the drawing misrepresents it.
+
+- **The definition, as D-57 decides it.** An area is a run of adjacent
+  route-table bins, each holding a place to stay, cut between towns or
+  villages. The overnight category's radius is 4 km
+  (`constants/places.py`), and a way's centre is kept a little past it
+  (`survey.centre_tolerance_for`, D-11): 28 of the run's 623 places to
+  stay lie 4.0 to 7.0 km off. An area is so 1 to 2 km along the route
+  and up to about 8 km across. In `stages/stages-v13.json`, 22 of 51
+  areas hold one place and 38 three or fewer; 11 touch the next. D-57
+  rejected the narrower corridor (1.5 km left `multi-day-short.gpx` 7
+  areas of 15).
+- **The drawing** (`report/dev_svg.corridor_svg`). Each area is a fixed
+  9 px band over the track from its `from_km` to its `to_km`, with no
+  count; touching areas run together (eight runs, km 55–59 three areas
+  and 145–151 four read as one), over a corridor drawn 8 km wide. A
+  reader sees a wide area with few places.
+- **The fix.** Each band carries its place count, and touching areas
+  are drawn apart. The table under §4 already gives the counts. No
+  document a run records changes.
+- **Not this item.** Whether one place to stay makes an area is D-57's,
+  a product question; D-104 already shows the rider each area's count.
 
 ### Tool candidates
 

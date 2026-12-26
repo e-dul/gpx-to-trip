@@ -20,6 +20,28 @@ docs/plan/history.md; D-16).
   its correction refers to and its request does not state.
 - **The GIF and a static example report** in MD with its map, in the README
   with the prompt used.
+- **Continuous integration on GitHub** (owner, 2026-12-25; moved from
+  docs/plan/future/v2.md, where it was marked early V2). Today every
+  development session runs `uv run pytest` and `uv run ruff check .` by
+  hand: the dev skill's self-review requires both before a change is
+  reported done. CI runs the same on the repository, so a push or a pull
+  request on `origin` (GitHub) shows the result without a local session.
+  What is known for its design:
+  - *It runs on a clean checkout.* A fresh clone of `ac97a06` passed with
+    no `runs/` and no untracked file (2026-12-25): `uv sync`, then
+    `uv run pytest`, 3468 passed and 2 skipped in 100 s with
+    `-n auto` on 16 threads, and `uv run ruff check .` clean. A hosted
+    runner has fewer cores, so expect several minutes.
+  - *What it runs is the configured default.* `pyproject.toml`'s `addopts`
+    leaves out the `network` tests, so CI reaches no outside service; the
+    `repo` tests, which check the repository's documents, run with the rest.
+    Slice 9's replays and benchmarks run from commands, so CI calls them
+    unchanged; the live trials and smoke runs stay by hand, on the owner's
+    go.
+  - *Settled with the publication check:* Actions minutes are free on a
+    public repository and limited on a private one, so the repository's
+    visibility decides the cost; `requires-python` is `>=3.11`, so the
+    versions run are chosen at design.
 - **The last task: milestone 7's publication check** (owner, 2026-11-22).
 
 ## What it deliberately leaves out

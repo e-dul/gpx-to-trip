@@ -75,9 +75,10 @@ left out of V1 is in docs/plan/future/.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (future/v2.md) | 12a's scope beyond a consolidation's standing work |
+| Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (dropped from future/v2.md 2026-12-25, text at ac97a06; the state machine kept there) | 12a's scope beyond a consolidation's standing work |
 | Stabilisation | 12b | the rows 11a and 12 left that change behaviour (slice-12b.md), and a closing run | | its tasks and closing step |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
+| Continuous integration | 13 | the offline suite and ruff run on GitHub on each push and pull request, as each session runs them by hand (slice-13.md) | the `network` tests, live trials and smoke runs | the Python versions run; Actions minutes, by the repository's visibility |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
 ### Planning the next slice
