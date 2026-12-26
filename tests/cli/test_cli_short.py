@@ -230,9 +230,12 @@ def test_the_stages_pacing_is_the_buffer_applied_and_its_source():
 
 
 def test_a_request_save_prints_what_the_next_step_reads():
-    data = {key: 1 for key in ("path", "version", "request", "stated", "stop_lines", "note")}
+    data = {
+        key: 1
+        for key in ("path", "version", "start_date_text", "request", "stated", "stop_lines", "note")
+    }
     view = short("save-request", data, Path("/nowhere"))
-    assert set(view) == {"path", "version", "stop_lines", "note", "omitted"}
+    assert set(view) == {"path", "version", "start_date_text", "stop_lines", "note", "omitted"}
     assert view["omitted"] == ["request", "stated"]
 
 

@@ -328,14 +328,12 @@ def test_a_what_if_on_one_day_reads_another_days_adjustment(multi_day):
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="open (D-68): a stop at a non-last day's end km is priced "
-    "for that day and placed on the next",
-)
-def test_a_stop_at_a_non_last_days_end_is_placed_on_the_day_it_is_priced_for(multi_day):
-    _, _, day_end = _steps(multi_day["cases"]["what-if-other-day-adjusted"], "fit-stops")
-    assert day_end["message"].endswith("10 min later."), day_end["message"]
+def test_a_stop_at_a_non_last_days_end_is_refused_as_the_next_days(multi_day):
+    """D-68: what fit-stops prices is what the day places; the end km is the next day's."""
+    case = multi_day["cases"]["what-if-other-day-adjusted"]
+    _, _, day_end = _steps(case, "fit-stops")
+    assert day_end["status"] == "error", day_end["message"]
+    assert "fit_stop_outside_the_day" in {code for code, _ in day_end["codes"]}, day_end
 
 
 def test_a_refused_adjustment_leaves_fit_stops_reading_the_selection(multi_day):
@@ -348,15 +346,12 @@ def test_a_refused_adjustment_leaves_fit_stops_reading_the_selection(multi_day):
     assert fit["status"] == "ok" and fit["message"].startswith("Day 1: 1 stop(s), 10 min")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="open (D-85, D-89): fit-stops crashes where a drafted stop folds "
-    "the break the newest adjustment settles",
-)
 def test_a_draft_folding_a_settled_break_is_answered(multi_day):
+    """D-89: the settle of a break the draft's stop took in is not carried, and said."""
     case = multi_day["cases"]["what-if-folds-a-settled-break"]
     (adjusted,) = _steps(case, "adjust-variant")
     (fit,) = _steps(case, "fit-stops")
 
     assert adjusted["status"] == "ok"
-    assert fit["status"] != "crash", fit["message"]
+    assert fit["status"] in ("ok", "warning"), fit["message"]
+    assert ("settle_not_carried", "warning") in {tuple(c) for c in fit["codes"]}, fit

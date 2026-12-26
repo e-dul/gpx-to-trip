@@ -521,6 +521,49 @@ def test_fit_stops_prices_a_stop_that_takes_in_a_break_at_what_it_adds(
     assert "min later" not in envelope["message"]
 
 
+def test_fit_stops_says_a_move_of_a_break_its_stop_takes_in_is_not_carried(
+    capsys, tmp_path, single_day_gpx
+):
+    """D-89: the day built with the draft has no such break, so the move goes, said.
+
+    Indexed without a check, the moved break crashed the call (KeyError)."""
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
+    held = open_run(run)
+    stages = json.loads(
+        (held.path / held.latest_document("stages")["path"]).read_text(encoding="utf-8")
+    )
+    rest = next(
+        stop
+        for stop in stages["variants"][0]["days"][0]["schedule"]["stops"]
+        if stop["kind"] == "rest"
+    )
+    draft = tmp_path / "adjustment.json"
+    moved_to = round(rest["at_km"] + 0.5, 1)
+    draft.write_text(
+        json.dumps(
+            {
+                "adjustments": [
+                    {
+                        "break_id": rest["break_id"],
+                        "action": "move",
+                        "at_km": moved_to,
+                        "reason": "The rider rests by the river.",
+                    }
+                ]
+            }
+        )
+    )
+    code, adjusted = _run(capsys, "adjust-variant", str(draft), "--run", run)
+    assert code == EXIT_OK, adjusted
+
+    code, envelope = _fit(capsys, tmp_path, run, stops=[{"at_km": moved_to + 0.5, "minutes": 5}])
+
+    assert code == EXIT_OK, envelope
+    (issue,) = [i for i in envelope["issues"] if i["code"] == "move_not_carried"]
+    assert issue["severity"] == "info"
+    assert issue["detail"] == {"break_id": rest["break_id"], "action": "move", "at_km": moved_to}
+
+
 def test_fit_stops_counts_the_stops_that_fit_the_room_in_order(capsys, tmp_path, single_day_gpx):
     run = _spare_time_run(capsys, tmp_path, single_day_gpx, AGREED)
     _, proposed = _run(capsys, "propose-stages", "--run", run)

@@ -86,6 +86,57 @@ def test_an_amended_preference_drops_its_old_quote_and_keeps_the_others():
     assert amended.stated["preferences.resupply_every"] == "make it every 20 km"
 
 
+def test_an_amendment_restating_a_value_in_another_form_changes_nothing():
+    """A recorded run was refused "08:00" against the stored "08:00:00" (D-44)."""
+    record = RequestRecord.model_validate(
+        {
+            "request": {
+                "title": "T",
+                "track": "t.gpx",
+                "default_start_time": "09:00",
+                "preferences": {"resupply_every": {"every": {"km": 25}}},
+                "day_terms": {"2": {"start_time": "10:00"}},
+            },
+            "stated": {
+                "default_start_time": "nine",
+                "preferences.resupply_every": "a shop every 25 km",
+                "day_terms.2.start_time": "day 2 from 10",
+            },
+        }
+    )
+    stored = record.request.model_dump(mode="json")
+    assert stored["default_start_time"] == "09:00:00"
+
+    amended, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={
+                "default_start_time": "09:00",
+                "preferences": {"resupply_every": {"every": {"km": 25}}},
+                "day_terms": {"2": {"start_time": "10:00:00"}},
+            }
+        ),
+    )
+
+    assert not issues and amended is not None
+    assert amended.request == record.request
+    assert amended.stated == record.stated
+
+
+def test_an_amendment_in_another_form_still_needs_a_quote_for_a_real_change():
+    record = _record()
+
+    _, issues = amend_record(
+        record,
+        RequestAmendment(
+            request={"default_start_time": "09:00", "limits": {"max_distance_km": 90}}
+        ),
+    )
+
+    assert [issue.code for issue in issues] == ["amend_change_unaccounted"]
+    assert issues[0].detail["fields"] == ["limits.max_distance_km"]
+
+
 _LOCK = "lunch stays in the km 48 village"
 
 

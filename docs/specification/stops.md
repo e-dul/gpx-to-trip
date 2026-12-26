@@ -364,8 +364,9 @@ variant with every stop of the run's last saved plan, in each day's issues:
 a rider's stop whose unchanged line holds other minutes is
 `planned_stop_minutes_changed` (warning), asked before a selection; the rest
 is what the model placed or sized, one `planned_day_changed` (info) a day,
-told and never asked. `save-plan` says where a settle of an adjustment made
-against an earlier selection is no longer carried (`settle_not_carried`).
+told and never asked. A settle or move no longer carried is said: by
+`save-plan` where it was made against an earlier selection, by the build
+where a stop took its break in (`settle_not_carried`, `move_not_carried`).
 
 **Why.** A run on route 2 moved break 1 from a village's only shop before the
 meal, at km 22.3, to a pond shore, and another let the rider's stop (km 24.0)
@@ -376,7 +377,10 @@ without the adjustment and without a word. Its v1 with only the speed changed,
 16 to 20 km/h, kept one settled place within reach, put two out of it and
 shortened the rider's stop at the chain shop from 20 to 15 minutes; only
 `save-plan` would have said so, after the rider's choice. Comparing settles
-alone missed the minutes, and `break_id` changes with the speed.
+alone missed the minutes, and `break_id` changes with the speed. A
+`fit-stops` draft at km 20 on a replayed day 1 folded the rest the newest
+adjustment settled (`d1-rest-1.00h`), and the call ended in a traceback
+(2026-12-24).
 
 A place the model placed may move or go when the model runs again, and is
 told: the rider's own lines are what they asked for (owner, 2026-11-23,
@@ -416,7 +420,13 @@ window with its options or outside every window (`planned_place_reapplicable`,
   against an earlier selection, which a plan built from the current selection
   never applies: `info` where a rider's stop now holds the place, `warning`
   where no stop does, since the settle is then gone. A break of the current
-  selection holding the place has carried it.
+  selection holding the place has carried it. A day built with a stop that
+  takes the settled break in (D-85; `fit-stops`' draft) has no such break, so
+  the settle is not carried either, recorded in the day's placement by the
+  same two severities.
+- **`move_not_carried`** (info). A move whose break a stop of the day took
+  in: the break's rest is taken in that stop, and what the fold took away is
+  `only_service_removed`'s.
 
 ### D-90 — A stop's minutes come from the rider, a source, the effort model, or nowhere
 

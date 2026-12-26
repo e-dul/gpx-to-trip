@@ -22,7 +22,7 @@ from gpx_to_trip.constants.runs import SCHEDULE_ONLY_STOP_FIELDS
 from gpx_to_trip.constants.stops import BACKUP_CATEGORIES
 from gpx_to_trip.day.load import check_distance_and_ascent, evaluate_day
 from gpx_to_trip.legs import ride_position
-from gpx_to_trip.models.base import OFF_RIDE_PARTS
+from gpx_to_trip.models.base import OFF_RIDE_PARTS, place_ref
 from gpx_to_trip.models.request import DailyLimits, TripRequest
 from gpx_to_trip.models.stages import BreakAdjustment, StageArea
 from gpx_to_trip.models.stop_candidates import (
@@ -161,6 +161,16 @@ def overnight_legs_m(start: StageArea | None, end: StageArea | None) -> float:
 _KM_PART = {"in_ride": "ride", "before_ride": "before_ride", "after_ride": "after_ride"}
 
 
+def on_day_km(at_km: float, from_km: float, to_km: float, last: bool) -> bool:
+    """Whether a kilometre is the riding of the day from ``from_km`` to ``to_km``.
+
+    A day's end kilometre is the next day's start, so the next day's, except on
+    the last day. Every reader that places a kilometre on a day reads this one
+    bound, so what ``fit-stops`` prices is what the day places (D-68).
+    """
+    return from_km <= at_km and (at_km < to_km or last)
+
+
 def day_part_on(
     at_km: float | None,
     from_km: float,
@@ -184,7 +194,7 @@ def day_part_on(
         return True, "after_ride"
     if start_area is not None and start_area.from_km <= at_km <= start_area.to_km:
         return False, None
-    if at_km < from_km or (at_km >= to_km and not last):
+    if not on_day_km(at_km, from_km, to_km, last):
         return False, None
     return True, None
 
@@ -211,7 +221,7 @@ def stop_on_day(
     part = reading.day_part
     if part in OFF_RIDE_PARTS:
         return (True, part) if reading.day == number else (False, None)
-    if at_km < from_km or (at_km >= to_km and not last):
+    if not on_day_km(at_km, from_km, to_km, last):
         return False, None
     return True, part
 
@@ -505,12 +515,14 @@ def place_stops(
     exclude = {(a.osm_type, a.osm_id) for a in adjustments if a.action == "decline"}
     exclude |= request.preferences.declined_keys()
     index_of = {stop.get("break_id"): i for i, stop in enumerate(schedule["stops"])}
+    # A break the day built here lacks, a stop taking it in (D-85), carries no
+    # settle or move: said after placement (D-89), never indexed.
+    held = [a for a in adjustments if a.action == "decline" or a.break_id in index_of]
+    dropped = [a for a in adjustments if a not in held]
     settle = {
-        index_of[a.break_id]: places[(a.osm_type, a.osm_id)]
-        for a in adjustments
-        if a.action == "settle"
+        index_of[a.break_id]: places[(a.osm_type, a.osm_id)] for a in held if a.action == "settle"
     }
-    move = {index_of[a.break_id]: a.at_km for a in adjustments if a.action == "move"}
+    move = {index_of[a.break_id]: a.at_km for a in held if a.action == "move"}
     local_facts = LocalFacts(request)
     placed = place_day_stops(
         day,
@@ -587,7 +599,53 @@ def place_stops(
             _folded_away(schedule, context.discovered, pacing.merge_window_km),
         )
     ]
+    record["issues"] += [issue.to_dict() for issue in _not_carried(dropped, stops)]
     return stops, record, backups
+
+
+def _not_carried(dropped: Sequence[BreakAdjustment], stops: Sequence[PlannedStop]) -> list[Issue]:
+    """Each settle or move whose break a stop of the day took in, so it is not carried (D-89).
+
+    A settle is ``info`` where a stop of the day holds its place and a
+    ``warning`` where none does, as ``save-plan`` reads an earlier selection's;
+    a move is ``info``: the break's rest is taken in the stop that folded it.
+    """
+    held = {stop.placement.place_ref: stop for stop in stops if stop.placement is not None}
+    issues = []
+    for adjustment in dropped:
+        folded = f"Break {adjustment.break_id} is taken in by a stop of the day (D-85)"
+        detail = {"break_id": adjustment.break_id, "action": adjustment.action}
+        if adjustment.action == "move":
+            issues.append(
+                Issue(
+                    code="move_not_carried",
+                    severity="info",
+                    message=f"{folded}, so its move to km {adjustment.at_km} is not carried.",
+                    detail={**detail, "at_km": adjustment.at_km},
+                )
+            )
+            continue
+        ref = place_ref(str(adjustment.osm_type), int(adjustment.osm_id or 0))
+        stop = held.get(ref)
+        detail |= {
+            "place_ref": ref,
+            "held_by": None if stop is None else {"name": stop.name, "at_km": stop.at_km},
+        }
+        issues.append(
+            Issue(
+                code="settle_not_carried",
+                severity="info" if stop is not None else "warning",
+                message=f"{folded}, so its settle on {ref} is not carried: "
+                + (
+                    f"the stop {stop.name!r} (km {stop.at_km}) holds that place."
+                    if stop is not None
+                    else "no stop of the day holds that place. Tell the rider it is dropped, "
+                    "or place the stop there."
+                ),
+                detail=detail,
+            )
+        )
+    return issues
 
 
 def _folded_away(

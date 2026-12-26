@@ -32,6 +32,7 @@ def test_each_stop_costs_its_minutes_and_its_detour():
             agreed=30,
         ),
         DAY,
+        True,
         [PALACE, CHURCH],
         SPEED,
     )
@@ -59,6 +60,7 @@ def test_each_prefix_of_the_draft_joins_the_days_stops_and_a_held_place_is_one_s
     stops = price_stops(
         _fit({"place": "node/11", "minutes": 15}, {"at_km": 40.0, "minutes": 5}),
         DAY,
+        True,
         [PALACE, CHURCH],
         SPEED,
     )
@@ -74,13 +76,25 @@ def test_each_prefix_of_the_draft_joins_the_days_stops_and_a_held_place_is_one_s
 
 def test_a_place_off_the_pass_and_a_stop_outside_the_day_are_refused():
     with pytest.raises(Refusal) as unknown:
-        price_stops(_fit({"place": "node/99", "minutes": 5}), DAY, [PALACE], SPEED)
+        price_stops(_fit({"place": "node/99", "minutes": 5}), DAY, True, [PALACE], SPEED)
     assert unknown.value.code == "fit_stop_place_unknown"
     with pytest.raises(Refusal) as outside:
-        price_stops(_fit({"at_km": 61.0, "minutes": 5}), DAY, [], SPEED)
+        price_stops(_fit({"at_km": 61.0, "minutes": 5}), DAY, True, [], SPEED)
     assert outside.value.code == "fit_stop_outside_the_day"
 
 
 def test_a_stop_names_a_place_or_a_kilometre_never_both():
     with pytest.raises(ValueError, match="exactly one"):
         StopFit(day=1, stops=[{"place": "node/11", "at_km": 3.0, "minutes": 5}])
+
+
+def test_a_stop_at_a_days_end_km_is_the_days_only_on_the_last_day():
+    """The end km is the next day's start: priced there, it would be placed on the next."""
+    with pytest.raises(Refusal) as next_days:
+        price_stops(_fit({"at_km": 60.0, "minutes": 5}), DAY, False, [], SPEED)
+    assert next_days.value.code == "fit_stop_outside_the_day"
+    assert "the next day's start" in next_days.value.message
+
+    (last,) = price_stops(_fit({"at_km": 60.0, "minutes": 5}), DAY, True, [], SPEED)
+    (start,) = price_stops(_fit({"at_km": 0.0, "minutes": 5}), DAY, False, [], SPEED)
+    assert (last.at_km, start.at_km) == (60.0, 0.0)

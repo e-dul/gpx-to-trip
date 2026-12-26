@@ -306,7 +306,7 @@ def _add_fit_stops(subparsers: Any) -> None:
             "the selection, or the selection, built again with the draft's stops; its pass"
         ),
         writes="nothing",
-        decisions="D-68, D-86",
+        decisions="D-68, D-86, D-89",
     )
     parser.add_argument(
         "draft",
@@ -346,7 +346,8 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     # A set-aside place is priced too: a stop line naming one asks for it, and
     # resolve-stops places it there (D-84).
     places = selected.discovered.named
-    priced = price_stops(draft, day, places, pacing.speed.detour_speed_kmh)
+    last = day.day == variant.days[-1].day
+    priced = price_stops(draft, day, last, places, pacing.speed.detour_speed_kmh)
     newest = newest_adjustment(run, selected)
     adjustments, research_path = ([], None) if newest is None else newest[1:]
     prefixes = drafted_candidates(priced, selected.candidates, places)
@@ -409,6 +410,7 @@ def _handle_fit_stops(args: argparse.Namespace) -> Result:
     issues = [
         *_request_issues(run, selected.proposal.request_record),
         *_folds(final_day, drafted),
+        *_not_carried(final_day),
     ]
     if pricing.room_minutes[0] is None or entries[0].get("outcome") == "no_deadline":
         issues.append(
@@ -482,6 +484,15 @@ def _folds(day: Any, drafted: set[str]) -> list[Issue]:
         for found in (day.schedule or {}).get("violations") or []
         if found.get("code") == "break_absorbed_by_rider_stop"
         and round(float((found.get("detail") or {}).get("rider_stop_at_km") or -1), 3) in at_km
+    ]
+
+
+def _not_carried(day: Any) -> list[Issue]:
+    """The adjustments whose break the draft's stops took in, as the placement recorded them (D-89)."""
+    return [
+        Issue(**found)
+        for found in ((day.schedule or {}).get("placement") or {}).get("issues") or []
+        if found.get("code") in ("settle_not_carried", "move_not_carried")
     ]
 
 

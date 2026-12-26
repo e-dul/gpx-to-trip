@@ -352,7 +352,7 @@
      "at": "end"
     }
    ],
-   "observe": "fit-stops on day 1 and day 3 with an adjustment on day 2: each day built alone, its answer unchanged by that (D-68); a stop at a non-last day's end km is priced for that day and placed on the next, an open fault."
+   "observe": "fit-stops on day 1 and day 3 with an adjustment on day 2: each day built alone, its answer unchanged by that (D-68); a stop at a non-last day's end km is refused as outside the day, the next day's start (D-68)."
   },
   {
    "id": "what-if-adjustment-refused",
@@ -404,7 +404,7 @@
      "at": "break"
     }
    ],
-   "observe": "a drafted stop folds the break the newest adjustment settles: fit-stops crashes with a KeyError, an open fault (D-85, D-89)."
+   "observe": "a drafted stop folds the break the newest adjustment settles: the settle is not carried, a warning, no stop holding its place (D-85, D-89)."
   }
  ]
 }

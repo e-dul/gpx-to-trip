@@ -1197,6 +1197,29 @@ def test_a_cache_dir_can_be_given(capsys, tmp_path, multi_day_gpx, monkeypatch):
     assert not (tmp_path / ".cache").exists()
 
 
+def test_the_call_names_its_cache_root_on_stderr(capsys, tmp_path, multi_day_gpx, monkeypatch):
+    """A run under another --runs-dir shares nothing with the warm cache: say where it is."""
+    from gpx_to_trip.cli.app import main
+
+    _fake_overpass(monkeypatch)
+    lines = {}
+    for name, extra in {
+        "default": (),
+        "given": ("--cache-dir", str(tmp_path / "shared-cache")),
+        "off": ("--no-cache",),
+    }.items():
+        run = _wanting(capsys, tmp_path, "water", slug=name)
+        main(["find-places-along-route", str(multi_day_gpx), "--run", run, *extra])
+        err = capsys.readouterr().err
+        lines[name] = [line for line in err.splitlines() if "Overpass cache" in line]
+
+    assert lines == {
+        "default": [f"... Overpass cache: {(tmp_path / '.cache' / 'overpass').resolve()}"],
+        "given": [f"... Overpass cache: {(tmp_path / 'shared-cache').resolve()}"],
+        "off": ["... Overpass cache: off (--no-cache)"],
+    }
+
+
 def test_resolve_stops_writes_the_first_version_naming_what_it_read(
     capsys, tmp_path, single_day_gpx
 ):

@@ -397,43 +397,23 @@ def amend_record(
                 detail={"fields": unknown, **({"renamed": renamed} if renamed else {})},
             )
         ]
+    before = previous.request.model_dump(mode="json")
     request = previous.request.model_dump(mode="json")
-    stated, assumed = dict(previous.stated), dict(previous.assumed)
-    derived = dict(previous.derived)
-    changed: list[str] = []
+    named: list[str] = []
     for name, value in amendment.request.items():
         if name == DAY_TERMS and isinstance(value, dict):
-            days, day_changes = _amended_days(request.get(DAY_TERMS) or {}, value)
-            for key in day_changes:
-                changed.append(key)
-                for account in (stated, assumed, derived):
-                    for held in [k for k in account if k == key or k.startswith(f"{key}.")]:
-                        account.pop(held)
-            request[DAY_TERMS] = days
+            request[DAY_TERMS], day_keys = _amended_days(request.get(DAY_TERMS) or {}, value)
+            named += day_keys
             continue
         if name in NESTED_REQUEST_FIELDS and isinstance(value, dict):
-            merged = dict(request.get(name) or {})
-            for key, sub in value.items():
-                if merged.get(key) != sub:
-                    changed.append(f"{name}.{key}")
-                    for account in (stated, assumed, derived):
-                        account.pop(f"{name}.{key}", None)
-                merged[key] = sub
             # The whole-field quote stays for the values it still describes; a
             # changed one is covered by its own dotted key, which takes
             # precedence (RequestRecord.derived), or by a new whole-field quote.
-            request[name] = merged
+            request[name] = {**(request.get(name) or {}), **value}
+            named += [f"{name}.{key}" for key in value]
             continue
-        if request.get(name) != value:
-            changed.append(name)
-            for account in (stated, assumed, derived):
-                for key in [k for k in account if k == name or k.startswith(f"{name}.")]:
-                    account.pop(key)
         request[name] = value
-
-    stated.update(amendment.stated)
-    assumed.update(amendment.assumed)
-    derived.update(amendment.derived)
+        named.append(name)
     try:
         trip = TripRequest.model_validate(request)
     except ValidationError as exc:
@@ -445,6 +425,18 @@ def amend_record(
                 detail={"errors": [error["msg"] for error in exc.errors()]},
             )
         ]
+    # A value changes where its validated form does: "08:00" is "08:00:00",
+    # 28 is 28.0, and an omitted optional is its default.
+    after = trip.model_dump(mode="json")
+    changed = [key for key in named if _value_at(after, key) != _value_at(before, key)]
+    stated, assumed = dict(previous.stated), dict(previous.assumed)
+    derived = dict(previous.derived)
+    for account in (stated, assumed, derived):
+        for key in [k for k in account if any(k == c or k.startswith(f"{c}.") for c in changed)]:
+            account.pop(key)
+    stated.update(amendment.stated)
+    assumed.update(amendment.assumed)
+    derived.update(amendment.derived)
     quotes, unquoted = _amended_quotes(previous, trip, amendment, assumed, derived)
     accounting = {*amendment.stated, *amendment.assumed, *amendment.derived}
     unaccounted = [
@@ -504,7 +496,10 @@ def _value_at(request: dict[str, Any], key: str) -> Any:
 
 
 def _amended_days(held: dict[str, Any], given: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """``day_terms`` with an amendment's days merged in, and the path of each value changed.
+    """``day_terms`` with an amendment's days merged in, and the path of each value given.
+
+    A path is a candidate change: ``amend_record`` keeps those whose validated
+    value differs from the previous one's.
 
     A day the amendment names takes the fields it names, its ``limits`` one
     level in, as the trip's ``limits`` do; a day given null is removed, each

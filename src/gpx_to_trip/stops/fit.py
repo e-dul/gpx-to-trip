@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from gpx_to_trip.day.stops import on_day_km
 from gpx_to_trip.models.base import PlaceRef
 from gpx_to_trip.models.plan import DayPlan
 from gpx_to_trip.models.stages import StopFit
@@ -56,11 +57,13 @@ def _place(ref: str, places: Sequence[Place]) -> Place:
 
 
 def price_stops(
-    fit: StopFit, day: DayPlan, places: Sequence[Place], speed_kmh: float
+    fit: StopFit, day: DayPlan, last: bool, places: Sequence[Place], speed_kmh: float
 ) -> list[PricedStop]:
     """Each drafted stop's place, minutes and detour, in the draft's order.
 
     A stop outside the day is refused: the day built with it would not hold it.
+    The day's end kilometre is the next day's but on the last day
+    (``on_day_km``), and no day holds a kilometre past the route's end.
     """
     priced = []
     for stop in fit.stops:
@@ -69,11 +72,13 @@ def price_stops(
             at_km, name, detour = place.at_km, stop.name or place.name, detour_min(place, speed_kmh)
         else:
             at_km, name, detour = float(stop.at_km or 0.0), stop.name, 0.0
-        if not day.start_km - 1e-9 <= at_km <= day.end_km + 1e-9:
+        if not on_day_km(at_km, day.start_km, day.end_km, last) or at_km > day.end_km:
             raise Refusal(
                 "fit_stop_outside_the_day",
                 f"{name or stop.place or f'km {at_km:.1f}'} is at km {at_km:.1f}, outside day "
-                f"{day.day} (km {day.start_km:.1f}–{day.end_km:.1f}).",
+                f"{day.day} (km {day.start_km:.1f}–{day.end_km:.1f}"
+                + ("" if last else ", its end km the next day's start")
+                + ").",
                 detail={"day": day.day, "at_km": at_km},
             )
         priced.append(PricedStop(name, stop.place, at_km, stop.minutes, detour))

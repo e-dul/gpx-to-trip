@@ -108,7 +108,16 @@ _RESOLUTION = Shape(after=_positions)
 # What the next step reads of a saved request, saved or read again: one cut, so the
 # two answers for a version cannot differ.
 _REQUEST = Shape(
-    top=("path", "version", "track", "stop_lines", "open_questions", LOCKED_DECISIONS, "note")
+    top=(
+        "path",
+        "version",
+        "track",
+        "start_date_text",
+        "stop_lines",
+        "open_questions",
+        LOCKED_DECISIONS,
+        "note",
+    )
 )
 _WORKER_COUNTS = ("spend", "carried_sources", "budget_note")
 

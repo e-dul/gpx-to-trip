@@ -26,6 +26,7 @@ from gpx_to_trip.runs import (
 )
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document
+from gpx_to_trip.utils.clock import date_text
 
 __all__ = ["add_subcommands"]
 
@@ -388,6 +389,9 @@ def _saved_data(
         # request records what they gave (§1), and a later call needs one that
         # works from wherever it runs.
         "track": {"given": record.request.track, "resolved": str(resolved.resolve())},
+        # The ride date with its weekday, as the report states it; null where the
+        # request fixes none (request_has_no_start_date).
+        "start_date_text": date_text(record.request.start_date),
         "fields_with_a_value": set_fields(record.request),
         "stated": sorted(record.stated),
         "quoted_items": {key: len(items) for key, items in sorted(record.quotes.items())},

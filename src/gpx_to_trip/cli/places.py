@@ -286,6 +286,12 @@ def _search(
         else {}
     )
     cache = None if replay is not None else _places_cache(args, run)
+    # Named before the first query: a run under another --runs-dir shares
+    # nothing with the warm cache, and only the timings would show it.
+    if cache is not None:
+        progress(f"Overpass cache: {cache.root.resolve()}")
+    else:
+        progress(f"Overpass cache: off ({'a replay' if replay is not None else '--no-cache'})")
     # Built once: every place of every category is positioned against it.
     index = TrackIndex(track.points)
 

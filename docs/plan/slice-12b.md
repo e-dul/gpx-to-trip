@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 rows 6 and 7 and tasks 1 to 6 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 and tasks 1 to 6 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -10,10 +10,8 @@ slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** task 7 rows 6 and 7 and tasks 1 to 6 are built (§ *Design*,
-each task's or row's *Built*); next task 7 (rows 1–5), then task 8, each
-verified with `replay_versions.py --ref d93dcf2`, which now compares
-responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
+**To pick up:** tasks 1 to 7 are built (§ *Design*, each task's or row's
+*Built*; 0.101.0); next task 8, the closing run, on the owner's go. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
 and its citations in § *Design* corrected; § *The items as found* keeps them
 as found, at 941965b (row 4's `stage/adjust.py:65-84` check is now at lines
@@ -52,7 +50,7 @@ one replay whose differences are named, as 11a did.
 | 4 | The agent's decisions as a list, an item a decision, each capped (**built**, 2026-12-26) | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
 | 5 | The requests' contact, set by the user (**built**, 2026-12-26) | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
 | 6 | A worker result checked against another day's plan (**built**, 2026-12-26) | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
-| 7 (rows 1–5) | The rows from 12a: `--amend`'s comparison, the ride date's weekday, the Overpass cache root, `fit-stops`' two faults | by each row | by each row |
+| 7 (rows 1–5) | The rows from 12a: `--amend`'s comparison, the ride date's weekday, the Overpass cache root, `fit-stops`' two faults (**built**, 2026-12-26) | by each row | by each row |
 | 8 | The closing run (§ *Scope*, item 6) | a run | § *Done when*; its review with the `review-run` skill, which answers *the planner read package source* and carries the two closing checks |
 
 ## What it deliberately leaves out
@@ -673,15 +671,38 @@ would replace it.
    "minutes": null}`. *Done when* (L0): both recorded forms amend with no
    `amend_change_unaccounted`, a real change still needs its quote. Replay:
    no difference.
+   *Built* (2026-12-26, 0.101.0 with rows 2–5). `amend_record` merges as
+   before, collecting each key the amendment names (`_amended_days`' paths
+   now candidates), validates, then keeps as changed only a key whose value
+   in the validated dump differs from the previous one's; provenance is
+   dropped for those alone, so a restated value keeps its quote. Tests
+   (`test_request_versions.py`): `"09:00"` against `"09:00:00"`,
+   `resupply_every` in its short form against its dumped one and a day's
+   `"10:00:00"` against `"10:00"` amend with the request and `stated`
+   unchanged; `"09:00"` with a real `max_distance_km` change names that key
+   alone. Both fail on the old code. The row's `{"km": 28}` is the shape
+   before `resupply_every.every`; tested on today's shape.
 2. **The ride date's weekday.** `save-request`'s response and short view
    gain `start_date_text` (`utils/clock.date_text`, «Saturday 5 June 2027»),
    null without a date: a response field, its readers none but the agent.
    The plan stores no weekday (owner, 2026-12-24, item 3). *Done when*
    (L0): the response shows it; null without a date.
+   *Built*. `_saved_data` adds `start_date_text`, so `query-request`
+   answers it too; the short view keeps it beside `track`. Tests:
+   `test_cli_run.py::test_the_saved_request_states_the_ride_dates_weekday`
+   (null, then «Saturday 5 June 2027»), `test_cli_short.py`'s request view.
+   *Readers* (`grep -rn start_date_text src scripts tests/helpers`): none
+   but the two lines writing it. No document lists the response's keys, so
+   the skill is unchanged.
 3. **The Overpass cache root on stderr.** `find-places-along-route` writes
    one `progress` line naming the cache root, or that the cache is off,
    before its first query (`cli/places._places_cache`). *Done when* (L0):
    the command's stderr names the root, with and without `--cache-dir`.
+   *Built*. `_search` writes `Overpass cache: <root, resolved>` once before
+   its categories, or `Overpass cache: off (--no-cache)` / `(a replay)`.
+   Test: `test_cli_places.py::test_the_call_names_its_cache_root_on_stderr`,
+   the default, `--cache-dir` and `--no-cache`. No script parses the
+   progress lines (grep over `scripts/`).
 4. **`fit-stops` and a settle its draft folded.** The sweep adds a case:
    `move` indexes `index_of` as `settle` does (`day/stops.py:507-513`), so a
    draft folding a moved break crashes alike. Both by D-89: an adjustment
@@ -691,6 +712,26 @@ would replace it.
    replay, `d1-rest-1.00h` settled) answers, naming the settle not carried;
    the same with a `move`. 12a's dry-run case changes from the crash to the
    answer (`--expect`).
+   *Built*. `day/stops.place_stops` carries only the settles and moves
+   whose break the day it builds holds; each other one is recorded in the
+   day's placement `issues` (`_not_carried`): a settle `settle_not_carried`
+   (D-89's code and severities: `info` where a stop of the day holds the
+   place, `warning` where none does), a move `move_not_carried` (`info`, a
+   new code: the break's rest is taken in the folding stop, and what the
+   fold took away is already `only_service_removed`'s). `fit-stops` returns
+   both from the final day. One implementation in the build, not a check in
+   the handler, so any build that drops one says so; today only
+   `fit-stops`' drafts reach it (a selection's own build holds its breaks).
+   D-89 amended (rule, why, detail; 62 → 72 lines by `decision_counts.py`);
+   `fit-stops`' help cites D-89. Tests: the dry-run case
+   `test_a_draft_folding_a_settled_break_is_answered` (no xfail;
+   `settle_not_carried` `warning`, the draft at a position holding no place);
+   `test_cli_adjust.py::test_fit_stops_says_a_move_of_a_break_its_stop_takes_in_is_not_carried`,
+   which fails on the old code with `KeyError: 'd1-rest-1.00h'`.
+   *Decided while building, to overrule:* a second code for the move rather
+   than one code for both (`settle_not_carried` keeps save-plan's meaning);
+   the skill gains no line, the issue's message saying what to tell the
+   rider (SKILL.md is at its 1,200-line budget).
 5. **One bound for a draft stop at a day's end.** `stops/fit.price_stops`
    accepts `at_km` with `start_km ≤ at_km < end_km`, or `≤ end_km` on the
    last day, as `day/stops.stop_on_day` places it; otherwise
@@ -698,6 +739,28 @@ would replace it.
    version (D-48). *Done when* (L0): a draft at a non-last day's end km is
    refused; at the last day's end km accepted. Replay: a difference only
    where a recorded draft sat at a day's end, each named.
+   *Built*. `day/stops.on_day_km` is the one bound (`from_km ≤ km`, and
+   `km < to_km` but on the last day), read by `stop_on_day`, `day_part_on`
+   (which held it twice before) and `stops/fit.price_stops`, which takes the
+   day's lastness and also refuses a km past the day's end; the epsilons
+   it had are gone, so what is priced is what is placed. The refusal's
+   message names the end km as the next day's start. Tests:
+   `test_stops_fit.py::test_a_stop_at_a_days_end_km_is_the_days_only_on_the_last_day`;
+   the dry-run case renamed
+   `test_a_stop_at_a_non_last_days_end_is_refused_as_the_next_days` (no
+   xfail). D-68 unchanged: its rule (a draft priced by placing it) is what
+   the fix restores.
+   *Rows 1–5 as run:* `uv run pytest` 3532 passed, 1 skipped, 0 xfailed,
+   12 `BudgetWarning` (none new); `ruff check .` clean (`ruff format
+   --check` flags `docs/plan/future/research/router-cascade.md` alone, not
+   touched here). `replay_versions.py --ref HEAD` (876e7d6, tasks 1–6
+   built): without `--expect`, every `save-request` response differs by
+   `/data/start_date_text: added` and nothing else in 16 of 16; with
+   `--expect 'responses/*-save-request::/data/start_date_text: *'` none
+   differs, exit 0, wall 74.3 s against 74.5 s. Rows 1, 3, 4 and 5 change
+   nothing a recorded scenario holds: no amendment restates a value in
+   another form, stderr is not recorded, and no recorded draft folds an
+   adjusted break or sits at a day's end. Tool candidates: none.
 6. **A replay on the recording's clock** (§ *The items as found*, *From
    slice 12a*, row 6; swept and prototyped at d93dcf2, 2026-12-26). Built
    before tasks 4 and 6, whose replays name differences in the two

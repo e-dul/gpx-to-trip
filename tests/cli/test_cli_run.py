@@ -431,6 +431,21 @@ def test_save_request_writes_the_request_into_the_run(capsys, tmp_path):
     assert envelope["data"]["source"] == "conversation with the rider"
 
 
+def test_the_saved_request_states_the_ride_dates_weekday(capsys, tmp_path):
+    """The 11-14 run worked out the weekday by hand; the response gives it, or null."""
+    run = _new_run(capsys, tmp_path)
+    undated = _write(tmp_path / "record.json", _record_document())
+    _, envelope = _run(capsys, "save-request", undated, "--run", run)
+    assert envelope["data"]["start_date_text"] is None
+
+    document = _record_document()
+    document["request"]["start_date"] = "2027-06-05"
+    document["stated"]["start_date"] = "the fifth of June"
+    dated = _write(tmp_path / "record.json", document)
+    _, envelope = _run(capsys, "save-request", dated, "--run", run)
+    assert envelope["data"]["start_date_text"] == "Saturday 5 June 2027"
+
+
 def test_a_request_with_a_value_nothing_accounts_for_is_refused(capsys, tmp_path):
     """The fault §1 exists to prevent: a limit the planner supplied, read as the rider's."""
     run = _new_run(capsys, tmp_path)
