@@ -253,11 +253,18 @@ def test_each_field_example_resolves_on_its_commands_data(capsys, tmp_path, sing
     )
     _, proposed = _run(capsys, "propose-stages", "--run", run)
     variant = proposed["data"]["variants"][0]["variant_id"]
-    argv = {"propose-stages": [], "query-stages": ["--variant", variant]}
+    argv = {
+        "propose-stages": ["--run", run],
+        "query-stages": ["--variant", variant, "--run", run],
+        "schema": ["--model", "plan"],
+        "query-local-facts": ["PL"],
+    }
 
     assert set(argv) == set(FIELD_EXAMPLES)
-    for command, path in FIELD_EXAMPLES.items():
-        _, projected = _run(capsys, command, *argv[command], "--field", path, "--run", run)
+    for command, example in FIELD_EXAMPLES.items():
+        # The path, without the flags an example names after it.
+        path = example.split(" ", 1)[0]
+        _, projected = _run(capsys, command, *argv[command], "--field", path)
         assert projected["status"] != "error", (command, path, projected["message"])
         assert "field_unknown" not in {i["code"] for i in projected["issues"]}, command
 

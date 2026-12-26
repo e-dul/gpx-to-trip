@@ -83,9 +83,14 @@ FIELD_HELP_SHORT = (
 # short help printed one example for every command, and a run tried it three
 # times on query-stages, whose data it did not fit (20261223T082700Z). A command
 # with no example here prints none rather than one that misleads; each is tested.
+# An example a command's other flags shape names them after the path, in brackets:
+# schema's data is one model's, and `$defs` alone was refused three times in a run.
+# query-local-facts' country help named chains.Żabka, a chain the store does not hold.
 FIELD_EXAMPLES = {
     "propose-stages": "variants.*.days.*.finish_time",
     "query-stages": "variant.days.*.stops.*.name",
+    "schema": "schema.$defs.DayPlan.properties (with --model plan)",
+    "query-local-facts": "chains.Biedronka (with the country PL)",
 }
 
 

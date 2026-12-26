@@ -66,7 +66,7 @@ def add_subcommands(subparsers: object) -> None:
         default=None,
         help=(
             "A country's ISO code, as the request's stretches hold it (PL): its file, narrowed "
-            "by --field (rules, chains.Żabka, years.2026). Omitted with --run: the run's days."
+            "by --field (rules, chains.<brand>, years.<YYYY>). Omitted with --run: the run's days."
         ),
     )
     parser.add_argument(
