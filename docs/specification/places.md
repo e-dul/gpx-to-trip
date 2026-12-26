@@ -90,6 +90,8 @@ radius uncovered.
   error page like a 429 waits until its message has been read (future/v2.md).
 - The query text and the raw response are written into the run beside the parsed
   artifact, and every query becomes a `Source` record.
+- A request names itself by the prefetch's user agent, its contact the
+  user's (D-80).
 
 What it must never imply:
 

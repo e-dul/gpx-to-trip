@@ -191,8 +191,10 @@ than asserted — and testable offline. Kept on a measurement (2026-12-17, one
 smoke run each way on route 1): off, the sights worker spent its 12 retrievals
 confirming what places are, 7 identities and no hours or visit time; on, the
 same 12 settled hours on the ride date and a visit's length. Off saved $0.22
-of $2.52. The user agent names its contact because Wikimedia refused six of
+of $2.52. The user agent names a contact because Wikimedia refused six of
 one call's summaries to a client with none (2026-12-05), and none with it.
+The contact is the user's, set in `GPX_TO_TRIP_CONTACT`, never a value in the
+code: a user of the package sends no one else's address (owner, 2026-12-23).
 What it fetches is what OpenStreetMap holds, or a geosearch sent only a
 coordinate, so D-19 is not in play.
 
@@ -224,8 +226,10 @@ counting the prefetch against A-17 (the cap is the agents').
   candidate's list and nothing else, so it meets no floor (D-77) and counts as
   no worker's spend.
 - **The bounds**, as discovery's are: one user agent, a 10 s timeout per
-  fetch, the pace D-80b sets. The user agent names the project, its version and its contact
-  address.
+  fetch, the pace D-80b sets. The user agent names the project, its version
+  and the contact `GPX_TO_TRIP_CONTACT` sets, read at each request; unset or
+  blank, no contact, and no issue in a response (a throttled fetch reports as
+  a failed one). Discovery's requests carry the same user agent (D-11).
 
 ### D-80a — What the prefetch carries across a run, settles, and keeps as text
 

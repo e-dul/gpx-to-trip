@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 rows 6 and 7 and tasks 1 to 4 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 rows 6 and 7 and tasks 1 to 5 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -10,8 +10,8 @@ slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** task 7 rows 6 and 7 and tasks 1 to 4 are built (§ *Design*,
-each task's or row's *Built*); next task 5, then tasks 6 to 8 in § *Tasks*' order, each
+**To pick up:** task 7 rows 6 and 7 and tasks 1 to 5 are built (§ *Design*,
+each task's or row's *Built*); next task 6, then tasks 7 (rows 1–5) and 8 in § *Tasks*' order, each
 verified with `replay_versions.py --ref d93dcf2`, which now compares
 responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
@@ -50,7 +50,7 @@ one replay whose differences are named, as 11a did.
 | 2 | `schema --help` gives no example path (**built**, 2026-12-26) | a local fix | L0: the help names a `$defs` path that resolves |
 | 3 | `query-request`: a request's stop lines and locks with their ids (**built**, 2026-12-26) | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
 | 4 | The agent's decisions as a list, an item a decision, each capped (**built**, 2026-12-26) | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
-| 5 | The requests' contact, set by the user | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
+| 5 | The requests' contact, set by the user (**built**, 2026-12-26) | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
 | 6 | A worker result checked against another day's plan | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
 | 7 (rows 1–5) | The rows from 12a: `--amend`'s comparison, the ride date's weekday, the Overpass cache root, `fit-stops`' two faults | by each row | by each row |
 | 8 | The closing run (§ *Scope*, item 6) | a run | § *Done when*; its review with the `review-run` skill, which answers *the planner read package source* and carries the two closing checks |
@@ -447,6 +447,37 @@ run (task 8, live) fetches Wikipedia unidentified.
 cases, unset (no `(` in the User-Agent, Overpass and the fetch alike) and set
 (the value carried); `src/` holds no e-mail address (grep). Replay: no
 difference (recordings answer by URL).
+
+*Built* (2026-12-26, after task 4; 0.99.1, patch: no run document records
+the User-Agent, but a live run without the variable is throttled by
+Wikimedia, so its fetches can differ). `constants/network`'s `CONTACT` and
+`USER_AGENT` replaced by `CONTACT_ENVIRONMENT = "GPX_TO_TRIP_CONTACT"`;
+`user_agent()` in a new `utils/network.py`, read at each call, the value
+stripped. *Decided while building:* the function is in `utils`, not
+`overpass`: `test_only_overpass_and_prefetch_touch_the_network` refuses one
+network module importing the other, and `constants` holds no function.
+`bench_endpoints.py` calls it too. `smoke_run.py` passes the runner's
+variable through when set and not blank (stripped). D-80 (*Why*, *Detail*)
+holds the rule, D-11's *Detail* cites it (D-80 57 → 61 lines, D-11 83 →
+85); README's *Contact* paragraph under *Sources and attribution*;
+architecture.md's `constants` and `utils` rows. The owner's development
+environment sets the variable in `~/.bashrc` (the owner) and the untracked
+`.claude/settings.local.json` (for the project's Claude Code sessions).
+Readers' grep (`\bCONTACT\b|USER_AGENT|user_agent|User-Agent|GPX_TO_TRIP_CONTACT`
+over `src/`, `scripts/`, `tests/helpers/`, `tests/unit/`, `tests/scripts/`):
+the three requests (`overpass.http_transport`, `http_status`,
+`prefetch/fetch.http_get`), `bench_endpoints.py`, `smoke_run.py` and the
+tests; no other reader, and no run document records the header. Tests: L0
+`tests/unit/test_utils_network.py` (unset, blank, set with spaces);
+`test_prefetch_fetch.py`'s identification test, unset and set, over all
+three requests (`http_status` added); `test_smoke_run.py`, the runner's
+contact passed through only where set (unset, blank, set). *Done when*, as
+run: `uv run pytest` 3510 passed, 1 skipped, 2 xfailed; `ruff check .`
+clean; no e-mail address in `src/` (grep for any address: none);
+`replay_versions.py --ref d93dcf2`: without `--expect` `multi-day-alt` 6
+documents and `multi-day-short` 8 differ, task 4's; with task 4's two
+`--expect` none differs, exit 0, no response differs (recordings answer by
+URL). Tool candidates: none.
 
 ### Task 6 — a worker result checked against the right brief
 

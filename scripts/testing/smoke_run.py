@@ -62,6 +62,7 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -526,6 +527,10 @@ def session_options(
     ):
         if planner.get(key):
             env[name] = str(planner[key])
+    # The requests' contact, the runner's own where it sets one (D-80): without it a live
+    # run fetches Wikipedia unidentified.
+    if os.environ.get("GPX_TO_TRIP_CONTACT", "").strip():
+        env["GPX_TO_TRIP_CONTACT"] = os.environ["GPX_TO_TRIP_CONTACT"].strip()
     if network == "recorded":
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
     if not prefetch:

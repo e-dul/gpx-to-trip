@@ -10,8 +10,8 @@ import pytest
 from helpers.prefetch_helpers import SUMMARY, _ranked
 
 from gpx_to_trip import __version__
-from gpx_to_trip.constants.network import CONTACT, USER_AGENT
-from gpx_to_trip.overpass import http_transport
+from gpx_to_trip.constants.network import CONTACT_ENVIRONMENT
+from gpx_to_trip.overpass import http_status, http_transport
 from gpx_to_trip.prefetch.fetch import (
     http_get,
     prefetch,
@@ -123,8 +123,14 @@ def test_a_place_with_no_reference_is_not_fetched():
     assert references(_ranked(historic="castle"), "pl") == []
 
 
-def test_the_fetch_identifies_itself_as_discovery_does_with_a_contact(monkeypatch):
-    # Wikimedia counts a User-Agent with no contact as unidentified (D-80).
+@pytest.mark.parametrize("contact", [None, "someone@example.org"])
+def test_the_fetch_and_discovery_carry_the_contact_the_environment_sets(monkeypatch, contact):
+    # Wikimedia counts a User-Agent with no contact as unidentified (D-80); none is
+    # in the code, so a user of the package sends no one else's address.
+    if contact is None:
+        monkeypatch.delenv(CONTACT_ENVIRONMENT, raising=False)
+    else:
+        monkeypatch.setenv(CONTACT_ENVIRONMENT, contact)
     sent = []
 
     def capture(request, timeout):
@@ -132,13 +138,16 @@ def test_the_fetch_identifies_itself_as_discovery_does_with_a_contact(monkeypatc
         raise urllib.error.URLError("captured")
 
     monkeypatch.setattr(urllib.request, "urlopen", capture)
-    for send in (lambda: http_get("https://example.org"), lambda: http_transport("https://x", "q")):
+    for send in (
+        lambda: http_get("https://example.org"),
+        lambda: http_transport("https://x", "q"),
+        lambda: http_status("https://x/status"),
+    ):
         with pytest.raises(urllib.error.URLError):
             send()
 
-    assert sent == [USER_AGENT, USER_AGENT]
-    assert USER_AGENT == f"gpx-to-trip/{__version__} ({CONTACT})"
-    assert "@" in CONTACT
+    suffix = f" ({contact})" if contact else ""
+    assert sent == [f"gpx-to-trip/{__version__}{suffix}"] * 3
 
 
 def test_a_url_two_candidates_share_is_fetched_once_for_both():

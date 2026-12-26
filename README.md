@@ -111,6 +111,8 @@ Planning a trip sends data to third parties:
 
 The other commands make no network requests.
 
+**Contact.** The project's contact address is gpx.to.trip.planner@gmail.com. The package sends no address of its own: set `GPX_TO_TRIP_CONTACT` to yours (an e-mail address or a URL) and every request to Overpass, Wikipedia, Wikidata and the listed websites names it in its User-Agent, as their operators ask. Without it, Wikimedia counts the client as unidentified and allows it 10 requests a minute, so some of a run's summaries can fail to fetch.
+
 Generated reports are intended to identify the external sources actually consulted, their retrieval times, the claims or planning decisions they informed, and relevant verification gaps.
 
 Project-level dependencies, data providers, services, and adapted materials will be documented as they are incorporated. Third-party material remains subject to its own license and usage conditions.

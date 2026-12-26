@@ -62,7 +62,7 @@ not a failure. Paste the table into docs/plan/future/v3.md § Rotating Overpass
 instances, which holds the decision.
 
 **It queries community-run instances.** Requests go one at a time with a pause
-between them (``--pause-s``), carrying the project's own ``USER_AGENT``, and
+between them (``--pause-s``), carrying the project's own ``user_agent()``, and
 the default run is two queries per endpoint. Keep it that way: a bench that
 earns the project a block has measured nothing worth having.
 
@@ -95,12 +95,12 @@ from gpx_to_trip.constants.network import (
     DEFAULT_ENDPOINT,
     DEFAULT_QUERY_BUDGET,
     DEFAULT_QUERY_TIMEOUT_S,
-    USER_AGENT,
 )
 from gpx_to_trip.constants.places import CATEGORIES, Category
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.overpass import filter_count, http_transport
 from gpx_to_trip.utils.geo import Point, TrackIndex, cumulative_distances_m, decimate_indices
+from gpx_to_trip.utils.network import user_agent
 
 # The circles' vertex spacing as a fraction of the radius, as the package sent
 # them before rectangles replaced them (D-11). Bench-only, so the two forms
@@ -514,7 +514,7 @@ def read_status(endpoint: str) -> Status:
     because the two are the same instance by definition.
     """
     url = endpoint.rsplit("/", 1)[0] + "/status"
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     status = Status(endpoint=endpoint)
     try:
         with urllib.request.urlopen(request, timeout=30.0) as response:

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from gpx_to_trip import __version__
-
 # Measured 2026-11-10 against `overpass-api.de`, over two runs of three
 # interleaved rounds on `example/single-day.gpx`: this instance answered the
 # same objects -- equal digests of the sorted `(osm_type, osm_id)` set on
@@ -109,10 +107,10 @@ ENVIRONMENT = "GPX_TO_TRIP_RECORDINGS"
 PREFETCH_ENVIRONMENT = "GPX_TO_TRIP_PREFETCH"
 
 
-# What the two network modules, ``overpass`` and ``prefetch.fetch``, identify
-# themselves as (D-11, D-80): the project's name and version and a contact
-# address, the project's own and public by intent. Wikimedia counts a client
-# whose User-Agent carries no contact as unidentified, 10 requests a minute,
-# and refused six of one call's summaries for it (2026-12-05).
-CONTACT = "gpx.to.trip.planner@gmail.com"
-USER_AGENT = f"gpx-to-trip/{__version__} ({CONTACT})"
+# The variable naming the contact the two network modules, ``overpass`` and
+# ``prefetch.fetch``, put in their User-Agent beside the project's name and
+# version (D-80): read at each request, never a value in code, so a user of the
+# package sends no one else's address. Wikimedia counts a client whose
+# User-Agent carries no contact as unidentified, 10 requests a minute, and
+# refused six of one call's summaries for it (2026-12-05).
+CONTACT_ENVIRONMENT = "GPX_TO_TRIP_CONTACT"

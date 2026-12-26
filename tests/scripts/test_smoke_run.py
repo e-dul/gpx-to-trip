@@ -454,6 +454,24 @@ def test_the_prefetch_is_switched_off_only_when_asked(tmp_path, monkeypatch, pre
     assert options["env"].get("GPX_TO_TRIP_PREFETCH") == (None if prefetch else "off")
 
 
+@pytest.mark.parametrize("contact", [None, "", "someone@example.org"])
+def test_the_runners_contact_is_passed_through_only_where_set(tmp_path, monkeypatch, contact):
+    import types
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeAgentOptions = lambda **kwargs: kwargs
+    fake.HookMatcher = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    if contact is None:
+        monkeypatch.delenv("GPX_TO_TRIP_CONTACT", raising=False)
+    else:
+        monkeypatch.setenv("GPX_TO_TRIP_CONTACT", contact)
+    options = smoke_run.session_options(
+        smoke_run.Recorder(), tmp_path, tmp_path / "results", tmp_path / "source", "live", {}
+    )
+    assert options["env"].get("GPX_TO_TRIP_CONTACT") == (contact or None)
+
+
 @pytest.mark.parametrize("ttl", [None, "5m", "1h"])
 def test_the_cache_lifetime_is_set_only_when_asked(tmp_path, monkeypatch, ttl):
     import types

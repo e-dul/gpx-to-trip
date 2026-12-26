@@ -59,11 +59,11 @@ from gpx_to_trip.constants.network import (
     RETRY_DELAYS_S,
     SERVER_ERROR_CHARS,
     STATUS_TIMEOUT_S,
-    USER_AGENT,
 )
 from gpx_to_trip.constants.places import Category, TagGroup
 from gpx_to_trip.types.network import CachedResponse, Chunk, FetchResult, GroupQuery
 from gpx_to_trip.utils.geo import BoundingBox, Segment
+from gpx_to_trip.utils.network import user_agent
 
 # Local socket timeout, generous enough to let the server reach its own.
 _DEFAULT_HTTP_TIMEOUT_S = 180.0
@@ -296,7 +296,7 @@ def http_transport(
     request = urllib.request.Request(
         endpoint,
         data=query.encode("utf-8"),
-        headers={"User-Agent": USER_AGENT, "Content-Type": "text/plain; charset=utf-8"},
+        headers={"User-Agent": user_agent(), "Content-Type": "text/plain; charset=utf-8"},
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=timeout_s) as response:
@@ -310,7 +310,7 @@ def status_url(endpoint: str) -> str:
 
 def http_status(url: str, timeout_s: float = STATUS_TIMEOUT_S) -> str:
     """GET the status page at ``url`` and return its body: the real call, replaced in tests."""
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     with urllib.request.urlopen(request, timeout=timeout_s) as response:
         return response.read().decode("utf-8", errors="replace")
 

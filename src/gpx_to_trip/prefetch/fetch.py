@@ -39,7 +39,6 @@ from gpx_to_trip.constants.network import (
     MAX_BODY_BYTES,
     MIN_INTERVAL_S,
     REFUSED_STATUSES,
-    USER_AGENT,
     WIKIMEDIA_IN_FLIGHT,
 )
 from gpx_to_trip.local_facts import store_chain
@@ -57,6 +56,7 @@ from gpx_to_trip.prefetch.pace import Pace, lane, retry_wait, wikimedia
 from gpx_to_trip.prefetch.page import homepage, page_text, read_response
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.network import Carried, Earlier, Fetched, Prefetched, Refused
+from gpx_to_trip.utils.network import user_agent
 
 __all__ = [
     "beside",
@@ -78,7 +78,7 @@ _FETCH_TIMEOUT_S = 10.0
 
 def http_get(url: str, timeout_s: float = _FETCH_TIMEOUT_S) -> tuple[int, str, str]:
     """GET ``url``: the HTTP status, the content type and the body as text."""
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     with urllib.request.urlopen(request, timeout=timeout_s) as response:
         body = response.read(MAX_BODY_BYTES)
         charset = response.headers.get_content_charset() or "utf-8"
