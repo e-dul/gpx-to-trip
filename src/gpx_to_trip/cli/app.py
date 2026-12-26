@@ -266,7 +266,7 @@ HELP = frozenset({"-h", "--help"})
 # registered command is in exactly one group; _build_parser refuses otherwise,
 # so a new command is placed here or the CLI does not start.
 COMMAND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Open the run, take the request (§0, §1)", ("new-run", "save-request")),
+    ("Open the run, take the request (§0, §1)", ("new-run", "save-request", "query-request")),
     ("Inspect the route (§2)", ("inspect-route",)),
     ("Discover places (§3)", ("find-places-along-route", "query-places")),
     (

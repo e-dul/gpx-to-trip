@@ -16,6 +16,7 @@ from helpers.cli_helpers import (
     _write,
 )
 
+from gpx_to_trip.constants.stops import LOCKED_DECISIONS
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.manifest import ManifestDocument, RunManifest
 from gpx_to_trip.run_inputs import document_read, inputs_outside
@@ -674,3 +675,53 @@ def test_an_amendment_needs_a_request_to_amend(capsys, tmp_path):
     code, envelope = _run(capsys, "save-request", path, "--amend", "--run", run)
     assert code == EXIT_INPUT_ERROR
     assert _issue_codes(envelope) == {"amend_without_request"}
+
+
+SCENARIO_INPUTS = Path("tests/fixtures/scenarios/multi-day-short/inputs")
+
+
+def test_query_request_answers_each_version_as_save_request_did(capsys, tmp_path):
+    """Whole, --amend, whole: the answer for a version is its save's (D-42, D-44).
+
+    ``locks_checked_against`` is the version before, whole or amended; read
+    from ``derived_from`` the third would answer none.
+    """
+    run = _new_run(capsys, tmp_path)
+    whole = str(SCENARIO_INPUTS / "003-request-record.json")
+    saves = [
+        ("save-request", whole),
+        ("save-request", str(SCENARIO_INPUTS / "013-amendment-1.json"), "--amend"),
+        ("save-request", whole),
+    ]
+    answers = []
+    for argv in saves:
+        code, envelope = _run(capsys, *argv, "--run", run)
+        assert code == EXIT_OK, envelope
+        answers.append(envelope["data"])
+    assert [a["version"] for a in answers] == [1, 2, 3]
+    assert [a["locks_checked_against"] for a in answers] == [
+        None,
+        "input/request-record-v1.json",
+        "input/request-record-v2.json",
+    ]
+    assert answers[0]["stop_lines"] and answers[0][LOCKED_DECISIONS]
+
+    for version, saved in enumerate(answers, start=1):
+        code, read = _run(capsys, "query-request", "--version", str(version), "--run", run)
+        assert code == EXIT_OK and read["data"] == saved, version
+    code, newest = _run(capsys, "query-request", "--run", run)
+    assert newest["data"] == answers[-1]
+    assert "v3 of 3" in newest["message"]
+
+    code, refused = _run(capsys, "query-request", "--version", "4", "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(refused) == {"request_version_unknown"}
+    _, terms = _run(capsys, "query-request", "--field", "request.day_terms", "--run", run)
+    assert terms["status"] == "ok" and "request.day_terms" in terms["data"]
+
+
+def test_query_request_on_a_run_with_no_request_is_refused(capsys, tmp_path):
+    run = _new_run(capsys, tmp_path)
+    code, envelope = _run(capsys, "query-request", "--run", run)
+    assert code == EXIT_INPUT_ERROR
+    assert _issue_codes(envelope) == {"request_missing"}

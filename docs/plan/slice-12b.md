@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 rows 6 and 7 and tasks 1 and 2 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 rows 6 and 7 and tasks 1 to 3 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -10,8 +10,8 @@ slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** task 7 rows 6 and 7 and tasks 1 and 2 are built (§ *Design*,
-each task's or row's *Built*); next task 3, then tasks 4 to 8 in § *Tasks*' order, each
+**To pick up:** task 7 rows 6 and 7 and tasks 1 to 3 are built (§ *Design*,
+each task's or row's *Built*); next task 4, then tasks 5 to 8 in § *Tasks*' order, each
 verified with `replay_versions.py --ref d93dcf2`, which now compares
 responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
@@ -48,7 +48,7 @@ one replay whose differences are named, as 11a did.
 | 7.7 | `replay_versions.py` comparing the responses, not only the documents (**built**, 2026-12-26) | a development tool, no product change | § *Design*, task 7 row 7: `tests/scripts/test_replay_versions.py`, two replays answering alike and a changed response named; first used on rows 4 and 5's replay, the changed answers named with `--expect` |
 | 1 | `validate-plan --field checks_passed` refused (**built**, 2026-12-26) | a local fix | L0: the key the short view shows is accepted by `--field` |
 | 2 | `schema --help` gives no example path (**built**, 2026-12-26) | a local fix | L0: the help names a `$defs` path that resolves |
-| 3 | `query-request`: a request's stop lines and locks with their ids | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
+| 3 | `query-request`: a request's stop lines and locks with their ids (**built**, 2026-12-26) | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
 | 4 | The agent's decisions as a list, an item a decision, each capped | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
 | 5 | The requests' contact, set by the user | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
 | 6 | A worker result checked against another day's plan | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
@@ -298,6 +298,40 @@ the two places it reads a request record's lines or day terms (step 1's
 one; an unknown version is refused; `--field request.day_terms` resolves. Replay: no difference (no recorded
 call). The closing run's review counts request-record reads (§ *Scope*,
 item 4).
+
+*Built* (2026-12-26, after task 2; 0.98.0, minor: a new command).
+`query-request [--version N] --run` in `cli/run.py` beside `save-request`,
+in `COMMAND_GROUPS`' §0–§1 group. `_saved_data` takes the path and version
+rather than a `Document`, so both commands build their data from it; the
+message's account of the record (`_accounted`) is shared too. One short view,
+`short._REQUEST`, under both names. `locks_checked_against` is the
+highest-numbered request row below N; `track.resolved` against the caller's
+directory, option (a). The skill: step 1's save paragraph names it (rewrapped,
+no line added: SKILL.md was at its 1200-line budget) and §3.1 takes
+`candidate_id` from `save-request`'s or `query-request`'s `stop_lines`.
+*Decided while building:* no run's request is refused `request_missing`, the
+code four commands already give it; the message says `v<N> of <newest>`.
+*Found while building:* docs/development/architecture.md no longer lists
+`cli.run`'s commands (only its measured chain, which no run has yet), so
+nothing there changed; D-02e had gone to 83 lines against its 75 with task 1,
+now 74, the reason a view's key is read moved into *Rejected*, and the
+`widened` detail left to its docstring. A save that changes nothing (D-44)
+answers `locks_checked_against` with its own path, the newest before the
+call; `query-request` for that version answers the one before it, which is
+what its locks were checked against when it was written. Readers' grep
+(`_saved_data|"query-stages"` over `src/`, `scripts/`, `tests/helpers/`):
+`_saved_data` is per module, `cli/run.py`'s two calls only; no script keeps a
+command list. Tests (`tests/cli/test_cli_run.py`, 2 new): on `multi-day-short`'s
+`003-request-record` whole, `013-amendment-1` `--amend`, `003` whole again,
+each `--version`'s data equals its save's whole data (`locks_checked_against`
+v1, v2 for v2 and v3; `stop_lines` and `locked_decisions` non-empty), the
+newest by default, `--version 4` refused `request_version_unknown`,
+`--field request.day_terms` resolves; a run with no request refused
+`request_missing`. *Done when*, as run: `uv run pytest` 3498 passed,
+1 skipped, 2 xfailed; `ruff check .` clean; `replay_versions.py --ref
+d93dcf2`: no document or response differs in 16 of 16 (wall 65.2 s against
+72.5 s, every command ~10 % slower, those nothing touched too: the machine's
+load). Tool candidates: none.
 
 ### Task 4 — the agent's decisions as a list
 

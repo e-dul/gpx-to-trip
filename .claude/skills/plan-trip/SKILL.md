@@ -147,9 +147,9 @@ uv run gpx-to-trip save-request <record.json> --run <run>
 ```
 
 It writes `input/request-record-v<N>.json` and **refuses** a value nothing
-accounts for (D-42): the fix is to ask the rider, never to invent the quote. It
-also refuses a `track` that does not resolve, and reports the resolved path,
-the track to pass to every later command that takes one.
+accounts for (D-42), the fix to ask the rider, never to invent the quote, and a
+`track` that does not resolve; the resolved path is the track every later
+command takes. `query-request [--version N]` repeats the answer, saving nothing.
 
 After a saved version that adds what the pass did not search for — more than
 one day where no request said so when discovery started, or new
@@ -351,8 +351,8 @@ Every `mandatory_stops` line, and every `locked_decisions` line that names a
 place or a position, is read here — and only read: matching is the tool's, and
 nothing is planned yet. Write `<run>/stops/readings.json` (`schema --model
 stop-readings --example`): one reading per line, the line **named by its
-`candidate_id`** from the last `save-request` response's `stop_lines`, never a
-record read or a probe call; never its words, which the tool copies — beside what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
+`candidate_id`** from the last `save-request` response's `stop_lines`, or
+`query-request`'s, never a record read or a probe call; never its words, which the tool copies — beside what it names — a `name`, a kilometre (`at_km`) **only where the rider gave
 one**, or where the line names the route's start or end ("starting in
 Millbrook", "when the route finishes"): then `0` or the length `inspect-route`
 measured, a number and never "start" or "end", which on a multi-day trip would

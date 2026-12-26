@@ -105,6 +105,11 @@ def _failing_checks(data: dict[str, Any], omitted: list[str]) -> None:
 
 
 _RESOLUTION = Shape(after=_positions)
+# What the next step reads of a saved request, saved or read again: one cut, so the
+# two answers for a version cannot differ.
+_REQUEST = Shape(
+    top=("path", "version", "track", "stop_lines", "open_questions", LOCKED_DECISIONS, "note")
+)
 _WORKER_COUNTS = ("spend", "carried_sources", "budget_note")
 
 # What the next step reads of a proposed variant (procedure §4): which to
@@ -204,17 +209,8 @@ SHAPES: dict[str, Shape] = {
         keep={"fetched.*": ("candidate_ref", "name", "ok", "first_line", "error")},
     ),
     "validate-plan": Shape(after=_failing_checks),
-    "save-request": Shape(
-        top=(
-            "path",
-            "version",
-            "track",
-            "stop_lines",
-            "open_questions",
-            LOCKED_DECISIONS,
-            "note",
-        )
-    ),
+    "save-request": _REQUEST,
+    "query-request": _REQUEST,
     "query-research": Shape(drop=("candidates.*.failed_research", "unreached.*.failed_research")),
     "save-worker-result": Shape(drop=_WORKER_COUNTS),
     "merge-research": Shape(drop=_WORKER_COUNTS),

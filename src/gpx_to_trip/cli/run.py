@@ -24,7 +24,7 @@ from gpx_to_trip.runs import (
     open_run,
     slug_for_track,
 )
-from gpx_to_trip.types.result import Issue, Result
+from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document
 
 __all__ = ["add_subcommands"]
@@ -353,29 +353,36 @@ def _handle_save_request(args: argparse.Namespace) -> Result:
     return Result.from_issues(
         "save-request",
         _saved_message(record, document),
-        _saved_data(record, document, resolved, previous_path),
+        _saved_data(record, document.path, document.number, resolved, previous_path),
         [*issues, *revision_unchanged(document)],
     )
 
 
 def _saved_message(record: RequestRecord, document: Document) -> str:
     return (
-        f"Saved the request for {record.request.title!r}: "
+        f"Saved the request for {record.request.title!r}: {_accounted(record)}. {document.stated}."
+    )
+
+
+def _accounted(record: RequestRecord) -> str:
+    """How the record accounts for its values, as both commands' messages say it."""
+    return (
         f"{len(record.stated)} field(s) and "
         f"{sum(len(items) for items in record.quotes.values())} list item(s) in the rider's "
         "own words, "
         f"{len(record.derived)} worked out from their words, "
         f"{len(record.assumed)} assumed and labelled, "
-        f"{len(record.open_questions)} question(s) still open. {document.stated}."
+        f"{len(record.open_questions)} question(s) still open"
     )
 
 
 def _saved_data(
-    record: RequestRecord, document: Document, resolved: Path, previous_path: str | None
+    record: RequestRecord, path: Path, version: int, resolved: Path, previous_path: str | None
 ) -> dict[str, Any]:
+    """What ``save-request`` answers, and ``query-request`` for a saved version."""
     return {
-        "path": str(document.path),
-        "version": document.number,
+        "path": str(path),
+        "version": version,
         "request": record.request.model_dump(mode="json"),
         # The resolved path as well as the rider's own spelling of it: the
         # request records what they gave (§1), and a later call needs one that
@@ -402,9 +409,77 @@ def _saved_data(
     }
 
 
+def _add_query_request(subparsers: Any) -> None:
+    parser = add_command(
+        subparsers,
+        "query-request",
+        "Read a saved request record as save-request answered it: its stop lines, locks and terms.",
+        reads="the run's newest request record, or --version's",
+        writes="nothing",
+        decisions="D-02e, D-42, D-44",
+        detail=(
+            "The data save-request returned for that version, read and never checked again: "
+            "stop_lines with each line's candidate_id, locked_decisions, open_questions, and "
+            "the request itself by --field (request.day_terms). locks_checked_against is the "
+            "version before it; track.resolved is resolved against the caller's directory, "
+            "as every reader of the track resolves it."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        type=int,
+        default=None,
+        help="The record input/request-record-v<N>.json to read (default: the run's newest).",
+    )
+    add_run_option(parser, required=True)
+    parser.set_defaults(handler=_handle_query_request)
+
+
+def _handle_query_request(args: argparse.Namespace) -> Result:
+    """A saved request record as ``save-request`` answered it, from ``_saved_data``.
+
+    Read alone: the checks ran when it was saved, and a record that passed them
+    then is the run's request whatever a check says today (D-42). The version
+    before it is the one its locks were checked against.
+    """
+    run = open_run(args.run)
+    rows = sorted(run.documents("request-record"), key=lambda row: row.get("number") or 0)
+    if not rows:
+        raise Refusal(
+            "request_missing",
+            "This run holds no request record. Save one with save-request first.",
+        )
+    if args.version is None:
+        row = rows[-1]
+    else:
+        row = next((r for r in rows if r.get("number") == args.version), None)
+        if row is None:
+            held = ", ".join(str(r.get("number")) for r in rows)
+            raise Refusal(
+                "request_version_unknown",
+                f"This run holds no request record v{args.version}; its versions: {held}.",
+            )
+    version = int(row["number"])
+    earlier = [r for r in rows if (r.get("number") or 0) < version]
+    path = run.path / str(row["path"])
+    record = RequestRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    track = Path(record.request.track)
+    resolved = track if track.is_absolute() else Path.cwd() / track
+    newest = int(rows[-1]["number"])
+    return Result.ok(
+        "query-request",
+        (
+            f"Request record v{version} of {newest} for {record.request.title!r}: "
+            f"{_accounted(record)}. Read from {row['path']}."
+        ),
+        _saved_data(record, path, version, resolved, str(earlier[-1]["path"]) if earlier else None),
+    )
+
+
 def add_subcommands(subparsers: Any) -> None:
     """Register this module's subcommands on the top-level parser."""
     _add_new_run(subparsers)
     _add_save_request(subparsers)
+    _add_query_request(subparsers)
     _add_append_note(subparsers)
     _add_close_run(subparsers)
