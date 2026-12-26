@@ -24,7 +24,7 @@ from gpx_to_trip import hours, survey
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.places import CATEGORIES
 from gpx_to_trip.constants.stops import AREA_OPTIONS
-from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
+from gpx_to_trip.hours import hours_sentence, shut_issue
 from gpx_to_trip.legs import riding_h_at_km, window_km
 from gpx_to_trip.models.stops import (
     NearestCandidate,
@@ -564,5 +564,5 @@ def match_placement(match: StopMatch, rule: str = "effort") -> StopPlacement | N
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=match.researched,
         candidates_in_reach=None if match.decided else match.in_reach,
-        hours=stop_hours(match.place, match.hours),
+        hours=match.hours,
     )

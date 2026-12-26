@@ -15,7 +15,7 @@ from typing import Any
 
 from gpx_to_trip import hours
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
-from gpx_to_trip.hours import hours_sentence, shut_issue, stop_hours
+from gpx_to_trip.hours import hours_sentence, shut_issue
 from gpx_to_trip.legs import riding_h_at_km
 from gpx_to_trip.models.stops import StopPlacement, StopWeight
 from gpx_to_trip.reach import detour_min
@@ -146,7 +146,7 @@ def place_decided(
         within_stop_time=within,
         weight=StopWeight(value=round(weight.value, 3), components=list(weight.components)),
         researched=weighed,
-        hours=stop_hours(place, reading),
+        hours=reading,
     ).model_dump(mode="json")
     reach = (
         f"{place.offset_m:.0f} m off the track at km {place.at_km:.2f}, reached off the "

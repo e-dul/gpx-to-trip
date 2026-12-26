@@ -26,8 +26,8 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
 from gpx_to_trip.climbs import find_climbs
+from gpx_to_trip.dev.page import dev_page
 from gpx_to_trip.prefetch import fetch
-from gpx_to_trip.report.dev_page import dev_page
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.survey import stretch_gaps
 

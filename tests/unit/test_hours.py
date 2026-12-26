@@ -157,7 +157,8 @@ def test_a_verdict_says_what_it_read_and_when():
     """A reading a reader cannot check against the value is taken on trust."""
     verdict = hours.evaluate(MEASURED, dt.datetime(2026, 11, 5, 11, 30))
 
-    assert verdict.to_dict() == {
+    assert verdict.model_dump() == {
+        "opening_hours": MEASURED,
         "reading": "shut",
         "reason": verdict.reason,
         "rule": "Mo-Th off",

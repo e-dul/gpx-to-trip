@@ -6,7 +6,7 @@ import argparse
 import json
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
 from gpx_to_trip.cli.support import newest_request, outside_run_issues, read_discovered
 from gpx_to_trip.constants.research import FUNNELS
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS, STRETCH_BREAK_KM
@@ -126,11 +126,7 @@ def _add_query_places(subparsers: Any) -> None:
         writes="nothing",
         decisions="D-02c, D-55, D-86, D-88",
     )
-    parser.add_argument(
-        "--places",
-        default=None,
-        help="A discovery pass in the run (default: the run's newest).",
-    )
+    add_places_option(parser)
     parser.add_argument(
         "--category",
         action="append",

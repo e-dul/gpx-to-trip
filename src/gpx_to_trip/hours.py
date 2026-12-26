@@ -37,11 +37,10 @@ from gpx_to_trip.local_facts import chain_leads, covered, day_at
 from gpx_to_trip.models.base import Claim
 from gpx_to_trip.models.research import ClaimFinding, MergedCandidate
 from gpx_to_trip.models.sources import period_covers
-from gpx_to_trip.models.stops import StopHours
+from gpx_to_trip.models.stops import Reading, StopHours
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Place
 from gpx_to_trip.types.result import Issue
-from gpx_to_trip.types.stops import Verdict
 from gpx_to_trip.utils.clock import Moment, clock_text, easter_sunday
 
 __all__ = ["claim_for", "evaluate", "read_place", "schedule_answers", "schedule_unreadable"]
@@ -101,7 +100,7 @@ class _HolidayUnknown(Exception):
     """A ``PH`` rule decides the reading and whether the date is a holiday is unknown."""
 
 
-def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None) -> Verdict:
+def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None) -> StopHours:
     """Read ``value`` against ``when``.
 
     ``when`` may be a full moment or a bare time. A bare time can only answer
@@ -114,25 +113,35 @@ def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None
     rule's other selectors do not select the date, the whole value is unknown
     (D-04, D-101).
     """
+
+    def hours_read(
+        reading: Reading, reason: str, rule: str | None = None, checked_at: str | None = None
+    ) -> StopHours:
+        return StopHours(
+            opening_hours=value, reading=reading, reason=reason, rule=rule, checked_at=checked_at
+        )
+
     if value is None or not value.strip():
-        return Verdict("unknown", "No opening_hours is mapped for this place.")
+        return hours_read("unknown", "No opening_hours is mapped for this place.")
     text = value.strip()
     lowered = text.lower()
     if any(token in _EASTER.sub(" ", lowered) for token in _UNREADABLE):
-        return Verdict(
+        return hours_read(
             "unknown",
             f"{text!r} uses part of the opening_hours syntax this does not read, so it is "
             "unknown rather than read as a closure.",
         )
     if when is None:
-        return Verdict("unknown", f"{text!r} is mapped, and no moment was given to read it at.")
+        return hours_read("unknown", f"{text!r} is mapped, and no moment was given to read it at.")
     date = when.date() if isinstance(when, dt.datetime) else None
     moment = when.time() if isinstance(when, dt.datetime) else when
     checked_at = _moment_text(date, moment)
     if lowered in ("24/7", "24/7 open"):
-        return Verdict("open", f"{text!r} is open at every hour.", rule=text, checked_at=checked_at)
+        return hours_read(
+            "open", f"{text!r} is open at every hour.", rule=text, checked_at=checked_at
+        )
 
-    verdict: Verdict | None = None
+    verdict: StopHours | None = None
     unmatched_selectors = False
     for rule in (part.strip() for part in text.split(";")):
         if not rule:
@@ -140,14 +149,14 @@ def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None
         try:
             read = _read_rule(rule, date, moment, holiday)
         except _HolidayUnknown:
-            return Verdict(
+            return hours_read(
                 "unknown",
                 f"{rule!r} in {text!r} applies on public holidays, and whether "
                 f"{checked_at} falls on one is unknown, so the whole value is unknown.",
                 checked_at=checked_at,
             )
         if read is None:
-            return Verdict(
+            return hours_read(
                 "unknown",
                 f"{rule!r} in {text!r} is not a rule this reads, so the whole value is "
                 "unknown rather than partly believed.",
@@ -162,7 +171,7 @@ def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None
         if matches:
             # Later rules override earlier ones, which is what lets
             # "Mo-Th off; Fr-Sa 16:00-24:00" mean what it says.
-            verdict = Verdict(
+            verdict = hours_read(
                 "open" if open_now else "shut",
                 (
                     f"{rule!r} covers {checked_at}"
@@ -175,19 +184,19 @@ def evaluate(value: str | None, when: Moment | None, holiday: bool | None = None
     if verdict is not None:
         return verdict
     if unmatched_selectors:
-        return Verdict(
+        return hours_read(
             "unknown",
             f"{text!r} selects by weekday or month and no date was given, so what it says "
             f"at {checked_at} is unknown.",
             checked_at=checked_at,
         )
     if date is None:
-        return Verdict(
+        return hours_read(
             "unknown",
             f"No rule in {text!r} applies without a date, so it is unknown at {checked_at}.",
             checked_at=checked_at,
         )
-    return Verdict(
+    return hours_read(
         "shut",
         f"No rule in {text!r} covers {_moment_text(date, moment)}, which the syntax reads as shut.",
         rule=text,
@@ -458,7 +467,9 @@ def _moment_text(date: dt.date | None, moment: dt.time) -> str:
     return f"{date.strftime('%a %Y-%m-%d')} {clock}"
 
 
-def read_place(place: Place, when: Moment | None, local_facts: LocalFacts | None = None) -> Verdict:
+def read_place(
+    place: Place, when: Moment | None, local_facts: LocalFacts | None = None
+) -> StopHours:
     """``place``'s mapped hours at ``when``, on the date where the route is (D-101).
 
     Without local facts or a date, the value alone, as ``evaluate`` reads it.
@@ -488,39 +499,26 @@ def read_place(place: Place, when: Moment | None, local_facts: LocalFacts | None
     for fact in (*day.facts, *leads):
         local_facts.cited.setdefault(fact.id, fact)
     if restricted:
-        return Verdict(
-            "unknown",
-            f"{day.restriction()}: the mapped value read alone says {verdict.reading} "
-            f"({verdict.reason}).{lead_words}",
-            checked_at=verdict.checked_at,
-            facts=(*day.facts, *leads),
+        return verdict.model_copy(
+            update={
+                "reading": "unknown",
+                "reason": f"{day.restriction()}: the mapped value read alone says "
+                f"{verdict.reading} ({verdict.reason}).{lead_words}",
+                "rule": None,
+                "local_facts": [fact.id for fact in (*day.facts, *leads)],
+            }
         )
     if not holiday_read and not leads:
         return verdict
-    return Verdict(
-        verdict.reading,
-        verdict.reason + lead_words,
-        rule=verdict.rule,
-        checked_at=verdict.checked_at,
-        facts=(*(day.facts if holiday_read else ()), *leads),
+    return verdict.model_copy(
+        update={
+            "reason": verdict.reason + lead_words,
+            "local_facts": [fact.id for fact in (*(day.facts if holiday_read else ()), *leads)],
+        }
     )
 
 
-def stop_hours(place: Place, reading: Verdict | None) -> StopHours | None:
-    """The hours reading as it is recorded on a stop, or None where none was made."""
-    if reading is None:
-        return None
-    return StopHours(
-        opening_hours=place.tags.get("opening_hours"),
-        checked_at=reading.checked_at,
-        reading=reading.reading,
-        reason=reading.reason,
-        rule=reading.rule,
-        local_facts=[fact.id for fact in reading.facts],
-    )
-
-
-def hours_sentence(reading: Verdict | None, research_ids: Sequence[str] = ()) -> str:
+def hours_sentence(reading: StopHours | None, research_ids: Sequence[str] = ()) -> str:
     """What a stop's note says about its place's mapped hours.
 
     Said on every reading, including unknown. A note that mentions the hours
@@ -557,7 +555,7 @@ def hours_sentence(reading: Verdict | None, research_ids: Sequence[str] = ()) ->
     )
 
 
-def shut_issue(name: str | None, place: Place, reading: Verdict, document: str = "") -> Issue:
+def shut_issue(name: str | None, place: Place, reading: StopHours, document: str = "") -> Issue:
     """One finding per stop whose place the run's own data says is shut then."""
     return Issue(
         code="stop_place_mapped_shut_on_arrival",

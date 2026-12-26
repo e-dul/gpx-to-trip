@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.report.dev_html import Html, code, gap_text, km_span, table, value_text
+from gpx_to_trip.dev.html import Html, code, gap_text, km_span, table, value_text
 
 
 def test_a_cell_is_escaped_and_its_lines_broken():

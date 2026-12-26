@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.brief import derive_brief, evening_of, example_result
-from gpx_to_trip.cli.parsing import add_command
+from gpx_to_trip.cli.parsing import add_command, add_places_option
 from gpx_to_trip.cli.prefetching import switched_off, write_prefetch
 from gpx_to_trip.cli.support import (
     call_parameters,
@@ -354,14 +354,10 @@ def _add_save_research_plan(subparsers: Any) -> None:
     parser.add_argument(
         "plan", help="Path to the research plan JSON. See `schema --model research-plan`."
     )
-    parser.add_argument(
-        "--places",
-        default=None,
-        help=(
-            "A places.json from find-places-along-route (default: the run's own), read for "
-            "each candidate's name, categories and position. The candidate list is read "
-            "from discovery rather than retyped beside it."
-        ),
+    add_places_option(
+        parser,
+        "Read for each candidate's name, categories and position: the candidate list is "
+        "read from discovery rather than retyped beside it.",
     )
     parser.add_argument(
         "--run",

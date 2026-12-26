@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-from gpx_to_trip.report.dev_svg import corridor_svg
+from gpx_to_trip.dev.svg import corridor_svg
 from gpx_to_trip.types.places import Gap
 from gpx_to_trip.utils.geo import Point, cumulative_distances_m
 

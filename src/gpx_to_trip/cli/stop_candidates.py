@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
 from gpx_to_trip.cli.support import (
     call_parameters,
     outside_run_issues,
@@ -364,11 +364,7 @@ def _add_resolve_stops(subparsers: Any) -> None:
         default=None,
         help="A request record in the run (default: the run's newest).",
     )
-    parser.add_argument(
-        "--places",
-        default=None,
-        help="A discovery pass in the run (default: the run's newest).",
-    )
+    add_places_option(parser)
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_resolve_stops)
 

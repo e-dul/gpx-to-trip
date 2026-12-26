@@ -202,14 +202,16 @@ def test_a_country_the_store_holds_nothing_for_reads_covered_shops_unknown(store
 
 
 def test_a_ban_day_names_the_ban_and_cites_its_facts(store):
+    local = _local()
     reading = read_place(
         _place(10.0, "supplies", tags={**SHOP, "opening_hours": VALUES[0]}),
         dt.datetime(2026, 11, 22, 12, 0),
-        _local(),
+        local,
     )
     assert "Sun 2026-11-22 is a trading-ban day in PL" in reading.reason
-    assert {fact.url for fact in reading.facts} == {_SOURCE["url"]}
-    assert any("trading Sunday" in fact.statement for fact in reading.facts)
+    facts = [local.cited[fact_id] for fact_id in reading.local_facts]
+    assert {fact.url for fact in facts} == {_SOURCE["url"]}
+    assert any("trading Sunday" in fact.statement for fact in facts)
 
 
 def test_a_chain_fact_is_a_lead_never_a_verdict(store):

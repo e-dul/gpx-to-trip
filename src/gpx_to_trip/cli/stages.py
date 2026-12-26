@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
 from gpx_to_trip.cli.support import (
     call_parameters,
     outside_run_issues,
@@ -82,11 +82,7 @@ def _add_propose_stages(subparsers: Any) -> None:
         default=None,
         help="A route-bins table in the run (default: the newest).",
     )
-    parser.add_argument(
-        "--places",
-        default=None,
-        help="A discovery pass in the run (default: the pass the route-bins table was built from).",
-    )
+    add_places_option(parser, default="the pass the route-bins table was built from")
     parser.add_argument(
         "--candidates",
         default=None,

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command
+from gpx_to_trip.cli.parsing import add_command, add_places_option
 from gpx_to_trip.cli.support import (
     inside_the_run,
     read_discovered,
@@ -113,13 +113,9 @@ def _add_save_worker_result(subparsers: Any) -> None:
         decisions="D-17, D-41, D-71, D-76, D-77, D-79, D-96",
     )
     parser.add_argument("result", help="Path to the worker result JSON to save.")
-    parser.add_argument(
-        "--places",
-        default=None,
-        help=(
-            "A places.json from find-places-along-route (default: the run's own), read to "
-            "check that every OSM reference a candidate carries is one this run discovered."
-        ),
+    add_places_option(
+        parser,
+        "Read to check that every OSM reference a candidate carries is one this run discovered.",
     )
     parser.add_argument(
         "--run",

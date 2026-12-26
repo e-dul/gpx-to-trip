@@ -185,9 +185,11 @@ mapping below, the event-log record every call goes through, and a
 `_build_parser` that asks each `cli.<group>` module to register its own
 subcommands. A group module owns its parsers, its handlers, and the prose of
 its responses; `cli.parsing` holds the parser every group builds on --
-`emit`, `JsonArgumentParser`, `add_command`/`add_run_option`, and the
-`--field` projection (`add_field_option`, `project`) -- and `cli.support` what
-a handler reads a run through. Both are separate so a group can use them
+`emit`, `JsonArgumentParser`, `add_command`, the shared options
+(`add_run_option`, `add_places_option`, `add_bin_km_option`,
+`add_ascent_threshold_option`), and the `--field` projection
+(`add_field_option`, `project`) -- and `cli.support` what a handler reads a
+run through. Both are separate so a group can use them
 without importing the module that imports it.
 
 What is *not* in a group module is any rule. A handler parses its arguments,
@@ -338,8 +340,9 @@ steps 1 and 2); the command around it:
 2. Expose parameters that change results as flags, and echo them in the
    output. Do not declare a flag that already exists on other commands for the
    same thing: a common option belongs in `cli.parsing` with one call site per
-   command, as `--run` has, or is registered for every subcommand in
-   `_build_parser`, as `--field` is. `--field` needs nothing from a new
+   command, as `--run` and `--places` have (the command passing in what is
+   its own: why it reads the option, a default of its own), or is registered
+   for every subcommand in `_build_parser`, as `--field` is. `--field` needs nothing from a new
    command -- a reader can project any `data` it returns. Where most of its
    `data` is not what the next step reads, give it a `Shape` in
    `cli.short.SHAPES`.

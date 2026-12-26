@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from gpx_to_trip.types.stops import PricedStop, Pricing, Verdict
+from gpx_to_trip.models.stops import StopHours
+from gpx_to_trip.types.stops import PricedStop, Pricing
 
 
 def test_unknown_hours_are_not_shut():
-    assert Verdict("shut", "stated").shut
-    assert not Verdict("unknown", "no value").shut
+    assert StopHours(reading="shut", reason="stated").shut
+    assert not StopHours(reading="unknown", reason="no value").shut
 
 
 def _pricing(rooms: list[float | None], totals_h: list[float]) -> Pricing:

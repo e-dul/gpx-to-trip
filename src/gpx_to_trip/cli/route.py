@@ -8,7 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.brief import example_result
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import (
+    add_ascent_threshold_option,
+    add_bin_km_option,
+    add_command,
+    add_run_option,
+)
 from gpx_to_trip.climbs import find_climbs, ordered
 from gpx_to_trip.constants.route import (
     CLIMB_MIN_PROMINENCE_M,
@@ -39,7 +44,7 @@ from gpx_to_trip.route import inspect_route
 from gpx_to_trip.runs import open_run, slug_for_track
 from gpx_to_trip.types.result import Issue, Result
 from gpx_to_trip.types.route import RouteSummary, Track
-from gpx_to_trip.utils.geo import DEFAULT_ASCENT_THRESHOLD_M, DEFAULT_PROFILE_BIN_KM
+from gpx_to_trip.utils.geo import DEFAULT_PROFILE_BIN_KM
 from gpx_to_trip.utils.output import dumps
 
 __all__ = ["add_subcommands"]
@@ -168,15 +173,7 @@ def _add_inspect_route(subparsers: Any) -> None:
         decisions="D-02d, D-04, D-09",
     )
     parser.add_argument("gpx", help="Path to the GPX file.")
-    parser.add_argument(
-        "--ascent-threshold-m",
-        type=float,
-        default=DEFAULT_ASCENT_THRESHOLD_M,
-        help=(
-            "Elevation change below this is treated as noise and not counted as ascent "
-            f"(default: {DEFAULT_ASCENT_THRESHOLD_M})."
-        ),
-    )
+    add_ascent_threshold_option(parser)
     parser.add_argument(
         "--gap-threshold-m",
         type=float,
@@ -186,15 +183,11 @@ def _add_inspect_route(subparsers: Any) -> None:
             f"(default: {DEFAULT_GAP_THRESHOLD_M})."
         ),
     )
-    parser.add_argument(
-        "--bin-km",
-        type=float,
-        default=DEFAULT_PROFILE_BIN_KM,
-        help=(
-            "Width of one elevation-profile bin in the saved profile "
-            f"(default: {DEFAULT_PROFILE_BIN_KM}). The response always carries a coarser "
-            "summary of it."
-        ),
+    add_bin_km_option(
+        parser,
+        DEFAULT_PROFILE_BIN_KM,
+        "the saved elevation profile",
+        "The response always carries a coarser summary of it.",
     )
     parser.add_argument(
         "--profile-out",

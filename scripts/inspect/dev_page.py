@@ -5,7 +5,7 @@
 A development script, not a package command: the planner never sees it. It
 reads the run's documents and writes nothing into the run, so a closed run
 gets a page too; by default the page goes beside the run, as
-`runs/<run-id>-dev.html`. What the page holds is `gpx_to_trip.report.dev_page`'s.
+`runs/<run-id>-dev.html`. What the page holds is `gpx_to_trip.dev.page`'s.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import json
 import sys
 from pathlib import Path
 
+from gpx_to_trip.dev.page import dev_page
 from gpx_to_trip.gpx_io import load_track
-from gpx_to_trip.report.dev_page import dev_page
 from gpx_to_trip.runs import Run, open_run
 from gpx_to_trip.utils.geo import Point
 

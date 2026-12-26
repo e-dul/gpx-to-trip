@@ -1,6 +1,6 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: batches 0 and 1 done (2026-12-26); scope and design decided (owner, 2026-12-24).**
+**Status: batches 0 to 2 done (2026-12-26); scope and design decided (owner, 2026-12-24).**
 The consolidation after slices 11, 11a and 12; the rows that change
 behaviour moved to slice 12b (owner, 2026-12-24), so this slice changes
 none and needs no run. Designed at 941965b, the design reviewed and its
@@ -8,8 +8,8 @@ findings applied, every item put to the owner answered (§ *Design*,
 *Put to the owner at design*). Its place in the sequence is PLAN.md
 § Slice order's: after slice 12, before slice 12b.
 
-**To pick up:** § *Tasks*, batch 2, code structure. What batches 0 and
-1 built and measured is § *As built*; each task's design, premise checked
+**To pick up:** § *Tasks*, batch 3, the two designs. What batches 0 to
+2 built and measured is § *As built*; each task's design, premise checked
 against the code at 941965b, is § *Design*.
 
 ## Why it is a slice
@@ -724,6 +724,87 @@ beside a run by a script, never into it). `uv run pytest`: 3,477 passed;
 
 *Tool candidates:* none new. The per-command times over the scenarios
 both sides hold were read from `--json` by a scratch script, once.
+
+### Batch 2 — code structure (2026-12-26)
+
+0.95.1 (owner, 2026-12-26: a patch): no stored document, response or
+issue changes; the one text a caller sees changed is nine commands'
+`--help` (2.6). `uv run
+pytest`: 3,480 passed, 1 skipped; `ruff check` clean (`ruff format
+--check` flags `docs/plan/future/research/router-cascade.md`, at HEAD
+too). `replay_versions.py --ref HEAD` over the 16 scenarios after 2.3 to
+2.6: no document differs, every scenario held on both sides.
+
+- **2.1** `state_summary.py --modules` before the batch: largest fan-out
+  `cli.deliverables` 25, then `cli.app` 23 and `day.stops`, `cli.support`
+  22; largest modules `resolve` and `report.dev_page` 775, `cli.places`
+  761, `utils.geo` 750. After: the same fan-outs, `cli.places` 755 (2.6),
+  `dev.page` 775. `--definitions cli.deliverables` read for 2.5.
+- **2.3** `Verdict` gone: `evaluate` and `read_place` return `StopHours`
+  (`hours.py`), which gains the `shut` property; `Reading` moves from
+  `types.stops` to `models.stops` beside it; `stop_hours` gone, its two
+  callers (`stops/decided.py`, `stops/match.py`) store the reading as
+  read; `InReach.hours` and `StopMatch.hours` are `StopHours`.
+  `read_place`'s readings that add facts are `model_copy` of the value's
+  reading, the facts as ids (each already in `LocalFacts.cited`).
+  `Verdict.to_dict`'s one caller was a test (`test_hours.py`), now
+  `model_dump`, which also pins `opening_hours`; `test_local_facts.py`
+  reads the cited facts through the ids. *Readers* (`-w Verdict`,
+  `stop_hours(` over `src/`, `scripts/`, `tests/`): none left but
+  `grade_run`'s word; architecture.md's `types` row and
+  `types/local_facts.py`'s docstring repointed. *Time*, `--ref HEAD
+  --repeat 3`: `propose-stages` 15.67 → 15.50 s, the whole replay's
+  medians 66.6 → 65.3 s; no `model_construct` needed. No document
+  differed.
+- **2.4** `report/dev_page`, `dev_html`, `dev_svg` → `dev/page`, `html`,
+  `svg` by `move_definitions.py --module`, the three test files renamed
+  (`tests/unit/test_dev_*.py`), `dev/__init__.py` a docstring;
+  architecture.md names `dev` a family by its one reader, its rows
+  renamed; `test_architecture.FAMILIES` gains `dev`. `dev_page.py` on
+  `20261223T082700Z-multi-day-alt` writes the same page, byte-equal
+  (`cmp`).
+- **2.5** `StopCounts.to_dict` and `Register.to_dict` in
+  `types/report.py` replace `_stop_counts` and `_register_counts`.
+  `_PlanParts` holds every read about the plan (version, path,
+  `built_from`, validation, pass, the plan, the merge, `done_for`,
+  `changed`), with `verdict` and `over_limits` as properties; `_metadata`
+  takes it. The handler 133 → 117 lines. *Decided while building:* the
+  prose is read after the plan's reads, not before; both only read, so
+  the response differs only where the prose is refused and the plan
+  cannot be parsed, a crash either way. `save-report`'s three responses
+  on the `multi-day` replay, captured under HEAD and the working tree by
+  a scratch wrapper around `replay_scenario.replay`, differ only by the
+  run's id and folder.
+- **2.6** `add_places_option(parser, why, default)`,
+  `add_bin_km_option(parser, default, of, why)` and
+  `add_ascent_threshold_option(parser, why)` in `cli.parsing`; the ten
+  declarations replaced. `--help --verbose` of all 31 commands diffed
+  before and after, nine differ: the seven commands' `--places` now open
+  «A discovery pass in the run, a places.json find-places-along-route
+  wrote (default: the run's newest)» («the run's own» in three before,
+  the same document: `document_read` takes the newest); `propose-stages`
+  keeps its own default (the pass the route-bins table was built from);
+  `inspect-route`'s and `find-places-along-route`'s `--bin-km` «Width of
+  one bin of <what>, in km», their defaults kept (1.0 and 15.0);
+  `--ascent-threshold-m` the route's sentence in both, `find-places`
+  adding why. Nothing else changed. A test
+  (`test_a_shared_option_says_its_shared_clause_in_every_command`) pins
+  each clause in every command declaring it. architecture.md's
+  `cli.parsing` row and tools.md (the module, and step 2's rule) name
+  them.
+- **2.7** No family of three at the root (pairs only: `resolve` and
+  `resolve_match`, `overpass` and `overpass_cache`, `local_facts` and
+  `local_facts_store`); `test_a_core_module_defines_no_public_dataclass`
+  passes; `cli/`'s dataclasses are each a handler's gathered reads or a
+  response's shape, as before; no module over 800 lines. The `cli/`
+  content beyond `save-report` is re-read at the close with the rest.
+
+*Seen and not built:* none new.
+
+*Tool candidates:* the `save-report` responses compared by a scratch
+wrapper (once): `replay_versions.py` compares documents, not responses,
+so a task whose *Done when* names a response checks it by hand. Not
+proposed until a second task needs it.
 
 ## Decided at scoping (owner, 2026-12-24)
 

@@ -158,6 +158,9 @@ class LocalFactCited(StrictModel):
         )
 
 
+Reading = Literal["open", "shut", "unknown"]
+
+
 class StopHours(StrictModel):
     """What the run's own mapped hours say about the moment the day arrives.
 
@@ -181,7 +184,7 @@ class StopHours(StrictModel):
             "reaches the stop, or the hour alone where the date is unknown."
         ),
     )
-    reading: Literal["open", "shut", "unknown"] = Field(
+    reading: Reading = Field(
         default="unknown",
         description=(
             "What the value says at that moment. 'shut' is a mapped closure worth acting "
@@ -203,6 +206,11 @@ class StopHours(StrictModel):
             "run's sources register."
         ),
     )
+
+    @property
+    def shut(self) -> bool:
+        """Whether the value *says* the place is shut. Unknown is not shut."""
+        return self.reading == "shut"
 
 
 class StopPlacement(StrictModel):

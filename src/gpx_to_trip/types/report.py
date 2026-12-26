@@ -240,6 +240,16 @@ class StopCounts:
                     rider_places += theirs
         return cls(places, rider_places, areas, positions, rider, planner)
 
+    def to_dict(self) -> dict[str, Any]:
+        """The counts by granularity, as ``save-report``'s response states them."""
+        return {
+            "places": self.places,
+            "rider_places": self.rider_places,
+            "areas": self.areas,
+            "positions": self.positions,
+            "area_level": self.area_level,
+        }
+
 
 @dataclass(frozen=True)
 class ResearchedStop:
@@ -328,6 +338,14 @@ class Register:
     uncited: tuple[UncitedSources, ...] | None = None
     inconclusive: int = 0
     wikipedia: bool = False
+
+    def to_dict(self) -> dict[str, int]:
+        """The register in figures: its rows, what else was read, the searches with no result."""
+        return {
+            "rows": len(self.cited),
+            "read_not_cited": sum(group.count for group in self.uncited or ()),
+            "inconclusive": self.inconclusive,
+        }
 
 
 @dataclass(frozen=True)

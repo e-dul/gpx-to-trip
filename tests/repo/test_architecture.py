@@ -344,6 +344,7 @@ SUBPACKAGES = set(LAYERS) - {"core"}
 FAMILIES = {
     "checks",
     "day",
+    "dev",
     "prefetch",
     "ranking",
     "report",

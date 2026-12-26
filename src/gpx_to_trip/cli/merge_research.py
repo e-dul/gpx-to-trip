@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
 from gpx_to_trip.cli.support import (
     call_parameters,
     inside_the_run,
@@ -122,11 +122,7 @@ def _add_merge_research(subparsers: Any) -> None:
             "run). Without one, a finding says who answered it and not what it answers."
         ),
     )
-    parser.add_argument(
-        "--places",
-        default=None,
-        help="A places.json from find-places-along-route (default: the run's own).",
-    )
+    add_places_option(parser)
     parser.add_argument(
         "--run",
         required=True,

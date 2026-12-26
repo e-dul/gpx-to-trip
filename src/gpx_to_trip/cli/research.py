@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
 from gpx_to_trip.cli.support import (
     Selected,
     asked_days,
@@ -70,9 +70,7 @@ def _add_rank_candidates(subparsers: Any) -> None:
             "selection (D-88)."
         ),
     )
-    parser.add_argument(
-        "--places", default=None, help="A discovery pass in the run (default: the run's newest)."
-    )
+    add_places_option(parser)
     add_run_option(parser, required=True)
     parser.set_defaults(handler=_handle_rank_candidates)
 

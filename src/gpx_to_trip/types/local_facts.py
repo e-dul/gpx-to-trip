@@ -17,8 +17,8 @@ class DayFacts:
     unknown. ``unknown_why`` says why one is unknown; ``facts`` are the
     local facts each known answer rests on.
 
-    The closest existing type is :class:`~gpx_to_trip.types.stops.Verdict`, one
-    value read at one moment, and it cannot hold the invariant this exists
+    The closest existing type is :class:`~gpx_to_trip.models.stops.StopHours`,
+    one value read at one moment, and it cannot hold the invariant this exists
     for: **one date's status, read once for every place read on it**, with
     the ban's coverage beside it so each place is read against the same rule.
     """

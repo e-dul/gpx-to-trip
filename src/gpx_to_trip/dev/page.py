@@ -35,8 +35,8 @@ from gpx_to_trip.climbs import find_climbs, ordered
 from gpx_to_trip.constants.places import DEFAULT_GAP_WARNING_KM
 from gpx_to_trip.constants.result import MAP_DAY_COLOURS
 from gpx_to_trip.constants.route import CLIMB_MIN_PROMINENCE_M
-from gpx_to_trip.report.dev_html import Html, code, gap_text, json_text, km_span, table, value_text
-from gpx_to_trip.report.dev_svg import corridor_svg
+from gpx_to_trip.dev.html import Html, code, gap_text, json_text, km_span, table, value_text
+from gpx_to_trip.dev.svg import corridor_svg
 from gpx_to_trip.report.map import thinned, track_profile
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.runs import Run

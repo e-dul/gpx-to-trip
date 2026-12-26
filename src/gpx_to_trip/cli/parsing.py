@@ -3,8 +3,11 @@
 Usage errors reported in the response envelope, each command's one line and
 its manual for ``--help --verbose``, ``emit`` for the one JSON object a call
 prints, and the options every command shares: ``--run`` and ``--field`` with
-its projection over a response's ``data`` (D-02e). Split from ``cli.support``,
-which keeps what a handler needs to read a run.
+its projection over a response's ``data`` (D-02e), and the options several
+share, ``--places``, ``--bin-km`` and ``--ascent-threshold-m``: each declared
+once here, the command passing in what is its own (why it reads the option, a
+default of its own). Split from ``cli.support``, which keeps what a handler
+needs to read a run.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any, NoReturn
 
 from gpx_to_trip.types.result import EXIT_INPUT_ERROR, Result
+from gpx_to_trip.utils.geo import DEFAULT_ASCENT_THRESHOLD_M
 from gpx_to_trip.utils.output import dumps
 
 __all__ = [
@@ -385,4 +389,39 @@ def add_run_option(parser: argparse.ArgumentParser, required: bool = False) -> N
             "Path to a run directory created by new-run. The call is recorded in the run's "
             "event log" + ("." if required else ", and goes unrecorded when omitted.")
         ),
+    )
+
+
+def add_places_option(
+    parser: argparse.ArgumentParser, why: str = "", default: str = "the run's newest"
+) -> None:
+    """Add ``--places``, a discovery pass in the run; ``why`` is why the command reads it."""
+    parser.add_argument(
+        "--places",
+        default=None,
+        help=f"A discovery pass in the run, a places.json find-places-along-route wrote "
+        f"(default: {default})." + (f" {why}" if why else ""),
+    )
+
+
+def add_bin_km_option(
+    parser: argparse.ArgumentParser, default: float, of: str, why: str = ""
+) -> None:
+    """Add ``--bin-km``, the width of the bins ``of`` names; each command keeps its own default."""
+    parser.add_argument(
+        "--bin-km",
+        type=float,
+        default=default,
+        help=f"Width of one bin of {of}, in km (default: {default})." + (f" {why}" if why else ""),
+    )
+
+
+def add_ascent_threshold_option(parser: argparse.ArgumentParser, why: str = "") -> None:
+    """Add ``--ascent-threshold-m``, below which a change in height is noise."""
+    parser.add_argument(
+        "--ascent-threshold-m",
+        type=float,
+        default=DEFAULT_ASCENT_THRESHOLD_M,
+        help="Elevation change below this is treated as noise and not counted as ascent "
+        f"(default: {DEFAULT_ASCENT_THRESHOLD_M})." + (f" {why}" if why else ""),
     )

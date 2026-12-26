@@ -11,7 +11,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from gpx_to_trip.cli.parsing import add_command, add_run_option
+from gpx_to_trip.cli.parsing import (
+    add_ascent_threshold_option,
+    add_bin_km_option,
+    add_command,
+    add_run_option,
+)
 from gpx_to_trip.cli.support import (
     call_parameters,
     discovery_register,
@@ -67,7 +72,6 @@ from gpx_to_trip.types.places import CategoryAnswer, CategoryResult, PlaceSurvey
 from gpx_to_trip.types.result import Result
 from gpx_to_trip.types.runs import Document
 from gpx_to_trip.utils.geo import (
-    DEFAULT_ASCENT_THRESHOLD_M,
     DEFAULT_PROFILE_BIN_KM,
     Point,
     TrackIndex,
@@ -103,21 +107,11 @@ def _add_find_places(subparsers: Any) -> None:
         metavar="CATEGORY=METRES",
         help="Override one category's search radius. Repeatable.",
     )
-    parser.add_argument(
-        "--bin-km",
-        type=float,
-        default=PROFILE_PLACES_BIN_KM,
-        help=f"Width of one bin in the per-bin counts (default: {PROFILE_PLACES_BIN_KM}).",
-    )
-    parser.add_argument(
-        "--ascent-threshold-m",
-        type=float,
-        default=DEFAULT_ASCENT_THRESHOLD_M,
-        help=(
-            "Elevation change below this is treated as noise in the saved route table "
-            f"(default: {DEFAULT_ASCENT_THRESHOLD_M}). Pass the figure the route step "
-            "used, or the table's terrain will not match the profile."
-        ),
+    add_bin_km_option(parser, PROFILE_PLACES_BIN_KM, "the per-bin counts")
+    add_ascent_threshold_option(
+        parser,
+        "It is read for the saved route table: pass the figure the route step used, or the "
+        "table's terrain will not match the profile.",
     )
     parser.add_argument(
         "--route-bin-km",

@@ -1,10 +1,11 @@
 """The stops records: what placing, resolving and pricing a stop pass around.
 
-``Verdict`` is what an ``opening_hours`` value says about one moment, ``shut``
-only where the value says so. ``StopContext`` is what placement reads beyond
-the day, ``InReach`` one place a break could take, ``Mark`` a stop the rule
-derives before it is placed. ``Resolution`` is what a stated stop resolves to,
-and ``Pricing`` with its ``PricedStop`` rows what a draft costs a day's room.
+``StopContext`` is what placement reads beyond the day, ``InReach`` one place
+a break could take, ``Mark`` a stop the rule derives before it is placed.
+``Resolution`` is what a stated stop resolves to, and ``Pricing`` with its
+``PricedStop`` rows what a draft costs a day's room. A place's hours read at a
+moment are :class:`~gpx_to_trip.models.stops.StopHours`, the record a placed
+stop stores.
 
 The classes a stop itself passes through are not here: ``StopPosition``,
 ``StopMatch``, ``DecidedStop``, ``StopPlan`` and ``StopAddition`` stay with
@@ -15,53 +16,16 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from typing import Any, Literal
+from typing import Any
 
 from gpx_to_trip.constants.pacing import DEFAULT_FLAT_SPEED_KMH
 from gpx_to_trip.constants.stops import DEFAULT_STOP_TARGETS
 from gpx_to_trip.models.base import with_refs
 from gpx_to_trip.models.stop_candidates import StopCandidate
-from gpx_to_trip.models.stops import LocalFactCited
+from gpx_to_trip.models.stops import StopHours
 from gpx_to_trip.types.places import CandidateWeight, Discovered, Place
 from gpx_to_trip.types.result import Issue, Refusable
 from gpx_to_trip.utils.clock import Moment
-
-Reading = Literal["open", "shut", "unknown"]
-
-
-@dataclass(frozen=True)
-class Verdict:
-    """What one ``opening_hours`` value says about one moment, and why.
-
-    ``reading`` is the answer and ``reason`` is how it was reached, because a
-    verdict a reader cannot check against the value is a figure to be taken on
-    trust. ``rule`` names the part of the value that decided it, where one did.
-    """
-
-    reading: Reading
-    reason: str
-    rule: str | None = None
-    # The moment the value was read against, as a reader has to be able to
-    # check it: the date and the hour, or the hour alone where no date was
-    # given, or None where there was no moment to read it at.
-    checked_at: str | None = None
-    # The local facts the reading rests on: the date's holiday or ban status,
-    # and a chain's facts as leads (D-101).
-    facts: tuple[LocalFactCited, ...] = ()
-
-    @property
-    def shut(self) -> bool:
-        """Whether the value *says* the place is shut. Unknown is not shut."""
-        return self.reading == "shut"
-
-    def to_dict(self) -> dict[str, str | None]:
-        return {
-            "reading": self.reading,
-            "reason": self.reason,
-            "rule": self.rule,
-            "checked_at": self.checked_at,
-            "local_facts": [fact.model_dump(mode="json") for fact in self.facts],
-        }
 
 
 @dataclass(frozen=True)
@@ -96,7 +60,7 @@ class InReach:
     place: Place
     detour_min: float
     weight: CandidateWeight
-    hours: Verdict
+    hours: StopHours
 
 
 @dataclass(frozen=True)
@@ -370,7 +334,7 @@ class StopMatch:
     # What the match's own mapped hours say at the moment the day reaches it.
     # Carried rather than read again for the same reason ``researched`` is: the
     # weight a reader is shown has to be the weight the choice was made on.
-    hours: Verdict | None = None
+    hours: StopHours | None = None
     # A place a decision chose for this break rather than the ranking: the
     # cost and weight are reported, not used, and nothing was ranked, so how
     # many were in reach is not stated (D-40).

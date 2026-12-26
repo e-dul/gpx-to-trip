@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -39,7 +39,7 @@ from gpx_to_trip.report.verdict import recorded_verdict, report_issues
 from gpx_to_trip.research.done_for import done_counts, research_done_for
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
-from gpx_to_trip.types.report import Metadata, Register, ReportContent, StopCounts
+from gpx_to_trip.types.report import Metadata, ReportContent
 from gpx_to_trip.types.research import DoneFor
 from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document
@@ -129,28 +129,10 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     because the structure is identical across runs.
     """
     run = open_run(args.run)
-    versions = plan_versions(run.path)
-    plan_version = versions[-1] if versions else None
-    plan_relative = f"plans/plan-v{plan_version}.json" if plan_version is not None else None
-    prose, unmarked = _read_prose(args.prose, plan_version)
-    plan_row = next(
-        (row for row in run.documents("plan") if row.get("path") == plan_relative),
-        None,
-    )
-    built_from = list((plan_row or {}).get("derived_from") or [])
-    validation = _plan_validation(run, plan_relative) if plan_relative is not None else None
-
-    verdict = (
-        None if validation is None else {"path": validation["path"], "status": validation["status"]}
-    )
-    issues = report_issues(str(run.path), plan_relative, plan_version, verdict)
-
-    discovery = plan_pass(run, built_from)
-    parts = _plan_parts(run, plan_relative)
-    changed = _changed_since(run, plan_version, parts.parsed)
-    over_limits = (validation or {}).get("over_limits") or []
-
-    stored = _store_prose(run, prose, unmarked, plan_relative, issues)
+    plan = _plan_parts(run)
+    prose, unmarked = _read_prose(args.prose, plan.version)
+    issues = report_issues(str(run.path), plan.relative, plan.version, plan.verdict)
+    stored = _store_prose(run, prose, unmarked, plan.relative, issues)
 
     # The drawings share the report's version, so it is assigned first: the
     # report's text names its own version and time, so it never equals the
@@ -159,16 +141,16 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     now = datetime.now(UTC)
     content = report_content(
         version,
-        _metadata(run, plan_version, plan_relative, built_from, stored, verdict, now),
-        parts.parsed,
-        discovery=discovery,
+        _metadata(run, plan, stored, now),
+        plan.parsed,
+        discovery=plan.discovery,
         backup_categories=tuple(BACKUP_CATEGORIES),
-        done_for=parts.done_for,
-        merged=parts.merged_candidates,
-        changed=changed,
-        over_limits=over_limits,
+        done_for=plan.done_for,
+        merged=plan.merged_candidates,
+        changed=plan.changed,
+        over_limits=plan.over_limits,
         limit_words=_limit_words(run),
-        trip_figures=(validation or {}).get("figures"),
+        trip_figures=(plan.validation or {}).get("figures"),
         prose=prose,
         retrievals=run_source_records(run),
         track=_run_track(run),
@@ -183,9 +165,9 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
     page = _write_page(run, text, version)
     # What the report answers, where it is about a plan; then its own parts.
     inputs = [
-        plan_relative,
-        (validation or {}).get("path"),
-        parts.merged,
+        plan.relative,
+        (plan.validation or {}).get("path"),
+        plan.merged,
         stored and stored.relative,
     ]
     document = run.write_revision(
@@ -194,23 +176,24 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
         directory=REPORT_FOLDER,
         suffix=".md",
         now=now,
-        derived_from=[*filter(None, inputs if plan_relative else []), *maps, page],
+        derived_from=[*filter(None, inputs if plan.relative else []), *maps, page],
     )
-    sections = report_sections(content)
     register = content.register
     data = {
         "path": str(document.path),
         "version": document.number,
-        "plan": plan_relative,
-        "plan_version": plan_version,
-        "validation": verdict,
-        "plan_derived_from": built_from,
+        "plan": plan.relative,
+        "plan_version": plan.version,
+        "validation": plan.verdict,
+        "plan_derived_from": plan.built_from,
         "not_searched": None
         if register.not_searched is None
         else [name for name, _ in register.not_searched],
-        "failed_searches": None if discovery is None else [name for name, _ in register.failed],
-        "register": _register_counts(register),
-        "sections": sections,
+        "failed_searches": None
+        if plan.discovery is None
+        else [name for name, _ in register.failed],
+        "register": register.to_dict(),
+        "sections": report_sections(content),
         "maps": maps,
         "page": page,
         "prose": None
@@ -223,25 +206,26 @@ def _handle_save_report(args: argparse.Namespace) -> Result:
                 if getattr(prose, name)
             ],
         },
-        "stops": _stop_counts(content.stops),
+        "stops": None if content.stops is None else content.stops.to_dict(),
         "changed_since": None
-        if changed is None
+        if plan.changed is None
         else {
-            "plan_version": changed[0],
-            "days_differ": None if changed[1] is None else changed[1][0],
-            "days_kept": None if changed[1] is None else changed[1][1],
+            "plan_version": plan.changed[0],
+            "days_differ": None if plan.changed[1] is None else plan.changed[1][0],
+            "days_kept": None if plan.changed[1] is None else plan.changed[1][1],
         },
-        "research_done_for": None if parts.done_for is None else done_counts(parts.done_for),
+        "research_done_for": None if plan.done_for is None else done_counts(plan.done_for),
         "over_hard_limits": [
-            {key: v.get(key) for key in ("day", "code", "detail")} for v in over_limits
+            {key: v.get(key) for key in ("day", "code", "detail")} for v in plan.over_limits
         ],
     }
     message = (
         f"Wrote version {document.number} of the report to {document.relative}, its rider "
         f"page to {page}, naming "
         + (
-            f"plan version {plan_version} and the {len(built_from)} document(s) it was built from"
-            if plan_version is not None
+            f"plan version {plan.version} and the {len(plan.built_from)} document(s) it was "
+            "built from"
+            if plan.version is not None
             else "no plan version"
         )
         + (
@@ -299,30 +283,14 @@ def _write_page(run: Run, text: str, version: int) -> str:
     return relative
 
 
-def _register_counts(register: Register) -> dict[str, int]:
-    """The register in figures: its rows, what else was read, the searches with no result."""
-    return {
-        "rows": len(register.cited),
-        "read_not_cited": sum(group.count for group in register.uncited or ()),
-        "inconclusive": register.inconclusive,
-    }
-
-
-def _metadata(
-    run: Run,
-    plan_version: int | None,
-    plan_relative: str | None,
-    built_from: list[str],
-    stored: Document | None,
-    verdict: dict[str, Any] | None,
-    now: datetime,
-) -> Metadata:
+def _metadata(run: Run, plan: _PlanParts, stored: Document | None, now: datetime) -> Metadata:
     """What the report closes on: the run, this code, the plan, its verdict and documents."""
+    verdict = plan.verdict
     return Metadata(
         run.run_id,
-        plan_version,
-        plan_relative,
-        tuple(built_from),
+        plan.version,
+        plan.relative,
+        tuple(plan.built_from),
         None if stored is None else stored.relative,
         tool_version=__version__,
         written_at=now,
@@ -333,32 +301,66 @@ def _metadata(
 
 @dataclass(frozen=True)
 class _PlanParts:
-    """What the saved plan gives the report; None throughout where it cannot be read."""
+    """What the report reads of the run about its plan: the newest version, the
+    documents it was built from, its newest verdict and discovery pass, the plan
+    itself with its research and the version before it. None throughout where
+    there is no plan; the plan's own parts None where it cannot be read."""
 
+    version: int | None = None
+    relative: str | None = None
+    built_from: list[str] = field(default_factory=list)
+    validation: dict[str, Any] | None = None
+    discovery: dict[str, Any] | None = None
     parsed: Plan | None = None
     merged: str | None = None
     done_for: list[DoneFor] | None = None
     merged_candidates: MergedCandidates | None = None
+    # The previous plan version and the days compared with it (D-103).
+    changed: tuple[int, tuple[list[int], list[int]] | None] | None = None
+
+    @property
+    def verdict(self) -> dict[str, Any] | None:
+        """The verdict's path and status, as the report and its response name it."""
+        if self.validation is None:
+            return None
+        return {"path": self.validation["path"], "status": self.validation["status"]}
+
+    @property
+    def over_limits(self) -> list[dict[str, Any]]:
+        return (self.validation or {}).get("over_limits") or []
 
 
-def _plan_parts(run: Run, plan_relative: str | None) -> _PlanParts:
-    if plan_relative is None:
-        return _PlanParts()
+def _plan_parts(run: Run) -> _PlanParts:
+    versions = plan_versions(run.path)
+    version = versions[-1] if versions else None
+    relative = f"plans/plan-v{version}.json" if version is not None else None
+    row = next((row for row in run.documents("plan") if row.get("path") == relative), None)
+    built_from = list((row or {}).get("derived_from") or [])
+    read = _PlanParts(
+        version,
+        relative,
+        built_from,
+        validation=None if relative is None else _plan_validation(run, relative),
+        discovery=plan_pass(run, built_from),
+    )
+    if relative is None:
+        return read
     try:
-        text = (run.path / plan_relative).read_text(encoding="utf-8")
-        plan_document = json.loads(text)
+        plan_document = json.loads((run.path / relative).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         # The header then states no granularity rather than a wrong one.
-        return _PlanParts()
+        return read
     parsed = Plan.model_validate(plan_document)
     merged, merged_path = _merged(run)
-    return _PlanParts(
-        parsed,
-        merged_path,
-        research_done_for(
+    return replace(
+        read,
+        parsed=parsed,
+        merged=merged_path,
+        done_for=research_done_for(
             parsed, merged, research_plans(run), worker_results(run), run_brief_dates(run)
         ),
-        merged,
+        merged_candidates=merged,
+        changed=_changed_since(run, version, parsed),
     )
 
 
@@ -400,18 +402,6 @@ def _changed_since(
     except (OSError, ValueError):
         return None
     return previous, days_compared(before.days, plan.days)
-
-
-def _stop_counts(stops: StopCounts | None) -> dict[str, Any] | None:
-    if stops is None:
-        return None
-    return {
-        "places": stops.places,
-        "rider_places": stops.rider_places,
-        "areas": stops.areas,
-        "positions": stops.positions,
-        "area_level": stops.area_level,
-    }
 
 
 def _store_prose(

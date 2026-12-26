@@ -224,3 +224,25 @@ def test_a_usage_error_is_reported_in_the_envelope(capsys):
     envelope = json.loads(capsys.readouterr().out)
     assert envelope["command"] == "save-report"
     assert [issue["code"] for issue in envelope["issues"]] == ["invalid_arguments"]
+
+
+@pytest.mark.parametrize(
+    ("flag", "clause"),
+    [
+        ("--places", "A discovery pass in the run, a places.json find-places-along-route wrote"),
+        ("--bin-km", "Width of one bin of "),
+        ("--ascent-threshold-m", "Elevation change below this is treated as noise and not"),
+    ],
+)
+def test_a_shared_option_says_its_shared_clause_in_every_command(flag, clause):
+    """Declared once in ``cli.parsing``: each command adds only its own reason."""
+    parser = _build_parser()
+    (subparsers,) = (a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    helps = {
+        name: " ".join(action.help.split())
+        for name, command in subparsers.choices.items()
+        for action in command._actions
+        if flag in action.option_strings
+    }
+    assert len(helps) >= 2
+    assert all(text.startswith(clause) for text in helps.values()), helps
