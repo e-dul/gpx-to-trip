@@ -549,6 +549,41 @@ def test_an_unanswered_research_topic_caps_the_verdict_at_fail(run):
     assert "research-sights has no result" in outcome.message
 
 
+@pytest.mark.parametrize(
+    ("second", "owed"),
+    [([12], ["001", "002"]), ([11, 12], ["002"])],
+)
+def test_a_later_plan_of_the_day_replaces_a_brief_only_listing_its_place_again(run, second, owed):
+    """D-71: plan 2 on other places adds to day 1, so plan 1's brief is owed too."""
+    (run / "workers").mkdir(exist_ok=True)
+    for number, ids in (("001", [11]), ("002", second)):
+        topic = {
+            "name": "Sights",
+            "worker": "research-sights",
+            "candidates": [{"osm_type": "node", "osm_id": i} for i in ids],
+        }
+        research = {"version": int(number), "day": 1, "topics": [topic]}
+        (run / "workers" / f"research-plan-{number}.json").write_text(json.dumps(research))
+
+    def rows(table):
+        table.extend(
+            {
+                "path": f"workers/research-plan-{number}.json",
+                "kind": "research-plan",
+                "number": int(number),
+                "discriminator": None,
+                "derived_from": ["places/places-001.json"],
+            }
+            for number in ("001", "002")
+        )
+
+    _edit_rows(run, rows)
+
+    outcome = _outcome(run, "less_evidence_never_improves_the_verdict")
+    named = [n for n in ("001", "002") if f"research-plan-{n}.json" in outcome.message]
+    assert outcome.outcome == "fail" and named == owed, outcome.message
+
+
 def test_ten_km_with_nothing_in_any_category_fails_unless_a_category_failed(run):
     def truncated(table):
         for row in table["bins"][-10:]:

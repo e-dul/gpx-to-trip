@@ -227,7 +227,10 @@ once the split is pinned, every day's cut, order and prefetch run, since they
 read only the pinned spans; a day's research plan and briefs follow its
 rounds, its results joined into the trip's research as they come, and one
 day's workers may run beside another day's. A place another day's research
-already holds is briefed again only for what its new date asks. A ranking
+already holds is briefed again only for what its new date asks. A later brief
+of a day to the same worker that lists a place of an earlier one again replaces
+it, whose answer is then not taken; one listing only other places adds to the
+day, and each is answered (D-71). A ranking
 made early is made again only where a later answer changes what it reads — a
 kind declined for the trip, a day end moved (D-106). **A topic the research plan gives no candidates gets no brief**: saving the
 plan records that topic's outcome itself — nothing looked for, nothing

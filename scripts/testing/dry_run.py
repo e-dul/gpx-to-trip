@@ -34,7 +34,11 @@ stop lines and a research order. Per case, in a fresh run in WORK:
   `staged` (plan every day, then answer), `last-day` (only the last day),
   `day-open` (day 1 planned and answered, day 2 planned and not yet) or
   `day-loop` (every day ranked first, then per day its plan, its results and
-  a merge: the skill's loop, D-106);
+  a merge: the skill's loop, D-106) or `day-again` (day 1 ranked once and
+  planned twice for the same workers, then each plan's results in the order
+  the plans were saved, D-71: `again` names the second plan's `places` by
+  rank, 1 the first, and whether the first plan's results name their brief,
+  `first_brief`: `named` or `null`);
   each topic takes the ranking's first candidates and every worker returns an
   empty result naming its brief, one retrieval spent: the order of the calls is what is tried,
   never what research finds;
@@ -73,6 +77,7 @@ import re
 import shutil
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -99,7 +104,7 @@ from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
 
 REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
-RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open", "day-loop")
+RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open", "day-loop", "day-again")
 # The research topics a plan delegates, as the procedure's §5 names them.
 TOPICS = {
     "research-sights": ("sights", "deep", ["identity", "access", "visit_forms", "hours"]),
@@ -150,6 +155,19 @@ def load(path: Path) -> dict:
     for case in spec.get("cases") or []:
         if case.get("research") not in (None, *RESEARCH_ORDERS):
             problems.append(f"case {case.get('id')}: research is one of {RESEARCH_ORDERS}")
+        again = case.get("again")
+        if (case.get("research") == "day-again") != (again is not None) or (
+            again is not None
+            and (
+                not again.get("places")
+                or not all(isinstance(r, int) and r > 0 for r in again["places"])
+                or again.get("first_brief") not in ("named", "null")
+            )
+        ):
+            problems.append(
+                f"case {case.get('id')}: day-again names again, with places by rank and "
+                "first_brief named or null, and no other order does"
+            )
         for entry in case.get("adjust") or []:
             if "break_id" not in entry and not {"day", "break", "action"} <= set(entry):
                 problems.append(
@@ -428,7 +446,7 @@ def run_case(spec: dict, case: dict, work: Path, discovery: dict) -> Chain:
     days = len(variant["days"])
     if case.get("research"):
         # Research ranks each day it plans; ranking again would revise what it read.
-        research(chain, days, case["research"])
+        research(chain, days, case["research"], case.get("again"))
     else:
         for day in range(1, days + 1):
             chain.call("rank-candidates", "--day", str(day))
@@ -547,9 +565,16 @@ def _rank_day(chain: Chain, day: int) -> str | None:
     return None if ranked["status"] == "error" else ranked["data"]["days"][0]["path"]
 
 
-def _plan_day(chain: Chain, day: int, ranked: str | None = None) -> dict | None:
+def _plan_day(
+    chain: Chain,
+    day: int,
+    ranked: str | None = None,
+    places: Sequence[int] | None = None,
+    name: str = "",
+) -> dict | None:
     """A research plan of the day's ranking's first candidates per topic, ranked first
-    unless ``ranked`` is the day's ranking already made."""
+    unless ``ranked`` is the day's ranking already made; ``places`` the ranks to take
+    instead, 1 the first, and ``name`` what tells this plan's draft from another's."""
     ranked = ranked or _rank_day(chain, day)
     if ranked is None:
         return None
@@ -557,7 +582,7 @@ def _plan_day(chain: Chain, day: int, ranked: str | None = None) -> dict | None:
     topics = []
     for topic in ranking["topics"]:
         name, depth, claims = TOPICS[topic["worker"]]
-        places = sorted(
+        ranked_places = sorted(
             (p for p in topic["places"] if p.get("cut") is None and p.get("rank")),
             key=lambda p: p["rank"],
         )
@@ -569,12 +594,16 @@ def _plan_day(chain: Chain, day: int, ranked: str | None = None) -> dict | None:
                 "claims": claims,
                 "candidates": [
                     {"osm_type": p["osm_type"], "osm_id": p["osm_id"]}
-                    for p in places[:CANDIDATES_PER_TOPIC]
+                    for p in (
+                        [ranked_places[r - 1] for r in places if r <= len(ranked_places)]
+                        if places
+                        else ranked_places[:CANDIDATES_PER_TOPIC]
+                    )
                 ],
             }
         )
     draft = chain.write(
-        f"workers/research-plan-draft-day-{day}.json",
+        f"workers/research-plan-draft-day-{day}{name}.json",
         {
             "day": day,
             "from_km": ranking["from_km"],
@@ -586,27 +615,28 @@ def _plan_day(chain: Chain, day: int, ranked: str | None = None) -> dict | None:
     return None if saved["status"] == "error" else saved
 
 
-def _answer(chain: Chain, day: int, saved: dict | None) -> None:
-    """Every brief of one saved research plan answered with an empty result naming it."""
+def _answer(chain: Chain, day: int, saved: dict | None, named: bool = True, name: str = "") -> None:
+    """Every brief of one saved research plan answered with an empty result naming it,
+    or naming no brief where ``named`` is false; ``name`` tells its file from another's."""
     for brief in (saved or {}).get("data", {}).get("briefs") or []:
         path = brief["path"] if isinstance(brief, dict) else brief
         worker = json.loads(Path(path).read_text("utf-8"))["worker"]
         result = chain.write(
-            f"workers/inbox/{worker}-day-{day}.json",
+            f"workers/inbox/{worker}-day-{day}{name}.json",
             {
                 "worker": worker,
                 "task": "Dry run: no worker ran, so nothing was researched.",
                 "candidates": [],
                 "retrievals_spent": 1,
-                "brief": path,
+                "brief": path if named else None,
                 "uncertainties": ["Dry run: no worker ran."],
             },
         )
         chain.call("save-worker-result", result, input=result)
 
 
-def research(chain: Chain, days: int, order: str) -> None:
-    """Research in ``order``, then the merge."""
+def research(chain: Chain, days: int, order: str, again: dict | None = None) -> None:
+    """Research in ``order``, then the merge; ``again`` is `day-again`'s second plan."""
     if order == "day-by-day":
         for day in range(1, days + 1):
             _answer(chain, day, _plan_day(chain, day))
@@ -625,6 +655,15 @@ def research(chain: Chain, days: int, order: str) -> None:
             if ranked is not None:
                 _answer(chain, day, _plan_day(chain, day, ranked))
                 chain.call("merge-research")
+    elif order == "day-again":
+        # D-71: a second plan of day 1 for the same workers, saved before either is
+        # answered; it replaces the first only where it lists one of its places again.
+        ranked = _rank_day(chain, 1)
+        if ranked is not None:
+            first = _plan_day(chain, 1, ranked)
+            second = _plan_day(chain, 1, ranked, again["places"], name="-again")
+            _answer(chain, 1, first, named=again["first_brief"] == "named")
+            _answer(chain, 1, second, name="-again")
     else:
         _answer(chain, days, _plan_day(chain, days))
     chain.call("merge-research")

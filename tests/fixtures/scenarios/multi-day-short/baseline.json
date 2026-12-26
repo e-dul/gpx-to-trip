@@ -218,28 +218,15 @@
   [
    50,
    "save-worker-result",
-   "error",
-   [
-    "worker_brief_mismatch",
-    "worker_candidate_below_floor",
-    "worker_candidate_not_in_brief",
-    "worker_candidate_over_cap",
-    "worker_claim_not_asked",
-    "worker_claim_unreported",
-    "worker_not_breadth_first",
-    "worker_rider_candidate_unresearched"
-   ]
+   "ok",
+   []
   ],
   [
    51,
    "save-worker-result",
-   "warning",
+   "error",
    [
-    "worker_candidate_below_floor",
-    "worker_candidate_not_in_brief",
-    "worker_claim_unreported",
-    "worker_not_breadth_first",
-    "worker_rider_candidate_unresearched"
+    "worker_brief_unnamed"
    ]
   ],
   [

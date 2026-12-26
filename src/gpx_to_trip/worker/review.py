@@ -10,7 +10,7 @@ from typing import Any
 from gpx_to_trip.models.research import WorkerBrief, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
 from gpx_to_trip.models.sources import Source
-from gpx_to_trip.research.merge import unknown_references
+from gpx_to_trip.research.merge import replaced_by, standing_version, unknown_references
 from gpx_to_trip.research.merge_issues import claim_issues
 from gpx_to_trip.types.research import WorkerReview
 from gpx_to_trip.types.result import Issue
@@ -21,6 +21,7 @@ __all__ = [
     "results_missing_issue",
     "review_worker_result",
     "standing_brief",
+    "standing_briefs",
     "worker_result_issues",
 ]
 
@@ -214,70 +215,85 @@ def _candidate_reference_issues(
 def allocated_by(
     plans: Sequence[ResearchPlan],
     results: Sequence[WorkerResult] = (),
-    briefed_next: frozenset[str] = frozenset(),
-    next_day: int | None = None,
+    submitted: ResearchPlan | None = None,
 ) -> int:
     """What earlier research plans allocated, which a later plan's cap is left of (D-64).
 
-    ``plans`` are one day's, the cap being the day's.
+    ``plans`` are one day's, the cap being the day's; ``submitted`` the plan
+    being saved, read after them.
 
     A topic's quota counts once it may be spent. Code sees no delegation, only
-    its two traces: a result answering the topic, and a later brief for its
-    worker. So a topic counts unless a result recorded it as not delegated, or
-    no result answered it and a later plan for the same day -- or
-    ``briefed_next``, the workers the plan being saved for ``next_day``
-    briefs -- briefed its worker again: a result for the replaced brief is
-    refused (``worker_brief_mismatch``, ``standing_brief``), so its quota can
-    be spent by nothing.
+    its two traces: a result answering the topic, and a later brief replacing
+    it (``replaced_by``). So a topic counts unless a result recorded it as not
+    delegated, or no result answered it and a later brief -- the submitted
+    plan's among them -- replaced it: a result for the replaced brief is
+    refused (``worker_brief_mismatch``), so its quota can be spent by nothing.
     """
     answered: dict[tuple[str, int], bool] = {}
     for result in results:
         if result.research_plan_version is not None and result.answers_topic():
             key = (result.worker, result.research_plan_version)
             answered[key] = answered.get(key, False) or result.delegated
+    ordered = sorted(plans, key=lambda plan: plan.version)
+    replaced = replaced_by([*ordered, *([submitted] if submitted is not None else [])])
     total = 0
-    for plan in plans:
+    for plan in ordered:
         if not plan.budgeted():
             continue
-        later = set(briefed_next if next_day == plan.day else ()).union(
-            topic.worker
-            for other in plans
-            if other.version > plan.version and other.day == plan.day
-            for topic in other.topics
-        )
         for topic in plan.topics:
             delegated = answered.get((topic.worker, plan.version))
-            if delegated is False or (delegated is None and topic.worker in later):
+            if delegated is False or (
+                delegated is None and (plan.version, topic.worker) in replaced
+            ):
                 continue
             total += topic.retrieval_quota or 0
     return total
 
 
+def standing_briefs(
+    briefs: Sequence[tuple[str, WorkerBrief]], plans: Sequence[ResearchPlan]
+) -> list[tuple[str, WorkerBrief]]:
+    """The worker's briefs no later one replaced (``replaced_by``), oldest first, one a plan.
+
+    ``briefs`` are the worker's, oldest first, with their run paths; a plan's
+    brief written again is the newer.
+    """
+    replaced = replaced_by(sorted(plans, key=lambda plan: plan.version))
+    by_plan = {brief.research_plan_version: (path, brief) for path, brief in briefs}
+    return [pair for version, pair in by_plan.items() if (version, pair[1].worker) not in replaced]
+
+
 def standing_brief(
     named: str | None,
     briefs: Sequence[tuple[str, WorkerBrief]],
-    plan_days: Mapping[int, int | None],
+    plans: Sequence[ResearchPlan],
 ) -> tuple[str, WorkerBrief] | None:
     """The brief a worker's result is checked against: the one it names, while it stands.
 
-    ``briefs`` are the worker's, oldest first, with their run paths;
-    ``plan_days`` maps a research plan's version to its day. A brief stands
-    until a later brief for the same worker comes from a plan for the same
-    day: a plan for another topic, or for another day, replaces nothing, so a
-    result answering it is checked against its own plan, not the run's newest
-    (MD-3). A replaced brief gives way to the one that replaced it, which the
-    result then fails to name (``worker_brief_mismatch``). A result naming no
-    brief of the worker's is checked against the newest.
+    ``briefs`` are the worker's, oldest first, with their run paths; ``plans``
+    the run's. A named brief stands until a later one replaces it
+    (``replaced_by``), so a result answering it is checked against its own
+    plan, not the run's newest (MD-3). A replaced brief gives way to the one
+    that replaced it, which the result then fails to name
+    (``worker_brief_mismatch``). A result naming none of the worker's briefs is
+    checked against the newest, followed the same way. A result naming no brief
+    takes the worker's one standing brief, which the run determines (D-96);
+    where two stand it is None, and the result is refused
+    (``worker_brief_unnamed``, ``standing_briefs``).
     """
     if not briefs:
         return None
+    if named is None:
+        standing = standing_briefs(briefs, plans)
+        return standing[0] if len(standing) == 1 else None
     by_name = {Path(path).name: index for index, (path, _) in enumerate(briefs)}
-    index = by_name.get(Path(named).name, len(briefs) - 1) if named else len(briefs) - 1
-    day = plan_days.get(briefs[index][1].research_plan_version)
-    for later in range(len(briefs) - 1, index, -1):
-        if plan_days.get(briefs[later][1].research_plan_version) == day:
-            return briefs[later]
-    return briefs[index]
+    path, brief = briefs[by_name.get(Path(named).name, len(briefs) - 1)]
+    replaced = replaced_by(sorted(plans, key=lambda plan: plan.version))
+    version = standing_version(brief.research_plan_version, brief.worker, replaced)
+    return next(
+        (pair for pair in reversed(briefs) if pair[1].research_plan_version == version),
+        (path, brief),
+    )
 
 
 def review_worker_result(
@@ -293,6 +309,7 @@ def review_worker_result(
     brief_path: str | None,
     now: datetime | None = None,
     repaired: Sequence[Issue] = (),
+    unnamed: Sequence[tuple[str, int | None]] = (),
 ) -> WorkerReview:
     """Every check ``save-worker-result`` runs, over values the command line read.
 
@@ -301,7 +318,9 @@ def review_worker_result(
     result carries is the gap since its brief was written, else since the
     plan: the tool's figure, replacing any the worker wrote, unknown with
     neither. ``repaired`` are the intake's issues, one per kind of repair it
-    made to the worker's file (``worker.intake``), reported first.
+    made to the worker's file (``worker.intake``), reported first. ``unnamed``
+    are the worker's standing briefs with their days where the result names
+    none and more than one stands: it is refused (``standing_brief``).
     """
     topic = next(
         (t for t in (plan.topics if plan else []) if t.worker == result.worker),
@@ -322,7 +341,7 @@ def review_worker_result(
         update={
             "elapsed_since_plan_s": elapsed,
             # Which plan this answers, the tool's figure like the elapsed time:
-            # merge-research refuses a newest plan left unanswered (D-71).
+            # merge-research names a standing brief left unanswered (D-71).
             "research_plan_version": plan.version if plan is not None else None,
             "brief": brief_path,
         }
@@ -344,6 +363,7 @@ def review_worker_result(
         *floor_issues(result, topic, planned),
         *claim_issues(result, topic, asked, settled),
         *_brief_issues(result, brief, brief_path, mismatch),
+        *_unnamed_issues(result, unnamed),
     ]
     if not result.delegated:
         issues.append(
@@ -424,6 +444,27 @@ def _brief_issues(
             )
         )
     return issues
+
+
+def _unnamed_issues(
+    result: WorkerResult, standing: Sequence[tuple[str, int | None]]
+) -> list[Issue]:
+    """A result naming no brief while two of its worker's stand: which it answers is the planner's."""
+    if not standing:
+        return []
+    listed = "; ".join(f"{path} (day {day})" for path, day in standing)
+    return [
+        Issue(
+            code="worker_brief_unnamed",
+            severity="error",
+            message=(
+                f"The result names no brief, and {len(standing)} of {result.worker}'s briefs "
+                f"stand: {listed}. Its dates and quota are its brief's, so it names the one "
+                "it answers in brief."
+            ),
+            detail={"briefs": [{"path": path, "day": day} for path, day in standing]},
+        )
+    ]
 
 
 def results_missing_issue(named: Collection[str], read: int) -> list[Issue]:

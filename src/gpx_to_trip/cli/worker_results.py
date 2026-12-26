@@ -33,7 +33,7 @@ from gpx_to_trip.worker.intake import (
     read_worker_result,
     worker_named,
 )
-from gpx_to_trip.worker.review import review_worker_result, standing_brief
+from gpx_to_trip.worker.review import review_worker_result, standing_brief, standing_briefs
 from gpx_to_trip.worker.spend import candidate_spend
 
 __all__ = ["add_subcommands"]
@@ -168,6 +168,7 @@ def _handle_save_worker_result(args: argparse.Namespace) -> Result:
         plan=inputs.plan,
         brief=inputs.brief,
         brief_path=inputs.brief_relative,
+        unnamed=inputs.unnamed,
     )
     if review.refused:
         return Result.from_issues(
@@ -200,6 +201,7 @@ class _ReviewInputs:
     brief_relative: str | None
     sources_read: DocumentRead
     recorded: dict[str, Source]
+    unnamed: list[tuple[str, int | None]]
 
 
 def _read_review_inputs(
@@ -208,8 +210,10 @@ def _read_review_inputs(
     """The discovery pass, the plan, the brief and the source register a result is checked with.
 
     The brief is the one the result names while it stands, and the plan is
-    that brief's (``standing_brief``): a later plan for another topic or day
-    leaves it standing (MD-3). With no brief, the run's newest plan.
+    that brief's (``standing_brief``): a later brief that lists none of its
+    candidates again leaves it standing (MD-3, D-71). Naming none, the
+    worker's one standing brief; two standing, no plan, and the result is
+    refused. A worker with no brief in the run, the run's newest plan.
     """
     places_document = document_read(run, "places", places_argument)
     places_path = places_document.path
@@ -227,13 +231,25 @@ def _read_review_inputs(
         places_read = True
 
     plans = _read_plans(run)
-    standing = standing_brief(
-        named,
-        _worker_briefs(run, worker),
-        {version: plan.day for version, (_, plan) in plans.items()},
+    read = [plan for _, plan in plans.values()]
+    briefs = _worker_briefs(run, worker)
+    standing = standing_brief(named, briefs, read)
+    # Naming no brief while two stand: refused, checked against no plan rather
+    # than the run's newest, another day's perhaps (D-71).
+    unnamed = (
+        [
+            (path, plans[brief.research_plan_version][1].day)
+            if brief.research_plan_version in plans
+            else (path, None)
+            for path, brief in standing_briefs(briefs, read)
+        ]
+        if named is None and standing is None and briefs
+        else []
     )
     brief_relative, brief = standing if standing else (None, None)
-    version = brief.research_plan_version if brief else max(plans, default=None)
+    version = (
+        brief.research_plan_version if brief else None if unnamed else max(plans, default=None)
+    )
     plan_row, plan = plans.get(version, (None, None)) if version is not None else (None, None)
     if brief is not None and plan is None:
         brief_relative, brief = None, None  # its plan is unreadable: nothing to check it against
@@ -259,6 +275,7 @@ def _read_review_inputs(
         brief_relative,
         sources_read,
         recorded,
+        unnamed,
     )
 
 

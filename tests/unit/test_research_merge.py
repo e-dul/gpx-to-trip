@@ -23,7 +23,9 @@ from gpx_to_trip.research.merge import (
     article_name,
     current_topics,
     merge_claims,
+    replaced_by,
     researched,
+    standing_version,
     topic_for,
     unanswered_topics,
     unknown_references,
@@ -260,6 +262,36 @@ def test_an_empty_researched_counts_nothing():
     assert empty.to_dict()["merged_candidates"] is None
 
 
+@pytest.mark.parametrize(
+    ("later", "replaced"),
+    [
+        (_pass(2, 3, 4), {}),  # other places: added to the day, both stand
+        (_pass(2, 3, 1), {(1, "research-sights"): 2}),  # place 1 again: replaced
+        (_pass(2, 1).model_copy(update={"day": 2}), {}),  # another day's
+        (
+            _pass(2, 1).model_copy(
+                update={"topics": [_pass(2, 1).topics[0].model_copy(update={"worker": "w"})]}
+            ),
+            {},
+        ),  # another worker's
+    ],
+)
+def test_a_brief_is_replaced_only_by_a_later_one_of_its_day_listing_a_place_again(later, replaced):
+    assert replaced_by([_pass(1, 1, 2), later]) == replaced
+
+
+def test_a_brief_replaced_in_turn_stands_as_the_last():
+    plans = [_pass(1, 1), _pass(2, 1, 2), _pass(3, 2), _pass(4, 9)]
+
+    replaced = replaced_by(plans)
+
+    assert replaced == {(1, "research-sights"): 2, (2, "research-sights"): 3}
+    assert standing_version(1, "research-sights", replaced) == 3
+    assert standing_version(4, "research-sights", replaced) == 4
+    # Plans 3 and 4 share nothing: both owed.
+    assert [p.version for p, _ in current_topics(plans)] == [3, 4]
+
+
 def test_each_days_newest_plan_is_owed_an_answer_and_a_superseded_one_is_not():
     """D-71 per day: a multi-day run's day 1 unanswered is refused, whatever day 2 holds."""
     day_2 = _pass(3, 4).model_copy(update={"day": 2})
@@ -267,9 +299,9 @@ def test_each_days_newest_plan_is_owed_an_answer_and_a_superseded_one_is_not():
         worker="research-sights", task="Sights", research_plan_version=3, retrievals_spent=2
     )
 
-    unanswered = unanswered_topics([answered_day_2], [_pass(1, 1), _pass(2, 2), day_2])
+    unanswered = unanswered_topics([answered_day_2], [_pass(1, 1), _pass(2, 1, 2), day_2])
 
-    # Plan 1 was superseded by plan 2 of its day, unanswered, and is owed nothing.
+    # Plan 2 lists plan 1's place again: plan 1 was replaced, unanswered, and is owed nothing.
     assert [issue.detail for issue in unanswered] == [
         {"topic": "sights", "worker": "research-sights", "research_plan": 2, "day": 1}
     ]

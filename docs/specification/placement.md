@@ -510,8 +510,8 @@ windows.
 - **The rider's priority and the stop's own words enter it.** The weight reads
   `interest_categories`, as the ranking does (a category, a class or a minor
   kind), and D-65's readings keep their order beside it. A place the rider
-  named for research, `selected_by: rider` in each worker's newest brief of
-  its day (D-67, D-71), counts as an interest of theirs for the same term:
+  named for research, `selected_by: rider` in each standing brief of its
+  day (D-67, D-71), counts as an interest of theirs for the same term:
   `priority` reads a class, a category, or a place they named, and it decides a
   tie between a researched pick and another place of the window. A break
   rhythm's `prefer` is the stop's own request and weighs more, and replaces the

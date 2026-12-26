@@ -70,6 +70,7 @@ REFUSAL_REASONS = {
     "worker_candidate_unverifiable_reference": (
         "its candidates name discovered places and there is nothing to check them against"
     ),
+    "worker_brief_unnamed": "it names no brief, and more than one of its worker's briefs stands",
 }
 
 

@@ -38,31 +38,73 @@ __all__ = [
     "merge_worker_results",
     "open_plans",
     "prefetch_answers",
+    "replaced_by",
     "researched",
     "results_not_merged",
+    "standing_version",
     "topic_for",
     "unanswered_topics",
     "unknown_references",
 ]
 
 
-def current_topics(plans: Sequence[ResearchPlan]) -> list[tuple[ResearchPlan, ResearchTopic]]:
-    """Each topic still owed an answer: the newest brief of each worker on each day (D-71).
+def replaced_by(plans: Sequence[ResearchPlan]) -> dict[tuple[int, str], int]:
+    """Each brief a later one replaced, by its plan's version and worker: the replacing plan's (D-71).
 
-    A plan's topic is superseded only by a later plan of the same day that
-    briefs the same worker again, since only that brief withdraws it (D-64:
-    a result for the replaced brief is refused). A plan for the other topic
-    supersedes nothing: the skill writes one topic per plan, so reading the
-    newest plan of the day would drop the topic the earlier plan held. In day
-    order, then by plan version.
+    ``plans`` in saving order. A brief is replaced by the first later plan of
+    its day that briefs the same worker with one of its candidates again,
+    answered or not: a result for it is then refused (D-64). A later brief
+    sharing no candidate with it adds to the day, and both stand, each owed
+    its answer; a plan for another day or another worker replaces nothing.
+    The one reading of the rule: the topics owed, the brief a result is checked
+    against, the quota left and a finding's currency all come from it.
     """
-    newest: dict[tuple[int, str], tuple[ResearchPlan, ResearchTopic]] = {}
-    for plan in plans:
+    replaced: dict[tuple[int, str], int] = {}
+    for index, plan in enumerate(plans):
         for topic in plan.topics:
-            held = newest.get((plan.day, topic.worker))
-            if held is None or (plan.version or 0) >= (held[0].version or 0):
-                newest[(plan.day, topic.worker)] = (plan, topic)
-    return sorted(newest.values(), key=lambda pair: (pair[0].day, pair[0].version or 0))
+            places = {c.osm_key for c in topic.candidates}
+            replacing = next(
+                (
+                    later.version
+                    for later in plans[index + 1 :]
+                    if later.day == plan.day
+                    and any(
+                        other.worker == topic.worker
+                        and places & {c.osm_key for c in other.candidates}
+                        for other in later.topics
+                    )
+                ),
+                None,
+            )
+            if replacing is not None:
+                replaced[(plan.version, topic.worker)] = replacing
+    return replaced
+
+
+def standing_version(version: int, worker: str, replaced: Mapping[tuple[int, str], int]) -> int:
+    """The plan whose brief to ``worker`` stands for plan ``version``'s: itself where
+    nothing replaced it, else the last of the briefs that replaced it in turn."""
+    while (version, worker) in replaced:
+        version = replaced[(version, worker)]
+    return version
+
+
+def current_topics(plans: Sequence[ResearchPlan]) -> list[tuple[ResearchPlan, ResearchTopic]]:
+    """Each topic still owed an answer: every brief no later one replaced (D-71, ``replaced_by``).
+
+    In day order, then by plan version.
+    """
+    ordered = sorted(plans, key=lambda plan: plan.version)
+    replaced = replaced_by(ordered)
+    return sorted(
+        (
+            (plan, topic)
+            for plan in ordered
+            for topic in plan.topics
+            if (plan.version, topic.worker) not in replaced
+        ),
+        key=lambda pair: (pair[0].day, pair[0].version),
+    )
 
 
 def unanswered_topics(
@@ -75,7 +117,7 @@ def unanswered_topics(
     by the same worker does not answer it, however its places overlap: that is
     how a refused pass-2 result went unnoticed in a recorded run, the merge
     joining pass 1's result in its place. Research across plans is still merged
-    whole (D-64); only each worker's newest brief of each day has to be answered.
+    whole (D-64); only each brief no later one replaced has to be answered.
 
     Unanswered is no saved result, or one recording that no research happened
     (``WorkerResult.answers_topic``), never a fact not found: a result whose

@@ -200,8 +200,8 @@ results, which drops what the first pass established.
   topic that may spend nothing. A figure the plan states is still kept, as an
   override.
 - **When a quota may be spent**: not where a result records the topic as not
-  delegated, nor where no result answered it and a later plan for the same day
-  briefs its worker again, since a result for the replaced brief is refused
+  delegated, nor where no result answered it and a later brief replaced it
+  (D-71), since a result for the replaced brief is refused
   (`worker_brief_mismatch`). Code sees no delegation, only those two traces. A
   worker still running when its brief is replaced spends what nothing counts:
   a known limit, met in no recorded run, where every second plan was saved
@@ -265,7 +265,7 @@ reads those lines as stops, so "skip the tower" would resolve to the tower).
   whether the stop or the decline holds, and `validate-plan` fails a stop
   holding one.
 - **An addition at placement**: the weight's `priority` term counts a place the
-  rider named in the day's research plans, by each worker's newest brief
+  rider named in the day's research plans, by each standing brief
   (D-71). Where research settled the visit and no stop of the day takes the
   pick, the `research_pick` reading carries it to the rider with its cost
   priced by code: the detour at the trip's pace and the `visit_minutes` a
@@ -301,35 +301,40 @@ considered).
 
 **Rests on.** D-17, D-36.
 
-### D-71 — Each worker's newest brief of a day is answered before its day uses research
+### D-71 — Each standing brief is answered before its day uses research
 
 **Rule.** `save-worker-result` stamps each result with the version of the
-research plan it was saved against (`research_plan_version`). A topic is owed
-an answer until a later plan of its day briefs the same worker again: a plan is
-superseded per worker, not per day, and a later plan of the day for the other
-topic supersedes nothing. A topic owed with no saved result stamped with its
-plan's version that answers it is unanswered, and its plan is *open*.
-`merge-research` merges every saved result and names each open plan;
-`adjust-variant` refuses where a saved result is missing from the newest merge,
-or where its draft adjusts a break of a day whose newest plan is open; and
-`validate-plan --run` fails `research_answered` by the same rule. **Unanswered
-is no research, never a fact not found.** Research itself is never replaced:
-every result stays merged (D-64).
+research plan it was saved against (`research_plan_version`). A brief stands,
+owed an answer, until a later brief replaces it: one of its day, to the same
+worker, listing one of its candidates again. A later brief sharing no candidate
+adds to the day, and both stand; a plan for another day or the other topic
+replaces nothing. A standing brief with no saved result stamped with its plan's
+version that answers it is unanswered, and its plan is *open*. `merge-research`
+merges every saved result and names each open plan; `adjust-variant` refuses
+where a saved result is missing from the newest merge, or where its draft
+adjusts a break of a day with a plan open; and `validate-plan --run` fails
+`research_answered` by the same rule. **Unanswered is no research, never a fact
+not found.**
 
 **Why.** In a recorded run's second pass `save-worker-result` refused the
 sights result, and `merge-research` and `adjust-variant`, chained on the same
 shell line, ran on pass 1's sights result instead; nothing reported the gap. A
 rule in the skill alone is not a check. And less evidence gave a cleaner
 verdict: a run's inputs without its worker results passed 19 of 20 checks,
-against 18 with the research, so `validate-plan` reads the same rule. One
-newest plan per day serves a multi-day run, where each day has its own research
-plan; the newest of the run alone would leave every earlier day unchecked. A
-plan is superseded per worker (owner, 2026-12-15, at the closing run of that
-day) because, read as "a day's newest research plan", with one topic per plan,
-as the skill writes them, the services plan made the sights plan of its day
-look superseded: a missing sights result would have gone unreported, the
-rider's sights picks stopped counting for placement, and the report said
-«research plan 3, since replaced by 4». The merge names an open plan rather
+against 18 with the research, so `validate-plan` reads the same rule. A brief
+is replaced per day, since each day of a multi-day run has its own research
+plan; the newest of the run alone would leave every earlier day unchecked. Per
+worker (owner, 2026-12-15, at the closing run of that day) because, read as "a
+day's newest research plan", with one topic per plan, as the skill writes them,
+the services plan made the sights plan of its day look superseded: a missing
+sights result would have gone unreported, the rider's sights picks stopped
+counting for placement, and the report said «research plan 3, since replaced by
+4». Only by a brief listing a place again (owner, 2026-12-24): a run's day 1
+sights plans 1, on a palace, and 3, on four other places, were both meant
+(2026-12-23); read as a replacement, plan 1's result was refused and its copy
+naming no brief checked against day 2's brief, its claims dated 6 June, not 5.
+No scenario's two plans briefing one worker for a day share a candidate. One
+function reads the rule for every reader. The merge names an open plan rather
 than refusing (D-109, 2026-12-14): with the days worked in order, day 1's §6
 runs while day 2's workers are out, and a refusal held day 1 for day 2; the day
 an adjustment touches, and the plan's check, still hold the open day. An empty
@@ -341,18 +346,26 @@ passed every check (owner, 2026-12-16).
 continue: it refuses instead); a merge refusing for an open plan (it held every
 day for one); failing a topic whose claims are all `not_found` (119 of 206
 recorded claims are: what is unavailable would fail, and the run could not mend
-it); every plan rather than each day's newest (a superseded plan would fail);
-matching a result to the newest plan by its worker and places (a pass-1 result
-overlapping pass 2's candidates would pass for its answer); every candidate
-researched or named in `failed_research` (a worker may stop at its quota).
+it); every plan rather than the standing briefs (a replaced plan would fail);
+any later brief of the day to the worker replacing the earlier (an addition
+read as one); a result naming no brief checked against the newest, warned (by
+another day's dates); matching a result to the newest plan by its worker and
+places (a pass-1 result overlapping pass 2's candidates would pass for its
+answer); every candidate researched or named in `failed_research` (a worker may
+stop at its quota).
 
 **Rests on.** D-64, D-70.
 
 **Detail.**
 
+- **A result's brief**: the one it names, while it stands; one naming none
+  takes the worker's one standing brief, which the run determines (D-96), and
+  is refused while two stand (`worker_brief_unnamed`), naming each with its
+  day.
 - **The stamp** is left out of the worker's contract; `save-research-plan`
-  stamps its not-delegated results (D-70). A topic a later brief to its worker
-  superseded is owed nothing.
+  stamps its not-delegated results (D-70). A replaced brief is owed nothing; a
+  result naming it is checked against the brief that replaced it, last in
+  turn, and refused for not naming it (`worker_brief_mismatch`).
 - **`merge-research`** names each open plan (`open` in the store,
   `research_plan_open`, a warning): one day's research is never held for
   another day's (D-109). Results of every plan are merged together (D-64): a

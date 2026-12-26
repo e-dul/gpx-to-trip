@@ -27,7 +27,9 @@ FRIDAY, SATURDAY, SUNDAY = dt.date(2027, 6, 11), dt.date(2027, 6, 12), dt.date(2
 _REFS = {"castle": 1, "lake": 2, "inn": 3, "shop": 4}
 
 
-def _research_plan(version: int, day: int, worker: str = "research-sights") -> ResearchPlan:
+def _research_plan(
+    version: int, day: int, worker: str = "research-sights", osm_id: int | None = None
+) -> ResearchPlan:
     return ResearchPlan(
         version=version,
         day=day,
@@ -39,7 +41,7 @@ def _research_plan(version: int, day: int, worker: str = "research-sights") -> R
                 worker=worker,
                 depth="deep",
                 claims=["identity"],
-                candidates=[ResearchCandidate(osm_type="node", osm_id=day)],
+                candidates=[ResearchCandidate(osm_type="node", osm_id=osm_id or day)],
             )
         ],
     )
@@ -160,6 +162,18 @@ def test_a_worker_briefed_again_for_its_day_is_named_with_the_later_brief():
     assert claim_lines(researched_stops(plan, [castle, lake]))[0].endswith(
         "Research done for this date."
     )
+
+
+def test_a_later_plan_of_the_day_listing_other_places_replaces_nothing():
+    """D-71: day 1's second sights plan on other places adds to the day; the first
+    plan's research stays current (the 12-23 run's palace, read as briefed again)."""
+    plan = _plan((1, SATURDAY, ["castle"]))
+    merged = MergedCandidates(candidates=[_place("castle", [SATURDAY], 1)])
+    plans = [_research_plan(1, 1), _research_plan(3, 1, osm_id=99)]
+
+    (castle,) = research_done_for(plan, merged, plans)
+
+    assert (castle.briefed_again, castle.current) == ({}, True)
 
 
 def test_a_later_plan_for_the_other_topic_replaces_nothing():

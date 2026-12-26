@@ -740,9 +740,8 @@ uv run gpx-to-trip save-research-plan <research-plan.json> --run <run>
   the next ranks, when a reply like "fewer ponds" frees slots;
   `query-ranking --day <n> --name <words> --run <run>` for a place the order does not
   show, which comes back with its `standing` and, if a cluster absorbed it,
-  the member it is `represented_by`. `--name` and `--day` repeat: several
-  places, or several days, in one call, each day under `days` with its
-  `pass_by` list.
+  the member it is `represented_by`. `--name` and `--day` repeat in one call,
+  each day under `days` with its `pass_by` list.
 - **An unnamed place the rider wants** is a stop line for §3.1, never a
   candidate (`research_candidate_unsearchable`, D-78).
 
@@ -788,10 +787,11 @@ services' plan is saved after it. A topic in `save-research-plan`'s
 `save-research-plan` wrote each brief (`data.briefs`, D-79), with the rider's
 candidates first and an `order` of turns the worker takes: the delegation
 names the worker and its brief's path, and nothing else. **Do not compose a
-brief**, add to one or quote the rider in the prompt — a wrong brief is fixed
-in the plan and saved again. The worker writes its result to the brief's
-`output_path`, the run's inbox (`workers/inbox/`), which nothing reads as a
-result until it is saved (D-17).
+brief**, add to one or quote the rider in the prompt. A new plan of the day
+listing a place of a brief again replaces it, its result refused; one listing
+other places adds to the day (D-71). The worker writes its result to the
+brief's `output_path`, the run's inbox (`workers/inbox/`), which nothing reads
+as a result until it is saved (D-17).
 
 **While the sights worker runs, ask the second round and what does not
 depend on research** (D-98): a fallback length for a visit no source may
@@ -808,17 +808,17 @@ uv run gpx-to-trip merge-research --run <run>
 ```
 
 - **One call per result**, from the inbox, as each arrives; `merge-research`
-  once both topics' results are saved — over more than one day, once the
-  day's are, whatever another day's workers are doing: its response names a
-  day still being researched in `open` (D-109). The tool repairs what the run
+  once both topics' results are saved — over more than one day, once the day's
+  are, whatever another day's workers are doing: its response names a day
+  still being researched in `open` (D-109). The tool repairs what the run
   determines — a name, a kilometre, a kind, a status its sources do not
   support — and says each repair (D-96). What it refuses is yours: on a
   citation refusal fix the id or the brief — never have a worker write a
-  source it did not consult, or restate a record it was handed (D-41).
+  source it did not consult, or restate a record it was handed (D-41). It
+  reports `retrievals_spent` against the topic's quota (D-36).
 - **Never edit a worker's file.** A repair of a refusal is a new file beside
   it, `<worker>-plan-<v>-repair-<k>.json`, saved in its place; the worker's
   file stays as it wrote it (D-96).
-- It reports `retrievals_spent` against the topic's quota (D-36).
 - `merge-research` writes `workers/merged-candidates-v<N>.json`, one candidate
   per place, from every pass's results (D-64). **Take a stop's name from
   there**, never from a worker's string: a place whose own article the prefetch

@@ -353,7 +353,7 @@ every field a worker writes; the brief names it as `example`, ahead of
 `contract`, the schema, the place for a field the example does not show. The
 example names no real place. `save-worker-result` reads the result against the
 brief it names, and the plan that brief was written for, while the brief
-stands: until a later plan for the same day briefs its worker again.
+stands (D-71).
 
 **Why.** A page drawn by script, as a Facebook page is, carried in the brief
 would bar the worker's fetch and give a description with no links. The text is
@@ -386,9 +386,9 @@ brief was written for.
   `Example` name, an id below 100, an `example.org` page. Drawn from route 2's
   run, its place name was searched by a sights worker on route 2. A test holds
   it to no word of a tracked example route's name.
-- A result naming a brief that no longer stands is refused; one naming none is
-  read against the worker's newest brief. Each day's plan standing beside the
-  next is the same rule (D-106).
+- A result naming a brief that no longer stands is refused; one naming none
+  takes the worker's one standing brief, and is refused while two stand
+  (D-71). Each day's plan standing beside the next is the same rule (D-106).
 - A claim the brief did not ask, one the prefetch already settled (the
   worker's standing over it at the merge) and a candidate the brief does not
   hold are saved with a warning; the floor is checked against the brief's

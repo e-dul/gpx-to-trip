@@ -554,7 +554,7 @@ def research_plans(run: Run, strict: bool = False) -> list[ResearchPlan]:
 def rider_picks(run: Run) -> tuple[str, ...]:
     """The OSM references of the places the rider picked for research (D-67).
 
-    Read off each worker's newest brief of each day (D-71), the candidates marked
+    Read off each standing brief (D-71), the candidates marked
     ``selected_by: rider``. Stop placement counts them among the rider's
     interests (``weights.candidate_weight``): a place the rider chose to have
     researched is one they want weighed for a stop. An unreadable plan is

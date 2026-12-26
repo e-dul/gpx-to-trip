@@ -369,7 +369,7 @@ def check_searched_categories_answered(failed: list[str] | None) -> CheckResult:
 def check_research_answered(
     unanswered: list[Issue] | None, plan: Plan, research_days: set[int] | None = None
 ) -> CheckResult:
-    """Each worker's newest brief of each day is answered, and no day went unresearched.
+    """Each standing brief is answered, and no day went unresearched.
 
     A fail, and no gate, where a topic is unanswered (D-71): the run can
     always mend it, since a worker that searched and found nothing answers
@@ -426,7 +426,7 @@ def check_research_answered(
     return CheckResult(
         code,
         "pass",
-        "Every topic still owed (each worker's newest brief of a day) has a saved result.",
+        "Every topic still owed (each brief no later one replaced) has a saved result.",
     )
 
 

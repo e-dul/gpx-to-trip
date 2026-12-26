@@ -649,6 +649,7 @@ def test_the_merge_joins_each_result_to_its_own_plans_topic(capsys, tmp_path):
         _worker_result(
             worker="research-sights",
             task="The shop in the afternoon",
+            brief="workers/brief-research-sights-v2.json",
             candidates=[_researched(name="Sklep", osm_id=22, at_km=30.0, source_ids=["s3"])],
             sources=[Source(id="s3", title="Shop's own page", tier="official")],
             retrievals_spent=2,

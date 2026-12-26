@@ -1327,11 +1327,25 @@ def test_a_topic_briefed_again_before_any_result_leaves_its_quota_to_the_cap(cap
     once and unanswered, may still be in flight, so only its 5 count."""
     run = _discovery_run(capsys, tmp_path)
     _save_research_plan(capsys, tmp_path, run, _research_plan())  # 17 of 40, none answered
+    again = _second_pass()
+    again["topics"][0]["candidates"].append({"osm_type": "node", "osm_id": 11})
+
+    code, envelope = _save_research_plan(capsys, tmp_path, run, again)
+
+    assert code == EXIT_OK
+    assert envelope["data"]["cap"] == 40 - 5
+
+
+def test_a_later_plan_adding_other_places_leaves_the_first_quota_counted(capsys, tmp_path):
+    """D-71: a second sights plan of the day sharing no place adds to the day, so
+    the first plan's sights brief stands and its 12 may still be spent."""
+    run = _discovery_run(capsys, tmp_path)
+    _save_research_plan(capsys, tmp_path, run, _research_plan())  # 17 of 40, none answered
 
     code, envelope = _save_research_plan(capsys, tmp_path, run, _second_pass())
 
     assert code == EXIT_OK
-    assert envelope["data"]["cap"] == 40 - 5
+    assert envelope["data"]["cap"] == 40 - 17
 
 
 def test_a_result_answers_its_own_plan_after_another_topic_was_planned(capsys, tmp_path):
@@ -1642,7 +1656,7 @@ def test_query_research_reads_a_days_span(capsys, tmp_path, single_day_gpx):
         result = WorkerResult(
             worker="research-sights",
             task="sights",
-            research_plan_version=day,
+            brief=f"workers/brief-research-sights-v{day}.json",
             candidates=[found],
             sources=[Source(id="s1", title=name, tier="official")],
         )

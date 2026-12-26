@@ -7,8 +7,9 @@ and each finding about it says the dates its brief asked for (``on``) and the
 research plan it answered. Not the stop's ``source_ids``: a discovery source
 (one Overpass query) is cited by every place it found, so a finding citing it
 would be joined to every stop. A finding's brief is current while no later
-plan of its day briefs its worker again (``research.merge.current_topics``,
-D-71); a plan for the other topic replaces nothing. A place near a night is
+brief replaced it (``research.merge.replaced_by``, D-71): a later plan of its
+day listing none of its places again, or for the other topic, replaces
+nothing. A place near a night is
 briefed once, in one day's plan, for both days' dates.
 
 A stop with no finding for its day's date is still done for it where the
@@ -31,7 +32,7 @@ from gpx_to_trip.models.base import place_ref
 from gpx_to_trip.models.plan import Plan
 from gpx_to_trip.models.research import MergedCandidates, WorkerResult
 from gpx_to_trip.models.research_plan import ResearchPlan
-from gpx_to_trip.research.merge import current_topics
+from gpx_to_trip.research.merge import replaced_by, standing_version
 from gpx_to_trip.types.research import DoneFor
 
 
@@ -48,8 +49,7 @@ def research_done_for(
     name the places they were for; ``asked`` the dates each brief asked, by
     worker, plan version and place (``research.merge.brief_dates``).
     """
-    plan_day = {p.version: p.day for p in research_plans}
-    current = {(p.day, t.worker): p.version for p, t in current_topics(research_plans)}
+    replaced = replaced_by(sorted(research_plans, key=lambda p: p.version))
     by_ref = {
         place_ref(c.osm_type, c.osm_id): c
         for c in (merged.candidates if merged is not None else [])
@@ -79,9 +79,8 @@ def research_done_for(
                 else:
                     version = finding.research_plan_version
                     plans.add(version)
-                    later = current.get((plan_day.get(version), finding.worker))
-                    if later is not None and later != version:
-                        briefed_again[version] = later
+                    if (version, finding.worker) in replaced:
+                        briefed_again[version] = standing_version(version, finding.worker, replaced)
             if day.date is not None and candidate.claim_on("hours", day.date) is None:
                 from_schedule = claim_for(candidate, "hours", day.date) is not None
         searched = [] if candidate is not None and candidate.findings else fruitless.get(ref, [])
@@ -89,9 +88,8 @@ def research_done_for(
             plans.add(version)
             dates.update((asked or {}).get((worker, version, ref)) or ())
             dates.update((asked or {}).get((worker, version, None)) or ())
-            later = current.get((plan_day.get(version), worker))
-            if later is not None and later != version:
-                briefed_again[version] = later
+            if (version, worker) in replaced:
+                briefed_again[version] = standing_version(version, worker, replaced)
         on_the_date = day.date is not None and day.date in dates
         done.append(
             DoneFor(

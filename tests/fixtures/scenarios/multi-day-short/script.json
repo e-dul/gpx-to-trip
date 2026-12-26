@@ -353,7 +353,7 @@
   {
    "seq": 50,
    "command": "save-worker-result",
-   "status": "error",
+   "status": "ok",
    "place": {
     "workers/inbox/research-sights-plan-1.json": "inputs/041-research-sights-plan-1.json"
    },
@@ -367,7 +367,13 @@
   {
    "seq": 51,
    "command": "save-worker-result",
-   "status": "warning",
+   "status": "error",
+   "must": {
+    "codes": [
+     "worker_brief_unnamed"
+    ],
+    "why": "D-71: a result naming no brief while day 1's plans 1 and 3 and day 2's plan 4 stand is refused, never checked against the newest"
+   },
    "place": {
     "workers/inbox/research-sights-plan-1-repair-1.json": "inputs/042-research-sights-plan-1-repair-1.json"
    },

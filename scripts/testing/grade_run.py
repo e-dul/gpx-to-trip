@@ -586,8 +586,8 @@ def less_evidence_never_improves_the_verdict(run: Run, record: str) -> Outcome:
 
     Reads the discovery passes the plan derives from (``places-<NNN>.json``,
     ``categories.<c>.status``: a failed category, an empty answer's failed
-    confirmation among them, caps the verdict at ``warn``), each worker's
-    newest brief of each day in ``workers/research-plan-<NNN>.json`` against
+    confirmation among them, caps the verdict at ``warn``), each standing
+    brief (D-71) in ``workers/research-plan-<NNN>.json`` against
     the ``worker-result`` rows deriving from it (a topic with none caps it at
     ``fail``), and the newest
     validation of the plan (``status``). Known bad: a validation that passes a
@@ -618,14 +618,28 @@ def less_evidence_never_improves_the_verdict(run: Run, record: str) -> Outcome:
             if summary.get("status") == "failed":
                 floor = max(floor, "warn", key=SEVERITY.get)
                 why.append(f"{category} failed in {path}")
-    # Each worker's newest brief of each day is owed: a plan for another
-    # worker supersedes nothing (D-71).
-    newest: dict[tuple[object, object], tuple[dict, dict]] = {}
-    for row in run.of_kind("research-plan"):
-        plan = run.json(row["path"])
-        for topic in plan.get("topics") or []:
-            newest[(plan.get("day"), topic.get("worker"))] = (row, topic)
-    for row, topic in newest.values():
+    # Each standing brief is owed: one a later plan of its day replaced, briefing
+    # the same worker with one of its places again, is not (D-71).
+    briefs = [
+        (row, run.json(row["path"]).get("day"), topic)
+        for row in run.of_kind("research-plan")
+        for topic in run.json(row["path"]).get("topics") or []
+    ]
+
+    def places(topic: dict) -> set[tuple[object, object]]:
+        return {(c.get("osm_type"), c.get("osm_id")) for c in topic.get("candidates") or []}
+
+    standing = [
+        (row, topic)
+        for index, (row, day, topic) in enumerate(briefs)
+        if not any(
+            later_day == day
+            and later.get("worker") == topic.get("worker")
+            and places(later) & places(topic)
+            for _, later_day, later in briefs[index + 1 :]
+        )
+    ]
+    for row, topic in standing:
         if row["path"] not in reads:
             reads += (row["path"],)
         answered = {

@@ -9,7 +9,8 @@
  },
  "by_the_script": {
   "worker_candidate_below_floor": "every worker result is empty: no worker ran",
-  "research_candidates_over_quota": "the script takes three candidates a topic whatever quota is left; drawn only beside research_cap_exhausted"
+  "research_candidates_over_quota": "the script takes three candidates a topic whatever quota is left; drawn only beside research_cap_exhausted",
+  "research_departure_unexplained": "day-again's second plan takes the ranking's places past its first by rank, with no reason given: the script's order, D-71's input"
  },
  "cases": [
   {
@@ -150,6 +151,72 @@
    },
    "research": "day-loop",
    "observe": "every day ranked once, then each day planned, answered and merged in turn: the skill's loop (D-106)."
+  },
+  {
+   "id": "research-day-again-other",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-again",
+   "again": {
+    "places": [
+     4,
+     5,
+     6
+    ],
+    "first_brief": "named"
+   },
+   "observe": "day 1 planned twice on other places, each result naming its brief: the second plan adds to the day, and both briefs stand (D-71)."
+  },
+  {
+   "id": "research-day-again-same",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-again",
+   "again": {
+    "places": [
+     1,
+     4,
+     5
+    ],
+    "first_brief": "named"
+   },
+   "observe": "day 1 planned again listing place 1 again: the first brief is replaced and its results refused (D-71)."
+  },
+  {
+   "id": "research-day-again-unnamed",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-again",
+   "again": {
+    "places": [
+     4,
+     5,
+     6
+    ],
+    "first_brief": "null"
+   },
+   "observe": "day 1 planned twice on other places, the first results naming no brief while two stand: refused, naming both (D-71)."
   },
   {
    "id": "locked-day-end",

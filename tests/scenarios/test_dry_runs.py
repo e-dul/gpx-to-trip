@@ -174,6 +174,49 @@ def test_a_day_planned_before_the_next_keeps_its_brief(multi_day):
     assert "worker_brief_mismatch" not in _codes(case, "save-worker-result")
 
 
+def _results(case: dict) -> list[tuple[str, str, set[str]]]:
+    """Each save-worker-result: its file, its status and its codes."""
+    return [
+        (
+            Path(step["input"]).name,
+            step["status"],
+            {code for code, severity in step["codes"] if severity != "info"},
+        )
+        for step in case["steps"]
+        if step["command"] == "save-worker-result"
+    ]
+
+
+def test_a_second_plan_of_a_day_on_other_places_adds_to_the_day(multi_day):
+    """D-71: neither plan replaces the other, so every result is saved and none is owed."""
+    case = multi_day["cases"]["research-day-again-other"]
+    _reached_the_report(case)
+    results = _results(case)
+    assert len(results) == 4 and all(status != "error" for _, status, _ in results), results
+    assert not {"research_topic_unanswered", "research_plan_open"} & _codes(case, "merge-research")
+
+
+def test_a_second_plan_of_a_day_listing_a_place_again_replaces_the_first(multi_day):
+    """D-71: the first brief is replaced, its results refused, the second's saved."""
+    case = multi_day["cases"]["research-day-again-same"]
+    _reached_the_report(case)
+    refused = [name for name, status, codes in _results(case) if "worker_brief_mismatch" in codes]
+    assert refused == ["research-sights-day-1.json", "research-services-day-1.json"]
+    assert "research_plan_open" not in _codes(case, "merge-research")
+
+
+def test_a_result_naming_no_brief_while_two_stand_is_refused(multi_day):
+    """D-71: never checked against the newest brief, which may be another plan's dates."""
+    case = multi_day["cases"]["research-day-again-unnamed"]
+    first = _results(case)[:2]
+    assert [(status, "worker_brief_unnamed" in codes) for _, status, codes in first] == [
+        ("error", True),
+        ("error", True),
+    ]
+    step = next(s for s in case["steps"] if s["command"] == "save-worker-result")
+    assert "more than one of its worker's briefs stands" in step["message"], step["message"]
+
+
 def test_days_never_researched_are_reported(multi_day):
     """D-109: days 1 and 2 have stops and no research plan; research_answered warns."""
     case = multi_day["cases"]["research-last-day-only"]

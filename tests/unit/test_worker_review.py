@@ -219,30 +219,90 @@ def test_a_rebrief_gets_back_the_quota_only_of_a_topic_left_unanswered(result, a
     assert allocated_by(plans, [_spent(research_plan_version=1, **result)]) == allocated
 
 
-def _standing(named, *briefs, days):
+def _plan(version: int, day: int, *osm_ids: int, worker: str = "research-sights") -> ResearchPlan:
+    topic = _topic_of(*osm_ids).model_copy(update={"worker": worker})
+    return ResearchPlan(version=version, day=day, from_km=0.0, to_km=10.0, topics=[topic])
+
+
+def _standing(named, plans, *versions):
+    """The brief ``standing_brief`` picks among the sights worker's briefs of ``versions``."""
     from unittest.mock import Mock
 
     from gpx_to_trip.worker.review import standing_brief
 
     listed = [
-        (f"workers/brief-research-sights-v{n}.json", Mock(research_plan_version=plan))
-        for n, plan in briefs
+        (
+            f"workers/brief-research-sights-v{v}.json",
+            Mock(research_plan_version=v, worker="research-sights"),
+        )
+        for v in versions
     ]
-    found = standing_brief(named, listed, days)
+    found = standing_brief(named, listed, plans)
     return Path(found[0]).name if found else None
 
 
-def test_a_brief_stands_while_no_later_plan_for_its_day_briefs_the_worker():
-    """A smoke run: sights briefed by plan 1, services by plan 2 while the sights
+def test_a_brief_stands_until_a_later_one_of_its_day_lists_its_places_again():
+    """D-71. A smoke run: sights briefed by plan 1, services by plan 2 while the sights
     worker ran; the sights result was checked against plan 2 and refused (D-79a)."""
-    days = {1: 1, 2: 1, 3: 2}
     v1 = "runs/r/workers/brief-research-sights-v1.json"
+    services = _plan(2, 1, 9, worker="research-services")
+    assert _standing(v1, [_plan(1, 1, 1), services], 1) == "brief-research-sights-v1.json"
+    # Another day's brief, even of the same place, replaces nothing.
+    assert _standing(v1, [_plan(1, 1, 1), _plan(3, 2, 1)], 1, 3) == "brief-research-sights-v1.json"
+    # Plan 2 of day 1 lists place 1 again: it replaced v1, which the result then fails to name.
+    assert _standing(v1, [_plan(1, 1, 1), _plan(2, 1, 1, 4)], 1, 2) == (
+        "brief-research-sights-v2.json"
+    )
+    # Replaced in turn: v1 by v2, v2 by v3.
+    chain = [_plan(1, 1, 1), _plan(2, 1, 1, 4), _plan(3, 1, 4)]
+    assert _standing(v1, chain, 1, 2, 3) == "brief-research-sights-v3.json"
+    assert _standing(v1, [], 1) == "brief-research-sights-v1.json"
+    assert _standing(v1, []) is None
 
-    assert _standing(v1, (1, 1), days=days) == "brief-research-sights-v1.json"
-    # Plan 3 is day 2's: another day's brief replaces nothing.
-    assert _standing(v1, (1, 1), (2, 3), days=days) == "brief-research-sights-v1.json"
-    # Plan 2 is day 1's again: its brief replaced v1, which the result then fails to name.
-    assert _standing(v1, (1, 1), (2, 2), days=days) == "brief-research-sights-v2.json"
-    # Naming none of the worker's briefs, the newest.
-    assert _standing(None, (1, 1), (2, 3), days=days) == "brief-research-sights-v2.json"
-    assert _standing(v1, days=days) is None
+
+def test_the_12_23_case_a_later_plan_adding_places_leaves_the_first_brief_standing():
+    """A recorded run (12-23): day 1's sights plan 1 on the palace, plan 3 on four
+    other places, plan 4 day 2's. Plan 1's result was refused against plan 3, and
+    its copy naming no brief was checked against day 2's dates."""
+    plans = [
+        _plan(1, 1, 1),
+        _plan(2, 1, 9, worker="research-services"),
+        _plan(3, 1, 2, 3, 4, 5),
+        _plan(4, 2, 6, 7),
+    ]
+    v1 = "workers/brief-research-sights-v1.json"
+    assert _standing(v1, plans, 1, 3, 4) == "brief-research-sights-v1.json"
+    # Naming none: three stand, so no brief is chosen and the result is refused.
+    assert _standing(None, plans, 1, 3, 4) is None
+    # Naming none where one stands: that one, the run determining it (D-96).
+    assert _standing(None, plans[:1], 1) == "brief-research-sights-v1.json"
+    assert _standing(None, [_plan(1, 1, 1), _plan(3, 1, 1, 2)], 1, 3) == (
+        "brief-research-sights-v3.json"
+    )
+
+
+def test_a_result_naming_no_brief_while_two_stand_is_refused():
+    from gpx_to_trip.worker.review import review_worker_result
+
+    review = review_worker_result(
+        _spent(),
+        references={},
+        places_read=False,
+        places_path=None,
+        recorded={},
+        register_path=None,
+        plan=None,
+        brief=None,
+        brief_path=None,
+        unnamed=[
+            ("workers/brief-research-sights-v1.json", 1),
+            ("workers/brief-research-sights-v4.json", 2),
+        ],
+    )
+
+    unnamed = [i for i in review.issues if i.code == "worker_brief_unnamed"]
+    assert review.refused and [i.severity for i in unnamed] == ["error"]
+    assert unnamed[0].detail["briefs"][1] == {
+        "path": "workers/brief-research-sights-v4.json",
+        "day": 2,
+    }

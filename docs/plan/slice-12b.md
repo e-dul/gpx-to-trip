@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 rows 6 and 7 and tasks 1 to 5 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 rows 6 and 7 and tasks 1 to 6 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -10,8 +10,8 @@ slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** task 7 rows 6 and 7 and tasks 1 to 5 are built (§ *Design*,
-each task's or row's *Built*); next task 6, then tasks 7 (rows 1–5) and 8 in § *Tasks*' order, each
+**To pick up:** task 7 rows 6 and 7 and tasks 1 to 6 are built (§ *Design*,
+each task's or row's *Built*); next task 7 (rows 1–5), then task 8, each
 verified with `replay_versions.py --ref d93dcf2`, which now compares
 responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
@@ -51,7 +51,7 @@ one replay whose differences are named, as 11a did.
 | 3 | `query-request`: a request's stop lines and locks with their ids (**built**, 2026-12-26) | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
 | 4 | The agent's decisions as a list, an item a decision, each capped (**built**, 2026-12-26) | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
 | 5 | The requests' contact, set by the user (**built**, 2026-12-26) | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
-| 6 | A worker result checked against another day's plan | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
+| 6 | A worker result checked against another day's plan (**built**, 2026-12-26) | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
 | 7 (rows 1–5) | The rows from 12a: `--amend`'s comparison, the ride date's weekday, the Overpass cache root, `fit-stops`' two faults | by each row | by each row |
 | 8 | The closing run (§ *Scope*, item 6) | a run | § *Done when*; its review with the `review-run` skill, which answers *the planner read package source* and carries the two closing checks |
 
@@ -583,6 +583,84 @@ marker; `-same` passes before and after. The case with one standing brief
 and a null result (repaired, part A) is left to the L0 test: it needs no
 second plan. *Before* is read from the rule at d93dcf2, not run:
 the first run of the new order records it.
+
+*Built* (2026-12-26, after task 5; 0.100.0, minor: a new refusal). As
+designed: `research/merge.replaced_by(plans)`, the plans in saving order, maps
+`(version, worker)` to the first later plan of the day briefing the worker
+with one of its candidates again; `standing_version` follows it to the last.
+`current_topics` keeps the topics it names none; `done_for` names a finding's
+plan briefed again where it does, the standing plan as the later one;
+`worker/review.allocated_by(plans, results, submitted)` reads it with the
+submitted plan appended (`briefed_next` and `next_day` removed);
+`standing_brief(named, briefs, plans)` follows a named brief through it, and
+`standing_briefs` lists the worker's standing ones. A result naming no brief
+takes the one standing brief; two or more standing, `save-worker-result`
+checks it against no plan and refuses it `worker_brief_unnamed` (error,
+`REFUSAL_REASONS` worded), the briefs listed with their days in `detail`.
+*Decided while building:* the refusal only where the worker has briefs (a
+worker with none keeps the run's newest plan, as before); a brief rewritten
+for one plan counts once, the newer; the grader
+(`less_evidence_never_improves_the_verdict`) is a fourth reader the design
+did not list, standard library only, so it keeps its own reading, rewritten
+to the rule; `research_answered`'s pass message reworded («each brief no
+later one replaced»). Docs: D-71 rewritten as one rule (title, *Rule*,
+*Why* with the 12-23 case, *Rejected*, a *Detail* bullet for a result's
+brief; 73 → 86 lines, over its 75 budget by 11, a warning, against D-64 65
+and D-79a 53 unchanged in length); D-64's quota bullet, D-79a, D-79a's
+detail, placement's priority and research's addition bullet cite D-71's
+standing brief; index §9's title. Skill step 5b: the wrong-brief sentence
+now says what a second plan of a day does (1200 of 1200 lines, the quota
+line joined to *One call per result* and `query-ranking`'s repeat sentence
+shortened to pay for it); procedure §5 one sentence beside it, no command
+named. The workflow drawings name no replacement rule. Readers' grep
+(`current_topics|standing_brief|allocated_by|briefed_next|newest brief` over
+`src/`, `scripts/`, `tests/helpers/`): the three designed readers,
+`unanswered_topics` and `open_plans` and `research/query.picked_refs`
+through `current_topics` (unchanged), the CLI callers, `grade_run.py`'s
+property, and four comments reworded. Tests: L0 `replaced_by` (disjoint,
+overlapping, another day's, another worker's; replaced in turn),
+`standing_brief` (the 12-23 plans: plan 1 named stands, unnamed among three
+refused, one standing repaired), the refusal's issue, `done_for` (a later
+disjoint plan leaves research current), the quota (a disjoint second plan
+leaves 17 counted, a re-plan listing place 11 again 5), the grader (disjoint:
+both owed; overlapping: the second alone). Four tests written to the old
+rule changed: two second plans now list a place again
+(`test_each_days_newest_plan…`, `test_a_topic_briefed_again…`), two results
+now name their brief (`test_the_merge_joins…`, `test_query_research_reads…`).
+L1: `dry_run.py`'s `day-again` order, `again: {places, first_brief}`, and the
+three cases, run before the change (HEAD in a scratch worktree, the new order
+copied in) and after: `-other` refused `worker_brief_mismatch` twice before,
+all four saved and nothing open after; `-same` refused alike both times;
+`-unnamed` saved silently before, refused `worker_brief_unnamed` twice after,
+the merge naming plan 1 open and `research_answered` failing. Not shown at
+L1: `DoneFor.current`, since the dry run's empty results give no stop a
+finding (`research_done_for` absent); shown at L0 and in the replay. The
+cases pass as written, not first as strict expected failures: their *before*
+was run instead. `research_departure_unexplained` is the script's, listed
+under `by_the_script`. `multi-day-short`'s script: seq 50 now `ok`, seq 51
+`error` with a `must` of `worker_brief_unnamed`; baseline rewritten
+(`--write-baseline`, those two steps alone). *Done when*, as run: `uv run
+pytest` 3524 passed, 1 skipped, 2 xfailed; `ruff check .` clean;
+`replay_versions.py --ref d93dcf2` with task 4's two `--expect` and task 6's
+(`plans/plan-v*.json`, `workers/merged-candidates-v*.json`,
+`workers/research-plan-003.json`,
+`workers/worker-result-research-sights-001.json`, `responses/45-`, `46-`,
+`50-`, `51-`, every `merge-research` response, `save-report`'s
+`/data/research_done_for/*`, the `research_answered` message in validations
+and `validate-plan` responses): none differs, the worktree holding in every
+scenario; exit 3 only because d93dcf2 no longer holds `multi-day-short`
+under the grader's new reading, its plan 1 unanswered. What changed, against
+HEAD: in `multi-day-short`, seq 50 saved against plan 1, the palace's
+findings dated 5 June, not 6 June, and the report's line for it reads «On
+Saturday 5 June …» where it read «No hours or access …»; plan 3's cap 35 → 23,
+plan 1's quota of 12 counted while its brief stands (not named at design: the
+rule's consequence); seq 46's refusal names plan 1 open too; `save-report`'s
+current count 5 → 6. In `multi-day-alt`, `save-report`'s counts alone
+(current 12 → 16): the report's wording names no later brief, so the rider's
+text is unchanged. Tool candidates: the step table printed from a
+`dry_run.py --json` report (each case's research steps, status and codes)
+was written twice as a scratch script; a `--steps` view in `dry_run.py`
+would replace it.
 
 ### Task 7 — the rows from 12a's triage
 

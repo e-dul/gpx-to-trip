@@ -454,8 +454,7 @@ def _check_plan(
     allocated = allocated_by(
         [plan for plan in earlier if plan.day == submitted.day],
         worker_results(run),
-        frozenset(topic.worker for topic in submitted.topics),
-        submitted.day,
+        submitted,
     )
     ranking_read = day_ranking(run, submitted.day)
     ranking = (

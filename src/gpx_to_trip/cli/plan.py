@@ -553,7 +553,7 @@ def _handle_validate_plan(args: argparse.Namespace) -> Result:
                     f"Could not read the worker result from {path}: {exc}",
                 )
 
-    # Each worker's newest brief of each day answered by a saved result, as the merge
+    # Each standing brief answered by a saved result, as the merge
     # requires (D-71); None without a run, where nobody looked.
     plans = research_plans(open_run(args.run)) if args.run else None
     unanswered = unanswered_topics(worker_results or [], plans) if plans is not None else None

@@ -129,7 +129,7 @@ def query_research(
 def picked_refs(plans: Sequence[ResearchPlan]) -> tuple[str, ...]:
     """The OSM references of the places the rider picked for research (D-67).
 
-    Read off each worker's newest brief of each day (D-71), the candidates
+    Read off each standing brief (D-71), the candidates
     marked ``selected_by: rider``, each once in that order.
     """
     refs: dict[str, None] = {}
