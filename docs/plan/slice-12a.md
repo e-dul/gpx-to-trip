@@ -1,6 +1,6 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: batches 0 to 3 done (2026-12-26, 0.96.0), batch 4 in progress; scope and design decided (owner, 2026-12-24).**
+**Status: batches 0 to 5 done (2026-12-26, 0.96.0); the close waits on the commit; scope and design decided (owner, 2026-12-24).**
 The consolidation after slices 11, 11a and 12; the rows that change
 behaviour moved to slice 12b (owner, 2026-12-24), so this slice changes
 none and needs no run. Designed at 941965b, the design reviewed and its
@@ -8,12 +8,12 @@ findings applied, every item put to the owner answered (§ *Design*,
 *Put to the owner at design*). Its place in the sequence is PLAN.md
 § Slice order's: after slice 12, before slice 12b.
 
-**To pick up:** batch 4's marks on future/ (4.2) and `future/v2.md`
-under its limit (4.3), both skipped for now (owner, 2026-12-26); then
-batch 5, the close. The record: § *As built*, *Put to the
-owner at batch 4*. 4.1, `SKILL.md` and the amendment rule are built
-(§ *As built*, batch 4); each task's design, premise checked against the
-code at 941965b, is § *Design*.
+**To pick up:** § *Put to the owner at the close*: every item answered
+and moved; then this slice's row in history.md, PLAN.md's
+orientation and § Slice order, and the file deleted after the commit
+that holds its text. Batch 5's measurements are § *As built*, *Batch 5*:
+no document differs, the load re-measured, 11 warnings each with its
+reason; the register triage (4.2) not met, skipped by the owner.
 
 ## Why it is a slice
 
@@ -955,7 +955,7 @@ after 2.5's. Proposed for slice 12b, which changes both faults' answers:
 `replay_versions.py` comparing the responses of read-only commands, or
 a dry run under `--ref`.
 
-### Batch 4 — documents (2026-12-26, in progress)
+### Batch 4 — documents (2026-12-26)
 
 **4.1 The specification split by topic.** As designed: `research.md`
 (9 entries, 494 lines), `workers.md` (11, 528), `ranking.md` (8, 343),
@@ -1081,6 +1081,128 @@ under 2,000 lines (4.3), § *Put to the owner at batch 4*.
    recommended. The specification's entries: nothing beyond the ten
    recorded above. **Answered (owner, 2026-12-26): skipped for now.**
 
+### Batch 5 — the close (2026-12-26, 0.96.0, at 9045e90)
+
+No version bump: nothing a run records changes. `src/` is batch 3's
+(no change since f20cc34: batch 4 touched documents, `SKILL.md`'s one
+joined line and `test_specification_structure.py`'s file count).
+
+**No behaviour changed.** `replay_versions.py --ref 22ae6fd --repeat 3`
+over the 16 scenarios: no document differs, every scenario held on both
+sides. `uv run pytest`: 3,487 passed, 1 skipped, 2 xfailed (12b's two
+faults, § *For other slices*); `ruff check` clean. Times, medians of 3,
+against batch 0's spread (the same code both sides within 3.5 % a
+command, `adjust-variant` 8.9 %):
+
+| Command | 22ae6fd | 0.96.0 | |
+|---|---:|---:|---|
+| `prefetch-references` | 1.15 s | 0.60 s | −48 %, past the noise (3.1) |
+| `fit-stops` | 8.53 s | 8.04 s | −6 %, within it (batch 3 read −16 %) |
+| `propose-stages` | 14.64 s | 15.56 s | +6 %, within it (batch 3 read −7 %) |
+| `save-research-plan` | 2.01 s | 1.87 s | −7 % |
+| The others | | | within ±7 % |
+| Whole replay, wall | 62.6 s (56.6–63.1) | 61.1 s (58.6–61.8) | −2 %, within it |
+
+The one gain claimed is `prefetch-references`' (3.1, the most documents
+a call); `fit-stops`' (3.2) is not reproduced past the noise, so 3.2
+stands on its reason (the day built alone), not on time.
+
+**The load** (bytes ÷ 1000), beside 10b's close and this slice's
+scoping:
+
+| Figure | 10b | Scoping | Now | Against 10b |
+|---|---|---|---|---|
+| Planning load: SKILL.md + procedure/ | 155.1 (69.6 + 85.5) | 161.3 (73.3 + 88.0) | 161.3 (73.3 + 88.0) | **grew** +6.2, slices 11 to 12: the report's prose step and its intake, off-ride items, the meal as a choice, request intake and the data queries in SKILL.md (+3.7, after one trim); the report's prose (D-16), climbs on demand (D-110) and an empty category in the procedure (+2.5). None in this slice: `SKILL.md`'s joined line changed no byte |
+| research-worker.md | 16.5 | 16.5 | 16.5 | 0 |
+| Development default load | 28.0 | — | 30.8 (§ Orientation 1.6, this file's head 1.1, AGENTS.md and CLAUDE.md 9.2, the dev skill and its two files 15.3, MEMORY.md 3.6) | **grew** +2.8: AGENTS.md +1.0 (the table of change kinds, 11a), self-review.md +0.7 (the version by what a replay shows, the readers' grep and the dry-run case, 11a), the dev skill's commands +1.1 (+0.6 this slice's batch 1 tools), the memory index +0.6 (memories added since), the orientation +0.4 (slices 11 to 12a); against it, this head −1.0 (2.1 at 10b's close; this one gone with the file) |
+| A design session adds | 6.5 (`design.md`) | 8.0 | 7.6 | **grew** +1.1: items 14 and 15 (11a); −0.4 this slice, item 14's text moved to documentation.md |
+| Package | 131 modules, 44,987 lines, 33 at the root | 150, 50,557, 32 | 150, 50,738, 32; fan-out `cli.deliverables` 25, fan-in `types.result` 62 | **grew** +19 modules, +5,751 lines: `report/` (slices 11, 12) and `dev/` (12); +181 this slice (3.1's `documents.jsonl`, 3.2's one-day build) |
+
+**The distribution**, against batch 0's (in brackets):
+
+| Kind | Items | Lines | Largest | Over |
+|---|---:|---:|---|---:|
+| `plan-trip/SKILL.md` | 1 | 1,200 (1,201) | | 0 (1) |
+| `docs/specification/*.md` | 13 (10) | 6,121 (6,203) | stages.md 695 (research.md 1,355) | 0 (2) |
+| `docs/trip-planning/**/*.md` | 14 | 1,903 (1,902) | procedure/research.md 289 | 0 |
+| `docs/development/**/*.md` | 18 | 3,530 (3,517) | workflow/skill.md 473 | 0 |
+| `docs/plan/**/*.md` | 11 | 5,638 (5,159) | future/v2.md 2,350 (2,331) | 1 (1) |
+| `.claude/**/*.md` (SKILL.md apart) | 8 | 691 (695) | dev/design.md 119 (126) | 0 |
+| `*.md` | 5 | 787 | PLAN.md 361 | 0 |
+| `docs/*.md` | 2 | 315 (305) | documentation.md 189 (179) | 0 |
+| `src/gpx_to_trip/**/*.py` | 167 (166) | 50,896 (50,714) | dev/page.py 775 (resolve.py 775) | 0 |
+| Specification entries | 134 | 5,691 (5,794) | D-74 90 (D-16 116) | 10 (13) |
+| `cli/` handlers | 276 (273) | 7,379 (7,395) | `_handle_save_report` 117 (133) | 0 (1) |
+
+**The budget warnings: 18 at the baseline, 11 now.** Gone: the two
+specification files (4.1), D-16, D-68, D-88 (4.1), `SKILL.md` (4.4),
+`_handle_save_report` (2.5). Kept, each with its reason: `future/v2.md`
+2,350 (the owner skipped 4.3, 2026-12-26; +19 since batch 4, the
+`readings.json` note moved from engineering.md); the ten entries over 75
+lines (owner, 2026-12-24, § *Decided at scoping* item 3 (a)), each
+rewritten when a rule change next touches it.
+
+**The closed slice files** of 11, 11a and 12: deleted, each with its row
+in history.md (rows 41–43), checked.
+
+***Done when*, read:** the load re-measured, each growth named (above);
+no behaviour changed (the replay, the suite; 3.1's tests); each warning
+gone or kept with its reason; no `src/` module over 800 lines. **Not
+met:** the registers triaged by marks: the owner skipped 4.2
+(2026-12-26), the *Marks* column in future/index.md left empty.
+
+*Tool candidates:* none new; the per-command table was read from the
+replay's text.
+
+### Put to the owner at the close (2026-12-26)
+
+What is left, each needing a home before the file is deleted
+(docs/documentation.md § How a document stays current); other slices
+are not edited without the owner's go (design.md item 3).
+
+1. **The register triage, skipped.** The marks on future/ (the *Marks*
+   column, v3.md's three `[NOTE: …]`) and `future/v2.md` over 2,000
+   lines. Options: carried to the next consolidation as its standing
+   work (it is one already, PLAN.md § Planning the next slice), nothing
+   moved; or a row in slice 12b. Recommended: the next consolidation,
+   with the batch 4 item 1 options (split `future/v2/` by category, or
+   the marks' cuts) recorded in the history row; nothing in 12b depends
+   on it. **Answered (owner, 2026-12-26): skipped;** nothing moved, the
+   warning stands.
+2. **The two faults' dry-run cases** (§ *For other slices*, last row:
+   `test_dry_runs.py`'s two strict xfails, each fix showing as an
+   unexpected pass). Recommended: the row added to slice 12b § *From
+   slice 12a*, beside rows 4–5 it describes. **Answered (owner,
+   2026-12-26): added;** a note after 12b's row 5.
+3. **Comparing responses across versions** (batches 2 and 3 compared
+   `save-report`'s and `fit-stops`' responses by scratch scripts, twice).
+   Recommended: a tool candidate row in slice 12b, which changes both
+   faults' answers: `replay_versions.py` comparing the responses of
+   read-only commands. **Answered (owner, 2026-12-26), after asking
+   what it adds on top of the existing tools: added to 12b;** its row 7.
+4. **`multi-day-short`'s tracked baseline differs** (`/steps[27][3]: 8
+   items, now 9` and six more; a warning at 22ae6fd too, batch 1).
+   Recommended: slice 12b, rewritten as a reviewed change (testing § 8)
+   with its run. **Answered (owner, 2026-12-26): 12b;** its row 6. Read
+   before moving: `multi-day-alt` warns as well (five steps), and the
+   cause is the replay's clock, not a change: every added code is
+   `worker_retrieved_at_outside_the_run`, the recorded results' date-only
+   `retrieved_at` (2026-12-23) falling before a replay's brief dated the
+   day it runs. The row recommends the replay giving the recording's
+   clock over a rewrite of the baselines.
+5. **The dev page at 375 px**: 32 tables run past the edge (batch 1); the
+   page is read at 1200 px, where none does. Recommended: left, a line in
+   the history row; the rider page already scrolls its tables.
+   **Answered (owner, 2026-12-26): left as it is.**
+6. **`rewrite_coverage.py --entry <id> --from <old path>`**, for an entry
+   that moved file (needed once, D-88). Recommended: not proposed until a
+   second need, a line in the history row. **Answered (owner,
+   2026-12-26): skipped.**
+
+Once answered: the moves made and checked at both ends, this slice's row
+in history.md and PLAN.md's orientation and § Slice order, and the file
+deleted after the commit that holds its text.
+
 ## Decided at scoping (owner, 2026-12-24)
 
 ### Put to the owner
@@ -1149,7 +1271,9 @@ importer in `src/`; `scripts/inspect/dev_page.py` is their one reader.
 | What batch 4's register triage finds that changes behaviour | slice 12b, § *From slice 12a* | at batch 4 |
 | A `fit-stops` draft stop at a non-last day's end kilometre priced for that day and placed on the next (`price_stops`' inclusive bound against `stop_on_day`'s; § *Design*, 3.2) | slice 12b, § *From slice 12a* | moved 2026-12-24 (owner), its rows 4–5 |
 | `fit-stops` crashes (`KeyError`, no response) where a draft stop folds a break the newest adjustment settles; reproduced on the `multi-day` replay, a draft at km 2 or 20 of day 1 (§ *Design*, 3.2) | slice 12b, § *From slice 12a* | moved 2026-12-24 (owner), its rows 4–5 |
-| The two rows above are now dry-run cases with a strict expected failure each (`tests/scenarios/test_dry_runs.py`: `test_a_draft_folding_a_settled_break_is_answered`, `test_a_stop_at_a_non_last_days_end_is_placed_on_the_day_it_is_priced_for`; the `multi-day` dry run's `what-if-*` cases): each fix shows as an unexpected pass, its marker then removed | slice 12b, § *From slice 12a*, rows 4–5 | at batch 3 (2026-12-26), not moved |
+| The two rows above are now dry-run cases with a strict expected failure each (`tests/scenarios/test_dry_runs.py`: `test_a_draft_folding_a_settled_break_is_answered`, `test_a_stop_at_a_non_last_days_end_is_placed_on_the_day_it_is_priced_for`; the `multi-day` dry run's `what-if-*` cases): each fix shows as an unexpected pass, its marker then removed | slice 12b, § *From slice 12a*, rows 4–5 | moved 2026-12-26 (owner), a note after its row 5 |
+| `multi-day-alt` and `multi-day-short` differ from their baselines on any day after their recording (the replay's clock against the recorded results' date-only `retrieved_at`; § *As built*, *Put to the owner at the close*, item 4) | slice 12b, § *From slice 12a* | moved 2026-12-26 (owner), its row 6 |
+| `replay_versions.py` comparing the responses of commands across two versions, not only the documents (§ *As built*, *Put to the owner at the close*, item 3) | slice 12b, § *From slice 12a* | moved 2026-12-26 (owner), its row 7 |
 
 ## The items as found
 

@@ -670,3 +670,71 @@ here shows as a change (docs/plan/slice-12a.md § *Design*, 3.2).
    local fix, a refusal where there was an answer (the package version's
    minor, by D-48's line); L0 on a draft at a non-last day's end km and at
    the last day's end km (accepted).
+
+   *The dry-run cases for rows 4 and 5* (built in 12a, its 3.2;
+   placed by the owner, 2026-12-26): `tests/scenarios/test_dry_runs.py`
+   holds `test_a_draft_folding_a_settled_break_is_answered` and
+   `test_a_stop_at_a_non_last_days_end_is_placed_on_the_day_it_is_priced_for`,
+   each a strict expected failure (the suite's two xfails), driven by
+   the `multi-day` dry run's `what-if-*` cases. Each fix shows as an
+   unexpected pass, which fails the suite: the fix removes its marker.
+
+Row 6 placed by the owner (2026-12-26), seen in 12a's batch 1 and its
+cause found at its close.
+
+6. **`multi-day-alt` and `multi-day-short` differ from their baselines
+   on any day but the one they were recorded on.** *What happens*:
+   `test_workflow_regression.py` warns (`BaselineDifference`) that
+   `save-worker-result` steps return one issue code more than recorded:
+   seven in `multi-day-short` (`/steps[27]`, `[28]`, `[29]`, `[30]`,
+   `[37]`, `[38]`, `[50]` of `baseline.json`), five in `multi-day-alt`
+   (`[30]`, `[47]`, `[60]`, `[80]`, `[88]`); at 0.96.0 and at 22ae6fd
+   alike, so no change made it. The added code is
+   `worker_retrieved_at_outside_the_run` on every one (reproduced
+   2026-12-26). *Why*: the two scenarios' recorded worker results write
+   each source's `retrieved_at` as a date only, `2026-12-23` (20 and 22
+   such values; no other scenario has one); the replay runs on today's
+   clock, so the brief's `created_at` and the save's time are the replay's
+   day, and `worker/intake.py:_stamp` repairs a date before the brief's
+   day (D-96). On 2026-12-23, when both baselines were written, the dates
+   fell inside the run. `replay_versions.py` does not show it: both sides
+   run on the same day. *Options*: (a) rewrite the two baselines
+   (testing § 8): the warnings go from now on, but each baseline then
+   records a repair its recorded run never had, and a scenario recorded
+   later meets the same on its next day; (b) the replay gives the
+   commands the recording's clock (the day of the scenario's first
+   recorded call), so a replay's documents are the recording's whatever
+   the day; (c) the replay's `figures` leave out repairs whose cause is
+   the clock, as `replay_scenario.CLOCK_KEYS` already leaves out the
+   values the clock wrote. *Recommended*: (b), the one that removes the
+   class: every date-only value a recorded worker wrote is then read on
+   its own day. *Kind*: a test-harness fix, no product change; shown by
+   the two warnings gone on a day after the recording, and a test giving
+   a recorded result a date one day before the replay's clock.
+
+Row 7 placed by the owner (2026-12-26), a tool candidate from 12a's
+batches 2 and 3.
+
+7. **`replay_versions.py` comparing the responses, not only the
+   documents.** *What happens*: a replay keeps each step's status and
+   issue codes and drops the response's data
+   (`scripts/testing/replay_scenario.py:329-336`), so a command that
+   writes no document is not compared across two versions: `fit-stops`'
+   answer, the `query-*` commands, `adjust-variant`'s preview, and a
+   response field beside a document (`save-report`'s). 12a needed it
+   twice and checked each by a scratch script: its 2.5 (`save-report`'s
+   handler split, its *Done when* naming the response) and its 3.2 (the
+   one-day build, `fit-stops`' answers unchanged; each version on its
+   own run, since the old package cannot read a new run's rows). What
+   the existing tools give: the scenarios' `baseline.json` holds status
+   and codes, the dry-run cases assert one value each, and
+   `replay_versions.py` compares the two versions' documents whole.
+   *Proposal*: each replayed step keeps its response, normalised as the
+   documents are (`replay_scenario`'s clock keys, ids and run paths), and
+   `replay_versions.py` reports a response's differences beside the
+   documents', `--expect` and `--full` applying to both. *Why here*:
+   rows 4 and 5 change `fit-stops`' answers on purpose; the dry-run cases
+   show the intended change, and only the comparison shows nothing else
+   in the answers moved. *Kind*: a development tool, no product change;
+   a test where `replay_versions.py` has one, and its first use is rows
+   4 and 5's replay, the changed answers named with `--expect`.
