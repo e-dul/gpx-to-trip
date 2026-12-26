@@ -22,7 +22,7 @@ milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
 file, and why a measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-23): the workflow plans single and multi-day trips
+Where V1 stands (2026-12-26): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. The package's
 structure is settled (10b, closed 2026-12-18 at 0.69.3), the report is
@@ -30,7 +30,8 @@ written by code from a content core, with the agent's sections, maps and
 profiles (11, closed 2026-12-21 at 0.79.0), the fixes earlier slices
 found are built under one replay (11a, closed 2026-12-23 at 0.94.3), and
 the report is also a page for a browser, with a dev page per run (12, closed
-2026-12-24 at 0.95.0). What is left is a consolidation (12a), a second
+2026-12-24 at 0.95.0), and the consolidation after them kept the package's
+structure (12a, closed 2026-12-26 at 0.96.0). What is left is a second
 round of stabilisation and improvements (12b), and the recording with the
 publication check (13). Closed
 slices and the commits holding their text are docs/plan/history.md; completed
@@ -75,7 +76,6 @@ left out of V1 is in docs/plan/future/.
 
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
-| Consolidation | 12a | the package's structure and the registers' triage, as 10b did them (docs/plan/history.md), on what 11, 11a and 12 add | the review's structural notes, the step files split by reader (dropped from future/v2.md 2026-12-25, text at ac97a06; the state machine kept there) | 12a's scope beyond a consolidation's standing work |
 | Stabilisation | 12b | the rows 11a and 12 left that change behaviour (slice-12b.md), and a closing run | | its tasks and closing step |
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
 | Continuous integration | 13 | the offline suite and ruff run on GitHub on each push and pull request, as each session runs them by hand (slice-13.md) | the `network` tests, live trials and smoke runs | the Python versions run; Actions minutes, by the repository's visibility |
@@ -123,7 +123,7 @@ register: the run is reviewed with the `review-run` skill
 2026-11-14): it changes no product behaviour, reads
 `tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
 files into docs/plan/history.md, and re-measures the planning load. 7g, 8c,
-9c and 10b were the first four; 12a is the next. **Its *Done when* is the one
+9c, 10b and 12a were the first five. **Its *Done when* is the one
 exception to the request-level outcome above** (owner, 2026-11-20): a
 consolidation serves no request, so it holds the load re-measured against the
 previous consolidation's figures, each growth named with its reason, and no
@@ -145,18 +145,13 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-12a structure and maintenance                        placeholder
-└── 12b stabilisation and improvements, second round placeholder
-    └── 13  the recording                            placeholder
+12b stabilisation and improvements, second round placeholder
+└── 13  the recording                            placeholder
 ```
 
-- **12a before 13** (owner, 2026-12-17): the consolidation after 11, 11a and
-  12, so the package slice 13 records and publishes keeps the structure slice
-  10b gave it (docs/plan/history.md).
-- **12b after 12a, before 13** (owner, 2026-12-24): split from 12a to keep
-  slices small. 12a changes no behaviour; 12b takes the rows that do and
-  ends in a run, so the package 13 records was seen run after its last
-  change, and 12a's register triage feeds it.
+- **12b before 13** (owner, 2026-12-24): split from 12a to keep slices
+  small. 12a changed no behaviour; 12b takes the rows that do and ends in a
+  run, so the package 13 records was seen run after its last change.
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the

@@ -633,7 +633,7 @@ future/v2.md and v3.md; each checked against the code at 0.95.0 that day.
 Rows 4–5 from 12a's design of its task 3.2, the one-day build for
 `fit-stops` (moved by the owner, 2026-12-24); both before that change,
 found by its sweep. 12a's dry-run cases record each as it is, so the fix
-here shows as a change (docs/plan/slice-12a.md § *Design*, 3.2).
+here shows as a change (slice 12a's 3.2, docs/plan/history.md).
 
 4. **`fit-stops` crashes where a draft stop folds a break the newest
    adjustment settles.** *What happens*: reproduced at 941965b on a
