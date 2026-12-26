@@ -45,6 +45,90 @@ def route_2(tmp_path_factory):
     return row, Path(row["run"]) if row["run"] else None
 
 
+@pytest.fixture(scope="module")
+def route_2_twice(tmp_path_factory, route_2):
+    """Route 2 replayed a second time into another work folder: the worker's row.
+
+    Its path is as long as the first's, as `replay_versions`' two sides are
+    (`a/w0`, `b/w0`): `save-research-plan` reports a brief's bytes, and a brief
+    names its run's path.
+    """
+    work = tmp_path_factory.mktemp("route-2")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(overpass.urllib.request, "urlopen", _refused)
+        patch.setattr(fetch.urllib.request, "urlopen", _refused)
+        patch.setattr(fetch, "MIN_INTERVAL_S", 0.0)
+        again = replay_versions.worker([FIXTURES / "scenarios" / "route-2"], work)["route-2"]
+    return route_2[0], again
+
+
+def _responses(row: dict) -> Path:
+    return Path(row["places"][1]) / replay_versions.RESPONSES
+
+
+def _names(a: dict, b: dict) -> tuple[str, ...]:
+    return (Path(a["run"]).name, Path(b["run"]).name, *a["places"], *b["places"])
+
+
+def _edited_responses(a: dict, b: dict, tmp_path: Path) -> Path:
+    """A copy of ``b``'s responses: one value of `propose-stages`' changed, `save-report`'s gone."""
+    copy = tmp_path / "responses"
+    shutil.copytree(_responses(b), copy)
+    proposed = next(copy.glob("*-propose-stages.json"))
+    envelope = json.loads(proposed.read_text(encoding="utf-8"))
+    envelope["message"] = "x" * 200
+    proposed.write_text(json.dumps(envelope), encoding="utf-8")
+    next(copy.glob("*-save-report.json")).unlink()
+    return copy
+
+
+def test_two_replays_of_one_version_answer_alike(route_2_twice):
+    a, b = route_2_twice
+    assert a["whole"] and b["whole"]
+    assert len(list(_responses(a).glob("*.json"))) > 40
+    assert replay_versions.compare_responses(_responses(a), _responses(b), _names(a, b)) == {}
+    result = replay_versions.report("HEAD", {"route-2": a}, {"route-2": b})
+    row = result["scenarios"]["route-2"]
+    assert row["responses_compared"] and row["responses"] == {} and row["documents"] == {}
+    assert replay_versions.passed(result)
+    assert "no document or response differs" in replay_versions.render(result)
+
+
+def test_a_changed_response_and_a_step_one_side_lacks_are_differences(route_2_twice, tmp_path):
+    a, b = route_2_twice
+    copy = _edited_responses(a, b, tmp_path)
+    found = replay_versions.compare_responses(_responses(a), copy, _names(a, b))
+    (proposed,) = [p for p in found if p.endswith("-propose-stages")]
+    (closed,) = [p for p in found if p.endswith("-save-report")]
+    assert proposed.startswith("responses/") and found[closed] == ["only before"]
+    (line,) = [x for x in found[proposed] if x.startswith("/message:")]
+    whole = replay_versions.compare_responses(_responses(a), copy, _names(a, b), width=None)
+    (full,) = [x for x in whole[proposed] if x.startswith("/message:")]
+    assert len(line) < len(full) and full.endswith("x" * 80 + '"')
+
+
+def test_an_expected_response_difference_is_counted_and_the_others_kept(route_2_twice, tmp_path):
+    a, b = route_2_twice
+    copy = _edited_responses(a, b, tmp_path)
+    found = replay_versions.compare_responses(_responses(a), copy, _names(a, b))
+    pattern = "responses/*-propose-stages::/message: *"
+    hits: dict[str, int] = {}
+    left, gone = replay_versions.sift(found, [pattern], hits)
+    assert gone == 1 and hits == {pattern: 1}
+    assert [p for p in left if p.endswith("-save-report")] and not [
+        p for p in left if p.endswith("-propose-stages")
+    ]
+
+
+def test_a_side_answering_with_its_short_view_is_not_compared(route_2_twice):
+    a, b = route_2_twice
+    result = replay_versions.report("HEAD", {"route-2": {**a, "whole": False}}, {"route-2": b})
+    row = result["scenarios"]["route-2"]
+    assert not row["responses_compared"] and row["responses"] is None
+    assert replay_versions.passed(result)
+    assert "responses not compared" in replay_versions.render(result)
+
+
 def _copy(route_2, tmp_path) -> tuple[Path, Path]:
     _, original = route_2
     copy = tmp_path / "b" / original.name

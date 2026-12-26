@@ -37,8 +37,11 @@ import shutil
 import sys
 import tempfile
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+import time_machine
 
 from gpx_to_trip.cli import main as cli_main
 from gpx_to_trip.recorded import ENVIRONMENT
@@ -71,6 +74,9 @@ class Replayed:
     steps: list[dict[str, Any]] = field(default_factory=list)
     # With a recorded run's pages: (pages put in, stand-ins left); None without.
     pages: tuple[int, int] | None = None
+    # Each step's response as the command printed it, by ``<seq>-<command>``:
+    # apart from ``steps``, which reports and trials serialise.
+    responses: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def mismatched(self) -> list[dict[str, Any]]:
@@ -205,6 +211,22 @@ def issue_codes(value: Any) -> set[str]:
     return set()
 
 
+def recorded_start(scenario: dict) -> datetime | None:
+    """When the scenario's recorded run began: its run id's stamp; None without one.
+
+    A replay runs on this clock, ticking from it, so a value the run wrote by
+    its own day -- a worker's date-only ``retrieved_at``, which the save checks
+    against the brief's day and its own (D-96) -- reads as it did then, on any
+    later day. Only the wall clock moves: ``perf_counter`` and ``monotonic``,
+    the durations and the pacing, stay the machine's.
+    """
+    run_id = str((scenario.get("source") or {}).get("run_id") or "")
+    try:
+        return datetime.strptime(run_id[:16], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
 def replay(
     scenario_dir: Path,
     work: Path,
@@ -217,7 +239,8 @@ def replay(
     A model trial's state is built so: the run as the script leaves it at one
     step (testing § 5), written by the code under test; ``skip`` leaves steps
     out, a worker result never returned; ``pages`` (``recorded_pages``) puts
-    the recorded run's own prefetched pages in place of the stand-ins.
+    the recorded run's own prefetched pages in place of the stand-ins. The
+    steps run on the recording's clock (``recorded_start``).
     """
     scenario = grade_run.load_scenario(scenario_dir / "scenario.json")
     steps = steps_of(scenario_dir / scenario["script"])
@@ -235,9 +258,11 @@ def replay(
     }
     before = os.environ.get(ENVIRONMENT)
     os.environ[ENVIRONMENT] = str(recordings.resolve())
+    started = recorded_start(scenario)
+    clock = time_machine.travel(started, tick=True) if started else contextlib.nullcontext()
     # From the repository, as a planner calls it: the track's path is the run's own.
     try:
-        with contextlib.chdir(REPO):
+        with contextlib.chdir(REPO), clock:
             replayed = _steps(steps, places)
         replayed.pages = page_counts
         return replayed
@@ -326,6 +351,7 @@ def _steps(steps: list[tuple[Path, dict]], places: dict[str, str]) -> Replayed:
         if replayed is None:
             raise ValueError("the script does not start with new-run")
         codes = issue_codes(envelope)
+        replayed.responses[f"{step['seq']}-{step['command']}"] = envelope
         replayed.steps.append(
             {
                 "seq": step["seq"],

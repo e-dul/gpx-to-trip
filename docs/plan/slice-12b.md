@@ -1,16 +1,23 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: not started; scope decided (owner, 2026-12-24); designed at
+**Status: building, task 7 rows 6 and 7 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
-2026-12-24; § *Design*, *Put to the owner at design*).** Split from slice 12a (owner, 2026-12-24) to keep slices
+2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
+after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
+prototyped, task 6 given its dry-run cases, task 7 row 7 designed.** Split from slice 12a (owner, 2026-12-24) to keep slices
 small: 12a holds the consolidation, which changes no behaviour, and this
 slice the rows that change what a command or the report does, with the
 closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
-**To pick up:** after 12a closes, re-read the code each design cites where 12a
-moved it (§ *Design*, *What 12a moves under this design*) and add the rows
-its register triage sends (task 7); then task 1.
+**To pick up:** task 7 rows 6 and 7 are built (§ *Design*, *Task 7*, each
+row's *Built*); next task 1, then tasks 2 to 8 in § *Tasks*' order, each
+verified with `replay_versions.py --ref d93dcf2`, which now compares
+responses too; each task's design is its § *Design* entry. 12a's register triage was skipped (owner, 2026-12-26), so
+no more rows come from it. The code each design cites was re-read at d93dcf2
+and its citations in § *Design* corrected; § *The items as found* keeps them
+as found, at 941965b (row 4's `stage/adjust.py:65-84` check is now at lines
+136–158).
 
 ## Why it is a slice
 
@@ -24,22 +31,28 @@ has been seen by a rider and a model after its last change.
 
 ## Tasks (proposed 2026-12-24)
 
-In the order that makes each next one safe: the local fixes first, then the
-new command and the stored shape the closing run's planner will use, the
-design last among the code, and the run after every change. Each row's text
+In the order that makes each next one safe: the two replay tools first, since
+tasks 4, 6 and 7's rows 4 and 5 are verified by replays they change (row 6's
+clock repairs sit in the two scenarios tasks 4 and 6 name differences in;
+row 7 compares the `fit-stops` answers rows 4 and 5 change); then the local
+fixes, the new command and the stored shape the closing run's planner will
+use, the design last among the code, and the run after every change. Task 7
+keeps its number and its rows are built where the table places them. Each row's text
 is in § *The items as found*, by its name; each task's design lists its
 cases at the level that shows them (design.md item 15) and is built under
 one replay whose differences are named, as 11a did.
 
 | # | Task | Kind (AGENTS.md § Working approach) | Shown by |
 |---|---|---|---|
+| 7.6 | A replay on the recording's clock (**built**, 2026-12-26) | a test-harness fix, no product change; a dev dependency (`time-machine`) | § *Design*, task 7 row 6: no `BaselineDifference` on a day after the recording; an L0 test of a date-only `retrieved_at` a day before the replay's clock |
+| 7.7 | `replay_versions.py` comparing the responses, not only the documents (**built**, 2026-12-26) | a development tool, no product change | § *Design*, task 7 row 7: `tests/scripts/test_replay_versions.py`, two replays answering alike and a changed response named; first used on rows 4 and 5's replay, the changed answers named with `--expect` |
 | 1 | `validate-plan --field checks_passed` refused | a local fix | L0: the key the short view shows is accepted by `--field` |
 | 2 | `schema --help` gives no example path | a local fix | L0: the help names a `$defs` path that resolves |
 | 3 | `query-request`: a request's stop lines and locks with their ids | a new command (docs/development/adding-a-tool.md) | L0 on a fixture's request record; the skill points to it |
 | 4 | The agent's decisions as a list, an item a decision, each capped | a stored document's shape and what the rider sees (decided, owner, 2026-12-23) | the row's *Done when*: L0, the example refused as one item and accepted as its 8, a string refused and the recorded prose inputs rewritten as lists (owner, 2026-12-24); L1, a dry-run case carrying a list through `save-report` to the MD, the rider page and the graders |
 | 5 | The requests' contact, set by the user | a fixed value out of the code; README and D-11 or D-80 with it | L0: with the variable unset, no request's User-Agent carries a contact; set, it carries the variable's value |
-| 6 | A worker result checked against another day's plan | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function |
-| 7 | What 12a's register triage sends here | by each row | by each row |
+| 6 | A worker result checked against another day's plan | a rule: a brief replaced only by one listing its candidates again, one implementation for its three readers (owner, 2026-12-24) | L0 on the 12-23 case (a result with no brief, the newest plan another day's) and on the shared function; L1, three dry-run cases on `multi-day` (a second plan of the day, disjoint and overlapping; a result naming no brief) |
+| 7 (rows 1–5) | The rows from 12a: `--amend`'s comparison, the ride date's weekday, the Overpass cache root, `fit-stops`' two faults | by each row | by each row |
 | 8 | The closing run (§ *Scope*, item 6) | a run | § *Done when*; its review with the `review-run` skill, which answers *the planner read package source* and carries the two closing checks |
 
 ## What it deliberately leaves out
@@ -183,8 +196,37 @@ request record or `--version N`, read alone, never re-checked: the same
 view (`SHAPES["save-request"]` shared): `path`, `version`, `track`,
 `stop_lines`, `open_questions`, `locked_decisions`, `note`, with
 `--field request.day_terms` and the rest by `--field`.
-`locks_checked_against` is the version it was derived from, read from the
-manifest row.
+`locks_checked_against` is the path of version N−1, the run's newest request
+before N was saved, as `save-request` reports it (`cli/run.py:309-313`); null
+for version 1.
+
+*Checked at d93dcf2 (2026-12-26), on a scratch run of `multi-day-short`'s
+inputs.* The two fields that `_saved_data` takes from outside the record:
+
+- **`locks_checked_against` is not the row's `derived_from`**, the source
+  this design named first. `save-request` reports the previous version on
+  every save, while `derived_from` is set only on `--amend`
+  (`cli/run.py:351`). On the scratch run: v1 whole (null, `[]`); v2
+  `--amend` (`v1`, `[v1]`); v3 whole (`v2`, `[]`). Read from `derived_from`,
+  v3 would answer null where `save-request` answered `v2`. Hence version
+  N−1's path, as above.
+- **`track.resolved` depends on the caller's directory.** `save-request`
+  resolves a relative `track` against its working directory
+  (`cli/run.py:326-327`) and refuses one that resolves to nothing: the same
+  record saved from another directory was refused
+  `request_track_not_found`. The resolved path is stored nowhere; the run
+  keeps its own copy of the track (`manifest.json`'s `inputs.track`,
+  `input/<name>.gpx`). Every later reader of the request's track resolves it
+  against the caller's directory too (`cli/support.py:260` `load_track(request.track)`,
+  `cli/stages.py:170`). Options: (a) resolve as `save-request` does, against
+  the caller's directory, with the same rule as every other reader of the
+  track: it equals `save-request`'s value when called from the same
+  directory, as a planner does, and from elsewhere it gives what the other
+  readers would read; (b) the run's own copy, absolute: works from anywhere,
+  but answers a path `save-request` never gave, a second meaning of one
+  field; (c) the resolved path stored in the record: a stored change for one
+  response field. **Recommended: (a)** (*decided at design, to overrule*):
+  one rule for the track's path across its readers, no stored change.
 
 *Choice made at design.* The row's `{line, candidate_id, field, day}`: the
 request holds no line's day (`resolve.stop_lines` gives `candidate_id`,
@@ -199,10 +241,11 @@ docs/development/architecture.md's list of `cli.run`'s commands names it. The sk
 the two places it reads a request record's lines or day terms (step 1's
 `stop_lines`, §3.1) name `query-request`.
 
-*Done when* (L0): on a fixture run with two request versions, its
-`stop_lines` and `locked_decisions` equal `save-request`'s response for each
-version; `--version` takes the older; an unknown version is refused;
-`--field request.day_terms` resolves. Replay: no difference (no recorded
+*Done when* (L0): on a fixture run with three request versions, whole,
+`--amend`, whole, saved and queried from one directory, its data equals
+`save-request`'s response for each version, `locks_checked_against`,
+`stop_lines` and `locked_decisions` included; `--version` takes an older
+one; an unknown version is refused; `--field request.day_terms` resolves. Replay: no difference (no recorded
 call). The closing run's review counts request-record reads (§ *Scope*,
 item 4).
 
@@ -258,7 +301,7 @@ closing run.
 set, the User-Agent is `gpx-to-trip/<version> (<contact>)`; unset or blank,
 `gpx-to-trip/<version>`. `constants/network.CONTACT` removed; one function
 both network modules call (`overpass.http_transport` and `http_status`,
-lines 299 and 313; `prefetch.fetch`). Read per request, not at import, so a test sets it.
+lines 299 and 313; `prefetch/fetch.http_get`, line 79). Read per request, not at import, so a test sets it.
 
 *Decided at design, to overrule:* no issue in a response when it is unset (a
 throttled fetch already reports as a failed fetch); D-80 holds the sentence,
@@ -354,13 +397,41 @@ stand, and repaired where one does. Replay: `multi-day-short` seq 50 and
 the report's research is current where it read as briefed again; the same
 in `multi-day-alt` (each `--expect`). D-71 rewritten as one rule (design.md item 14).
 
+*The dry-run cases* (L1, added 2026-12-26 at d93dcf2, design.md item 15). The
+two recorded cases are additions on one day; no scenario holds a re-plan that
+lists a place again, the case under which a brief is still replaced, nor a
+result naming no brief while two briefs stand. `scripts/testing/dry_run.py`
+gains one research order, `day-again`, with a case key `again` naming the
+second plan and the first result: day 1 ranked once (`_rank_day`), a first
+plan of the ranking's places 1–3 per topic (`CANDIDATES_PER_TOPIC`), a second
+plan of day 1 for the same workers, then each result in the order the plans
+were saved, then `merge-research`, the chain going on to the report. At
+d93dcf2 day 1 of `multi-day.json` ranks 16 sights and 17 services places, so
+both a disjoint and an overlapping second plan are drawn from the ranking
+itself. Three cases in `tests/fixtures/dry-runs/multi-day.json`, each a test
+in `tests/scenarios/test_dry_runs.py`:
+
+| Case | Second plan | First result | Before (d93dcf2) | After |
+|---|---|---|---|---|
+| `research-day-again-other` | places 4–6: none shared | names its brief | `worker_brief_mismatch` on the first result | both saved; no `worker_brief_mismatch`; `merge-research` reports no `research_topic_unanswered`; the report's research for places 1–3 is current (`DoneFor.current`) |
+| `research-day-again-same` | places 1, 4, 5: place 1 again | names its brief | `worker_brief_mismatch` | the same: the first brief replaced, its result refused, the second saved and merged; guards the replacing case |
+| `research-day-again-unnamed` | places 4–6 | `brief: null` | saved, checked against the worker's newest brief, the second plan's | refused `worker_brief_unnamed`, naming both standing briefs with their days |
+
+`research-day-again-other` and `-unnamed` are strict expected failures until
+task 6 lands, as 12a recorded `fit-stops`' faults (§ *The items as found*,
+rows 4 and 5), so the fix shows as an unexpected pass and removes the
+marker; `-same` passes before and after. The case with one standing brief
+and a null result (repaired, part A) is left to the L0 test: it needs no
+second plan. *Before* is read from the rule at d93dcf2, not run:
+the first run of the new order records it.
+
 ### Task 7 — the rows from 12a's triage
 
 1. **`save-request --amend` compares validated values.** The amendment
    merged into the previous request as now, the merged request validated
    through `TripRequest`, and a field changed where its validated value
    differs from the previous one's (`request/versions.py:404-430`, the
-   nested branch at 416 alike, a nested key by its validated value), so
+   nested branch at 417 alike, a nested key by its validated value), so
    `"08:00"` equals `"08:00:00"` and `{"km": 28}` equals `{"km": 28.0,
    "minutes": null}`. *Done when* (L0): both recorded forms amend with no
    `amend_change_unaccounted`, a real change still needs its quote. Replay:
@@ -375,7 +446,7 @@ in `multi-day-alt` (each `--expect`). D-71 rewritten as one rule (design.md item
    before its first query (`cli/places._places_cache`). *Done when* (L0):
    the command's stderr names the root, with and without `--cache-dir`.
 4. **`fit-stops` and a settle its draft folded.** The sweep adds a case:
-   `move` indexes `index_of` as `settle` does (`day/stops.py:509-515`), so a
+   `move` indexes `index_of` as `settle` does (`day/stops.py:507-513`), so a
    draft folding a moved break crashes alike. Both by D-89: an adjustment
    whose break the draft's day does not hold is not carried, and the
    response names it (the D-89 wording `adjust-variant` uses). Never a
@@ -390,6 +461,213 @@ in `multi-day-alt` (each `--expect`). D-71 rewritten as one rule (design.md item
    version (D-48). *Done when* (L0): a draft at a non-last day's end km is
    refused; at the last day's end km accepted. Replay: a difference only
    where a recorded draft sat at a day's end, each named.
+6. **A replay on the recording's clock** (§ *The items as found*, *From
+   slice 12a*, row 6; swept and prototyped at d93dcf2, 2026-12-26). Built
+   before tasks 4 and 6, whose replays name differences in the two
+   scenarios this row's warnings sit in.
+   - *Rule.* `replay_scenario.replay` runs a scenario's steps with the wall
+     clock moved to its recording's start, the time in
+     `scenario.json`'s `source.run_id` (every one of the 16 scenarios holds
+     one), and ticking from there; durations are not moved.
+   - *The sweep: the package's clock reads at d93dcf2.* Wall clock: 24
+     reads, every one `datetime.now(UTC)`, none of `time.time`,
+     `date.today` or `datetime.now()` without a zone. By what a replay does
+     with each:
+
+     | Reads | Where | Changes a replay's result? |
+     |---|---|---|
+     | a brief's or plan's `created_at`, a save's time | `cli/research.py:199`, `research/plan_review.py:700`, `cli/research_plan.py:236`, `cli/merge_research.py:280`, `cli/plan.py:288`, `cli/prefetching.py:148`, `worker/intake.py:110` | **yes**: `_stamp` (D-96) compares a source's `retrieved_at` date with the brief's day and the save's; the cause of the row |
+     | the gap since the brief | `worker/review.py:319` | a figure only: `elapsed_since_plan_s`, a `CLOCK_KEYS` value, read by no grader |
+     | run id, rows, events, close, report stamp, local facts' `created_at` | `runs.py:369, 507, 523, 592, 630, 673`, `cli/deliverables.py:141`, `cli/local_facts.py:270` | no: normalised (`CLOCK_KEYS`, ids) |
+     | an Overpass answer's age, a cache entry's staleness | `discovery.py:271`, `overpass_cache.py:189, 196`, `overpass.py:549` | no: a replay answers from recordings by URL, its fetch time the recording's (`recorded.clock`), into an empty cache |
+     | a page fetch's time | `prefetch/fetch.py:181, 463` | no: a replay serves recorded pages |
+
+     Durations: `perf_counter` (`cli/app.py`, `cli/places.py`,
+     `prefetch/fetch.py`, `prefetch/geosearch.py`, `cli/prefetching.py`)
+     and `monotonic` with `sleep` for pacing (`prefetch/pace.py`,
+     `prefetch/fetch.py:375`, `overpass.py:658`): moving them would stall
+     the pacing and falsify the timings `replay_versions.py` reports, so
+     the rule leaves them.
+   - *The prototype.* `time_machine.travel(start, tick=True)` around the
+     replay (`time-machine` moves the wall clock and leaves `perf_counter`
+     and `monotonic`), each of the 16 scenarios replayed on today's clock
+     and on the recording's, compared by `against_run`, the steps' status,
+     the properties and `baseline.json`:
+
+     | | today's clock | the recording's |
+     |---|---|---|
+     | baseline differences, `multi-day-short` | 7 (seq 27–30, 37, 38, 50: one more issue code each) | 0 |
+     | baseline differences, `multi-day-alt` | 5 | 0 |
+     | baseline differences, the other 14 | 0 | 0 |
+     | steps not as recorded, properties failed | none | none |
+     | documents differing between the two | — | the two scenarios' worker results' `repairs` alone (`multi-day-short` 6 files, e.g. `sights-002` 6 → 0; `multi-day-alt` 5 files, e.g. `sights-001` 7 → 2, the 2 left being repairs the baseline holds); the 14 others none |
+     | replay time | 0.08–21.8 s a scenario | within noise of it (`multi-day-alt` 21.8 → 19.0, `multi-day` 10.9 → 11.7) |
+
+   - *Cases it adds and removes.* Removes: a date-only value read against
+     the replay's day, for every scenario recorded now or later. Adds: (1) a
+     recorded run that crossed midnight UTC: its later results' dates fall
+     after the moved clock's day by the hours the run took; none of the 16
+     do (their baselines show 0), and the fix would be the clock moved per
+     step, which the script does not record (each step's time is in the run's
+     `events.jsonl`, not the scenario). (2) A trial (`planner_trial.py`,
+     `worker_trial.py`) builds its state by `replay(until=…)` and then runs
+     live on today's clock: its briefs are dated the recording's day, a live
+     result's dates today's, inside the brief's day and the save's, so no
+     repair; its `elapsed_since_plan_s` is days long, read by no grader.
+   - *Options.* (a) Rewrite the two baselines: the warnings go until the
+     next scenario recorded with date-only values; each baseline then
+     records repairs its run never had. (b) This rule, with `time-machine`
+     as a dev dependency (MIT): no product code. (b′) The same rule through
+     a clock of the package's own (`utils/clock.now()` and an environment
+     variable read in 15 modules): product code and a variable for a test's
+     sake. (c) The replay's `figures` leave out repairs caused by the clock:
+     the documents still differ from the recording's, and the clock's cause
+     has to be told apart from a worker's own date mistake, which is the
+     repair's whole point. **Recommended: (b)** (*decided at design, to
+     overrule*: a dev dependency added).
+   - *Where it goes.* In `replay()` itself, so every caller has it:
+     `test_workflow_regression.py`, `replay_versions.py` (its worker loads
+     the working tree's `replay_scenario`, so both versions replay on the
+     recording's clock), `run_benchmark.py`, the trials and the CLI
+     tests that replay a prefix. *Done when*: `uv run pytest` shows no
+     `BaselineDifference` for either scenario on a day after its recording;
+     a test gives a recorded result a date-only `retrieved_at` one day before
+     the replay's clock and finds no `worker_retrieved_at_outside_the_run`;
+     `replay_versions.py` against the slice's first commit shows no
+     difference (both sides replay through the working tree's
+     `replay_scenario.py`, so both run on the recording's clock).
+   - *Built* (2026-12-26, on d93dcf2; no package version: nothing a run
+     records changes). `replay_scenario.recorded_start(scenario)`, the
+     `source.run_id` stamp or None; `replay()` runs its steps inside
+     `time_machine.travel(started, tick=True)`, today's clock where None.
+     `time-machine>=3.6` in the dev group (3.6.0 locked). Testing § 6,
+     *The workflow regression*, says whose clock a replay runs on. Test:
+     `test_workflow_regression.py::test_a_replay_on_a_later_day_reads_a_workers_dates_on_the_recordings`,
+     `multi-day-short` replayed from 30 days after its recording, no
+     `save-worker-result` returning `worker_retrieved_at_outside_the_run`;
+     with `recorded_start` forced to None it fails (seqs 50, 51, 54, 55,
+     62, 63, …). *Readers* (`grep -rn 'replay_scenario.replay\|\.replay('
+     scripts tests`): the regression test, `replay_versions.py`,
+     `run_benchmark.py`, `planner_trial.py`, `worker_trial.py` and the tests
+     `test_cli_brief_rounds.py`, `test_cli_refusals.py` (2),
+     `test_dev_page.py`, `test_planner_trial.py`, `test_smoke_run.py`: none
+     compares a wall-clock value with today's; durations stay the
+     machine's. *Done when*, as run: `uv run pytest` 3488 passed, 1 skipped,
+     2 xfailed, warnings 11 `BudgetWarning` and no `BaselineDifference`
+     (12 before: 7 in `multi-day-short`, 5 in `multi-day-alt`, counted as
+     two warnings); `replay_versions.py --ref HEAD`: no document differs in
+     16 of 16, both held, whole replay 61.7 s against 62.6 s;
+     `ruff check .` clean. *Decided while building:* the design's *Done
+     when* expected the two scenarios' `repairs` to differ from the first
+     commit; they do not, since the harness is the working tree's on both
+     sides, corrected above.
+7. **`replay_versions.py` compares the responses** (§ *The items as found*,
+   *From slice 12a*, row 7; designed at d93dcf2, 2026-12-26). Built after
+   row 6, whose clock it relies on, and before tasks 1–6, whose changes it
+   then checks: the response fields tasks 1, 3 and 7 row 2 add and the
+   `fit-stops` answers rows 4 and 5 change.
+   - *Rule.* Each replayed step keeps the command's whole response, and
+     `replay_versions.py` compares the two versions' responses step by step
+     as it compares their documents: normalised alike, reported beside them,
+     `--expect` and `--full` applying to both.
+   - *What the code does today.* `replay_scenario._steps` keeps a step's
+     status, issue codes and message and drops the rest of the response
+     (`scripts/testing/replay_scenario.py:306-345`); `replay_versions.compare`
+     reads only the files a run's rows list (`documents()`). So a command that
+     writes no document (`fit-stops`, the `query-*` commands,
+     `adjust-variant`'s preview) and a response field beside a document
+     (`save-report`'s, `save-request`'s `stop_lines`) are compared by status
+     and codes alone.
+   - *The premise: two replays of one version answer alike, normalised.*
+     Tried at d93dcf2 on a scratch copy of `replay_scenario.py` keeping each
+     step's response, under row 6's clock: each of the 16 scenarios replayed
+     twice, the second from a `git archive` of HEAD's `src`, `tests/fixtures`
+     and `example` in another folder, as `replay_versions.py`'s `--ref` side
+     replays, into another work folder; each step's response compared through
+     `_normalised` and `differences`.
+
+     | Normalised | Lines differing over the 16 scenarios |
+     |---|---|
+     | the run's name, as documents are today | 299, in 16 of 16: `save-request`'s `track.resolved` and a request record's `parameters.record` hold each side's root |
+     | and each side's root | 3, in `route-1-discovery-faults` seq 3003: a message and an issue naming the side's own `recordings` folder |
+     | and each side's work folder | 0 |
+
+     Size: 6.5 to 1,518 KB of responses a scenario (`multi-day-alt` 110 steps
+     1.5 MB, `route-1-nothing-retrieved` 5 steps 6.5 KB), 8.6 MB a side. Time:
+     the two replays of every scenario with the comparison took 2 min 23 s,
+     against 2 min 8 s for the replays alone (row 6's sweep, 65.1 s and
+     63.3 s a side), so the comparison and the process's start cost about
+     15 s.
+   - *Build.* `replay_scenario._steps` keeps each step's envelope (as
+     `cli.main` printed it, the whole data with `WHOLE`); `replay()` and its
+     other callers are unchanged, the envelope one more key of a step held in
+     memory. `replay_versions.worker` writes each one to
+     `<work>/responses/<seq>-<command>.json` beside the run, so the first
+     round's responses stay to be compared, as its runs do. `compare` takes
+     the responses as documents named `responses/<seq>-<command>`: a seq
+     only one side holds is `only before` or `only after`, as a document is.
+     `_normalised` is given each side's root and work folder beside the run
+     names. The report holds `responses` beside `documents` and counts both
+     in the exit code; `--expect 'responses/*-fit-stops::*'` narrows to a
+     command as a document pattern does today.
+   - *Cases it adds and removes.* Removes: a response change no document
+     carries, unseen; a scratch script per check (12a's 2.5 and 3.2). Adds:
+     (1) a package older than 0.53.0 answers with its short view where the
+     working tree's answers whole (`WHOLE`), so every response differs: a
+     `--ref` that old is compared on documents, its responses reported as
+     not comparable; (2) a response is the whole data, so a change to one
+     derived figure also shows in every response that carries it, named by
+     one pattern.
+   - *Options weighed.* (a) This rule. (b) Compare the short view a planner
+     reads instead of the whole data: smaller, but the `query-*` commands'
+     short views omit the very fields a `--field` reads, and a change to a
+     cut field would not show. (c) Keep comparing by scratch script per
+     change: no tool, and a check each time from nothing. **Recommended:
+     (a)** (*decided at design, to overrule*: no product change).
+   - *Done when.* In `tests/scripts/test_replay_versions.py`, beside its
+     tests of documents: two replays of `route-2` differ in no response; a
+     changed value in one step's response is a difference under
+     `responses/<seq>-<command>`, cut at 80 characters unless `--full`; an
+     `--expect` narrowed to `responses/*-<command>` counts it and leaves the
+     others; a step only one side holds is `only before`. `replay_versions.py`
+     at d93dcf2 against itself: no response differs. Its first use, task 7
+     rows 4 and 5's replay, names the changed `fit-stops` answers with
+     `--expect`.
+   - *Built* (2026-12-26, on d93dcf2 with row 6; no package version).
+     `Replayed.responses`, each step's envelope by `<seq>-<command>`, kept
+     apart from `steps`, which `replay_scenario.py --json` and the trials
+     serialise. `replay_versions.worker` writes them to
+     `<work>/<scenario>/responses/<seq>-<command>.json` and adds to its row
+     `places` (the side's root and work folder) and `whole`
+     (`replay_scenario.WHOLE`); `compare` takes `places` to normalise beside
+     the run names; `compare_responses` compares step by step, in the
+     script's order; `report` holds `responses` and `responses_compared`,
+     sifted with the documents' `--expect`, counted in `expected`;
+     `passed` fails on a response difference; `render` says «no document or
+     response differs», or how many of each, or that a side's short view
+     left the responses uncompared. The script's docstring and testing § 6,
+     *Two versions*, say so. Tests (`tests/scripts/test_replay_versions.py`,
+     4 new): two replays of `route-2` answer alike and `report` passes; a
+     changed `propose-stages` message is a difference under
+     `responses/<seq>-propose-stages`, cut unless whole, and a step one side
+     lacks is `only before`; an `--expect` narrowed to
+     `responses/*-propose-stages` counts its line and keeps the other; a side
+     with `whole` false is not compared and passes.
+     *Found while building:* `save-research-plan`'s response reports each
+     brief's `bytes`, and a brief names its run's path, so the figure varies
+     with the work folder's path length: 18 bytes between the test's first
+     two folders (`route-2…`, `route-2-again…`). `replay_versions.py`'s two
+     sides (`a/w0`, `b/w0`) are equally long, which is why the premise check
+     saw nothing; the test now uses equally long folders, and the figure is
+     not normalised (a real size change would vanish with it). Testing § 6
+     names the case. *Done when*, as run: `uv run pytest` 3492 passed,
+     1 skipped, 2 xfailed, 11 `BudgetWarning`; `ruff check .` clean;
+     `replay_versions.py --ref HEAD`: no document or response differs in 16
+     of 16, both held (wall 63.2 s against 64.5 s). Checked on a seeded
+     change (`fit-stops`' message suffixed, reverted after): `multi-day`
+     reported 0 documents and 5 responses differing (`responses/46-fit-stops`,
+     `92-`, `154-`, …), exit 3; with `--expect
+     'responses/*-fit-stops::/message: *'` 5 lines left out, exit 0.
 
 ### Task 8 — the closing run
 

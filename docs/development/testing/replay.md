@@ -20,6 +20,14 @@ alone with its report:
 uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [--baseline] [--against runs/<run>]
 ```
 
+- **Whose clock.** The steps run on the recording's: the wall clock moved to
+  the scenario's `source.run_id` stamp, ticking from there
+  (`replay_scenario.recorded_start`, `time-machine`), so a value the run
+  wrote by its own day, a worker's date-only `retrieved_at` checked against
+  the brief's day and the save's (D-96), reads as it did then on any later
+  day. `perf_counter` and `monotonic` stay the machine's: the durations
+  reported and the fetch pacing are real. A scenario with no `run_id`
+  replays on today's clock.
 - **What fails.** A step whose status is not the recorded one (a step marked
   `projection_refused`, refused in the run for its `--field` alone, which the
   script drops, fails only if refused), a step that
@@ -70,7 +78,7 @@ uv run python scripts/testing/replay_scenario.py tests/fixtures/scenarios/<id> [
 For a change that must alter no output, such as a faster algorithm, or one
 whose every difference is named before it is run, every scenario is replayed
 under a commit's version and under the working tree's, each in its own
-process, and every document compared:
+process, and every document and every step's response compared:
 
 ```bash
 uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <id> ...] [--expect '[<doc>::]<line>' ...] [--read-through <kind>=<module>:<class> ...] [--repeat N]   # default: HEAD against the working tree
@@ -85,11 +93,21 @@ uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <i
   version holds a document the other does not, or a version's replay does
   not hold. JSON documents are compared as `--against` compares them, times,
   ids and the run's own paths normalised; `.md` documents (the report, a
-  prefetched page's text) as a text diff normalised the same way. Two
-  replays of one version differ in none, so a difference is the change's.
+  prefetched page's text) as a text diff normalised the same way. Each
+  step's whole response is kept beside the run
+  (`responses/<seq>-<command>.json`) and compared the same way, step by
+  step, so what a command answers and no document holds (`fit-stops`, the
+  `query-*` commands, a response field beside a document) shows too; each
+  side's root and work folder are normalised with the run's name, and a
+  package before 0.53.0, which prints its short view, has its responses
+  left uncompared. Two replays of one version differ in none, so a
+  difference is the change's. A response's figure that counts a file naming
+  a path (a brief's `bytes`) depends on that path's length, the same on both
+  sides here (`a/w0`, `b/w0`).
 - **Expected differences.** `--expect` is a pattern over a difference's line
   as the report prints it (`*/day_part: added`), optionally narrowed to
-  documents (`validation/*::*/checks: 22 items, now 23`); what it matches is
+  documents (`validation/*::*/checks: 22 items, now 23`) or to a command's
+  responses (`responses/*-fit-stops::*`); what it matches is
   counted and left out, and a pattern that matched nothing is named.
   `--read-through` reads both sides' documents of a kind through the working
   tree's model first, for a stored shape the change renamed
@@ -100,7 +118,7 @@ uv run python scripts/testing/replay_versions.py [--ref <commit>] [--scenario <i
   track point passes both: seeded on 2026-11-26 (one place in 20 on the next
   point), it passed every property and route 1's baseline, and moved 21 to 23
   documents per scenario here.
-- **What is reported.** Per scenario the documents that differ, with where
+- **What is reported.** Per scenario the documents and responses that differ, with where
   (a text document's changed lines by number); where a version did not hold,
   its first failing step: the command, the status recorded and the one
   returned, and the message; per pattern the lines it left out; per command

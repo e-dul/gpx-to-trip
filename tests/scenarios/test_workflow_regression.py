@@ -16,9 +16,11 @@ import importlib.util
 import json
 import sys
 import warnings
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
+import time_machine
 from helpers.paths import FIXTURES, REPO_ROOT
 from helpers.reported import BaselineDifference
 
@@ -100,6 +102,26 @@ def test_the_scenario_replays_as_recorded_and_its_properties_hold(
                 BaselineDifference,
                 stacklevel=1,
             )
+
+
+def test_a_replay_on_a_later_day_reads_a_workers_dates_on_the_recordings(
+    tmp_path, no_network, command_times
+):
+    """D-96: a worker's date-only ``retrieved_at`` is checked against the brief's
+    day and the save's, so a replay must run on the day the run did. Its
+    recorded results date their sources 2026-12-23, the run's day; replayed
+    from thirty days on, none is repaired as outside the run."""
+    scenario = FIXTURES / "scenarios" / "multi-day-short"
+    definition = grade_run.load_scenario(scenario / "scenario.json")
+    started = replay_scenario.recorded_start(definition)
+    assert started is not None and started.date().isoformat() == "2026-12-23"
+    with time_machine.travel(started + timedelta(days=30), tick=False):
+        replayed = replay_scenario.replay(scenario, tmp_path)
+    command_times(replayed.run, "multi-day-short on a later day")
+    saves = [s for s in replayed.steps if s["command"] == "save-worker-result"]
+    assert saves
+    assert not [s["seq"] for s in saves if "worker_retrieved_at_outside_the_run" in s["codes"]]
+    assert replay_scenario.recorded_start({"source": {}}) is None
 
 
 def _days_unlike_alone(run: Path) -> list[int]:

@@ -23,9 +23,18 @@ never tells the two apart. Then, per scenario:
   and the other does not. Two replays of one version differ in none, so any
   difference is the change's. A changed JSON value is cut at 80
   characters; `--full` keeps it whole;
+- **responses**: each step's whole response, as the command printed it,
+  kept in `responses/<seq>-<command>.json` beside the run and compared the
+  same way, step by step: what a command answers and no document holds
+  (`fit-stops`, the `query-*` commands, a response field beside a document).
+  Paths under each side's root and work folder are normalised with the
+  run's name, so two replays of one version answer alike. A step only one
+  side replayed is `only before` or `only after`. A package before 0.53.0
+  prints its short view, so its responses are not compared;
 - **expected**: `--expect` names a difference the change is meant to make, a
   pattern over the difference's line (`*/day_part: added`), optionally
-  narrowed to documents (`validation/*::*/checks: 22 items, now 23`); a line
+  narrowed to documents (`validation/*::*/checks: 22 items, now 23`) or to
+  responses (`responses/*-fit-stops::*`); a line
   it matches is counted and left out, and a pattern matching nothing is
   reported. `--read-through` reads both sides' documents of one kind through
   the working tree's model before comparing them, for a stored shape the
@@ -46,7 +55,8 @@ never tells the two apart. Then, per scenario:
 A scenario `--ref` does not hold is reported as new and compared with
 nothing.
 
-Exit codes: 0 no document differs beyond the expected and both versions held;
+Exit codes: 0 no document or response differs beyond the expected and both
+versions held;
 3 otherwise; 1 not run, the reason on stderr.
 """
 
@@ -79,6 +89,8 @@ WORKTREE = "worktree"
 VERSIONED = ("src", "tests/fixtures", "example")
 # A text document's differing lines shown at most, per document.
 TEXT_LINES = 40
+# Where a replay's responses are kept beside its run, one file a step.
+RESPONSES = "responses"
 
 
 def _script(path: str):
@@ -139,8 +151,15 @@ def worker(scenarios: list[Path], work: Path, root: Path = REPO) -> dict[str, An
         if not (scenario / "scenario.json").is_file():
             out[scenario.name] = {"run": None, "held": None, "error": None, "absent": True}
             continue
+        folder = work / scenario.name
         try:
-            replayed = replay_scenario.replay(scenario, work / scenario.name)
+            replayed = replay_scenario.replay(scenario, folder)
+            responses = folder / RESPONSES
+            responses.mkdir()
+            for name, envelope in replayed.responses.items():
+                (responses / f"{name}.json").write_text(
+                    json.dumps(envelope, ensure_ascii=False), encoding="utf-8"
+                )
             definition = grade_run.load_scenario(scenario / "scenario.json")
             graded = grade_run.grade(replayed.run, definition["record"], scenario=definition)
         except (OSError, ValueError, KeyError, AssertionError) as error:
@@ -150,6 +169,11 @@ def worker(scenarios: list[Path], work: Path, root: Path = REPO) -> dict[str, An
         first = _first_failing(replayed.steps)
         out[scenario.name] = {
             "run": str(replayed.run),
+            # What normalising takes out besides the run's name: the paths a
+            # response names under this side's root and its work folder.
+            "places": [str(root), str(folder)],
+            # A package before 0.53.0 prints its short view, not the whole data.
+            "whole": bool(replay_scenario.WHOLE),
             "held": first is None and not failed,
             "error": None,
             "first_failing": first,
@@ -261,15 +285,16 @@ def compare(
     after: Path,
     through: Mapping[str, Any] | None = None,
     width: int | None = 80,
+    places: Sequence[str] = (),
 ) -> dict[str, list[str]]:
     """Each document that differs between two runs of one scenario, with where.
 
     ``through`` maps a document kind to the model both sides' documents of it
     are read through first; a JSON value is cut at ``width`` characters, None
-    keeping it whole.
+    keeping it whole; ``places`` are paths normalised as the runs' names are.
     """
     replay_scenario = _script("testing/replay_scenario")
-    names = (before.name, after.name)
+    names = (before.name, after.name, *places)
     old, new = documents(before), documents(after)
     found: dict[str, list[str]] = {}
     for path in sorted(set(old) & set(new)):
@@ -296,6 +321,40 @@ def compare(
     for path in sorted(set(new) - set(old)):
         found[path] = ["only after"]
     return dict(sorted(found.items()))
+
+
+def compare_responses(
+    before: Path, after: Path, names: Sequence[str], width: int | None = 80
+) -> dict[str, list[str]]:
+    """Each step whose response differs between two replays, as ``responses/<seq>-<command>``.
+
+    The whole response, envelope and data, normalised as a document is, by
+    ``names``: the runs' names, each side's root and work folder. A step only
+    one side replayed is ``only before`` or ``only after``.
+    """
+    replay_scenario = _script("testing/replay_scenario")
+    old = {p.stem: p for p in before.glob("*.json")}
+    new = {p.stem: p for p in after.glob("*.json")}
+    found: dict[str, list[str]] = {}
+    for step in sorted(set(old) & set(new)):
+        a, b = (
+            replay_scenario._normalised(json.loads(p.read_text(encoding="utf-8")), tuple(names))
+            for p in (old[step], new[step])
+        )
+        lines = replay_scenario.differences(a, b, width=width)
+        if lines:
+            found[f"{RESPONSES}/{step}"] = lines
+    for step in sorted(set(old) - set(new)):
+        found[f"{RESPONSES}/{step}"] = ["only before"]
+    for step in sorted(set(new) - set(old)):
+        found[f"{RESPONSES}/{step}"] = ["only after"]
+    return dict(sorted(found.items(), key=lambda item: _step_order(item[0])))
+
+
+def _step_order(path: str) -> tuple[int, str]:
+    """``responses/<seq>-<command>`` in the script's order."""
+    seq, _, command = path.rpartition("/")[2].partition("-")
+    return (int(seq) if seq.isdigit() else 0, command)
 
 
 def expectation(pattern: str) -> tuple[str, str]:
@@ -377,11 +436,22 @@ def report(
                 side: v["properties_failed"] for side, v in sides if v.get("properties_failed")
             },
             "documents": None,
+            "responses": None,
+            "responses_compared": False,
             "expected": 0,
         }
         if a.get("run") and b.get("run"):
-            found = compare(Path(a["run"]), Path(b["run"]), through, width)
+            runs = Path(a["run"]), Path(b["run"])
+            places = [*(a.get("places") or []), *(b.get("places") or [])]
+            found = compare(*runs, through, width, places)
             row["documents"], row["expected"] = sift(found, expected, hits)
+            if a.get("whole") and b.get("whole"):
+                folders = [Path(v["places"][1]) / RESPONSES for v in (a, b)]
+                names = (runs[0].name, runs[1].name, *places)
+                responded = compare_responses(*folders, names, width)
+                row["responses"], gone = sift(responded, expected, hits)
+                row["responses_compared"] = True
+                row["expected"] += gone
         scenarios[name] = row
     sides = (ref, WORKTREE)
     each = [(r[ref][0], r[WORKTREE][0]) for r in repeated] or [(before, after)]
@@ -430,9 +500,13 @@ def _command_times(before: Mapping[str, Any], after: Mapping[str, Any]) -> dict[
 
 
 def passed(result: dict[str, Any]) -> bool:
-    """No document differs beyond the expected and every version held; a new scenario is held."""
+    """No document or response differs beyond the expected and every version held.
+
+    A new scenario is held; responses a side could not give whole are not compared.
+    """
     return all(
-        all(row["held"].values()) and (row["new"] or row["documents"] == {})
+        all(row["held"].values())
+        and (row["new"] or (row["documents"] == {} and not row.get("responses")))
         for row in result["scenarios"].values()
     )
 
@@ -453,20 +527,26 @@ def render(result: dict[str, Any]) -> str:
             f"{side} {'held' if ok else 'did not hold'}" for side, ok in row["held"].items()
         )
         docs = row["documents"]
+        responses = row.get("responses") or {}
         hidden = f"; {row['expected']} expected lines left out" if row["expected"] else ""
+        if not row.get("responses_compared") and docs is not None:
+            hidden += "; responses not compared, a side answered with its short view"
         if row["new"]:
             lines.append(f"- **{name}**: new, not at {ref} ({held})")
         elif docs is None:
             lines.append(f"- **{name}**: not compared ({held}): {row['errors']}")
-        elif not docs:
-            lines.append(f"- **{name}**: no document differs ({held}{hidden})")
+        elif not docs and not responses:
+            lines.append(f"- **{name}**: no document or response differs ({held}{hidden})")
         else:
-            lines.append(f"- **{name}**: {len(docs)} documents differ ({held}{hidden})")
+            lines.append(
+                f"- **{name}**: {len(docs)} documents and {len(responses)} responses differ "
+                f"({held}{hidden})"
+            )
         for side, step in row["first_failing"].items():
             lines.append(_failing_line(side, step))
         for side, failed in row["properties_failed"].items():
             lines.append(f"  - {side}: properties failed: {', '.join(failed)}")
-        for path, where in (docs or {}).items():
+        for path, where in {**(docs or {}), **responses}.items():
             shown = where[:TEXT_LINES] if path.endswith(".md") else where[:3]
             more = f" (+{len(where) - len(shown)})" if len(where) > len(shown) else ""
             if path.endswith(".md"):
