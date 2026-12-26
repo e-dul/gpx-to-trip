@@ -229,7 +229,7 @@ def _places(run: Run, track: Sequence[Point] | None) -> str:
     ]
     summary, gap_rows, maps = [], [], []
     areas = [
-        (float(a["from_km"]), float(a["to_km"]))
+        (float(a["from_km"]), float(a["to_km"]), a.get("candidates"))
         for a in _newest_areas(run)
         if a.get("from_km") is not None and a.get("to_km") is not None
     ]
@@ -297,8 +297,9 @@ def _places(run: Run, track: Sequence[Point] | None) -> str:
     )
     if maps and areas and "overnight" in (discovery.get("categories") or {}):
         out.append(
-            f'<p class="note">Yellow bands on the overnight map: the {len(areas)} overnight '
-            "areas of the newest stage proposal (§4).</p>\n"
+            f'<p class="note">Bands on the overnight map: the {len(areas)} overnight areas of '
+            "the newest stage proposal (§4), yellow and pink in turn so two that touch read "
+            "as two, each with its number of places to stay.</p>\n"
         )
     out.append(f'<div class="maps">\n{"".join(maps)}</div>\n')
     out.append("<h3>The service gaps</h3>\n")

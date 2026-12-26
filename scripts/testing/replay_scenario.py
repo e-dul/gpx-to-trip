@@ -395,8 +395,8 @@ def figures(replayed: Replayed) -> dict[str, Any]:
     }
 
 
-def differences(old: Any, new: Any, path: str = "") -> list[str]:
-    """Where two JSON values differ, one line each."""
+def differences(old: Any, new: Any, path: str = "", width: int | None = 80) -> list[str]:
+    """Where two JSON values differ, one line each, each value cut at ``width`` (None: whole)."""
     if isinstance(old, dict) and isinstance(new, dict):
         out = []
         for key in sorted(set(old) | set(new), key=str):
@@ -405,7 +405,7 @@ def differences(old: Any, new: Any, path: str = "") -> list[str]:
             elif key not in old:
                 out.append(f"{path}/{key}: added")
             else:
-                out += differences(old[key], new[key], f"{path}/{key}")
+                out += differences(old[key], new[key], f"{path}/{key}", width)
         return out
     if isinstance(old, list) and isinstance(new, list):
         if len(old) != len(new):
@@ -413,9 +413,11 @@ def differences(old: Any, new: Any, path: str = "") -> list[str]:
         return [
             line
             for i, (a, b) in enumerate(zip(old, new, strict=True))
-            for line in differences(a, b, f"{path}[{i}]")
+            for line in differences(a, b, f"{path}[{i}]", width)
         ]
-    return [] if old == new else [f"{path}: {json.dumps(old)[:80]} -> {json.dumps(new)[:80]}"]
+    if old == new:
+        return []
+    return [f"{path}: {json.dumps(old)[:width]} -> {json.dumps(new)[:width]}"]
 
 
 # --- against the recorded run ---------------------------------------------------------
@@ -437,15 +439,31 @@ CLOCK_KEYS = {
 }
 
 
+# The report's line naming when it was written (`report.document.metadata_lines`).
+WRITTEN_ON = re.compile(r"(written by gpx-to-trip \S+ on )\d{4}-\d{2}-\d{2} \d{2}:\d{2}( UTC)")
+
+
 def _normalised(value: Any, names: tuple[str, ...]) -> Any:
+    """``value`` without what the clock wrote and with the run's own paths as ``<run>``.
+
+    The clock's values are the ``CLOCK_KEYS``, a repair's ``now`` where the
+    field it repaired is one (a worker's date stamped at saving, D-96), and
+    the report's «written … on» time: two replays of one version that cross
+    a minute differ in nothing else.
+    """
     if isinstance(value, dict):
-        return {k: _normalised(v, names) for k, v in value.items() if k not in CLOCK_KEYS}
+        clock = str(value.get("field", "")).rsplit(".", 1)[-1] in CLOCK_KEYS
+        return {
+            k: _normalised(v, names)
+            for k, v in value.items()
+            if k not in CLOCK_KEYS and not (clock and k == "now")
+        }
     if isinstance(value, list):
         return [_normalised(v, names) for v in value]
     if isinstance(value, str):
         for name in names:
             value = re.sub(rf"[^\s\"']*{re.escape(name)}", "<run>", value)
-        return value
+        return WRITTEN_ON.sub(r"\1<time>\2", value)
     return value
 
 

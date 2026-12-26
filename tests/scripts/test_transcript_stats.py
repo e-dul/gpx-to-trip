@@ -707,3 +707,96 @@ def test_a_turn_is_shown_with_the_one_before_its_calls_whole(tmp_path, capsys):
     assert long in printed and "(failed)" in printed and "echo later" not in printed
     stats = stats_module.agent_stats(transcript, "coordinator")
     assert long in stats_module.render_markdown([stats], 5)
+
+
+def test_errors_lists_every_agents_failed_calls_with_the_whole_message(tmp_path, capsys):
+    transcript = tmp_path / "session.jsonl"
+    message = "'x' is not a field of this response's data. Available at that level: a, b."
+    refused = json.dumps(
+        {
+            "status": "error",
+            "issues": [{"code": "field_unknown", "severity": "error", "message": message}],
+        }
+    )
+    _write(
+        transcript,
+        [
+            _at(
+                _assistant(
+                    "m0", [("u0", "Bash", {"command": "gpx-to-trip schema --field x"})], 10, 1
+                ),
+                0,
+            ),
+            _at(_results(("u0", refused)), 1),
+            _at(_assistant("m1", [("u1", "Bash", {"command": "gpx-to-trip schema"})], 10, 1), 5),
+            _at(_results(("u1", json.dumps({"status": "ok", "issues": []}))), 6),
+        ],
+    )
+    workers = tmp_path / "session" / "subagents"
+    workers.mkdir(parents=True)
+    denied = _results(("v1", "<tool_use_error>File is covered by a deny rule.</tool_use_error>"))
+    denied["message"]["content"][0]["is_error"] = True
+    _write(
+        workers / "agent-a1.jsonl",
+        [
+            _at(_assistant("w1", [("v1", "Write", {"file_path": "/x.json"})], 10, 1), 3),
+            _at(denied, 4),
+        ],
+    )
+
+    assert stats_module.main([str(transcript), "--errors", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["agent"], r["error"], r["retried"]) for r in rows] == [
+        ("coordinator", "field_unknown", True),
+        ("agent-a1", "<tool_use_error>File is covered by a deny rule.</tool_use_error>", False),
+    ]
+    assert rows[0]["message"] == f"field_unknown: {message}"
+    assert rows[0]["call"] == "gpx-to-trip schema --field x"
+
+    assert stats_module.main([str(transcript), "--errors"]) == 0
+    assert message in capsys.readouterr().out
+
+
+def test_reads_are_classed_by_where_the_file_came_from(tmp_path, capsys):
+    transcript = tmp_path / "session.jsonl"
+    run = f"/repo/runs/{RUN}"
+    calls = [
+        ("Write", {"file_path": f"{run}/drafts/plan-draft.json"}),
+        (
+            "Bash",
+            {
+                "command": f"R=runs/{RUN}; gpx-to-trip propose-stages --run $R > $TMPDIR/st.json; "
+                "python3 -c \"import json,os; json.load(open(os.environ['TMPDIR']+'/st.json'))\""
+            },
+        ),
+        (
+            "Bash",
+            {
+                "command": f"R=runs/{RUN}; gpx-to-trip save-plan $R/drafts/plan-draft.json "
+                f"--run $R; python3 - <<'E'\nimport json\nR='{run}/'\n"
+                "d=json.load(open(R+'drafts/plan-draft.json'))\n"
+                "e=json.load(open(R+'stages/stages-v1.json'))\n"
+                "p=R+'plans/day-1-judgement.json'\njson.dump(d,open(p,'w'))\nE"
+            },
+        ),
+        ("Bash", {"command": "jq .x /elsewhere/notes.json"}),
+    ]
+    entries = []
+    for i, (tool, tool_input) in enumerate(calls):
+        entries += [
+            _at(_assistant(f"m{i}", [(f"u{i}", tool, tool_input)], 10, 1), 10 * i),
+            _at(_results((f"u{i}", "ok")), 10 * i + 1),
+        ]
+    _write(transcript, entries)
+
+    assert stats_module.main([str(transcript), "--reads", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["read"], r["path"], r["from"]) for r in rows] == [
+        ("saved response", "$TMPDIR/st.json", "propose-stages"),
+        ("own", f"runs/{RUN}/drafts/plan-draft.json", "coordinator: Write"),
+        ("run document", f"runs/{RUN}/stages/stages-v1.json", None),
+        ("other", "/elsewhere/notes.json", None),
+    ]
+
+    assert stats_module.main([str(transcript), "--reads"]) == 0
+    assert "4 in 3 calls" in capsys.readouterr().out.splitlines()[0]

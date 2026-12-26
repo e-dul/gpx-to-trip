@@ -57,12 +57,24 @@ def test_the_places_are_dots_and_a_gap_is_drawn_over_its_km_only():
     assert "food &amp; co" in svg
 
 
+def _bands(svg: str) -> list[ET.Element]:
+    return [p for p in _lines(svg) if p.get("stroke") in ("#e6b800", "#e84393")]
+
+
 def test_each_overnight_area_is_a_band_over_its_km_only():
     svg = corridor_svg(
-        TRACK, CUMULATIVE, KEPT, PLACES, 1000.0, [], "food", "#123456", [(20.0, 22.0), (50.0, 51.0)]
+        TRACK,
+        CUMULATIVE,
+        KEPT,
+        PLACES,
+        1000.0,
+        [],
+        "food",
+        "#123456",
+        [(20.0, 22.0, 3), (50.0, 51.0, 1)],
     )
 
-    bands = [p for p in _lines(svg) if p.get("stroke") == "#e6b800"]
+    bands = _bands(svg)
     track = next(p for p in _lines(svg) if p.get("stroke") == "#555555")
     all_xs = [float(xy.split(",")[0]) for xy in track.get("points").split()]
     span = all_xs[-1] - all_xs[0]
@@ -71,3 +83,16 @@ def test_each_overnight_area_is_a_band_over_its_km_only():
         xs = [float(xy.split(",")[0]) for xy in band.get("points").split()]
         assert abs((min(xs) - all_xs[0]) / span - from_km / 72) < 0.02
         assert abs((max(xs) - all_xs[0]) / span - to_km / 72) < 0.02
+
+
+def test_two_touching_areas_are_drawn_apart_each_with_its_places_to_stay():
+    """The owner's reading of a run's dev page (2026-12-24): touching areas ran together."""
+    areas = [(20.0, 22.0, 1), (22.0, 23.5, 4), (40.0, 41.0, None)]
+
+    svg = corridor_svg(TRACK, CUMULATIVE, KEPT, PLACES, 1000.0, [], "overnight", "#123456", areas)
+
+    first, second, third = _bands(svg)
+    assert first.get("stroke") != second.get("stroke")
+    assert all(b.get("stroke-linecap") == "butt" for b in (first, second, third))
+    labels = [t.text for t in ET.fromstring(svg).iter(f"{_NS}text")]
+    assert ["1", "4", "unknown"] == [t for t in labels if t in ("1", "4", "unknown")]

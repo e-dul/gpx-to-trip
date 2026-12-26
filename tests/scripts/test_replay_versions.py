@@ -92,6 +92,39 @@ def test_the_report_is_compared_as_text(route_2, tmp_path):
     assert any(line.startswith(f"{changed + 1}: - ") for line in found[report])
 
 
+def test_two_replays_crossing_a_minute_differ_in_nothing(route_2, tmp_path):
+    original, copy = _copy(route_2, tmp_path)
+    report = next(p for p in replay_versions.documents(copy) if p.startswith("report"))
+    path = copy / report
+    text = path.read_text(encoding="utf-8")
+    assert " UTC." in text
+    path.write_text(
+        replay_versions._script("testing/replay_scenario").WRITTEN_ON.sub(
+            r"\g<1>2031-01-01 00:00\2", text
+        ),
+        encoding="utf-8",
+    )
+    assert path.read_text(encoding="utf-8") != text
+    assert replay_versions.compare(original, copy) == {}
+
+
+def test_a_repaired_stamp_is_the_clock_and_a_repaired_value_is_not():
+    normalised = replay_versions._script("testing/replay_scenario")._normalised
+    stamp = {"field": "sources.s-1.retrieved_at", "was": "2026-12-23", "now": "2026-12-26T10:03Z"}
+    value = {"field": "candidates.c-1.category", "was": "cafe", "now": "restaurant"}
+    assert "now" not in normalised(stamp, ())
+    assert normalised(value, ())["now"] == "restaurant"
+
+
+def test_a_long_changed_value_is_cut_unless_whole():
+    differences = replay_versions._script("testing/replay_scenario").differences
+    old, new = {"note": "a" * 200}, {"note": "a" * 199 + "b"}
+    (cut,) = differences(old, new)
+    (whole,) = differences(old, new, width=None)
+    assert "b" not in cut
+    assert whole.endswith('b"') and len(whole) > 400
+
+
 def test_text_differences_name_each_line_by_its_number():
     assert replay_versions.text_differences("a\nb\nc\n", "a\nB\nc\nd\n") == [
         "2: - b",

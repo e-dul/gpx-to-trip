@@ -1,7 +1,8 @@
 """Every scenario replayed under two versions of the package: what differs, and how long each took.
 
     uv run python scripts/testing/replay_versions.py [--ref REF] [--scenario ID ...]
-        [--expect [DOC::]LINE ...] [--read-through KIND=MODULE:CLASS ...] [--repeat N] [--json]
+        [--expect [DOC::]LINE ...] [--read-through KIND=MODULE:CLASS ...] [--repeat N] [--full]
+        [--json]
 
 For a change that must alter no output, such as a faster algorithm, or one
 whose every difference is named in advance (testing § 6, *Two versions*).
@@ -20,7 +21,8 @@ never tells the two apart. Then, per scenario:
   paths normalised), each `.md` document (the report, a prefetched page's
   text) as a text diff normalised the same way, and the documents one holds
   and the other does not. Two replays of one version differ in none, so any
-  difference is the change's;
+  difference is the change's. A changed JSON value is cut at 80
+  characters; `--full` keeps it whole;
 - **expected**: `--expect` names a difference the change is meant to make, a
   pattern over the difference's line (`*/day_part: added`), optionally
   narrowed to documents (`validation/*::*/checks: 22 items, now 23`); a line
@@ -255,12 +257,16 @@ def _through(model: Any, value: Any) -> Any:
 
 
 def compare(
-    before: Path, after: Path, through: Mapping[str, Any] | None = None
+    before: Path,
+    after: Path,
+    through: Mapping[str, Any] | None = None,
+    width: int | None = 80,
 ) -> dict[str, list[str]]:
     """Each document that differs between two runs of one scenario, with where.
 
     ``through`` maps a document kind to the model both sides' documents of it
-    are read through first.
+    are read through first; a JSON value is cut at ``width`` characters, None
+    keeping it whole.
     """
     replay_scenario = _script("testing/replay_scenario")
     names = (before.name, after.name)
@@ -279,7 +285,9 @@ def compare(
             if model is not None:
                 a, b = _through(model, a), _through(model, b)
             lines = replay_scenario.differences(
-                replay_scenario._normalised(a, names), replay_scenario._normalised(b, names)
+                replay_scenario._normalised(a, names),
+                replay_scenario._normalised(b, names),
+                width=width,
             )
         if lines:
             found[path] = lines
@@ -345,6 +353,7 @@ def report(
     expected: Sequence[str] = (),
     through: Mapping[str, Any] | None = None,
     repeated: Sequence[Mapping[str, Any]] = (),
+    width: int | None = 80,
 ) -> dict[str, Any]:
     """Per scenario what differs and whether each version held; per command the time in each.
 
@@ -371,7 +380,7 @@ def report(
             "expected": 0,
         }
         if a.get("run") and b.get("run"):
-            found = compare(Path(a["run"]), Path(b["run"]), through)
+            found = compare(Path(a["run"]), Path(b["run"]), through, width)
             row["documents"], row["expected"] = sift(found, expected, hits)
         scenarios[name] = row
     sides = (ref, WORKTREE)
@@ -516,6 +525,11 @@ def main(argv: list[str]) -> int:
         metavar="N",
         help="Replay each version N times, alternating; times are the medians (default: 1).",
     )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Each changed value whole, not cut at 80 characters.",
+    )
     parser.add_argument("--json", action="store_true", help="The whole report as JSON.")
     parser.add_argument("--worker", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--work", type=Path, default=None, help=argparse.SUPPRESS)
@@ -543,7 +557,13 @@ def main(argv: list[str]) -> int:
             done = rounds(args.ref, names, Path(scratch), args.repeat)
             first = done[0]
             result = report(
-                args.ref, first[args.ref][0], first[WORKTREE][0], args.expect, through, done
+                args.ref,
+                first[args.ref][0],
+                first[WORKTREE][0],
+                args.expect,
+                through,
+                done,
+                None if args.full else 80,
             )
     except (
         OSError,

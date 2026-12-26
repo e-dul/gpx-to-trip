@@ -1,6 +1,6 @@
 # Slice 12a — the fifth consolidation: structure and maintenance
 
-**Status: not started; scope and design decided (owner, 2026-12-24).**
+**Status: batches 0 and 1 done (2026-12-26); scope and design decided (owner, 2026-12-24).**
 The consolidation after slices 11, 11a and 12; the rows that change
 behaviour moved to slice 12b (owner, 2026-12-24), so this slice changes
 none and needs no run. Designed at 941965b, the design reviewed and its
@@ -8,8 +8,9 @@ findings applied, every item put to the owner answered (§ *Design*,
 *Put to the owner at design*). Its place in the sequence is PLAN.md
 § Slice order's: after slice 12, before slice 12b.
 
-**To pick up:** § *Tasks*, batch 0, the baseline. Each task's design,
-premise checked against the code at 941965b, is § *Design*.
+**To pick up:** § *Tasks*, batch 2, code structure. What batches 0 and
+1 built and measured is § *As built*; each task's design, premise checked
+against the code at 941965b, is § *Design*.
 
 ## Why it is a slice
 
@@ -551,6 +552,178 @@ unchanged from § *Tasks*.
    `schedule` as its first step (2.2). *(working stop, § Moved from
    slice 11)* **Answered (owner, 2026-12-24): V2;** moved to
    future/v2.md § *Stops and days*, *The stop a placement pass carries*.
+
+## As built
+
+### Batch 0 — the baseline (2026-12-26, 0.95.0, at 22ae6fd)
+
+No `src/` change. Raw outputs in the session's scratch folder, not kept;
+the figures are here.
+
+**The replay's time across slice 11: it does not hold.**
+`replay_versions.py --ref 7731e8d --repeat 3`, medians, over the 14
+scenarios both sides hold (`multi-day-alt` and `multi-day-short` are new
+since, so the whole replay's wall time does not compare):
+
+| Command | 7731e8d | 22ae6fd | |
+|---|---:|---:|---|
+| `propose-stages` | 9.62 s | 9.02 s | −6 % |
+| `resolve-stops` | 4.25 s | 4.13 s | −3 % |
+| `find-places-along-route` | 3.96 s | 3.82 s | −4 % |
+| `rank-candidates` | 2.62 s | 2.32 s | −12 % |
+| `save-research-plan` | 1.17 s | 1.06 s | −9 % |
+| `export-days` | 1.14 s | 1.00 s | −12 % |
+| `save-plan` | 1.06 s | 0.94 s | −11 % |
+| `fit-stops` | 0.26 s | 5.38 s | the what-if (3.2) |
+| `save-report` | 0.22 s | 1.80 s | the maps, profiles and page (slices 11, 12) |
+| Every command | 28.60 s | 33.76 s | +5.16 s, all of it `fit-stops` and `save-report` |
+
+The other commands together 28.08 → 26.44 s, −6 %; each within ±12 %,
+`merge-research` (+7 %) and `select-variant` (+17 %) the two slower, both
+under 0.31 s. The 0.77.0 measurement (38.1 against 30.4 s, every command
+15–25 % slower) was one replay a side and is not reproduced: no commit
+search is needed. 7731e8d's own three passes took 26.9–36.9 s wall, the
+machine's drift. Every scenario held on both sides.
+
+**The spread**, `--ref HEAD --repeat 3` (the same code both sides), all
+16 scenarios: the whole replay 63.2 s (57.8–63.5) and 64.1 s
+(63.0–64.5); per command, the two sides' medians within 3.5 % but
+`adjust-variant` (1.08 against 1.18 s, 8.9 %). `new-run` reads 0.04
+against 0.17 s on every comparison, the working-tree side always the
+slower: the harness's, not the code's (to read in batch 1, not a
+spread). The figures 2.3 and 3.x are judged by, 16 scenarios:
+
+| Command | Median | | Command | Median |
+|---|---:|---|---|---:|
+| `propose-stages` | 14.91 s | | `rank-candidates` | 3.76 s |
+| `fit-stops` | 9.25 s | | `save-research-plan` | 2.07 s |
+| `resolve-stops` | 7.53 s | | `save-plan` | 1.42 s |
+| `find-places-along-route` | 4.89 s | | `export-days` | 1.36 s |
+| `save-report` | 3.97 s | | `adjust-variant` | 1.08 s |
+
+**A fault in the replay, found by the spread.** The same code on both
+sides reported documents differing: each report's «written by
+gpx-to-trip 0.95.0 on 2026-12-26 09:55 UTC» line (every scenario), and
+`repairs[].now` in the worker results of `multi-day-alt` and
+`multi-day-short`, where the two replays crossed a minute. The module's
+claim «two replays of one version differ in none» is false for these
+two; every later batch's *no document differs* reads through it. Fixed
+in batch 1, first.
+
+**The manifest's rows** (3.1's baseline). `cProfile` over
+`replay_scenario.py tests/fixtures/scenarios/multi-day` (98 commands,
+30.7 s profiled): `Run._write_document` 0.61 s cumulative over 212
+writes (its `update_manifest` 0.18 s), `Run.documents` 0.39 s over 1,140
+calls, of which 0.06 s inside the writes (`latest_document` 314 calls,
+0.10 s); together about 0.95 s, 3 % of the replay, against 11 % before
+10b took the file list out. The replay's manifest at its end: 86,869
+bytes, 212 rows (143 `call`, 69 `version`), the rows 91,216 bytes as
+compact JSON. 3.1 is the structure's change, not the time's: the
+direction was not chosen by this figure.
+
+**The size distribution** (`test_doc_budget.py`, beside 10b's batch 0,
+the one distribution 10b recorded; the limits are 0.3's but for
+SKILL.md's own, 2026-12-21):
+
+| Kind | Items | Lines | Median | p90 | Largest | Over |
+|---|---:|---:|---:|---:|---|---:|
+| `plan-trip/SKILL.md` (own limit) | 1 | 1,201 | | | | 1 over 1,200 |
+| `docs/specification/*.md` | 10 (10) | 6,203 (5,307) | 517.5 (473.5) | 1,149 (970) | research.md 1,355 (1,155) | 2 over 1,000 |
+| `docs/trip-planning/**/*.md` | 14 (14) | 1,902 (1,859) | 107.5 (105) | 276 (276) | procedure/research.md 289 (283) | 0 |
+| `docs/development/**/*.md` | 18 (18) | 3,517 (3,420) | 176 (170) | 411 (411) | workflow/skill.md 473 (473) | 0 |
+| `docs/plan/**/*.md` | 11 (12) | 5,159 (5,496) | 172 (234.5) | 862 (1,569) | future/v2.md 2,331 (2,027) | 1 over 2,000 |
+| `.claude/**/*.md` (SKILL.md apart) | 8 (8) | 695 | 86.5 (84) | 126 | dev/design.md 126 | 0 |
+| `*.md` | 5 (5) | 787 (785) | 138 (129) | 361 (368) | PLAN.md 361 (368) | 0 |
+| `docs/*.md` | 2 (2) | 305 (292) | 152.5 (146) | 179 (166) | documentation.md 179 (166) | 0 |
+| `src/gpx_to_trip/**/*.py` | 166 (131) | 50,714 (44,975) | 251.5 (294) | 642 (660) | resolve.py 775 (cli/stages.py 980) | 0 (6) |
+| Specification entries | 134 (133) | 5,794 (4,900) | 41.5 (36) | 75 (64) | D-16 116 (D-68 86) | 13 (3) |
+| `cli/` handlers | 273 (252) | 7,395 (6,987) | 19 (21) | 61 (57) | `_handle_save_report` 133 (`_fetch_category` 111) | 1 (0) |
+
+10b's figures in brackets. The 18 warnings are the 18 at scoping, by
+name (§ *The state at scoping*); `future/v2.md` 2,270 → 2,331 since, by
+the moves of 2026-12-24 and -25.
+
+### Batch 1 — tools (2026-12-26)
+
+No version bump: nothing a run records changes (the dev page is written
+beside a run by a script, never into it). `uv run pytest`: 3,477 passed;
+`ruff check` clean.
+
+- **The replay's normalisation** (batch 0's fault).
+  `replay_scenario._normalised`, the one both replay scripts compare
+  through, now leaves out a repair's `now` where the field it repaired is a
+  clock key (a worker's date stamped at saving, D-96) and the report's
+  `written … on <time> UTC` (`WRITTEN_ON`). *Shown by* two tests, and on
+  the case: `multi-day-alt` replayed at 10:03 and 10:04, `compare` empty.
+  Readers (`_normalised` and `differences` over `scripts/`, `tests/`):
+  `replay_versions.compare`, `replay_scenario.against_run`,
+  `run_benchmark.py:787` and `test_workflow_regression.py:85` (the last
+  two `differences` only, unchanged by the default width).
+- **`replay_versions.py --full`**: `differences` takes a width (80 by
+  default, None whole), passed through `compare` and `report`. A test; run
+  once, route-2 against 7731e8d: 34 of 366 lines over 200 characters, the
+  longest a stop's notes whole, the kind 0.79.0 had to reason out.
+- **`scripts/testing/open_copy.py <run> <dir>`**: the run copied under its
+  own name, the manifest's status `in_progress` and `closed_at` removed.
+  A test: `query-places` refused (`run_closed`) on a closed run answers on
+  its copy, the original's manifest byte-equal. Run once on
+  `20261223T082700Z-multi-day-alt`: the copy answers `query-places`, the
+  original still refuses.
+- **`transcript_stats.py --errors`**: each failed call of every agent, its
+  codes, whether a call of its class followed, the whole message (each
+  error issue's `code: message`, from the envelope's issue order, else the
+  harness's text) and the call as sent; the whole message is a new field
+  of `Call`. On the 12-23 run (`b6d9ec39`): 9 failed calls, 8 followed.
+- **`transcript_stats.py --reads`**: each JSON file a shell call read,
+  classed by where the transcript shows it came from (*saved response*: a
+  command's stdout redirected to it; *own*: a `Write`, `Edit`, shell
+  redirect or Python `open(…, 'w')`; *run document*: else under `runs/`;
+  *other*), after `$VAR`, `os.environ['TMPDIR']` and Python's `R + '…'`
+  are expanded, each use by the value last assigned before it. A file the
+  call also writes is an edit, not a read. On the 12-23 run: 48 reads in
+  41 calls (saved response 29, run document 10, own 9); before edits were
+  left out, 65 in 45 calls, the review's grep count. A test on a cut
+  transcript, one of each class.
+- **`scripts/inspect/pages.py runs/<run>`** (`uv run --with pillow`):
+  the newest rider page (`--all` every one) and the dev page in headless
+  Chrome; screenshots at 375 px (the dev page 1200 px too), trimmed and cut
+  into parts of 1,600 px; the elements past the window's right edge,
+  measured in a copy of the page by a script added to it, apart from boxes
+  that scroll their content in place; the print to PDF and its page
+  count. No test (a browser). *Decided while building:* overflow measured
+  in the page rather than by Pillow on pixels, so the element is named and
+  a table scrolling in place, as `report/html.py:25` means it to, is not
+  counted. Run once on a replay of `multi-day-alt` (the recorded run
+  predates the HTML report): the rider page, 375 px: nothing past the
+  edge, 4 tables scrolling in place, 16 PDF pages; the dev page, 1200 px:
+  nothing past the edge, 27 PDF pages.
+- **The dev page's overnight areas.** `corridor_svg` takes each area's
+  places to stay (`candidates`, None drawn «unknown») and draws the bands
+  yellow and pink in turn, ends cut square (a round cap reached 4.5 px into
+  the next area), each labelled with its count, above and below the track
+  in turn; the page's note says so. A unit test of two touching areas and
+  an unknown count. Rendered on `20261223T082700Z-multi-day-alt` and read
+  by eye: the eight runs of touching areas read apart, each count beside
+  its band (the 22 areas with one place show 1).
+
+*Seen and not built:*
+
+- The dev page at 375 px: 32 tables run past the edge (the rider page's
+  `table { display: block; overflow-x: auto }` is not in the dev page's
+  stylesheet). The page is read at a desk at 1200 px, where nothing
+  overflows. For the owner: a line in the dev page's stylesheet, or left.
+- Where areas crowd (km 55–59, 145–151) two counts can overlap; the table
+  under §4 holds them all.
+- `multi-day-short` differs from its tracked baseline (`/steps[27][3]: 8
+  items, now 9` and six more), a warning at HEAD too (checked by stashing
+  this batch); not this slice's change. Its baseline is rewritten only as
+  a reviewed change (testing § 8): for the owner, with slice 12b.
+- `new-run` times 0.04 against 0.17 s in every comparison: the
+  working-tree side runs its three `git` calls in a checkout
+  (`cli/run.py:82-86`), the `--ref` side from a `git archive`. The harness's.
+
+*Tool candidates:* none new. The per-command times over the scenarios
+both sides hold were read from `--json` by a scratch script, once.
 
 ## Decided at scoping (owner, 2026-12-24)
 

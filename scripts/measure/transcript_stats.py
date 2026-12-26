@@ -2,6 +2,7 @@
 
     uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] [--calls] [--json] [--top N]
     uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] --turn N [--agent NAME]
+    uv run python scripts/measure/transcript_stats.py SESSION.jsonl [--run RUN_ID] --errors|--reads [--json]
 
 A development script for this harness (Claude Code), not a package command,
 and the counterpart of `scripts/measure/run_stats.py`. A run records the tool calls,
@@ -58,6 +59,23 @@ is in the *Failed calls* table, and each failed call is shown whole below it.
 workers' among the coordinator's: seconds from the span's first record, the
 call's own seconds, the agent, the class, the result's bytes, whether it was
 refused or failed, and the summary. With `--json`, the same rows as a list.
+
+`--errors` prints instead every failed call of the span, the workers'
+included, in start order: the agent, its turn, the class, the error's codes,
+whether a call of the same class followed, the whole message (each
+error-severity issue's `code: message`, else the harness's text) and the call
+as sent. A review's table of errors is built from it.
+
+`--reads` prints instead each JSON file a shell call read, `python`,
+`jq` or `cat` alike, classed by where the transcript shows the file came
+from: a *saved response*, a path a command's stdout was redirected to (`>
+$TMPDIR/x.json`); the agent's *own*, a path written by a `Write` or `Edit`
+call, a shell redirect other than a command's, or `open(path, 'w')`; a
+*run document*, any other path under `runs/`; else *other*. A path is
+matched as written after `$VAR`, `os.environ['TMPDIR']` and Python's `R +
+'x.json'` are expanded from the call itself; a command's own arguments are
+not reads, and a file the call opens for writing, by a literal or a variable
+set to one, is the agent's edit of its own file, not a read.
 
 `--run RUN_ID` keeps the run's own span, turns and tokens as well as tool
 results: from the rider message that starts it (the last at or before the
@@ -137,6 +155,9 @@ class Call:
     # The call as sent, whole: a command's text, else its input as JSON. The
     # summary cuts it at 160 characters, which once hid where a call reached.
     whole: str = ""
+    # Why the call failed, whole: each error issue's ``code: message``, else
+    # the harness's text; None where it did not fail.
+    message: str | None = None
 
 
 @dataclass
@@ -283,6 +304,10 @@ def _refused(block: dict) -> bool:
 
 # An issue of error severity in a command's envelope, its code first.
 ERROR_ISSUE = re.compile(r'"code":\s*"([a-z_]+)",\s*"severity":\s*"error"')
+# The same with its message, a JSON string, as the envelope orders an issue's keys.
+ERROR_MESSAGE = re.compile(
+    r'"code":\s*"([a-z_]+)",\s*"severity":\s*"error",\s*"message":\s*("(?:[^"\\]|\\.)*")'
+)
 
 
 def _text(content: object) -> str:
@@ -304,6 +329,17 @@ def _error(block: dict) -> str | None:
         return ", ".join(codes)
     if block.get("is_error"):
         return " ".join(text.split())[:160] or "error"
+    return None
+
+
+def _message(block: dict) -> str | None:
+    """Why a call failed, whole: each error issue's ``code: message``, else the harness's text."""
+    text = _text(block.get("content"))
+    found = [f"{code}: {json.loads(literal)}" for code, literal in ERROR_MESSAGE.findall(text)]
+    if found:
+        return "\n".join(dict.fromkeys(found))
+    if ERROR_ISSUE.search(text) or block.get("is_error"):
+        return text.strip() or "error"
     return None
 
 
@@ -547,6 +583,7 @@ def agent_stats(
                     use_id=use_id,
                     refused=_refused(block),
                     error=_error(block),
+                    message=_message(block),
                     start_s=_offset(stats.origin, used_at.get(use_id)),
                     whole=_whole(use),
                 )
@@ -1135,6 +1172,188 @@ def _calls_markdown(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+def _in_order(all_stats: list[AgentStats]) -> list[tuple[str, Call]]:
+    """Every agent's calls with the agent's name, by start; untimed calls last, in agent order."""
+    calls = [(stats.name, call) for stats in all_stats for call in stats.calls]
+    return sorted(calls, key=lambda pair: (pair[1].start_s is None, pair[1].start_s or 0.0))
+
+
+def failed_calls(all_stats: list[AgentStats]) -> list[dict]:
+    """Each failed call of every agent, by start: its codes, retry, whole message and call."""
+    rows = []
+    for stats in all_stats:
+        for call, retried in errors(stats):
+            rows.append(
+                {
+                    "start_s": call.start_s,
+                    "agent": stats.name,
+                    "turn": call.turn,
+                    "class": call.klass,
+                    "error": call.error,
+                    "retried": retried,
+                    "message": call.message,
+                    "call": call.whole,
+                }
+            )
+    return sorted(rows, key=lambda row: (row["start_s"] is None, row["start_s"] or 0.0))
+
+
+def _errors_markdown(rows: list[dict]) -> str:
+    out = [
+        f"**Failed calls**: {len(rows)}, {sum(r['retried'] for r in rows)} followed by a call of their class."
+    ]
+    for row in rows:
+        at = "unknown" if row["start_s"] is None else f"{row['start_s']:.0f} s"
+        out.append(
+            f"\n### {row['agent']}, turn {row['turn'] or '—'}, at {at}: {row['class']}, "
+            f"{row['error']}, {'retried' if row['retried'] else 'not retried'}"
+            f"\n\n```\n{row['message']}\n```\n\nCall:\n\n```\n{row['call']}\n```"
+        )
+    return "\n".join(out)
+
+
+# A shell variable set in the call (`R=runs/x;`), to expand where it is used.
+ASSIGNED = re.compile(r"(?:^|[\s;&(])([A-Za-z_]\w*)=([\"']?)([^\s;&|\"']+)\2")
+# Python's spelling of the temporary folder, joined to a name.
+PY_TMPDIR = re.compile(
+    r"os\.(?:environ\[\s*['\"]TMPDIR['\"]\s*\]|getenv\(\s*['\"]TMPDIR['\"]\s*\))"
+    r"\s*\+\s*['\"]/?"
+)
+# A package command and its arguments, up to what ends a shell command.
+COMMAND_SPAN = re.compile(r"gpx-to-trip\s+([a-z][a-z-]*)(?:[^|;&>\n]|&(?!&))*")
+REDIRECT = re.compile(r"\d?>{1,2}\s*([\"']?)(\$?[^\s\"';|&<>]+)\1")
+# A heredoc written to a file: its body is the file's text, not a read.
+HEREDOC_WRITE = re.compile(r">\s*\S+\s*<<-?\s*(['\"]?)(\w+)\1\n.*?\n\2(?=\n|$)", re.DOTALL)
+JSON_PATH = re.compile(r"\$?(?:[\w.~${}-]*/)+[\w.-]+\.json\b")
+# A file opened for writing, by a literal path or a variable holding one.
+PY_WRITE = re.compile(r"open\(\s*(?:['\"]([^'\"]+\.json)['\"]|(\w+))\s*,\s*['\"][wax]")
+PY_PATH_VAR = re.compile(r"\b(\w+)\s*=\s*['\"]([^'\"\n]+\.json)['\"]")
+
+
+def _expanded(command: str) -> str:
+    """``command`` with ``os.environ['TMPDIR']`` and the variables it sets spelled out."""
+    text = PY_TMPDIR.sub("$TMPDIR/", command).replace("${TMPDIR}", "$TMPDIR")
+    text = re.sub(r"\$TMPDIR[\"']?/", "$TMPDIR/", text)
+    assigned: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for match in ASSIGNED.finditer(text):
+        if match.group(1) != "PATH":
+            assigned[match.group(1)].append((match.end(), match.group(3)))
+
+    def value(name: str, at: int) -> str | None:
+        """The value ``name`` was last given before ``at``, None where it was not yet."""
+        held = [v for end, v in assigned.get(name, []) if end <= at]
+        return held[-1] if held else None
+
+    def shell(match: re.Match) -> str:
+        return value(match.group(1), match.start()) or match.group(0)
+
+    def python(match: re.Match) -> str:
+        found = value(match.group(1), match.start())
+        return match.group(2) + found if found else match.group(0)
+
+    if assigned:
+        names = "|".join(re.escape(name) for name in assigned)
+        text = re.sub(rf"\$\{{?({names})\}}?(?!\w)", shell, text)
+        # Python's spelling: R + 'drafts/x.json'.
+        text = re.sub(rf"(?<![\w.])({names})\s*\+\s*(['\"])", python, text)
+    return text
+
+
+def _python_writes(text: str) -> set[str]:
+    """The files ``text`` opens for writing, through a literal or a variable set to one before."""
+    events = sorted(
+        [(m.start(), m.group(1), m.group(2)) for m in PY_PATH_VAR.finditer(text)]
+        + [(m.start(), None, m) for m in PY_WRITE.finditer(text)],
+        key=lambda event: event[0],
+    )
+    held: dict[str, str] = {}
+    out = set()
+    for _, name, value in events:
+        if name is not None:
+            held[name] = value
+        elif value.group(1) or value.group(2) in held:
+            out.add(_path_key(value.group(1) or held[value.group(2)]))
+    return out
+
+
+def _path_key(path: str) -> str:
+    """One spelling for a path: run-relative where it is in a run, without ``./``."""
+    return re.sub(r"/{2,}", "/", _relative(path.strip("\"'"))).removeprefix("./")
+
+
+def shell_reads(all_stats: list[AgentStats]) -> list[dict]:
+    """Each JSON file a shell call read, by start, classed by where it came from (``--reads``)."""
+    saved: dict[str, str] = {}
+    own: dict[str, str] = {}
+    rows = []
+    for agent, call in _in_order(all_stats):
+        if call.tool in ("Write", "Edit"):
+            try:
+                path = json.loads(call.whole).get("file_path", "")
+            except ValueError:
+                path = ""
+            if path:
+                own[_path_key(path)] = f"{agent}: {call.tool}"
+            continue
+        if call.tool != "Bash":
+            continue
+        text = HEREDOC_WRITE.sub("> HEREDOC", _expanded(call.whole))
+        for match in COMMAND_SPAN.finditer(text):
+            target = REDIRECT.match(text, match.end())
+            if target and target.group(2).endswith(".json"):
+                saved[_path_key(target.group(2))] = match.group(1)
+        rest = REDIRECT.sub(" ", COMMAND_SPAN.sub(" ", text))
+        for target in REDIRECT.findall(_expanded(call.whole)):
+            key = _path_key(target[1])
+            if key.endswith(".json") and key not in saved:
+                own[key] = f"{agent}: shell"
+        written = _python_writes(rest)
+        for path in dict.fromkeys(_path_key(p) for p in JSON_PATH.findall(rest)):
+            if path in written:
+                continue
+            if path in saved:
+                klass, source = "saved response", saved[path]
+            elif path in own:
+                klass, source = "own", own[path]
+            elif path.startswith("runs/"):
+                klass, source = "run document", None
+            else:
+                klass, source = "other", None
+            rows.append(
+                {
+                    "start_s": call.start_s,
+                    "agent": agent,
+                    "turn": call.turn,
+                    "call_class": call.klass,
+                    "read": klass,
+                    "path": path,
+                    "from": source,
+                }
+            )
+        for path in written:
+            own[path] = f"{agent}: python"
+    return rows
+
+
+def _reads_markdown(rows: list[dict]) -> str:
+    calls = {(r["agent"], r["start_s"], r["turn"]) for r in rows}
+    counts = Counter(r["read"] for r in rows)
+    out = [
+        f"**Shell reads of JSON files**: {len(rows)} in {len(calls)} calls; "
+        + ", ".join(f"{k} {v}" for k, v in counts.most_common()),
+        "",
+        "| At | Agent | Turn | Read | Path | From | Call class |",
+        "|---:|---|---:|---|---|---|---|",
+    ]
+    for r in rows:
+        at = "unknown" if r["start_s"] is None else f"{r['start_s']:.0f}"
+        out.append(
+            f"| {at} | {r['agent']} | {r['turn'] or '—'} | {r['read']} | `{r['path']}` | "
+            f"{r['from'] or ''} | {r['call_class']} |"
+        )
+    return "\n".join(out)
+
+
 def to_json(all_stats: list[AgentStats]) -> str:
     return json.dumps(
         [
@@ -1229,6 +1448,16 @@ def main(argv: list[str]) -> int:
         "--agent",
         help="With --turn: the agent as the report names it (default: the coordinator).",
     )
+    parser.add_argument(
+        "--errors",
+        action="store_true",
+        help="Print every failed call, workers' included, its message whole.",
+    )
+    parser.add_argument(
+        "--reads",
+        action="store_true",
+        help="Print each JSON file a shell call read, classed by where it came from.",
+    )
     parser.add_argument("--json", action="store_true", help="Print JSON instead of Markdown.")
     parser.add_argument("--top", type=int, default=15, help="Rows in the largest-result lists.")
     args = parser.parse_args(argv)
@@ -1253,6 +1482,12 @@ def main(argv: list[str]) -> int:
         )
         return 0
     all_stats = session_stats(args.transcript, args.run)
+    listings = {"errors": (failed_calls, _errors_markdown), "reads": (shell_reads, _reads_markdown)}
+    for flag, (rows_of, markdown) in listings.items():
+        if getattr(args, flag):
+            rows = rows_of(all_stats)
+            print(json.dumps(rows, indent=2, ensure_ascii=False) if args.json else markdown(rows))
+            return 0
     if args.calls:
         rows = calls_in_order(all_stats)
         print(
