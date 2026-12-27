@@ -1,6 +1,6 @@
 """The rider model of the smoke run, and its offline check against the owner's recorded answers.
 
-    uv run --with claude-agent-sdk python scripts/testing/rider_model.py --check \\
+    uv run --group trials python scripts/testing/rider_model.py --check \\
         [--evidence DIR] [--route NAME ...] [--trials N] [--rider-model M] [--grader-model M] [--json]
 
 Testing § 13, *The smoke run* (L3). The rider model is one model call per

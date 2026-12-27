@@ -49,7 +49,7 @@ benchmark measures over recorded traces (§ 4, *The run benchmark*, the
 `/workers` rows), on a brief that does not change between the sets compared.
 
 ```bash
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N] [--pages-from DIR] [--stand-ins] [--write-baseline]
+cd T/repo && uv run --group trials python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N] [--pages-from DIR] [--stand-ins] [--write-baseline]
 uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --set T/results/worker-<case>-<stamp>.json [--write-baseline]
 ```
 

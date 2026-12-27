@@ -1,6 +1,6 @@
 """The smoke run: the planner against a rider model, the whole workflow live, graded from documents.
 
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py \\
+    cd T/repo && uv run --group trials python scripts/testing/smoke_run.py \\
         tests/fixtures/smoke/SCENARIO [--network live|recorded] [--rider-model M] \\
         [--trials N] [--skip-probes] [--against EARLIER.json] [--json] \\
         [--planner-model M] [--planner-effort E]   # default sonnet, high
@@ -62,7 +62,6 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -527,10 +526,8 @@ def session_options(
     ):
         if planner.get(key):
             env[name] = str(planner[key])
-    # The requests' contact, the runner's own where it sets one (D-80): without it a live
-    # run fetches Wikipedia unidentified.
-    if os.environ.get("GPX_TO_TRIP_CONTACT", "").strip():
-        env["GPX_TO_TRIP_CONTACT"] = os.environ["GPX_TO_TRIP_CONTACT"].strip()
+    # The requests' contact, the runner's own where it sets one (D-80).
+    env |= planner_trial.contact_env()
     if network == "recorded":
         env["GPX_TO_TRIP_RECORDINGS"] = str(recordings_of(work))
     if not prefetch:

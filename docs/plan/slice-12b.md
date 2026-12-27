@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, task 7 and tasks 1 to 6 built (2026-12-26); scope decided (owner, 2026-12-24); designed at
+**Status: building, tasks 1 to 7 built and task 8's run reviewed (2026-12-26); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -11,7 +11,15 @@ closing run. Its place in the sequence is PLAN.md § Slice order's: after
 slice 12a, before slice 13.
 
 **To pick up:** tasks 1 to 7 are built (§ *Design*, each task's or row's
-*Built*; 0.101.0); next task 8, the closing run, on the owner's go. 12a's register triage was skipped (owner, 2026-12-26), so
+*Built*; 0.101.0) and task 8's run is done and reviewed (§ *Design*, task 8):
+its three closing outcomes met. Next the four rows its review found
+(§ *The items as found*, *From the closing run*): rows 1 and 2 go to design
+first (a rule each), rows 3 and 4 are local. Row 1 is designed as task 9
+(2026-12-27), its two decisions put to the owner (§ *Put to the owner at
+design*, *Task 9*); then the two rows from the
+route-1-baseline smoke run (§ *The items as found*, *From the route-1-baseline
+smoke run*): row 1 a rule change (D-11) and a runner fix, row 2 to design.
+Whether a second closing run follows them is the owner's. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
 and its citations in § *Design* corrected; § *The items as found* keeps them
 as found, at 941965b (row 4's `stage/adjust.py:65-84` check is now at lines
@@ -761,6 +769,23 @@ would replace it.
    nothing a recorded scenario holds: no amendment restates a value in
    another form, stderr is not recorded, and no recorded draft folds an
    adjusted break or sits at a day's end. Tool candidates: none.
+   *The slice's replay* (§ *Done when*; 2026-12-26, tasks 1–7 built):
+   `replay_versions.py --ref d93dcf2` with task 4's two `--expect`, row 2's,
+   and task 6's as its record lists them (`'*Every topic still owed*'`,
+   `'responses/*-save-report::/data/research_done_for/*'`, and in
+   `multi-day-short` `plans/plan-v*.json`, `workers/merged-candidates-v*.json`,
+   `workers/research-plan-003.json`,
+   `workers/worker-result-research-sights-001.json`, responses 45, 46, 50 and
+   51, every `merge-research`): no document or response differs in 16 of 16,
+   the worktree holding in every scenario; exit 3 only because d93dcf2 does
+   not hold `multi-day-short` (`less_evidence_never_improves_the_verdict`), as
+   task 6 recorded. Wall 71.7 s against 73.2 s. One difference inside those
+   patterns that task 6's record does not name: in `multi-day-short`'s plans
+   v1–v4, day 1's `placement.priority` 13 → 14 items and the Milicz palace's
+   weight 2.50 → 3.00 with `priority` among its components («reported here,
+   not applied»: the rider's line placed it). The palace's research now
+   counts as current for plan 1, so it becomes a priority pick: task 6's
+   rule working as designed, not a fault.
 6. **A replay on the recording's clock** (§ *The items as found*, *From
    slice 12a*, row 6; swept and prototyped at d93dcf2, 2026-12-26). Built
    before tasks 4 and 6, whose replays name differences in the two
@@ -980,6 +1005,166 @@ their inputs. Reviewed with `review-run`, which answers *the planner read
 package source* (what a command's response lacked) and reads the agent's
 split of its decisions. *Done when*: § *Done when*.
 
+*Prepared* (2026-12-26). `scenario.json` gains item 4's two rider lines
+(`normal`, before the hints) and three labels: `meal-picked-before-research`
+and `climb-rest-named-not-served` with no judge (no kind fits; judged at the
+review), and `decisions-as-list` (`report_prose`, `sections: ["decisions"]`:
+§ *Done when*'s first outcome, the list read back through the model and its
+caps; *decided while preparing, to overrule*). Turns and `stop` unchanged:
+the meal's pick may add rider messages against the stop's 16.
+
+*Run* (2026-12-26, on 7af9c66 with the scenario copied in, `dirty`; package
+0.101.0, planner `claude-sonnet-5-6` at high, SDK 0.2.205): `multi-day-short-1-20261226T201739Z-multi-day-short`,
+set `smoke-multi-day-short-20261226T201511Z.json` in `~/gpx-trial-12b/results/`.
+Closed, reliable; 8 rider messages of 16, 100,378 output tokens, 990.6 s,
+$4.96 ($3.44 at 11a's); every property passing but
+`source_minutes_cite_a_finding` (skipped); labels 11 of 12 judged met,
+`day-1-fill-30` not met; the two unjudged labels are the review's. Before
+the run the SDK download stalled in the sandbox: the run then went
+unsandboxed, and the SDK became the `trials` dependency group, locked at
+0.2.205 (`pyproject.toml`, testing § 13).
+*Reviewed* (2026-12-26, `review-run`). The three closing outcomes met:
+the decisions a list of 6 items, the page's a list; the climb-rest wish
+named as not served («The route has no climb long enough to count, so no
+such stop is added.»); day 2's meal picked by the rider (request v5,
+20:27:46) before its services research was planned (`research-plan-004`,
+20:28:09). Exercised and met: tasks 1, 2, 4, 6 and task 7 rows 1–3 (row 1:
+the day-2 amendment restated day 1's entry as `20` without `released`,
+saved). Not exercised: task 3, task 5, task 7 rows 4–7. No package source
+read; one Python call, the skill's close step. $4.96 against 11a's $3.44:
+two more rider messages (a meal round each day), peak context 329k against
+256k. Findings: four in § *The items as found*, *From the closing run*; the
+detour of two places at one km and two tool candidates to future/v2.md.
+
+### Task 9 — the rider's figure kept, the lines they said yes to checked
+
+(§ *The items as found*, *From the closing run*, row 1; designed 2026-12-27
+at 7af9c66 with the working tree's slice edits. The owner's decisions are
+in § *Put to the owner at design*, *Task 9*.)
+
+*The rule today, in a sentence.* A day's `spare_time_taken` entry holds one
+figure, `minutes`, and `save-plan` refuses a plan whose stops on the entry's
+lines, detours included, hold fewer minutes than that figure (0.5 min
+tolerance), unless the entry is `released` (`request/review.spare_time_issues`,
+called at `cli/plan.py:144`; D-68 *Detail*, *The record*). The figure is
+therefore a floor, whatever the rider's words said.
+
+*What the recorded entries show* (2026-12-27; every `spare_time_taken`
+entry in `runs/*/input/request-record-v*.json`, and the newest plan of each
+run the current model reads, replayed against the check;
+scratch script `sweep_spare.py`, not kept):
+
+- **The planner writes the lines' sum, not the rider's figure.** In each of
+  the 11 entries of the three runs the current model reads (12-21
+  multi-day-alt, 12-23 multi-day-alt, 12-26 closing run, 12-26 route-1
+  smoke), `minutes` equals the own minutes of the stops on its lines exactly
+  (45, 10, 45, 40, 10, 30, 30, 40, 25, 20, 25), detours left out. The older
+  requests show the same: «day 1: ok» saved as 104.6 and 114.6, «yes lets use
+  most of that time, rest … 15min, palac … 15min» as 55, «The 5 min looks at
+  Fort Ostróg and the palaces.» as 25, «2. add zamek w olsztynie» as 45. The
+  rider gave a figure of their own in a few entries only: «40min for a meal»,
+  «quick 10min snack», «at least another 30min», «60min and we can adjust
+  later», «30 min in Świdnica old town», «up to 30 min». The closing run's
+  20 is that habit at work («5 + 5 + 10»); the row's account, the floor
+  forcing it down, describes why a figure of 30 could not save, not why the
+  planner chose 20.
+- **The floor has never refused a plan.** No planning transcript under
+  `~/.claude/projects/-home-emil-gpx-to-trip/` or `runs/.evidence/` holds
+  `spare_time_not_placed` as a response; every hit is a development session
+  reading the source. Replayed on the 11 entries' newest plans: each passes,
+  because the placed figure is the lines' own minutes plus their detours
+  (10.5–34.1 against 10–30), so it is above a figure that is the lines' own
+  minutes by construction.
+- **What the check adds over `validate-plan`'s `request_reaches_the_plan`**
+  (D-56, `checks/run.py:211`; every line resolved is a stop or in
+  `unresolved_stops`): an entry with no lines at `save-plan` (the closing
+  run's v3–v5 state: 30 agreed, nothing placed yet); a line of the entry
+  moved to `unresolved_stops`; a line's stop on another day. Each is a line
+  the rider said yes to that is not a stop of its day; none needs a figure.
+
+*The proposed rule, in a sentence* (option (d), found at design):
+**`save-plan` refuses a plan where a line of an unreleased
+`spare_time_taken` entry is not a stop of the entry's day, or where the
+entry names no line; the entry's minutes are the rider's figure, recorded as
+said and read by no check.** How the proposal compares with the figure is
+told before the rider's yes, by `fit-stops` (`over_agreed_min`, the draft's
+`agreed_minutes`), and the rider's yes to the lines is the agreement.
+Whether the figure was a ceiling («up to»), a target («use 30 min») or a
+floor («at least another 30min») stays in `stated`, read by the planner
+when it drafts, never by a check.
+
+*The sweep.* Columns: the rider's figure and its sense, the lines, the
+placed minutes (own and detours) against the figure, the rider's answer;
+the room and the day's deadline are ignored by every option (the deadline's
+checks are `validate-plan`'s, D-74), and so is the order of the lines.
+
+| # | Case | Now (floor) | (a) `up_to` flag | (b) `released` «up to» | (d) lines checked |
+|---|---|---|---|---|---|
+| 1 | «up to 30», 3 lines placed, 29.3, «ok» (the closing run) | refused unless the figure is rewritten (v6's 20) | passes | passes, the release quoting «up to» | passes, 30 kept |
+| 2 | «use 30 min», proposal priced at 22, «ok» | refused; the planner must rewrite or release | refused (a target) | passes only by a release the rider never gave | passes: the rider's yes to 22 |
+| 3 | «up to 30», proposal priced at 40, «ok» | passes (no upper check) | refused: the rider's yes to 40 meets a ceiling, a new amendment needed | passes | passes: the rider's yes |
+| 4 | «at least another 30min» (12-02), 25 placed, «ok» | refused | refused (a target) | as 2 | passes |
+| 5 | no figure («day 1: ok» to a priced proposal) | the planner must invent one (104.6) | must invent a figure and a sense | as now | passes; the figure as decided in item 2 |
+| 6 | figure given, no lines yet, plan saved | refused | target refused; **ceiling passes** (0 ≤ 30): the case D-68 was made for lost | refused unless released | refused (no line) |
+| 7 | a line moved to `unresolved_stops` | refused unless the rest reach the figure | target as now; ceiling passes | passes once released | refused (the line is not a stop) |
+| 8 | a line's stop placed on another day | as 7 | as 7 | as 7 | refused |
+| 9 | the rider gives the minutes up | `released`: passes | passes | passes | passes |
+| 10 | the merge folds a break into a stop (D-85), its minutes moved | read by the floor | read by both bounds | as now | not read: no minutes summed |
+| 11 | an amendment restates the entry with another figure (task 7 row 1's day-2 amendment: day 1's 20 without `released`) | saved if the words account for the key | as now | as now | as now: the figure is no check's, so restating it is harmless; the skill's wording keeps it the rider's |
+
+(a) adds a field read by one check and an upper bound no recorded run needed
+(case 3 refuses a rider's own yes), and loses case 6 for a ceiling unless it
+also requires lines, which is (d)'s rule with a field on top. (b) uses
+D-72's release, the rider giving the minutes up, for a rider who gave nothing
+up; a released entry skips the check whole, so cases 6–8 pass with it, and
+the planner must recognise «up to» each time (the closing run did not). (c)
+loses the rider's figure, as the recorded entries already do. (d) removes the
+floor, its tolerance and the detours' sum, and keeps every case the floor
+caught in a recorded run's shape (6, 7, 8) by the lines alone.
+
+*What it changes:*
+
+- `request/review.spare_time_issues`: the rule above; the code stays
+  `spare_time_not_placed`, its message naming the lines not answered (or
+  that the entry names none) and the release as the way out; `detail` keeps
+  `day`, `lines`, the unanswered lines, and the rider's figure as
+  `agreed_minutes` for the message, drops `placed_minutes` and
+  `detour_minutes`.
+- `models/request.SpareTimeTaken`: descriptions of `minutes` («the rider's
+  figure, as they said it: a ceiling, a target or a floor is in their
+  words») and `lines` («save-plan refuses a plan where one is not a stop of
+  this day»); the class docstring's invariant reworded (the figure kept
+  apart from where it went stays; the check reads where it went). Item 2
+  decides whether `minutes` becomes optional.
+- D-68 rewritten as one rule (design.md item 14): *Detail*, *The record*;
+  *Why* gains the closing run's case and the recorded entries' figures;
+  *Rejected* gains (a), (b) and the floor. `decision_counts.py D-68` before
+  (74 lines, 9 out, 6 in) and after.
+- `.claude/skills/plan-trip/SKILL.md`, the fill's record (lines 692–697)
+  and step 5c's (855–859): `minutes` is the rider's figure in their words,
+  never the lines' sum; `save-plan` refuses a line the rider said yes to
+  that is not a stop of its day.
+- Readers, by grep over `src/`, `scripts/`, `tests/helpers/` for
+  `spare_time_taken|SpareTimeTaken|agreed_minutes`: `spare_time`'s
+  `agreed` (`stage/readings.py:151`, dumped as is), `_day_value_text`
+  (`readings.py:452`, sums the figures for «N min of spare time agreed»),
+  `request/versions.py` (reads `stated` only), `request_record.py` and the
+  model's old-format migration (move the dicts), `request/draft.py:214`
+  (the example, a figure), `scripts/testing/restart_summary.py` (copies);
+  `fit-stops`' `agreed_minutes` is the draft's, written by the planner. None
+  reads the figure as a bound but the check; each is checked against item
+  2's case if `minutes` becomes optional.
+- The smoke label `day-1-fill-30` reads `minutes` 30 and needs no change.
+
+*Done when*: L0, `tests/unit/test_request_review.py`, the sweep's cases 1,
+2, 3, 6, 7, 8 and 9 (`spare_time_issues` refuses exactly 6, 7, 8); L1, a
+dry-run case (testing § 6) carrying an «up to 30» entry placed at 29.3
+through `save-request`, `fit-stops`, `save-plan` and the report, saved with
+`minutes` 30; the replay (`replay_versions.py --ref` the commit before) shows
+no document or response differing, since no recorded plan was refused.
+What the planner writes as the figure is the next live run's (the skill's
+wording), judged by `day-1-fill-30`.
+
 ### Put to the owner at design
 
 Answered (owner, 2026-12-24): «1a; 2. b + can code level check at least
@@ -1035,11 +1220,46 @@ task 6 (*One implementation for the three readers*). The items as put:
    which give both closing checks their input without changing the run's
    other turns.
 
+*Task 9* (put 2026-12-27; open):
+
+1. **What `save-plan` checks for a day the rider agreed to fill.** The
+   check reads the entry's minutes as a floor. A rider who said «up to 30
+   min» and accepted 29.3 min of stops cannot be recorded at 30, and the
+   closing run saved 20, a figure the rider never gave. In every recorded
+   run the planner wrote the accepted lines' own minutes as the figure, so
+   the floor passed by construction and never refused a plan. Options: (a)
+   an `up_to` flag beside the figure, the check refusing above a ceiling
+   or below a target: one field more, a rider's own yes above a ceiling
+   refused, and a ceiling with no lines placed passing; (b) no change, the
+   planner recording «up to» as a `released`: D-72's release used for
+   minutes nobody gave up, and a released entry skips the check whole;
+   (c) as now; (d) the check reads the lines, not the figure: refused where
+   a line the rider said yes to is not a stop of its day, or the entry
+   names no line. The figure is kept as the rider said it, and `fit-stops`
+   compares it with the proposal before the yes. **Recommended: (d)**: one
+   rule with fewer cases (no tolerance, no detours' sum, no sense of the
+   figure); it keeps each case the floor exists for (no lines yet, a line
+   unresolved, a line on another day) and accepts the rider's yes in each
+   sweep case (§ *Design*, task 9). D-68 amended.
+2. **What `minutes` holds when the rider gave no figure.** In 12-12's run
+   «day 1: ok» to a priced proposal was saved as 104.6, a sum the planner
+   made. Under item 1's (d) no check reads the figure. Options: (a)
+   `minutes` optional, null where the rider gave none: what the request
+   holds is only what they said. The readers listed in task 9 take a null:
+   `_day_value_text` counts figures only, and `spare_time`'s `agreed` shows
+   null. A stored request gains a case; old records stay valid. (b)
+   required, with the total `fit-stops` priced and the rider was shown
+   where they gave none: no model change, but the rider's figure and a
+   shown total look alike in the record. (c) required, the lines' own sum,
+   as the planner writes it now. **Recommended: (a)**: unknown stays
+   unknown (AGENTS.md § Code boundaries), and the planner's habit has no
+   figure left to write.
+
 ## For other slices
 
 | Row | To | State |
 |---|---|---|
-| What the closing run finds that only the recording can show | slice 13 | at the review |
+| What the closing run finds that only the recording can show | slice 13 | none at the review (2026-12-26) |
 
 ## The items as found
 
@@ -1316,3 +1536,138 @@ batches 2 and 3.
    in the answers moved. *Kind*: a development tool, no product change;
    a test where `replay_versions.py` has one, and its first use is rows
    4 and 5's replay, the changed answers named with `--expect`.
+
+### From the closing run (owner, 2026-12-26)
+
+Found by the review of task 8's run (`20261226T201739Z-multi-day-short`,
+set `smoke-multi-day-short-20261226T201511Z.json` in `~/gpx-trial-12b/results/`;
+reviewed 2026-12-26, the review deleted once these rows were placed). Placed
+here by the owner as proposed. None is a code fault: rows 1 and 2 are a rule
+meeting a case it did not foresee, so they go to design (design.md item 10).
+
+1. **A rider's «up to N» agreement is recorded as fewer minutes.** *What
+   happens*: the rider gave day 1's spare time as «Use up to 30 min of it for
+   things to see from outside along the way, your pick.»; request v3 saved
+   `day_terms.1.spare_time_taken` with `minutes: 30` and those words. The
+   planner drafted three outside-only sights at 5, 5 and 10 min, and
+   `fit-stops` answered «20 min and 9.3 min of detours, 29.3 min in all;
+   -0.7 min against the agreed 30». Adding them as request lines (v6), it
+   rewrote the entry's `minutes` to **20**, quoting «Use up to 30 min … / ok,
+   add them.»: a figure the rider never gave, saved with no refusal, since
+   the stated words account for the changed key. *Why*: D-68's record reads
+   an entry's minutes as a floor: `save-plan` refuses stops joined by
+   `candidate_id` holding fewer minutes than agreed, detours counted
+   (`spare_time_not_placed`), unless the entry carries the rider's release.
+   Placed 29.3 against an entry of 30 would be refused, so the only entry
+   that saves is one at or under what is placed; the rider's words set a
+   ceiling. 11a's run (`20261223T170138Z-multi-day-short`) met the smoke
+   label `day-1-fill-30` only because its fill, 5 + 16 min with detours,
+   reached 30; this run's label failed on it. *Options, to weigh at design*:
+   (a) the entry records the rider's figure and whether it is a ceiling or a
+   target (`up_to`), and `save-plan` refuses only what passes a ceiling or
+   falls short of a target; (b) the entry keeps the rider's figure and the
+   planner gives the shortfall a `released` in the rider's words («up to»),
+   no model change, the skill told so; (c) as now, the planner records the
+   placed figure: the rider's 30 is lost from the request. *Recommended at
+   finding*: (a) or (b), to be swept at design over the entry's readers
+   (`save-plan`'s check, the report's fill line, `spare_time`'s `agreed`).
+   *Kind*: a rule with interacting inputs (AGENTS.md § Working approach):
+   the owner decides what the request holds. The smoke label then reads the
+   rider's figure as designed.
+2. **A stop's name changes between the proposal the rider accepted and the
+   plan.** *What happens*: the day 1 fill was proposed and accepted («ok, add
+   them») with «Pałac Maltzanów» and «Ruiny zamku w Miliczu»; the plan and
+   report show «Pałac w Miliczu» and «Zamek w Miliczu».
+   `merged-candidates-v1.json` holds `"name_from": "prefetch"` and
+   `"osm_name": "Pałac Maltzanów"`: `merge-research` named both by their
+   Wikipedia article, and `resolve-stops` and `settle-stop` call the stops
+   so (D-80's detail, *A place is named by its article's title where the
+   prefetch reached it by the place's own tag*, owner, 2026-12-05). That
+   rule's case was a generic OpenStreetMap name made specific («Pałac» →
+   «Pałac w Krzyżowej»); here a specific name («Pałac Maltzanów») became a
+   generic one, and the ruins (OSM `name` «Ruiny zamku w Miliczu», its
+   `alt_name` «Ruiny zamku książąt oleśnickich; Zamek w Miliczu») became
+   «Zamek», which the run's own research describes as ruins. The rider's line
+   «palace in Milicz» still matches, and the smoke label `milicz-on-day-1`
+   passed; a rider comparing the plan with what they accepted meets two names
+   they were not shown. *Options, to weigh at design*: (a) the article's
+   title only where it holds more than OpenStreetMap's name (the generic case
+   the rule was made for); (b) OpenStreetMap's name kept wherever it is not
+   generic, the article's title beside it; (c) the name the rider was shown
+   kept from the first proposal that showed it. *Kind*: a rule meeting a case
+   it did not foresee (design.md item 10): what the rider sees.
+3. **The first `save-request` refused for a track path the run itself
+   holds.** *What happens*: the planner's draft named the run's own copy,
+   `input/multi-day-short.gpx` (`manifest.json`'s `inputs.track`); it
+   resolves against the caller's directory, not the run's, so
+   `request_track_not_found`. The planner fixed it to
+   `example/multi-day-short.gpx` at once, and told the rider «The first try
+   was rejected only because of the track's file path». The mechanism is the
+   one task 3's design records (*`track.resolved` depends on the caller's
+   directory*), weighed there for `query-request` alone. *Options*: (a) the
+   refusal's message names the track the run holds, so the retry needs no
+   reasoning; (b) `save-request` accepts a path that resolves inside the run;
+   (c) the skill says the request names the rider's path, never the run's
+   copy. *Kind*: a local fix (one sentence, a test, a replay).
+4. **The planner sets the Bash tool's network allowlist, and its first try
+   was refused.** *What happens*: it ran `prefetch-references` with
+   `allowed_domains` `["*.wikipedia.org", "wikipedia.org",
+   "*.wikidata.org", "wikidata.org", "*.wikimedia.org",
+   "parafiagadkowice.pl", "*"]`; the harness refused `"*"`
+   (`InputValidationError`), and the retry dropped it. The prefetch also
+   fetches official websites, which the narrowed list did not name; of its 4
+   failures one was the proxy's (`Tunnel connection failed: 502 Bad
+   Gateway`), two Wikipedia's `cirrussearch-too-busy-error` (held:
+   future/v2.md, *Review the prefetch's geosearch*) and one an entity with
+   no Polish article. The skill says nothing about `allowed_domains`.
+   *Options*: (a) the skill says not to set it (the harness's settings hold
+   the network's rule); (b) the skill names the domains a network command
+   needs. *Kind*: the skill's wording; checked by the next run.
+
+### From the route-1-baseline smoke run (owner, 2026-12-26)
+
+Found by the review of `20261226T205705Z-single-day` (route-1-baseline smoke run, set `smoke-route-1-baseline-20261226T205536Z.json` in `~/gpx-trial-12b-route1/results/`; 0.101.0, network live), a run with spare resources after the
+closing run, live where `--network recorded` was planned; reviewed
+2026-12-26, the review deleted once these rows were placed. Closed,
+reliable, labels 8 of 8, $3.20 and 828 s against 12-17's recorded $2.30 and
+483 s. Placed here by the owner as proposed.
+
+1. **Discovery refused by Overpass as `duplicate_query`, given up after one
+   attempt.** *What happens*: the run's first two `find-places-along-route`
+   calls (seq 9, 16) failed in all six categories: each query got
+   Overpass's error page (HTTP 200) in about 0.6 s, `runtime error: open64:
+   0 Success /osm3s_osm_base
+   Dispatcher_Client::request_read_and_idx::duplicate_query`, one attempt
+   each, since a body that is not JSON is not retried (D-11). The planner
+   reran the command; the third call, 20:58:08, answered every category in
+   4–15 s. It lost about 60 s and two calls and told the rider «a
+   server-side hiccup». The runner's live probes (`probes.py`, cache off)
+   had sent the same discovery over the same track at 20:55:36–20:56:31;
+   the refused queries came 40–65 s after them, from the same address, to
+   `ovp.dresel.systems`. Slice 10's smoke run 1 (route-1-baseline,
+   2026-12-11, the same server, 9 of 15 error pages about 550 ms each) may
+   be the same case; its kept body held no message. Moved here from
+   future/v2.md § *An Overpass error page retried like a 429*, which waited
+   «once a run shows it». *Options*: (a) the attempt retries an error page
+   whose message is `duplicate_query` or a rate limit once after a wait, as
+   a 429 is (D-11's rule changes); (b) the smoke runner waits after its
+   live probes before the session starts, or records that its probes'
+   queries preceded the planner's; both are proposed. *Kind*: a rule change
+   (D-11) and a development tool's fix; L0 on a transport answering the
+   page then JSON.
+2. **A `--field` path starting with a wrapper's name is refused.** *What
+   happens*: two of the run's six `field_unknown` refusals began with a
+   name around the data, not in it: `schema --field
+   'data.schema.$defs.Limits'` (the response envelope's `data`) and
+   `query-request --field record.request.preferences` (the document's
+   name). Each error listed the level's keys and the next call resolved;
+   two retries. Task 2's outcome in this run is *partial*: two failed
+   `schema --field` tries (the other a def that does not exist,
+   `$defs.Limits`; the model is `DailyLimits`) before
+   `schema.$defs.TripRequest.properties.locked_decisions` resolved, three
+   at the 12-23 run. *Options, to weigh at design*: (a) `--field` accepts a
+   leading `data.`, the key every response shows; (b) the refusal names
+   the path without the prefix where that path resolves («did you mean
+   `request.preferences`»); (c) as now. *Kind*: what every `--field`
+   command accepts (cli/parsing): one implementation, a sweep over the
+   commands' examples.

@@ -60,8 +60,8 @@ uv run --with cairosvg python scripts/testing/render_svgs.py runs/<run> [--out D
 uv run python scripts/inspect/dev_page.py runs/<run> [--out PATH]   # a run's intermediate data as one HTML page in the procedure's step order, beside the run as runs/<run-id>-dev.html
 uv run --with pillow python scripts/inspect/pages.py runs/<run> [--all] [--out DIR]   # the rider page and dev page in headless Chrome: screenshots at 375 (and 1200) px in parts, what runs past the edge, the print to PDF
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
-uv run --with claude-agent-sdk python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N]   # from a trial worktree: one worker, k live trials, against its last set (testing § 7)
-uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N]   # from a trial worktree: the sandbox probe, then one planner decision restarted from documents, k live trials (testing § 5)
+uv run --group trials python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N]   # from a trial worktree: one worker, k live trials, against its last set (testing § 7)
+uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N]   # from a trial worktree: the sandbox probe, then one planner decision restarted from documents, k live trials (testing § 5)
 ```
 
 If `uv` is not found, it is installed at `~/.local/bin/uv`; add that to PATH

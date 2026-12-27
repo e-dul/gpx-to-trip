@@ -22,6 +22,11 @@ dev = [
     "ruff>=0.7",
     "time-machine>=3.6",
 ]
+# The live trials' and smoke runs' agent session, locked so a run never
+# fetches a new release on its way in: `uv run --group trials ...`.
+trials = [
+    "claude-agent-sdk>=0.2.205",
+]
 
 [build-system]
 requires = ["setuptools>=77"]

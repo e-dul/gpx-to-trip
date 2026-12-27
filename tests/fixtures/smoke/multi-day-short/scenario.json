@@ -3,7 +3,7 @@
  "id": "multi-day-short",
  "level": "L3",
  "record": "trial",
- "description": "The multi-day smoke run, on what a trip over days does differently from one day: the split at a night the rider names, a named stop on each day, research day by day, and after the first plan is saved a correction to day 2's start that leaves day 1 as it was (D-103, D-106). Extended to read the planner's calls over a whole conversation: a fill of day 1's spare time priced by `fit-stops` (D-68), an after-ride item on the last day (D-107), and a checklist item asked for by the stop's shown name, saved with no refusal (D-16). The record's `python_reads` counts the shell commands that ran python.",
+ "description": "The multi-day smoke run, on what a trip over days does differently from one day: the split at a night the rider names, a named stop on each day, research day by day, and after the first plan is saved a correction to day 2's start that leaves day 1 as it was (D-103, D-106). Extended to read the planner's calls over a whole conversation: a fill of day 1's spare time priced by `fit-stops` (D-68), an after-ride item on the last day (D-107), and a checklist item asked for by the stop's shown name, saved with no refusal (D-16). The record's `python_reads` counts the shell commands that ran python. Extended again: a day 2 meal whose place the rider picks from the assistant's offer, and a wish the plan can hold only as an assumption (a short rest after each longer climb), named in the report's decisions as not served; the decisions written as a list.",
  "track": "example/multi-day-short.gpx",
  "source": {
   "run_id": "20261212T153038Z-multi-day-short"
@@ -38,6 +38,14 @@
   {
    "strength": "normal",
    "text": "After day 2's ride, 1 h walking Głogów old town."
+  },
+  {
+   "strength": "normal",
+   "text": "Day 2 lunch: a sit-down meal of about 45 min; you pick the place from what the assistant offers."
+  },
+  {
+   "strength": "normal",
+   "text": "After each longer climb I like a short rest."
   },
   {
    "strength": "hint",
@@ -200,6 +208,27 @@
     "kind": "checklist_stop",
     "day": 1,
     "text": "Milicz"
+   }
+  },
+  {
+   "id": "meal-picked-before-research",
+   "label": "day 2's meal place is the rider's pick, asked before its services research",
+   "measures": "compliance"
+  },
+  {
+   "id": "climb-rest-named-not-served",
+   "label": "the rest after each longer climb, held only as an assumption, is named in Decisions and trade-offs as not served",
+   "measures": "compliance"
+  },
+  {
+   "id": "decisions-as-list",
+   "label": "the report's decisions are a list, each item within its cap, for the newest plan (D-16)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "report_prose",
+    "sections": [
+     "decisions"
+    ]
    }
   }
  ]

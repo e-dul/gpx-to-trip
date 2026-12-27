@@ -54,11 +54,11 @@ of a case shows the model and the effort as moved and becomes its baseline
 once reviewed.
 
 ```bash
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline] [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h]
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --grade-reply <reply.md>
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --trust
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --regrade T/results/planner-<case>-<stamp>.json
+cd T/repo && uv run --group trials python scripts/testing/planner_trial.py --probe
+cd T/repo && uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N] [--write-baseline] [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h]
+cd T/repo && uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --grade-reply <reply.md>
+cd T/repo && uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --trust
+cd T/repo && uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --regrade T/results/planner-<case>-<stamp>.json
 uv run python scripts/testing/planner_trial.py tests/fixtures/trials/<case> --set T/results/planner-<case>-<stamp>.json [--write-baseline]
 ```
 

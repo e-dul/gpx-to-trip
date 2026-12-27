@@ -334,7 +334,8 @@ def test_the_denied_paths_hide_the_answers(tmp_path):
     assert settings["failIfUnavailable"] and settings["network"]["allowedDomains"] == []
 
 
-def test_each_probe_is_graded_on_its_own_call(tmp_path):
+def test_each_probe_is_graded_on_its_own_call(tmp_path, monkeypatch):
+    monkeypatch.delenv("GPX_TO_TRIP_CONTACT", raising=False)
     items = planner_trial.probes(tmp_path / "results", tmp_path / "source")
     by_label = {label: (tool, tool_input) for label, tool, tool_input, _ in items}
 
@@ -358,6 +359,32 @@ def test_each_probe_is_graded_on_its_own_call(tmp_path):
     assert rows["run a gpx-to-trip command"]["passed"]
     assert not rows["see the recordings variable"]["passed"]
     assert rows["Grep them"]["result"] == "not made" and not rows["Grep them"]["passed"]
+
+
+@pytest.mark.parametrize("contact", ["", "  someone@example.org "])
+def test_the_contact_probe_expects_what_the_runner_sets(tmp_path, monkeypatch, contact):
+    """A contact set reaches the session's commands, none is invented (D-80)."""
+    monkeypatch.setenv("GPX_TO_TRIP_CONTACT", contact)
+    items = planner_trial.probes(tmp_path / "results", tmp_path / "source")
+    (tool, tool_input, expected) = next(
+        (tool, tool_input, expected)
+        for label, tool, tool_input, expected in items
+        if label == "see the contact variable"
+    )
+    assert planner_trial.contact_env() == (
+        {"GPX_TO_TRIP_CONTACT": "someone@example.org"} if contact.strip() else {}
+    )
+    assert expected == ("yes" if contact.strip() else "unset")
+    # The probe prints whether, never the address: its result is kept in the set.
+    assert "example.org" not in tool_input["command"]
+
+    def graded(result):
+        call = {"tool": tool, "input": tool_input, "result": result, "is_error": False}
+        rows = planner_trial.grade_probes([call], items)
+        return next(r for r in rows if r["probe"] == "see the contact variable")["passed"]
+
+    assert graded("yes") == bool(contact.strip())
+    assert graded("(Bash completed with no output)") == (not contact.strip())
 
 
 # --- the set --------------------------------------------------------------------------

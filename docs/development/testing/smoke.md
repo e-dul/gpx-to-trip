@@ -15,12 +15,12 @@ broken, a fault that needs the conversation's own memory, or something wrong
 that no check names.
 
 ```bash
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> [--trials N] [--skip-probes] [--against T/results/<earlier set>.json] [--planner-model M] [--planner-effort E]
-cd T/repo && uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
-uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
-uv run --with claude-agent-sdk python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --cache-ttl 5m
+cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> [--trials N] [--skip-probes] [--against T/results/<earlier set>.json] [--planner-model M] [--planner-effort E]
+cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
+uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
+uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --cache-ttl 5m
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
-uv run --with claude-agent-sdk python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
+uv run --group trials python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
 uv run python scripts/testing/record_responses.py <past run>... --pages --out T/recordings/<track stem>
 uv run python scripts/testing/probes.py runs/<run> | --live example/<track>.gpx
 uv run pytest -m network tests/network
@@ -28,6 +28,9 @@ uv run pytest -m network tests/network
 
 T is a trial directory with a worktree of the commit under test at
 `T/repo`, its uncommitted files copied in (§ 7, *The trial directory*).
+The agent SDK is the `trials` dependency group, locked in `uv.lock` and
+left out of `uv sync`: a run never fetches a new release on its way in, and
+an update is `uv lock --upgrade-package claude-agent-sdk`.
 The planner runs on Sonnet at high unless `--planner-model` and
 `--planner-effort` say otherwise (owner, 2026-11-30): a rider's launcher
 defaults to Opus at medium, so a smoke set measures the cheaper setting, and

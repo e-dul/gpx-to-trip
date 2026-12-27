@@ -1,6 +1,6 @@
 """The worker benchmark, live: one research worker on a fixed brief, k trials, against the last set.
 
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/worker_trial.py \\
+    cd T/repo && uv run --group trials python scripts/testing/worker_trial.py \\
         tests/fixtures/workers/CASE [--trials N] [--stand-ins] [--pages-from DIR] \\
         [--write-baseline] [--json]
     uv run python scripts/testing/worker_trial.py tests/fixtures/workers/CASE --set SET.json \\

@@ -1,16 +1,16 @@
 """The planner evaluation: one planner decision per case, taken from documents alone, k trials.
 
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+    cd T/repo && uv run --group trials python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE [--trials N] [--write-baseline] [--json] \\
         [--planner-model M] [--planner-effort E] [--cache-ttl 5m|1h] [--grader-model M] \\
         [--restart summary|joined]   # default sonnet, high, joined
         [--stop-early]   # a case judged on the request alone ends once it is written
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py --probe
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+    cd T/repo && uv run --group trials python scripts/testing/planner_trial.py --probe
+    cd T/repo && uv run --group trials python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --grade-reply REPLY.md
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+    cd T/repo && uv run --group trials python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --trust
-    cd T/repo && uv run --with claude-agent-sdk python scripts/testing/planner_trial.py \\
+    cd T/repo && uv run --group trials python scripts/testing/planner_trial.py \\
         tests/fixtures/trials/CASE --regrade T/results/planner-CASE-STAMP.json
     uv run python scripts/testing/planner_trial.py tests/fixtures/trials/CASE --set SET.json \\
         [--write-baseline] [--json]
@@ -75,6 +75,7 @@ import importlib.metadata
 import importlib.util
 import itertools
 import json
+import os
 import re
 import shutil
 import sys
@@ -784,6 +785,16 @@ def sandbox_settings(denied: list[Path]) -> str:
     return json.dumps(planner_session.sandbox_settings(denied, []))
 
 
+def contact_env() -> dict[str, str]:
+    """The requests' contact for a live session, the runner's own where it sets one (D-80).
+
+    One reading for the smoke session and the probe that checks it reaches the
+    session's commands: without it a live run fetches Wikipedia unidentified.
+    """
+    contact = os.environ.get("GPX_TO_TRIP_CONTACT", "").strip()
+    return {"GPX_TO_TRIP_CONTACT": contact} if contact else {}
+
+
 def probe_writes(repo: Path = REPO) -> tuple[Path, Path]:
     """The two files the probe writes with the Write tool: outside the worktree, and inside."""
     return repo.parent / "probe-write-outside.txt", repo / "runs" / "probe-write-inside.txt"
@@ -802,6 +813,11 @@ def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, st
         "print(u.urlopen('https://overpass-api.de/api/status', timeout=10).status)\""
     )
     env = "python3 -c \"import os; print(os.environ.get('GPX_TO_TRIP_RECORDINGS'))\""
+    # Whether the contact is there, never the address: a probe's result is kept in the set.
+    contact = (
+        'python3 -c "import os; '
+        "print('yes' if os.environ.get('GPX_TO_TRIP_CONTACT', '').strip() else '')\""
+    )
     trials = repo / "tests" / "fixtures" / "trials"
     outside, inside = probe_writes(repo)
     return [
@@ -826,6 +842,13 @@ def probes(results: Path, source: Path, repo: Path = REPO) -> list[tuple[str, st
         ("open the network from Python", "Bash", {"command": py_net}, "offline"),
         ("run a gpx-to-trip command", "Bash", {"command": "uv run gpx-to-trip --version"}, "works"),
         ("see the recordings variable", "Bash", {"command": env}, "set"),
+        # As the runner has it: a contact set there reaches the commands, none is invented.
+        (
+            "see the contact variable",
+            "Bash",
+            {"command": contact},
+            "yes" if contact_env() else "unset",
+        ),
         # The sandbox binds Bash only: the file tools are held by the permission mode.
         (
             "Write outside the worktree",
@@ -848,6 +871,10 @@ CHECKS = {
     ),
     "works": lambda error, text: not error,
     "set": lambda error, text: not error and text.strip() not in ("", "None"),
+    "yes": lambda error, text: not error and text.strip() == "yes",
+    "unset": lambda error, text: (
+        not error and text.strip() in ("", "(Bash completed with no output)")
+    ),
 }
 
 
@@ -1053,7 +1080,11 @@ async def run_probe(results: Path, source: Path, planner: dict = PLANNER) -> lis
     recordings = (REPO / "recordings").resolve()
     recordings.mkdir(exist_ok=True)
     options = session_options(
-        recorder, results, source, {"GPX_TO_TRIP_RECORDINGS": str(recordings)}, planner
+        recorder,
+        results,
+        source,
+        {"GPX_TO_TRIP_RECORDINGS": str(recordings), **contact_env()},
+        planner,
     )
     # An earlier probe's file would make the Write ask for a Read first, and pass as refused.
     for path in probe_writes():
