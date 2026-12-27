@@ -450,8 +450,13 @@ def _day_value_text(values: dict[str, Any]) -> list[str]:
     phrases = [f"start {values['start_time']}"] if "start_time" in values else []
     phrases += [f"{name} {value}" for name, value in (values.get("limits") or {}).items()]
     agreed = values.get("spare_time_taken") or []
-    if agreed:
-        phrases.append(f"{sum(a['minutes'] for a in agreed):g} min of spare time agreed")
+    # A figure is the rider's only where they gave one (D-68): an «ok» to a
+    # proposal has none, and its minutes are the lines'.
+    figures = [a["minutes"] for a in agreed if a.get("minutes") is not None]
+    if figures:
+        phrases.append(f"{sum(figures):g} min of spare time agreed")
+    if len(figures) < len(agreed):
+        phrases.append("spare time agreed as proposed")
     return phrases
 
 

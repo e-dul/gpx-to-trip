@@ -447,9 +447,19 @@ saw only in the final table. A draft is priced by placing it (owner,
 counted again (day 2: 16:17 and 42 min of room against 15:48 and 71), and a
 stop taking in a break kept the break's minutes the merge gives up (over a
 flat 80 km day, 321 of 1,106 positions ended 15–45 min earlier than priced).
+The record reads the lines, not the figure (owner, 2026-12-27), because a
+floor on the figure met a ceiling: a rider's «up to 30 min» took three stops
+priced at 29.3, and the planner rewrote the entry to 20, a figure the rider
+never gave, since 30 would be refused. Every recorded entry's figure was the
+lines' own minutes, the planner's sum («day 1: ok» saved as 104.6), so the
+floor passed by construction and never refused a plan; what it caught was
+lines not placed.
 
 **Rejected.** A sum with a patch per disagreement: a flag for a held stop,
-folds told as an upper bound (2026-12-23). Asking whether and how much, never
+folds told as an upper bound (2026-12-23). The figure as a floor; a flag
+saying whether it is a ceiling or a target, which refuses a rider's own yes
+past a ceiling and passes a ceiling with nothing placed; «up to» recorded as a
+release, which is the rider giving minutes up (2026-12-27). Asking whether and how much, never
 where (until 2026-12-08: nothing to choose between); a margin threshold of its
 own (a constant fitted to one route); the agent filling the room itself; the
 hard limits alone (owner, 2026-11-22: a run ended 106 and 78 minutes before
@@ -480,12 +490,16 @@ rider's stops, once per prefix (a draft at a place a line stops at is that
 stop, at the draft's minutes), and reads each stop's minutes and detour
 (D-86), the total against the agreement, the longest prefix keeping the room,
 the day's end and room, and the breaks a stop takes in (D-85). **The record**:
-one entry per agreement in the day's `spare_time_taken` — the minutes, the
-words, the `mandatory_stops` lines placing them, quoting the entry — listing
-the day's labelled windows (D-83); a line places one entry's minutes.
-`save-plan` refuses stops joined by `candidate_id` holding fewer minutes than
-agreed, detours counted (`spare_time_not_placed`), unless the entry carries
-the rider's release in their words (D-72). **Example** (D-39's): start 09:00,
+one entry per agreement in the day's `spare_time_taken` — the rider's words,
+their figure where they gave one («up to 30 min» is 30; none for an «ok» to a
+proposal, whose minutes are the lines', the planner's to refine), the
+`mandatory_stops` lines they said yes to, quoting the entry — listing the
+day's labelled windows (D-83); a line belongs to one entry. `save-plan`
+refuses a plan where a line of an entry is not a stop of its day, joined by
+`candidate_id`, or where the entry names no line (`spare_time_not_placed`),
+unless the entry carries the rider's release in their words (D-72). The
+figure is read by no check: whether it is a ceiling, a target or a floor is in
+the words, and `fit-stops` compares it with a proposal before the yes. **Example** (D-39's): start 09:00,
 hard finish 17:00, buffer 1.0 h, free at 13:54: room 3 h 06 min, `ask`. 90
 minutes taken at the route's end are `off_ride_time_h`, outside
 `riding_day_h`, inside `total_time_h`; `day_end_time` 15:24, room 1 h 36 min;

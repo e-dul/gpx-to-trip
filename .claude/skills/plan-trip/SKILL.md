@@ -691,7 +691,9 @@ Where the answers go:
   such a yes between rounds, and the rider asked again after the plan.
 - A day the rider wants filled: the day's `spare_time_taken` in a new request
   version — `day_terms: {"<day>": {spare_time_taken: [{minutes, stated,
-  lines}]}}` with their words, no `stated` key of its own (D-68);
+  lines}]}}` with their words, no `stated` key of its own (D-68); `minutes`
+  is the rider's own figure as they said it («up to 30 min» is 30), never
+  the lines' sum, and left out where their yes names none («ok»);
   a later agreement on the same day is a second entry, never merged into the first
   — and carry its minutes to the exchange right after the merge (step 5c).
   "Use 30 min of the buffer" also lowers `limits.buffer_minutes` (D-74).
@@ -854,9 +856,11 @@ back, 30 min there; stop?" A yes is a request line, as the fill's stops are
 with each line in `mandatory_stops`, the reply in its `quotes`, and the lines
 named in that day's `spare_time_taken.lines`, then `resolve-stops`,
 `propose-stages` and `select-variant` again, before step 6's adjustment (D-60,
-D-85). `save-plan` refuses a plan whose stops on those lines hold fewer
-minutes than agreed (`spare_time_not_placed`); minutes the rider gives up are
-that entry's `released`, in their words (D-72). A minute they keep back stays
+D-85). The entry's `minutes` stays the rider's figure: never rewrite it to
+what the stops hold. `save-plan` refuses a plan where a line the rider said yes
+to is not a stop of that day, or where the entry names no line yet
+(`spare_time_not_placed`); an agreement the rider gives up is that entry's
+`released`, in their words (D-72). A minute they keep back stays
 room, recorded in `stop_preferences` with their words. **A visit's sourced
 duration** goes in the same message ("the fortress states 90 min for the tour;
 plan it?"); a yes is a line with those minutes, and its reading cites the

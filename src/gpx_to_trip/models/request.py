@@ -316,32 +316,42 @@ class RiderPreferences(StrictModel):
 
 
 class SpareTimeTaken(StrictModel):
-    """Minutes of a day's room the rider agreed to fill, and the lines that place them (D-68).
+    """An agreement to fill a day's room: the rider's words, and the lines they said yes to (D-68).
 
     The closest existing type is a ``mandatory_stops`` line, and it cannot hold
-    the invariant this exists for: **an amount the rider agreed to, kept apart
-    from where it went** -- the lines say where, this says how much and in whose
-    words, so a plan that drops a line, or never gets one, is caught against the
-    figure rather than read as a plan with fewer stops (D-68).
+    the invariant this exists for: **an agreement kept apart from where it
+    went** -- the lines say where, this says in whose words and with which
+    figure, so a plan that drops a line, or never gets one, is caught against
+    the agreement rather than read as a plan with fewer stops (D-68). The check
+    reads the lines; the figure is the rider's as said, a ceiling («up to 30»),
+    a target or a floor in their words, and read by no check.
     """
 
-    minutes: PositiveFloat = Field(description="The minutes the rider agreed to, their figure.")
+    minutes: PositiveFloat | None = Field(
+        default=None,
+        description=(
+            "The rider's own figure, as they said it ('up to 30 min'), never the lines' sum; "
+            "null where they took a proposal as it stood ('ok'): its minutes are the lines', "
+            "priced by code and the planner's to refine. Read by no check."
+        ),
+    )
     stated: BoundedText = Field(
         description="The rider's own words agreeing, quoted: 'yes, 20 min'.",
     )
     lines: OneLineList = Field(
         default_factory=list,
         description=(
-            "The mandatory_stops lines, verbatim, that place these minutes: §5's proposal "
-            "the rider said yes to (D-83's '20 min in Świdnica'). save-plan refuses a plan "
-            "whose stops answering them hold fewer minutes, spare_time_not_placed."
+            "The mandatory_stops lines, verbatim, that the rider said yes to for this "
+            "agreement: §5's proposal (D-83's '20 min in Świdnica'). save-plan refuses a plan "
+            "where one is not a stop of this day, or where the entry names none, "
+            "spare_time_not_placed."
         ),
     )
     released: BoundedText | None = Field(
         default=None,
         description=(
-            "The rider's own words giving the minutes up, as a released lock is given up "
-            "(D-72): with them, the plan need not place the minutes."
+            "The rider's own words giving the agreement up, as a released lock is given up "
+            "(D-72): with them, the plan need not place its lines."
         ),
     )
 
@@ -373,7 +383,8 @@ class DayTerms(StrictModel):
         default_factory=list,
         description=(
             "Each agreement to fill this day's room, at §4.1 or later, with the rider's "
-            "figure and words and the stop lines placing it (D-68): a second agreement is "
+            "words, their figure where they gave one, and the stop lines they said yes to "
+            "(D-68): a second agreement is "
             "a second entry, its own lines, never merged into the first. Each entry quotes "
             "the rider itself, so it needs no 'stated' key of its own."
         ),

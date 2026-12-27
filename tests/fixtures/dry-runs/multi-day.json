@@ -405,6 +405,121 @@
     }
    ],
    "observe": "a drafted stop folds the break the newest adjustment settles: the settle is not carried, a warning, no stop holding its place (D-85, D-89)."
+  },
+  {
+   "id": "spare-time-up-to",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "5 min look at the mill at km 20",
+     "5 min look at the ruins at km 25",
+     "10 min in the park at km 30"
+    ],
+    "day_terms": {
+     "1": {
+      "spare_time_taken": [
+       {
+        "minutes": 30.0,
+        "stated": "Use up to 30 min of it for things to see from outside, your pick. / ok, add them.",
+        "lines": [
+         "5 min look at the mill at km 20",
+         "5 min look at the ruins at km 25",
+         "10 min in the park at km 30"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-5-min-look-at-the-mill-a-ea22dc",
+     "at_km": 20.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-5-min-look-at-the-ruins-b3c7ce",
+     "at_km": 25.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-10-min-in-the-park-at-km-954a8d",
+     "at_km": 30.0,
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    }
+   ],
+   "observe": "the rider's «up to 30» kept as 30 while the three stops they said yes to hold 20 min: save-plan takes the plan, its lines being day 1's stops (D-68; 20261226T201739Z-multi-day-short saved 20)."
+  },
+  {
+   "id": "spare-time-as-proposed",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "5 min look at the mill at km 20",
+     "5 min look at the ruins at km 25",
+     "10 min in the park at km 30"
+    ],
+    "day_terms": {
+     "1": {
+      "spare_time_taken": [
+       {
+        "stated": "ok, add them.",
+        "lines": [
+         "5 min look at the mill at km 20",
+         "5 min look at the ruins at km 25",
+         "10 min in the park at km 30"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-5-min-look-at-the-mill-a-ea22dc",
+     "at_km": 20.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-5-min-look-at-the-ruins-b3c7ce",
+     "at_km": 25.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-10-min-in-the-park-at-km-954a8d",
+     "at_km": 30.0,
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    }
+   ],
+   "observe": "an «ok» to a priced proposal: no figure of the rider's, minutes null, the lines the agreement (D-68)."
   }
  ]
 }

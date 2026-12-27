@@ -5,9 +5,14 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from gpx_to_trip.constants.stops import MANDATORY_STOPS
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import RequestRecord
+from gpx_to_trip.models.stops import PlannedStop, candidate_id
 from gpx_to_trip.request.draft import set_fields
 from gpx_to_trip.request.review import review_request as _review_request
+from gpx_to_trip.request.review import spare_time_issues
 
 
 def review_request(record, track_found: bool | None = True):
@@ -635,3 +640,77 @@ def test_a_day_limit_alone_is_a_limit_stated():
     )
 
     assert "request_states_no_limits" not in _codes(review_request(record))
+
+
+# --- an agreement to fill a day, read back at save-plan (D-68) ---------------
+
+_LINES = ["5 min at the mill", "5 min at the ruins", "10 min at the park"]
+
+
+def _agreed(minutes, lines=tuple(_LINES), released=None) -> TripRequest:
+    taken = {"stated": "Use up to 30 min of it, your pick. / ok, add them.", "lines": list(lines)}
+    if minutes is not None:
+        taken["minutes"] = minutes
+    if released is not None:
+        taken["released"] = released
+    return TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        mandatory_stops=_LINES,
+        day_terms={1: {"spare_time_taken": [taken]}},
+    )
+
+
+def _day(number, lines=(), detour=0.0) -> DayPlan:
+    stops = [
+        PlannedStop(
+            name=line,
+            kind="attraction",
+            minutes=float(line.split()[0]),
+            at_km=10.0 + i,
+            candidate_id=candidate_id(MANDATORY_STOPS, line),
+            detour_min=detour,
+        )
+        for i, line in enumerate(lines)
+    ]
+    return DayPlan(day=number, start_km=0.0, end_km=40.0, distance_km=40.0, stops=stops)
+
+
+@pytest.mark.parametrize(
+    ("minutes", "detour"),
+    [
+        (30, 3.1),  # «up to 30», 20 + 9.3 placed: the closing run's case
+        (30, 0.0),  # «use 30 min», 20 placed, the rider's yes to them
+        (15, 3.0),  # «up to 15», 29 placed, the rider's yes to them
+        (None, 1.0),  # «ok» to a proposal: no figure of the rider's
+    ],
+)
+def test_an_agreement_whose_lines_are_its_days_stops_is_taken_whatever_its_figure(minutes, detour):
+    request = _agreed(minutes)
+    assert spare_time_issues(request, [_day(1, _LINES, detour)]) == []
+
+
+def test_an_agreement_naming_no_line_yet_is_refused():
+    (issue,) = spare_time_issues(_agreed(30, lines=()), [_day(1)])
+    assert issue.code == "spare_time_not_placed" and issue.severity == "error"
+    assert "names no stop line yet" in issue.message and "(30 min)" in issue.message
+    assert issue.detail["agreed_minutes"] == 30 and issue.detail["lines_not_placed"] == []
+
+
+def test_a_line_no_stop_of_its_day_answers_is_refused_naming_it():
+    """A line moved to unresolved_stops, or dropped: no stop of the day answers it."""
+    (issue,) = spare_time_issues(_agreed(30), [_day(1, _LINES[:2])])
+    assert issue.detail["lines_not_placed"] == [_LINES[2]]
+    assert repr(_LINES[2]) in issue.message
+
+
+def test_a_line_answered_on_another_day_is_refused():
+    (issue,) = spare_time_issues(_agreed(None), [_day(1, _LINES[:2]), _day(2, _LINES[2:])])
+    assert issue.detail["day"] == 1 and issue.detail["lines_not_placed"] == [_LINES[2]]
+    assert issue.detail["agreed_minutes"] is None and "min)" not in issue.message
+
+
+def test_a_released_agreement_needs_no_line_placed():
+    request = _agreed(30, released="skip the extra stops after all")
+    assert spare_time_issues(request, [_day(1)]) == []

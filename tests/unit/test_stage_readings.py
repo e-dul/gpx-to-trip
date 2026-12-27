@@ -600,3 +600,24 @@ def test_a_days_values_beyond_a_split_are_named_with_the_counts_without_it():
     assert "no split weighed here" in alone.message
     assert days_beyond_split(request, [3]) == []
     assert days_beyond_split(request, []) == []
+
+
+def test_a_days_agreement_is_named_by_the_riders_figure_or_as_proposed():
+    """D-68: a figure is summed only where the rider gave one; an «ok» has none."""
+    lines = ["5 min at the mill", "10 min at the park"]
+    request = TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time=time(9, 0),
+        mandatory_stops=lines,
+        day_terms={
+            3: {
+                "spare_time_taken": [
+                    {"minutes": 30, "stated": "up to 30 min", "lines": lines[:1]},
+                    {"stated": "ok, add it", "lines": lines[1:]},
+                ]
+            }
+        },
+    )
+    (issue,) = days_beyond_split(request, [2])
+    assert "30 min of spare time agreed, spare time agreed as proposed" in issue.message

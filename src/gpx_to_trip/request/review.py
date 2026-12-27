@@ -371,14 +371,17 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
 
 
 def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
-    """Each day's agreed spare minutes a plan does not place (D-68).
+    """Each agreement to fill a day whose lines the plan does not hold as that day's stops (D-68).
 
-    The day's stops answering the entry's lines -- joined by ``candidate_id``,
-    never by name -- hold the minutes it agreed, each stop's minutes and its
-    detour, since an agreed figure is day time (D-86), or the plan is refused,
-    ``spare_time_not_placed``. A plan that dropped a line, or never got one,
-    reads otherwise as a plan with fewer stops. An entry the rider released in
-    their own words needs no placing (D-72's release).
+    An agreement is the lines the rider said yes to: each must be answered by a
+    stop of the entry's day -- joined by ``candidate_id``, never by name -- or
+    the plan is refused, ``spare_time_not_placed``; so is an entry naming no
+    line, an agreement nothing has placed yet. A plan that dropped a line, moved
+    it to ``unresolved_stops`` or to another day reads otherwise as a plan with
+    fewer stops. The entry's minutes are the rider's figure, a ceiling, a target
+    or a floor in their words: no check reads them, since the rider's yes to the
+    priced lines is the agreement. An entry the rider released in their own
+    words needs no placing (D-72's release).
     """
     by_day = {day.day: day for day in days}
     issues: list[Issue] = []
@@ -386,38 +389,36 @@ def spare_time_issues(request: TripRequest, days: list[DayPlan]) -> list[Issue]:
     for number, taken in agreed:
         if taken.released is not None:
             continue
-        ids = {candidate_id(MANDATORY_STOPS, line) for line in taken.lines}
         day = by_day.get(number)
-        answering = [
-            stop for stop in (day.stops if day is not None else []) if stop.candidate_id in ids
+        answered = {stop.candidate_id for stop in (day.stops if day is not None else [])}
+        missing = [
+            line for line in taken.lines if candidate_id(MANDATORY_STOPS, line) not in answered
         ]
-        # A stop with no place taken is a position on the route: no detour.
-        detours = sum(stop.detour_min or 0.0 for stop in answering)
-        placed = sum(stop.minutes for stop in answering) + detours
-        if placed + 0.5 >= taken.minutes:
+        if taken.lines and not missing:
             continue
+        figure = f" ({taken.minutes:g} min)" if taken.minutes is not None else ""
+        what = (
+            "names no stop line yet"
+            if not taken.lines
+            else "names "
+            + ", ".join(repr(line) for line in missing)
+            + f", which no stop of day {number} in this plan answers"
+        )
         issues.append(
             Issue(
                 code="spare_time_not_placed",
                 severity="error",
                 message=(
-                    f"The rider agreed to {taken.minutes:g} more minutes on day {number} "
-                    f"({taken.stated!r}), and this plan's stops answering "
-                    + (
-                        ", ".join(repr(line) for line in taken.lines)
-                        if taken.lines
-                        else "no line, since spare_time_taken names none"
-                    )
-                    + f" hold {placed:.0f}, their detours' {detours:.0f} included. Place them as stop lines (§5's proposal, the "
-                    "rider's yes), or record the rider's release in their words in "
-                    f"day_terms.{number}.spare_time_taken's released."
+                    f"The rider agreed to fill day {number}'s spare time{figure} "
+                    f"({taken.stated!r}), and the agreement {what}. Place the lines the rider "
+                    "said yes to as that day's stops (§5's proposal), or record the rider's "
+                    f"release in their words in day_terms.{number}.spare_time_taken's released."
                 ),
                 detail={
                     "day": number,
                     "agreed_minutes": taken.minutes,
-                    "placed_minutes": round(placed, 1),
-                    "detour_minutes": round(detours, 1),
                     "lines": list(taken.lines),
+                    "lines_not_placed": missing,
                 },
             )
         )

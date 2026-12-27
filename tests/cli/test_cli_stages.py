@@ -1156,7 +1156,7 @@ def test_save_plan_refuses_agreed_minutes_no_stop_line_holds(capsys, tmp_path, s
 
     assert code != EXIT_OK
     issue = _issue(envelope, "spare_time_not_placed")
-    assert (issue["detail"]["agreed_minutes"], issue["detail"]["placed_minutes"]) == (20, 0)
+    assert (issue["detail"]["agreed_minutes"], issue["detail"]["lines"]) == (20, [])
     assert not list((Path(run) / "plans").glob("plan-v*.json"))
 
 
@@ -1171,32 +1171,10 @@ def test_save_plan_takes_agreed_minutes_a_stop_line_holds(capsys, tmp_path, sing
     assert "spare_time_not_placed" not in _issue_codes(envelope)
 
 
-def test_agreed_minutes_are_day_time_a_stops_detour_included(capsys, tmp_path, single_day_gpx):
-    """Rule 11: 15 min at a place 1.5 km off the route holds a 20-min agreement."""
-    line = "15 min in Rynek"
-    taken = {**AGREED, "lines": [line]}
-    run = _spare_time_run(
-        capsys,
-        tmp_path,
-        single_day_gpx,
-        taken,
-        lines=[line],
-        resolve=[line],
-        minutes=15,
-        offset_m=1500.0,
-    )
-
-    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
-
-    assert code == EXIT_OK, envelope
-    assert "spare_time_not_placed" not in _issue_codes(envelope)
-
-
-def test_agreed_minutes_short_even_with_the_detour_are_refused_naming_it(
-    capsys, tmp_path, single_day_gpx
-):
+def test_an_agreement_is_its_lines_its_figure_never_summed(capsys, tmp_path, single_day_gpx):
+    """D-68: «up to 20» and a yes to 10 min at a place 500 m off: taken, the figure kept."""
     line = "10 min in Rynek"
-    taken = {**AGREED, "lines": [line]}
+    taken = {"minutes": 20, "stated": "Up to 20 min. / ok, add it.", "lines": [line]}
     run = _spare_time_run(
         capsys,
         tmp_path,
@@ -1210,10 +1188,23 @@ def test_agreed_minutes_short_even_with_the_detour_are_refused_naming_it(
 
     code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
 
+    assert code == EXIT_OK, envelope
+    assert "spare_time_not_placed" not in _issue_codes(envelope)
+
+
+def test_a_line_the_rider_said_yes_to_that_no_stop_answers_is_refused_naming_it(
+    capsys, tmp_path, single_day_gpx
+):
+    """The closing run's v3 state with its line: agreed, never resolved into a stop."""
+    line = "20 min in Rynek"
+    taken = {"stated": "ok, add it.", "lines": [line]}
+    run = _spare_time_run(capsys, tmp_path, single_day_gpx, taken, lines=[line])
+
+    code, envelope = _run(capsys, "save-plan", _plan_draft(run, tmp_path), "--run", run)
+
     assert code != EXIT_OK
     detail = _issue(envelope, "spare_time_not_placed")["detail"]
-    assert 0 < detail["detour_minutes"] < 10
-    assert detail["placed_minutes"] == round(10 + detail["detour_minutes"], 1)
+    assert detail["lines_not_placed"] == [line] and detail["agreed_minutes"] is None
 
 
 def test_a_saved_plan_that_cannot_be_read_is_compared_with_nothing(

@@ -11,6 +11,7 @@ fix lands and then fails until its marker is removed.
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import sys
 from pathlib import Path
@@ -277,6 +278,31 @@ def test_a_checklist_naming_every_stop_as_the_day_view_shows_it_is_saved(multi_d
     ]
     assert about_a_stop
     assert all("(arrives " in line for line in about_a_stop), about_a_stop
+
+
+@pytest.mark.parametrize(
+    ("case_id", "minutes"), [("spare-time-up-to", 30.0), ("spare-time-as-proposed", None)]
+)
+def test_an_agreement_is_saved_with_the_riders_figure_and_its_lines_as_day_1s_stops(
+    multi_day, case_id, minutes
+):
+    """D-68: «up to 30» placed at 20, and an «ok» with no figure: both saved, the figure
+    the rider's (20261226T201739Z-multi-day-short rewrote it to 20 to pass a floor)."""
+    case = multi_day["cases"][case_id]
+    _reached_the_report(case)
+    assert "spare_time_not_placed" not in _codes(case, "save-plan")
+    run = Path(case["run"])
+    newest = lambda pattern: max(
+        run.glob(pattern), key=lambda p: int(re.search(r"-v(\d+)\.", p.name).group(1))
+    )
+    request = json.loads(newest("input/request-record-v*.json").read_text(encoding="utf-8"))
+    (taken,) = request["request"]["day_terms"]["1"]["spare_time_taken"]
+    assert taken["minutes"] == minutes
+    plan = json.loads(newest("plans/plan-v*.json").read_text(encoding="utf-8"))
+    on_day_1 = [stop["name"] for stop in plan["days"][0]["stops"]]
+    assert set(taken["lines"]) <= set(on_day_1), on_day_1
+    report = newest("report/report-v*.md").read_text(encoding="utf-8")
+    assert re.search(r"^\| 1 \|.*\| 3 attractions \(20 min\)", report, re.MULTILINE), report[:2000]
 
 
 @pytest.mark.network
