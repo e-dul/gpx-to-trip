@@ -224,6 +224,7 @@ SHAPES: dict[str, Shape] = {
     "save-worker-result": Shape(drop=_WORKER_COUNTS),
     "merge-research": Shape(drop=_WORKER_COUNTS),
     "inspect-route": Shape(drop=("profile.bins",)),
+    "schema": Shape(drop=("schema",)),
 }
 
 

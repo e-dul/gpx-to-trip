@@ -470,7 +470,13 @@ class TripRequest(StrictModel):
     """
 
     title: OneLine
-    track: OneLine = Field(description="Path to the GPX track used as the route backbone.")
+    track: OneLine = Field(
+        description=(
+            "Path to the GPX track used as the route backbone: the path as given to "
+            "new-run --track, read from the directory the commands run in, never the "
+            "run's own copy under input/."
+        )
+    )
     start_date: dt.date | None = None
     days: PositiveInt | None = None
     default_start_time: dt.time = Field(

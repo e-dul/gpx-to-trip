@@ -192,7 +192,7 @@ def example_record() -> dict[str, Any]:
     record = RequestRecord(
         request=TripRequest(
             title="Example Town to Example Lake, one day",
-            track="input/example.gpx",
+            track="tracks/example.gpx",
             start_date=dt.date(2026, 6, 6),
             days=1,
             default_start_time=dt.time(9, 0),

@@ -14,7 +14,11 @@ brief, its turning points, its caps and its track's probe file. Each run:
 1. **The probes** (`probes.py`): discovery live over the track, the cache
    off; a miss refuses the start (exit 3), since with discovery's data missing
    no expectation could be met. `--skip-probes` starts anyway, the run marked
-   `probes_skipped`. Skipped under `--network recorded`.
+   `probes_skipped`. Skipped under `--network recorded`. Then a wait of the
+   queries' declared timeout before the session: Overpass refuses a query
+   from one address while the same query sent less than that ago still holds
+   its slot (`duplicate_query`, D-11), and the planner's discovery sends the
+   probes' queries again.
 2. **A fresh working directory**: a worktree of this one's commit, its
    uncommitted files copied in, `uv sync`ed. Its own transcript folder stays
    readable, since the skill's close exports the dialogue from it; every
@@ -70,6 +74,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from gpx_to_trip.constants.network import DEFAULT_QUERY_TIMEOUT_S
+
 
 def _script(path: str):
     """Another script, by its path under `scripts/` without `.py`."""
@@ -88,6 +94,28 @@ planner_trial = _script("testing/planner_trial")
 rider_model = _script("testing/rider_model")
 probes = _script("testing/probes")
 worker_trial = sys.modules["worker_trial"]
+
+
+def wait_out_probes(sleep=time.sleep) -> float:
+    """Wait the queries' declared timeout after live probes, before the session.
+
+    The planner's discovery sends the probes' queries again from the same
+    address, and Overpass refuses each as `duplicate_query` while the probe's
+    is younger than its declared timeout (D-11): 12 refusals in the
+    route-1-baseline smoke run of 2026-12-26, each within 116 s of its probe.
+    A fixed wait, not one timed from the probes' last send: a few seconds more,
+    and no event log read. Only under `--network live`, the one case where
+    both the probes and the planner query Overpass.
+    """
+    print(
+        f"Waiting {DEFAULT_QUERY_TIMEOUT_S} s: Overpass refuses a repeat of a probe's "
+        "query until its declared timeout has passed.",
+        file=sys.stderr,
+    )
+    sleep(DEFAULT_QUERY_TIMEOUT_S)
+    return DEFAULT_QUERY_TIMEOUT_S
+
+
 grade_run = sys.modules["grade_run"]
 transcript_stats = sys.modules["transcript_stats"]
 
@@ -1111,6 +1139,7 @@ def main(argv: list[str]) -> int:
                     print("A probe missed: the smoke run is not started.", file=sys.stderr)
                     return 3
                 probes_state = "probes_skipped"
+            wait_out_probes()
         else:
             if args.skip_probes:
                 probes_state = "probes_skipped"

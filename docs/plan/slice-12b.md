@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, tasks 1 to 7 built and task 8's run reviewed (2026-12-26), tasks 9 and 10 built (2026-12-27); scope decided (owner, 2026-12-24); designed at
+**Status: building, tasks 1 to 7 built and task 8's run reviewed (2026-12-26), tasks 9 to 13 and 15 built, 14 dropped (2026-12-27); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -19,10 +19,20 @@ first (a rule each), rows 3 and 4 are local. Row 1 is designed as task 9
 `minutes` null on an «ok»; § *Put to the owner at design*, *Task 9*) and
 built (0.102.0, task 9's *Built*). Row 2 is designed as task 10
 (2026-12-27), answered (owner, 2026-12-27: (a')) and built (0.102.1, task
-10's *Built*, its fixture change for the owner's review); next rows 3 and 4; then the two rows from the
-route-1-baseline smoke run (§ *The items as found*, *From the route-1-baseline
-smoke run*): row 1 a rule change (D-11) and a runner fix, row 2 to design.
-Whether a second closing run follows them is the owner's. 12a's register triage was skipped (owner, 2026-12-26), so
+10's *Built*, its fixture change for the owner's review). Rows 3 and 4 and
+the two rows from the route-1-baseline smoke run (§ *The items as found*,
+*From the route-1-baseline smoke run*) are designed as tasks 11 to 14
+(2026-12-27, at c31bbd9): 11 and 12 local, decided at design, and the
+runner's wait in task 13 likewise; task 13's retry rule and task 14 are
+put (§ *Put to the owner at design*, *Tasks 13 and 14*), answered
+(owner, 2026-12-27: 1 (b), 2 (b)); task 15, raised at that answer, is put
+(*Task 15*) and answered (owner, 2026-12-27: (a)); task 11 redesigned
+at that answer; task 14 then dropped as covered by task 15, and task 13's
+wait limited to a live smoke run (owner, 2026-12-27). Tasks 11, 12, 13 and 15
+built (0.103.0, each task's *Built*); what only a run shows (the first
+`save-request`, no `allowed_domains`, no `duplicate_query`, one-call schema
+reads) waits for the next driven run. Whether a second closing run follows them is the
+owner's. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
 and its citations in § *Design* corrected; § *The items as found* keeps them
 as found, at 941965b (row 4's `stage/adjust.py:65-84` check is now at lines
@@ -1407,6 +1417,422 @@ Tool candidates: one, proposed: the scratch classification of a
 by hand here, twice); a `--expect`-like filter for «differs only in these
 strings» would replace it.
 
+### Task 11 — a track path naming the run's own copy
+
+(§ *The items as found*, *From the closing run*, row 3; designed 2026-12-27
+at c31bbd9. A local fix, *decided at design, to overrule*.)
+
+*What happens, checked.* `save-request` resolves a relative `track` against
+the caller's directory (`cli/run.py:327-328`) and refuses one that names no
+file (`request/review._track_issues`, `request_track_not_found`). The
+closing run's first draft named `input/multi-day-short.gpx`, the run's copy
+(`manifest.json`'s `inputs.track`). From the repository that path names
+nothing. The planner fixed it at once: one refused call. The rule is task 3's
+(*`track.resolved` depends on the caller's directory*), and it stays.
+
+*The options weighed.* The row's (a) offered to name the run's copy as a path
+that resolves, `runs/<id>/input/<name>.gpx`. Checked against the scenarios
+this time, that path breaks them. Every recorded request names the rider's
+path (`example/<name>.gpx`, every draft under
+`tests/fixtures/scenarios/*/inputs/` naming a `track`), and a replay rebuilds the run under a
+new id, so a request naming the run's own folder would be refused on replay.
+(b), a second base for a relative path inside the run, would change every
+reader of `request.track` (`cli/run.py:327` and `:470`, `cli/support.py:260`,
+`cli/stages.py:170`, `stage/selected.py:296` and `:324`), and they would then
+disagree with `inspect-route` and `find-places-along-route`, which take the
+path as given. (c) is a skill sentence for one refused call.
+
+*Where the path came from* (re-checked 2026-12-27, the owner asking whether
+task 15 covers it). The closing run's planner read `schema --model
+request-record --example`, listed the run's `input/` and the repository's
+`example/` folders, and wrote `input/multi-day-short.gpx`. The example's
+placeholder track is `input/example.gpx` (`request/draft.example_record`),
+the run copy's layout, and nothing beside it says otherwise: the field's
+description is «Path to the GPX track used as the route backbone.»
+(`models/request.TripRequest.track`). The fault is the information given,
+the owner's point at task 15. Task 15's outline would carry the field's
+description but not the example's value, so it does not cover this.
+
+*The fix, at the source* (replacing the refusal-message branch designed
+first, which patched around the example): the example's placeholder names a
+track outside any run (`tracks/example.gpx`), and `track`'s description says
+how it is read: the path as passed to `new-run --track`, resolved against the
+caller's directory as every reader of it resolves it, never the run's own
+copy under `input/`. The refusal stays as it is. *Model changes:* one field's
+description; no shape changes.
+
+*Done when* (L0): the example test that holds `example_record` to
+`review_request` passes on the new placeholder; a test asserts the example's
+track is not under `input/`. The next driven run's first `save-request` is
+not refused `request_track_not_found` (its review). Replay: no difference (no
+scenario records `schema --example`).
+
+*Built* (2026-12-27, on c31bbd9 with tasks 12, 13 and 15; 0.103.0, minor for
+task 15). `request/draft.example_record`'s track is `tracks/example.gpx`;
+`TripRequest.track`'s description: «the path as given to new-run --track, read
+from the directory the commands run in, never the run's own copy under
+input/». Readers' grep (`example_record|input/example|tracks/example` over
+`src/`, `scripts/`, `tests/helpers/`): `cli/route.EXAMPLES` and `examples.py`'s
+docstring, neither reading the track. Tests: L0 `test_examples.py`, the
+example's track not under `input/` or `runs/` and the description naming
+`new-run --track`; the example still valid by its model and by
+`review_request` (existing tests). Not seen: the next run's first
+`save-request`.
+
+### Task 12 — the skill says not to set the Bash tool's `allowed_domains`
+
+(Row 4; designed 2026-12-27. The skill's wording, *decided at design, to
+overrule*.)
+
+*What the transcripts show* (2026-12-27; every Bash call in the three
+recent planner sessions, each call written twice in a transcript, counted
+once here). The closing run set `allowed_domains` on 7 of 106 calls, 11a's
+run (`20261223T170138Z`) on 12 of 105, and the route-1-baseline run on none.
+They named Overpass mirrors for `find-places-along-route`, Wikimedia hosts
+for `prefetch-references` and `save-research-plan`, and OSM tile hosts. The
+Bash tool's own description says the list applies in auto mode only and is
+ignored in any other mode. Every planner session runs in `acceptEdits`
+(`scripts/runtime/plan_trip.sh:38`, `smoke_run.py:549`, both trials), under a
+sandbox whose network allows `"*"` (`scripts/runtime/planner_session.py:79`,
+testing § 12). So the lists changed nothing: the
+closing run's Overpass list left out `ovp.dresel.systems`, the server
+discovery uses (`constants/network.DEFAULT_ENDPOINT`), and discovery
+answered. Its one cost was the refused call, where `"*"` failed the tool's
+input check. The prefetch's four failures were the proxy's 502, Wikipedia's
+busy search, and an entity with no article, none of them a host the list
+held back.
+
+*The fix* (the row's (a)): one sentence in `.claude/skills/plan-trip/SKILL.md`
+step 3, beside the paragraph naming the commands that use the network: the
+session's settings hold the network's rule, so a call passes no
+`allowed_domains`. (b), the skill naming each command's hosts, would add a
+list to keep in step with the code for a setting the session ignores.
+*Model changes:* none.
+
+*Done when*: the next live planner run's transcript shows no Bash call with
+`allowed_domains` (`transcript_stats.py --calls`, or the scratch count kept as
+a tool candidate below), read at its review. *Tool candidate:* the scratch
+count of a session's Bash calls by input key, which `transcript_stats.py
+--calls` could print.
+
+*Built* (2026-12-27). SKILL.md step 3, after the commands that use the
+network: «The session's settings hold which hosts a command may reach, so
+pass no `allowed_domains` to Bash.» *Decided while building:* no claim that
+the sessions ignore it, since a session in auto mode applies it. The
+procedure names no tool parameter, so nothing changes there; the workflow
+drawings name no such step. Not seen: the next run's transcript.
+
+### Task 13 — Overpass's `duplicate_query` page
+
+(Smoke-run row 1; designed 2026-12-27. A rule question is put to the owner,
+§ *Put to the owner at design*, *Tasks 13 and 14*, item 1. The runner's fix is
+a development tool's, *decided at design, to overrule*.)
+
+*What the server refused, measured.* The probe run
+(`~/gpx-trial-12b-route1/results/probes/20261226T205536Z/…-probes/events.jsonl`)
+and the planner's run (`20261226T205705Z-single-day`) sent the same six
+queries (equal `digest` per category) from one address. A query's sending
+time is its event's `ts` less its `duration_ms`.
+
+| Category | Probe sent | Refused at (s after) | Answered when sent at (s after) |
+|---|---|---|---|
+| food | 20:55:37 | 92, 116 | 143 |
+| supplies | 20:55:45 | 84, 108 | 143 |
+| attraction | 20:55:51 | 79, 103 | 143 |
+| rest | 20:55:59 | 71, 95 | 150 |
+| natural | 20:56:08 | 62, 87 | 151 |
+| settlement | 20:56:21 | 51, 75 | 146 |
+
+All 12 refusals fell within 116 s of the same query, and all 6 answers more
+than 142 s after it. Each query declares `[timeout:120]`
+(`constants/network.DEFAULT_QUERY_TIMEOUT_S`). *Read as:* the server refuses a
+query from one address while the same query sent less than its declared
+timeout ago still holds a slot, even when that query has answered. The data
+fit this reading; nothing published confirms it. future/v2.md's
+bench note reached the same reading by another route («60 s apart (a repeat
+too soon may be refused as a duplicate)»). Every `overpass_query` attempt in
+the 68 kept runs (348 queries) was swept: these 12 are the only failed ones.
+Slice 10's smoke run 1 (2026-12-11, 9 error pages of about 550 ms, the body
+lost) also followed the runner's probes, which have run since 2026-11-27
+(92cb8e7). It was probably the same case, but that is not shown.
+
+*Where a duplicate can come from.* A run asks a query once: its cache serves
+a repeat (D-20), and a failure is not cached. So the same text is sent twice
+within 120 s only by: the runner's probes followed by the planner (both
+cases seen); a planner re-running a call whose categories failed (as here,
+at seq 16, refused again); `--refresh` or `--no-cache` within 2 minutes; two
+runs on one track with different caches (parallel trials in two worktrees).
+A client timeout does not cause one: the client waits 180 s
+(`overpass._DEFAULT_HTTP_TIMEOUT_S`) against the declared 120 s.
+
+*The runner's fix* (the row's (b)): `smoke_run.py` waits
+`DEFAULT_QUERY_TIMEOUT_S` after the probes return before it starts the
+session, and says so on stderr. A fixed wait, not one timed from the probes'
+last send: about 10 s more on a live run, and no events read. *Only where
+both sides query Overpass live* (owner, 2026-12-27: «add extra wait only
+when smoke/planner tests are using network to get OSM data»). That is
+`smoke_run.py --network live` alone, in its branch that runs the probes
+(`smoke_run.py:1101-1104`). Under `--network recorded` the probes are
+skipped and discovery answers from recordings (`GPX_TO_TRIP_RECORDINGS`,
+`smoke_run.py:531-532`). `planner_trial.py` runs in a sandbox with no
+network, and its «probes» check the sandbox, not Overpass. `worker_trial.py`
+runs no discovery. None of them waits. *Done when*:
+the next live smoke run's `overpass_query` events hold no `duplicate_query`
+(its review); the runner's L0 tests run as now, since the probes run live
+only.
+
+*The rule, put to the owner.* Whether `find-places-along-route` itself
+retries the page. Swept over the recorded refusals (the table's first
+refusal per category), with the categories sent in sequence as the command
+sends them:
+
+| Option | The 6 recorded categories | A first refusal early in the window | Added cases |
+|---|---|---|---|
+| (a) retried like a gateway status, 5, 10 and 20 s | all 6 answer: food's third retry falls at 127 s, and the later categories are sent past their windows | given up after 35 s (a refusal at 10 s into it) | one message class among the retried ones (`_attempt` reads `server_error`) |
+| (a2) retried once after the declared timeout, 120 s | all 6 answer, food after 120 s | answers | as (a), and a category waiting 2 minutes |
+| (b) not retried; the runner's fix only; D-11 records the reading | as now: refused, the planner re-runs | as now | none |
+
+What none of them changes: an error page with another message is still not
+retried (D-11), and a category given up on still reports `null` (D-04).
+
+*What each changes if chosen.* (a)/(a2): `overpass._request` treats an
+`OverpassError` whose `server_error` names `duplicate_query` as retryable
+(one constant, the message's marker, in `constants/network.py`); D-11's
+*Detail* bullet on retries rewritten as one rule with the table above in
+*Why*; L0 in `tests/unit/test_overpass.py` on a transport answering the page
+then JSON, as the row names, with the waits read from a fake `sleep`; a
+replay with a `duplicate` fault token, if `replay_scenario._faulted` gains
+one. (b): D-11's *Detail* replaces «Retrying an error page like a 429 waits
+until its message has been read» with the reading and its evidence; no code
+in the package. In every option, D-11 is counted with `decision_counts.py
+D-11` before (85 lines, 8 out, 12 in) and after, and future/v2.md's item is
+already marked moved here.
+
+*Built* (2026-12-27; no package code). `smoke_run.wait_out_probes(sleep)`:
+prints why and sleeps `DEFAULT_QUERY_TIMEOUT_S`, called in the
+`--network live` branch after the probes' report, so also after a miss
+overridden by `--skip-probes`; the module's docstring says so in step 1.
+D-11 per the owner's (b): the *Detail* bullet's last sentences rewritten as
+one rule (an error page not retried; the one message read,
+`duplicate_query`, and where it comes from), *Why* gains the measurement,
+*Rejected* the two retries. `decision_counts.py D-11`: 85 → 97 lines, 8 out,
+12 in, dates 4 → 6, owner marks 1 → 2. Readers' grep
+(`wait_out_probes|DEFAULT_QUERY_TIMEOUT_S` over `scripts/`): `smoke_run.py`,
+and `bench_endpoints.py`'s query texts (unaffected). Tests: L0
+`tests/scripts/test_smoke_run.py`, the wait sleeping the declared timeout.
+Not seen: the next live smoke run's discovery.
+
+### Task 14 — a `--field` path starting with a wrapper's name
+
+**Dropped** (owner, 2026-12-27: «drop 14»), on the owner's observation that
+tasks 14 and 15 address one issue. Of the three wrapper refusals recorded,
+both `data.` paths were guesses at `schema`'s class names, which task 15's
+outline removes at the cause. The third, `record.request.preferences` on
+`query-request`, recovered in one retry, since today's refusal listed
+`request` among its keys, so (b) would have saved no call. Task 14 would only
+have changed a refusal message no recorded run needed changed, and it adds a
+case to the `--field` rule. Kept below as designed, in case a run shows a
+wrapper guessed on a command other than `schema`.
+
+(Smoke-run row 2; designed 2026-12-27. Put to the owner, § *Put to the owner
+at design*, *Tasks 13 and 14*, item 2.)
+
+*Every recorded refusal* (2026-12-27): 9 `field_unknown` events in the kept
+runs (`refused_path`), and 4 `schema --field` refusals from the transcripts
+of the three recent planner sessions (`schema` takes no `--run`, so it
+records no event). That makes 13 in 3 runs:
+
+| Refused path | Command | First wrong step | What the next call did |
+|---|---|---|---|
+| `data.schema.$defs.Limits` | schema | `data`, a wrapper | `schema.$defs.Limits.properties`: refused again (no such def), then `DailyLimits` |
+| `data.schema.$defs.StopPattern` | schema | `data`, a wrapper | `schema.$defs.StopPattern`: refused again (no such def), then two more |
+| `record.request.preferences` | query-request | `record`, the document's name | resolved |
+| `RiderPreferences`, `schema.$defs.StopPattern`, `schema.$defs.Limits.properties` | schema | a def's name | a `$defs` path |
+| `days.*.stops.*.name` ×2, `variant.stages.*.stops.*.name`, `variant.spare_time.room_minutes` | query-stages | a key of another command's data | a listed key |
+| `days.*.topics.*.places.*.claims`, `places.*.name` | query-ranking | a key not held | a listed key |
+| `places.*.tags.fee`, `places.*.tags.website` | query-places | an OSM tag no item holds | dropped |
+
+Three of the 13 begin with a wrapper. Both `data.` paths held a second error
+after it. So the wrapper cost one extra call in each of the two (refused at
+`data`, then at the def). `record.` cost none beyond the one retry its
+listed keys already gave.
+
+*Options, with the cases each adds and removes:*
+
+- (a) `--field` accepts a leading `data.`. It saves the extra call in both
+  `data.` cases and none for `record.`. It adds a second spelling of every
+  path to D-02e, the help, and the projection's keys (`data.schema…` or
+  `schema…` in the answer). And it needs a check that no command's data
+  holds a top-level `data` key.
+- (b) The refusal looks past an unknown first step. Where a path's first
+  step is not a key of the data, the refusal also tries the path without
+  that step and says what it gives. If that path resolves, the refusal names
+  it («`request.preferences` resolves»). If it fails further on, the refusal
+  names where («`schema.$defs.Limits` is not a field … Available at that
+  level: DailyLimits, …»). If its first step is unknown too, the refusal is
+  as now. Nothing more is accepted; one branch in
+  `cli/parsing._resolve`'s refusal at the first step, beside the envelope
+  note it already makes for `status` and `issues`. It saves the extra call
+  in both `data.` cases. For `record.` it names the path outright instead
+  of listing keys. The other 10 are refused as now: each starts with a key
+  the data holds, or is a single step, or (`days.*…` on `query-stages`,
+  `places.*…` on `query-ranking`) leaves `*` first once its first step is
+  dropped, which no object holds.
+- (c) As now.
+
+*Recommended: (b)*. Every `--field` command still reads a path only as
+written (D-02e's reason: a mistyped path must not read as an answer), and the
+one case it adds lives in a refusal. *Effort today*, apart: one branch and a
+test in either (a) or (b).
+
+*Done when* (if (b); L0, `tests/cli/test_cli_parsing.py` or the module's
+test file): `data.schema.$defs.Limits` on `schema --model request-record` is
+refused naming the `$defs` level's keys; `record.request.preferences` on
+`query-request` is refused naming `request.preferences`; a path with an
+unknown first and second step is refused as now. D-02e's *Detail* and
+`FIELD_HELP` gain the sentence. Replay: no difference (a refusal's message is
+recorded only in the scenarios that hold one; any difference is that text).
+
+### Task 15 — a model's shape read by the document's own paths
+
+(Raised by the owner at task 14's answer, 2026-12-27: the schema's
+information is read the wrong way, or given without comment, and patches
+then grow around it. Designed 2026-12-27 at c31bbd9; put in § *Put to the
+owner at design*, *Task 15*.)
+
+*What the planners did* (the transcripts of the route-1-baseline run and
+11a's run, read in order). Neither planner ever made the plain `schema
+--model request-record` call. Each read `--example`, which shows the
+document's paths (`request.limits`, `request.preferences`) and no type
+names. Then each wanted one field's shape and went straight to `--field`
+with a guessed path:
+
+| Run | Wanted | Calls, in order | Refused |
+|---|---|---|---|
+| route-1-baseline | what `request.limits` accepts | `data.schema.$defs.Limits`, `schema.$defs.Limits.properties`, `schema.$defs.DailyLimits.properties` | 2 |
+| 11a | what `request.preferences` accepts | `data.schema.$defs.StopPattern` + `…TripPreferences`, `schema.$defs.StopPattern` + `…TripPreferences`, `RiderPreferences` + `StopRhythm`, `schema.$defs.RiderPreferences` + `…StopRhythm` | 3 |
+
+Five refusals in two runs, one cause. The schema is addressed by pydantic's
+class names (`$defs.DailyLimits`), and the caller knows only the document's
+paths, which no response maps to those names. `data.` is the envelope's
+key, and `Limits`, `StopPattern` and `TripPreferences` are names made up
+from field names. The plain call would have shown the names, but it answers
+the whole JSON Schema: 20 KB for `request-record`, 48 KB for `plan`, with
+no view (`cli/route._handle_schema`). The skill sends the caller there «only
+for a field the example does not show» (SKILL.md lines 45–46, 120–123),
+which is exactly a one-field question, so `--field` is the call it reaches
+for. Task 2 (`schema --help`'s `$defs` example) and task 14 (the refusal
+naming the next level) each answer one symptom of this.
+
+*The rule proposed, in a sentence:* **`schema --model M` answers an outline
+of the model by the document's own paths, one line a field: its path, its
+type (with the class name for an object), and the first sentence of its
+description; the JSON Schema stays whole under `--field schema…`.** A
+caller who knows `request.limits` from the example finds
+`request.limits.max_distance_km: number|null` and the class beside
+`request.limits: DailyLimits`, which is its schema's `$defs` name.
+
+*Prototyped* (scratch `outline.py`, not kept; lists step in as `*`, a map's
+key as `<key>`, each class expanded once per branch):
+
+| Model | Lines | Outline | Schema whole |
+|---|---|---|---|
+| request-record | 80 | 9.8 KB | 20.0 KB |
+| plan | 204 | 22.1 KB | 48.0 KB |
+| worker-result | 40 | 3.2 KB | 8.4 KB |
+| stop-fit | 7 | 0.6 KB | 1.7 KB |
+
+From request-record's outline:
+
+```
+request.limits: DailyLimits
+request.limits.max_day_duration_h: number|null — Hours the riding day may take: riding, breaks and the buffer, not the time off the bike before or after it (D-39)
+request.day_terms.<key>.spare_time_taken.*.minutes: number|null — The rider's own figure, as they said it ('up to 30 min'), never the lines' sum; null where they took a proposal as it st…
+request.preferences: RiderPreferences — What the rider wants the plan to offer: interests, priorities, declined places, a resupply rhythm
+```
+
+*Options, with the cases each adds and removes:*
+
+- (a) The outline as `schema`'s answer, as above: `data.outline` (a list of
+  lines) beside `model` and `class`. The JSON Schema moves out of the
+  default view and stays readable by `--field schema…`, since task 1's
+  widened projection reads the whole data. It removes the one-field
+  question's guessing in both recorded cases with one call that names
+  everything. It adds one function walking a schema (in `cli/short.py` as
+  `schema`'s view, or beside `MODELS`), and the skill's two sentences
+  change to «read the outline». `plan`'s outline is 22 KB, the largest.
+- (b) `--example` also names each object's class (`types`: a map from the
+  example's paths to class names). The caller still makes a second call
+  into `$defs` and gets no descriptions.
+- (c) `schema --field` reads the document's paths through `$ref`
+  (`--field request.limits`). That gives one command a second meaning of
+  `--field`, which D-02e keeps as one rule over data.
+- (d) Task 14's (b) alone: each guess still costs a refusal, which now names
+  the next level.
+
+*Recommended: (a)*: the information is given by the names the caller holds,
+with its comments, in one call, and no rule gains an exception. Task 14's
+(b) stays for every other command. Task 2's example (`schema.$defs.DayPlan.properties`)
+is kept, since it still resolves. *Effort today*, apart: the walk and its
+tests, the skill's two sentences, the view's entry.
+
+*If (a): model changes* none (a response's view; no stored document).
+*Done when* (L0, the schema command's tests): for each model in `MODELS`,
+the outline holds a line for every property its schema reaches (a sweep over
+all 35 models, the count checked against a walk of `properties`);
+`request.limits: DailyLimits` and the `max_distance_km` line are in
+request-record's; `--field 'schema.$defs.DailyLimits'` still resolves. A
+driven run then shows whether a planner's one-field question is answered in
+one call (its review, `transcript_stats.py --errors`). Replay: no difference
+(no scenario records `schema`).
+
+*Built* (2026-12-27; 0.103.0, minor: `schema`'s default response changes).
+`gpx_to_trip.outline.outline(schema)`, a new module beside `examples` (its
+row in docs/development/architecture.md): one line a field,
+`path: type[, required][ — first sentence]`. `schema --model` returns `outline`
+in its data beside `schema`, and the short view drops `schema`
+(`SHAPES["schema"]`), so `omitted` names it and `--field schema…` reads it
+(task 1's widened projection). The message and the command's help say so.
+SKILL.md's two sentences, docs/development/tools.md's paragraph on `schema`,
+and D-92 (*Detail*, *Why*, *Rejected*; 32 → 52 lines, 1 → 2 out, owner
+marks 0 → 2) changed with it.
+*Decided while building* (each seen on the 35 models): a class is listed once,
+at its shallowest path, breadth first, every other field holding it naming
+that path. Expanded at every use, `country-facts`' outline (7.7 KB) outgrew
+its schema (5.3 KB), and the first use put `DailyLimits`' fields under
+`request.day_terms.<key>.limits`, not `request.limits`, the field the
+route-1-baseline planner wanted. A field holding one of several classes
+(`oneOf`) gets a line per class, `readings.* as LineReading — …`, its fields
+under it: without it `stop-readings` was one line. `required` is marked, a
+string's `format` shown (`string(date)`), and a sentence ends at a stop
+followed by a capital, so «e.g. 'PL'» stays whole.
+Sizes, outline against the schema whole: request-record 63 lines, 9.8 KB
+against 20.1; plan 182, 23.1 against 48.1; stage-proposal 179, 21.6 against
+40.8; stop-candidates 73, 9.4 against 17.3; worker-result 40, 3.6 against
+8.4; country-facts 28, 2.4 against 5.3.
+Readers' grep (`"schema"` over `src/`, `scripts/`, `tests/helpers/`):
+`cli/parsing.FIELD_EXAMPLES` (still resolves, its test passes),
+`extract_scenario.LEFT_OUT` (no scenario records `schema`), `planner_trial`
+(builds the schema from the model); `tests/helpers/cli_helpers._run` reads
+the whole data, so the existing schema tests read `data.schema` as before.
+Tests: L0 `tests/unit/test_outline.py` (74): for each model, every property
+name the schema reaches, walked apart from `outline`, has a line, and a path
+repeats only under a union's classes; `request.limits` holds `DailyLimits`'
+fields and the day's terms name it; `stop-readings`' two classes; a class
+holding itself ends at its own line; a first sentence kept whole across
+«e.g.». `test_cli_short.py`: the default view prints the outline and omits
+`schema`, and `--field 'schema.$defs.DailyLimits'` resolves.
+*Done when*, as run, for tasks 11 to 15: `uv run pytest` 3632 passed, 1
+skipped; `ruff check .` clean (`ruff format --check` flags only
+`docs/plan/future/research/router-cascade.md`, untouched);
+`replay_versions.py --ref HEAD` (c31bbd9): no document or response differs in
+16 of 16, both held. Not seen: a driven run's planner reading one field in
+one call.
+Tool candidates: two, proposed. The scratch count of a session's Bash calls
+by input key (task 12; once here, and the next run's review needs it). A
+per-category sending time of a run's `overpass_query` events against
+another run's (task 13; `ts` less `duration_ms`, done by hand twice).
+
 ### Put to the owner at design
 
 Answered (owner, 2026-12-24): «1a; 2. b + can code level check at least
@@ -1535,6 +1961,72 @@ The items as put:
    recorded name the rider had seen except an extension that begins with
    it, and it fixes the 2026-12-05 case as before (§ *Design*, task 10).
    D-41 amended.
+
+*Tasks 13 and 14* (put 2026-12-27). Tasks 11 and 12 are local, decided at
+design. Answered (owner, 2026-12-27): «1b; 2 show me example», then, the
+example shown, «b - but it looks like info provided in schemas is either
+interpreted in worn way or provided without comment, then patches around
+that are created». Item 1: (b), no retry, D-11 records the reading. Item 2:
+(b). The remark is the rule question behind it, designed as task 15 and put
+there (§ *Task 15*). The items as put:
+
+1. **Whether discovery retries a query the server refused as a duplicate.**
+   The route-1-baseline run lost its first two discovery calls. Overpass
+   answered every category with an error page saying `duplicate_query`,
+   and an error page is not retried (D-11). The runner's live probes had
+   sent the same six queries from the same address 51–92 s before. All 12
+   refusals came within 116 s of the same query, and every answer came more
+   than 142 s after it. Each query declares a 120 s timeout, so the server
+   refuses a repeat while the earlier one still holds its slot. It is the
+   only failure in 348 recorded queries. The runner will wait 120 s after
+   its probes either way (decided at design). Options: (a) retry the page on
+   the gateway schedule, 5, 10 and 20 s: all 6 recorded categories answer,
+   but a refusal early in the window is still given up after 35 s; (a2)
+   retry it once after 120 s: every case answers, one category waits up to
+   2 minutes; (b) no retry, D-11 records the reading: a planner re-running a
+   failed call within 2 minutes still meets it, as this one did once.
+   **Recommended: (b)**: both cases seen came from the runner's probes,
+   which the wait removes. No rider's run has met it, and a retry rule
+   would rest on a reading of the server that no published source confirms
+   (§ *Design*, task 13). D-11 amended in every option.
+2. **What `--field` does with a path that starts with a wrapper's name.**
+   Planners wrote `data.schema.$defs.Limits` (the envelope's `data`) and
+   `record.request.preferences` (the document's name); 3 of the 13 recorded
+   refusals start so. Each `data.` path also held a second error, so it cost
+   one extra call. Options: (a) accept a leading `data.`: it saves both
+   extra calls, adds a second spelling of every path, and does nothing for
+   `record.`; (b) where a path's first step is unknown, the refusal also
+   tries the path without it and says what that gives («`request.preferences`
+   resolves», or the next level's keys): it saves both extra calls, accepts
+   nothing new, and leaves the other 10 refusals alone; (c) as now.
+   **Recommended: (b)**: a path is still read only as written (D-02e), and
+   the case it adds lives in a refusal (§ *Design*, task 14). Effort is one
+   branch and a test in (a) or (b).
+
+*Task 15* (put 2026-12-27). The items as put:
+
+1. **How a caller reads one field's shape.** Twice a planner wanted the
+   fields of one part of the request (`request.limits`,
+   `request.preferences`). It knew those paths from the example and guessed
+   the schema's internal class names (`Limits`, `StopPattern`), which no
+   response had shown it: five refused calls in two runs. The plain
+   `schema` call would have named them, but it prints the whole JSON Schema
+   (20 KB for the request, 48 KB for the plan), so neither planner made it.
+   Options: (a) `schema` answers an outline by the document's own paths,
+   one line a field, with its type, its class name and the first sentence
+   of its description (request-record 9.8 KB, plan 22 KB), the whole schema
+   still readable by `--field`; (b) the example names each object's class:
+   still a second call, and no comments; (c) `schema --field` reads
+   document paths: a second meaning of `--field`; (d) task 14's refusal
+   alone. **Recommended: (a)**: the caller is answered in the names it holds,
+   with the comments, in one call (§ *Design*, task 15).
+
+*Task 15* answered (owner, 2026-12-27): «option a». At that answer the owner
+asked whether task 11 is still relevant once task 15 is added. Task 11 was
+re-checked and redesigned at the example's value (§ *Design*, task 11).
+Then (owner, 2026-12-27): «drop 14; for 13 add extra wait only when
+smoke/planner tests are using network to get OSM data» (§ *Design*, tasks 13
+and 14).
 
 ## For other slices
 

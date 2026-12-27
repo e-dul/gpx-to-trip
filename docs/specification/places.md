@@ -49,11 +49,20 @@ is monitored across runs.
 The retries answer what the public instance did: of 252 queries in 52 runs,
 246 answered, 3 failed on a 502 or 504 after the single retry then made, 2 on
 a body that was not JSON and 1 on a timeout remark; none drew a 429
-(2026-11-26).
+(2026-11-26). The error page's message was first kept in a route-1-baseline
+smoke run (2026-12-26): 12 refusals in two calls, all `duplicate_query`,
+each within 116 s of the runner's probe sending the same query, and every
+answer more than 142 s after it, against the declared 120 s. They were the
+only failed attempts in 348 recorded queries. Smoke run 1's nine pages
+(2026-12-11, about half a second each, their message lost) also followed
+the probes.
 
 **Rejected.** Circles, one `around` per vertex spaced 0.75 × the radius: they
 stood for the linestring form, which matched nothing, and left part of the
-radius uncovered.
+radius uncovered. Retrying a `duplicate_query` page, on the gateway schedule
+or once after the declared timeout (owner, 2026-12-27): every page read came
+after the smoke runner's probes, which now wait the timeout out, and the
+reading of the server rests on these timings, no published source.
 
 **Rests on.** D-10.
 
@@ -81,13 +90,16 @@ radius uncovered.
   queue on the public instance takes longer to clear than one short wait, and
   waiting costs far less than re-querying a category given up on. HTTP 429 is
   retried once, honouring `Retry-After`; a second 429 gives the category up.
-  A body that is not JSON is not retried. Its attempt keeps the server's
-  error text where the body is Overpass's error page (`server_error`, and the
-  error names it), else the body's first 200 characters (`body_head`). Smoke
-  run 1 (2026-12-11) met nine such pages, each about half a second after a
-  query that answered, and the first 200 characters held only the page's
-  preamble on the data's licence: what the server said was lost. Retrying an
-  error page like a 429 waits until its message has been read (future/v2.md).
+  A body that is not JSON is not retried, Overpass's error page included. Its
+  attempt keeps the server's error text where the body is that page
+  (`server_error`, and the error names it), else the body's first 200
+  characters (`body_head`); on the page those hold only its preamble on the
+  data's licence. The one message read so far is `duplicate_query`: the
+  server refuses a query from one address while the same query, sent less
+  than its declared timeout ago, still holds a slot. A run asks a query once,
+  so it meets the page only after something else on its address sent the same
+  query: the smoke runner's live probes, which wait out the timeout before the
+  session starts.
 - The query text and the raw response are written into the run beside the parsed
   artifact, and every query becomes a `Source` record.
 - A request names itself by the prefetch's user agent, its contact the

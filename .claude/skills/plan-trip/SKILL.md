@@ -43,7 +43,10 @@ step names another path, then a call of its own runs the command on its path.
 Never `cat`, a heredoc or a redirect in the command's call: a malformed one
 waits on input that never comes and holds the call two minutes. **Copy a draft's
 shape from `schema --model <model> --example`**, which every draft below has;
-read `schema --model <model>` only for a field the example does not show.
+read `schema --model <model>` only for a field the example does not show: it
+answers one line a field, by the field's path in the document
+(`request.limits.max_distance_km: number|null`), with its type and what to
+write, and the JSON Schema whole only by `--field schema`.
 
 **A response is short by default**: `omitted` names, by path, what it left
 out, and `--field <path>` reads any of it. **Read a response's rows with
@@ -119,8 +122,8 @@ them to write JSON, and do not refuse to start without a file.
 1. **Draft** a `TripRequest` from what they said, inside the record you
    write: the request plus where each of its values came from. Copy the shape
    of `schema --model request-record --example`; open `schema --model
-   request-record` only for a field the example does not show (it holds the
-   `TripRequest` schema whole).
+   request-record` only for a field the example does not show (its outline
+   lists every field of `request` by its path).
 2. **Show them every field that carries a value**, and say for each one
    whether it is theirs, assumed, or still open. A table or a short list — the
    point is that they can correct it, which they cannot do if the request only
@@ -305,7 +308,8 @@ uv run gpx-to-trip find-places-along-route <track.gpx> --run <run>
 It sends the track's coordinates and a category's tags to a public Overpass
 server, and nothing the rider wrote (D-19); `prefetch-references` and
 `save-research-plan` (step 5a) are the others that use the network, fetching
-the candidates' own pages (D-80). A query already asked is served
+the candidates' own pages (D-80). The session's settings hold which hosts a
+command may reach, so pass no `allowed_domains` to Bash. A query already asked is served
 from the local cache, its age in the source record and `cached` in
 `events.jsonl`; `--refresh` is the deliberate re-ask.
 

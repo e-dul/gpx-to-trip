@@ -307,3 +307,15 @@ def test_validation_answers_field_checks_passed(capsys, tmp_path):
     assert read["data"] == {"checks_passed": default["data"]["checks_passed"]}
     refused = _printed(capsys, "validate-plan", str(plan), "--field", "checks_failed")
     assert "field_unknown" in {issue["code"] for issue in refused["issues"]}
+
+
+def test_schema_prints_its_outline_and_reads_the_schema_whole_by_field(capsys):
+    """Planners guessed `$defs` class names from the example's paths (D-92)."""
+    default = _printed(capsys, "schema", "--model", "request-record")
+    assert "request.limits: DailyLimits" in default["data"]["outline"]
+    assert "schema" not in default["data"]
+    assert default["data"]["omitted"] == ["schema"]
+    limits = _printed(
+        capsys, "schema", "--model", "request-record", "--field", "schema.$defs.DailyLimits"
+    )
+    assert limits["data"]["schema.$defs.DailyLimits"]["properties"]["max_distance_km"]

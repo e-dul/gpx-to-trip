@@ -79,3 +79,15 @@ def test_no_example_names_a_real_place(model):
         assert name.split()[1] in {"Town", "Lake", "Village", "Castle"}
     for osm_id in re.findall(r'"osm_id": (\d+)', text):
         assert int(osm_id) < 100
+
+
+def test_the_request_example_names_its_track_outside_any_run():
+    """A planner copied the example's `input/example.gpx` as the run's own copy, which
+    resolves against the run's folder rather than the commands' and was refused."""
+    from pathlib import PurePosixPath
+
+    from gpx_to_trip.models.request import TripRequest
+
+    track = PurePosixPath(example_record()["request"]["track"])
+    assert track.parts[0] not in ("input", "runs")
+    assert "new-run --track" in TripRequest.model_fields["track"].description

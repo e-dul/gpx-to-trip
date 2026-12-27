@@ -251,6 +251,9 @@ rather than about a trip. It takes no `--run`, for the same reason `--help` and
 there is nothing about a run to record. Its `--model` uses `choices=sorted(MODELS)`,
 which makes an unknown name an argparse failure and so already an
 `invalid_arguments` response — no code of its own.
+It answers an outline of the model by the document's own paths (`outline`),
+one line a field, and keeps the JSON Schema in its data out of the short view,
+for `--field schema…` (D-92).
 
 `main` translates exceptions into `Result.input_error` with a stable code:
 

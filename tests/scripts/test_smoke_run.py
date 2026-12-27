@@ -507,3 +507,13 @@ def test_the_pages_are_the_trials_own_and_discoverys_answers_the_repositorys(tmp
     discovery, pages = smoke_run.recording_sources(scenario, tmp_path / "repo")
     assert discovery == tmp_path / "repo" / "tests" / "fixtures" / "recordings" / "single-day"
     assert pages == tmp_path / "recordings" / "single-day"
+
+
+def test_the_live_probes_are_waited_out_for_the_queries_declared_timeout():
+    """The planner repeats the probes' queries; Overpass refuses a repeat younger
+    than the query's declared timeout as `duplicate_query` (D-11)."""
+    from gpx_to_trip.constants.network import DEFAULT_QUERY_TIMEOUT_S
+
+    slept: list[float] = []
+    assert smoke_run.wait_out_probes(sleep=slept.append) == DEFAULT_QUERY_TIMEOUT_S
+    assert slept == [DEFAULT_QUERY_TIMEOUT_S]

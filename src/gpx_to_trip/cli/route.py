@@ -38,6 +38,7 @@ from gpx_to_trip.examples import (
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.models import MODELS
 from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.outline import outline
 from gpx_to_trip.request.draft import example_record
 from gpx_to_trip.resolve import stop_lines
 from gpx_to_trip.route import inspect_route
@@ -94,7 +95,8 @@ def _add_schema(subparsers: Any) -> None:
     parser = add_command(
         subparsers,
         "schema",
-        "Print the JSON Schema of one of the models a caller writes or reads.",
+        "Print one of the models a caller writes or reads: an outline by the document's "
+        "paths, the JSON Schema by --field schema.",
         reads="nothing",
         writes="nothing; it takes no --run",
         decisions="D-02, D-92",
@@ -150,15 +152,19 @@ def _handle_schema(args: argparse.Namespace) -> Result:
         )
     schema = model.model_json_schema()
 
+    # The outline answers by the document's own paths; the schema whole stays
+    # in the data, out of the short view, for --field (D-92).
     data = {
         "model": args.model,
         "class": model.__name__,
+        "outline": outline(schema),
         "schema": schema,
     }
     required = ", ".join(schema.get("required", ())) or "nothing"
     message = (
-        f"JSON Schema for {model.__name__}. Required: {required}. "
-        "Unknown fields are rejected, so a misspelled field fails rather than being dropped."
+        f"{model.__name__}, one line a field by its path in the document. Required: "
+        f"{required}. Unknown fields are rejected, so a misspelled field fails rather "
+        "than being dropped. The JSON Schema whole: --field schema."
     )
     return Result.ok("schema", message, data)
 

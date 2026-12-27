@@ -309,11 +309,24 @@ schema the caller writes against.
 arithmetic the tool exists to do, and a misspelled field silently dropped would
 turn a mistyped `max_distance_km` into a plan with no hard limit.
 
+A caller knows a document by its paths, from the example, and the JSON Schema
+names its parts by class (owner, 2026-12-27). Two planners wanting one part of
+the request (`request.limits`, `request.preferences`) never read the schema
+whole, 20 KB for the request record and 48 KB for the plan, and guessed the
+class names in `--field` paths (`$defs.Limits`, `$defs.StopPattern`,
+`data.schema…`): five refusals in two runs (2026-12-23, 2026-12-26). The
+outline answers by the paths they hold, with what to write, at about half
+the schema's size.
+
 **Rejected.** Publishing every model (an invitation to hand-build a stop's
 placement); publishing only what a caller writes (a reader of a tool's document
 would infer its fields from an example); an example as the only form (a field
 it does not show would have no description); hand-written templates (they drift
-from the models).
+from the models). For one field's shape (owner, 2026-12-27): the example naming
+each object's class (a second call, and no descriptions); `--field` reading a
+document path through `$ref` on `schema` alone (a second meaning of `--field`,
+D-02e); a refusal that looks past a path's unknown first step (each guess still
+refused).
 
 **Rests on.** D-18.
 
@@ -322,4 +335,11 @@ rest, the closest type and the invariant it cannot hold, is the maintainer's,
 and a field's description says what to write, citing a decision rather than
 arguing it. `--example` gives a small valid document of a model the caller
 writes, built from the models and accepted by the command that saves it, as
-the shape to copy; the schema is for a field it does not show.
+the shape to copy; the schema is for a field it does not show. `schema --model`
+answers an outline: one line a field the schema reaches, by its path in the
+document (`*` a list's items, `<key>` a map's values), with its type, the class
+of an object, `required`, and the first sentence of its description. A class
+is listed once, at its shallowest path, and every other field holding it
+names that path; each class a field may hold is listed under its own line.
+The JSON Schema stays in the data, out of the short view, read by `--field
+schema…`.

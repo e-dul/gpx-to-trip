@@ -70,6 +70,7 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `request.draft` | What §1 establishes of a draft: which of a request's values are accounted for, and the record a draft or an amendment becomes |
 | `request.review` | A drafted request reviewed against where its values came from: what refuses it, what is warned of, and what a plan answering it must carry (D-42, D-69) |
 | `examples` | The worked example of each draft the agent writes, for `schema --example`; the request record's is `request.draft`'s and the worker result's `brief`'s |
+| `outline` | A model's JSON Schema as one line a field, by the document's own paths, for `schema --model` (D-92) |
 | `overpass` | Querying OpenStreetMap; the first of the two network modules (D-80) |
 | `overpass_cache` | Local cache of Overpass responses |
 | `recorded` | Recorded responses served in place of HTTP for a test, below the cache (D-100) |
