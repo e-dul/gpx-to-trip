@@ -22,7 +22,9 @@ from gpx_to_trip.models.research_plan import ResearchCandidate, ResearchPlan, Re
 from gpx_to_trip.research.merge import (
     article_name,
     current_topics,
+    extends_name,
     merge_claims,
+    merge_worker_results,
     replaced_by,
     researched,
     standing_version,
@@ -31,7 +33,7 @@ from gpx_to_trip.research.merge import (
     unknown_references,
 )
 from gpx_to_trip.research.plan_review import place_reference
-from gpx_to_trip.types.research import Researched
+from gpx_to_trip.types.research import PrefetchAnswer, Researched
 
 
 def _finding(*source_ids: str) -> CandidateFinding:
@@ -590,3 +592,56 @@ def test_an_articles_title_names_a_place_without_its_disambiguation():
     assert article_name("Window Rock (Millbrook)") == "Window Rock"
     assert article_name("Example Castle") == "Example Castle"
     assert article_name("(Untitled)") == "(Untitled)"
+
+
+@pytest.mark.parametrize(
+    ("name", "title", "extends"),
+    [
+        ("Pałac", "Pałac w Krzyżowej", True),
+        ("Ratusz", "Ratusz w Głogowie", True),
+        ("Pałac Maltzanów", "Pałac w Miliczu", False),
+        ("Ruiny zamku w Miliczu", "Zamek w Miliczu", False),
+        ("Ostrężnik", "Zamek Ostrężnik", False),
+        ("Jaskinia W Straszykowej Górze", "Jaskinia w Straszykowej Górze", False),
+        ("Pałac", "Pałacyk w Krzyżowej", False),
+    ],
+)
+def test_a_title_extends_a_name_only_by_words_after_it(name, title, extends):
+    """D-41: a title that begins with the whole name and adds words says which place."""
+    assert extends_name(name, title) is extends
+
+
+def _named(name: str, title: str) -> MergedCandidate:
+    """The one candidate the merge makes of a discovered place the prefetch reached."""
+    place = _place(12.0, "attraction", osm_id=7, name=name)
+    answer = PrefetchAnswer(
+        osm_type="node",
+        osm_id=7,
+        claim="identity",
+        source_id="wiki-1",
+        value=f"Wikipedia: {title}",
+        research_plan_version=1,
+        title=title,
+    )
+    (candidate,) = merge_worker_results([], [_pass(1, 7)], [place], [answer]).candidates
+    return candidate
+
+
+def test_the_merge_names_a_place_by_a_title_that_extends_its_name():
+    candidate = _named("Pałac", "Pałac w Krzyżowej (Świdnica County)")
+    assert (candidate.name, candidate.name_from, candidate.osm_name) == (
+        "Pałac w Krzyżowej",
+        "prefetch",
+        "Pałac",
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "title"),
+    [("Pałac Maltzanów", "Pałac w Miliczu"), ("Ruiny zamku w Miliczu", "Zamek w Miliczu")],
+)
+def test_the_merge_keeps_the_name_the_rider_was_shown_where_the_title_is_another(name, title):
+    """The closing run's day 1: proposed by one name, planned by another."""
+    candidate = _named(name, title)
+    assert (candidate.name, candidate.name_from, candidate.osm_name) == (name, "discovery", None)
+    assert "identity" in candidate.claims

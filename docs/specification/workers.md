@@ -115,9 +115,9 @@ that resolves in neither is refused exactly as before: the rule widens where a
 citation may resolve, never whether it has to (D-17). A worker's own record of
 the same id wins and is never overwritten, and nothing is rewritten in that
 register (D-22). A place the prefetch reached by its own tag is named by its
-article's title less a trailing parenthesis, which tells Wikipedia's
-articles apart and not the route's places; discovery's name is kept in
-`osm_name`, the whole title in the source's.
+article's title, less a trailing parenthesis, where that title extends
+discovery's name; otherwise it keeps discovery's name, and the whole title
+stays in the source's.
 
 **Why.** Procedure §5 requires a brief to hand a discovered opening time over
 *carrying the discovery query's source id*, so the worker does not spend a
@@ -130,12 +130,24 @@ worker's own record's `status` is a statement about its own research —
 `conflicting` where the mapped value lost to the operator — and replacing it
 with the register's `used` would destroy the one thing the worker established
 about it. The title is a string code fetched, not a worker's, so the objection
-to a worker's spelling does not hold.
+to a worker's spelling does not hold. Only an extension renames
+(owner, 2026-12-27) because the merge runs after the rider has seen the
+place: a closing run proposed «Pałac Maltzanów» and «Ruiny zamku w
+Miliczu», and the plan showed «Pałac w Miliczu» and «Zamek w Miliczu». Of
+57 recorded places named from a title, 28 had the same name, 5 an extended
+one («Pałac» → «Pałac w Krzyżowej»), and 24 another name: «ruins» lost three
+times, the words telling two places apart twice («Zamek Dolny w Rożnowie»),
+a different name or type six times («Janosikowy Skok» → «Zbójnicki Skok»).
 
 **Rejected.** Requiring the worker to carry the discovery query as a `Source`
 of its own (self-contained, but provenance retyped is provenance that can
 diverge, L-08; copying at the boundary gets the self-containment). A worker
 that chooses to carry it is still right to, which is why its own record wins.
+For the name (2026-12-27): the title always, which renames what the rider was
+shown; OpenStreetMap's name always, which leaves two places called «Pałac» in
+one village; the title beside OpenStreetMap's name, a field more for every
+reader of a stop's name; the first name shown kept, a record of what was shown
+across commands, and a place first shown after the merge still renamed.
 
 **Rests on.** D-17, D-22.
 
@@ -144,11 +156,16 @@ that chooses to carry it is still right to, which is why its own record wins.
 - A record copied from the register is reported as
   `worker_citation_resolved_from_the_run` (info), naming the ids.
 - **A place is named by its article's title where the prefetch reached it by
-  the place's own tag** (owner, 2026-12-05). `merge-research` names such a
-  candidate by the article's title (`name_from: prefetch`), discovery's name
-  kept in `osm_name`, and `resolve-stops` calls a stop on it so
+  the place's own tag** (owner, 2026-12-05), **and only where the title
+  extends its name** (owner, 2026-12-27): the title, case folded, begins with
+  the whole OpenStreetMap name and adds words after it. `merge-research`
+  names such a candidate by the title (`name_from: prefetch`), discovery's
+  name kept in `osm_name`, and `resolve-stops` calls a stop on it so
   (`save-stop-candidates` and `settle-stop` alike): «Pałac w Krzyżowej» where
   OpenStreetMap says «Pałac», as another place in the same village does. A
+  title that is another name («Pałac Maltzanów», «Pałac w Miliczu») or adds
+  words before the name («Ostrężnik», «Zamek Ostrężnik») leaves the name the
+  rider was shown. A
   geosearched page answers nothing (D-80), so a linkless place keeps its
   OpenStreetMap name, as does a place no research merged. The worker's own
   name for a candidate it returns is kept as `name_as_returned` and never

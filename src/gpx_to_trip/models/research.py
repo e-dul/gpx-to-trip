@@ -270,8 +270,10 @@ class MergedCandidate(StrictModel):
     cannot reach the plan at all. A candidate no worker could identify keeps
     the worker's own name, because nothing else holds one, and says so in
     ``name_from``. Where the prefetch reached the article the place's own
-    ``wikipedia`` tag names, the article's title names it: a code-fetched
-    string, not a worker's, and unique where OpenStreetMap's is not («Pałac»).
+    ``wikipedia`` tag names and its title extends OpenStreetMap's name, the
+    title names it: a code-fetched string, not a worker's, and unique where
+    OpenStreetMap's is not («Pałac» → «Pałac w Krzyżowej»). A title that is
+    another name leaves OpenStreetMap's, the one the rider saw (D-41).
 
     ``claims`` is the merge of the findings' claims, which never picks between
     them: findings that disagree make the claim ``contradicted`` and both stay
@@ -289,7 +291,8 @@ class MergedCandidate(StrictModel):
         description=(
             "Where the name comes from: discovery; the worker, for a place no worker could "
             "identify; or prefetch, the title of the article the place's own wikipedia tag "
-            "names, fetched by code (D-41), the OpenStreetMap name kept in osm_name."
+            "names, fetched by code, where it extends the OpenStreetMap name (D-41), that "
+            "name kept in osm_name."
         ),
     )
     osm_name: str | None = Field(

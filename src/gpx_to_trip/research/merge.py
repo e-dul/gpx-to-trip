@@ -33,6 +33,7 @@ from gpx_to_trip.utils.text import extend_distinct, fold
 __all__ = [
     "claim_counts",
     "current_topics",
+    "extends_name",
     "merge_claims",
     "merge_counts",
     "merge_worker_results",
@@ -318,9 +319,12 @@ def merge_worker_results(
     from the place's own tag, rule 4): a finding of the prefetch's where no
     worker answered the claim, so a candidate the prefetch alone settled has a
     merged entry with no worker result. A worker's answer stands over it: two
-    wordings of one identity are no contradiction. The article's title names
-    the candidate either way (``name_from: prefetch``), discovery's name kept
-    in ``osm_name``: the title is code's, the worker's answer is about the place.
+    wordings of one identity are no contradiction. Where the article's title
+    extends discovery's name (:func:`extends_name`), the title names the
+    candidate either way (``name_from: prefetch``), discovery's name kept in
+    ``osm_name``: the title is code's, the worker's answer is about the place.
+    A title that is another name keeps discovery's, the one the rider was
+    shown before research (D-41).
 
     ``dates`` are the dates each brief asked, by its worker, plan version and
     candidate ref, None for the brief's own: a finding carries its candidate's,
@@ -417,6 +421,7 @@ def merge_worker_results(
             or answer.claim != "identity"
             or answer.title is None
             or existing.name_from == "prefetch"
+            or not extends_name(existing.name, article_name(answer.title))
         ):
             continue
         merged[key] = existing.model_copy(
@@ -673,6 +678,17 @@ def article_name(title: str) -> str:
     """
     name = re.sub(r"\s*\([^()]*\)\s*$", "", title)
     return name or title
+
+
+def extends_name(name: str, title: str) -> bool:
+    """Whether an article's title is the place's name with words added after it (D-41).
+
+    «Pałac» → «Pałac w Krzyżowej» says which palace; «Pałac Maltzanów» →
+    «Pałac w Miliczu» is another name for it, and the rider was shown the
+    first. Case is folded, so a title differing only in case adds nothing.
+    """
+    folded, whole = name.casefold().strip(), title.casefold().strip()
+    return bool(folded) and whole.startswith(folded + " ")
 
 
 def prefetch_names(merged: MergedCandidates) -> dict[tuple[str, int], str]:

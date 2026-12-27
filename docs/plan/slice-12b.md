@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, tasks 1 to 7 built and task 8's run reviewed (2026-12-26), task 9 built (2026-12-27); scope decided (owner, 2026-12-24); designed at
+**Status: building, tasks 1 to 7 built and task 8's run reviewed (2026-12-26), tasks 9 and 10 built (2026-12-27); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -17,7 +17,9 @@ its three closing outcomes met. Next the four rows its review found
 first (a rule each), rows 3 and 4 are local. Row 1 is designed as task 9
 (2026-12-27), its two decisions answered (owner, 2026-12-27: (d), and
 `minutes` null on an «ok»; § *Put to the owner at design*, *Task 9*) and
-built (0.102.0, task 9's *Built*); next row 2's design, rows 3 and 4; then the two rows from the
+built (0.102.0, task 9's *Built*). Row 2 is designed as task 10
+(2026-12-27), answered (owner, 2026-12-27: (a')) and built (0.102.1, task
+10's *Built*, its fixture change for the owner's review); next rows 3 and 4; then the two rows from the
 route-1-baseline smoke run (§ *The items as found*, *From the route-1-baseline
 smoke run*): row 1 a rule change (D-11) and a runner fix, row 2 to design.
 Whether a second closing run follows them is the owner's. 12a's register triage was skipped (owner, 2026-12-26), so
@@ -1221,6 +1223,190 @@ listing each run's entries and both rules' verdicts); needed once in this
 task, and the same shape as row 6's replay on the recording's clock, which
 takes scenarios only.
 
+### Task 10 — a place keeps the name the rider was shown
+
+(§ *The items as found*, *From the closing run*, row 2; designed 2026-12-27
+at 7af9c66 with the working tree's task 9. The owner's decision is in
+§ *Put to the owner at design*, *Task 10*.)
+
+*The rule today, in a sentence* (D-41 *Detail*, owner, 2026-12-05):
+**where the prefetch reached a place's article through the place's own
+`wikipedia` tag, `merge-research` names the candidate by the article's title,
+less a trailing parenthesis, and keeps OpenStreetMap's name in `osm_name`**
+(`research/merge.merge_results`, the loop after the prefetch's findings;
+`name_from: prefetch`). `resolve-stops`, `save-stop-candidates` and
+`settle-stop` then call a stop on it so (`cli/stop_candidates._research_names`
+→ `merge.prefetch_names`), and the variant, the plan and the report take the
+stop's name from its candidate (`day/stops._stop_name`).
+
+*When the name changes, in the closing run* (`20261226T201739Z-multi-day-short`,
+`events.jsonl`): the rider's own line «palace in Milicz» resolved at
+20:20:12 (seq 16), and the planner told it as «Pałac Maltzanów». The prefetch
+answered at 20:21–20:23 (seq 31, 32), research merged at 20:29:05 (seq 77),
+and the fill proposal at 20:29:59 still showed «Pałac Maltzanów» and «Ruiny
+zamku w Miliczu». Those names came from `resolve-stops` at seq 66, which ran
+before the merge. The first `resolve-stops` after the merge (seq 88, 20:30:25)
+renamed both, and the plan (seq 94 on) and report show «Pałac w Miliczu» and
+«Zamek w Miliczu». A name changes wherever the merge runs after the rider
+first saw the place: every run, since research follows §4.1's proposals and
+the rider's own lines resolve before any prefetch. Naming the place at the
+prefetch instead would not help, because the rider's line resolved
+3 minutes before the prefetch's answer.
+
+*What the recorded renames show* (2026-12-27; every `name_from: prefetch`
+candidate in `runs/*/workers/merged-candidates-v*.json`, 95 in 9 runs, 57
+distinct places; the titles through today's `article_name`; scratch script
+`sweep_names.py`, not kept):
+
+- **28 keep their name**: the title is OpenStreetMap's name, up to case or a
+  parenthesis («Zamek w Olsztynie (województwo śląskie)», «Jaskinia W
+  Straszykowej Górze»).
+- **5 extend it**: the title is OpenStreetMap's name with words added
+  after it, the case the rule was made for: «Pałac» → «Pałac w Krzyżowej»,
+  «Ratusz» → «Ratusz w Głogowie», «Diabelski Most» → «Diabelski Most w
+  Czernej», «Kościół św. Idziego» → «… w Zrębicach», «Kościół św. Trójcy i
+  św. Klary» → «… w Starym Sączu».
+- **24 replace it**, the title another name for the place:
+  - What the place is now goes missing: «Ruiny zamku w Miliczu» → «Zamek w
+    Miliczu», «Ruiny Zamku Królewskiego w Nowym Sączu» → «Zamek Królewski w
+    Nowym Sączu», «Ruiny murowanej strażnicy obronnej Przewodziszowice» →
+    «Strażnica Przewodziszowice».
+  - The part telling two places apart goes missing: «Zamek Dolny w
+    Rożnowie» → «Zamek w Rożnowie» (Rożnów has two castles); «Zamek Bąkowiec
+    w Morsku» → «Zamek Bąkowiec».
+  - A different type: «Dwór obronny w Osetnie» → «Pałac w Osetnie»; «Ruiny
+    zamku w Dubiu» → «Budowla obronna w Dubiu».
+  - A different name: «Janosikowy Skok» → «Zbójnicki Skok»; «Dom Gotycki
+    Muzeum Okręgowe» → «Muzeum Ziemi Sądeckiej»; «Pałac Maltzanów» → «Pałac w
+    Miliczu»; «Klasycystyczny pałac Salischów» → «Pałac w Karminie».
+  - A different style for the same name: «Kościół pw. Świętego Michała
+    Archanioła w Dębnie» → «Kościół św. Michała Archanioła w Dębnie», «Zamek
+    Bobolice» → «Zamek w Bobolicach».
+  - Two where the title adds what OpenStreetMap's name lacks without
+    starting with it: «Ostrężnik» → «Zamek Ostrężnik», «Kościół pw.
+    Nawiedzenia Najświętszej Marii Panny» → «Bazylika … w Bardzie».
+
+*The proposed rule, in a sentence* (the row's option (a), made exact):
+**the article's title names a place only where it extends OpenStreetMap's
+name, that is where it begins with the whole name, case-folded, followed by
+more words; otherwise the place keeps OpenStreetMap's name, and the title
+stays in its source (D-41).** The 5 extensions are renamed as today, and the
+shown name is the start of the new one. The 24 replacements keep the name
+the rider saw.
+
+*The sweep.* Columns: the relation of the title to the name (equal, extends,
+replaces), when the rider first saw the place (before the merge, after it,
+never), and the options. Ignored by every option: the language of either
+name, which worker researched the place, and whether the place became a stop.
+
+| # | Case | Now | (a') extends only | (b) OSM's name, the title beside | (c) the first name shown kept | (d) OSM's name always |
+|---|---|---|---|---|---|---|
+| 1 | «Pałac» twice in Krzyżowa, shown before the merge | «Pałac w Krzyżowej» | as now: the shown name extended | «Pałac», the title in a second field read by the report | «Pałac»: the two places alike again | «Pałac»: as (c) |
+| 2 | «Pałac Maltzanów», shown before the merge (the closing run) | «Pałac w Miliczu» | kept | kept, the title beside | kept | kept |
+| 3 | «Ruiny zamku w Miliczu», shown before | «Zamek w Miliczu», «ruins» lost | kept | kept | kept | kept |
+| 4 | «Zamek Dolny w Rożnowie», first shown after the merge | «Zamek w Rożnowie», the lower castle not told apart | kept | kept | the title, the first shown: the fault stays | kept |
+| 5 | «Ostrężnik», a title adding the type in front | «Zamek Ostrężnik» | «Ostrężnik» kept (a loss) | kept, the title beside | as shown | kept |
+| 6 | a title equal up to case or a parenthesis | the title | OSM's name (no change seen) | as (a') | as (a') | as (a') |
+| 7 | a place no research merged, or a linkless place (geosearched, D-80c) | OSM's name | as now | as now | as now | as now |
+
+(b) adds a field to a stop and to each reader of its name (the plan, the day
+view, the checklist's matching of names, the report and the dev page) for
+the one case (1) where a title says more. (c) needs a record of each name
+shown, kept across `rank-candidates`, `resolve-stops` and `fit-stops`; a
+place first shown after the merge (case 4) still gets the title's fault.
+(d) undoes the owner's 2026-12-05 case. (a') keeps the merge's one decision
+and adds one test, and case 5 is its only loss in the 57 places.
+
+*What it changes:*
+
+- `research/merge.py`: the renaming loop takes the title only where it
+  extends `existing.name` (a module function, `extends_name(name, title)`:
+  the title, case-folded, begins with the name case-folded and a space).
+  `name_from: prefetch` and `osm_name` then mark only the extensions; the
+  docstring's paragraph reworded.
+- `models/research.MergedCandidate`: the docstring's naming sentence and
+  `name_from`'s description («where the title extends OpenStreetMap's
+  name»).
+- D-41 *Detail*'s naming bullet rewritten as one rule, *Why* gains the
+  closing run's case and the sweep's counts, *Rejected* gains (b), (c), (d);
+  `decision_counts.py D-41` before and after.
+- Readers, by grep over `src/`, `scripts/`, `tests/helpers/` for
+  `name_from|osm_name|prefetch_names`: `merge.prefetch_names` (reads
+  `name_from: prefetch`, so it narrows with the rule), its one caller
+  `cli/stop_candidates._research_names` (`resolve-stops`,
+  `save-stop-candidates`, `settle-stop`), `worker/intake`'s
+  `worker_name_from_discovery` (a different field, a worker's name against
+  discovery's: unaffected). The smoke label `milicz-on-day-1`
+  (`place_in_plan`, the register's name «Pałac Maltzanów») is unaffected.
+
+*Done when*: L0, `tests/unit/test_research_merge.py`: a title extending the
+name renames it (case 1), a replacing title keeps the name with `name_from`
+discovery (cases 2–5), an equal one up to case keeps it (case 6). Replay
+(`replay_versions.py --ref` the commit before, with `--full`): five
+scenarios hold prefetch recordings (`multi-day`, `multi-day-alt`,
+`multi-day-short`, `route-1`, `route-2`), and the expected differences are
+names, for the places whose title replaces OpenStreetMap's name, in their
+merged candidates, stop candidates, variants, plans and reports. `multi-day-short`'s day 1 should read «Pałac
+Maltzanów» and «Ruiny zamku w Miliczu»; `multi-day-alt` should keep
+«Ostrężnik», «Zamek Bąkowiec w Morsku», «Zamek Bobolice» and «Zamek Rycerski
+w Bydlinie», with «Diabelski Most w Czernej» unchanged. A refusal, or a
+difference outside names, is a finding. No dry-run case: no new input
+shape, and the recorded prefetch answers hold all three relations.
+
+*Built* (2026-12-27, on e346473; 0.102.1, patch: names in run documents
+change, no contract does). `research/merge.extends_name(name, title)`:
+whether the title, case-folded, begins with the whole name and a space.
+`merge_worker_results` renames a candidate from the prefetch only where it
+does; `merge_worker_results`' docstring, `MergedCandidate`'s docstring and
+`name_from`'s description reworded. D-41 rewritten (the *Rule*'s sentence,
+*Why* with the closing run and the sweep, *Rejected* with (b), (c), (d), the
+*Detail* bullet): 49 → 66 lines, 4 out, 3 in, owner marks 1 → 3.
+*Decided while building:* a title that differs only in case keeps
+discovery's name (the closing count's «Jaskinia W Straszykowej Górze»); the
+put item's «seven» corrected to six (two types, four names, as the design
+lists them).
+Readers' grep (`name_from|osm_name|prefetch_names|extends_name` over `src/`,
+`scripts/`, `tests/helpers/`): `merge.prefetch_names` and its caller
+`cli/stop_candidates._research_names`, narrowed by the rule;
+`worker/intake`'s `worker_name_from_discovery`, a different field; no script
+or helper.
+Tests: L0 `test_research_merge.py`, `extends_name` over seven pairs (two
+extensions; another name, «ruins» dropped, a type added in front, case only,
+a longer word) and the merge itself on a prefetch answer: «Pałac» named
+«Pałac w Krzyżowej» (its parenthesis dropped), «Pałac Maltzanów» and «Ruiny
+zamku w Miliczu» kept with `name_from` discovery.
+*Fixture change, for the owner's review* (testing § 8: an input edited by
+hand when what it must name changes): the first replay stopped
+`multi-day-alt` at step 170 and `multi-day-short` at step 72, `save-plan`
+refusing a checklist item naming a stop by its old title («Zamek w
+Bobolicach», «Pałac w Miliczu»): the recorded planner copied the name the day
+then showed. The `verification_tasks[].stop` of six recorded plan drafts now
+name the stop as the day shows it: `multi-day-short` 062, 071, 076, 085
+(«Pałac Maltzanów», «Ruiny zamku w Miliczu»), `multi-day-alt` 157, 174
+(«Zamek Bobolice», «Zamek Bąkowiec w Morsku»); 12 values, nothing else.
+*Done when*, as run: `uv run pytest` 3555 passed, 1 skipped; `ruff check .`
+clean; `replay_versions.py --ref 7af9c66 --full` (task 9 committed between,
+its replay no difference): all 16 hold; differences in `multi-day` (9
+documents, 11 responses: «Janosikowy Skok» kept), `multi-day-alt` (32, 38:
+«Ostrężnik», «Zamek Bobolice», «Zamek Bąkowiec w Morsku», «Zamek Rycerski w
+Bydlinie»), `multi-day-short` (18, 19: «Pałac Maltzanów», «Ruiny zamku w
+Miliczu», «Klasycystyczny pałac Salischów»), each `route-1` scenario but
+`route-1-nothing-retrieved` (1 document each, `merged-candidates-v1.json`:
+Bardo's church keeps «Kościół pw. Nawiedzenia Najświętszej Marii Panny»
+rather than «Bazylika … w Bardzie»), and both `route-2` scenarios (1
+document each: «Zamek w Żmigrodzie», a title equal to the name, now
+`name_from` discovery with no `osm_name`, the name unchanged). Every difference is a name, a message or
+day view carrying one, or one `reach` figure: `multi-day-alt`'s step 129
+`propose-stages` reads 1 day differing and 2 kept against 2 and 1, since
+`days_compared` compares days whole and the merge no longer renames a stop
+between two proposals. Day 1 of `multi-day-short`'s report reads «Pałac
+Maltzanów» and «Ruiny zamku w Miliczu», as the rider was shown.
+Not seen: the live run, whose rider is told one name throughout.
+Tool candidates: one, proposed: the scratch classification of a
+`replay_versions.py --json` output into name differences and the rest (done
+by hand here, twice); a `--expect`-like filter for «differs only in these
+strings» would replace it.
+
 ### Put to the owner at design
 
 Answered (owner, 2026-12-24): «1a; 2. b + can code level check at least
@@ -1324,6 +1510,31 @@ The items as put:
    as the planner writes it now. **Recommended: (a)**: unknown stays
    unknown (AGENTS.md § Code boundaries), and the planner's habit has no
    figure left to write.
+
+
+*Task 10* (put 2026-12-27). Answered (owner, 2026-12-27): «a' — build task 10». The items as put:
+
+1. **Which name a place keeps when its Wikipedia article's title differs
+   from OpenStreetMap's.** Today the merge always takes the title. The
+   rider then sees a place under one name in the proposals and under
+   another in the plan: «Pałac Maltzanów» became «Pałac w Miliczu», and
+   «Ruiny zamku w Miliczu» became «Zamek w Miliczu», losing «ruins». Of
+   57 recorded places named from an article, 28 keep their name, 5 have it
+   extended («Pałac» → «Pałac w Krzyżowej», the case the rule was made for),
+   and 24 have it replaced. A replaced name loses «ruins» three times, loses
+   what tells two places apart twice («Zamek Dolny w Rożnowie»), and is a
+   different name or type six times («Janosikowy Skok» → «Zbójnicki
+   Skok»; corrected from «seven» while building). Options: (a') the title only where it extends OpenStreetMap's
+   name, otherwise OpenStreetMap's name: one test in the merge, and its one
+   loss «Ostrężnik» not becoming «Zamek Ostrężnik»; (b) OpenStreetMap's
+   name always, the title beside it: a field more in the stop and in each
+   reader of its name; (c) the first name shown to the rider kept: a record
+   of what was shown across three commands, and a place first shown after
+   the merge still gets the title's fault; (d) OpenStreetMap's name always:
+   «Pałac» twice in Krzyżowa again. **Recommended: (a')**: it keeps every
+   recorded name the rider had seen except an extension that begins with
+   it, and it fixes the 2026-12-05 case as before (§ *Design*, task 10).
+   D-41 amended.
 
 ## For other slices
 
