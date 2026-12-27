@@ -194,6 +194,16 @@ def test_every_procedure_step_that_produces_notes_has_a_phase(capsys, tmp_path):
         assert envelope["data"]["phase"] == phase
 
 
+def test_a_phase_spelled_as_its_procedure_file_is_stored_as_the_phase(capsys, tmp_path):
+    """A planner named the phase after corrections.md and was refused."""
+    run_path = _new_run(capsys, tmp_path)
+    code, envelope = _run(
+        capsys, "append-note", "--run", run_path, "--phase", "corrections", "--text", "Moved."
+    )
+    assert code == EXIT_OK
+    assert envelope["data"]["phase"] == "correction"
+
+
 def test_a_lesson_note_says_it_is_not_yet_promoted(capsys, tmp_path):
     """A lesson that should change how planning works needs a person to promote it."""
     run_path = _new_run(capsys, tmp_path)

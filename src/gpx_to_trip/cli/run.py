@@ -153,6 +153,14 @@ NOTE_PHASES = (
     "lesson",
 )
 
+# A phase spelled as the procedure's topic file names its step: a planner read
+# corrections.md and was refused `--phase corrections`. Stored as the phase.
+_PHASE_SPELLINGS = {"corrections": "correction"}
+
+
+def _phase(value: str) -> str:
+    return _PHASE_SPELLINGS.get(value, value)
+
 
 def _add_append_note(subparsers: Any) -> None:
     parser = add_command(
@@ -164,7 +172,11 @@ def _add_append_note(subparsers: Any) -> None:
         decisions="D-06c",
     )
     parser.add_argument(
-        "--phase", required=True, choices=NOTE_PHASES, help="Which step this note belongs to."
+        "--phase",
+        required=True,
+        type=_phase,
+        choices=NOTE_PHASES,
+        help="Which step this note belongs to (corrections reads as correction).",
     )
     parser.add_argument(
         "--text",

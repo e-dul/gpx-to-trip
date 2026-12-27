@@ -478,18 +478,45 @@ def plan_saved(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
 
 
 def checklist_stop(run: Path, judge: dict, state: list[dict], **_: Any) -> bool:
-    """The trial's newest plan ties each checklist item of ``day`` naming ``text`` to a stop.
+    """The trial's newest plan ties each checklist item of ``day`` about ``text`` to a stop.
 
-    False where the trial saved no plan or no such item.
+    An item is about ``text`` where its own text names it, or the stop it is
+    tied to does: by the stop's name, or by the request line the stop answers
+    (its ``candidate_id`` against the plan's own request). A rider's «the palace
+    in Milicz» becomes the stop «Pałac Maltzanów» and an item worded «the
+    palace», which names no town. False where the trial saved no plan or no
+    such item.
     """
+    from gpx_to_trip.constants.stops import STOP_LINE_FIELDS
+    from gpx_to_trip.models.stops import candidate_id
+
     plans = _written(run, state, "plan")
     if not plans:
         return False
+    plan = _json(run, plans[-1])
     word = judge["text"].casefold()
+    request = plan.get("request") or {}
+    lines = {
+        candidate_id(field, line): line
+        for field in STOP_LINE_FIELDS
+        for line in request.get(field) or []
+    }
+    stops = {
+        stop.get("name"): lines.get(stop.get("candidate_id") or "", "")
+        for day in plan.get("days") or []
+        if day.get("day") == judge["day"]
+        for stop in day.get("stops") or []
+    }
+
+    def about(task: dict) -> bool:
+        stop = task.get("stop")
+        said = [task["text"], *([stop, stops.get(stop, "")] if stop else [])]
+        return any(word in text.casefold() for text in said)
+
     items = [
         t
-        for t in _json(run, plans[-1]).get("verification_tasks") or []
-        if isinstance(t, dict) and t.get("day") == judge["day"] and word in t["text"].casefold()
+        for t in plan.get("verification_tasks") or []
+        if isinstance(t, dict) and t.get("day") == judge["day"] and about(t)
     ]
     return bool(items) and all(t.get("stop") for t in items)
 

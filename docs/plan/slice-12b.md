@@ -1,6 +1,6 @@
 # Slice 12b — stabilization and improvements, the second round
 
-**Status: building, tasks 1 to 7 built and task 8's run reviewed (2026-12-26), tasks 9 to 13 and 15 built, 14 dropped (2026-12-27); scope decided (owner, 2026-12-24); designed at
+**Status: closed (owner, 2026-12-27); tasks 1 to 7 built and task 8's run reviewed (2026-12-26), tasks 9 to 13 and 15 built, 14 dropped, the second closing run reviewed (2026-12-27); scope decided (owner, 2026-12-24); designed at
 941965b (2026-12-24), the four items put at design answered (owner,
 2026-12-24; § *Design*, *Put to the owner at design*); re-checked at d93dcf2
 after 12a closed (2026-12-26): task 3 corrected, task 7 row 6 swept and
@@ -29,10 +29,12 @@ put (§ *Put to the owner at design*, *Tasks 13 and 14*), answered
 (*Task 15*) and answered (owner, 2026-12-27: (a)); task 11 redesigned
 at that answer; task 14 then dropped as covered by task 15, and task 13's
 wait limited to a live smoke run (owner, 2026-12-27). Tasks 11, 12, 13 and 15
-built (0.103.0, each task's *Built*); what only a run shows (the first
-`save-request`, no `allowed_domains`, no `duplicate_query`, one-call schema
-reads) waits for the next driven run. Whether a second closing run follows them is the
-owner's. 12a's register triage was skipped (owner, 2026-12-26), so
+built (0.103.0, each task's *Built*). A second closing run followed
+(2026-12-27, `20261227T112718Z-multi-day-short`, on cae26cb): tasks 9 to 13
+and 15 met; its four rows are § *The items as found*, *From the second
+closing run*: rows 1 and 2 built (the label's judge; `--phase
+corrections`, 0.104.0), rows 3 and 4 left as they are (owner, 2026-12-27).
+Closed (owner, 2026-12-27): § *Closing record*. 12a's register triage was skipped (owner, 2026-12-26), so
 no more rows come from it. The code each design cites was re-read at d93dcf2
 and its citations in § *Design* corrected; § *The items as found* keeps them
 as found, at 941965b (row 4's `stage/adjust.py:65-84` check is now at lines
@@ -2028,11 +2030,32 @@ Then (owner, 2026-12-27): «drop 14; for 13 add extra wait only when
 smoke/planner tests are using network to get OSM data» (§ *Design*, tasks 13
 and 14).
 
+## Closing record (2026-12-27)
+
+Closed by the owner on the second closing run's review. 0.97.0–0.104.0.
+
+- **Met:** tasks 1 to 13 and 15 built; the closing runs
+  `20261226T201739Z-multi-day-short` ($4.96) and
+  `20261227T112718Z-multi-day-short` ($3.58, 11 of 12 labels, the twelfth a
+  judge fault since fixed), and the route-1-baseline smoke run
+  `20261226T205705Z-single-day`. Last checks: the full suite 3634 passed,
+  1 skipped; `ruff check .` clean; `replay_versions.py --ref c31bbd9` 16 of 16
+  scenarios with no difference.
+- **Dropped:** task 14, covered by task 15 (owner, 2026-12-27).
+- **Not exercised by a run:** tasks 2 and 3; task 7 rows 4 to 7. Their tests
+  stand; a later run that reaches them is their first live check.
+- **Left as is:** the second closing run's rows 3 (a grep over a run
+  document) and 4 (the climb's rest) (owner, 2026-12-27).
+- **Moved:** five tool candidates to future/v2.md (§ *For other slices*).
+  The decisions: D-02e, D-11, D-16, D-41, D-68, D-71, D-80, D-89 and D-92
+  amended; none new or retired.
+
 ## For other slices
 
 | Row | To | State |
 |---|---|---|
 | What the closing run finds that only the recording can show | slice 13 | none at the review (2026-12-26) |
+| Five development tool candidates (tasks 6, 9, 10, 12, 13) | future/v2.md § *Development tool candidates*, *From slice 12b's build* | placed at the close (2026-12-27) |
 
 ## The items as found
 
@@ -2444,3 +2467,100 @@ reliable, labels 8 of 8, $3.20 and 828 s against 12-17's recorded $2.30 and
    `request.preferences`»); (c) as now. *Kind*: what every `--field`
    command accepts (cli/parsing): one implementation, a sweep over the
    commands' examples.
+
+### From the second closing run (owner, 2026-12-27)
+
+Found by the review of `20261227T112718Z-multi-day-short` (smoke run on
+cae26cb, 0.103.0, network live; set
+`smoke-multi-day-short-20261227T112225Z.json` in
+`~/gpx-trial-12b-close2/results/`; reviewed 2026-12-27, the review deleted
+once these rows were placed). Placed here by the owner («build the label fix
+and move findings to 12b»). Closed, reliable, 7 rider messages, 68,399 output
+tokens, peak context 259,485, 846.1 s, $3.58 (the 2026-12-26 run: 100,378,
+329k, 990.6 s, $4.96); every grader property passing but
+`source_minutes_cite_a_finding` (skipped). *Coverage:* met: tasks 1, 4, 5, 6,
+9, 10, 11, 12, 13, 15 (task 9: request v4's `day_terms.1.spare_time_taken`
+keeps `minutes: 30` and the rider's words beside the two accepted lines,
+`save-plan` ×3 unrefused; task 10: «Pałac Maltzanów» in the stop, the
+checklist and the report, «Pałac w Miliczu» only as a source's title; task
+11: the first `save-request` accepted; task 12: 0 of 97 Bash calls set
+`allowed_domains`; task 13: the runner's wait, 7 Overpass queries, none
+failed; task 15: the request and `stop-readings` outlines read once each, no
+`schema` refusal). Partial: task 7 (row 1 only: day 1's agreement kept from
+v2 to v5). Not exercised: tasks 2, 3. The labels the review judges:
+`meal-picked-before-research` met (the rider chose Głogów from three offered
+places at about 464 s, day 2's services research went out at about 506 s, the
+restaurant left to the rider); `climb-rest-named-not-served` not exercised
+(row 4).
+
+1. **The label `milicz-item-tied` failed with the tie in place.** *What
+   happens*: after accepting v1 the rider asked «Also put on my checklist:
+   check that the palace in Milicz is open on Saturday.» The planner merged it
+   into the existing item, «Check that the palace is open on Saturday: ask the
+   school secretariat (71 3840718) whether it and its grounds can be
+   visited.», tied to the stop «Pałac Maltzanów» (plan v3,
+   `verification_tasks`). The judge (`planner_trial.checklist_stop`) counted
+   only items whose text holds «Milicz»: none did, so «no such item» was
+   false. The 2026-12-26 run passed it because its stop was named «Pałac w
+   Miliczu» and the item copied that name; task 10 restored the name the
+   rider was shown, and the label's key word went with it. The stop carries
+   «Milicz» nowhere but in the rider's line it answers (`town` null;
+   `candidate_id` `stop-day-1-make-a-stop-at-the-528a50`, the line «Day 1 make
+   a stop at the palace in Milicz for 20min», which plan v3's own `request`
+   holds). *Options weighed*: (a) the judge's word changed to «Maltzan» in
+   the scenario: a planner wording it «the palace» still fails; (b) the judge
+   also reads the item's stop (owner, 2026-12-27: (b)). Read as first put,
+   (b) matched the stop's name alone, «Pałac Maltzanów», and would still have
+   failed: the request line is the part that names the place as the rider
+   did. *Kind*: a development tool's rule; the readers of a stop's name in
+   task 10's grep left out the labels whose judges match a name's words
+   (`tests/fixtures/smoke/*/scenario.json`).
+   *Built* (2026-12-27, no package version: a script). `checklist_stop`
+   counts an item of the day where the word is in its text, in the name of
+   the stop it is tied to, or in the request line that stop answers (its
+   `candidate_id` against `STOP_LINE_FIELDS` of the plan's own `request`);
+   every counted item must be tied, as before. The judge's other user,
+   `tests/fixtures/trials/plan-saved-checklist-by-shown-name` («Olkusz», in
+   both the item's text and the stop's name), is unaffected. Tests: L0
+   `tests/scripts/test_planner_trial.py::test_a_checklist_item_tied_to_the_stop_of_the_named_line_counts`,
+   a strict expected failure at the review, now passing: the tied item
+   counts, an untied item naming Milicz in its text fails the label, a tied
+   item about another place is not counted. On the two closing runs, the
+   judge returns true for `20261227T112718Z` (false before) and
+   `20261226T201739Z` (true before). `uv run pytest tests/scripts/test_planner_trial.py
+   tests/scripts/test_smoke_run.py`: 157 passed, 1 skipped; `ruff check`
+   clean.
+2. **`append-note --phase corrections` refused.** *What happens*: the
+   planner named the phase after the procedure's topic file,
+   `corrections.md`; the choices are singular (`correction`). One retry, same
+   text, `--phase correction`. *Options*: (a) `append-note` accepts the
+   plural as the same phase; (b) as now: one retry, the error lists the
+   choices. *Kind*: a local fix, or none.
+   *Decided* (owner, 2026-12-27): (a). *Built* (2026-12-27; 0.104.0, minor:
+   a refusal removed). `cli/run._phase`, the `--phase` option's type, maps a
+   spelling to its phase before the choices are checked: `corrections` is
+   stored as `correction`, the one topic file of the procedure spelled apart
+   from its phase (the others are not phase names). The help says so. Tests:
+   L0 `tests/cli/test_cli_run.py`, `--phase corrections` saved with
+   `phase: correction`. `uv run pytest` 3634 passed, 1 skipped; `ruff check .`
+   clean. No replay: scenarios leave `append-note` out
+   (`extract_scenario.LEFT_OUT`).
+3. **One schema field read through a piped `grep`.** *What happens*: for
+   `research-plan`'s `selected_by` the planner ran `schema --model
+   research-plan --field schema 2>/dev/null | grep -o
+   '"selected_by"[^}]*}'`, though the outline's line says it whole
+   («topics.*.candidates.*.selected_by: one of planner, rider — Who put this
+   candidate on the list…») and the skill says «never a filter script». No
+   refusal and no cost beyond the call; the other two one-field questions
+   went through the outline (task 15). *Options*: (a) the skill's sentence on
+   `schema` says the outline answers a field's values too; (b) as now, read
+   again at the next run. *Kind*: the skill's wording, or none.
+   *Decided* (owner, 2026-12-27): (b), left as is.
+4. **`climb-rest-named-not-served` not exercised.** *What happens*: the rider
+   model never said its brief line «After each longer climb I like a short
+   rest» (`normal` strength; 42 m and 48 m of climbing over the two days), so
+   the report has nothing to name and the label no input. The 2026-12-26 run
+   met it. *Options*: (a) the brief marks the line `strong`, so the rider
+   says it; (b) as now, the label judged where the rider says it. *Kind*: the
+   scenario's (a fixture edit, testing § 8); not a fault of the planner.
+   *Decided* (owner, 2026-12-27): (b), left as is.

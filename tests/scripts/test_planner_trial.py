@@ -1101,3 +1101,48 @@ def test_the_minutes_judge_by_reading_takes_the_resolved_minutes(tmp_path, line,
     judge = {"line": "Kraków edge", "minutes": 31, "by_reading": True}
     assert planner_trial.stop_line_minutes(run, judge, state) is met
     assert planner_trial.stop_line_minutes(run, {**judge, "by_reading": False}, state) is False
+
+
+def test_a_checklist_item_tied_to_the_stop_of_the_named_line_counts(tmp_path):
+    """The rider's «palace in Milicz» became «Pałac Maltzanów» and an item worded «the
+    palace»: tied, so the label holds (run 20261227T112718Z-multi-day-short)."""
+    from gpx_to_trip.models.stops import candidate_id
+
+    line = "Day 1 make a stop at the palace in Milicz for 20min"
+    plan = {
+        "request": {"mandatory_stops": [line]},
+        "days": [
+            {
+                "day": 1,
+                "stops": [
+                    {
+                        "name": "Pałac Maltzanów",
+                        "candidate_id": candidate_id("mandatory_stops", line),
+                    }
+                ],
+            }
+        ],
+        "verification_tasks": [
+            {
+                "day": 1,
+                "text": "Check that the palace is open on Saturday.",
+                "stop": "Pałac Maltzanów",
+            }
+        ],
+    }
+    (tmp_path / "plans").mkdir()
+    (tmp_path / "plans" / "plan-v1.json").write_text(json.dumps(plan), encoding="utf-8")
+    row = {"path": "plans/plan-v1.json", "kind": "plan", "number": 1, "written_at": "t"}
+    (tmp_path / "documents.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+    assert planner_trial.checklist_stop(tmp_path, {"day": 1, "text": "Milicz"}, [])
+
+    # An untied item naming the word in its own text still fails the label.
+    plan["verification_tasks"].append({"day": 1, "text": "Ask Milicz's tourist office."})
+    (tmp_path / "plans" / "plan-v1.json").write_text(json.dumps(plan), encoding="utf-8")
+    assert not planner_trial.checklist_stop(tmp_path, {"day": 1, "text": "Milicz"}, [])
+    # A tied item about another place is not counted: the label is about Milicz alone.
+    plan["verification_tasks"].pop()
+    plan["verification_tasks"].append({"day": 1, "text": "Check the tower.", "stop": "Wieża"})
+    (tmp_path / "plans" / "plan-v1.json").write_text(json.dumps(plan), encoding="utf-8")
+    assert planner_trial.checklist_stop(tmp_path, {"day": 1, "text": "Milicz"}, [])
