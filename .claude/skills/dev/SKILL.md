@@ -59,6 +59,7 @@ uv run python scripts/testing/open_copy.py runs/<run> <dir>   # a closed run cop
 uv run --with cairosvg python scripts/testing/render_svgs.py runs/<run> [--out DIR] [--all]   # a run's maps and height profiles as PNGs, the newest version of each, to check by eye
 uv run python scripts/inspect/dev_page.py runs/<run> [--out PATH]   # a run's intermediate data as one HTML page in the procedure's step order, beside the run as runs/<run-id>-dev.html
 uv run --with pillow python scripts/inspect/pages.py runs/<run> [--all] [--out DIR]   # the rider page and dev page in headless Chrome: screenshots at 375 (and 1200) px in parts, what runs past the edge, the print to PDF
+uv run python scripts/demo/render.py <cut>.json --transcript <session>.jsonl --run runs/<run> [--out GIF] [--frames DIR] [--check]   # the recording: a GIF of the beats a cut list names, the transcript pane beside the rider page; --check selects and redacts only
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 uv run --group trials python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N]   # from a trial worktree: one worker, k live trials, against its last set (testing § 7)
 uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N]   # from a trial worktree: the sandbox probe, then one planner decision restarted from documents, k live trials (testing § 5)

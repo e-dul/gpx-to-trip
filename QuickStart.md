@@ -10,7 +10,7 @@ own without an LLM, and what the planning skill calls one at a time.
 
 ## Requirements
 
-- Python 3.11 or newer.
+- Python 3.12 or newer.
 - [uv](https://docs.astral.sh/uv/) for dependency management.
 
 Install uv if you do not have it:

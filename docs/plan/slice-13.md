@@ -10,19 +10,17 @@ scope and § Slice order its place.
 
 | Task | State |
 |---|---|
-| 1 CI | ready to build |
+| 1 CI | built on 3.12 (RC-13), not pushed: the push is the owner's go |
 | 2 The scenario | decided (owner, 2026-12-28), ready to build |
-| 3 The renderer | decided (owner, 2026-12-28), ready to build |
+| 3 The renderer | done: built, its GIF's concept approved (owner, 2026-12-28) |
 | 4 The smoke run | ready once 2 and 3 are done; costs a go |
 | 5 The static example | small points, decided by recommendation at build |
 | 6 README and documents | one rule (the procedure check's differences), else writing |
 | 7 The publication check | ready to build |
 | 8 V1 closed as 1.0.0 | ready to build; a GitHub release open (RC-12) |
 
-**To pick up:** task 1 (CI), which needs no model; task 3 built and its
-GIF of `20261227T112712Z` put to the owner before task 4's live run is asked
-for; the owner's answer on the README's motivation (§ Design still open,
-task 6, item 3).
+**To pick up:** task 1 pushed on the owner's go, its *Done when* checked on
+GitHub; task 2's dry run, then task 4's live run asked for.
 § Tasks holds the order, § Findings from the scoping the evidence,
 § The recording's edit the recording's shape.
 
@@ -344,7 +342,7 @@ In the order that makes each next one safe.
 
 1. **CI.** A GitHub Actions workflow on each push and pull request:
    `uv sync`, `uv run pytest`, `uv run ruff check .`, the configured default
-   (no `network` tests), on Python 3.11 (RC-5). *Done when*: a push
+   (no `network` tests), on Python 3.12 (RC-13). *Done when*: a push
    to `wip_v1` is green on GitHub and a deliberate ruff failure on a scratch
    branch is red. First, because it needs no model and every later commit
    then passes through it.
@@ -433,11 +431,73 @@ In the order that makes each next one safe.
    approves the closed state (PLAN.md § Planning levels and approval), the
    tag is on GitHub and CI is green on it.
 
+## Built
+
+**Task 1, CI** (2026-12-28, not pushed). `.github/workflows/ci.yml`: on each
+push and pull request, `actions/checkout`, `astral-sh/setup-uv` with Python
+3.12 (RC-13; first written for 3.11) and its cache, `uv sync --locked`, `uv run ruff check .`,
+`uv run pytest` (the configured default, no `network` tests); read-only
+permissions, a run cancelled by a newer one on the same ref, 30 min at most.
+Tried on a fresh clone of 372adf5 under Python 3.11.18: ruff clean,
+**22 failed**, 3611 passed, 2 skipped in 2 min 6 s on 16 threads. Two
+causes, RC-13:
+
+- 14 in `tests/scripts/` (`test_move_definitions.py`,
+  `test_state_summary.py`): `scripts/repo/move_definitions.py:114` and
+  `scripts/repo/state_summary.py:143` read `ast.TypeAlias`, new in 3.12.
+  Development scripts only.
+- 8 in `tests/unit/test_stops_plan.py` and `test_stops_marks.py`: a meal
+  of 37 min on 3.11 where 3.12 gives 38. Five flat hours owe 75 min of
+  food over two meals, 37.5 each, rounded (`stops/plan.py:215`); the
+  activity hours are `sum(leg_times)` (`stops/plan.py:72`), and Python 3.12
+  made `sum()` of floats compensated, so 3.11's total lies a hair under
+  and the half rounds down. **The package plans differently by Python
+  version from the same input.** `math.fsum` there makes the 8 pass on
+  3.11 (tried on the clone); any other float sum in the package can
+  differ the same way where its value lands on a rounding edge, and no
+  test shows which.
+
+Then, on RC-13 (owner, 2026-12-28): `requires-python = ">=3.12"`,
+QuickStart's prerequisite, CI on 3.12, `uv lock` (the lock's 3.11-only
+fork of `rpds-py` dropped, no other package changed). Ruff, its target
+read from `requires-python`, then asked for 3.12's type parameters in one
+place: `read_model` in `cli/support.py`, its `TypeVar` removed. The full
+suite on 3.12: 3649 passed, 1 skipped; ruff clean. No package version:
+nothing a run records changes.
+
+**Task 3, the renderer** (2026-12-28). `scripts/demo/render.py`, as
+designed, reusing `scripts/runtime/export_dialogue.py`'s reading of the
+rider's and the planner's text and `scripts/inspect/pages.py`'s browser
+call; listed in the dev skill's commands. Tests:
+`tests/scripts/test_demo_render.py` over `tests/fixtures/demo/session.jsonl`
+(15: the events read and those left out, the command and the skill line,
+a call's line, the captions' times, `keep`, the path rewrite, each refusal,
+a match of none or several, a card). Decided while building:
+
+- a delegation beat's time is the span of its events, like every beat's
+  (the launches to the planner's «research is merged»), not the workers'
+  windows: one rule;
+- an event kind `skill`, the harness's skill-loading record shown as
+  «Skill plan-trip started», and `command`, the `/plan-trip` call as typed:
+  beat 1's entry point (owner, 2026-12-28);
+- `keep` keeps the blank lines between kept lines; a run of lines left out
+  is one «…» paragraph, rows left out of a table one «…» after it;
+- the rider page's copy is checked for the same refusals as the pane;
+- the label reads «Rendered from the session transcript of a live Claude
+  Code run; the rider is a model given a brief; shortened and sped up.»
+
+The prototype run rendered from a cut list of the storyboard's eight beats
+(in the scratch folder, not tracked: the final cut list is task 4's):
+17 frames, 60 s, 0.38 MB, 11 s to render. The size is well under the
+design's 1–1.5 MB estimate: the frames held, not animated, compress.
+The owner's look (2026-12-28): «gif concept is ok, we can start work from
+that».
+
 ## What it deliberately leaves out
 
 - A failed call and a partial result in the recording (owner, 2026-11-22).
   Exercising them is slice 9 task 3a.
-- CI on more than one Python version (RC-5).
+- CI on more than one Python version (RC-5, RC-13).
 
 ## Decisions
 
@@ -455,13 +515,14 @@ Recommendations from the scoping (2026-12-27), for the owner:
 | Id | Question | Recommendation |
 |---|---|---|
 | RC-4 | RC-2 restated: where the example goes | **Decided (owner, 2026-12-27):** `example/report/`, a tracked copy of the smoke run's report and its maps as written. Its paths are safe (§ Findings) and the rider's words are a model's (RC-1). |
-| RC-5 | Which Python versions CI runs | **Decided (owner, 2026-12-27):** one version, 3.11, the floor `requires-python` declares (RC-11). Development runs 3.12, so CI covers the version no session runs. |
+| RC-5 | Which Python versions CI runs | **Decided (owner, 2026-12-27):** one version, 3.11, the floor `requires-python` declares (RC-11). Development runs 3.12, so CI covers the version no session runs. **Superseded by RC-13:** 3.12. |
 | RC-6 | Whether a live run with a failed research call is V1 (slice 11's sync row) | **Decided (owner, 2026-12-27): not V1**, kept simple. PLAN.md § 5's box is marked not V1 in task 6; the acceptance line rests on testing § 6's offline fault scenarios and the unknowns live runs report (`20261226T201739Z-multi-day-short`: «mapped without a name, so it could not be researched»), and the smoke run's own. |
 | RC-7 | Whether the 42 fixtures quoting the owner go public as they are | **Decided (owner, 2026-12-27):** reviewed again in task 7, each quote naming a place, a date or a person put to the owner. The review changes the tracked files only: what earlier commits hold stays in the history, which is published as it is (RC-8). |
 | RC-8 | Whether the commit author address stays in a public history | **Decided (owner, 2026-12-27):** the history is kept, its hashes cited by docs/plan/history.md and the slice files. Its 473 commits carry the owner's personal address, public with the repository. GitHub's noreply address for new commits dropped (owner, 2026-12-27): with the address in every earlier commit it hides nothing; it would matter only for a fresh or rewritten history, or as the account's default for other repositories. |
 | RC-9 | The example tracks' sources | **Decided (owner, 2026-12-27):** each track's source in `example/README.md`. Each is the owner's own route or a well-known public route with minor edits (owner); the file names which, and for a public route its name and where it was taken from (`multi-day-alt.gpx`: pobierzgpx.pl). |
 | RC-10 | Who made it | **Decided (owner, 2026-12-27):** the README says plainly that Claude Code is the developer and ED the product owner. The roles, as proposed and confirmed (owner, 2026-12-27): *product owner and tester* (ED): the vision and scope, every decision put to the owner, the driven runs and their feedback, acceptance; *developer* (Claude Code): the code, the tests, the documents, the specification and procedure as drafted for the owner's decisions, the reviews of runs; and apart from both, *the planner and the research workers* (Claude, through Claude Code at run time): the product's own agents, not its authors. Only 2 of 473 commits carry a Claude co-author trailer, so the roles are stated in the README, not left to the history. |
-| RC-11 | Whether `requires-python` is raised to 3.12 (from RC-5) | **Decided (owner, 2026-12-27):** kept at `>=3.11`, CI runs 3.11; no strong preference except one version. |
+| RC-11 | Whether `requires-python` is raised to 3.12 (from RC-5) | **Decided (owner, 2026-12-27):** kept at `>=3.11`, CI runs 3.11; no strong preference except one version. **Superseded by RC-13 (owner, 2026-12-28):** raised to `>=3.12`. |
+| RC-13 | Which Python CI runs, now that 3.11 fails (§ Built, task 1) | **Decided (owner, 2026-12-28): (a)**, `>=3.12`, CI on 3.12 (§ Built). The options were: (a) `requires-python` raised to `>=3.12` and CI on 3.12, the version every session and run uses: the case removed, the two scripts fixed by it, a 3.11 user refused at install. (b) The floor kept at 3.11: `math.fsum` at `stops/plan.py:72` and the scripts guarded, CI on 3.11; plans then match across versions only where a test pins them, the other float sums unchecked, and every later replay is recorded on 3.12 while CI runs 3.11. Recommended: (a), RC-11's «no strong preference except one version» with the evidence it lacked. |
 | RC-12 | How V1 is closed | **Decided (owner, 2026-12-27):** version 1.0.0 with the tag `v1.0.0` (task 8). A GitHub release with notes is not decided; the tag is enough to name the point the README describes. |
 
 From slice 11's sync (2026-12-18, owner): **a failed research or tool call in

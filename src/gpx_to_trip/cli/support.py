@@ -19,7 +19,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -500,10 +500,7 @@ def discovery_register(run: Run, places: Path) -> list[dict[str, Any]]:
     return [entry for entry in recorded if isinstance(entry, dict)]
 
 
-M = TypeVar("M", bound=BaseModel)
-
-
-def read_model(path: Path, model: type[M], code: str, what: str) -> M:
+def read_model[M: BaseModel](path: Path, model: type[M], code: str, what: str) -> M:
     """``path`` read as ``model``, or a ``Refusal`` under ``code`` saying what could not be read.
 
     The refusal is the dispatcher's to turn into the ``input_error``, so a
