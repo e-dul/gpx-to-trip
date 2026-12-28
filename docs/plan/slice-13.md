@@ -11,17 +11,18 @@ scope and § Slice order its place.
 | Task | State |
 |---|---|
 | 1 CI | ready to build |
-| 2 The scenario | needs design: it is the design task 4 runs on |
-| 3 The renderer | **needs design**, checked on a one-beat prototype |
+| 2 The scenario | decided (owner, 2026-12-28), ready to build |
+| 3 The renderer | decided (owner, 2026-12-28), ready to build |
 | 4 The smoke run | ready once 2 and 3 are done; costs a go |
 | 5 The static example | small points, decided by recommendation at build |
 | 6 README and documents | one rule (the procedure check's differences), else writing |
 | 7 The publication check | ready to build |
 | 8 V1 closed as 1.0.0 | ready to build; a GitHub release open (RC-12) |
 
-**To pick up:** task 1 (CI), which needs no design and no model; task 3's
-design, written in § Design still open and checked on a prototype beat from
-`20261227T112712Z` at no model cost, before task 4's live run is asked for.
+**To pick up:** task 1 (CI), which needs no model; task 3 built and its
+GIF of `20261227T112712Z` put to the owner before task 4's live run is asked
+for; the owner's answer on the README's motivation (§ Design still open,
+task 6, item 3).
 § Tasks holds the order, § Findings from the scoping the evidence,
 § The recording's edit the recording's shape.
 
@@ -135,7 +136,12 @@ capture, costs no model call and can be redone until it reads well.
   rider is a model given a brief; shortened and sped up.» The pane is not
   Claude Code's own screen, and the label says so.
 - **The storyboard**, about 60–90 s, each beat a few seconds:
-  1. the opening, the request in one sentence;
+  1. the opening, the request in one sentence, typed as the Claude Code
+     command it is: `/plan-trip @example/multi-day.gpx` and the request,
+     then the `plan-trip` skill starting, one line; the caption says the
+     session is Claude Code, started headless by `smoke_run.py` with this
+     first message (owner, 2026-12-28: the entry point shown plainly, «maybe
+     not very interesting but it will be honest»);
   2. the planner's request summary, its values marked as the rider's or
      assumed, and its questions answered;
   3. the delegation: two research workers started, their time in the
@@ -158,49 +164,137 @@ capture, costs no model call and can be redone until it reads well.
 Listed at scoping (2026-12-27) with the recommendation each is to be
 designed by; decided in the task's design, before it is built.
 
-**Task 3, the renderer.**
+**Task 3, the renderer.** Designed 2026-12-28 on a one-beat prototype;
+**decided (owner, 2026-12-28): as recommended**, beat 1 showing the Claude
+Code entry point (§ The recording's edit). The questions as listed at scoping are at 372adf5.
 
-1. *How a beat's events are chosen.* Recommended: a cut list per run, a
-   small JSON beside the run naming each beat's transcript events, its
-   caption and the rider page's view; the script renders exactly that. The
-   alternative, rules finding the beats in any transcript (the first
-   `Agent` launch, the `validate-plan` call), pays only when many runs are
-   rendered, and V1 renders one. A fixture transcript and a fixture cut list
-   give known frames, which is the test.
-2. *How the pane is drawn.* Recommended: a frame as an HTML page,
-   screenshot in headless Chrome as `scripts/inspect/pages.py` does, joined
-   by ffmpeg. The alternative, drawing text with PIL, is lighter but needs
-   its own wrapping and fonts, and looks unlike the page beside it.
-3. *What redaction matches.* The patterns (home directories,
-   `~/.claude/projects/…`, e-mail addresses, `GPX_TO_TRIP_*` values), the
-   relative path each becomes, the refusal's message; taken from the
-   prototype transcript's own shapes (about 760 paths: the trial directory,
-   the run directory, the transcript folder), not guessed.
-4. *The rider page's views.* Which part each beat shows (the trip's map,
-   the days' table, day 2, *Changed since*), by anchor or by crop.
-5. *The GIF's budget.* A width legible in the README (about 1200–1400 px for
-   both panes), a frame rate, a size of a few MB: the README loads it on
-   every visit, and each committed recut stays in the history. Only the final
-   GIF is committed.
-6. *Where it lives.* The script under `scripts/` (a new `scripts/demo/`, or
-   beside `pages.py` in `scripts/inspect/`), the GIF under `docs/media/` or
-   `example/`.
+*The prototype.* Beat 7 of `20261227T112712Z` (the rider's correction, the
+planner's two progress notes and its version 3 summary; the rider page v2,
+then v3), built in a scratch folder: three frames, each an HTML page with the
+transcript pane on the left and the rider page in an iframe on the right,
+screenshot by headless Chrome at 1280×720 and joined by ffmpeg (concat with
+held durations, a 128-colour palette, 10 fps). Chrome took 0.7–1.2 s a
+frame, ffmpeg 1.4 s; 9.6 s of GIF weigh 105 KB. The storyboard's eight beats
+need about 30–40 frames: about 30 s to render and about 1–1.5 MB, the map
+frames heavier. No model call. What it showed:
 
-Checked on a prototype first (memory: cost is part of a design
-recommendation): one beat from `20261227T112712Z`, its time and size
-measured, put to the owner with any cheaper variant found.
+- The page opened at its top shows the title and *Notice*; what a beat is
+  about (the days' table, *Changed since*) is lower. A view needs a place on
+  the page (item 4).
+- A planner message is long, and its first lines are not the beat: the
+  prototype run's summaries are 2.0–3.4 KB, a table per day. Cut at nine
+  lines, beat 7 showed day 1's unchanged table and cut day 2's, the day that
+  changed. What a message keeps is the cut list's choice (item 1).
+- The messages hold no path. In the prototype transcript every string shaped
+  like a home directory, a `/tmp/` path or an e-mail address is in a call
+  (the workers' brief paths in `Agent` prompts, `Read` and `Write` paths), a
+  tool result or a harness entry (the skill's base directory; the session
+  context, which holds the owner's e-mail address), none in the rider's or
+  the planner's text. Redaction acts on what a frame shows (item 3).
+- markdown-it-py, already a dependency, renders a message's tables in the
+  pane as the chat shows them.
 
-**Task 2, the scenario.**
+1. *How a beat's events are chosen*: a cut list, one JSON per rendered run,
+   naming for each beat its caption, the events it shows, and the rider
+   page's version and view. An event is named by who wrote it (rider,
+   planner, or a call by its tool or command) and a phrase its text holds,
+   not by an entry's uuid, so the list reads as the storyboard; a phrase
+   matching no event or more than one is refused, the beat named. A message
+   is shown whole or by `keep`, the phrases of its lines kept, the rest a
+   «…». A caption's real time is the span of the beat's events in the
+   transcript, first timestamp to last; a delegation beat's is the workers'
+   windows (`transcript_stats.py`'s background tasks). Rejected: rules
+   finding the beats in any transcript, which pay only when many runs are
+   rendered, and V1 renders one.
+2. *How the pane is drawn*: each frame an HTML page screenshot in headless
+   Chrome, as prototyped. The cheaper variant, PIL drawing the text, needs
+   no browser but its own wrapping, draws no table, and its font is unlike
+   the page beside it; Chrome costs about 30 s a render and no money, so the
+   variant saves nothing that matters.
+3. *What redaction matches*: one rule over the text a frame shows. A path
+   under the run's worktree (the `cwd` the transcript's entries carry) is
+   rewritten relative to it (`runs/<id>/…`, `docs/…`); then a frame still
+   holding a home directory (`/home/…`, `~/…`), a `/tmp/` path, an e-mail
+   address or a `GPX_TO_TRIP_*` variable with a value is refused, the event
+   and the match named, and the cut list's `keep` leaves the line out. No
+   line is dropped silently. The harness's entries (the skill's text, the
+   session context, task notifications) are never shown: a cut list cannot
+   name them.
+4. *The rider page's views*: by a phrase on the page. The frame's copy of
+   the page is scrolled so the first element holding the phrase is at the
+   top: `The trip as a whole` for the map, `Day's time` for the days' table,
+   `Changed since` for the change. The copy is written beside the frames
+   with a `<base>` at the run's report folder, so its maps resolve, as
+   `pages.py` writes its measured copy. The report's headings carry no ids,
+   so an anchor would be a report change; a crop by pixels breaks with each
+   report version.
+5. *The GIF's budget*: frames at 1280×720, the pane's text at 15 px: GitHub
+   shows a README image at its column's width, about 880 px, so the
+   prototype's 13 px reads at about 9 px. 10 fps, each frame held, no typing
+   effect; 128 colours. At most 3 MB; the prototype extrapolates to
+   1–1.5 MB. Only the final GIF is committed.
+6. *Where it lives*: the script `scripts/demo/render.py` (a new folder: it
+   is neither an inspection nor a measurement), its cut list
+   `docs/media/demo-cut.json` beside the GIF `docs/media/demo.gif`, both
+   tracked, so a recut is reproducible from the run; the fixtures under
+   `tests/fixtures/demo/`.
 
-1. *How the correction names the attraction.* Recommended: by name, so
-   the grader checks it by name; the alternative, «add the X near Y» picked
-   from the planner's offer, adds a turn.
-2. *The labels.* The existing ones reused (the kept night, the day's start,
-   the stop in the plan) and whether one is new; a new one changes the
-   grader and is a task of its own.
-3. *A correction that cannot fit 8 h.* Then the owner's: the GIF shows the
-   conflict, or the attraction changes so it fits. Recommended: the
-   conflict only if it reads in one beat, else an attraction that fits.
+*The test*, unit level (testing § 2): a fixture transcript of a few
+hand-written entries, one each holding a home directory, an e-mail address
+and a variable's value, and a fixture cut list: the events each beat
+selects, the captions' times, each refusal. Chrome and ffmpeg stay out of
+the test; the prototype run's GIF is the owner's look.
+
+**Task 2, the scenario.** Designed 2026-12-28 from the cached places of
+slice 10's run on the same track (`20261215T133834Z-multi-day`,
+`places/places-001.json`, 180.9 km); the fit is checked on a dry run in the
+build. **Decided (owner, 2026-12-28): as recommended.**
+
+1. *The attraction, and how the correction names it*: the royal castle ruins
+   in Nowy Sącz (OSM `Ruiny Zamku Królewskiego w Nowym Sączu`, a castle with
+   Wikidata), km 113.0, 64 m off the track, named in the correction. The
+   correction's sentence, vision § Success's with the attraction named:
+   «Keep the overnight area, start day 2 at 10:00, add the royal castle
+   ruins in Nowy Sącz, and stay within my daily time limit.» Why this place:
+   - a historic site, the request's interest;
+   - open ruins, so no opening hours enter the beat when day 2 moves an hour
+     later;
+   - on day 2 under any split the request allows: day 1, from 11:00 at
+     70 km preferred, ends around km 60–75 (slice 10's run ended it at
+     Szczawnica, km 60.3), and day 2, at most 90 km, ends past km 113 unless
+     day 1 ends before km 23.
+
+   Seen and not chosen: St Clare's church in Stary Sącz (km 101.7, 0.9 km
+   off), already a planner's stop in slice 10's run, so adding it shows
+   little; the Gothic House museum in Nowy Sącz (km 112.7), whose hours
+   would enter the beat. The alternative of naming no place («add the X near
+   Y» from the planner's offer) adds a turn.
+2. *The labels*: the existing judges only, so no grader task:
+   - the night kept: `day_kept` on day 1. The vision's «the overnight area»,
+     singular, is the night day 2 starts from; day 1 unchanged holds it and
+     says more. The night after day 2 may move to fit the attraction, and the
+     caption says so if it does;
+   - day 2 at 10:00, day 1 at 11:00, the trip's start at 09:00, the 8 h
+     limit recorded: `request_value` on `day_terms.2.start_time`,
+     `day_terms.1.start_time`, `default_start_time` and
+     `limits.max_day_duration_h`;
+   - the castle on day 2: `place_in_plan`, day 2, `Zamku Królewskiego`;
+   - every day researched: `days_researched` on days 1 to 3.
+
+   That every day stays within 8 h is `validate-plan`'s own check, read in
+   the review, not a label.
+3. *A correction that cannot fit 8 h*: expected to fit. Moving the start
+   changes no day's length; the castle adds a stop of about 20 min. Slice
+   10's day 2 on this track was 72 km in 7 h 22 min with its buffer, but
+   2 h 35 min of it were stops that run's rider asked for (an hour in Nowy
+   Sącz, a meal); this scenario's rider asks for none. The dry run settles
+   it before the live run: the plan's day 2 with the castle at 20 min under
+   8 h with the night kept. If it is not, the castle stays and the GIF shows
+   the conflict put to the rider, which § Done when's second item allows.
+
+Decided at build, by recommendation: the brief gives dates when asked (the
+other smoke scenarios are dated, so hours research is real), a speed, the
+8 h limit at *normal*, and a hint that the planner's picks are fine.
 
 **Task 5, the static example** (decided by recommendation at build).
 
@@ -220,6 +314,29 @@ measured, put to the owner with any cheaper variant found.
    by step, each difference recorded here as found.
 2. The README's outline goes to the owner with its first draft, the topics
    with it.
+3. *The README's motivation and what V1 covered* (owner, 2026-12-28), a
+   section of its own near the top. The owner's take: an initial
+   experiment whose result can be useful for planning (the motivation:
+   interesting places to see along routes the owner already planned, and
+   the food, supplies and overnight options near them); simple
+   experimentation with an LLM and its integration with tools; work in a
+   repository with almost no human-written code; and the problems of
+   adding many features fast without mechanisms for quality, then the move
+   towards a more stable workflow. Offered to the owner with it, not yet
+   answered: the split between the model and the code (every figure from a
+   tested tool, unknowns kept unknown) as the experiment's main finding; a
+   plan revised, not regenerated, as vision § Success's target; the quality
+   mechanisms named concretely (the specification, slices with *Done when*,
+   the offline suite, replays, smoke runs with a model rider); what a run
+   costs in time and API spend; what V1 is not (no booking, no navigation,
+   tested on Polish and Slovak routes). The owner's notes on the draft
+   (2026-12-28): the trips are planned on well-known existing tracks, or
+   around a few places the owner wants to explore; the aim was a repeatable
+   result with clear limits rather than invented information in a nice
+   package; *What V1 is not* adds that it is neither the most efficient
+   solution nor high-quality code, which later versions may change; the
+   tested scope is Poland, the theoretical limit OSM's coverage. The
+   README's text is task 6's.
 
 ## Tasks
 
