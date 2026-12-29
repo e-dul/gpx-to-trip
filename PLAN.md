@@ -22,7 +22,7 @@ milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
 file, and why a measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-27): the workflow plans single and multi-day trips
+Where V1 stands (2026-12-29): the workflow plans single and multi-day trips
 from a GPX track and a request, with real delegation to two research workers,
 every figure from a tested tool, and a validated plan. The package's
 structure is settled (10b, closed 2026-12-18 at 0.69.3), the report is
@@ -33,8 +33,10 @@ the report is also a page for a browser, with a dev page per run (12, closed
 2026-12-24 at 0.95.0), and the consolidation after them kept the package's
 structure (12a, closed 2026-12-26 at 0.96.0), and a second round of
 stabilisation and improvements ended in two closing runs (12b, closed
-2026-12-27 at 0.104.0). What is left is the recording with the
-publication check (13). Closed
+2026-12-27 at 0.104.0), and the recording with the publication check
+closed V1 (13, closed 2026-12-29 at 1.0.0). **V1 is complete**: the
+demo a rendered live run, the README what is built, the repository checked
+for publication. Closed
 slices and the commits holding their text are docs/plan/history.md; completed
 checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
@@ -78,7 +80,7 @@ left out of V1 is in docs/plan/future/.
 | Topic | Where | In V1 | Not in V1 | Still open |
 |---|---|---|---|---|
 | Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
-| Continuous integration | 13 | the offline suite and ruff run on GitHub on each push and pull request, as each session runs them by hand (slice-13.md) | the `network` tests, live trials and smoke runs | the Python versions run; Actions minutes, by the repository's visibility |
+| Continuous integration | 13 | the offline suite and ruff run on GitHub on each push and pull request, on Python 3.12, as each session runs them by hand | the `network` tests, live trials and smoke runs; more than one Python version | |
 | Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
 ### Planning the next slice
@@ -145,7 +147,8 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-13  the recording                            placeholder
+(none: V1 closed as 1.0.0 on 2026-12-29; V2's slices are planned from
+docs/plan/future/)
 ```
 
 The slice's file is then started with: what it is for, the tasks in the order
@@ -239,8 +242,8 @@ example multi-day track have been driven; the multi-day correction and the
 overnight areas were exercised in slice 10 (docs/plan/history.md).
 
 - [ ] Exercise one failed research/tool call and return an honest partial
-      result or actionable error. **Not V1** (owner, 2026-12-27; RC-6 in
-      slice-13.md), kept simple: exercised offline by the fault scenarios of
+      result or actionable error. **Not V1** (owner, 2026-12-27; slice 13's
+      RC-6, docs/plan/history.md), kept simple: exercised offline by the fault scenarios of
       testing § 6 (discovery, research, nothing retrieved), and live runs
       report what they could not research as unknown
       (`20261226T201739Z-multi-day-short`: «mapped without a name, so it
@@ -252,7 +255,9 @@ Clearly distinguish fixture-based runs from live research.
 
 Done when:
 The main scenario and correction work, actual delegation is observable,
-and no critical issue prevents demonstrating the result.
+and no critical issue prevents demonstrating the result. **Met** on
+`20261228T195705Z-multi-day` (slice 13): the request served, the correction a new
+version with the night kept, two research workers run on each of three days.
 
 ## 6. HTML views and demo GIF
 
@@ -300,19 +305,32 @@ of this milestone (docs/plan/future/v2.md § *Planner dynamic UI*).
 
 ### 6.2. The recording
 
-Slice 13 (docs/plan/slice-13.md).
+Slice 13 (closed 2026-12-29: docs/plan/history.md): a live smoke run,
+`20261228T195705Z-multi-day`, rendered from its transcript (RC-1).
 
-- [ ] Choose a short, representative scenario.
-- [ ] Prepare a clean run with public-safe input and output.
-- [ ] Capture the request, worker delegation, validation, and final report.
-- [ ] Show the rider page beside the terminal, so the result is visible as a
-      route and not only as output.
-- [ ] Include the correction, kept brief (§ V1 scope).
-- [ ] Remove secrets and sensitive information from the recording.
-- [ ] Label edited or accelerated playback.
-- [ ] Add the GIF to the README with the exact command or prompt used.
-- [ ] Include a static example report so the GIF is not the only way to
-      inspect the result.
+- [x] Choose a short, representative scenario: vision § Success's request
+      and correction on `example/multi-day.gpx`
+      (`tests/fixtures/smoke/vision/`).
+- [x] Prepare a clean run with public-safe input and output: the example
+      track and request, a model as the rider, so no person's words; the
+      example report checked for paths, addresses and variables.
+- [x] Capture the request, worker delegation, validation, and final report:
+      the GIF's beats, chosen by `docs/media/demo-cut.json` from the run's
+      transcript (`scripts/demo/render.py`).
+- [x] Show the rider page beside the rendered transcript of the session, so
+      the result is visible as a route and not only as output (reworded from
+      «beside the terminal»: the pane is drawn from the transcript, not
+      captured).
+- [x] Include the correction, kept brief (§ V1 scope): sent word for word,
+      the night kept, day 2 at 10:00, the conflict it made put to the rider.
+- [x] Remove secrets and sensitive information from the recording: the
+      renderer refuses a frame holding a home directory, a `/tmp/` path, an
+      e-mail address or a variable's value, and passed on the run's own
+      transcript; the owner looked at the GIF.
+- [x] Label edited or accelerated playback: on every frame and under the GIF
+      in the README.
+- [x] Add the GIF to the README with the exact command or prompt used.
+- [x] Include a static example report: `example/report/report-v3.md`.
 
 Done when:
 A visitor can quickly understand what the project does and see evidence
@@ -321,20 +339,36 @@ map without a browser test being required to prove it works.
 
 ## 7. Documentation update and publication check
 
-Updated in every slice. The final check is slice 13's last task (owner,
-2026-11-22).
+Updated in every slice. The final check was slice 13's (owner,
+2026-11-22), closed 2026-12-29.
 
-- [ ] Update README.md to distinguish working features from planned ones.
-- [ ] Document installation, credentials, required tools, and the demo command.
-- [ ] Describe the coordinator, workers, and deterministic tools briefly.
-- [ ] List the external services and development materials actually used.
-- [ ] Explain generated files and how to inspect a run.
-- [ ] Record known limitations and manual verification requirements.
-- [ ] Update the operating procedure to match implemented behavior.
-- [ ] Verify setup instructions from a clean environment.
-- [ ] Review repository history and tracked files for secrets and private data.
-- [ ] Confirm third-party attribution and redistribution requirements.
-- [ ] Remove stale instructions and mark this milestone's remaining work.
+- [x] Update README.md to distinguish working features from planned ones:
+      rewritten, each claim checked against the code.
+- [x] Document installation, credentials, required tools, and the demo command
+      (README § Quick start, QuickStart.md).
+- [x] Describe the coordinator, workers, and deterministic tools briefly
+      (README § How it works).
+- [x] List the external services and development materials actually used
+      (README § Sources and attribution, the shipped local facts included;
+      the libraries in `pyproject.toml`).
+- [x] Explain generated files and how to inspect a run (README § What a run
+      writes).
+- [x] Record known limitations and manual verification requirements (README
+      § Limitations).
+- [x] Update the operating procedure to match implemented behavior: read
+      against the skill step by step, ten differences settled, procedure
+      1.11v.
+- [x] Verify setup instructions from a clean environment: QuickStart's
+      commands from a fresh clone, the suite and ruff passing.
+- [x] Review repository history and tracked files for secrets and private data:
+      gitleaks over every commit, no leaks; the owner's words, paths and
+      author address reviewed and published as they are (owner).
+- [x] Confirm third-party attribution and redistribution requirements:
+      OpenStreetMap on every map, Wikipedia's licence in the report, the
+      tracks' sources in `example/README.md`, the local facts' pages in the
+      README.
+- [x] Remove stale instructions and mark this milestone's remaining work:
+      none remains.
 
 Done when:
 Someone else can understand the project, reproduce the example with their
@@ -349,7 +383,18 @@ source references (`20261123T204155Z-single-day`); daily start times and
 overnight areas appear in the result, and one correction preserves a locked
 decision (`20261215T133834Z-multi-day`, `lock_is_kept` passing).
 
-- [ ] One GPX and explicit preferences produce a saved proposed itinerary.
-- [ ] The report includes the experimental notice and verification tasks.
-- [ ] Incomplete research does not become fabricated certainty.
-- [ ] README instructions and the demo reflect the working implementation.
+- [x] One GPX and explicit preferences produce a saved proposed itinerary:
+      `20261228T195705Z-multi-day`, plan v3 saved, validated and accepted.
+- [x] The report includes the experimental notice and verification tasks:
+      `example/report/report-v3.md` § Notice and § Preparation and
+      verification.
+- [x] Incomplete research does not become fabricated certainty: testing § 6's
+      offline fault scenarios (discovery, research, nothing retrieved);
+      live runs name what they could not research as unknown
+      (`20261226T201739Z-multi-day-short`: «mapped without a name, so it
+      could not be researched»), and `20261228T195705Z-multi-day`'s report puts a museum's mapped
+      closing 4 min after arrival to the rider rather than settling it. A
+      live run with a failed call is V2 (§ 5, RC-6).
+- [x] README instructions and the demo reflect the working implementation:
+      the README checked against the code, the demo a live run of the
+      command it shows.
