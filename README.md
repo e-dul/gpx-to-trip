@@ -242,6 +242,8 @@ The package queries these sources:
 - **Wikipedia geosearch**: the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
 - **The websites OpenStreetMap lists for places**: the operator's own page, under its own terms.
 
+The package also ships local facts for Poland (`src/gpx_to_trip/data/local-facts/PL.json`): the Sunday trading ban and its exceptions from [zielonalinia.gov.pl](https://zielonalinia.gov.pl), and the shop chains' hours from [biedronka.pl](https://www.biedronka.pl) and [marketdino.pl](https://www.marketdino.pl). Each fact names its page and the date it was read; they are read from the file, never fetched during a run.
+
 Planning a trip sends data to third parties:
 
 - **Place discovery** (`find-places-along-route`) sends the route's coordinates to a third-party Overpass server.

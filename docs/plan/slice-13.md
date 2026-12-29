@@ -865,6 +865,52 @@ untracked. Seen for task 7: future/v2.md § The sources the repository
 ships says the shipped local facts quote pages the package never queries,
 an attribution question for the publication check.
 
+**Task 7, the publication check** (in progress, 2026-12-29). Findings, put to
+the owner the same day. **Decided (owner, 2026-12-29):** T-2 (a), left as
+it is, as RC-8; T-3 published as it is, the dates and places not private;
+T-4 as recommended, the README's line added; T-5 the owner merges
+`wip_v1` into `main` before the repository is made public. Left: the
+merge, the topics and the visibility, each the owner's on GitHub.
+
+- T-1, *keys, tokens and credentials*: none. `gitleaks detect --log-opts=--all`
+  (gitleaks found at `/usr/bin/gitleaks` on the owner's word; the first
+  `which` missed it): 478 commits, no leaks. `--no-git` over the working
+  tree: 326 findings, every one under the git-ignored `runs/`, none in a
+  tracked file. Before it, `git log -p --all` (480 commits, 49 MB) grepped for AWS, Anthropic,
+  OpenAI-style, GitHub, Slack, Google and Hugging Face key shapes, private
+  key blocks, bearer tokens, `api_key|secret|token|password = <value>`, the
+  model providers' variables with a value, and file names like `.env`,
+  `*.pem`, `id_rsa` or `credentials`. The one variable with a value is
+  `GPX_TO_TRIP_CONTACT=you@example.com`. E-mail addresses in the history:
+  the project's address, `example.*` placeholders, and two public addresses
+  of places from research (a parish and a museum).
+- T-2, *the owner's user name in paths.* `/home/emil/…` in 13 tracked
+  fixture files (worker results citing their brief's path: scenarios
+  `multi-day-alt`, `multi-day-short`, `route-1`, `route-1-research-faults`),
+  `-home-emil-…` or `~/gpx-trial…` in docs/plan/slice-13.md and
+  testing § 7, and 53 lines of the history.
+- T-3, *the owner's words in fixtures* (RC-7). The 42 files: 39 with
+  `stated`, `quotes` or `from_words` (request records and scenario inputs)
+  and the 3 dialogue fixtures, which hold each row's time and role and no
+  text. 155 distinct quotes, none naming a person. Dates: «date is dec 4tf
+  2026», «lets consider it starting july 5th 2027», «… may 3rd 2027»,
+  «Saturday 5 and Sunday 6 June 2027», «Saturday», «on Friday», «Tomorrow
+  at 9:00». Places: on the six example tracks, the owner's own two routes
+  included (Bardo, Srebrna Góra, Bielawa, Świdnica and a 17:00 train there;
+  Żmigród, Milicz), and Głogów.
+- T-4, *attribution.* Held: OpenStreetMap on every map and profile of the
+  example report (8 of 8) and in its register; Wikipedia's licence in the
+  report; the tracks' sources in example/README.md (RC-9); the recordings
+  under tests/fixtures are authored stand-ins (Wikipedia extracts «not
+  kept», websites' bodies under 250 characters). Open: the shipped local
+  facts (`src/gpx_to_trip/data/local-facts/PL.json`) are facts from
+  zielonalinia.gov.pl (25 citations), biedronka.pl and marketdino.pl, each
+  with its URL and retrieval date; the README's *Sources and attribution*
+  names only what the package queries.
+- T-5, *what a visitor sees.* `origin/main` is at `26caa79` (2026-10-26),
+  470 commits behind `origin/wip_v1`; GitHub shows the default branch's
+  README, so a public repository shows the October one.
+
 **Task 2, the scenario** (2026-12-28). A scratch dry run (testing § 6,
 `scripts/testing/dry_run.py`) of `example/request.json` at 18 km/h on
 `tests/fixtures/recordings/multi-day`, two cases:
