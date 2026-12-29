@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
+import deciders
 import mapper
 import pytest
 from cases import CASES, TURN_CASES, judge
-from deciders import pydantic_ai
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
 from mapper import Decision, Mapped, NightsQuestion, check
 from nodes import RECORDED, Steps
 from pydantic_ai.messages import ModelResponse, TextPart
@@ -51,39 +55,83 @@ def test_an_answer_code_cannot_use_is_an_escalation(nights, leftover, reason):
 QUESTION = NightsQuestion("Which nights?", "Bardo and Srebrna", AREAS, [3])
 
 
-def answering(*texts, seen=None):
-    """Pydantic AI's stand-in for a model: each text in turn, the last one repeated."""
+def pydantic_ai_model(respond):
+    return FunctionModel(lambda messages, _: ModelResponse(parts=[TextPart(respond(messages))]))
+
+
+class ChatStandIn(BaseChatModel):
+    """LangChain's side: JSON is sent as the call of the bound tool, other text as text."""
+
+    respond: Any
+
+    @property
+    def _llm_type(self) -> str:
+        return "stand-in"
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        text = self.respond(messages)
+        if text.startswith("{"):
+            call = {"name": "Mapped", "args": json.loads(text), "id": "1"}
+            message = AIMessage("", tool_calls=[call])
+        else:
+            message = AIMessage(text)
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+# Each library's decider, and its stand-in for a model.
+LIBRARIES = {
+    "pydantic-ai": (deciders.pydantic_ai, pydantic_ai_model),
+    "langchain": (deciders.langchain, lambda respond: ChatStandIn(respond=respond)),
+}
+
+
+def answering(library, cwd, *texts, seen=None):
+    """The library's decider over a model that gives each text in turn, the last one repeated."""
     left = list(texts)
 
-    def respond(messages, info):
+    def respond(messages):
         if seen is not None:
-            seen.append(messages)
-        return ModelResponse(parts=[TextPart(left.pop(0) if len(left) > 1 else left[0])])
+            seen.append(str(messages))
+        return left.pop(0) if len(left) > 1 else left[0]
 
-    return FunctionModel(respond)
-
-
-def test_a_language_model_answers_behind_the_same_boundary(tmp_path):
-    text = json.dumps({"nights": ["a", "c"], "leftover": [], "escalate": None})
-    decision = mapper.decide(pydantic_ai(tmp_path, answering(text)), QUESTION)
-    assert decision.refused is None
-    assert decision.mapped.nights == ["a", "c"]
-    assert decision.confidence is None
+    decider, model = LIBRARIES[library]
+    return decider(cwd, model(respond))
 
 
-def test_an_answer_out_of_shape_is_asked_again_then_escalated(tmp_path):
+@pytest.mark.parametrize("library", LIBRARIES)
+def test_a_language_model_answers_behind_the_same_boundary(library, tmp_path):
     text = json.dumps({"nights": ["a", "c"], "leftover": [], "escalate": None})
     seen = []
-    repaired = mapper.decide(pydantic_ai(tmp_path, answering("Sure!", text, seen=seen)), QUESTION)
+    decision = mapper.decide(answering(library, tmp_path, text, seen=seen), QUESTION)
+    assert decision.refused is None
+    assert decision.mapped == Mapped(nights=["a", "c"], leftover=[], escalate=None)
+    assert decision.confidence is None
+    [sent] = seen
+    assert "Bardo and Srebrna" in sent
+    assert "Never choose for them" in sent
+
+
+@pytest.mark.parametrize("bad", ["Sure!", '{"nights": "a"}'])
+@pytest.mark.parametrize("library", LIBRARIES)
+def test_an_answer_out_of_shape_is_asked_again_then_escalated(library, bad, tmp_path):
+    text = json.dumps({"nights": ["a", "c"], "leftover": [], "escalate": None})
+    seen = []
+    repaired = mapper.decide(answering(library, tmp_path, bad, text, seen=seen), QUESTION)
     assert repaired.refused is None
     assert len(seen) == 2
-    never = mapper.decide(pydantic_ai(tmp_path, answering("Sure!")), QUESTION)
+    seen.clear()
+    never = mapper.decide(answering(library, tmp_path, bad, seen=seen), QUESTION)
     assert never.refused.startswith("no valid answer")
+    assert len(seen) == 2
 
 
-def test_an_answer_in_shape_and_wrong_is_ours_to_refuse(tmp_path):
+@pytest.mark.parametrize("library", LIBRARIES)
+def test_an_answer_in_shape_and_wrong_is_ours_to_refuse(library, tmp_path):
     text = json.dumps({"nights": ["a", "x"], "leftover": [], "escalate": None})
-    decision = mapper.decide(pydantic_ai(tmp_path, answering(text)), QUESTION)
+    decision = mapper.decide(answering(library, tmp_path, text), QUESTION)
     assert decision.refused == "not a listed area: x"
 
 

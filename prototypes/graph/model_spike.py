@@ -47,6 +47,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--prompts", type=Path, help="Write each prompt here; nothing is sent.")
     parser.add_argument("--live", action="store_true", help="Call the model.")
+    parser.add_argument("--case", choices=[case.id for case in CASES], help="Only this one.")
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--decider", choices=deciders.DECIDERS, default="agent-sdk")
     parser.add_argument("--model", default=deciders.MODEL)
@@ -54,10 +55,11 @@ def main() -> int:
     args = parser.parse_args()
     if bool(args.prompts) == args.live or (args.live and not args.out):
         parser.error("one of --prompts DIR, or --live --out DIR")
+    cases = [case for case in CASES if args.case in (None, case.id)]
     proposed = proposals()
     if args.prompts:
         args.prompts.mkdir(parents=True, exist_ok=True)
-        for case in CASES:
+        for case in cases:
             said, held = case.recorded(), proposed[case.scenario]
             text = mapper.prompt(_question(said, held))
             (args.prompts / f"{case.id}.txt").write_text(f"{mapper.SYSTEM}\n---\n{text}\n", "utf-8")
@@ -66,7 +68,7 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     decider = deciders.DECIDERS[args.decider](args.out / "cwd", args.model)
     rows = []
-    for case in CASES:
+    for case in cases:
         said, held = case.recorded(), proposed[case.scenario]
         for trial in range(args.trials):
             decision = mapper.decide(decider, _question(said, held))

@@ -10,9 +10,11 @@ dependencies = [
     "claude-agent-sdk>=0.2.205",
     "dbos",
     "gpx-to-trip",
+    "langchain>=1.7.1",
+    "langchain-ollama>=1.2.0",
     "langgraph",
     "langgraph-checkpoint-sqlite",
-    "pydantic-ai-slim[claude-agent]",
+    "pydantic-ai-slim[claude-agent,openai]",
     # The replay these steps are compared with runs on the recording's clock.
     "time-machine>=3.6",
 ]
@@ -28,4 +30,5 @@ gpx-to-trip = { path = "../..", editable = true }
 
 [tool.pytest.ini_options]
 testpaths = ["."]
-addopts = "-n auto"
+# DBOS is measured and left out (owner, 2026-12-29); a `-k` given by hand replaces this one.
+addopts = "-n auto -k 'not dbos'"
