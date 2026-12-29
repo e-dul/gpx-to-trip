@@ -1,0 +1,31 @@
+# The architecture prototype's own environment: nothing here enters the package's
+# dependencies or its lock file.
+[project]
+name = "gpx-to-trip-graph-prototype"
+version = "0.0.0"
+description = "A throwaway prototype: a few procedure steps as a graph over a recorded run."
+requires-python = ">=3.12"
+dependencies = [
+    # The model node's call, as the smoke runs and trials make it.
+    "claude-agent-sdk>=0.2.205",
+    "dbos",
+    "gpx-to-trip",
+    "langgraph",
+    "langgraph-checkpoint-sqlite",
+    "pydantic-ai-slim[claude-agent]",
+    # The replay these steps are compared with runs on the recording's clock.
+    "time-machine>=3.6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-xdist>=3.9.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+gpx-to-trip = { path = "../..", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+addopts = "-n auto"
