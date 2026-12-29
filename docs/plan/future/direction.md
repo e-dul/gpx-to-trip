@@ -233,7 +233,7 @@ days keyed by number; I medium to large, batch 3 the most.
    today's replay unchanged.
 2. **The frontend is a local page for one user**: no hosting, no API key, no
    new personal-data transfer. Map tiles stay a choice of their own (the
-   page fetching them discloses the trip's location, PLAN.md § 6.1).
+   page fetching them discloses the trip's location, V1's § 6.1 (PLAN.md at `4081d4a`)).
 
 **Postponed (owner, 2026-12-25).**
 

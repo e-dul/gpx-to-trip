@@ -8,7 +8,7 @@ trip planner.
 These instructions are for agents developing the repository, not agents
 executing trip planning.
 
-Every session reads PLAN.md § Orientation, for where V1 stands and which
+Every session reads PLAN.md § Orientation, for where the work stands and which
 slice is active, and the head of the active slice's file under
 docs/plan/: its status and *To pick up*, the lines before its first `##`
 heading (engineering.md holds design notes awaiting the slice that needs them,

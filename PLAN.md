@@ -2,14 +2,13 @@
 
 ## Goal
 
-Build a working multi-agent V1 workflow that turns one GPX track and
-explicit preferences into a proposed cycling itinerary.
+V2 — the planner as a core: a typed backend, its frontends and experiments
+(docs/plan/future/v2.md, docs/plan/future/direction.md). The goal is
+written here when the owner approves § V2 scope; until then it is that
+direction, not a commitment.
 
-Prioritise a demonstrable end-to-end workflow over architecture completeness,
-planning quality, or polished presentation.
-
-V1 does not have to be perfect. It must make its limitations visible and
-must not invent facts, hide constraint violations, or claim verification
+What every version keeps from V1: a plan makes its limitations visible, and
+never invents facts, hides a constraint violation, or claims a verification
 that did not happen.
 
 ## Orientation
@@ -17,28 +16,19 @@ that did not happen.
 Read this section, then the head of the active slice's file: the first slice
 in § Slice order, its **Status** and **To pick up**. That head is the state of
 the work; this file does not repeat it. Everything else here is read when the
-work reaches it: § Planning the next slice when no slice is active, the
-milestone checklists (4 to 7) for what V1 still lacks. How a note leaves this
-file, and why a measurement is copied out of a run before it is cited, is
+work reaches it: § Slices when a slice is planned or started, § V2 scope for
+what V2 holds and still lacks. How a note leaves this file, and why a
+measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where V1 stands (2026-12-29): the workflow plans single and multi-day trips
-from a GPX track and a request, with real delegation to two research workers,
-every figure from a tested tool, and a validated plan. The package's
-structure is settled (10b, closed 2026-12-18 at 0.69.3), the report is
-written by code from a content core, with the agent's sections, maps and
-profiles (11, closed 2026-12-21 at 0.79.0), the fixes earlier slices
-found are built under one replay (11a, closed 2026-12-23 at 0.94.3), and
-the report is also a page for a browser, with a dev page per run (12, closed
-2026-12-24 at 0.95.0), and the consolidation after them kept the package's
-structure (12a, closed 2026-12-26 at 0.96.0), and a second round of
-stabilisation and improvements ended in two closing runs (12b, closed
-2026-12-27 at 0.104.0), and the recording with the publication check
-closed V1 (13, closed 2026-12-29 at 1.0.0). **V1 is complete**: the
-demo a rendered live run, the README what is built, the repository checked
-for publication. Closed
-slices and the commits holding their text are docs/plan/history.md; completed
-checklist items were cleared on 2026-12-15, the text before at 574eaab.
+Where the work stands (2026-12-29): **V1 is complete**, closed by slice 13
+at 1.0.0. The workflow plans single and multi-day trips from a GPX track and
+a request, with real delegation to two research workers, every figure from a
+tested tool, a validated plan, and a report written by code as an MD file and
+a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
+each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
+commits holding their text are docs/plan/history.md. V2 is being scoped: no
+slice is active.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -47,12 +37,16 @@ checklist items were cleared on 2026-12-15, the text before at 574eaab.
 
 - Work on one milestone at a time.
 - Keep tasks small enough to implement and exercise in a focused session.
-- Use the simplest implementation that supports the demonstration.
+- Use the simplest implementation that supports the slice's outcome.
 - Read materials just in time; research should unblock implementation.
 - Use files for persisted state unless a concrete need requires more.
 - Avoid framework comparisons, abstractions, and infrastructure without
   a demonstrated need.
 - Mark tasks complete only after running the relevant check or scenario.
+
+## Slices
+
+How work is cut, ordered, started and approved, whatever the version.
 
 The work is built in **slices**: one thin path through the whole procedure,
 end to end, finishing with a closed run directory someone can open. A slice
@@ -66,22 +60,6 @@ Each slice ends by recording what the run taught in the run's own notes, and
 then by writing the part that outlives the run into the slice's file under
 docs/plan/ — the run directory is not tracked. A lesson reaches
 docs/trip-planning/lessons.md only when a person promotes it.
-
-### V1 scope
-
-Decided by the owner, 2026-11-22.
-
-**What this table doesn't list is not in V1.** An issue found before V1 closes
-enters only when the owner calls it critical, and is then added here. Row
-order is not build order. *Not in V1* means V2 (docs/plan/future/). The rows
-of closed slices left the table on 2026-12-15 (text at 574eaab); what they
-left out of V1 is in docs/plan/future/.
-
-| Topic | Where | In V1 | Not in V1 | Still open |
-|---|---|---|---|---|
-| Recording | 13 | multi-day run with a correction shown on the rider page, static example report in MD | a failed call shown | |
-| Continuous integration | 13 | the offline suite and ruff run on GitHub on each push and pull request, on Python 3.12, as each session runs them by hand | the `network` tests, live trials and smoke runs; more than one Python version | |
-| Documentation | every slice; milestone 7 in 13 | updated in each slice, final check before publishing as slice 13's last task | | |
 
 ### Planning the next slice
 
@@ -97,7 +75,9 @@ slice needs to read:
   them. A note here is a candidate, not a commitment.
 - **docs/specification/index.md §5** — the assumptions a slice would be
   resting on, each Provisional one with what would revise it.
-- **Milestones 4–7 below** — what the checklists still have unticked.
+- **§ V2 scope** — its rows and milestone checklists, what they still have
+  unticked; until they are set, docs/plan/future/v2.md and
+  docs/plan/future/direction.md § Proposed slices.
 - **What a human-driven pass found** — the project owner planning a trip by
   hand against this procedure, and the scenarios that pass suggests (passes 1
   and 2, docs/plan/history.md). They outrank every register above them for
@@ -148,7 +128,7 @@ deleted are in docs/plan/history.md.
 
 ```
 (none: V1 closed as 1.0.0 on 2026-12-29; V2's slices are planned from
-docs/plan/future/)
+docs/plan/future/direction.md § Proposed slices once the owner approves them)
 ```
 
 The slice's file is then started with: what it is for, the tasks in the order
@@ -193,208 +173,31 @@ to another level on the owner's word.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future/** — V2 and beyond, one file per version with an
-  index: what no slice before V1 needs, and what is deferred past every
-  version so far. Proposed directions, not commitments.
+  index: v2.md and direction.md are what § V2 scope is cut from; V3 and later
+  are proposed directions, not commitments; the index also holds what is
+  deferred past every version so far.
 
-## 4. Complete the planning workflow
+## V2 scope
 
-The runtime skeleton (milestones 1 to 3, docs/plan/history.md) became a
-workflow that plans a single or multi-day trip, and its report is emitted by
-code (slice 11, closed 2026-12-21: docs/plan/history.md).
+Scaffolding, filled when the owner scopes V2. **What the table doesn't list
+is not in V2**; *Not in V2* means V3 or later (docs/plan/future/). An issue
+found once the scope is set enters only when the owner calls it critical.
+Row order is not build order.
 
-### 4.1. Tools this milestone needs
+Decided (owner, 2026-12-25; docs/plan/future/direction.md § Proposed
+slices): the `/plan-trip` skill stays supported through V2, the baseline each
+new path is measured against; the frontend is a local page for one user.
 
-Each tool belongs in deterministic code rather than in model output; the
-ones this milestone needed are built (completed items cleared 2026-12-21,
-the text before at 2b346a7).
+| Topic | Where | In V2 | Not in V2 | Still open |
+|---|---|---|---|---|
+| | | | | |
 
-Keep each one small and in the existing response envelope (D-02). Do not add
-tools beyond what the workflow below actually calls.
+### Milestones
 
-Tools that can return an unbounded collection write the artifact into the run
-directory and return a path with a bounded summary, as `export-days` does
-(D-02b).
+None yet: set with the approved slices, each with its checklist and its
+*Done when*.
 
-### 4.2. Workflow behavior
+## V2 acceptance
 
-Real delegation is required:
-Workers must execute bounded tasks in separate agent contexts.
-Do not simulate delegation with role-labelled sections in one response.
-
-Sequential worker execution is acceptable. Parallel execution, automatic
-retries, and sophisticated recovery are optional.
-
-Done when:
-One command or prompt runs the example from GPX and request through actual
-worker delegation to a complete multi-day plan, basic and with its limits
-stated (§ V1 scope), validated in code, with sources and a readable report.
-Every calculation and persistence step in that path runs through a tested
-tool, and so do the report's notice, day table, source register and checklist.
-The report's other prose is the agent's in V1.
-
-## 5. Exercise the V1 scenario
-
-Use one manageable example trip. Avoid designing a large evaluation suite
-before the basic workflow works.
-
-"One trip" bounds the suite, not the evidence. Two single-day routes and the
-example multi-day track have been driven; the multi-day correction and the
-overnight areas were exercised in slice 10 (docs/plan/history.md).
-
-- [ ] Exercise one failed research/tool call and return an honest partial
-      result or actionable error. **Not V1** (owner, 2026-12-27; slice 13's
-      RC-6, docs/plan/history.md), kept simple: exercised offline by the fault scenarios of
-      testing § 6 (discovery, research, nothing retrieved), and live runs
-      report what they could not research as unknown
-      (`20261226T201739Z-multi-day-short`: «mapped without a name, so it
-      could not be researched»); a live run with a failed call is V2
-      (docs/plan/future/v2.md § 3).
-
-Use recorded research fixtures for repeatable checks where useful.
-Clearly distinguish fixture-based runs from live research.
-
-Done when:
-The main scenario and correction work, actual delegation is observable,
-and no critical issue prevents demonstrating the result. **Met** on
-`20261228T195705Z-multi-day` (slice 13): the request served, the correction a new
-version with the night kept, two research workers run on each of three days.
-
-## 6. HTML views and demo GIF
-
-A plan is a route, places along it, and the gaps between them; those read off a
-map in a second and off JSON slowly. The views exist to make the demo legible
-and, before that, to make a run inspectable while developing — the whole-trip
-judgement in procedure §7 is the kind of thing a map answers and a transcript
-does not.
-
-### 6.1. HTML views
-
-Slice 12 (closed 2026-12-24: docs/plan/history.md), on the MD report and
-its maps (D-16).
-
-- [x] Render the rider page by converting the MD report to HTML: its
-      content as the MD has it, its closing metadata's paths included, and
-      a stylesheet that adjusts widths and rules a table's cells (owner,
-      2026-12-23). Converting
-      is safe because code writes the whole MD and nothing edits it.
-- [x] Render a separate dev page of a run's intermediate data, in the
-      procedure's step order: the request versions, the track, the places
-      found with their categories, the service gaps, the elevation profile,
-      what the rider named and what it resolved to, the variants, the
-      research's claims and failures, the saved versions and the day
-      exports. What it
-      shows of the run stays on it: the rider page holds the report's own
-      paths and nothing more.
-- [x] Both are written by the package and open as a file: no server, no
-      script that recomputes a figure, no second interface to the tools, and
-      no write to a plan. Anything shown comes from an artifact, the boundary
-      D-06c draws for notes.
-- [x] Draw the searched corridor and the service gaps explicitly, and show
-      where elevation was not measured, which the model counts flat (D-09).
-      A blank region of a map reads as "nothing is there" when it means
-      "nothing was searched", which is D-04's rule with more at stake than in
-      text.
-- [x] Attribute OpenStreetMap contributors (ODbL, D-11). The map is offline
-      SVG with no tiles, so opening a page discloses no location; a basemap is
-      V2.
-- [x] Test both pages offline over a fixture run, without a browser.
-
-Read-only on purpose. Clicking a candidate set, adjudicating which place a
-name meant, or anything else that feeds a choice back into planning is not part
-of this milestone (docs/plan/future/v2.md § *Planner dynamic UI*).
-
-### 6.2. The recording
-
-Slice 13 (closed 2026-12-29: docs/plan/history.md): a live smoke run,
-`20261228T195705Z-multi-day`, rendered from its transcript (RC-1).
-
-- [x] Choose a short, representative scenario: vision § Success's request
-      and correction on `example/multi-day.gpx`
-      (`tests/fixtures/smoke/vision/`).
-- [x] Prepare a clean run with public-safe input and output: the example
-      track and request, a model as the rider, so no person's words; the
-      example report checked for paths, addresses and variables.
-- [x] Capture the request, worker delegation, validation, and final report:
-      the GIF's beats, chosen by `docs/media/demo-cut.json` from the run's
-      transcript (`scripts/demo/render.py`).
-- [x] Show the rider page beside the rendered transcript of the session, so
-      the result is visible as a route and not only as output (reworded from
-      «beside the terminal»: the pane is drawn from the transcript, not
-      captured).
-- [x] Include the correction, kept brief (§ V1 scope): sent word for word,
-      the night kept, day 2 at 10:00, the conflict it made put to the rider.
-- [x] Remove secrets and sensitive information from the recording: the
-      renderer refuses a frame holding a home directory, a `/tmp/` path, an
-      e-mail address or a variable's value, and passed on the run's own
-      transcript; the owner looked at the GIF.
-- [x] Label edited or accelerated playback: on every frame and under the GIF
-      in the README.
-- [x] Add the GIF to the README with the exact command or prompt used.
-- [x] Include a static example report: `example/report/report-v3.md`.
-
-Done when:
-A visitor can quickly understand what the project does and see evidence
-that the multi-agent workflow actually runs, and a run can be inspected on a
-map without a browser test being required to prove it works.
-
-## 7. Documentation update and publication check
-
-Updated in every slice. The final check was slice 13's (owner,
-2026-11-22), closed 2026-12-29.
-
-- [x] Update README.md to distinguish working features from planned ones:
-      rewritten, each claim checked against the code.
-- [x] Document installation, credentials, required tools, and the demo command
-      (README § Quick start, QuickStart.md).
-- [x] Describe the coordinator, workers, and deterministic tools briefly
-      (README § How it works).
-- [x] List the external services and development materials actually used
-      (README § Sources and attribution, the shipped local facts included;
-      the libraries in `pyproject.toml`).
-- [x] Explain generated files and how to inspect a run (README § What a run
-      writes).
-- [x] Record known limitations and manual verification requirements (README
-      § Limitations).
-- [x] Update the operating procedure to match implemented behavior: read
-      against the skill step by step, ten differences settled, procedure
-      1.11v.
-- [x] Verify setup instructions from a clean environment: QuickStart's
-      commands from a fresh clone, the suite and ruff passing.
-- [x] Review repository history and tracked files for secrets and private data:
-      gitleaks over every commit, no leaks; the owner's words, paths and
-      author address reviewed and published as they are (owner).
-- [x] Confirm third-party attribution and redistribution requirements:
-      OpenStreetMap on every map, Wikipedia's licence in the report, the
-      tracks' sources in `example/README.md`, the local facts' pages in the
-      README.
-- [x] Remove stale instructions and mark this milestone's remaining work:
-      none remains.
-
-Done when:
-Someone else can understand the project, reproduce the example with their
-own credentials, and recognise its limitations.
-
-## V1 demonstration acceptance
-
-Met, each on a recorded run: a coordinator delegates to at least two focused
-research workers (`20261121T184954Z-single-day-alt`); route and schedule
-calculations use deterministic tools, and material researched claims retain
-source references (`20261123T204155Z-single-day`); daily start times and
-overnight areas appear in the result, and one correction preserves a locked
-decision (`20261215T133834Z-multi-day`, `lock_is_kept` passing).
-
-- [x] One GPX and explicit preferences produce a saved proposed itinerary:
-      `20261228T195705Z-multi-day`, plan v3 saved, validated and accepted.
-- [x] The report includes the experimental notice and verification tasks:
-      `example/report/report-v3.md` § Notice and § Preparation and
-      verification.
-- [x] Incomplete research does not become fabricated certainty: testing § 6's
-      offline fault scenarios (discovery, research, nothing retrieved);
-      live runs name what they could not research as unknown
-      (`20261226T201739Z-multi-day-short`: «mapped without a name, so it
-      could not be researched»), and `20261228T195705Z-multi-day`'s report puts a museum's mapped
-      closing 4 min after arrival to the rider rather than settling it. A
-      live run with a failed call is V2 (§ 5, RC-6).
-- [x] README instructions and the demo reflect the working implementation:
-      the README checked against the code, the demo a live run of the
-      command it shows.
+None yet: what V2 shows at its close, each item met on a recorded run or a
+named test, set with the scope.

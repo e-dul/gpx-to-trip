@@ -127,7 +127,7 @@ separate config file.
 
 ## Where to look next
 
-- [PLAN.md](../../PLAN.md) — active milestone and what is deferred; the slice
+- [PLAN.md](../../PLAN.md) — where the work stands, the slices, the V2 scope; the slice
   detail, engineering notes and future versions are under [docs/plan/](../plan)
 - [specification/](../specification/index.md) — requirements, assumptions, decisions
 - [trip-planning/procedure/](../trip-planning/procedure/index.md) — intended runtime

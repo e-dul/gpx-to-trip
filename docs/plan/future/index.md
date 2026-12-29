@@ -2,7 +2,8 @@
 
 Proposed directions, not commitments. PLAN.md § Where the rest of the plan
 lives says when this folder is read: when a version reaches it, not before.
-None of it is a prerequisite for the current milestone. Reprioritise it from
+V2 has reached it: v2.md and direction.md are what PLAN.md § V2 scope is
+cut from; nothing in V3 or later is a prerequisite for it. Reprioritise it from
 experience with the working workflow and actual trips, and do not implement a
 future feature unless it is part of the active task.
 
@@ -27,9 +28,10 @@ Beside the version files:
 | [direction.md](direction.md) | the owner's direction for after V1, the planner as a core for technical experiments, with the evidence and the experiments so far; read when V2 is scoped |
 | [research/router-cascade.md](research/router-cascade.md) | an outside research note on routers and model cascades, the reference direction.md reads |
 
-V1 is PLAN.md § V1 scope. An item V1 takes leaves this folder for the slice
-that builds it, or for docs/plan/engineering.md with a note naming its V1 row;
-it is never kept here.
+V1's scope is PLAN.md at `4081d4a`, closed at 1.0.0; PLAN.md § V2 scope is
+the base scope now. An item stays in its version's file until a slice takes
+it, and then leaves this folder for that slice. Engineering detail for an item goes to
+docs/plan/engineering.md, in a note naming the item; the item stays here.
 
 ## Deferred past every version so far
 
