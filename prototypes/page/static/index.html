@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPX to Trip: playback</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <strong>GPX to Trip</strong>
+  <span id="run" class="quiet"></span>
+  <span class="tag">Playback of a recorded run</span>
+</header>
+<main>
+  <section id="talk" aria-label="Conversation">
+    <div id="chat" aria-live="polite"></div>
+    <div id="workers" hidden></div>
+    <div id="turn"></div>
+  </section>
+  <section id="pane" aria-label="Trip">
+    <nav role="tablist">
+      <button role="tab" data-tab="route" aria-selected="true">Route</button>
+      <button role="tab" data-tab="report" aria-selected="false" disabled>Report</button>
+      <button role="tab" data-tab="debug" aria-selected="false">Debug</button>
+    </nav>
+    <div id="route" class="tab">
+      <div class="bar">
+        <div id="days" class="choices"></div>
+        <span id="stage" class="quiet"></span>
+        <label id="tiles-label"><input type="checkbox" id="tiles"> Map background</label>
+      </div>
+      <div id="map"></div>
+      <div id="profile"></div>
+    </div>
+    <div id="report" class="tab" hidden>
+      <div class="bar"><div id="versions" class="choices"></div></div>
+      <iframe id="page" title="Trip report" sandbox></iframe>
+    </div>
+    <div id="debug" class="tab" hidden></div>
+  </section>
+</main>
+<footer>
+  <button id="prev-message" title="Previous message (Shift+Left)">⏮</button>
+  <button id="prev" title="Previous step (Left)">◀</button>
+  <button id="play" title="Play or pause (Space)">▶ Play</button>
+  <button id="next" title="Next step (Right)">▶</button>
+  <button id="next-message" title="Next message (Shift+Right)">⏭</button>
+  <div id="track">
+    <input type="range" id="at" min="0" value="0" aria-label="Moment in the run">
+    <div id="ticks" aria-hidden="true"></div>
+  </div>
+  <span id="clock"></span>
+  <span id="now" class="quiet"></span>
+</footer>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
