@@ -125,8 +125,8 @@ INSTRUCTIONS = (".claude/skills/plan-trip", "docs/trip-planning")
 # Inside the worktree, what holds a case's answer: the fixtures and the plan files.
 HIDDEN_IN_REPO = ("tests", "docs/plan")
 GRADER_MODEL = "claude-sonnet-5-5"
-# The planner a trial restarts by default: the smoke run's (owner, 2026-12-07), cheaper
-# than the launcher's Opus at medium; `--planner-model` and `--planner-effort` change it.
+# The planner a trial restarts by default: the smoke run's and the launcher's (owner,
+# 2026-12-07, 2026-12-29); `--planner-model` and `--planner-effort` change it.
 PLANNER = {"model": "sonnet", "effort": "high"}
 OUTSIDE = "(a path outside the run)"
 

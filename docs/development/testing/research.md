@@ -111,8 +111,8 @@ uv run python scripts/testing/worker_trial.py tests/fixtures/workers/<case> --se
 - **The session.** The Agent SDK (§ 11), project settings only, the
   worker's tools and `Agent`, no skill listed. The main session is told to delegate the brief
   and nothing else, as the skill delegates; it runs on Sonnet at high, the
-  smoke run's planner setting (owner, 2026-12-07), since on the default Opus
-  its handover was 20–45% of a constant trial's cost and over 90% of an
+  smoke run's planner setting (owner, 2026-12-07), since on Opus, the launcher's
+  default then, its handover was 20–45% of a constant trial's cost and over 90% of an
   empty one's. The worker's model is its definition's. Read deny rules keep the session
   out of every transcript folder, every session's scratch, the source
   repository and `T/results`. The worker's own path hook (D-91) limits it to

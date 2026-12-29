@@ -1,106 +1,243 @@
 # GPX to Trip
 
-Turn a GPX track into a researched cycling trip plan.
+An experimental, agent-assisted planner on Claude Code that turns a GPX track
+into a cycling itinerary: daily stages with start times, researched stops,
+resupply and overnight areas, checked by code.
 
-GPX to Trip is an experimental, agent-assisted planner that combines an existing GPX track, your preferences, and external information to propose daily stages, sightseeing stops, potential overnight areas, and resupply options.
+![A three-day plan on the Velo Dunajec track: the request, the research workers, validation, the rider page, and a correction](docs/media/demo.gif)
 
-Status: early development. The capabilities below describe the intended first version, not a list of completed features.
+*Rendered from the session transcript of a live Claude Code run; the rider is
+a model given a brief; shortened and sped up. The planning session took 22 minutes.*
 
-> **Experimental** — Generated plans may contain errors, omissions, outdated information, and inaccurate estimates. Independently verify all plan details before use, particularly route access and rideability, opening hours, resupply, overnight arrangements, and timing. Source citations and automated validation do not guarantee correctness, availability, or safety. A generated plan is a planning aid, not a confirmed itinerary.
+> **Experimental.** A plan may contain errors, omissions, outdated information
+> and inaccurate estimates. Verify route access and rideability, opening
+> hours, resupply, overnight arrangements and timing yourself before you ride.
+> Sources and validation do not guarantee correctness, availability or
+> safety. A plan is a planning aid, not a confirmed itinerary.
 
-## The idea
+## What it does
 
-You already have a track. Turning it into a trip still means deciding where to finish each day, what to visit, where to find supplies, and whether everything fits into the available time.
+You give it a track you already have and a sentence about the ride. It:
 
-GPX to Trip aims to help with that work while keeping the original track as the route backbone. Plans should explain their recommendations, expose uncertainties, and support corrections without unnecessarily rebuilding the whole itinerary.
+- drafts the request from your words, shows which values are yours and which
+  it assumed, and asks about the gaps that matter;
+- splits a multi-day trip into days against your *preferred* and *max*
+  limits, with code proposing the splits and you choosing the nights; a day
+  with 1000 m of climbing is not counted as the same distance on the flat;
+- finds sights, food, water, shops and overnight areas along the track in
+  OpenStreetMap, and sends two research workers to check the selected ones:
+  what a place is, whether it is open on your date, how long a visit takes;
+- assembles each day's timeline, validates it against your hard limits, and
+  saves a plan version with a GPX file per day and a report with maps, height
+  profiles, sources, and what you still need to verify;
+- takes corrections as new plan versions that keep what you fixed, and says
+  what changed and what conflicts.
 
-Example request:
+## The demo
 
-> Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
-
-Example correction:
-
-> Keep the overnight area, start Day 2 at 10:00, add this attraction, and stay within the daily time limit.
-
-## Planned first version
-
-- Read one GPX track and calculate route and stage statistics, including how the climbing is distributed along the route.
-- Propose daily stages based on preferences, terrain, and hard constraints—a day with 1000 m of climbing is not a day of the same distance on the flat.
-- Include explicit daily start times, estimated riding and stop durations, and finish times.
-- Find overnight, resupply, and sightseeing candidates along the track, and research the selected ones.
-- Suggest potential overnight areas—not specific accommodation offers.
-- Produce a report with sources, assumptions, unresolved questions, and a preparation checklist.
-- Save a structured plan and export daily GPX files.
-- Support revisions that preserve accepted decisions where possible.
-
-Rest days, post-trip feedback, preference memory, and explicit information-refresh operations are planned for later iterations.
-
-## Design principles
-
-- Calculations belong in code. Models interpret requirements, research options, and explain trade-offs; deterministic tools handle route calculations and constraint checks.
-- Evidence stays visible. Reports link important external claims to sources and include a source register.
-- Uncertainty is part of the result. Missing, conflicting, and unverified information must not be presented as established fact.
-- Preferences are not hard limits. “Prefer 70 km” and “never exceed 90 km” have different meanings.
-- Plans persist outside the conversation. Saved artifacts should make plans and revisions inspectable.
-- Start simple. Use the simplest runtime that supports the workflow—a planning entry point, focused research workers, and deterministic tools—and add orchestration machinery only when a concrete limitation requires it.
-
-## Initial development target
-
-Build one small end-to-end scenario:
+The recording above is the run behind [the example report](example/report/report-v3.md).
+It opened with this request, typed as the Claude Code command:
 
 ```text
-GPX + explicit preferences
-            ↓
-Route analysis and candidate stages
-            ↓
-Bounded research and schedule assembly
-            ↓
-Validation
-            ↓
-Saved plan + report + daily GPX files
+/plan-trip @example/multi-day.gpx Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
 ```
 
-Then exercise one correction and show what changed, what remained fixed, and whether any constraints are now in conflict.
+Asked by the planner, the rider gave the dates, a day of at most 8 hours with
+stops, and 18 km/h. After the first plan was saved, the rider sent this
+correction:
 
-## Getting started
+```text
+Keep the overnight area, start day 2 at 10:00, add the royal castle ruins in Nowy Sącz, and stay within my daily time limit.
+```
 
-Install with [QuickStart.md](QuickStart.md) (`uv sync`), then start a planning session from a terminal and ask for a plan:
+The castle ruins were already in day 2, so the planner kept both nights and
+moved day 2's start. The later start brought a museum to within 4 minutes of
+its closing; the planner flagged it and recommended dropping it, and the
+rider agreed.
+
+The rider was not a person: the session was started by
+`scripts/testing/smoke_run.py`, which plays the rider with a model given a
+brief, so the run can be repeated and checked against expected outcomes. You
+type the same `/plan-trip` command in your own session. The planning session
+took about 22 minutes and cost about $6 in API usage, with Sonnet at high effort as the
+planner and Haiku as the research workers.
+[example/README.md](example/README.md) says more about the run and the
+example tracks.
+
+## Why this exists
+
+I plan cycling trips on tracks I already have: well-known routes, or a line
+drawn around a few places I want to see. The track is the easy part. What
+takes the time is what lies along it: which places are worth stopping for,
+where to find food and supplies, where each day can end, and whether it all
+fits into the hours I have. GPX to Trip started as an experiment to see
+whether a language model with the right tools could do that work in a way I
+could trust.
+
+**A repeatable result with clear limits, not invented information in a nice
+package.** The main finding is where the line between the model and the code
+falls. The model reads the request, chooses what to research and explains
+its choices. Code computes every distance, time and fit, checks every limit,
+and writes the report, so a figure in a plan comes from a tested tool and not
+from the model's arithmetic. What no source states stays unknown rather than
+being guessed. A correction revises the saved plan and keeps what the rider
+fixed, instead of planning the trip again.
+
+**An experiment in building almost entirely with an LLM, from scratch.**
+The project started from an empty repository, and almost none of its code was
+written by a person. Adding many features fast without
+ways to check their quality caused problems early on, so the work moved to a
+steadier routine:
+
+- a specification of requirements and decisions, each change checked against
+  it;
+- work in slices, each with a *Done when* stated before it is built;
+- about 3,600 offline tests and CI on every push;
+- replays of recorded runs to see what a change alters;
+- smoke runs, live planning sessions where a model plays the rider from a
+  brief, checked against labels.
+
+From 2 November to 28 December 2026, development recorded 54 planning runs
+in the repository, and about 50 more in separate smoke runs.
+
+## Quick start
+
+You need:
+
+- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/);
+- [Claude Code](https://docs.claude.com/en/docs/claude-code), logged in: the
+  planner and its workers run in it, and its usage is billed to your account;
+- on Linux, [bubblewrap](https://github.com/containers/bubblewrap), for the
+  launcher's sandbox (Claude Code's sandboxing documentation);
+- `GPX_TO_TRIP_CONTACT` set to your own e-mail address or a URL. The
+  package sends no address of its own: every request to OpenStreetMap's
+  Overpass, Wikipedia, Wikidata and the places' websites names yours in its
+  User-Agent, as their operators ask. Without it, Wikimedia counts the
+  client as unidentified and allows it 10 requests a minute, so some of a
+  run's summaries can fail to fetch.
 
 ```bash
-scripts/runtime/plan_trip.sh            # --model and --effort optional: Opus at medium by default
+git clone https://github.com/e-dul/gpx-to-trip.git
+cd gpx-to-trip
+uv sync
+export GPX_TO_TRIP_CONTACT=you@example.com
+scripts/runtime/plan_trip.sh       # --model and --effort optional: Sonnet at high by default
 ```
+
+Then, in the session it opens, the demo's request:
 
 ```text
-/plan-trip my-ride.gpx — Saturday, nothing over 70 km, I like castles
+/plan-trip @example/multi-day.gpx Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.
 ```
 
-The launcher starts Claude Code with the project's settings only, no MCP servers, the tools the planning needs, Bash in a sandbox that may reach the web (Overpass, Wikipedia and the places' own websites) but not your other Claude Code sessions' transcripts. That makes each step cheaper than a session opened in an editor. `/plan-trip` in any Claude Code session in this repository works too, without those limits. The sandbox needs bubblewrap on Linux (Claude Code's sandboxing documentation); where it cannot start, the session does not start.
+or your own track and a sentence: `/plan-trip my-ride.gpx Saturday, nothing
+over 70 km, I like castles`.
 
-A track and a sentence is all it needs. The agent drafts the request from your words, shows you which values are yours and which it assumed, and asks about the gaps that matter before it plans anything. It then inspects the route, finds places along it, researches a bounded set of them, assembles and validates the day, and writes everything into a timestamped run directory: `runs/<id>/report/report-v<N>.md` is the plan as a reader gets it, its maps and height profiles in `report-v<N>/` beside it; `report-v<N>.html` is the same report as a page to open in a browser or on a phone; `notes.md` is why it looks that way; `exports/` holds a GPX per riding day.
+The launcher starts Claude Code with the project's settings only, no MCP
+servers, the tools the planning needs, and Bash in a sandbox that may reach
+the web but not your other Claude Code sessions' transcripts, which makes
+each step cheaper than a session opened in an editor; where the sandbox
+cannot start, the session does not start. `/plan-trip` in any Claude
+Code session in this repository works too, without those limits.
 
-What is not finished yet: multi-day planning is basic: you split the trip by naming each night's overnight area, from an outline code proposes; the whole-trip review is code's figures across the days with the planning agent's own judgement, not an independent audit; the report's pages show what the Markdown report says, without a basemap or interactive maps. The deterministic layer underneath — route inspection, place discovery, time budgets, placement, validation, exports, run directories — is usable on its own without an LLM, which is what [QuickStart.md](QuickStart.md) documents, and it stays independent of Claude Code and of any model provider. [docs/development/index.md](docs/development/index.md) has the code structure.
+[QuickStart.md](QuickStart.md) covers installing uv, running the tests, and
+using the deterministic tools on their own, without a model.
+
+## How it works
+
+Three parts, each with its own job:
+
+- **The planner**: Claude in Claude Code, following the `plan-trip` skill
+  (`.claude/skills/plan-trip/`) and its procedure
+  ([docs/trip-planning/procedure/](docs/trip-planning/procedure/index.md)):
+  it talks to the rider, decides what to research, chooses among the options
+  code computes, and explains the plan.
+- **Two research workers**, `research-sights` and `research-services`
+  (`.claude/agents/`): Claude subagents the planner starts in the background,
+  each with a brief of selected places. They search the web and the places'
+  own pages and return structured findings with their sources.
+- **The deterministic tools**: the `gpx-to-trip` command-line program, a
+  Python package with no dependency on a model. It inspects the route,
+  queries OpenStreetMap, proposes day splits, builds each day's timeline,
+  validates the plan, and writes every document of a run: the request, the
+  places, the plan versions, the exports and the report. `gpx-to-trip --help`
+  lists its commands by planning step.
+
+The planner never does arithmetic the rider relies on: a distance, a time or
+a fit put to the rider comes from a command. A preference is not a limit:
+«prefer 70 km» exceeded is a warning, «never exceed 90 km» a hard limit no
+plan breaks. The plan and its history live in files, not in the
+conversation. [docs/vision.md](docs/vision.md) holds the principles, and
+[docs/development/architecture.md](docs/development/architecture.md) the
+package's structure.
+
+## What a run writes
+
+Every session writes into its own folder, `runs/<id>/` (not tracked):
+
+| Path | What it is |
+|---|---|
+| `report/report-v<N>.md` | the plan as the rider reads it, one per plan version, with its maps and height profiles in `report/report-v<N>/` |
+| `report/report-v<N>.html` | the same report as a page for a browser or a phone |
+| `exports/` | a GPX file per riding day |
+| `notes.md` | why the plan looks as it does: what was decided, rejected, left open |
+| `plans/`, `input/`, `places/`, `workers/`, `validation/` | the plan versions, the request versions, what OpenStreetMap returned, the research, the checks |
+
+To look inside a run, `uv run python scripts/inspect/dev_page.py runs/<id>`
+writes its intermediate data as one HTML page in the procedure's step order.
+[docs/trip-planning/run-layout.md](docs/trip-planning/run-layout.md) describes
+every file.
 
 ## Limitations
 
-- The system does not comprehensively verify real-world route access or rideability.
-- Suggested overnight areas do not establish that suitable accommodation exists or is available.
-- Mapped shops, water points, and attractions may be closed or unavailable.
-- Travel times, effort, and elevation statistics depend on assumptions and input-data quality.
-- Research is bounded; failing to find an option does not prove that none exists.
-- Automated validation checks consistency with recorded data and constraints—not complete agreement with reality.
-- Bookings, payments, and contacting service providers are outside the first version.
+What 1.0.0 does not do:
+
+- Plan routes. The track you give is the route, and it never changes it: no
+  routes found, no detour routed to a stop off the track, no way around a
+  closed road or a hill.
+- Book, navigate, or contact anyone. It suggests overnight *areas*, never a
+  place to stay, and gives no turn-by-turn directions, payments, or
+  reservations.
+- Cross time zones: the whole trip is assumed to be in one.
+
+What a plan cannot promise:
+
+- Route access and rideability are not verified.
+- An overnight area does not mean a place to stay exists or is available.
+- Mapped shops, water points and sights may be closed, gone, or not on the
+  map at all. Absence from OpenStreetMap is not evidence that nothing is
+  there.
+- Times, effort and elevation figures rest on assumptions and on the track's
+  data; missing elevation is counted flat, and the report says where.
+- Research is bounded: a few places a day are checked. What it cannot find
+  stays unknown in the plan rather than being filled in.
+- Validation checks the plan against its own data and your limits, not
+  against reality. The review of the whole trip is code's figures across the
+  days with the planner's own judgement, not an independent audit.
+- The maps are drawn offline from the track and OpenStreetMap's places: no
+  basemap, nothing interactive.
+
+What the project is:
+
+- Tested in Poland. In principle it works wherever OpenStreetMap covers the
+  route, but its research and local facts have only been exercised on Polish
+  routes.
+- Not the most efficient solution, and not high-quality code; later versions
+  may change both.
+
+Every report ends its plan with *Preparation and verification*: what you
+check yourself before the ride, such as opening hours with no source for the
+date, or an area with no confirmed place to stay.
 
 ## Sources and attribution
 
 The package queries these sources:
 
-- **OpenStreetMap**, through an [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) server (by default `ovp.dresel.systems`): the places along the route. [© OpenStreetMap contributors, Open Database License](https://www.openstreetmap.org/copyright); the reports carry the attribution.
+- **OpenStreetMap**, through an [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) server (by default `ovp.dresel.systems`): the places along the route. [© OpenStreetMap contributors, Open Database License](https://www.openstreetmap.org/copyright); the reports and maps carry the attribution.
 - **Wikipedia page summaries**: what a place is. [Text under CC BY-SA 4.0](https://en.wikipedia.org/wiki/Wikipedia:Copyrights); the reports carry the attribution where a plan cites a summary.
 - **Wikidata entity data**: a place's identity and links. [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing), no attribution required.
 - **Wikipedia geosearch**: the articles near a sight that has no Wikipedia or Wikidata link of its own. [Same terms as Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Copyrights).
 - **The websites OpenStreetMap lists for places**: the operator's own page, under its own terms.
-
-Presence in OpenStreetMap is not verification that a place exists, is open, or is reachable, and absence from it is not evidence that nothing is there.
 
 Planning a trip sends data to third parties:
 
@@ -111,13 +248,30 @@ Planning a trip sends data to third parties:
 
 The other commands make no network requests.
 
-**Contact.** The project's contact address is gpx.to.trip.planner@gmail.com. The package sends no address of its own: set `GPX_TO_TRIP_CONTACT` to yours (an e-mail address or a URL) and every request to Overpass, Wikipedia, Wikidata and the listed websites names it in its User-Agent, as their operators ask. Without it, Wikimedia counts the client as unidentified and allows it 10 requests a minute, so some of a run's summaries can fail to fetch.
+Each report ends with a register of the sources the plan rests on, when each
+was retrieved, and what it informed. Third-party material stays under its own
+licence and terms.
 
-Generated reports are intended to identify the external sources actually consulted, their retrieval times, the claims or planning decisions they informed, and relevant verification gaps.
+The example tracks' sources are in [example/README.md](example/README.md).
 
-Project-level dependencies, data providers, services, and adapted materials will be documented as they are incorporated. Third-party material remains subject to its own license and usage conditions.
+## Who made it
+
+- **Product owner and tester: ED.** The vision and the scope, every decision
+  put to the owner, the driven runs and their feedback, acceptance.
+- **Developer: Claude Code.** The code, the tests, the documents, the
+  specification and the procedure as drafted for the owner's decisions, the
+  reviews of runs.
+- **The planner and the research workers** are Claude too, through Claude
+  Code at run time: the product's own agents, not its authors.
+
+[PLAN.md](PLAN.md) holds the development plan and where the work stands;
+[docs/development/index.md](docs/development/index.md) the code structure and
+conventions.
+
+## Contact
+
+gpx.to.trip.planner@gmail.com, for anything about the project.
 
 ## License
 
-MIT. See `LICENSE` for the full terms.
-
+MIT. See [LICENSE](LICENSE) for the full terms.

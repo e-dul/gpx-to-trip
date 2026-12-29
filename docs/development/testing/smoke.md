@@ -32,9 +32,9 @@ The agent SDK is the `trials` dependency group, locked in `uv.lock` and
 left out of `uv sync`: a run never fetches a new release on its way in, and
 an update is `uv lock --upgrade-package claude-agent-sdk`.
 The planner runs on Sonnet at high unless `--planner-model` and
-`--planner-effort` say otherwise (owner, 2026-11-30): a rider's launcher
-defaults to Opus at medium, so a smoke set measures the cheaper setting, and
-`--against` names a set on another model or effort.
+`--planner-effort` say otherwise (owner, 2026-11-30), the rider's launcher's
+default too since 2026-12-29 (owner); `--against` names a set on another
+model or effort.
 `--cache-ttl 5m` gives the planner the 5-minute prompt cache, whose writes are
 cheaper, as the planner trial's flag does (§ 5), recorded in the versions. It
 suits `--network recorded`: a pause over 5 min writes the whole context again,

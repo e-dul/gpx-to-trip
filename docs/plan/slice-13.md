@@ -1,7 +1,7 @@
 # Slice 13 — the recording, and the publication check
 
-**Status: in progress (2026-12-28).** Tasks 1 to 3 are done; task 4, the
-live smoke run, waits for the owner's go. Scope, tasks and *Done when*
+**Status: in progress (2026-12-29).** Tasks 1 to 5 are done; task 6, the
+README and documents, is next. Scope, tasks and *Done when*
 agreed with the owner on 2026-12-27 (RC-1, RC-4 to RC-12 decided that day,
 RC-13 on 2026-12-28). The slice closes V1 as 1.0.0 (task 8). PLAN.md
 § V1 scope is the scope and § Slice order its place.
@@ -14,28 +14,17 @@ open, each open point):
 | 1 CI | **done** (2026-12-28): green on `wip_v1` at `32485d1`, red on a deliberate ruff failure; Python 3.12 (RC-13) |
 | 2 The scenario | **done** (2026-12-28): `tests/fixtures/smoke/vision/`; a dry run fits the correction in 5 h 53 min of 8 h |
 | 3 The renderer | **done** (2026-12-28): `scripts/demo/render.py`; the GIF's concept approved by the owner on `20261227T112712Z` |
-| 4 The smoke run | **in progress**: take 2 `20261228T195705Z-multi-day` chosen (owner, 2026-12-28), its GIF in `docs/media/` with the owner; take 1 `20261228T182036Z-multi-day` set aside (docs/plan/review-20261228T182036Z-multi-day.md, docs/plan/review-20261228T195705Z-multi-day.md) |
-| 5 The static example | **built** (2026-12-28): `example/report/`, take 2's final report; its *Done when* (opens from the README on GitHub, maps drawn) waits for task 6's README and a push |
-| 6 README and documents | after 4 and 5; the README's motivation drafted with the owner (§ Design still open, task 6, item 3) |
+| 4 The smoke run | **done** (2026-12-29): take 2 `20261228T195705Z-multi-day`, its GIF `docs/media/demo.gif` accepted at 101 s (owner); take 1 `20261228T182036Z-multi-day` set aside; both reviews' findings closed and the reviews removed, never committed (owner, 2026-12-29); what they found is in § Built, task 4 |
+| 5 The static example | **done** (2026-12-29): `example/report/`, take 2's final report; the tracks' sources in `example/README.md` (RC-9); its *Done when* (opens from the README on GitHub, maps drawn) is checked with task 6's README and a push |
+| 6 README and documents | **in progress**: README.md's first draft with the owner (2026-12-29), its outline and motivation as in § Design still open, task 6; the procedure check, QuickStart and the rest of the task's boxes not started |
 | 7 The publication check | after 6; ready to build |
 | 8 V1 closed as 1.0.0 | last; whether a GitHub release goes with the tag is open (RC-12) |
 
-**To pick up: task 4**, once the owner gives the go:
+**To pick up: task 6**, README and documents (§ Tasks, task 6; § Design
+still open, task 6). First the README's outline and first draft to the
+owner, its motivation from § Design still open, task 6, item 3; the
+procedure check, step by step, alongside it.
 
-1. A trial directory T with a worktree of the current commit at `T/repo`,
-   the uncommitted files copied in (testing § 13, smoke.md).
-2. From `T/repo`: `uv run --group trials python
-   scripts/testing/smoke_run.py tests/fixtures/smoke/vision`.
-3. The run reviewed with `review-run`. Check first the `castle-on-day-2`
-   label: it passes only where the planner settled the stop at the OSM
-   place (§ Built, task 2).
-4. The cut list written as `docs/media/demo-cut.json`, the storyboard's
-   eight beats (§ The recording's edit) on the run's events, beat 1 the
-   `/plan-trip` command; the prototype's cut list in § Built, task 3 is
-   the model. Rendered with `scripts/demo/render.py` to
-   `docs/media/demo.gif` and put to the owner.
-
-A take that misses a strong label is run again, each run on its own go.
 § Tasks holds the order and each *Done when*.
 
 ## Why it is a slice
@@ -351,6 +340,11 @@ other smoke scenarios are dated, so hours research is real), a speed, the
    solution nor high-quality code, which later versions may change; the
    tested scope is Poland, the theoretical limit OSM's coverage. The
    README's text is task 6's.
+4. *Decided (owner, 2026-12-29):* the launcher (`scripts/runtime/plan_trip.sh`)
+   defaults to Sonnet at high, the recorded run's and the smoke runs'
+   setting, so the README's demo command is the GIF's; built the same day,
+   its comment, the README's line and the testing documents that named
+   Opus at medium updated. The GitHub topics are set by the owner.
 
 ## Tasks
 
@@ -537,7 +531,7 @@ beat's events and caption without a browser):
 
 **Task 4, the smoke run** (2026-12-28, in progress). Take 1,
 `20261228T182036Z-multi-day`: $6.71, 9 of 9 labels; the castle entered plan
-v1 before the correction (docs/plan/review-20261228T182036Z-multi-day.md).
+v1 before the correction (its review, removed 2026-12-29).
 Rendered from it for the owner's feedback (owner, 2026-12-28: «use this
 take», a second run decided after). The owner's notes on the first GIF and
 what was done:
@@ -628,7 +622,15 @@ and 120 steps gave 1.85, 3.41 and 6.06 MB; no dithering saved under 1%;
 16 colours took 120 steps from 6.06 MB to 4.4 MB and lost the maps' colours;
 the palette from whole frames (`stats_mode=full`) 2%; a palette per frame
 was 7 times larger. A scroll is costly in a GIF, which cannot encode a
-picture moved. The GIF: 8 beats, 82 frames, 82 s, 3.43 MB.
+picture moved. That measurement was on an 8-beat cut (82 frames, 82 s,
+3.43 MB); the committed GIF is the 10-beat cut above, 101 s and 3.67 MB.
+
+Its length accepted (owner, 2026-12-29): 101 s, over § Done when's «about
+60–90 s», kept as it is. The reviews' findings closed (owner, 2026-12-29):
+take 1's four fixed by take 2's brief, the reader fix and the `verbatim`
+turn; take 2's, the castle already in day 2 before the correction, accepted
+as the run is, no new take (§ Done when's second item met; `example/README.md`
+and the GIF say so).
 
 **Task 5, the static example** (2026-12-28). `example/report/report-v3.md`
 and `report-v3/`, take 2's accepted version (owner: «just take final report
@@ -641,7 +643,12 @@ e-mail address or variable in it; the phone numbers it holds are a parish's
 and a museum's, from the research. `example/README.md` written: the run and
 how it was driven, the opening and the correction as sent, that the report
 is not regenerated, the redrawn drawings, OpenStreetMap's attribution. The
-tracks' sources (RC-9) are not in it yet: they are the owner's to give.
+tracks' sources (RC-9) added on the owner's word (2026-12-29), a table
+under *The tracks*: `multi-day.gpx` the official Velo Dunajec, shortened
+to start in Nowy Targ; `multi-day-short.gpx` the Barycz Valley trail, edited
+to finish in Głogów; `multi-day-alt.gpx` from pobierzgpx.pl and
+`single-day-alt-loop.gpx` from velomapa.pl, as their files name;
+`single-day.gpx` and `single-day-alt.gpx` the owner's own routes.
 
 **Task 2, the scenario** (2026-12-28). A scratch dry run (testing § 6,
 `scripts/testing/dry_run.py`) of `example/request.json` at 18 km/h on

@@ -3,6 +3,20 @@
 The tracks and request files the documentation and the tests use, and one
 report a planning run wrote.
 
+## The tracks
+
+Each track is either the author's own route or a well-known public route,
+some with minor edits.
+
+| File | Route | Source |
+|---|---|---|
+| `multi-day.gpx` | Velo Dunajec, Nowy Targ to Wietrzychowice, 181 km | the official Velo Dunajec cycle route, shortened to start in Nowy Targ instead of Zakopane |
+| `multi-day-alt.gpx` | Szlak Orlich Gniazd (Trail of the Eagles' Nests), Częstochowa to Kraków | taken from [pobierzgpx.pl](https://pobierzgpx.pl/64100271a7515), which credits © OpenStreetMap contributors |
+| `multi-day-short.gpx` | Szlak Doliny Baryczy (Barycz Valley trail) | the public route, with a minor edit to finish in Głogów |
+| `single-day.gpx` | Bardo to Świdnica | the author's own route |
+| `single-day-alt.gpx` | Żmigród, Ruda Sułowska, Cieletnik | the author's own route |
+| `single-day-alt-loop.gpx` | Wielka Pętla Wzgórz Krośnickich (the big loop of the Krośnice Hills) | taken from [velomapa.pl](https://velomapa.pl) |
+
 ## The example report
 
 [report/report-v3.md](report/report-v3.md) is the report of a live run on

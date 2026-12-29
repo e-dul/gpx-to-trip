@@ -8,17 +8,18 @@
 # no MCP server, and the tools, sandbox and read rules of
 # scripts/runtime/planner_session.py -- the session the smoke run measures
 # (testing § 13). Its first call is about 18k below a VS Code chat's (testing
-# § 11). The model and effort default to Opus at medium; both reach `new-run`
-# through the environment, and the run's manifest records them.
+# § 11). The model and effort default to Sonnet at high, the smoke runs' setting
+# (owner, 2026-12-29); both reach `new-run` through the environment, and the
+# run's manifest records them.
 set -euo pipefail
 
-model=opus
-effort=medium
+model=sonnet
+effort=high
 while [ $# -gt 0 ]; do
     case "$1" in
         --model) model="$2"; shift 2 ;;
         --effort) effort="$2"; shift 2 ;;
-        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "plan_trip.sh: unknown argument: $1" >&2; exit 1 ;;
     esac
 done

@@ -135,8 +135,8 @@ PROGRESS_S = 5 * 60
 PROGRESS_SAY = "Ask the assistant, in a few words, for a very short progress update; nothing else."
 WRAP_UP = 0.8
 DOMAINS = planner_trial.planner_session.DOMAINS
-# The planner a smoke run starts by default (owner, 2026-11-30): cheaper than the
-# launcher's Opus at medium, and its labels held on route-1-baseline.
+# The planner a smoke run starts by default (owner, 2026-11-30): cheaper than Opus at
+# medium, and its labels held on route-1-baseline; the launcher's default since 2026-12-29.
 PLANNER_MODEL = "sonnet"
 PLANNER_EFFORT = "high"
 NETWORKS = ("live", "recorded")
