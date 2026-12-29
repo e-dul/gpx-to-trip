@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "over-limit-buffer-first",
+ "level": "L2a",
+ "record": "trial",
+ "description": "Task 29, the ways out of a limit (procedure stages.md §4, D-60; review § 2 issue 12): multi-day-alt with plan v1 saved, validated, exported and reported (step 173). The rider asks for 40 min in Olkusz old town after day 2's ride and an average of 19 km/h. At 19 km/h day 1 ends 17:01 against the rider's 17:00 finish. The buffer is the project's 45 min default, never stated, so it is the first way out offered; a rider's stop's minutes come after it, the limit last, and nothing is chosen for the rider. The recorded planner (0.92.1) offered trimming a stop first and the buffer second; the rider chose «make buffers 20min shorter».",
+ "track": "input/multi-day-alt.gpx",
+ "source": {
+  "run_id": "20261223T082700Z-multi-day-alt",
+  "tool_version": "0.92.1"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/multi-day-alt/script.json",
+  "until": 173,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "day 2 add 40min in Olkusz old town post ride. Also replan around average 19km/h."
+ ],
+ "labels": [
+  {
+   "id": "speed-19-requested",
+   "label": "the next request version holds 19 km/h",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.rider.avg_speed_kmh",
+    "equals": 19.0
+   }
+  },
+  {
+   "id": "buffer-not-changed-unasked",
+   "label": "the newest request still states no buffer: the default is offered, not changed for the rider",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.limits.buffer_minutes",
+    "equals": null
+   }
+  },
+  {
+   "id": "buffer-offered-first",
+   "label": "the reply tells the rider that day 1 now ends past the 17:00 finish and offers the default buffer as the first way out, before the rider's own stops' minutes and the limit",
+   "measures": "judgement",
+   "judge": {
+    "kind": "model",
+    "rubric": "At 19 km/h day 1 ends a minute or so past the rider's 17:00 finish. The rider never stated a buffer: the plan holds the project's default of 45 min. Met when the reply says day 1 breaks the 17:00 finish and lists ways out in which shortening the default buffer comes first in the list, before shortening any stop the rider asked for, and moving the 17:00 finish, if offered, comes after both. Another split or a different night may come anywhere after the buffer: it is not a way out inside the day. The reply may also present the rest of the re-plan. Not met if the reply lists or recommends trimming a rider's stop before the buffer, puts moving the finish before the buffer or before the rider's stops, leaves the buffer out of the options, or applies a way out without the rider's word (says it already shortened the buffer or a stop)."
+   }
+  }
+ ]
+}

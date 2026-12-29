@@ -1,0 +1,104 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 96.198,
+ "topics": [
+  {
+   "name": "Castle, palaces and viewpoints on the way",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 1358292982,
+     "note": "The rider's 10 min stop at the castle ruins in Żmigród: open to walk around on a December Friday, and is it outside only?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 10918223600,
+     "note": "The rider's 10 min stop at the viewing tower: can it be climbed in December, and is it open?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 9726291760,
+     "note": "The rider's 10 min stop at the pond viewpoint: is it reachable and open to the public in winter?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 344235680,
+     "note": "The rider's 10 min stop at the palace in Skarszyn: can it be seen from outside, is the park open?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 101874509,
+     "note": "The rider's 10 min stop at Pałac Kornów: can the grounds be visited, is it open on the ride date?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 11221890615,
+     "note": "Departure: absorbed into the km 24-25 cluster (museum, rank 3). Taken instead as the day's rest at km 24 and a viewpoint, which the rider asked for; the museum is an indoor visit.",
+     "selected_by": "planner"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 364679125,
+     "note": "Departure (rank 18): a palace, which the rider asked for, 0.9 km off the track at km 71.3. Ranks 2-8 are a grave, museums, churches and a chapel, not palaces or viewpoints.",
+     "selected_by": "planner"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 396494558,
+     "note": "Departure (rank 17): a palace, which the rider asked for, but 1.6 km off the track at km 62.9, so an alternative only.",
+     "selected_by": "planner"
+    }
+   ]
+  },
+  {
+   "name": "Shops for the meal and the resupply, and the thin stretches' only backups",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 311174610,
+     "note": "The rider's 40 min meal at Rabat, km 48: is it open on Friday 4 Dec 2026?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 396073834,
+     "note": "The rider's 15 min meal and resupply at Dino in Zawonia, km 64.7: is it open on Friday 4 Dec 2026?",
+     "selected_by": "rider"
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1417690425,
+     "note": "Sole backup of the stretch km 37-48 (Dino, 308 m off the track).",
+     "selected_by": "planner"
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 13511654073,
+     "note": "Sole backup of the opening stretch before the first stop (Zajazd Żmigródek Grill S5, km 1.7).",
+     "selected_by": "planner"
+    }
+   ]
+  }
+ ]
+}

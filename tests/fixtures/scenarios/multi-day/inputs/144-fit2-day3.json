@@ -1,0 +1,15 @@
+{
+ "day": 3,
+ "stops": [
+  {
+   "name": "Zamek w Melsztynie",
+   "place": "way/1274529203",
+   "minutes": 10
+  },
+  {
+   "name": "Wieża widokowa w Dąbrówce Szczepanowskiej",
+   "place": "node/6401275671",
+   "minutes": 10
+  }
+ ]
+}

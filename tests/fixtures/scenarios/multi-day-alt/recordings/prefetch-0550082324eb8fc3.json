@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.5131928%7C19.5387231&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:32:21.604610Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+   "fetched_at": "2026-12-23T08:32:15.151751Z"
+  },
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Żerkowice (Zawiercie)\", \"dist\": 53.7}]}}",
+   "fetched_at": "2026-12-23T08:32:21.604610Z"
+  }
+ ]
+}

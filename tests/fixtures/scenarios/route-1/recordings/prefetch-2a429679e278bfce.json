@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Dw%C3%B3r_w_Bielawie",
+ "recorded_at": "2026-11-23T20:56:29.442477Z",
+ "note": "An authored stand-in for 20261123T204155Z-single-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Dwór w Bielawie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-11-23T20:56:29.442477Z"
+  }
+ ]
+}

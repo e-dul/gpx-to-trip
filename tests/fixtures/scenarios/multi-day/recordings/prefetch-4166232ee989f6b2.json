@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "http://parafiajazowsko.pl",
+ "recorded_at": "2026-12-15T13:54:56.003758Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>PARAFIA PW. NARODZENIA NAJŚWIĘTSZEJ MARYI PANNY W JAZOWSKU</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-15T13:54:56.003758Z"
+  }
+ ]
+}

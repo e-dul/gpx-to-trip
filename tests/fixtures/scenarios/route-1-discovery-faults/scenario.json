@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "id": "route-1-discovery-faults",
+ "level": "L1",
+ "record": "driven",
+ "description": "Task 3a's discovery rows after route 1's chain: answers recovered after a fault, categories failed each way, a recording missed, and a plan built on a pass whose food failed.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/single-day",
+   "{scenario}/../route-1/recordings",
+   "{scenario}/recordings"
+  ]
+ },
+ "script": "script.json"
+}

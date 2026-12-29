@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Bukowa_G%C3%B3ra_%28Garb_Tenczy%C5%84ski%29",
+ "recorded_at": "2026-12-23T08:32:40.492658Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Bukowa Góra (Garb Tenczyński)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:40.492658Z"
+  }
+ ]
+}

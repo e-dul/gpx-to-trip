@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-04",
+ "assumptions": [
+  "The day is a single ride that ends at the route's end; the rider asked for no accommodation."
+ ],
+ "uncertainties": [
+  "Whether Rabat (km 48), the meal place, is open on Friday 4 December: no hours were found.",
+  "Whether Dino in Zawonia (km 64.7) is open all day on 4 December: the chain's standard hours are a lead and selected markets open shorter.",
+  "Whether the trail and pond at Staw Krzysztof (km 34.6) are open on a Friday: sources say weekends only, and no viewpoint structure was found.",
+  "Whether the Platforma widokowa (km 24.0) exists and can be reached: no source naming it was found.",
+  "Whether there is a palace to see in Skarszyn (km 78.2): no source mentioning it was found.",
+  "Whether the Żmigród ruins and park are open to walk round: no access page was found.",
+  "Section of the track with gaps of more than 500 m between points is straight line, not surveyed route.",
+  "The last riding is after sunset (15:46); the day ends before civil dusk (16:25)."
+ ],
+ "overnight": null,
+ "boundary_reason": "The route ends at km 96.2; the rider asked for one day, with a hard finish at 17:00.",
+ "provisional": true
+}

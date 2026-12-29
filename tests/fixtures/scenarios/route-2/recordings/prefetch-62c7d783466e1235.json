@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://stara-piekarnia.eatbu.com",
+ "recorded_at": "2026-12-03T09:14:33.353463Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Stara Piekarnia - Żmigród | Polish cuisine near me Twitter_Logo_Blue</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-03T09:14:33.353463Z"
+  }
+ ]
+}

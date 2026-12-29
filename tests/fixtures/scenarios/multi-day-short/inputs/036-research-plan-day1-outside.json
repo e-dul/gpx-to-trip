@@ -1,0 +1,43 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 78.0,
+ "topics": [
+  {
+   "name": "Sights to see from outside, free, for the day 1 spare half hour",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 1358292982,
+     "selected_by": "rider",
+     "note": "Ruined palace and tower in a park near the night; out of order because churches ranked above it are excluded by the rider."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 397634603,
+     "selected_by": "rider",
+     "note": "Palace close to the track."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 397306631,
+     "selected_by": "rider",
+     "note": "Palace in Sułów; churches ranked above it are excluded by the rider."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 336356809,
+     "selected_by": "rider",
+     "note": "Castle ruins beside the Milicz palace stop; taken from inside a cluster whose representative is a church the rider excludes."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-meal-at-the-krakow-edge-c39887",
+   "at_km": 183.0,
+   "kind": "meal",
+   "minutes": 31.0
+  }
+ ]
+}

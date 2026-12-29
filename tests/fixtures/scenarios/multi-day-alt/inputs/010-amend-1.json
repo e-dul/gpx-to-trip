@@ -1,0 +1,18 @@
+{
+ "request": {
+  "locked_decisions": [
+   "Day 1 ends in Kostkowice",
+   "Day 2 ends in Olkusz"
+  ]
+ },
+ "quotes": {
+  "locked_decisions": {
+   "Day 1 ends in Kostkowice": [
+    "Which two nights do you want? (my recommendation: Kostkowice and Olkusz) - Recommended is fine"
+   ],
+   "Day 2 ends in Olkusz": [
+    "Which two nights do you want? (my recommendation: Kostkowice and Olkusz) - Recommended is fine"
+   ]
+  }
+ }
+}

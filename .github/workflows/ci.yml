@@ -1,0 +1,30 @@
+# The offline suite and the lint, as a development session runs them by hand.
+# pyproject.toml's addopts leave out the `network` tests, so CI reaches no
+# outside service. One Python version, the floor `requires-python` declares,
+# the one every development session and live run uses.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest

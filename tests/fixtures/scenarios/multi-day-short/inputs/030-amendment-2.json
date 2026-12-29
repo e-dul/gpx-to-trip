@@ -1,0 +1,42 @@
+{
+ "request": {
+  "preferences": {
+   "interests": [
+    "I don't want churches or museums with tours"
+   ],
+   "stop_preferences": [
+    "No other stops needed besides food and resupply",
+    "no sit-down meal needed",
+    "Day 1: up to 30 min for things to see from outside along the way, nothing with a tour or a ticket"
+   ],
+   "interest_categories": [
+    "food",
+    "supplies"
+   ],
+   "declined_places": [
+    "way/411235646"
+   ]
+  },
+  "day_terms": {
+   "1": {
+    "spare_time_taken": [
+     {
+      "minutes": 30,
+      "stated": "Day 1 has time to spare before 19:00. Use up to 30 min of it for things to see from outside along the way, your pick. Nothing with a tour or a ticket.",
+      "lines": []
+     }
+    ]
+   }
+  }
+ },
+ "quotes": {
+  "preferences.stop_preferences": {
+   "no sit-down meal needed": [
+    "your pick, no sit-down meal needed"
+   ],
+   "Day 1: up to 30 min for things to see from outside along the way, nothing with a tour or a ticket": [
+    "Use up to 30 min of it for things to see from outside along the way, your pick. Nothing with a tour or a ticket."
+   ]
+  }
+ }
+}

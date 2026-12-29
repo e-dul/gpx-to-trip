@@ -1,0 +1,19 @@
+{
+ "format": 1,
+ "id": "route-1-nothing-retrieved",
+ "level": "L1",
+ "record": "driven",
+ "description": "Task 3a's 'known, whole' row: every category of route 1 fails twice; an error, and nothing planned on it.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/single-day"
+  ]
+ },
+ "script": "script.json"
+}

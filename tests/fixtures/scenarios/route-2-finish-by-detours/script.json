@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "base": "../route-2/script.json",
+ "steps": [
+  {
+   "seq": 2001,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/amend.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2002,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-2/inputs/067-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2003,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--buffer-minutes",
+    "20.0",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2004,
+   "command": "select-variant",
+   "status": "error",
+   "place": {
+    "stages/selection-draft.json": "../route-2/inputs/069-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "variant_breaks_hard_limits"
+    ],
+    "why": "D-59: a plan is built on a variant breaking a hard limit only on the rider's decision"
+   }
+  }
+ ]
+}

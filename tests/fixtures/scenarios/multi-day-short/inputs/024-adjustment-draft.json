@@ -1,0 +1,18 @@
+{
+ "adjustments": [
+  {
+   "break_id": "d1-rest-1.00h",
+   "action": "settle",
+   "osm_type": "node",
+   "osm_id": 4328250311,
+   "reason": "Rider wants no stops besides food and resupply; no shop or food place lies in this break's window, so a picnic table rather than an archaeological site."
+  },
+  {
+   "break_id": "d2-rest-1.00h",
+   "action": "settle",
+   "osm_type": "node",
+   "osm_id": 3267999229,
+   "reason": "Rider wants no stops besides food and resupply; a food place mapped open daily replaces the Wąsosz castle."
+  }
+ ]
+}

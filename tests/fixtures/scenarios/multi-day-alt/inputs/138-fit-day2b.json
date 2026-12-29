@@ -1,0 +1,15 @@
+{
+ "day": 2,
+ "stops": [
+  {
+   "name": "Góra Zborów",
+   "place": "node/1895203318",
+   "minutes": 15.0
+  },
+  {
+   "name": "Okiennik",
+   "place": "node/7710082723",
+   "minutes": 10.0
+  }
+ ]
+}

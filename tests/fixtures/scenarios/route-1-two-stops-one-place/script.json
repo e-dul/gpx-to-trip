@@ -1,0 +1,98 @@
+{
+ "format": 1,
+ "base": "../route-1-speed-22/script.json",
+ "left_out": [],
+ "steps": [
+  {
+   "seq": 6001,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/amend-v7.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 6002,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 6003,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--buffer-minutes",
+    "10",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 6004,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "../route-1/inputs/066-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 6005,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 6006,
+   "command": "validate-plan",
+   "status": "ok",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v3.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 6007,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ]
+  }
+ ]
+}

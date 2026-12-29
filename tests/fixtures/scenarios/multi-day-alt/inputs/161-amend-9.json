@@ -1,0 +1,141 @@
+{
+ "request": {
+  "day_terms": {
+   "1": {
+    "start_time": "11:00:00",
+    "spare_time_taken": [
+     {
+      "minutes": 30.0,
+      "stated": "schedule that time to see castles also there should be something interesting in Żarki. But just from outside",
+      "lines": [
+       "15 min from outside at Zamek w Olsztynie",
+       "5 min from outside at Ostrężnik castle ruins",
+       "5 min from outside at Stary Młyn in Żarki",
+       "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki"
+      ]
+     },
+     {
+      "minutes": 30.0,
+      "stated": "also make Olsztyn, Mirów and Bobolice 15min stops instead of 5",
+      "lines": [
+       "15 min from outside at Zamek w Mirowie",
+       "15 min from outside at Zamek Bobolice"
+      ]
+     }
+    ]
+   },
+   "2": {
+    "spare_time_taken": [
+     {
+      "minutes": 40.0,
+      "stated": "mostly ok (castles from outside on day 2)",
+      "lines": [
+       "15 min from outside at Zamek Ogrodzieniec",
+       "5 min from outside at Zamek Bąkowiec w Morsku",
+       "5 min from outside at Zamek Rycerski w Bydlinie",
+       "15 min from outside at Zamek w Rabsztynie"
+      ]
+     }
+    ]
+   },
+   "3": {
+    "spare_time_taken": [
+     {
+      "minutes": 25.0,
+      "stated": "2. ok (castles and sights from outside on day 3)",
+      "lines": [
+       "5 min from outside at Diabelski Most",
+       "5 min from outside at Brama Zwierzyniecka",
+       "15 min from outside at Zamek Tenczyn"
+      ]
+     }
+    ]
+   }
+  },
+  "mandatory_stops": [
+   "15 min from outside at Zamek w Olsztynie",
+   "5 min from outside at Ostrężnik castle ruins",
+   "15 min from outside at Zamek w Mirowie",
+   "15 min from outside at Zamek Bobolice",
+   "5 min from outside at Stary Młyn in Żarki",
+   "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki",
+   "5 min stop after the biggest climb of day 1, at km 45.6",
+   "Meal in Złoty Potok, 40 min",
+   "15 min from outside at Zamek Ogrodzieniec",
+   "5 min from outside at Zamek Bąkowiec w Morsku",
+   "5 min from outside at Zamek Rycerski w Bydlinie",
+   "15 min from outside at Zamek w Rabsztynie",
+   "Meal near Zamek Ogrodzieniec, 40 min",
+   "5 min stop after the climb at km 70.1-72.2 on day 2",
+   "5 min stop after the climb at km 101.3-102.5 on day 2",
+   "5 min stop after the climb at km 118.2-118.9 on day 2",
+   "Resupply at a shop around Bydlin and Rabsztyn, 10 min",
+   "5 min from outside at Diabelski Most",
+   "5 min from outside at Brama Zwierzyniecka",
+   "15 min from outside at Zamek Tenczyn",
+   "5 min stop after the climb at km 145.4-146.8 on day 3",
+   "5 min stop after the climb at km 165.4-167.4 on day 3",
+   "5 min stop after the climb at km 170.9-174.9 on day 3",
+   "1 h in Kraków old town after the ride on day 3",
+   "Meal at the Kraków edge on day 3",
+   "15 min at Góra Zborów",
+   "10 min at Okiennik (Wielki Okiennik) near Ogrodzieniec",
+   "40 min in Olkusz old town after the ride on day 2"
+  ],
+  "rider": {
+   "avg_speed_kmh": 19.0
+  }
+ },
+ "stated": {
+  "rider.avg_speed_kmh": "Also replan around average 19km/h."
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "5 min stop after the climb at km 70.1-72.2 on day 2": [
+    "Q: Which day 2 climbs get a 5 min stop? A: take top 3 steepest ones; in podzamcze Mały ksiąze; also plan ressuply somewhere around Bydlin and Rabsztyn"
+   ],
+   "5 min stop after the climb at km 101.3-102.5 on day 2": [
+    "Q: Which day 2 climbs get a 5 min stop? A: take top 3 steepest ones; in podzamcze Mały ksiąze; also plan ressuply somewhere around Bydlin and Rabsztyn"
+   ],
+   "5 min stop after the climb at km 118.2-118.9 on day 2": [
+    "Q: Which day 2 climbs get a 5 min stop? A: take top 3 steepest ones; in podzamcze Mały ksiąze; also plan ressuply somewhere around Bydlin and Rabsztyn"
+   ],
+   "5 min from outside at Diabelski Most": [
+    "Q: Fill day 3's room with 5 min at the Devil's Bridge, 5 min at Brama Zwierzyniecka, 15 min at Tenczyn castle? A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "5 min from outside at Brama Zwierzyniecka": [
+    "Q: Fill day 3's room with 5 min at the Devil's Bridge, 5 min at Brama Zwierzyniecka, 15 min at Tenczyn castle? A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "15 min from outside at Zamek Tenczyn": [
+    "Q: Fill day 3's room with 5 min at the Devil's Bridge, 5 min at Brama Zwierzyniecka, 15 min at Tenczyn castle? A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "5 min stop after the climb at km 145.4-146.8 on day 3": [
+    "Q: Day 3 climbs: the three steepest each followed by a 5 min stop? A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "5 min stop after the climb at km 165.4-167.4 on day 3": [
+    "Q: Day 3 climbs: the three steepest each followed by a 5 min stop? A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "5 min stop after the climb at km 170.9-174.9 on day 3": [
+    "Q: Day 3 climbs: the three steepest each followed by a 5 min stop? A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "1 h in Kraków old town after the ride on day 3": [
+    "A: 1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post ride activity in Kraków 1h in old town"
+   ],
+   "Resupply at a shop around Bydlin and Rabsztyn, 10 min": [
+    "Q: Shall I plan 10 min at Lewiatan? A: eat in Kraków edge, 10 min at Lewiatan"
+   ],
+   "Meal at the Kraków edge on day 3": [
+    "Q: Where do you want to eat on day 3? (options: Krzeszowice km 153, Kraków's edge km 182-189, old town, Texas Grill km 169.4) A: eat in Kraków edge, 10 min at Lewiatan"
+   ],
+   "15 min at Góra Zborów": [
+    "Q: two places to add somewhere, Góra Zborów and Wielki Okiennik; add both on day 2 with 15 and 10 min? A: ok, add both with those minutes"
+   ],
+   "10 min at Okiennik (Wielki Okiennik) near Ogrodzieniec": [
+    "Q: two places to add somewhere, Góra Zborów and Wielki Okiennik; add both on day 2 with 15 and 10 min? A: ok, add both with those minutes"
+   ],
+   "40 min in Olkusz old town after the ride on day 2": [
+    "A: day 2 add 40min in Olkusz old town post ride. Also replan around average 19km/h."
+   ]
+  }
+ }
+}

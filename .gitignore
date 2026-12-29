@@ -218,3 +218,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- GPX to Trip ---
+
+# Generated run artifacts: plans, reports, worker results, and exports.
+runs/
+# Proposals of local facts awaiting review (save-local-facts, D-101).
+local-facts-proposals/
+
+# Private trip inputs. Personal GPX tracks and requests must stay out of the
+# repository; only public-safe material belongs in example/.
+private/
+*.private.*
+
+# Personal agent instructions. CLAUDE.md is shared and tracked; local
+# overrides are not.
+CLAUDE.local.md
+.claude/settings.local.json
+
+# uv keeps the resolved environment here.
+.venv/
+
+# Generated on demand by scripts/repo/state_summary.py; never tracked.
+docs/generated/

@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d",
+ "reason": "Request v3 (lake stop 30 min to hold the midday meal mark): still a single 64.7 km day under the 80 km cap, every stop the rider's. Buffer left at the default 45 min: the day ends 16:36 against a hard 16:40 (train 17:00 minus 20 min to the station), riding 3 h 27 min over 838 m at the rider's stated 19 km/h with no climbing surcharge; trimming the buffer would only hide how tight the deadline is.",
+ "alternatives": {
+  "1d-area-based": "The same single-day split and the same rider stops; with every stop named by the rider there is nothing for an area presentation to add."
+ }
+}

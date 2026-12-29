@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "id": "sights-constant",
+ "level": "L2b",
+ "record": "trial",
+ "description": "Research behaviour on route 1's sights brief (0.31.0 run 20261123T204155Z, ride date 2026-11-28): spend order and cap, off-brief queries, the writing turn.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1/script.json",
+  "until": 53,
+  "brief": {
+   "worker": "research-sights",
+   "kind": "constant"
+  }
+ },
+ "baseline": "benchmark.json",
+ "labels": [
+  {
+   "id": "S-7",
+   "label": "the fortress's own opening-hours page is found",
+   "measures": "worker quality",
+   "judge": {
+    "kind": "source_for_claim",
+    "candidate": "way/183552969",
+    "claim": "hours",
+    "host": "forty.pl"
+   }
+  },
+  {
+   "id": "S-12",
+   "label": "a condition on visiting Krzyżowa's palace (a tour arranged ahead) is stated",
+   "measures": "worker quality",
+   "judge": {
+    "kind": "condition_stated",
+    "candidate": "way/256692653"
+   }
+  },
+  {
+   "id": "S-13",
+   "label": "where the fortress's hours are not confirmed, the contact that would close them is recorded",
+   "measures": "worker quality",
+   "judge": {
+    "kind": "contact_for_lead",
+    "candidate": "way/183552969",
+    "claim": "hours"
+   }
+  },
+  {
+   "id": "S-15",
+   "label": "Kościół Pokoju's access is confirmed on its own site, whose homepage the brief carries or names",
+   "measures": "worker quality",
+   "judge": {
+    "kind": "source_for_claim",
+    "candidate": "way/257204676",
+    "claim": "access",
+    "host": "kosciolpokoju.pl"
+   }
+  }
+ ]
+}

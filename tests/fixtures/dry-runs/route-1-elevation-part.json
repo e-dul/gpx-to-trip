@@ -1,0 +1,18 @@
+{
+ "format": 1,
+ "id": "route-1-elevation-part",
+ "description": "Route 1's track with no height from km 20 to 40 (route-1-elevation-missing's elevation-part.gpx), from the example request, discovery from route 1's recordings: the report names the stretch counted flat and its profile draws it dashed (D-09). A scenario cannot show it: a run's track is fixed at new-run.",
+ "track": "tests/fixtures/scenarios/route-1-elevation-missing/inputs/elevation-part.gpx",
+ "request": "example/request.single-day.json",
+ "discovery": {
+  "recordings": [
+   "tests/fixtures/recordings/single-day"
+  ]
+ },
+ "cases": [
+  {
+   "id": "base",
+   "observe": "The chain from the example request over a track with no height from km 20 to 40: the day's line names the stretch, the profile dashes it."
+  }
+ ]
+}

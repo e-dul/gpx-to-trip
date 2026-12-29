@@ -1,0 +1,52 @@
+{
+ "format": 1,
+ "base": "../route-1-speed-22/script.json",
+ "steps": [
+  {
+   "seq": 2001,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/amend.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2002,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 2003,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--buffer-minutes",
+    "10",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "data": {
+     "variants.0.spare_time.0.outcome": "suggest",
+     "variants.0.spare_time.0.deadline": "16:05"
+    },
+    "why": "D-69: the deadline is the nearest of the preferred and the hard finish"
+   }
+  }
+ ],
+ "left_out": []
+}

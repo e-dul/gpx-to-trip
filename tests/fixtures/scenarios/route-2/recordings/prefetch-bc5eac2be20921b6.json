@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Dw%C3%B3r_szachulcowy_w_Pruszowicach",
+ "recorded_at": "2026-12-04T15:52:26.433698+00:00",
+ "note": "An authored stand-in for a request D-78's alternatives and cluster tier 2 add to the prefetch, from the live answer of 2026-12-05: titles and distances kept, dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Dwór szachulcowy w Pruszowicach\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-04T15:52:26.433698+00:00"
+  }
+ ]
+}

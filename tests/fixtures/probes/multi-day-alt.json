@@ -1,0 +1,14 @@
+{
+ "format": 1,
+ "track": "example/multi-day-alt.gpx",
+ "note": "Places the owner named from their own knowledge of the Szlak Orlich Gniazd (2026-12-23), not from a tool's shortlist: four towns and two castles. Kraków, first named, is left out: OSM's city node lies about 2.4 km from the track's end, outside discovery's corridor for settlements; the Wawel castle, 2.6 km off, is within the wider one for attractions. Positions from the 2026-12-23 run's register (20261223T082700Z-multi-day-alt, places-002), to be checked against the map.",
+ "tolerance_km": 0.5,
+ "probes": [
+  {"name": "Częstochowa", "category": "settlement", "tag": {"place": "city"}, "at_km": 0.42},
+  {"name": "Żarki", "category": "settlement", "tag": {"place": "town"}, "at_km": 48.52},
+  {"name": "Zamek Ogrodzieniec", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 86.97},
+  {"name": "Olkusz", "category": "settlement", "tag": {"place": "town"}, "at_km": 127.61},
+  {"name": "Krzeszowice", "category": "settlement", "tag": {"place": "town"}, "at_km": 153.49},
+  {"name": "Zamek Wawel", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 189.49}
+ ]
+}

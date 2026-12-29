@@ -1,0 +1,201 @@
+{
+ "worker": "research-sights",
+ "task": "Identity and access for the day-3 sights seen from outside and Kraków old town on 2027-07-07, quota 12, cap 6 per candidate.",
+ "candidates": [
+  {
+   "name": "Diabelski Most",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 242883260,
+   "at_km": 149.508,
+   "source_ids": [
+    "research-sights-1-valley"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-valley"
+     ],
+     "value": "Ruin in the open Eliaszówka valley; the valley is open to visitors per the Małopolska regional tourism portal; no fee, hours or closure stated"
+    }
+   },
+   "notes": "Visit forms: seen and walked round from the valley trails and the Czerna road, on foot or by bike; the ruin has no interior. The regional portal names the valley, not the bridge alone, as open to visitors. No source read gives parking, a route, hours or a fee. Position from OSM, near Górany (hamlet) 1.3 km.",
+   "uncertainty": "Access rests on a regional portal sentence about the valley; no source read states a closure or a visiting condition."
+  },
+  {
+   "name": "Zamek Tenczyn",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 661329738,
+   "at_km": 159.613,
+   "source_ids": [
+    "research-sights-tenczyn-zwiedzanie",
+    "research-sights-tenczyn-home",
+    "prefetch-3-8"
+   ],
+   "claims": {
+    "access": {
+     "status": "contradicted",
+     "source_ids": [
+      "research-sights-tenczyn-zwiedzanie",
+      "research-sights-tenczyn-home",
+      "prefetch-3-8"
+     ],
+     "value": "Individual guided visits only Sat, Sun and holidays, on the hour 11:00-16:00; weekday visits only for groups of 25+ booked in advance. Season ended 21.11.2026; 2027 dates not stated."
+    }
+   },
+   "notes": "Visit forms per the operator's own pages: guided tour on the hour (about 40 minutes per the operator's group section), included in the ticket; no self-guided tour stated. Tickets: normal 20 zl weekend / 16 zl weekday, reduced 15 / 12 zl, family 55 / 45 zl. Group tours on weekdays need a booking, a 200 zl guide fee, and a 100 zl fee outside opening hours. Operator contact: <phone>, <email>. Whether the grounds can be walked without a tour, and whether the tower or any interior opens, is not stated by the operator. The regional portal describes the restored Nawojowa tower with a sightseeing platform but gives no opening. The fan-site prefetch (prefetch-3-8) says weekday self-guided visits and daily summer hours 10:00-18:00; the operator's page does not say this and the operator's page is taken. Position from OSM, near Podzamcze (hamlet) 0.2 km.",
+   "uncertainty": "On Wed 2027-07-07 an individual visit is not offered by the operator; an exterior walk is unsettled."
+  },
+  {
+   "name": "Historyczne centrum Krakowa",
+   "kind": "attraction",
+   "osm_type": "relation",
+   "osm_id": 14348348,
+   "at_km": 189.485,
+   "source_ids": [
+    "research-sights-wikidata-kr"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-wikidata-kr"
+     ],
+     "value": "Historic Centre of Kraków (Old Town), a UNESCO World Heritage Site; a district, not one building"
+    }
+   },
+   "notes": "Identity only, as the brief asked. Visit forms, hours and whether the core is walkable in a stop were not researched. Position from OSM, near Rząska (village) 8.3 km, per the brief.",
+   "uncertainty": "Identity rests on a crowd-sourced entry (Wikidata); no official city or UNESCO page was read."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-valley",
+   "title": "Eliaszówka Valley (Dolina Eliaszówki)",
+   "publisher": "VisitMalopolska, Marshal's Office of the Małopolska Region",
+   "url": "https://visitmalopolska.pl/en/obiekt/-/poi/dolina-eliaszowki",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access to the Devil's Bridge ruin in the valley",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Says the valley and the monastery are open to visitors and names the Devil's Bridge ruin in the valley; gives no route, hours, fee or visit time; undated.",
+   "candidate_refs": [
+    "way/242883260"
+   ]
+  },
+  {
+   "id": "research-sights-1-wiki",
+   "title": "Diabelski Most w Czernej",
+   "publisher": "Polish Wikipedia",
+   "url": "https://pl.wikipedia.org/wiki/Diabelski_Most_w_Czernej",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "ruin's setting and history; no closure or fence stated",
+   "status": "inconclusive",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Says the ruins stand by the road to the Czerna monastery and were withdrawn from traffic in 1889; no visiting hours, fee, parking or closure notice; confirms no access claim.",
+   "candidate_refs": [
+    "way/242883260"
+   ]
+  },
+  {
+   "id": "research-sights-wikidata-kr",
+   "title": "Historic Centre of Kraków (Q136785685)",
+   "publisher": "Wikidata",
+   "url": "https://www.wikidata.org/wiki/Q136785685",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "identity of the Kraków historic centre",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Description reads UNESCO World Heritage Site; instance of old town; links the English Wikipedia article, which was not read; no official link listed.",
+   "candidate_refs": [
+    "relation/14348348"
+   ]
+  },
+  {
+   "id": "research-sights-tenczyn-visitmalopolska",
+   "title": "Zamek Tęczyn w Rudnie",
+   "publisher": "VisitMalopolska, Marshal's Office of the Małopolska Region",
+   "url": "https://visitmalopolska.pl/en/obiekt/-/poi/zamek-teczyn-w-rudnie",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "operator website and contact",
+   "status": "inconclusive",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Gives no opening, season, ticket or tour information; names the castle website as the only related link; describes the restored Nawojowa tower.",
+   "candidate_refs": [
+    "way/661329738"
+   ]
+  },
+  {
+   "id": "research-sights-tenczyn-home",
+   "title": "Zamek Tenczyn - strona główna",
+   "publisher": "Zamek Tenczyn (operator)",
+   "url": "https://zamektenczyn.com/",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "individual tours only on weekends and holidays; contact",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Gives no season dates or prices; the page is a home page and links the visiting page.",
+   "candidate_refs": [
+    "way/661329738"
+   ]
+  },
+  {
+   "id": "research-sights-tenczyn-zwiedzanie",
+   "title": "Zwiedzanie - Zamek Tenczyn",
+   "publisher": "Zamek Tenczyn (operator)",
+   "url": "https://zamektenczyn.com/zwiedzanie/",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "visiting forms, tour times, weekday group rule, prices and booking",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States the 2026 season ended 21.11.2026 and invites visitors back in spring 2027; gives no 2027 season dates; no self-guided visit or tower opening is stated.",
+   "candidate_refs": [
+    "way/661329738"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Zamek Tenczyn on Wed 2027-07-07: the operator does not state whether the grounds can be walked without a tour, whether the tower or any interior opens, or the 2027 season dates.",
+  "Zamek Tenczyn: the fan-site prefetch (prefetch-3-8) describes weekday self-guided visits and daily summer hours; the operator's own page contradicts this for individual visitors, and the operator's page is taken.",
+  "Diabelski Most: the regional portal opens the valley to visitors and does not name the bridge; no hours, fee, parking or closure were found in any source read.",
+  "Historyczne centrum Krakowa: identity only; visit forms, hours and core walkability were not asked and not researched."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Diabelski Most Czerna ruiny dojazd szlak': listings only (komoot, trip.com, tripaligner); nothing citable without opening those pages.",
+   "candidate_refs": [
+    "way/242883260"
+   ]
+  },
+  {
+   "what": "Search 'malopolskatogo Ruiny mostu pustelniczego Diabelski Most Czerna': listings only; the regional portal page it pointed to was read as research-sights-1-valley.",
+   "candidate_refs": [
+    "way/242883260"
+   ]
+  },
+  {
+   "what": "Search 'Zamek Tenczyn Rudno godziny zwiedzania bilety oficjalna strona': no official page in the results; travel blogs gave seasonal hours that the operator's page does not support, so none is cited.",
+   "candidate_refs": [
+    "way/661329738"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 9,
+ "brief": "/home/emil/gpx-to-trip/runs/20261223T082700Z-multi-day-alt/workers/brief-research-sights-v3.json",
+ "budget_note": null
+}

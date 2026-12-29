@@ -1,0 +1,23 @@
+{
+ "day": 3,
+ "from_km": 133.0,
+ "to_km": 180.946,
+ "topics": [
+  {
+   "name": "The meal break on day 3",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 3754863084,
+     "note": "The ranking's meal place for day 3 (km 145.4): is it open on Wed 5 May 2027 at about 10:00?"
+    }
+   ]
+  }
+ ]
+}

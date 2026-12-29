@@ -1,0 +1,105 @@
+{
+ "request": {
+  "title": "Bardo to Świdnica, one day",
+  "track": "example/single-day.gpx",
+  "start_date": "2026-11-28",
+  "days": 1,
+  "default_start_time": "09:00:00",
+  "start_time_overrides": {},
+  "stretches": [{"country": "PL", "time_zone": "Europe/Warsaw"}],
+  "limits": {
+   "preferred_distance_km": null,
+   "max_distance_km": 80.0,
+   "max_ascent_m": null,
+   "max_day_duration_h": null,
+   "preferred_finish_time": null,
+   "max_finish_time": "16:40:00"
+  },
+  "rider": {
+   "avg_speed_kmh": 29.0,
+   "rest_minutes_per_hour": null,
+   "rest_minutes_per_climb_step": null,
+   "meal_minutes": null
+  },
+  "preferences": {
+   "interests": [
+    "interesting historic places close to my path"
+   ],
+   "interest_categories": [
+    "attraction"
+   ],
+   "extra_categories": [],
+   "stop_preferences": [
+    "If there are interesting historic places close to my path let me know without planning stops or maybe max 5min"
+   ],
+   "declined_places": [],
+   "resupply_every": null,
+   "break_every": null
+  },
+  "mandatory_stops": [
+   "30min in Bardo to see the Town",
+   "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "next stop lake in Bielawa ~20min",
+   "in Świdnica when route finish ~1h to walk around before train"
+  ],
+  "locked_decisions": [],
+  "spare_time_taken": [],
+  "notes": null
+ },
+ "stated": {
+  "start_date": "Saturday",
+  "days": "plan full day trip",
+  "default_start_time": "starting around 9:00",
+  "limits.max_distance_km": "All distances up to 80km are ok",
+  "rider.avg_speed_kmh": "Overall 29km/h average is reasonable assumption",
+  "preferences.interest_categories": "If there are interesting historic places close to my path let me know"
+ },
+ "assumed": {
+  "stretches": "The route is in Poland (Bardo to Świdnica); the rider named no country or zone."
+ },
+ "derived": {
+  "limits.max_finish_time": {
+   "from_words": [
+    "in Świdnica when route finish ~1h to walk around before train ~17:00h",
+    "17:00 train departure, 20min to get there is reasonable."
+   ],
+   "reasoning": "The train departs 17:00 and getting to it takes 20 minutes, so the day, the hour's walk in Świdnica included, must end by 16:40."
+  }
+ },
+ "open_questions": [],
+ "source": "conversation",
+ "released": [],
+ "quotes": {
+  "mandatory_stops": {
+   "30min in Bardo to see the Town": [
+    "starting around 9:00 with 30min in Bardo to see the Town"
+   ],
+   "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit": [
+    "then first stop ~10km after gaining most elevation ~15min should be enough",
+    "Question: should the 15-min stop be at the top of the climb around km 12, or about 10 km after it (around km 22)?",
+    "Wilcza przełęcz, after first part of climb flatens a little bit"
+   ],
+   "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min": [
+    "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min"
+   ],
+   "next stop lake in Bielawa ~20min": [
+    "next stop lake in Bielawa ~20min"
+   ],
+   "in Świdnica when route finish ~1h to walk around before train": [
+    "in Świdnica when route finish ~1h to walk around before train ~17:00h"
+   ]
+  },
+  "preferences.interests": {
+   "interesting historic places close to my path": [
+    "If there are interesting historic places close to my path let me know without planning stops or maybe max 5min"
+   ]
+  },
+  "preferences.stop_preferences": {
+   "If there are interesting historic places close to my path let me know without planning stops or maybe max 5min": [
+    "If there are interesting historic places close to my path let me know without planning stops or maybe max 5min"
+   ]
+  }
+ },
+ "replaces": []
+}

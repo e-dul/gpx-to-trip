@@ -1,0 +1,7 @@
+{
+ "variant_id": "1d",
+ "reason": "Request v5: one 64.7 km day under the 80 km cap, every stop the rider's own (including the five short historic stops they accepted). Buffer 10 min (--buffer-h 0.1667) on the rider's word: they asked to move 30 min of the 45-min buffer into short stops, then chose 'trim the buffer to ~10 min' plus a 55-min Świdnica walk ('2 + 3') to keep the day inside the hard 16:40 (train 17:00 minus 20 min to the station). The rider's own 20 min to the station is the remaining slack; full elevation coverage, no provisional stops.",
+ "alternatives": {
+  "1d-area-based": "The same single-day split and the same rider stops; with every stop named by the rider there is nothing for an area presentation to add."
+ }
+}

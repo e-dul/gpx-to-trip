@@ -1,0 +1,10 @@
+{
+ "request": {
+  "rider": {
+   "avg_speed_kmh": 19.0
+  }
+ },
+ "stated": {
+  "rider.avg_speed_kmh": "also drop speed to 19km/h"
+ }
+}

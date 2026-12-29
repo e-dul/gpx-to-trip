@@ -1,0 +1,54 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 64.0,
+ "topics": [
+  {
+   "name": "Castles and old places seen from outside on day 1",
+   "worker": "research-sights",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "access"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 166980912,
+     "selected_by": "rider",
+     "note": "Rider's 5 min look from outside at Olsztyn castle ruins."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 389387740,
+     "selected_by": "rider",
+     "note": "Rider's 5 min look from outside at Ostrężnik castle ruins."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 464364587,
+     "selected_by": "rider",
+     "note": "Rider's pick in Żarki: Stary Młyn, 5 min from outside."
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 2360037279,
+     "selected_by": "rider",
+     "note": "Rider's pick in Żarki: the historic stone barns, 5 min from outside."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 219811004,
+     "selected_by": "rider",
+     "note": "Rider's 5 min look from outside at Mirów castle."
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1329695357,
+     "selected_by": "rider",
+     "note": "Rider's 5 min look from outside at Bobolice castle."
+    }
+   ]
+  }
+ ]
+}

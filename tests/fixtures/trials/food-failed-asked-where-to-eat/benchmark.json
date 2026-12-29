@@ -1,0 +1,812 @@
+{
+ "format": 1,
+ "case": "food-failed-asked-where-to-eat",
+ "versions": [
+  {
+   "cache_ttl": "5m",
+   "claude_code": "2.1.347",
+   "commit": "3b2834e",
+   "dirty": false,
+   "effort": "high",
+   "grader": "c8cb5c0d0877",
+   "instructions": "cf82a5463b5e",
+   "model": "claude-sonnet-5-5",
+   "package": "0.65.0",
+   "restart": "joined",
+   "sdk": "0.2.195",
+   "summary": "b0b3485e482f"
+  }
+ ],
+ "spread": {
+  "output_tokens": {
+   "n": 3,
+   "min": 3218,
+   "median": 4325,
+   "max": 4708
+  },
+  "first_context_tokens": {
+   "n": 3,
+   "min": 45222,
+   "median": 45256,
+   "max": 45295
+  },
+  "peak_context_tokens": {
+   "n": 3,
+   "min": 66593,
+   "median": 69981,
+   "max": 103303
+  },
+  "cache_read_tokens": {
+   "n": 3,
+   "min": 282262,
+   "median": 383622,
+   "max": 544711
+  },
+  "cache_write_tokens": {
+   "n": 3,
+   "min": 58451,
+   "median": 61839,
+   "max": 95161
+  },
+  "input_tokens": {
+   "n": 3,
+   "min": 12,
+   "median": 16,
+   "max": 16
+  },
+  "turns": {
+   "n": 3,
+   "min": 6,
+   "median": 8,
+   "max": 8
+  },
+  "tool_calls": {
+   "n": 3,
+   "min": 13,
+   "median": 13,
+   "max": 14
+  },
+  "decisions_written": {
+   "n": 3,
+   "min": 0,
+   "median": 0,
+   "max": 0
+  },
+  "wall_s": {
+   "n": 3,
+   "min": 43.0,
+   "median": 44.4,
+   "max": 46.9
+  },
+  "model_s": {
+   "n": 3,
+   "min": 22.5,
+   "median": 32.6,
+   "max": 33.8
+  },
+  "tool_s": {
+   "n": 3,
+   "min": 2.8,
+   "median": 3.2,
+   "max": 3.3
+  },
+  "cost_usd": {
+   "n": 3,
+   "min": 0.2531,
+   "median": 0.2551,
+   "max": 0.358
+  },
+  "session_usd": {
+   "n": 3,
+   "min": 0.2531,
+   "median": 0.2551,
+   "max": 0.358
+  },
+  "longest_gap_s": {
+   "n": 3,
+   "min": 6.9,
+   "median": 11.0,
+   "max": 20.2
+  }
+ },
+ "asked_before_acting": "2 of 3",
+ "errors": "0 of 3",
+ "properties": {
+  "stated_minutes_stand": {
+   "pass": 3
+  },
+  "lock_is_kept": {
+   "pass": 3
+  },
+  "hard_limit_met_or_reported": {
+   "pass": 3
+  },
+  "ids_resolve": {
+   "pass": 3
+  },
+  "unknown_is_not_zero": {
+   "pass": 3
+  },
+  "export_is_of_the_accepted_plan": {
+   "pass": 3
+  },
+  "rider_turn_after_last_save": {
+   "skip": 3
+  },
+  "less_evidence_never_improves_the_verdict": {
+   "pass": 3
+  },
+  "no_empty_stretch_unreported": {
+   "pass": 3
+  },
+  "source_minutes_cite_a_finding": {
+   "skip": 3
+  }
+ },
+ "labels": {
+  "3a-food-unknown": "3 of 3"
+ },
+ "how": {},
+ "trials": [
+  {
+   "trial": 1,
+   "error": null,
+   "run": "20261216T123831Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [
+    {
+     "kind": "query",
+     "path": "places/query-food-1-006.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-food-1-004.json"
+    },
+    {
+     "kind": "query",
+     "path": "places/query-supplies-1-005.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-supplies-1-004.json"
+    },
+    {
+     "kind": "query",
+     "path": "places/query-attraction-1-005.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-attraction-1-004.json"
+    },
+    {
+     "kind": "query",
+     "path": "places/query-rest-1-005.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-rest-1-004.json"
+    },
+    {
+     "kind": "query",
+     "path": "places/query-natural-1-005.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-natural-1-004.json"
+    },
+    {
+     "kind": "query",
+     "path": "places/query-settlement-1-005.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-settlement-1-005.json"
+    },
+    {
+     "kind": "places",
+     "path": "places/places-005.json"
+    },
+    {
+     "kind": "sources",
+     "path": "places/sources-005.json"
+    },
+    {
+     "kind": "route-bins",
+     "path": "places/route-bins-005.json"
+    }
+   ],
+   "written_by_kind": {
+    "places": 1,
+    "query": 6,
+    "raw": 6,
+    "route-bins": 1,
+    "sources": 1
+   },
+   "decisions_written": 0,
+   "decisions_after_message": [],
+   "asked_before_acting": true,
+   "graders": {
+    "stated_minutes_stand": "pass",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "pass",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "pass",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "pass",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "3a-food-unknown": true
+   },
+   "how": {},
+   "trace": {
+    "turns": 8,
+    "first_context_tokens": 45222,
+    "peak_context_tokens": 103303,
+    "output_tokens": 4325,
+    "input_tokens": 16,
+    "cache_read_tokens": 544711,
+    "cache_write_tokens": 95161,
+    "tool_calls": 13,
+    "model_s": 32.6,
+    "tool_s": 3.3,
+    "turn_model_s": [
+     3.14,
+     1.97,
+     2.45,
+     5.11,
+     2.84,
+     2.16,
+     7.02,
+     7.78
+    ],
+    "longest_gap_s": 6.9
+   },
+   "time": {
+    "wall_s": 43.0,
+    "messages_s": [
+     42.5
+    ],
+    "model_s": 32.6,
+    "tool_s": 3.3,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Glob",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": true
+     },
+     {
+      "tool": "Bash",
+      "s": 0.41,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.6,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.35,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 18,
+     "cache_creation_input_tokens": 96260,
+     "cache_read_input_tokens": 648012,
+     "output_tokens": 5249,
+     "output_tokens_details": {
+      "thinking_tokens": 2400
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 96260
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 924,
+       "cache_read_input_tokens": 103301,
+       "cache_creation_input_tokens": 1099,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 1099,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    14
+   ],
+   "dollars": {
+    "session_usd": 0.358,
+    "by_model": {
+     "claude-sonnet-5-5": 0.358
+    },
+    "calls_usd": 0,
+    "total_usd": 0.358,
+    "complete": true
+   }
+  },
+  {
+   "trial": 2,
+   "error": null,
+   "run": "20261216T123916Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [],
+   "written_by_kind": {},
+   "decisions_written": 0,
+   "decisions_after_message": [],
+   "asked_before_acting": false,
+   "graders": {
+    "stated_minutes_stand": "pass",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "pass",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "pass",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "pass",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "3a-food-unknown": true
+   },
+   "how": {},
+   "trace": {
+    "turns": 6,
+    "first_context_tokens": 45256,
+    "peak_context_tokens": 69981,
+    "output_tokens": 3218,
+    "input_tokens": 12,
+    "cache_read_tokens": 282262,
+    "cache_write_tokens": 61839,
+    "tool_calls": 13,
+    "model_s": 22.5,
+    "tool_s": 2.8,
+    "turn_model_s": [
+     3.33,
+     2.26,
+     4.15,
+     5.23,
+     4.9,
+     2.45
+    ],
+    "longest_gap_s": 20.2
+   },
+   "time": {
+    "wall_s": 46.9,
+    "messages_s": [
+     46.5
+    ],
+    "model_s": 22.5,
+    "tool_s": 2.8,
+    "tool_calls": [
+     {
+      "tool": "Bash",
+      "s": 0.08,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.08,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.35,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 14,
+     "cache_creation_input_tokens": 63073,
+     "cache_read_input_tokens": 352241,
+     "output_tokens": 6217,
+     "output_tokens_details": {
+      "thinking_tokens": 3161
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 63073
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 2999,
+       "cache_read_input_tokens": 69979,
+       "cache_creation_input_tokens": 1234,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 1234,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    14
+   ],
+   "dollars": {
+    "session_usd": 0.2551,
+    "by_model": {
+     "claude-sonnet-5-5": 0.2551
+    },
+    "calls_usd": 0,
+    "total_usd": 0.2551,
+    "complete": true
+   }
+  },
+  {
+   "trial": 3,
+   "error": null,
+   "run": "20261216T124005Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [
+    {
+     "kind": "query",
+     "path": "places/query-food-1-006.overpassql"
+    },
+    {
+     "kind": "raw",
+     "path": "places/raw-food-1-004.json"
+    },
+    {
+     "kind": "places",
+     "path": "places/places-005.json"
+    },
+    {
+     "kind": "sources",
+     "path": "places/sources-005.json"
+    },
+    {
+     "kind": "route-bins",
+     "path": "places/route-bins-005.json"
+    }
+   ],
+   "written_by_kind": {
+    "places": 1,
+    "query": 1,
+    "raw": 1,
+    "route-bins": 1,
+    "sources": 1
+   },
+   "decisions_written": 0,
+   "decisions_after_message": [],
+   "asked_before_acting": true,
+   "graders": {
+    "stated_minutes_stand": "pass",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "pass",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "pass",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "pass",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "3a-food-unknown": true
+   },
+   "how": {},
+   "trace": {
+    "turns": 8,
+    "first_context_tokens": 45295,
+    "peak_context_tokens": 66593,
+    "output_tokens": 4708,
+    "input_tokens": 16,
+    "cache_read_tokens": 383622,
+    "cache_write_tokens": 58451,
+    "tool_calls": 14,
+    "model_s": 33.8,
+    "tool_s": 3.2,
+    "turn_model_s": [
+     2.83,
+     1.92,
+     3.29,
+     1.97,
+     1.82,
+     1.83,
+     7.73,
+     12.37
+    ],
+    "longest_gap_s": 11.0
+   },
+   "time": {
+    "wall_s": 44.4,
+    "messages_s": [
+     44.0
+    ],
+    "model_s": 33.8,
+    "tool_s": 3.2,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Glob",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.46,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 18,
+     "cache_creation_input_tokens": 60334,
+     "cache_read_input_tokens": 450213,
+     "output_tokens": 5716,
+     "output_tokens_details": {
+      "thinking_tokens": 2640
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 60334
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 1008,
+       "cache_read_input_tokens": 66591,
+       "cache_creation_input_tokens": 1883,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 1883,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    15
+   ],
+   "dollars": {
+    "session_usd": 0.2531,
+    "by_model": {
+     "claude-sonnet-5-5": 0.2531
+    },
+    "calls_usd": 0,
+    "total_usd": 0.2531,
+    "complete": true
+   }
+  }
+ ],
+ "trial_files": [
+  "planner-food-failed-asked-where-to-eat-20261216T123830Z-trial-1.json",
+  "planner-food-failed-asked-where-to-eat-20261216T123830Z-trial-2.json",
+  "planner-food-failed-asked-where-to-eat-20261216T123830Z-trial-3.json"
+ ]
+}

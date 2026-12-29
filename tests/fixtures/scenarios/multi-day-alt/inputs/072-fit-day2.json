@@ -1,0 +1,25 @@
+{
+ "day": 2,
+ "stops": [
+  {
+   "name": "Zamek Bąkowiec w Morsku",
+   "place": "way/1056654314",
+   "minutes": 5.0
+  },
+  {
+   "name": "Zamek Ogrodzieniec",
+   "place": "way/14149043",
+   "minutes": 15.0
+  },
+  {
+   "name": "Zamek Rycerski w Bydlinie",
+   "place": "way/1564969347",
+   "minutes": 5.0
+  },
+  {
+   "name": "Zamek w Rabsztynie",
+   "place": "way/150068559",
+   "minutes": 15.0
+  }
+ ]
+}

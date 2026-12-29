@@ -1,0 +1,82 @@
+{
+ "request": {
+  "day_terms": {
+   "1": {
+    "start_time": "11:00:00",
+    "spare_time_taken": [
+     {
+      "minutes": 30.0,
+      "stated": "schedule that time to see castles also there should be something interesting in Żarki. But just from outside",
+      "lines": [
+       "5 min from outside at Zamek w Olsztynie",
+       "5 min from outside at Ostrężnik castle ruins",
+       "5 min from outside at Zamek w Mirowie",
+       "5 min from outside at Zamek Bobolice",
+       "5 min from outside at Stary Młyn in Żarki",
+       "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki"
+      ]
+     }
+    ]
+   }
+  },
+  "preferences": {
+   "interests": [
+    "what can be seen along the way, not scheduled visits or tours",
+    "not the places close to the start in Częstochowa"
+   ],
+   "declined_places": [
+    "way/1489311309",
+    "way/217787578",
+    "way/218002259",
+    "node/9198391584",
+    "way/841680192",
+    "way/984951389",
+    "way/315520340",
+    "way/867088890",
+    "relation/13236692"
+   ]
+  },
+  "mandatory_stops": [
+   "5 min from outside at Zamek w Olsztynie",
+   "5 min from outside at Ostrężnik castle ruins",
+   "5 min from outside at Zamek w Mirowie",
+   "5 min from outside at Zamek Bobolice",
+   "5 min from outside at Stary Młyn in Żarki",
+   "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki",
+   "5 min stop after the biggest climb of day 1, at km 45.6"
+  ]
+ },
+ "stated": {
+  "preferences.declined_places": "1. drop plces close to start in Częstochowa"
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "5 min from outside at Zamek w Olsztynie": [
+    "Q: shall I fill some of it with 5 min look-stops at four castles (Olsztyn, Ostrężnik, Mirów, Bobolice)? A: 2. shedule that time to see castles also there should be something interesting in Żarki. But just from outside"
+   ],
+   "5 min from outside at Ostrężnik castle ruins": [
+    "Q: shall I fill some of it with 5 min look-stops at four castles (Olsztyn, Ostrężnik, Mirów, Bobolice)? A: 2. shedule that time to see castles also there should be something interesting in Żarki. But just from outside"
+   ],
+   "5 min from outside at Zamek w Mirowie": [
+    "Q: shall I fill some of it with 5 min look-stops at four castles (Olsztyn, Ostrężnik, Mirów, Bobolice)? A: 2. shedule that time to see castles also there should be something interesting in Żarki. But just from outside"
+   ],
+   "5 min from outside at Zamek Bobolice": [
+    "Q: shall I fill some of it with 5 min look-stops at four castles (Olsztyn, Ostrężnik, Mirów, Bobolice)? A: 2. shedule that time to see castles also there should be something interesting in Żarki. But just from outside"
+   ],
+   "5 min from outside at Stary Młyn in Żarki": [
+    "Q: which Żarki place do you want to see from outside? A: in żarki takie Młyn and Stdoły"
+   ],
+   "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki": [
+    "Q: which Żarki place do you want to see from outside? A: in żarki takie Młyn and Stdoły"
+   ],
+   "5 min stop after the biggest climb of day 1, at km 45.6": [
+    "Q: 5 min stops after the first two climbs, at km 45.6 and km 39.4, is that how you meant it? A: 3. just biggest one for this day"
+   ]
+  },
+  "preferences.interests": {
+   "not the places close to the start in Częstochowa": [
+    "1. drop plces close to start in Częstochowa"
+   ]
+  }
+ }
+}

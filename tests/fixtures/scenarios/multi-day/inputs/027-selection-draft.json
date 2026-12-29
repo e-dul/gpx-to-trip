@@ -1,0 +1,7 @@
+{
+ "variant_id": "3d",
+ "reason": "Both variants hold the rider's two pinned nights (Szczawnica km 61, Gródek nad Dunajcem km 133) and meet every hard limit: days of 61.0 / 72.0 / 47.9 km under the 90 km limit, last day ending 12:43 against the 16:00 limit. The stop-placed variant puts the rider's stops (Falsztyn, the Nowy Sącz walk and meal) and the model's breaks at named places.",
+ "alternatives": {
+  "3d-area-based": "The same split with each break as a stretch with its options; the rider named stops, so named places serve better than areas."
+ }
+}

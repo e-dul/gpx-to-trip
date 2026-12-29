@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.zabka.pl/znajdz-sklep/sklep/ID0B959,zawonia-ul-trzebnicka-15d",
+ "recorded_at": "2026-12-03T09:14:27.736867Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "text/html",
+   "body": "<html><head><title>Lokalizator: Mapa sklepów Żabka w Polsce | Żabka</title></head><body><p>An authored stand-in: the page is not kept.</p></body></html>",
+   "fetched_at": "2026-12-03T09:14:27.736867Z"
+  }
+ ]
+}

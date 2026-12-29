@@ -1,0 +1,78 @@
+{
+ "worker": "research-services",
+ "task": "Identity and hours on 2027-06-05 for the brief's 2 rider-chosen food and resupply candidates (Day 1, km 0-78), quota 5.",
+ "brief": "/home/emil/gpx-trial-11a/run-20261223T170133Z/runs/20261223T170138Z-multi-day-short/workers/brief-research-services-v1.json",
+ "candidates": [
+  {
+   "osm_type": "node",
+   "osm_id": 4328275328,
+   "name": "Restauracja Grabownica",
+   "kind": "food",
+   "at_km": 31.914,
+   "source_ids": [
+    "osm-food-1",
+    "research-services-2-treespot"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-services-2-treespot"
+     ],
+     "value": "Restaurant by Grabownica Pond in the Milicz Ponds; Grabownica 4b, 56-300 Milicz; fish, meat, salads, soups, desserts; summer terrace over the water"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Contact from the tourism listing: phone <phone>; Facebook page facebook.com/RestauracjaGrabownica. The operator's website given in that listing (restauracja-grabownica.pl) did not resolve when fetched (DNS failure), so the operator's own hours page was not read. Hours on the ride date are unknown: call the phone to close the lead before relying on a meal stop. Komoot reviews are mixed on food quality; not researched further."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-services-2-treespot",
+   "title": "Grabownica Restaurant - Interesting places (Dolnoslaska Kraina Rowerowa)",
+   "publisher": "treespot.pl (Dolnoslaska Kraina Rowerowa cycling-route listing)",
+   "url": "https://dolnoslaskakrainarowerowa.treespot.pl/en/196-dolnoslaskakrainarowerowa-grabownica-restaurant",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "identity, location, contact and menu of Restauracja Grabownica",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "A tourism listing, not the operator's own page. States no opening hours, so it settles nothing about hours.",
+   "candidate_refs": [
+    "node/4328275328"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Opening hours of Restauracja Grabownica on Sat 2027-06-05 are unknown: no operator or listing page states them, and the operator's website did not resolve. A meal stop on Day 1 at km 31.9 rests on an unverified restaurant; the phone <phone> is the contact that would close it.",
+  "The convenience shop 'abc' at Odolanowska 42, Raczyce (way/302344552, km 3.0) was not found on the web: the one search returned no listing for it, so whether it still trades is unknown and its hours on 2027-06-05 were not researched. Its trading_day caveat (possible PL public-holiday ban on Saturday 2027-06-05) therefore stays open. Route-level resupply for km 0-78 depends on another shop nearby, which this topic did not search for."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'abc sklep Raczyce Odolanowska 42': no listing for an ABC shop at that address; results were village and postal-directory pages only. Identity not found, so the candidate's hours turns were not taken.",
+   "candidate_refs": [
+    "way/302344552"
+   ]
+  },
+  {
+   "what": "Search 'Restauracja Grabownica godziny otwarcia Stawno Milicz': no opening hours in the results; the Komoot pages list the restaurant without hours and the other results are unrelated restaurants.",
+   "candidate_refs": [
+    "node/4328275328"
+   ]
+  },
+  {
+   "what": "Fetch of the operator's website http://restauracja-grabownica.pl/ (named in the treespot listing): DNS lookup failed (host not found), so nothing was read.",
+   "candidate_refs": [
+    "node/4328275328"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 5,
+ "budget_note": null
+}

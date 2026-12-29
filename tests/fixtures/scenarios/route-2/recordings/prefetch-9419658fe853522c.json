@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Jakuba_i_%C5%9Bw._Krzysztofa_we_Wroc%C5%82awiu",
+ "recorded_at": "2026-12-03T09:14:31.970076Z",
+ "note": "An authored stand-in for 20261203T090048Z-single-day-alt workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół św. Jakuba i św. Krzysztofa we Wrocławiu\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-03T09:14:31.970076Z"
+  }
+ ]
+}

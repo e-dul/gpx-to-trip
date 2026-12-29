@@ -1,0 +1,66 @@
+{
+ "title": "Szlak Doliny Baryczy, 5-6 June 2027, night in Żmigród",
+ "assumptions": [
+  "Time zone Europe/Warsaw: the route is in Poland, the rider named none.",
+  "Some sections of the track are straight lines between recorded points, so real distance may differ slightly."
+ ],
+ "open_questions": [],
+ "verification_tasks": [
+  {
+   "day": null,
+   "stop": null,
+   "text": "Check the weather forecast for 5 and 6 June 2027."
+  },
+  {
+   "day": 1,
+   "stop": null,
+   "text": "Book somewhere to sleep in Żmigród; only one place to stay is mapped."
+  },
+  {
+   "day": 1,
+   "stop": null,
+   "text": "Buy food and water at the start, before the long stretch with no mapped shop."
+  },
+  {
+   "day": 1,
+   "stop": null,
+   "text": "Ask Restauracja Grabownica (<phone>) about Saturday hours if you want it as a backup."
+  },
+  {
+   "day": 1,
+   "stop": "Pałac Maltzanów",
+   "text": "Confirm the grounds are open on a Saturday with the forestry school (Technikum Leśne w Miliczu)."
+  },
+  {
+   "day": 1,
+   "stop": "Ruiny zamku w Miliczu",
+   "text": "Check that the ruins can be seen from a public way."
+  },
+  {
+   "day": 1,
+   "stop": "Zamek w Żmigrodzie",
+   "text": "Confirm the park is open; the tower is paid and not part of the plan."
+  },
+  {
+   "day": 2,
+   "stop": null,
+   "text": "Check which shops and food places open on this Sunday, and buy food in Wąsosz."
+  },
+  {
+   "day": 2,
+   "stop": "U Lachery",
+   "text": "Confirm it exists at this spot and opens on Sunday."
+  },
+  {
+   "day": 2,
+   "stop": "Convenience (unnamed, OSM way/422643805)",
+   "text": "Do not rely on this shop being open on Sunday."
+  },
+  {
+   "day": 2,
+   "stop": "Zamek Książąt Głogowskich",
+   "text": "Ask the museum, (76) 834 10 81, whether the courtyard can be entered without a ticket outside its set weekend entry times."
+  }
+ ],
+ "unresolved_stops": []
+}

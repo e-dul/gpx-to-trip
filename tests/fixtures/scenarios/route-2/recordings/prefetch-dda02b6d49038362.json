@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=51.2554231%7C17.1621112&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-04T15:52:26.433698+00:00",
+ "note": "Recorded live from Wikipedia's geosearch on 2026-12-04 through prefetch-references' own search (one retry), for Pałac w Skarszynie. The answer is article titles, coordinates and distances; no page is kept.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\":\"\",\"query\":{\"geosearch\":[{\"pageid\":1708570,\"ns\":0,\"title\":\"Skarszyn (gmina)\",\"lat\":51.254167,\"lon\":17.158889,\"dist\":264.2,\"primary\":\"\"},{\"pageid\":403385,\"ns\":0,\"title\":\"Skarszyn (wojew\\u00f3dztwo dolno\\u015bl\\u0105skie)\",\"lat\":51.254167,\"lon\":17.158889,\"dist\":264.2,\"primary\":\"\"},{\"pageid\":4271324,\"ns\":0,\"title\":\"Skarszyn (gromada)\",\"lat\":51.254167,\"lon\":17.158889,\"dist\":264.2,\"primary\":\"\"}]}}",
+   "fetched_at": "2026-12-04T15:52:26.433698+00:00"
+  }
+ ]
+}

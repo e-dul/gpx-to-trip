@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/G%C3%B3ra_Zbor%C3%B3w",
+ "recorded_at": "2026-12-23T08:59:04.275111Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-012.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Góra Zborów\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:59:04.275111Z"
+  }
+ ]
+}

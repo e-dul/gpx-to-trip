@@ -1,0 +1,62 @@
+{
+ "request": {
+  "rider": {
+   "avg_speed_kmh": 19.0,
+   "rest_minutes_per_hour": null,
+   "rest_minutes_per_climb_step": null,
+   "meal_minutes": null
+  },
+  "preferences": {
+   "interests": [
+    "interesting historic places close to my path"
+   ],
+   "interest_categories": [
+    "attraction"
+   ],
+   "extra_categories": [],
+   "stop_preferences": [
+    "If there are interesting historic places close to my path let me know without planning stops or maybe max 5min"
+   ],
+   "declined_places": [
+    "node/2931594555"
+   ],
+   "resupply_every": null,
+   "break_every": null
+  },
+  "mandatory_stops": [
+   "30min in Bardo to see the Town",
+   "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "next stop lake in Bielawa ~20min",
+   "in Świdnica when route finish ~1h to walk around before train",
+   "In Świdnica plan 40min for a meal in town center"
+  ],
+  "day_terms": {
+   "1": {
+    "spare_time_taken": [
+     {
+      "minutes": 40.0,
+      "stated": "In Świdnica plan 40min for a meal in town center",
+      "lines": [
+       "In Świdnica plan 40min for a meal in town center"
+      ],
+      "released": null
+     }
+    ]
+   }
+  }
+ },
+ "stated": {
+  "rider.avg_speed_kmh": "oh my bad it suppose to be 19km/h",
+  "preferences.declined_places": "selection looks ok, maybe drop cross probablu noting to check there"
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "In Świdnica plan 40min for a meal in town center": [
+    "Question: do you want to use some of the ~2 h of room? If so, how many minutes?",
+    "In Świdnica plan 40min for a meal in town center"
+   ]
+  }
+ },
+ "source": "conversation"
+}

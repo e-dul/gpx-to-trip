@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Winna_G%C3%B3ra_%28Nowy_S%C4%85cz%29",
+ "recorded_at": "2026-12-15T13:54:56.937802Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Winna Góra (Nowy Sącz)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T13:54:56.937802Z"
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "Day 1 make a stop at the palace in Milicz for 20min",
+   "day 2 I want 30min at Zamek Książąt Głogowskich in Głogów",
+   "on day 2, after the ride, I want 1 h walking Głogów old town",
+   "Ruiny zamku w Miliczu 5 min, from outside (planner's pick, on «your pick»)",
+   "Zamek w Żmigrodzie 16 min, park and ruins from outside, no tower ticket (planner's pick, on «your pick»)"
+  ],
+  "day_terms": {
+   "1": {
+    "spare_time_taken": [
+     {
+      "minutes": 30,
+      "stated": "Day 1 has time to spare before 19:00. Use up to 30 min of it for things to see from outside along the way, your pick. Nothing with a tour or a ticket.",
+      "lines": [
+       "Ruiny zamku w Miliczu 5 min, from outside (planner's pick, on «your pick»)",
+       "Zamek w Żmigrodzie 16 min, park and ruins from outside, no tower ticket (planner's pick, on «your pick»)"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "Ruiny zamku w Miliczu 5 min, from outside (planner's pick, on «your pick»)": [
+    "Use up to 30 min of it for things to see from outside along the way, your pick. Nothing with a tour or a ticket."
+   ],
+   "Zamek w Żmigrodzie 16 min, park and ruins from outside, no tower ticket (planner's pick, on «your pick»)": [
+    "Use up to 30 min of it for things to see from outside along the way, your pick. Nothing with a tour or a ticket."
+   ]
+  }
+ }
+}

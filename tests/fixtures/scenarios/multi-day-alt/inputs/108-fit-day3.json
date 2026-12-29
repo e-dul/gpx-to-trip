@@ -1,0 +1,20 @@
+{
+ "day": 3,
+ "stops": [
+  {
+   "name": "Diabelski Most",
+   "place": "way/242883260",
+   "minutes": 5.0
+  },
+  {
+   "name": "Brama Zwierzyniecka",
+   "place": "node/3044813500",
+   "minutes": 5.0
+  },
+  {
+   "name": "Zamek Tenczyn",
+   "place": "way/661329738",
+   "minutes": 15.0
+  }
+ ]
+}

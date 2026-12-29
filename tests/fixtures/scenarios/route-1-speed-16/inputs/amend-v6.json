@@ -1,0 +1,14 @@
+{
+ "request": {
+  "rider": {
+   "avg_speed_kmh": 16.0,
+   "rest_minutes_per_hour": null,
+   "rest_minutes_per_climb_step": null,
+   "meal_minutes": null
+  }
+ },
+ "stated": {
+  "rider.avg_speed_kmh": "16 km/h (authored: the speed changed after plan v1)"
+ },
+ "source": "authored for a replay: only the speed changed"
+}

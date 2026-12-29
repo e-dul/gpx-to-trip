@@ -1,0 +1,27 @@
+{
+ "day": 2,
+ "from_km": 78.0,
+ "to_km": 152.556,
+ "topics": [
+  {
+   "name": "The rider's stop at the Głogów castle",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "relation",
+     "osm_id": 8156873,
+     "selected_by": "rider",
+     "note": "The rider's 30 min stop on a Sunday; the castle houses a museum and the rider wants no tours. What can be seen from the courtyard or outside, free."
+    }
+   ]
+  }
+ ]
+}

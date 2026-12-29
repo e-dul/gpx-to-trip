@@ -1,0 +1,78 @@
+{
+ "request": {
+  "title": "Szlak Doliny Baryczy, two days",
+  "track": "example/multi-day-short.gpx",
+  "start_date": "2027-06-05",
+  "days": 2,
+  "default_start_time": "09:00:00",
+  "stretches": [
+   {
+    "country": "PL",
+    "time_zone": "Europe/Warsaw"
+   }
+  ],
+  "limits": {
+   "preferred_distance_km": 80.0,
+   "max_distance_km": 100.0,
+   "max_finish_time": "19:00:00",
+   "buffer_minutes": 20.0
+  },
+  "rider": {
+   "avg_speed_kmh": 20.0
+  },
+  "preferences": {
+   "interests": [
+    "I don't want churches or museums with tours"
+   ],
+   "stop_preferences": [
+    "No other stops needed besides food and resupply"
+   ]
+  },
+  "mandatory_stops": [
+   "Day 1 make a stop at the palace in Milicz for 20min",
+   "day 2 I want 30min at Zamek Książąt Głogowskich in Głogów"
+  ],
+  "locked_decisions": [
+   "night in Żmigród"
+  ]
+ },
+ "stated": {
+  "start_date": "Saturday 5 and Sunday 6 June 2027",
+  "days": "a 2 day trip",
+  "default_start_time": "start around 9:00",
+  "limits.preferred_distance_km": "80km per day is ok",
+  "limits.max_distance_km": "100 is my limit",
+  "limits.max_finish_time": "finish both days by 19:00",
+  "limits.buffer_minutes": "with a 20min buffer",
+  "rider.avg_speed_kmh": "I expect average 20km/h"
+ },
+ "assumed": {
+  "stretches": "The route is in Poland; the rider named no country or zone."
+ },
+ "source": "conversation",
+ "quotes": {
+  "mandatory_stops": {
+   "Day 1 make a stop at the palace in Milicz for 20min": [
+    "Day 1 make a stop at the palace in Milicz for 20min"
+   ],
+   "day 2 I want 30min at Zamek Książąt Głogowskich in Głogów": [
+    "day 2 I want 30min at Zamek Książąt Głogowskich in Głogów"
+   ]
+  },
+  "locked_decisions": {
+   "night in Żmigród": [
+    "night in Żmigród"
+   ]
+  },
+  "preferences.interests": {
+   "I don't want churches or museums with tours": [
+    "I don't want churches or museums with tours"
+   ]
+  },
+  "preferences.stop_preferences": {
+   "No other stops needed besides food and resupply": [
+    "No other stops needed besides food and resupply"
+   ]
+  }
+ }
+}

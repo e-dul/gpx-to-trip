@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Fort_cytadelowy_2_%E2%80%9EKo%C5%9Bciuszko%E2%80%9D",
+ "recorded_at": "2026-12-23T08:32:42.312219Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Fort cytadelowy 2 „Kościuszko”\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:42.312219Z"
+  }
+ ]
+}

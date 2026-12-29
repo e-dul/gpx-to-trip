@@ -1,0 +1,66 @@
+{
+ "worker": "research-services",
+ "task": "Meal break on day 1: settle identity and hours of Zajazd Cicha woda (node/4328255021) for the ride date 2027-05-03",
+ "brief": "workers/brief-research-services-v2.json",
+ "candidates": [
+  {
+   "osm_type": "node",
+   "osm_id": "4328255021",
+   "kind": "food",
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-search-2"
+     ],
+     "value": "Zajazd Cicha Woda, Hubka 2, Maniowy 34-436, on Lake Czorsztyn; restaurant serving Polish and regional food per booking listings"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "The mapped website http://www.cichawoda-czorsztyn.pl/ returned only its domain name when fetched; the run's website_description ('Kup te domene', buy this domain) reads like a parked domain, so it is not evidence of the inn's own page. No operator hours found for the restaurant on any page. Booking listings (hotels.pl, Skyscanner, Travelated, J2Ski) confirm the property and its restaurant but give hours only for hotel check-in, not restaurant hours. OSM phone <phone> is mapped, not verified. Booking listings say the property contacts guests after booking; a phone call or the property's own page is the contact that would close the hours lead. The hours claim is not_found, not a closed or open finding. Nearest other stop found: none researched (no other candidate in the brief)."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-services-search-2",
+   "title": "Web search results: 'Cicha Woda Hubka 2 Maniowy zajazd restauracja kontakt'",
+   "publisher": "Search results only; listing pages not opened (hotels.pl, skyscanner.co.za, travelated.com, clubetravel.com.br, j2ski.com)",
+   "url": null,
+   "retrieved_at": "2026-12-15T14:05:35.327921Z",
+   "applies_to": "",
+   "claim": "identity: property at Hubka 2, Maniowy 34-436, with a restaurant; no restaurant hours and no verified phone or email",
+   "status": "inconclusive",
+   "tier": "unknown",
+   "limitations": "Read from search snippets, not from the pages themselves; booking-platform listings, not the operator's own page. The first search, for restaurant hours, is the other retrieval; it returned the same listings and no restaurant hours, so it is recorded here and not as a separate source.",
+   "candidate_refs": [
+    "node/4328255021"
+   ]
+  }
+ ],
+ "failed_research": [
+  {
+   "candidate_refs": [
+    "node/4328255021"
+   ],
+   "what": "fetch of operator website http://www.cichawoda-czorsztyn.pl/ for identity and hours -- Fetch returned only the domain name, no page text, no hours, no links. The run's website_description suggests a parked domain. Nothing usable."
+  },
+  {
+   "candidate_refs": [
+    "node/4328255021"
+   ],
+   "what": "web search: Zajazd Cicha Woda Hubka Maniowy restauracja godziny otwarcia -- No restaurant hours from any source; only hotel check-in times from booking listings and other Maniowy restaurants' hours, which are different businesses. Its listings are the basis for identity recorded in research-services-search-2, so this entry is for the hours claim only."
+  }
+ ],
+ "not_researched": [],
+ "uncertainties": [
+  "Restaurant hours on 2027-05-03 (a Monday) are unknown. No operator page was found. Do not plan on the restaurant being open without a phone call.",
+  "2027-05-03 is Constitution Day, a public holiday in Poland. Restaurants are not generally subject to the shop trading ban, but a holiday can change hours. Unverified by this research; the coordinator should check the trading_day and closure rules for the date.",
+  "Identity is a lead only: sourced from booking-platform listings found by search, not opened and not an operator or crowd-sourced page."
+ ],
+ "budget_note": "Brief quota 5 retrievals; 3 spent (1 website fetch, 2 searches). Order: identity turn (website fetch), hours turn (search), then one further search on identity; hours turns not otherwise settled. Two worker-definition paths (the brief's example and schema) were blocked by a path hook for this worker, so this result's field names come from docs/trip-planning/research-worker.md and may need checking against the schema.",
+ "retrievals_spent": 3
+}

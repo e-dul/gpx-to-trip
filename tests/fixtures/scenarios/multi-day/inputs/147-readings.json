@@ -1,0 +1,144 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-1h-to-go-around-nowy-sac-b393ad",
+   "settlement": "Nowy Sącz",
+   "kind": "attraction",
+   "minutes": 60
+  },
+  {
+   "candidate_id": "stop-30-min-meal-in-nowy-sacz-caff92",
+   "settlement": "Nowy Sącz",
+   "category": "food",
+   "kind": "meal",
+   "minutes": 30
+  },
+  {
+   "candidate_id": "stop-falsztyn-viewpoint-5-min-3a53f6",
+   "settlement": "Falsztyn",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 5
+  },
+  {
+   "candidate_id": "stop-20-min-at-niedzica-castl-192884",
+   "name": "Zamek Dunajec",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 20
+  },
+  {
+   "candidate_id": "stop-10-min-break-at-the-star-4c754c",
+   "settlement": "Stary Sącz",
+   "kind": "rest",
+   "minutes": 10
+  },
+  {
+   "candidate_id": "stop-20-min-in-roznow-533d5f",
+   "settlement": "Rożnów",
+   "kind": "attraction",
+   "minutes": 20
+  },
+  {
+   "candidate_id": "stop-30-min-meal-at-margo-piz-ac3175",
+   "name": "Margo pizzeria",
+   "category": "food",
+   "kind": "meal",
+   "minutes": 30
+  },
+  {
+   "candidate_id": "stop-cerveny-klastor-10-min-ab221a",
+   "name": "Červený kláštor",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "candidate_id": "stop-janosikowy-skok-5-min-413595",
+   "name": "Janosikowy Skok",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 5
+  },
+  {
+   "candidate_id": "stop-biala-skala-5-min-419e30",
+   "name": "Biała Skała",
+   "category": "natural",
+   "kind": "attraction",
+   "minutes": 5
+  },
+  {
+   "candidate_id": "stop-viewpoint-at-km-59-7-5-m-8ed34d",
+   "at_km": 59.7,
+   "kind": "attraction",
+   "minutes": 5
+  },
+  {
+   "candidate_id": "stop-kopia-gorka-10-min-169d2e",
+   "name": "Kopia Górka",
+   "category": "natural",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "candidate_id": "stop-viewpoint-at-km-103-8-5-209291",
+   "at_km": 103.8,
+   "kind": "attraction",
+   "minutes": 5
+  },
+  {
+   "candidate_id": "stop-viewpoint-at-km-122-2-5-ca94d9",
+   "at_km": 122.2,
+   "kind": "attraction",
+   "minutes": 5
+  },
+  {
+   "candidate_id": "stop-poor-clares-church-in-st-298612",
+   "name": "Kościół św. Trójcy i św. Klary",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 20
+  },
+  {
+   "candidate_id": "stop-melsztyn-castle-ruins-10-63eb57",
+   "name": "Zamek w Melsztynie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "candidate_id": "stop-dabrowka-szczepanowska-v-cad242",
+   "name": "Wieża widokowa w Dąbrówce Szczepanowskiej",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 10
+  },
+  {
+   "candidate_id": "stop-40-min-meal-in-szczawnic-d781d7",
+   "settlement": "Szczawnica",
+   "category": "food",
+   "kind": "meal",
+   "minutes": 40,
+   "day_part": "after_ride",
+   "day": 1
+  },
+  {
+   "candidate_id": "stop-1-h-walk-in-szczawnica-a-034501",
+   "settlement": "Szczawnica",
+   "kind": "attraction",
+   "minutes": 60,
+   "day_part": "after_ride",
+   "day": 1
+  },
+  {
+   "candidate_id": "stop-day-1-ends-in-szczawnica-acba21",
+   "day": 1,
+   "settlement": "Szczawnica"
+  },
+  {
+   "candidate_id": "stop-day-2-ends-in-grodek-nad-65d2f2",
+   "day": 2,
+   "settlement": "Gródek nad Dunajcem"
+  }
+ ]
+}

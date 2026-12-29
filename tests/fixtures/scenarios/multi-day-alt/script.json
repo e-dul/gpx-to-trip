@@ -1,0 +1,1576 @@
+{
+ "format": 1,
+ "steps": [
+  {
+   "seq": 1,
+   "command": "new-run",
+   "status": "ok",
+   "argv": [
+    "new-run",
+    "--track",
+    "example/multi-day-alt.gpx",
+    "--runs-dir",
+    "{runs}"
+   ]
+  },
+  {
+   "seq": 8,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "example/multi-day-alt.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 9,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 10,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/request-record.json": "inputs/004-request-record.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/request-record.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 12,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "example/multi-day-alt.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 17,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/008-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 18,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 19,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-1.json": "inputs/010-amend-1.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-1.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 20,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/011-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 21,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 22,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/013-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 25,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "1",
+    "--day",
+    "2",
+    "--day",
+    "3",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 26,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--climbs",
+    "--from-km",
+    "0.0",
+    "--to-km",
+    "64.0",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 29,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "prefetch-fb71f10c7170d181.json": [
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+      "fetched_at": "2026-12-23T08:32:02.966429Z"
+     },
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+      "fetched_at": "2026-12-23T08:32:08.288815Z"
+     }
+    ]
+   }
+  },
+  {
+   "seq": 30,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "prefetch-cefc90e71ddbd985.json": [
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+      "fetched_at": "2026-12-23T08:32:30.612896Z"
+     },
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+      "fetched_at": "2026-12-23T08:32:35.938646Z"
+     }
+    ]
+   }
+  },
+  {
+   "seq": 31,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--day",
+    "3",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "prefetch-cce0108f71a10f5c.json": [
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"entities\": {\"Q0\": {\"sitelinks\": {}}}}",
+      "fetched_at": "2026-12-23T08:32:58.907927Z"
+     }
+    ],
+    "prefetch-f7c830a037284741.json": [
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"entities\": {\"Q0\": {\"sitelinks\": {}}}}",
+      "fetched_at": "2026-12-23T08:32:58.907927Z"
+     }
+    ]
+   }
+  },
+  {
+   "seq": 35,
+   "command": "fit-stops",
+   "status": "ok",
+   "place": {
+    "drafts/fit-day1.json": "inputs/025-fit-day1.json"
+   },
+   "argv": [
+    "fit-stops",
+    "{run}/drafts/fit-day1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 47,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-2.json": "inputs/037-amend-2.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-2.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 48,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/038-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 49,
+   "command": "propose-stages",
+   "status": "warning",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 50,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/040-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 54,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "1",
+    "--day",
+    "2",
+    "--day",
+    "3",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 57,
+   "command": "prefetch-references",
+   "status": "ok",
+   "argv": [
+    "prefetch-references",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 58,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "drafts/research-plan-day1-sights.json": "inputs/047-research-plan-day1-sights.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day1-sights.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 63,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-3.json": "inputs/052-amend-3.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-3.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 64,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/053-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 65,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 66,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/055-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 67,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "1",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 70,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "drafts/research-plan-day1-services.json": "inputs/059-research-plan-day1-services.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day1-services.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 71,
+   "command": "save-worker-result",
+   "status": "warning",
+   "place": {
+    "workers/inbox/research-sights-plan-1.json": "inputs/060-research-sights-plan-1.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-sights-plan-1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 72,
+   "command": "merge-research",
+   "status": "ok",
+   "argv": [
+    "merge-research",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 74,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/063-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 76,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--climbs",
+    "--from-km",
+    "64.0",
+    "--to-km",
+    "128.0",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 78,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--climbs",
+    "--from-km",
+    "64.0",
+    "--to-km",
+    "128.0",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 80,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--climbs",
+    "--from-km",
+    "64.0",
+    "--to-km",
+    "128.0",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 83,
+   "command": "fit-stops",
+   "status": "ok",
+   "place": {
+    "drafts/fit-day2.json": "inputs/072-fit-day2.json"
+   },
+   "argv": [
+    "fit-stops",
+    "{run}/drafts/fit-day2.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 84,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-4.json": "inputs/073-amend-4.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-4.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 86,
+   "command": "resolve-stops",
+   "status": "warning",
+   "place": {
+    "stops/readings.json": "inputs/075-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 87,
+   "command": "propose-stages",
+   "status": "warning",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 89,
+   "command": "settle-stop",
+   "status": "ok",
+   "argv": [
+    "settle-stop",
+    "stop-meal-near-zamek-ogrodzie-aa0c26",
+    "--place",
+    "node/3009740721",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 90,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 91,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/080-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 92,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 93,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 96,
+   "command": "save-research-plan",
+   "status": "warning",
+   "place": {
+    "drafts/research-plan-day2-sights.json": "inputs/085-research-plan-day2-sights.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day2-sights.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 97,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--climbs",
+    "--from-km",
+    "64.0",
+    "--to-km",
+    "128.0",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 98,
+   "command": "save-worker-result",
+   "status": "warning",
+   "place": {
+    "workers/inbox/research-sights-plan-3.json": "inputs/087-research-sights-plan-3.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-sights-plan-3.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 102,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-5.json": "inputs/090-amend-5.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-5.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 103,
+   "command": "resolve-stops",
+   "status": "warning",
+   "place": {
+    "stops/readings.json": "inputs/091-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 104,
+   "command": "settle-stop",
+   "status": "warning",
+   "argv": [
+    "settle-stop",
+    "stop-meal-near-zamek-ogrodzie-aa0c26",
+    "--place",
+    "node/10169579830",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 105,
+   "command": "settle-stop",
+   "status": "ok",
+   "argv": [
+    "settle-stop",
+    "stop-resupply-at-a-shop-aroun-497c4a",
+    "--place",
+    "way/298270123",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 106,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 107,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/095-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 109,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 110,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 113,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "drafts/research-plan-day2-services.json": "inputs/101-research-plan-day2-services.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day2-services.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 115,
+   "command": "inspect-route",
+   "status": "ok",
+   "argv": [
+    "inspect-route",
+    "example/multi-day-alt.gpx",
+    "--climbs",
+    "--from-km",
+    "128.0",
+    "--to-km",
+    "189.485",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 118,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/106-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 120,
+   "command": "fit-stops",
+   "status": "ok",
+   "place": {
+    "drafts/fit-day3.json": "inputs/108-fit-day3.json"
+   },
+   "argv": [
+    "fit-stops",
+    "{run}/drafts/fit-day3.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 121,
+   "command": "save-worker-result",
+   "status": "warning",
+   "place": {
+    "workers/inbox/research-services-plan-4.json": "inputs/109-research-services-plan-4.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-services-plan-4.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 122,
+   "command": "merge-research",
+   "status": "ok",
+   "argv": [
+    "merge-research",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 124,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-6.json": "inputs/112-amend-6.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-6.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 125,
+   "command": "resolve-stops",
+   "status": "error",
+   "place": {
+    "drafts/probe.json": "inputs/113-probe.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/drafts/probe.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 126,
+   "command": "resolve-stops",
+   "status": "error",
+   "place": {
+    "drafts/probe.json": "inputs/114-probe.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/drafts/probe.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 127,
+   "command": "resolve-stops",
+   "status": "warning",
+   "place": {
+    "stops/readings.json": "inputs/115-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 128,
+   "command": "settle-stop",
+   "status": "ok",
+   "argv": [
+    "settle-stop",
+    "stop-5-min-from-outside-at-di-3f5d04",
+    "--place",
+    "way/242883260",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 129,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 130,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/118-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 131,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "3",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 132,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--day",
+    "3",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "prefetch-cce0108f71a10f5c.json": [
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"entities\": {\"Q0\": {\"sitelinks\": {}}}}",
+      "fetched_at": "2026-12-23T08:55:28.962674Z"
+     }
+    ]
+   }
+  },
+  {
+   "seq": 138,
+   "command": "save-research-plan",
+   "status": "warning",
+   "place": {
+    "drafts/research-plan-day3-sights.json": "inputs/126-research-plan-day3-sights.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day3-sights.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 139,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-7.json": "inputs/127-amend-7.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-7.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 140,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/128-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 141,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 142,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/130-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 143,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "3",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 145,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "drafts/research-plan-day3-services.json": "inputs/133-research-plan-day3-services.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day3-services.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 151,
+   "command": "fit-stops",
+   "status": "ok",
+   "place": {
+    "drafts/fit-day2b.json": "inputs/138-fit-day2b.json"
+   },
+   "argv": [
+    "fit-stops",
+    "{run}/drafts/fit-day2b.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 152,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-8.json": "inputs/139-amend-8.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-8.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 153,
+   "command": "save-worker-result",
+   "status": "ok",
+   "place": {
+    "workers/inbox/research-sights-plan-5.json": "inputs/140-research-sights-plan-5.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-sights-plan-5.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 154,
+   "command": "merge-research",
+   "status": "warning",
+   "argv": [
+    "merge-research",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 155,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/142-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 156,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 157,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/144-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 158,
+   "command": "rank-candidates",
+   "status": "ok",
+   "argv": [
+    "rank-candidates",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 159,
+   "command": "prefetch-references",
+   "status": "warning",
+   "argv": [
+    "prefetch-references",
+    "--day",
+    "2",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "prefetch-a5be02839de32635.json": [
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+      "fetched_at": "2026-12-23T08:59:04.318988Z"
+     },
+     {
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{\"error\": {\"code\": \"cirrussearch-too-busy-error\", \"info\": \"Search is currently too busy. Please try again later.\"}}",
+      "fetched_at": "2026-12-23T08:59:09.651704Z"
+     }
+    ]
+   }
+  },
+  {
+   "seq": 160,
+   "command": "save-research-plan",
+   "status": "ok",
+   "place": {
+    "drafts/research-plan-day2-sights-b.json": "inputs/147-research-plan-day2-sights-b.json"
+   },
+   "argv": [
+    "save-research-plan",
+    "{run}/drafts/research-plan-day2-sights-b.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 161,
+   "command": "save-worker-result",
+   "status": "ok",
+   "place": {
+    "workers/inbox/research-sights-plan-7.json": "inputs/148-research-sights-plan-7.json"
+   },
+   "argv": [
+    "save-worker-result",
+    "{run}/workers/inbox/research-sights-plan-7.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 162,
+   "command": "merge-research",
+   "status": "warning",
+   "argv": [
+    "merge-research",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 163,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 170,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "drafts/plan-draft.json": "inputs/157-plan-draft.json",
+    "plans/day-1-judgement.json": "inputs/157-day-1-judgement.json",
+    "plans/day-2-judgement.json": "inputs/157-day-2-judgement.json",
+    "plans/day-3-judgement.json": "inputs/157-day-3-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/drafts/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--judgement",
+    "{run}/plans/day-2-judgement.json",
+    "--judgement",
+    "{run}/plans/day-3-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 171,
+   "command": "validate-plan",
+   "status": "warning",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 172,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/multi-day-alt.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 173,
+   "command": "save-report",
+   "status": "ok",
+   "place": {
+    "report/report-prose.json": "inputs/160-report-prose.json"
+   },
+   "argv": [
+    "save-report",
+    "--prose",
+    "{run}/report/report-prose.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 174,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-9.json": "inputs/161-amend-9.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-9.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 175,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/162-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 176,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 179,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-10.json": "inputs/166-amend-10.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-10.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 180,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/167-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 181,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 182,
+   "command": "save-request",
+   "status": "ok",
+   "place": {
+    "drafts/amend-11.json": "inputs/169-amend-11.json"
+   },
+   "argv": [
+    "save-request",
+    "{run}/drafts/amend-11.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 183,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/170-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 184,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 185,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "inputs/172-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 187,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "drafts/plan-draft.json": "inputs/174-plan-draft.json",
+    "plans/day-1-judgement.json": "inputs/174-day-1-judgement.json",
+    "plans/day-2-judgement.json": "inputs/174-day-2-judgement.json",
+    "plans/day-3-judgement.json": "inputs/174-day-3-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/drafts/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--judgement",
+    "{run}/plans/day-2-judgement.json",
+    "--judgement",
+    "{run}/plans/day-3-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 188,
+   "command": "validate-plan",
+   "status": "warning",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v2.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 189,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/multi-day-alt.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 190,
+   "command": "save-report",
+   "status": "ok",
+   "place": {
+    "report/report-prose.json": "inputs/177-report-prose.json"
+   },
+   "argv": [
+    "save-report",
+    "--prose",
+    "{run}/report/report-prose.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 191,
+   "command": "save-report",
+   "status": "ok",
+   "place": {
+    "report/report-prose.json": "inputs/178-report-prose.json"
+   },
+   "argv": [
+    "save-report",
+    "--prose",
+    "{run}/report/report-prose.json",
+    "--run",
+    "{run}"
+   ]
+  }
+ ],
+ "left_out": [
+  {
+   "seq": 61,
+   "command": "save-request",
+   "status": "error",
+   "why": "its record was not kept and cannot be rebuilt"
+  },
+  {
+   "seq": 62,
+   "command": "save-request",
+   "status": "error",
+   "why": "its record was not kept and cannot be rebuilt"
+  },
+  {
+   "seq": 82,
+   "command": "fit-stops",
+   "status": "ok",
+   "why": "its draft was not kept and cannot be rebuilt"
+  },
+  {
+   "seq": 119,
+   "command": "fit-stops",
+   "status": "ok",
+   "why": "its draft was not kept and cannot be rebuilt"
+  },
+  {
+   "seq": 164,
+   "command": "save-plan",
+   "status": "error",
+   "why": "its plan was not kept and cannot be rebuilt"
+  },
+  {
+   "seq": 186,
+   "command": "save-plan",
+   "status": "error",
+   "why": "its plan was not kept and cannot be rebuilt"
+  }
+ ]
+}

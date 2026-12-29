@@ -1,0 +1,270 @@
+{
+ "format": 1,
+ "base": "../route-1/script.json",
+ "steps": [
+  {
+   "seq": 3001,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "example/single-day.gpx",
+    "--refresh",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "overpass-f7d8dfebf1f3f3de.json": [
+     {
+      "status": 504
+     },
+     "answer"
+    ],
+    "overpass-605b0808ac4a7ad7.json": [
+     "empty",
+     "answer"
+    ],
+    "overpass-c498cf37f01cd50f.json": [
+     {
+      "error": "timed out"
+     },
+     "answer"
+    ]
+   },
+   "must": {
+    "not_codes": [
+     "places_query_failed"
+    ],
+    "data": {
+     "categories.food.status": "ok",
+     "categories.food.found": 143,
+     "categories.settlement.status": "ok",
+     "categories.settlement.found": 43,
+     "categories.rest.status": "ok",
+     "categories.rest.found": 261
+    },
+    "why": "D-20: a 504, a lost connection and an empty answer each asked again recover the answer the run had"
+   }
+  },
+  {
+   "seq": 3002,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "example/single-day.gpx",
+    "--refresh",
+    "--query-budget",
+    "40",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "overpass-21114ebc70074a68.json": [
+     {
+      "error": "timed out"
+     },
+     {
+      "error": "timed out"
+     },
+     {
+      "error": "timed out"
+     },
+     {
+      "error": "timed out"
+     }
+    ],
+    "overpass-d436d883a3fb1531.json": [
+     "remark"
+    ],
+    "overpass-8d42b4c41e502c66.json": [
+     "broken"
+    ],
+    "overpass-90494ee4ce1ce199.json": [
+     "empty",
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     }
+    ]
+   },
+   "must": {
+    "codes": [
+     "places_query_failed"
+    ],
+    "data": {
+     "categories.supplies.status": "failed",
+     "categories.supplies.found": null,
+     "categories.attraction.status": "failed",
+     "categories.rest.status": "failed",
+     "categories.natural.status": "failed",
+     "categories.natural.found": null,
+     "categories.food.status": "ok",
+     "categories.settlement.status": "ok"
+    },
+    "why": "D-04, D-20, D-50: a lost connection retried, a remark, a broken body, one chunk of two, an unconfirmed empty answer: each category failed, unknown and not zero"
+   }
+  },
+  {
+   "seq": 3003,
+   "command": "find-places-along-route",
+   "status": "error",
+   "argv": [
+    "find-places-along-route",
+    "example/single-day.gpx",
+    "--refresh",
+    "--radius",
+    "food=1500",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "recording_missing"
+    ],
+    "why": "D-100: a query the recordings do not hold is a hole in the fixture, sent nowhere"
+   }
+  },
+  {
+   "seq": 3004,
+   "command": "find-places-along-route",
+   "status": "warning",
+   "argv": [
+    "find-places-along-route",
+    "example/single-day.gpx",
+    "--refresh",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "overpass-f7d8dfebf1f3f3de.json": [
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     }
+    ]
+   },
+   "must": {
+    "codes": [
+     "places_query_failed"
+    ],
+    "data": {
+     "categories.food.status": "failed"
+    },
+    "why": "D-11, D-20: a 504 on every retry fails the category"
+   }
+  },
+  {
+   "seq": 3005,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 3006,
+   "command": "propose-stages",
+   "status": "ok",
+   "argv": [
+    "propose-stages",
+    "--buffer-minutes",
+    "10",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 3007,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "../route-1/inputs/066-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 3008,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 3009,
+   "command": "validate-plan",
+   "status": "warning",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v2.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "searched_categories_answered"
+    ],
+    "why": "T-6 (D-04): a category failed for this plan is in its verdict"
+   }
+  },
+  {
+   "seq": 3010,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 3011,
+   "command": "save-report",
+   "status": "ok",
+   "argv": [
+    "save-report",
+    "--run",
+    "{run}"
+   ]
+  }
+ ],
+ "left_out": []
+}

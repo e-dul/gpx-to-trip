@@ -1,0 +1,12 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://zlota-wiz.diecezja.tarnow.pl/",
+ "recorded_at": "2026-12-15T13:55:22.652132Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "error": "URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>"
+  }
+ ]
+}

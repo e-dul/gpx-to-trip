@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.6285971%7C19.373463&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:32:01.633453Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Muzeum Dawnych Rzemiosł w Żarkach\", \"dist\": 9.6}]}}",
+   "fetched_at": "2026-12-23T08:32:01.633453Z"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "variant_id": "1d",
+ "reason": "Authored: the one-day split over the 50 km maximum; the rider kept it after another split and a changed limit were put to them.",
+ "over_limit_accepted": "Keep it as one day, I know it's over my 50 km.",
+ "alternatives": {
+  "1d-area-based": "The same split, its stops as areas."
+ }
+}

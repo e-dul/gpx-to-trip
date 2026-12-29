@@ -1,0 +1,28 @@
+{
+ "date": "2027-07-06",
+ "assumptions": [
+  "The shop for the 10 min resupply stop between Bydlin and Rabsztyn, Lewiatan at km 118.3, was chosen by the planner among several: it sits by the last climb stop and food is scarce before it.",
+  "The mapped place called Okiennik at km 87.1 is read as the Wielki Okiennik rock the rider named.",
+  "The three climb stops follow the three steepest climbs of the day, as the rider chose.",
+  "Every castle stop is a look from outside: 15 min at Ogrodzieniec and Rabsztyn, 5 min at Bąkowiec and Bydlin.",
+  "Góra Zborów is 0.4 km off the track, so the 15 min there is a short walk on its marked trails from where the bike is left.",
+  "The rider's 40 min in Olkusz old town starts when the riding ends and is taken at the town's centre, where nothing about it was researched."
+ ],
+ "uncertainties": [
+  "Restauracja Mały Książe, the rider's lunch pick: one listing and one guest review place it at Zuzanka 7b, and no hours were found for the ride date.",
+  "Lewiatan Jaroszowiec: the operator's page gives weekday hours, but the check against Poland's trading rules failed.",
+  "Ogrodzieniec castle: the operator says it is open daily on paid tickets, a lead that was not confirmed by a retrieval of its own.",
+  "Bąkowiec castle stands inside the private Morsko resort, and no public view from the road was confirmed.",
+  "Bydlin castle ruins are reported as freely accessible by tourist listings only.",
+  "No food is mapped between km 87 and 118, about 30 km, so lunch and the shop are the day's only supplies.",
+  "Góra Zborów: the nature reserve authority says to stay on the marked trails and not leave them, and closures for bird nesting and caves are undated; no hours or fee are stated.",
+  "Okiennik: its identity beside Ogrodzieniec castle is confirmed, but open access rests on a crowd-sourced article, with no official source found."
+ ],
+ "overnight": {
+  "area": "Olkusz",
+  "rationale": "The pinned end of day 2: the only town on the route's middle section, with food places, shops and places to stay mapped.",
+  "source_ids": [],
+  "uncertainties": []
+ },
+ "provisional": false
+}

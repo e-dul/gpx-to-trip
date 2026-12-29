@@ -1,0 +1,28 @@
+{
+ "title": "Velo Dunajec, 3 days, Mon 3 May to Wed 5 May 2027",
+ "assumptions": [
+  "Country and time zone: the route lies in southern Poland, so Poland and Europe/Warsaw; the rider named neither.",
+  "Day 2 and day 3 start at 09:00 and day 1 at 10:00, as the rider chose (option B).",
+  "Riding time comes from the rider's 21 km/h average; the track carries no timestamps, so no riding time was measured.",
+  "Day 1 and day 2 carry the project's default 45 min buffer; day 3 carries the rider's own 20 min.",
+  "The track has four straight-line stretches of 500-640 m between recorded points (not surveyed route); elevation coverage is complete.",
+  "The rider's wish to see Tarnów after the last day is beyond the track's end and is not planned: the plan ends where the track ends.",
+  "Day 2 has 170 min of room before the rider's ~18:00 arrival that no stop fills; the rider took only the stops named, and the room stays free.",
+  "Breaks after climbs on day 3 follow the planner's own pattern (5 min per 200 m climbed); no separate stop was added."
+ ],
+ "open_questions": [],
+ "verification_tasks": [
+  "Check the weather forecast for Monday 3 May, Tuesday 4 May and Wednesday 5 May 2027.",
+  "3 May 2027 is a public holiday in Poland (Constitution Day): confirm which shops and restaurants are open on day 1.",
+  "Zajazd Cicha woda (km 23.8, day 1 meal): no hours or operator page found; phone before relying on it for the 3 May meal, or carry food.",
+  "Niedzica castle (Zamek Dunajec, km 38.1): mapped as open 09:00-19:00 on 3 May with last guided entry 18:00; confirm on the operator's page, and check how long a visit takes (no source gives it).",
+  "Dębno church (km 23.1): interior open 09:00-12:00 and 13:00-17:00 on a Monday but only with a guide, booking advised; seen from outside unless you arrange a visit.",
+  "Frydman manor (km 27.3): private, not open to visitors; a look from outside only.",
+  "Impresja (Nowy Sącz, km 112.7, day 2 meal): hours on 4 May not found, address from one listing only; phone before relying on it (numbers in the run are unverified) or choose another place when there.",
+  "Nowy Sącz: Museum of the Sądecka Land opening hours and visit time not found; confirm before planning to go in.",
+  "Stary Sącz: the synagogue is used as offices and workshops, so plan a look from outside; confirm the Poor Clares church's visiting hours.",
+  "Trzy Zupy Bistro&Food (km 147.1, day 3 meal): mapped hours Mo-Su 08:00-20:00, not verified; Bar Taurus, the first choice, could not be confirmed.",
+  "Rożnów castle (km 139.1): no entry rule or hours found; confirm access before planning to go beyond a look from the road."
+ ],
+ "unresolved_stops": []
+}

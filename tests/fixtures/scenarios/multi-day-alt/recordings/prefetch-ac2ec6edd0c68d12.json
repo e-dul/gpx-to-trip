@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.7490116%7C19.2683455&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:31:51.929224Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Rynek w Olsztynie (województwo śląskie)\", \"dist\": 65.3}, {\"title\": \"Olsztyn (gromada)\", \"dist\": 176.3}, {\"title\": \"Olsztyn (województwo śląskie)\", \"dist\": 176.3}, {\"title\": \"Słoneczne Górne\", \"dist\": 254.3}, {\"title\": \"Słoneczne Dolne\", \"dist\": 257.1}]}}",
+   "fetched_at": "2026-12-23T08:31:51.929224Z"
+  }
+ ]
+}

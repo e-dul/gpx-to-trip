@@ -1,0 +1,25 @@
+{
+ "day": 2,
+ "stops": [
+  {
+   "name": "Kopia Górka",
+   "place": "node/6169560474",
+   "minutes": 10
+  },
+  {
+   "name": "Kościół pw. św. Jana Chrzciciela w Łącku",
+   "place": "way/167581837",
+   "minutes": 15
+  },
+  {
+   "name": "Kościół św. Trójcy i św. Klary",
+   "place": "way/231537231",
+   "minutes": 30
+  },
+  {
+   "name": "Winna Góra",
+   "place": "node/3384120708",
+   "minutes": 10
+  }
+ ]
+}

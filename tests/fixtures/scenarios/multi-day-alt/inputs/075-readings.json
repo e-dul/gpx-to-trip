@@ -1,0 +1,105 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-15-min-from-outside-at-z-e54d80",
+   "name": "Zamek w Olsztynie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 15.0
+  },
+  {
+   "candidate_id": "stop-5-min-from-outside-at-os-5bcbc2",
+   "name": "Ostrężnik",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 5.0
+  },
+  {
+   "candidate_id": "stop-15-min-from-outside-at-z-0725f6",
+   "name": "Zamek w Mirowie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 15.0
+  },
+  {
+   "candidate_id": "stop-15-min-from-outside-at-z-812681",
+   "name": "Zamek Bobolice",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 15.0
+  },
+  {
+   "candidate_id": "stop-5-min-from-outside-at-st-0805db",
+   "name": "Stary Młyn",
+   "category": "attraction",
+   "settlement": "Żarki",
+   "kind": "attraction",
+   "minutes": 5.0
+  },
+  {
+   "candidate_id": "stop-5-min-from-outside-at-za-30f750",
+   "name": "Zabytkowe Kamienne Stodoły w Żarkach",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 5.0
+  },
+  {
+   "candidate_id": "stop-5-min-stop-after-the-big-c87abe",
+   "at_km": 45.58,
+   "kind": "rest",
+   "minutes": 5.0
+  },
+  {
+   "candidate_id": "stop-meal-in-zloty-potok-40-m-e3f526",
+   "category": "food",
+   "settlement": "Złoty Potok",
+   "kind": "meal",
+   "minutes": 40.0
+  },
+  {
+   "candidate_id": "stop-15-min-from-outside-at-z-71f114",
+   "name": "Zamek Ogrodzieniec",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 15.0
+  },
+  {
+   "candidate_id": "stop-5-min-from-outside-at-za-f30161",
+   "name": "Zamek Bąkowiec w Morsku",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 5.0
+  },
+  {
+   "candidate_id": "stop-5-min-from-outside-at-za-21c454",
+   "name": "Zamek Rycerski w Bydlinie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 5.0
+  },
+  {
+   "candidate_id": "stop-15-min-from-outside-at-z-df00f2",
+   "name": "Zamek w Rabsztynie",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 15.0
+  },
+  {
+   "candidate_id": "stop-meal-near-zamek-ogrodzie-aa0c26",
+   "category": "food",
+   "settlement": "Podzamcze",
+   "kind": "meal",
+   "minutes": 40.0
+  },
+  {
+   "candidate_id": "stop-day-1-ends-in-kostkowice-b9bcda",
+   "settlement": "Kostkowice",
+   "day": 1
+  },
+  {
+   "candidate_id": "stop-day-2-ends-in-olkusz-225deb",
+   "settlement": "Olkusz",
+   "day": 2
+  }
+ ]
+}

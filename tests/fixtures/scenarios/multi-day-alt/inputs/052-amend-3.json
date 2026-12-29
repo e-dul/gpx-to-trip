@@ -1,0 +1,72 @@
+{
+ "request": {
+  "day_terms": {
+   "1": {
+    "start_time": "11:00:00",
+    "spare_time_taken": [
+     {
+      "minutes": 30.0,
+      "stated": "schedule that time to see castles also there should be something interesting in Żarki. But just from outside",
+      "lines": [
+       "15 min from outside at Zamek w Olsztynie",
+       "5 min from outside at Ostrężnik castle ruins",
+       "5 min from outside at Stary Młyn in Żarki",
+       "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki"
+      ]
+     },
+     {
+      "minutes": 30.0,
+      "stated": "also make Olsztyn, Mirów and Bobolice 15min stops instead of 5",
+      "lines": [
+       "15 min from outside at Zamek w Mirowie",
+       "15 min from outside at Zamek Bobolice"
+      ]
+     }
+    ]
+   }
+  },
+  "mandatory_stops": [
+   "15 min from outside at Zamek w Olsztynie",
+   "5 min from outside at Ostrężnik castle ruins",
+   "15 min from outside at Zamek w Mirowie",
+   "15 min from outside at Zamek Bobolice",
+   "5 min from outside at Stary Młyn in Żarki",
+   "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki",
+   "5 min stop after the biggest climb of day 1, at km 45.6",
+   "Meal in Złoty Potok, 40 min"
+  ]
+ },
+ "replaces": [
+  {
+   "field": "mandatory_stops",
+   "line": "15 min from outside at Zamek w Olsztynie",
+   "replaces": "5 min from outside at Zamek w Olsztynie"
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "15 min from outside at Zamek w Mirowie",
+   "replaces": "5 min from outside at Zamek w Mirowie"
+  },
+  {
+   "field": "mandatory_stops",
+   "line": "15 min from outside at Zamek Bobolice",
+   "replaces": "5 min from outside at Zamek Bobolice"
+  }
+ ],
+ "quotes": {
+  "mandatory_stops": {
+   "15 min from outside at Zamek w Olsztynie": [
+    "also make Olsztyn, Mirów and Bobolice 15min stops instead of 5"
+   ],
+   "15 min from outside at Zamek w Mirowie": [
+    "also make Olsztyn, Mirów and Bobolice 15min stops instead of 5"
+   ],
+   "15 min from outside at Zamek Bobolice": [
+    "also make Olsztyn, Mirów and Bobolice 15min stops instead of 5"
+   ],
+   "Meal in Złoty Potok, 40 min": [
+    "Q: Where do you want to eat on day 1? A: plan something in Złoty potok for 40min no so important which place right now"
+   ]
+  }
+ }
+}

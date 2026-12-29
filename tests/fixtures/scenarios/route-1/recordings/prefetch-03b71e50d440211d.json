@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Prze%C5%82%C4%99cz_Wilcza",
+ "recorded_at": "2026-12-04T14:35:00+00:00",
+ "note": "An authored stand-in for the summary the sweep's geosearch accepted.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Przełęcz Wilcza\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-04T14:35:00+00:00"
+  }
+ ]
+}

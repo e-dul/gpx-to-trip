@@ -1,0 +1,34 @@
+{
+ "request": {
+  "title": "Velo Dunajec, multi-day",
+  "track": "example/multi-day.gpx",
+  "start_date": "2027-05-03",
+  "default_start_time": "10:00:00",
+  "day_terms": {
+   "1": {
+    "start_time": "10:00:00"
+   }
+  },
+  "stretches": [
+   {
+    "country": "PL",
+    "time_zone": "Europe/Warsaw"
+   }
+  ],
+  "rider": {
+   "avg_speed_kmh": 21.0
+  }
+ },
+ "stated": {
+  "start_date": "lets consider it starting may 3rd 2027",
+  "day_terms.1.start_time": "First day will start at 10:00",
+  "rider.avg_speed_kmh": "I expect average trip to be 21km/h"
+ },
+ "assumed": {
+  "default_start_time": "The rider gave a start time for day 1 only; 10:00 is carried to the other days until they say otherwise.",
+  "stretches": "The route lies in southern Poland (lat 49.4-50.0, lon 20.0-20.9); the rider named no country or zone."
+ },
+ "derived": {},
+ "open_questions": [],
+ "source": "conversation"
+}

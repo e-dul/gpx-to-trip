@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Siedlec_%28gmina_Jan%C3%B3w%29",
+ "recorded_at": "2026-12-23T08:31:45.134525Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Siedlec (gmina Janów)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:31:45.134525Z"
+  }
+ ]
+}

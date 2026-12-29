@@ -1,0 +1,34 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "30min in Bardo to see the Town",
+   "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "next stop lake in Bielawa ~20min; 30min",
+   "Pawilon parkowy z wieżą widokową km 31.6, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Pałac w Ostroszowicach km 34.4, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Pałac Pieszyce km 44.9, outside only, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Krzyżowa km 56.5, the palace and the Berlin Wall fragment, 10 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "Ruiny Fortu Witoszowskiego km 63.7, 5 min (accepted: «I'll take all of shorter stops, show me plan proposition»)",
+   "in Świdnica when route finish ~1h to walk around before train; 55 min (accepted: «2 + 3»)",
+   "In Świdnica plan 40min for a meal in town center"
+  ]
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "in Świdnica when route finish ~1h to walk around before train; 55 min (accepted: «2 + 3»)": [
+    "in Świdnica when route finish ~1h to walk around before train ~17:00h",
+    "To bring the day inside 16:40: 1. cut Krzyżowa to 5 min; 2. keep all stops and trim the buffer to ~10 min; 3. take 5 min off the Świdnica walk (60 -> 55 min). Which one?",
+    "2 + 3"
+   ]
+  }
+ },
+ "replaces": [
+  {
+   "field": "mandatory_stops",
+   "line": "in Świdnica when route finish ~1h to walk around before train; 55 min (accepted: «2 + 3»)",
+   "replaces": "in Świdnica when route finish ~1h to walk around before train"
+  }
+ ],
+ "source": "conversation"
+}

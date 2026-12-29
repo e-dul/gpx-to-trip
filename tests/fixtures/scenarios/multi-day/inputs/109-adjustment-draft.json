@@ -1,0 +1,13 @@
+{
+ "adjustments": [
+  {
+   "break_id": "d3-meal-0.64h",
+   "action": "settle",
+   "osm_type": "node",
+   "osm_id": 13089031501,
+   "at_km": null,
+   "minutes": null,
+   "reason": "Research could not confirm that Bar Taurus exists or find its hours on 5 May. Trzy Zupy Bistro&Food (km 147.1, 5.8 min detour) maps hours Mo-Su 08:00-20:00, covering the arrival, so it is the only food place in the window whose mapped hours are known to cover the meal. A lead, not verified."
+  }
+ ]
+}

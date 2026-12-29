@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_Naj%C5%9Bwi%C4%99tszego_Salwatora_w_Krakowie",
+ "recorded_at": "2026-12-23T08:32:43.720570Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół Najświętszego Salwatora w Krakowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:43.720570Z"
+  }
+ ]
+}

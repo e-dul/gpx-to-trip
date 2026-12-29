@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_Wniebowst%C4%85pienia_Pa%C5%84skiego_w_Cz%C4%99stochowie",
+ "recorded_at": "2026-12-23T08:31:45.355352Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół Wniebowstąpienia Pańskiego w Częstochowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:31:45.355352Z"
+  }
+ ]
+}

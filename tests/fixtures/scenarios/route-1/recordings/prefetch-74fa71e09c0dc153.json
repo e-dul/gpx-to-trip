@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.5706105%7C16.6363681&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-04T15:51:43.767614+00:00",
+ "note": "An authored stand-in for a request the prefetch's per-topic scope and top-up add (D-80), from the live answer of 2026-12-05: titles and distances kept, dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Przełęcz Srebrna\", \"dist\": 28}, {\"title\": \"Srebrna Góra Twierdza\", \"dist\": 36.6}, {\"title\": \"Wilcze Rozdroże\", \"dist\": 44.6}]}}",
+   "fetched_at": "2026-12-04T15:51:43.767614+00:00"
+  }
+ ]
+}

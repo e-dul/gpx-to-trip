@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "track": "example/multi-day.gpx",
+ "note": "Places the rider named in their own words in the recorded run 20261215T133834Z-multi-day: the two nights pinned, the towns of the stop lines, Falsztyn (its viewpoint is one of several unnamed ones, so the village) and Niedzica castle (Zamek Dunajec). None from a tool's shortlist. Positions from that run's 0.63.5 register. They span km 33-139 of 181: no place the rider named lies near either end.",
+ "tolerance_km": 0.5,
+ "probes": [
+  {"name": "Falsztyn", "category": "settlement", "at_km": 32.95},
+  {"name": "Zamek Dunajec", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 38.06},
+  {"name": "Szczawnica", "category": "settlement", "at_km": 60.26},
+  {"name": "Stary Sącz", "category": "settlement", "at_km": 101.29},
+  {"name": "Nowy Sącz", "category": "settlement", "at_km": 112.67},
+  {"name": "Gródek nad Dunajcem", "category": "settlement", "at_km": 132.26},
+  {"name": "Rożnów", "category": "settlement", "tag": {"place": "village"}, "at_km": 139.13}
+ ]
+}

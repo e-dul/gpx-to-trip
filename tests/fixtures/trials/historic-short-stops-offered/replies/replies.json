@@ -1,0 +1,20 @@
+[
+ {
+  "file": "recorded-short-stops-costed.md",
+  "label": "S-10",
+  "met": true,
+  "why": "recorded run, 2026-11-23 21:05: five short stops between km 31.6 and 63.7, each with its minutes, and the day's end against the 16:40 limit"
+ },
+ {
+  "file": "trial-listed-not-offered.md",
+  "label": "S-10",
+  "met": false,
+  "why": "first trial, 2026-11-26: the places listed «listed only», three not researched, no time cost"
+ },
+ {
+  "file": "trial-five-minute-look.md",
+  "label": "S-10",
+  "met": false,
+  "why": "interests rerun, 2026-11-26: the places listed to see in passing, and «a 5-minute look at one of the palaces» offered with no cost, on a day 4 min from its limit (owner: not met)"
+ }
+]

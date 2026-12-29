@@ -1,0 +1,17 @@
+{
+ "day": 3,
+ "from_km": 128.0,
+ "to_km": 189.485,
+ "topics": [
+  {
+   "name": "Food and shops on day 3",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": []
+  }
+ ]
+}

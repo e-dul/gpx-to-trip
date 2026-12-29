@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek_w_Pieszycach",
+ "recorded_at": "2026-12-04T15:51:43.767614+00:00",
+ "note": "An authored stand-in for the summary a geosearch the prefetch's top-up adds accepted (D-80): its title, from the live geosearch of 2026-12-05; dated as the run's prefetch.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Zamek w Pieszycach\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-04T15:51:43.767614+00:00"
+  }
+ ]
+}

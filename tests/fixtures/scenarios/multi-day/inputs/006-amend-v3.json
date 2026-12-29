@@ -1,0 +1,12 @@
+{
+ "request": {
+  "default_start_time": "09:00:00",
+  "limits": {
+   "max_distance_km": 90.0
+  }
+ },
+ "stated": {
+  "default_start_time": "B (day 1 starts at 10:00 as first said, later days at 9:00)",
+  "limits.max_distance_km": "make max distance 90km then"
+ }
+}

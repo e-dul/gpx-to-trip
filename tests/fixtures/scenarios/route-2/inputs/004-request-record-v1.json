@@ -1,0 +1,107 @@
+{
+ "request": {
+  "title": "Żmigród to Cieletnik, one day",
+  "track": "example/single-day-alt.gpx",
+  "start_date": "2026-12-04",
+  "days": 1,
+  "default_start_time": "08:00:00",
+  "start_time_overrides": {},
+  "stretches": [
+   {
+    "country": "PL",
+    "time_zone": "Europe/Warsaw",
+    "from_km": null
+   }
+  ],
+  "limits": {
+   "preferred_distance_km": null,
+   "max_distance_km": null,
+   "max_ascent_m": null,
+   "max_day_duration_h": null,
+   "preferred_finish_time": null,
+   "max_finish_time": "17:00:00",
+   "buffer_minutes": null
+  },
+  "rider": {
+   "avg_speed_kmh": 20.0,
+   "rest_minutes_per_hour": null,
+   "rest_minutes_per_climb_step": null,
+   "food_minutes_per_hour": null
+  },
+  "preferences": {
+   "interests": [
+    "time outside and activity instead of guided tours",
+    "palaces would be welcome",
+    "nice viewpoints would be welcome"
+   ],
+   "interest_categories": [
+    "attraction"
+   ],
+   "extra_categories": [],
+   "stop_preferences": [
+    "many small stops for attractions",
+    "10 min stops to start with"
+   ],
+   "declined_places": [],
+   "resupply_every": null,
+   "break_every": {
+    "every": {
+     "km": null,
+     "minutes": 60.0
+    },
+    "minutes": 10.0,
+    "prefer": []
+   },
+   "meal_every": null
+  },
+  "mandatory_stops": [
+   "supply stop at km 48 as the meal"
+  ],
+  "locked_decisions": [],
+  "spare_time_taken": [],
+  "notes": null
+ },
+ "stated": {
+  "start_date": "on Friday",
+  "days": "plan full day trip",
+  "default_start_time": "between 8:00 and 17:00",
+  "limits.max_finish_time": "hard limit at 17:00",
+  "rider.avg_speed_kmh": "20kmh are reasnoable start point",
+  "preferences.interest_categories": "palaces and nice viewpoints would be welcome",
+  "preferences.break_every": "Stop for rest about every 1h; lets start with 10min stops"
+ },
+ "assumed": {
+  "stretches": "The route is in Poland (Lower Silesia, around Żmigród); the rider named no country or zone."
+ },
+ "derived": {},
+ "open_questions": [],
+ "source": "conversation",
+ "released": [],
+ "quotes": {
+  "mandatory_stops": {
+   "supply stop at km 48 as the meal": [
+    "make supply stop at 48km as meal"
+   ]
+  },
+  "preferences.interests": {
+   "time outside and activity instead of guided tours": [
+    "I prefer time outside and activity instead of guided tours"
+   ],
+   "palaces would be welcome": [
+    "palaces and nice viewpoints would be welcome"
+   ],
+   "nice viewpoints would be welcome": [
+    "palaces and nice viewpoints would be welcome"
+   ]
+  },
+  "preferences.stop_preferences": {
+   "many small stops for attractions": [
+    "I hope we can squeeze in many small stops for attractions"
+   ],
+   "10 min stops to start with": [
+    "lets start with 10min stops"
+   ]
+  }
+ },
+ "replaces": []
+}

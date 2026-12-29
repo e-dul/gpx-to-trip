@@ -1,0 +1,98 @@
+{
+ "format": 1,
+ "steps": [
+  {
+   "seq": 1,
+   "command": "new-run",
+   "status": "ok",
+   "argv": [
+    "new-run",
+    "--track",
+    "example/single-day.gpx",
+    "--runs-dir",
+    "{runs}"
+   ]
+  },
+  {
+   "seq": 2,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/../route-1/inputs/005-request-v1.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 3,
+   "command": "find-places-along-route",
+   "status": "error",
+   "argv": [
+    "find-places-along-route",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ],
+   "faults": {
+    "overpass-*": [
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     },
+     {
+      "status": 504
+     }
+    ]
+   },
+   "must": {
+    "codes": [
+     "overpass_unreachable"
+    ],
+    "why": "D-04: no category retrieved is no answer, never an empty route"
+   }
+  },
+  {
+   "seq": 4,
+   "command": "resolve-stops",
+   "status": "error",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/014-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "places_unreadable"
+    ],
+    "why": "D-43: nothing is resolved against a pass that was never written"
+   }
+  },
+  {
+   "seq": 5,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "route_bins_missing"
+    ],
+    "why": "a stage cannot end where nothing was searched"
+   }
+  }
+ ],
+ "left_out": []
+}

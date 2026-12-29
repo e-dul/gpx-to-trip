@@ -1,0 +1,45 @@
+{
+ "steps": [
+  [
+   1,
+   "new-run",
+   "ok",
+   []
+  ],
+  [
+   2,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   3,
+   "find-places-along-route",
+   "error",
+   [
+    "overpass_unreachable"
+   ]
+  ],
+  [
+   4,
+   "resolve-stops",
+   "error",
+   [
+    "places_unreadable"
+   ]
+  ],
+  [
+   5,
+   "propose-stages",
+   "error",
+   [
+    "route_bins_missing"
+   ]
+  ]
+ ],
+ "documents": {
+  "query": 6,
+  "request-record": 1
+ },
+ "plans": []
+}

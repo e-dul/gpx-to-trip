@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.615037%7C19.4659599&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:39:26.668634Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-004.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Mirów (województwo śląskie)\", \"dist\": 152.0}]}}",
+   "fetched_at": "2026-12-23T08:39:26.668634Z"
+  }
+ ]
+}

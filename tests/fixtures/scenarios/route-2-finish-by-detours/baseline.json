@@ -1,0 +1,482 @@
+{
+ "steps": [
+  [
+   1,
+   "new-run",
+   "ok",
+   []
+  ],
+  [
+   10,
+   "find-places-along-route",
+   "warning",
+   [
+    "long_service_gap",
+    "places_outside_radius"
+   ]
+  ],
+  [
+   11,
+   "inspect-route",
+   "warning",
+   [
+    "duplicate_points",
+    "large_point_gaps",
+    "no_point_times"
+   ]
+  ],
+  [
+   12,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   15,
+   "resolve-stops",
+   "ok",
+   []
+  ],
+  [
+   16,
+   "propose-stages",
+   "ok",
+   []
+  ],
+  [
+   17,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   18,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   19,
+   "select-variant",
+   "ok",
+   []
+  ],
+  [
+   20,
+   "rank-candidates",
+   "ok",
+   []
+  ],
+  [
+   21,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   22,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   23,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   24,
+   "prefetch-references",
+   "warning",
+   [
+    "prefetch_failed"
+   ]
+  ],
+  [
+   25,
+   "fit-stops",
+   "ok",
+   [
+    "break_absorbed_by_rider_stop"
+   ]
+  ],
+  [
+   28,
+   "fit-stops",
+   "ok",
+   [
+    "break_absorbed_by_rider_stop"
+   ]
+  ],
+  [
+   31,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   32,
+   "resolve-stops",
+   "ok",
+   []
+  ],
+  [
+   33,
+   "resolve-stops",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   36,
+   "settle-stop",
+   "ok",
+   []
+  ],
+  [
+   37,
+   "propose-stages",
+   "ok",
+   []
+  ],
+  [
+   38,
+   "select-variant",
+   "ok",
+   []
+  ],
+  [
+   39,
+   "rank-candidates",
+   "ok",
+   []
+  ],
+  [
+   40,
+   "propose-stages",
+   "ok",
+   [
+    "revision_unchanged"
+   ]
+  ],
+  [
+   44,
+   "prefetch-references",
+   "warning",
+   [
+    "prefetch_failed"
+   ]
+  ],
+  [
+   48,
+   "save-research-plan",
+   "ok",
+   [
+    "research_budget_applied",
+    "research_cap_headroom",
+    "research_departures"
+   ]
+  ],
+  [
+   49,
+   "save-worker-result",
+   "ok",
+   [
+    "worker_citation_resolved_from_the_run"
+   ]
+  ],
+  [
+   51,
+   "save-worker-result",
+   "warning",
+   [
+    "worker_citation_resolved_from_the_run",
+    "worker_claim_settled",
+    "worker_name_from_discovery"
+   ]
+  ],
+  [
+   52,
+   "merge-research",
+   "ok",
+   []
+  ],
+  [
+   54,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   55,
+   "resolve-stops",
+   "warning",
+   [
+    "stop_unresolved"
+   ]
+  ],
+  [
+   56,
+   "settle-stop",
+   "ok",
+   []
+  ],
+  [
+   57,
+   "propose-stages",
+   "warning",
+   [
+    "break_absorbed_by_rider_stop",
+    "only_service_removed"
+   ]
+  ],
+  [
+   63,
+   "fit-stops",
+   "warning",
+   [
+    "break_absorbed_by_rider_stop",
+    "stages_stale"
+   ]
+  ],
+  [
+   64,
+   "select-variant",
+   "ok",
+   []
+  ],
+  [
+   65,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   76,
+   "fit-stops",
+   "ok",
+   []
+  ],
+  [
+   77,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   78,
+   "resolve-stops",
+   "ok",
+   []
+  ],
+  [
+   79,
+   "propose-stages",
+   "ok",
+   [
+    "break_absorbed_by_rider_stop"
+   ]
+  ],
+  [
+   80,
+   "select-variant",
+   "ok",
+   []
+  ],
+  [
+   81,
+   "save-plan",
+   "ok",
+   []
+  ],
+  [
+   82,
+   "validate-plan",
+   "warning",
+   [
+    "claims_verified_or_leads"
+   ]
+  ],
+  [
+   85,
+   "export-days",
+   "ok",
+   []
+  ],
+  [
+   86,
+   "save-report",
+   "ok",
+   [
+    "report_prose_absent"
+   ]
+  ],
+  [
+   2001,
+   "save-request",
+   "ok",
+   []
+  ],
+  [
+   2002,
+   "resolve-stops",
+   "ok",
+   []
+  ],
+  [
+   2003,
+   "propose-stages",
+   "error",
+   [
+    "break_absorbed_by_rider_stop",
+    "max_finish_exceeded",
+    "no_variant_meets_hard_limits"
+   ]
+  ],
+  [
+   2004,
+   "select-variant",
+   "error",
+   [
+    "variant_breaks_hard_limits"
+   ]
+  ]
+ ],
+ "documents": {
+  "brief": 2,
+  "exports": 1,
+  "merged-candidates": 1,
+  "places": 1,
+  "plan": 1,
+  "prefetch": 3,
+  "prefetch-raw": 30,
+  "prefetch-text": 1,
+  "query": 6,
+  "ranking": 2,
+  "raw": 6,
+  "report": 1,
+  "request-record": 5,
+  "research-plan": 1,
+  "route-bins": 1,
+  "selection": 4,
+  "sources": 1,
+  "stages": 5,
+  "stop-candidates": 7,
+  "validation": 1,
+  "worker-result": 2
+ },
+ "plans": [
+  {
+   "plan": "plans/plan-v1.json",
+   "days": [
+    {
+     "distance_km": 96.198,
+     "ascent_m": 241.0,
+     "finish_time": "16:05",
+     "day_end_time": "16:20",
+     "stops": [
+      [
+       0.11,
+       5.0,
+       "rider"
+      ],
+      [
+       0.5,
+       10.0,
+       "rider"
+      ],
+      [
+       1.6,
+       25.0,
+       "rider"
+      ],
+      [
+       24.02,
+       15.0,
+       "rider"
+      ],
+      [
+       34.56,
+       10.0,
+       "rider"
+      ],
+      [
+       48.08,
+       40.0,
+       "rider"
+      ],
+      [
+       64.7,
+       15.0,
+       "rider"
+      ],
+      [
+       71.26,
+       10.0,
+       "rider"
+      ],
+      [
+       78.2,
+       10.0,
+       "rider"
+      ],
+      [
+       90.47,
+       15.0,
+       "rider"
+      ],
+      [
+       96.2,
+       15.0,
+       "rider"
+      ]
+     ]
+    }
+   ],
+   "verdict": "warn",
+   "checks": {
+    "has_days": "pass",
+    "explicit_start_times": "pass",
+    "distances_consistent": "pass",
+    "trip_is_continuous": "pass",
+    "hard_limits_respected": "pass",
+    "overnight_is_area": "pass",
+    "claims_have_sources": "pass",
+    "source_ids_resolve": "pass",
+    "derived_sources_name_their_original": "pass",
+    "uncertainty_visible": "pass",
+    "provisional_days_name_their_blocker": "pass",
+    "derived_stops_report_their_search": "pass",
+    "area_stops_name_their_density": "pass",
+    "off_preferred_days_give_a_reason": "pass",
+    "claims_verified_or_leads": "warn",
+    "stop_hours_allow_the_arrival": "pass",
+    "stops_avoid_declined_places": "pass",
+    "worker_findings_reach_the_plan": "pass",
+    "research_answered": "pass",
+    "request_reaches_the_plan": "pass",
+    "pins_are_boundaries": "pass",
+    "plan_inputs_are_current": "pass",
+    "searched_categories_answered": "pass"
+   },
+   "exported_km": [
+    [
+     0.0,
+     96.198
+    ]
+   ]
+  }
+ ]
+}

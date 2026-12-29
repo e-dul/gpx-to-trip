@@ -1,0 +1,267 @@
+{
+ "worker": "research-sights",
+ "task": "Access and visit forms on 2027-06-05 for the brief's 4 sights, quota 12.",
+ "candidates": [
+  {
+   "name": "Zamek w Żmigrodzie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 1358292982,
+   "at_km": 76.453,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-5-zamkipolskie"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-5-zamkipolskie"
+     ],
+     "value": "Park and ruins open to walk, free per an editorial page; tower entry paid; opening hours not found"
+    },
+    "visit_forms": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-5-zamkipolskie"
+     ],
+     "value": [
+      "walk the park and ruins (free)",
+      "tower interior, all floors (paid entry)"
+     ]
+    }
+   },
+   "notes": "Ruins of a palace in a park with a historic tower. Per the editorial page: park admission free; tower admission paid, all floors open, with the tourist information point on its ground floor and a viewing terrace at the top. The page puts a visit to tower, ruins and park at at least 1.5 to 2 h (visit_minutes not claimed here). Tower and information point opening hours: none found (one search, no page).",
+   "uncertainty": "A visitor comment in search results says the castle is not accessible; not read and not verified. The editorial page is undated."
+  },
+  {
+   "name": "Klasycystyczny pałac Salischów",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 397634603,
+   "at_km": 45.743,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-6-karmin-wiki",
+    "research-sights-10-karmin-zabytek"
+   ],
+   "claims": {
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_forms": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Classicist palace at Karmin 1, Milicz commune. The heritage record says 'waiting to be completed' and has no description; it gives an alert-the-conservator form as the only contact. Polish Wikipedia gives the last status as under renovation in April 2012 and empty since 1945, with no owner named. No page read says whether it can be entered, whether the grounds can be visited, or whether any visit needs booking.",
+   "uncertainty": "Current condition and ownership are unknown: no dated source after 2012."
+  },
+  {
+   "name": "Pałac w Sułowie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 397306631,
+   "at_km": 51.841,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-7-sulow-wiki",
+    "research-sights-12-sulow-zabytek"
+   ],
+   "claims": {
+    "access": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    },
+    "visit_forms": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Baroque palace at Zamkowa 5, Sułów, Milicz commune. The heritage record says 'waiting to be completed' and has no description; a photo is dated 2017. Polish Wikipedia says a private investor bought it intending a hotel and restaurant, without saying whether that happened. A separate park record at the same address was not read. No page read gives a visit, a tour, or an owner contact.",
+   "uncertainty": "Whether the palace or its park is open to visitors is unknown. The private-investor statement rests on Wikipedia and is unverified."
+  },
+  {
+   "name": "Ruiny zamku w Miliczu",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 336356809,
+   "at_km": 40.166,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-8-milicz-zabytek"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-8-milicz-zabytek"
+     ],
+     "value": "Ruins can be viewed from the outside per heritage record; no entry, park access or hours stated"
+    },
+    "visit_forms": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-8-milicz-zabytek"
+     ],
+     "value": [
+      "view from outside"
+     ]
+    }
+   },
+   "notes": "Ruins of a lowland castle with Gothic and Renaissance features, on a small artificial hill in the former palace park beside the Barycz. The heritage record says the building can be viewed from the outside and says nothing about entering it, the park, hours or tours. Visit minutes not established.",
+   "uncertainty": "Whether the park around the ruins is open to walk, and whether the ruins are fenced, is not settled by any page read."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-5-zamkipolskie",
+   "title": "Castle in Żmigród (Trachenberg)",
+   "publisher": "zamkipolskie.com",
+   "url": "https://zamkipolskie.com/zmigr/zmigr_eng.html",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access and visit forms of the Żmigród palace ruins, tower and park",
+   "status": "used",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Undated personal guide; gives no hours, tickets, booking or owner contact; no official confirmation of access.",
+   "candidate_refs": [
+    "way/1358292982"
+   ]
+  },
+  {
+   "id": "research-sights-6-karmin-wiki",
+   "title": "Pałac w Karminie",
+   "publisher": "Wikipedia (pl)",
+   "url": "https://pl.wikipedia.org/wiki/Pa%C5%82ac_w_Karminie",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "current state and visiting of the Karmin palace",
+   "status": "inconclusive",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Latest status is dated April 2012 (under renovation); no visiting information.",
+   "candidate_refs": [
+    "way/397634603"
+   ]
+  },
+  {
+   "id": "research-sights-7-sulow-wiki",
+   "title": "Pałac w Sułowie",
+   "publisher": "Wikipedia (pl)",
+   "url": "https://pl.wikipedia.org/wiki/Pa%C5%82ac_w_Su%C5%82owie",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "current state and visiting of the Sułów palace",
+   "status": "inconclusive",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Says a private investor bought the palace for a hotel and restaurant, not whether that happened; undated; no visiting information.",
+   "candidate_refs": [
+    "way/397306631"
+   ]
+  },
+  {
+   "id": "research-sights-8-milicz-zabytek",
+   "title": "Ruiny zamku (Milicz) - heritage record",
+   "publisher": "Narodowy Instytut Dziedzictwa (zabytek.pl)",
+   "url": "https://zabytek.pl/en/obiekty/milicz-ruiny-zamku",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access and viewing of the Milicz castle ruins",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States no date and no visiting rules, hours or tours; says only that the building can be viewed from outside, so it confirms nothing for the ride date.",
+   "candidate_refs": [
+    "way/336356809"
+   ]
+  },
+  {
+   "id": "research-sights-10-karmin-zabytek",
+   "title": "Karmin palace - heritage record",
+   "publisher": "Narodowy Instytut Dziedzictwa (zabytek.pl)",
+   "url": "https://zabytek.pl/en/obiekty/karmin-palac",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "current use and access of the Karmin palace",
+   "status": "inconclusive",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "No date; 'waiting to be completed'; no description, use, access or contact details.",
+   "candidate_refs": [
+    "way/397634603"
+   ]
+  },
+  {
+   "id": "research-sights-12-sulow-zabytek",
+   "title": "Sułów palace - heritage record",
+   "publisher": "Narodowy Instytut Dziedzictwa (zabytek.pl)",
+   "url": "https://zabytek.pl/en/obiekty/sulow-palac",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "current use and access of the Sułów palace",
+   "status": "inconclusive",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Photo dated 2017; no description, use, access or visiting details; 'waiting to be completed'.",
+   "candidate_refs": [
+    "way/397306631"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Opening hours of the Żmigród tower and its tourist information point are unknown for any date: none found.",
+  "A visitor comment in search results says the Żmigród castle is not accessible, which conflicts with the editorial page's account of a paid tower; the comment was not read.",
+  "Whether the Milicz ruins are fenced and whether the park around them is open to walk is unknown.",
+  "Current condition and access of the Karmin and Sułów palaces are unknown: no dated source after 2012 and no source stating visiting arrangements."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Zamek w Żmigrodzie zwiedzanie ruiny park': listings and a visitor comment in snippets only; nothing read or citable for access.",
+   "candidate_refs": [
+    "way/1358292982"
+   ]
+  },
+  {
+   "what": "Search 'Pałac w Karminie Salischów zwiedzanie': no current visiting information; only old-status snippets, not cited.",
+   "candidate_refs": [
+    "way/397634603"
+   ]
+  },
+  {
+   "what": "Search 'Pałac w Sułowie Milicz zwiedzanie': no visiting information found.",
+   "candidate_refs": [
+    "way/397306631"
+   ]
+  },
+  {
+   "what": "Search 'ruiny zamku w Miliczu zwiedzanie park dostęp': snippets only, unread; the heritage record read later settles what it can.",
+   "candidate_refs": [
+    "way/336356809"
+   ]
+  },
+  {
+   "what": "Search for hours of the Żmigród tower tourist information point ('Baszta'): the point is in the tower, but no hours were found on any page.",
+   "candidate_refs": [
+    "way/1358292982"
+   ]
+  },
+  {
+   "what": "Fetched heritage record 'sulisław-palac', which is a palace in Sulisław (opolskie), not Sułów: nothing about the Sułów palace.",
+   "candidate_refs": [
+    "way/397306631"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 12,
+ "brief": "/home/emil/gpx-trial-11a/run-20261223T170133Z/runs/20261223T170138Z-multi-day-short/workers/brief-research-sights-v2.json",
+ "budget_note": null
+}

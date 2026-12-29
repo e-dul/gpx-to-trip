@@ -1,0 +1,18 @@
+{
+ "date": "2027-07-07",
+ "assumptions": [
+  "The 17:00 finish is read as the end of the whole day, the hour in Kraków after the ride included.",
+  "The rider's old town hour is read as the historic centre of Kraków, where the route ends, and starts when the riding ends.",
+  "The meal is placed at km 183 on Kraków's edge for the 31 min the rider kept over the model's 34, with no restaurant named.",
+  "The three climb stops follow the three biggest climbs by gain, as the rider chose; these are also the three steepest.",
+  "The sight stops are looks from outside: 5 min at Diabelski Most and Brama Zwierzyniecka, 15 min at Tenczyn."
+ ],
+ "uncertainties": [
+  "Tenczyn castle: the operator offers individual tours only on weekends and holidays and takes groups of 25 or more on weekdays, and the ride date is a Wednesday. Whether the grounds can be walked without a tour is not stated.",
+  "Diabelski Most: the regional tourism portal says the Eliaszówka valley is open to visitors but does not name the bridge, and no hours were found.",
+  "No restaurant is chosen for the meal at km 183, and nothing about places there was researched."
+ ],
+ "overnight": null,
+ "boundary_reason": "The route's end in Kraków.",
+ "provisional": false
+}

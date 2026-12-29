@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Fort_piechoty_rdzenia_4_%E2%80%9EB%C5%82onia%E2%80%9D",
+ "recorded_at": "2026-12-23T08:32:41.777636Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Fort piechoty rdzenia 4 „Błonia”\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:32:41.777636Z"
+  }
+ ]
+}

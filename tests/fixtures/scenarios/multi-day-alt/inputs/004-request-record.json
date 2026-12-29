@@ -1,0 +1,67 @@
+{
+ "request": {
+  "title": "Szlak Orlich Gniazd (Częstochowa - Kraków), 3 days",
+  "track": "example/multi-day-alt.gpx",
+  "start_date": "2027-07-05",
+  "days": 3,
+  "default_start_time": "09:00:00",
+  "day_terms": {
+   "1": {
+    "start_time": "11:00:00"
+   }
+  },
+  "stretches": [
+   {
+    "country": "PL",
+    "time_zone": "Europe/Warsaw"
+   }
+  ],
+  "limits": {
+   "max_distance_km": 100.0,
+   "max_finish_time": "17:00:00"
+  },
+  "rider": {
+   "avg_speed_kmh": 20.0
+  },
+  "preferences": {
+   "interests": [
+    "what can be seen along the way, not scheduled visits or tours"
+   ],
+   "interest_categories": [
+    "attraction"
+   ],
+   "stop_preferences": [
+    "5 min stop after the main elevation gains"
+   ]
+  },
+  "notes": "The 17:00 finish was given as an initial assumption."
+ },
+ "stated": {
+  "start_date": "lets consider it starting july 5th 2027",
+  "days": "plan this trip from me, 3 days",
+  "default_start_time": "remaning days start at 9:00",
+  "day_terms.1.start_time": "start first day at 11:00",
+  "limits.max_distance_km": "Less than 100km per day is ok",
+  "limits.max_finish_time": "Initially assume it shuld be finised by 17:00",
+  "rider.avg_speed_kmh": "20km/h is reasonable average for trip",
+  "preferences.interest_categories": "I'm interesting what can be seen along way, not sheduled visits or tours",
+  "notes": "Initially assume it shuld be finised by 17:00"
+ },
+ "assumed": {
+  "stretches": "The route (Częstochowa to Kraków) is in Poland; the rider named no country or zone."
+ },
+ "open_questions": [],
+ "source": "conversation",
+ "quotes": {
+  "preferences.interests": {
+   "what can be seen along the way, not scheduled visits or tours": [
+    "I'm interesting what can be seen along way, not sheduled visits or tours"
+   ]
+  },
+  "preferences.stop_preferences": {
+   "5 min stop after the main elevation gains": [
+    "after main evelation gains add 5min stop"
+   ]
+  }
+ }
+}

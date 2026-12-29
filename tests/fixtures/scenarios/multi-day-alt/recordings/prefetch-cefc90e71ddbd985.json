@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.3101172%7C19.5703358&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:47:23.656906Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-006.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": []}}",
+   "fetched_at": "2026-12-23T08:47:23.656906Z"
+  }
+ ]
+}

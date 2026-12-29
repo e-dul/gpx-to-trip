@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "track": "example/single-day.gpx",
+ "note": "Places the rider named on route 1, known independently of any tool's output, spread over the route so a query cut at either end is seen. Positions from route 1's 0.31.0 register, checked against the map.",
+ "tolerance_km": 0.5,
+ "probes": [
+  {"name": "Bardo", "category": "settlement", "at_km": 0.52},
+  {"name": "Przełęcz Wilcza", "category": "natural", "tag": {"natural": "saddle"}, "at_km": 10.54},
+  {"name": "Twierdza Srebrna Góra", "category": "attraction", "at_km": 19.58},
+  {"name": "Jezioro Bielawskie", "category": "natural", "tag": {"natural": "water"}, "at_km": 40.66},
+  {"name": "Świdnica", "category": "settlement", "at_km": 64.65}
+ ]
+}

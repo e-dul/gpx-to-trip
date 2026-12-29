@@ -1,0 +1,144 @@
+{
+ "worker": "research-sights",
+ "task": "Identity and access of the 2 rocks the rider added on day 2, for 2027-07-06, quota 12 (the brief's 3 claims).",
+ "candidates": [
+  {
+   "name": "Góra Zborów",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 1895203318,
+   "at_km": 68.219,
+   "source_ids": [
+    "prefetch-12-1",
+    "research-sights-1-gora"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-1-gora"
+     ],
+     "value": "Reserve open on its marked trails only; off-trail entry forbidden; no opening hours or fee stated; caves closed except one"
+    }
+   },
+   "notes": "Visit forms the reserve gives on the RDOS page: walking its marked trails (red Orlich Gniazd, green Rzedkowicki, black, the educational path 'Gora Zborow - czlowiek i przyroda', and the approach paths to the climbing areas). No fee and no booking are stated. The page names no opening hours for the reserve. The hill is seen from road 792 (prefetched Wikipedia extract).",
+   "uncertainty": "The closures on the page (climbing routes during bird nesting, caves other than one named cave) carry no dates, so a July ride may meet them on climbing approaches; the page does not say whether the summit path closes."
+  },
+  {
+   "name": "Okiennik",
+   "kind": "attraction",
+   "osm_type": "node",
+   "osm_id": 7710082723,
+   "at_km": 87.059,
+   "source_ids": [
+    "prefetch-13-1",
+    "research-sights-2-okiennik"
+   ],
+   "claims": {
+    "identity": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-13-1"
+     ],
+     "value": "Rock beside the eastern corner of Ogrodzieniec castle's walls, in the village of Podzamcze"
+    },
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-2-okiennik"
+     ],
+     "value": "Stands in open ground by the castle walls, on the Eagle's Nests trail; no entry restriction stated (crowd-sourced); no official source found"
+    }
+   },
+   "notes": "A visit form from the road or the trail beside it, on foot; no ticket or booking is shown for the rock itself. The castle ruins are ticketed: the castle's official homepage gives Mo-Fr 09:00-15:30 and Sa-Su 09:00-16:00 with no dates stated; this is about the castle, not the rock. A climbing-area snippet (thecrag, page not retrieved, HTTP 403) mentioned a signed declaration at the castle ticket office for climbers: unverified, and it may apply to climbing only. To close the lead, ask the castle office (contact page of zamek-ogrodzieniec.pl; a phone number seen only in a search snippet).",
+   "uncertainty": "The access lead rests on one crowd-sourced article. No official page says whether the rock may be approached on foot or whether the climbers' declaration applies to visitors."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-gora",
+   "title": "Rezerwat przyrody Gora Zborow (nature reserve)",
+   "publisher": "RDOS Katowice (Regional Directorate for Environmental Protection), gov.pl",
+   "url": "https://www.gov.pl/web/rdos-katowice/rezerwat-gora-zborow",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access to the Gora Zborow reserve",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "States no period and no opening hours. Closures for climbing routes during bird nesting and for caves are undated. Rules from a 2013 order, amended 2021.",
+   "candidate_refs": [
+    "node/1895203318"
+   ]
+  },
+  {
+   "id": "research-sights-2-okiennik",
+   "title": "Okiennik (Podzamcze)",
+   "publisher": "Wikipedia (Polish), crowd-sourced",
+   "url": "https://pl.wikipedia.org/wiki/Okiennik_(Podzamcze)",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access to the Okiennik rock",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Crowd-sourced. Says the rock stands in an open area, that a marked trail passes it, and names no entry restriction. Gives no date for the rock; the article's last-edit date is not a period.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Okiennik access is a lead only: no official page found says whether the rock may be approached on foot or whether a climbers' declaration applies to visitors.",
+  "Okiennik Wielki, a different rock listed under Piaseczno in a search result, must not be confused with node/7710082723.",
+  "Cluster cluster-km-85-92 on Okiennik carries no claim in the brief; nothing was settled for it."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Gora Zborow rezerwat dojscie wstep szlak': returned the RDOS reserve page, which was fetched and is recorded as research-sights-1-gora; no other usable result cited.",
+   "candidate_refs": [
+    "node/1895203318"
+   ]
+  },
+  {
+   "what": "Search 'Okiennik skala Podzamcze Ogrodzieniec wejscie dojscie': no official trailhead, parking or marked-approach description for Okiennik.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  },
+  {
+   "what": "Search for the castle ticket and opening pages with Okiennik: none mentions Okiennik or its access.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  },
+  {
+   "what": "Fetch of the operator's homepage zamek-ogrodzieniec.pl: does not mention Okiennik or whether the ground outside the ticketed castle is open without a ticket.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  },
+  {
+   "what": "Search 'Okiennik Podzamcze skala wspinaczka dojscie': no approach description; a climbing-area snippet mentioned a signed declaration at the ticket office, but its page was not retrieved.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  },
+  {
+   "what": "Fetch of the thecrag.com Podzamcze area page: HTTP 403, not retrieved.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  },
+  {
+   "what": "Search for the landscape park's rules on Okiennik and climbing: nothing on Okiennik's entry or climbing rules.",
+   "candidate_refs": [
+    "node/7710082723"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 9,
+ "brief": "/home/emil/gpx-to-trip/runs/20261223T082700Z-multi-day-alt/workers/brief-research-sights-v4.json",
+ "budget_note": "9 of 12 spent. Stopped with 3 unspent: after the operator's site and a climbing-area search, no official source on Okiennik's access was in reach."
+}

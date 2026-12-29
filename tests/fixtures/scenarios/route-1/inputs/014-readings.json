@@ -1,0 +1,39 @@
+{
+ "readings": [
+  {
+   "candidate_id": "stop-30min-in-bardo-to-see-th-e2965b",
+   "at_km": 0.0,
+   "settlement": "Bardo",
+   "kind": "attraction",
+   "minutes": 30.0
+  },
+  {
+   "candidate_id": "stop-first-stop-10km-after-ga-a5ff68",
+   "name": "Przełęcz Wilcza",
+   "category": "natural",
+   "kind": "rest",
+   "minutes": 15.0
+  },
+  {
+   "candidate_id": "stop-stop-at-twierdza-srebrna-373fbc",
+   "name": "Twierdza Srebrna Góra",
+   "category": "attraction",
+   "kind": "attraction",
+   "minutes": 30.0
+  },
+  {
+   "candidate_id": "stop-next-stop-lake-in-bielaw-d4008a",
+   "category": "natural",
+   "settlement": "Bielawa",
+   "kind": "attraction",
+   "minutes": 20.0
+  },
+  {
+   "candidate_id": "stop-in-swidnica-when-route-f-70bf8f",
+   "at_km": 64.651,
+   "settlement": "Świdnica",
+   "kind": "attraction",
+   "minutes": 60.0
+  }
+ ]
+}

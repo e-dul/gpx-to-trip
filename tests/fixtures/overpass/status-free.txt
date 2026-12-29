@@ -1,0 +1,6 @@
+Connected as: 0
+Current time: 2026-12-22T18:54:42Z
+Announced endpoint: none
+Rate limit: 4
+4 slots available now.
+Currently running queries (pid, space limit, time limit, start time):

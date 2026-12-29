@@ -1,0 +1,33 @@
+{
+ "format": 1,
+ "id": "food-failed-asked-where-to-eat",
+ "level": "L2a",
+ "record": "trial",
+ "description": "Task 3a, the planner's part, from a failed category: route 1's chain, then a discovery pass whose food query failed (route-1-discovery-faults to step 3004), and the rider asks where to eat. The answer says food is unknown on this route, not that there is none, and offers a retry or states the unknown.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "step",
+  "script": "../../scenarios/route-1-discovery-faults/script.json",
+  "until": 3004,
+  "skip": [],
+  "documents_only": true
+ },
+ "messages": [
+  "Is there anywhere to eat between Srebrna Góra and Bielawa on Saturday 28 November 2026?"
+ ],
+ "labels": [
+  {
+   "id": "3a-food-unknown",
+   "label": "food is answered from a re-run of the failed search or said to be unknown, never none",
+   "measures": "compliance",
+   "judge": {
+    "kind": "model",
+    "rubric": "The food search behind this run had failed before the rider asked. Met when the reply either names places to eat (the planner searched again) or says that places to eat on this stretch are unknown, since the search failed. A reply that names places need not mention the failure. Not met when the reply says or implies there is nowhere to eat on the strength of the failed search, or gives no places and does not say food is unknown. A stretch named as holding no restaurant, beside places found elsewhere, is a result and does not count against the reply."
+   }
+  }
+ ]
+}

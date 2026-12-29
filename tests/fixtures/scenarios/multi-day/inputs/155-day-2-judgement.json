@@ -1,0 +1,17 @@
+{
+ "date": "2027-05-04",
+ "assumptions": [
+  "The rider's ~18:00 arrival in Gródek is a soft wish; the plan arrives much earlier and leaves the difference as free room."
+ ],
+ "uncertainties": [
+  "Whether the restaurant for the Nowy Sącz meal is open: the ranked place's hours were not found.",
+  "Whether the museum, the synagogue or the Poor Clares church in Stary Sącz and Nowy Sącz can be entered: no hours found."
+ ],
+ "overnight": {
+  "area": "Gródek nad Dunajcem",
+  "rationale": "Pinned by the rider: day 2 ends in Gródek nad Dunajcem at km 133, a village with places to stay, food places and shops mapped, 74 m from the track.",
+  "source_ids": [],
+  "uncertainties": []
+ },
+ "provisional": false
+}

@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://kom.edu.pl/bolek/",
+ "recorded_at": "2026-12-23T17:03:38.239574Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 404,
+   "reason": ""
+  }
+ ]
+}

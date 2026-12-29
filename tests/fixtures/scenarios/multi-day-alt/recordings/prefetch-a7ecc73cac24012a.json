@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Okiennik_%28Podzamcze%29",
+ "recorded_at": "2026-12-23T08:59:22.860136Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-013.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Okiennik (Podzamcze)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-23T08:59:22.860136Z"
+  }
+ ]
+}

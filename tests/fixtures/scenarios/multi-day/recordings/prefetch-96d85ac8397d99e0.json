@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Wojciecha_w_Ro%C5%BCnowie",
+ "recorded_at": "2026-12-15T13:55:14.479032Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Kościół św. Wojciecha w Rożnowie\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T13:55:14.479032Z"
+  }
+ ]
+}

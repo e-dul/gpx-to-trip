@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.5437495%7C16.6645896&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-04T15:51:43.767614+00:00",
+ "note": "Recorded live from Wikipedia's geosearch on 2026-12-04 through prefetch-references' own search (one retry), for Przełęcz Wilcza. The answer is article titles, coordinates and distances; no page is kept.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\":\"\",\"query\":{\"geosearch\":[{\"pageid\":692321,\"ns\":0,\"title\":\"Prze\\u0142\\u0119cz Wilcza\",\"lat\":50.543639,\"lon\":16.664617,\"dist\":12.4,\"primary\":\"\"}]}}",
+   "fetched_at": "2026-12-04T15:51:43.767614+00:00"
+  }
+ ]
+}

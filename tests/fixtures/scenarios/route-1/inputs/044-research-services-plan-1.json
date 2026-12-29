@@ -1,0 +1,69 @@
+{
+ "worker": "research-services",
+ "task": "Food at the lake and in Świdnica: identity and hours on 2026-11-28 for the brief's 2 candidates, quota 5.",
+ "candidates": [
+  {
+   "name": "Przystań. Tu",
+   "kind": "food",
+   "osm_type": "node",
+   "osm_id": 7651466474,
+   "at_km": 39.94,
+   "source_ids": [
+    "prefetch-4-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "prefetch-4-1"
+     ],
+     "value": "Operator's Facebook page names it Przystań. Tu, Jezioro Bielawskie, Bielawa, ul. Wysoka 1, 58-260 Bielawa; the OSM place is a restaurant at km 39.94"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Hours on 2026-11-28 not settled. The mapped OSM tags carry no opening_hours. The prefetched Facebook page extract, the only page held for this candidate, states no hours, and its text file is null, so no page text was read. Two searches for its hours returned nothing usable. Lakeside café in late November: its season is not established either way. Wanderlog listings for a 'Przystań' lakeside café and a 'Browar Przystań' came up in search, but neither is tied to this lake or address, so they are not used. Identity stays a lead: the address and name come from the operator's Facebook page extract, whose tier the run has not established, and the page was not re-fetched.",
+   "uncertainty": "The day's 12:23 lake meal rests on this café being open on 2026-11-28, which no source settles; treat as unconfirmed."
+  }
+ ],
+ "sources": [],
+ "uncertainties": [
+  "Łukowa (node/2878277964), the brief's only candidate for the day's ~15:11 meal in Świdnica town centre, is not established: no searched source shows a café or cukiernia of that name, its address, or its hours. Its OSM tags (cafe, alt_name 'Łukowa cukiernia-cafe') are the only trace and remain unconfirmed. The day's Świdnica meal therefore depends on an unsettled candidate.",
+  "Przystań. Tu (node/7651466474), the day's 12:23 lake meal at km 39.94: hours on 2026-11-28 are unsettled. There is no official or crowd-sourced hours source, and the operator's Facebook page extract gives none. Whether the café is open at all in late November is unknown, so the day's lake meal is unconfirmed.",
+  "Stretch Świdnica, wider answer: the searches for Łukowa surfaced other town-centre cafés, but these are not candidates and were not researched. GAŁKA gelato & caffe (Rynek 33) and Baroccafé (plac Pokoju 7) appeared in search snippets with hours that are unverified and crowd-sourced at most. They are leads for the coordinator if Łukowa fails, not settled alternatives.",
+  "Brief fault: the brief's prefetch_document (workers/prefetch-003.json) could not be read by this worker, as the worker-paths hook refuses it. The Przystań extract used here is the copy carried in the brief itself, and its website text is null, so no page text was checked."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Łukowa cukiernia cafe Świdnica godziny otwarcia': no listing for a Łukowa café or cukiernia in Świdnica, and no hours for it. Results named other Świdnica cafés (GAŁKA gelato & caffe, Rynek 33) that are not this candidate.",
+   "candidate_refs": [
+    "node/2878277964"
+   ]
+  },
+  {
+   "what": "Search 'Przystań Tu Jezioro Bielawskie godziny otwarcia': no hours for the venue; results were general Bielawa and lake listings.",
+   "candidate_refs": [
+    "node/7651466474"
+   ]
+  },
+  {
+   "what": "Search 'Łukowa Świdnica Rynek kawiarnia': no mention of Łukowa; results listed other Rynek cafés (Baroccafé, Piwnica Świdnicka, GAŁKA) that are not this candidate.",
+   "candidate_refs": [
+    "node/2878277964"
+   ]
+  },
+  {
+   "what": "Search 'Przystań Bielawa jezioro restauracja kawiarnia': no confirmed address or hours for a Przystań at Jezioro Bielawskie; results were other Przystań venues elsewhere and a Wanderlog listing not tied to this lake.",
+   "candidate_refs": [
+    "node/7651466474"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 4,
+ "brief": "/home/emil/gpx-to-trip/runs/20261123T204155Z-single-day/workers/brief-research-services-v1.json",
+ "budget_note": null
+}

@@ -1,0 +1,22 @@
+{
+ "date": "2027-06-05",
+ "assumptions": [
+  "No sit-down meal: food is bought in shops and eaten at the breaks.",
+  "The picnic table and the outside sights are reached and left the way the map places them; detours are straight-line estimates."
+ ],
+ "uncertainties": [
+  "No mapped shop lies on the long stretch between the start area and Milicz, and no opening hours were found for Restauracja Grabownica, the backup inside it.",
+  "The grounds of the palace in Milicz are reported open only on an undated page; the inside is by prior arrangement with the school that occupies it.",
+  "No source says whether the park around the Milicz castle ruins is open or the ruins fenced.",
+  "The park and ruins in Żmigród are reported free to walk on an editorial page; no opening hours were found."
+ ],
+ "overnight": {
+  "area": "Żmigród",
+  "rationale": "The rider's chosen night.",
+  "uncertainties": [
+   "Only one place to stay is mapped here, and none has been checked or booked."
+  ]
+ },
+ "boundary_reason": "The day ends at the night the rider chose, Żmigród.",
+ "provisional": false
+}

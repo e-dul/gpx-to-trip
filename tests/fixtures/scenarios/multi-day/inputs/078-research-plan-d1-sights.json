@@ -1,0 +1,80 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 61.0,
+ "topics": [
+  {
+   "name": "Niedzica castle and on-route sights on day 1",
+   "worker": "research-sights",
+   "depth": "deep",
+   "claims": [
+    "identity",
+    "access",
+    "visit_forms",
+    "hours",
+    "visit_minutes"
+   ],
+   "candidates": [
+    {
+     "osm_type": "way",
+     "osm_id": 166829010,
+     "note": "The rider's 20 min stop at Niedzica castle (Zamek Dunajec): is it open on Mon 3 May 2027, a public holiday, and what does a visit take?",
+     "selected_by": "rider",
+     "claims": [
+      "identity",
+      "access",
+      "hours",
+      "visit_minutes"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 225604964,
+     "note": "Dębno church of St Michael Archangel, 0.3 km off the route; on the list the rider answered 'ok' to; a look from outside.",
+     "selected_by": "rider",
+     "claims": [
+      "identity",
+      "access"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 346079887,
+     "note": "Frydman fortified manor, 0.45 km off; on the list the rider answered 'ok' to; a look from outside.",
+     "selected_by": "rider",
+     "claims": [
+      "identity",
+      "access"
+     ]
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 4980656271,
+     "note": "Janosikowy Skok, a narrowing of the Dunajec 54 m off the route; on the rider's 'ok' list; a look from the road.",
+     "selected_by": "rider",
+     "claims": [
+      "identity"
+     ]
+    },
+    {
+     "osm_type": "way",
+     "osm_id": 1152789427,
+     "note": "Červený kláštor, 0.1 km off the route; on the rider's 'ok' list; a look from the road.",
+     "selected_by": "rider",
+     "claims": [
+      "identity"
+     ]
+    },
+    {
+     "osm_type": "node",
+     "osm_id": 5046868304,
+     "note": "Biała Skała, 46 m off the route; on the rider's 'ok' list; a look from the road.",
+     "selected_by": "rider",
+     "claims": [
+      "identity"
+     ]
+    }
+   ]
+  }
+ ]
+}

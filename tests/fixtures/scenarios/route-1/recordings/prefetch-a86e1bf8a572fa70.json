@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://hostel.forty.pl/pl_PL/restauracja.html",
+ "recorded_at": "2026-11-23T20:56:29.675242Z",
+ "note": "An authored stand-in for 20261123T204155Z-single-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 404,
+   "reason": "Not Found"
+  }
+ ]
+}

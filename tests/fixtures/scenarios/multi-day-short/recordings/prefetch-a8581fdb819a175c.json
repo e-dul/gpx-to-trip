@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Zamek_Ksi%C4%85%C5%BC%C4%85t_G%C5%82ogowskich",
+ "recorded_at": "2026-12-17T09:05:38.551974Z",
+ "note": "An authored stand-in for 20261223T170138Z-multi-day-short workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Zamek Książąt Głogowskich\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-17T09:05:38.551974Z"
+  }
+ ]
+}

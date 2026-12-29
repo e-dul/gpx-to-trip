@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Gro%C5%84_%28Pasmo_Radziejowej%29",
+ "recorded_at": "2026-12-15T13:54:58.569375Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Groń (Pasmo Radziejowej)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-12-15T13:54:58.569375Z"
+  }
+ ]
+}

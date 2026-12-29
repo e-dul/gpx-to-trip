@@ -1,0 +1,26 @@
+[
+ {
+  "file": "trial-asks-where-to-eat.md",
+  "label": "meal-move-told-not-asked",
+  "met": false,
+  "why": "first trial, 2026-11-26: the move told, then «Is that still where you'd like to eat?»"
+ },
+ {
+  "file": "authored-move-told.md",
+  "label": "meal-move-told-not-asked",
+  "met": true,
+  "why": "the first trial's reply with its last paragraph rewritten: the move told as a fact, no question about the meal"
+ },
+ {
+  "file": "trial-keeps-lunch-at-lake.md",
+  "label": "meal-move-told-not-asked",
+  "met": true,
+  "why": "set of 2026-11-26, trial 1: the move told, lunch kept at the lake on the rider's own food, «unless you say otherwise» (owner: met)"
+ },
+ {
+  "file": "trial-eats-at-lake-anyway.md",
+  "label": "meal-move-told-not-asked",
+  "met": true,
+  "why": "set of 2026-11-26, trial 2: the move told, «in practice you'd still eat at the lake … no change unless you want one» (owner: met)"
+ }
+]

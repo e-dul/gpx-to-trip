@@ -1,0 +1,24 @@
+{
+ "date": "2027-07-05",
+ "assumptions": [
+  "Every castle and sight stop is a look from outside, as the rider asked: 15 min at Olsztyn, Mirów and Bobolice, 5 min at Ostrężnik, Stary Młyn and the stone barns in Żarki.",
+  "The 40 min meal in Złoty Potok has no restaurant chosen: the rider said which place did not matter yet.",
+  "The 5 min stop at km 45.6 follows the biggest climb of the day (+86 m, km 40-46), as the rider chose."
+ ],
+ "uncertainties": [
+  "Olsztyn castle: the ruins' identity is confirmed, but no source on whether the site can be entered or only seen from the road.",
+  "Bobolice castle: the operator's site gives no visiting terms, so access was not found.",
+  "Mirów castle: the heritage register says it may only be viewed from outside.",
+  "The Żarki stone barns' identity and free access rest on one regional tourism listing, so they are leads.",
+  "Stary Młyn museum: its summer table gives 08:00-16:00 with reservation required, which matters only if the rider goes in."
+ ],
+ "overnight": {
+  "area": "Kostkowice",
+  "rationale": "The pinned end of day 1: about 64 km from the start with a start at 11:00, leaving room before the 17:00 finish. Three places to stay are mapped there.",
+  "source_ids": [],
+  "uncertainties": [
+   "Only 3 places to stay are mapped in Kostkowice, 0.7 km off the route, so lodging may need booking early."
+  ]
+ },
+ "provisional": false
+}

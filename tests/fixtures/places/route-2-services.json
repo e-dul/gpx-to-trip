@@ -1,0 +1,648 @@
+{
+ "_source": "OpenStreetMap contributors (ODbL), via the Overpass API: the supplies, food and water places of one discovery pass over example/single-day-alt.gpx (2026-11-18), trimmed to position. The one water place is the tap at km 0.5 mapped as out of order.",
+ "length_km": 96.198,
+ "radius_m": {
+  "supplies": 1500.0,
+  "food": 1200.0,
+  "water": 400.0
+ },
+ "places": [
+  {
+   "osm_type": "node",
+   "osm_id": 9501446040,
+   "category": "food",
+   "at_km": 0.0,
+   "offset_m": 514.0
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1317972633,
+   "category": "supplies",
+   "at_km": 0.0,
+   "offset_m": 828.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1448227538,
+   "category": "supplies",
+   "at_km": 0.0,
+   "offset_m": 136.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 3110512613,
+   "category": "supplies",
+   "at_km": 0.0,
+   "offset_m": 609.1
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 442941542,
+   "category": "supplies",
+   "at_km": 0.289,
+   "offset_m": 33.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9812058046,
+   "category": "food",
+   "at_km": 0.423,
+   "offset_m": 392.9
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 10131065569,
+   "category": "food",
+   "at_km": 0.499,
+   "offset_m": 379.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 10918260410,
+   "category": "food",
+   "at_km": 0.499,
+   "offset_m": 324.3
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1204181406,
+   "category": "supplies",
+   "at_km": 0.499,
+   "offset_m": 305.9
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1204181415,
+   "category": "supplies",
+   "at_km": 0.499,
+   "offset_m": 426.7
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9501460556,
+   "category": "supplies",
+   "at_km": 0.499,
+   "offset_m": 266.6
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9812058048,
+   "category": "water",
+   "at_km": 0.499,
+   "offset_m": 276.6
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1494969504,
+   "category": "food",
+   "at_km": 0.562,
+   "offset_m": 570.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 13249066177,
+   "category": "food",
+   "at_km": 0.562,
+   "offset_m": 561.4
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 232954224,
+   "category": "supplies",
+   "at_km": 0.562,
+   "offset_m": 284.2
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1154448612,
+   "category": "supplies",
+   "at_km": 0.562,
+   "offset_m": 559.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1204181408,
+   "category": "supplies",
+   "at_km": 0.562,
+   "offset_m": 252.9
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1205698471,
+   "category": "supplies",
+   "at_km": 0.562,
+   "offset_m": 196.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 13697890872,
+   "category": "supplies",
+   "at_km": 0.562,
+   "offset_m": 616.5
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 574978620,
+   "category": "supplies",
+   "at_km": 0.78,
+   "offset_m": 139.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 12793583495,
+   "category": "supplies",
+   "at_km": 1.293,
+   "offset_m": 69.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 13511654073,
+   "category": "food",
+   "at_km": 1.719,
+   "offset_m": 588.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2430563057,
+   "category": "supplies",
+   "at_km": 18.963,
+   "offset_m": 681.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 8945884414,
+   "category": "food",
+   "at_km": 21.783,
+   "offset_m": 165.8
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 397594555,
+   "category": "supplies",
+   "at_km": 22.339,
+   "offset_m": 35.2
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 282845614,
+   "category": "food",
+   "at_km": 24.45,
+   "offset_m": 21.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 8951695202,
+   "category": "food",
+   "at_km": 24.598,
+   "offset_m": 22.1
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1417690425,
+   "category": "supplies",
+   "at_km": 47.969,
+   "offset_m": 308.3
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 311174610,
+   "category": "supplies",
+   "at_km": 48.079,
+   "offset_m": 19.4
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 311174611,
+   "category": "supplies",
+   "at_km": 48.079,
+   "offset_m": 20.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 12716936040,
+   "category": "supplies",
+   "at_km": 50.577,
+   "offset_m": 43.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2060736107,
+   "category": "supplies",
+   "at_km": 56.95,
+   "offset_m": 63.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2060736119,
+   "category": "supplies",
+   "at_km": 56.966,
+   "offset_m": 44.2
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 13028053011,
+   "category": "supplies",
+   "at_km": 60.244,
+   "offset_m": 16.0
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1156266726,
+   "category": "supplies",
+   "at_km": 64.533,
+   "offset_m": 274.5
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 396073834,
+   "category": "supplies",
+   "at_km": 64.697,
+   "offset_m": 246.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9781302047,
+   "category": "supplies",
+   "at_km": 64.697,
+   "offset_m": 279.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 11028556759,
+   "category": "supplies",
+   "at_km": 64.697,
+   "offset_m": 308.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 12323608980,
+   "category": "supplies",
+   "at_km": 64.697,
+   "offset_m": 367.2
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1022656133,
+   "category": "supplies",
+   "at_km": 65.078,
+   "offset_m": 1394.3
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 3994286256,
+   "category": "supplies",
+   "at_km": 72.492,
+   "offset_m": 14.2
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 396494716,
+   "category": "supplies",
+   "at_km": 77.149,
+   "offset_m": 51.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 10804384825,
+   "category": "food",
+   "at_km": 81.094,
+   "offset_m": 24.3
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 396379841,
+   "category": "supplies",
+   "at_km": 82.514,
+   "offset_m": 21.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 12223066592,
+   "category": "food",
+   "at_km": 82.562,
+   "offset_m": 738.9
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1065099336,
+   "category": "supplies",
+   "at_km": 82.666,
+   "offset_m": 34.6
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6707499955,
+   "category": "supplies",
+   "at_km": 85.121,
+   "offset_m": 177.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 12977392600,
+   "category": "supplies",
+   "at_km": 87.88,
+   "offset_m": 71.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 13621444681,
+   "category": "food",
+   "at_km": 90.36,
+   "offset_m": 99.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9672799288,
+   "category": "supplies",
+   "at_km": 90.841,
+   "offset_m": 1074.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9927872607,
+   "category": "supplies",
+   "at_km": 90.841,
+   "offset_m": 1106.3
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 225253652,
+   "category": "supplies",
+   "at_km": 90.915,
+   "offset_m": 996.2
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 101825447,
+   "category": "supplies",
+   "at_km": 91.114,
+   "offset_m": 168.1
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 101838001,
+   "category": "supplies",
+   "at_km": 91.156,
+   "offset_m": 98.3
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 4109639372,
+   "category": "supplies",
+   "at_km": 91.353,
+   "offset_m": 229.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 3744650488,
+   "category": "food",
+   "at_km": 95.187,
+   "offset_m": 607.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6187725755,
+   "category": "food",
+   "at_km": 95.187,
+   "offset_m": 631.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 11673144266,
+   "category": "food",
+   "at_km": 95.187,
+   "offset_m": 592.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6187725754,
+   "category": "supplies",
+   "at_km": 95.187,
+   "offset_m": 629.6
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 8732297118,
+   "category": "supplies",
+   "at_km": 95.346,
+   "offset_m": 668.7
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6465063839,
+   "category": "supplies",
+   "at_km": 96.188,
+   "offset_m": 973.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6465063840,
+   "category": "supplies",
+   "at_km": 96.188,
+   "offset_m": 783.5
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 101655678,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 768.1
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 1305392041,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 952.7
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723900260,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 723.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723900493,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 725.2
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723900673,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 723.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723900938,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 740.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723901560,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 743.7
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723901745,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 722.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723901836,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 728.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723901992,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 725.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2723912422,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 728.8
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6096013391,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 955.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 6463290273,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 752.5
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9231061635,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 741.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 9393643997,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 1093.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 12015369694,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 738.9
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 14174113352,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 724.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 14192350001,
+   "category": "food",
+   "at_km": 96.198,
+   "offset_m": 1005.1
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 348507500,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 1422.8
+  },
+  {
+   "osm_type": "way",
+   "osm_id": 351477364,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 1453.0
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 436769493,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 899.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 1169040699,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 694.6
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 2294603480,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 1371.2
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 3024424378,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 993.1
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 3952230820,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 1413.4
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 3988181539,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 1353.7
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 8412386685,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 445.6
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 13764989452,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 937.9
+  },
+  {
+   "osm_type": "node",
+   "osm_id": 14329923019,
+   "category": "supplies",
+   "at_km": 96.198,
+   "offset_m": 1143.0
+  }
+ ]
+}

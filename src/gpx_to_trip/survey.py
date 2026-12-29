@@ -1,0 +1,485 @@
+"""The discovery pass: what is found near the route, and what it is called.
+
+The discovery pass this module supports runs *before* stage boundaries are
+chosen (D-10): a boundary picked without knowing where the next settlement lies
+cannot become an overnight area. It is deliberately cheap. It establishes
+roughly what is where, and leaves judgement, opening hours, and verification to
+the research that follows.
+
+A count of zero is a negative search result, never an absence: it means nothing
+carrying the matched tags is in OpenStreetMap within the radius searched. A
+category whose query failed reports None, so a lost query cannot be read as an
+empty stretch of road.
+
+Pure: no network and no filesystem, so the parsing and the gap arithmetic are
+tested against recorded responses. ``gaps`` returns every stretch between
+consecutive places, before the first and after the last included, and the
+summary counts only those past the warning threshold, the longest exactly.
+``gap_coverage`` says which *other* categories hold candidates inside a gap,
+and which cannot say because their own query failed (D-35); its nearest
+covering candidate is the one nearest the track, since a gap has no reference
+position inside it.
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Iterable, Sequence
+from typing import Any
+
+from gpx_to_trip.constants.places import (
+    CATEGORIES,
+    CENTRE_TOLERANCE_FRACTION,
+    LABEL_CATEGORIES,
+    Category,
+    TagFilter,
+)
+from gpx_to_trip.place_rules import contact_tags, set_aside_counts
+from gpx_to_trip.types.places import CategoryResult, Gap, GapCoverage, Place, PlaceSurvey
+from gpx_to_trip.utils.geo import Point, TrackIndex
+from gpx_to_trip.utils.text import holds_any
+
+# Where water is answered from, in the order a row names them: shops and food
+# places first, water points once fetched (D-35).
+_WATER_SOURCES: tuple[str, ...] = ("supplies", "food", "water")
+
+
+def centre_tolerance_for(radius_m: float) -> float:
+    """How far past ``radius_m`` a way's reported centre may lie and still be kept.
+
+    ``within_radius``'s allowance for an object reported by its centre: a
+    long wall or a large estate can reach into the corridor while its centre
+    stays outside it (D-11).
+    """
+    if radius_m <= 0:
+        raise ValueError("radius_m must be positive")
+    return radius_m * CENTRE_TOLERANCE_FRACTION
+
+
+def gap_coverage(
+    results: Sequence[CategoryResult], gap: Gap, exclude: str
+) -> tuple[list[GapCoverage], list[str]]:
+    """Which other categories hold candidates inside ``gap``, and which cannot say.
+
+    The second return is the categories whose own query failed or was never
+    sent: inside this stretch they are unknown rather than empty, and a reader told only about
+    the covering categories would take their silence for absence (D-04).
+    """
+    covering: list[GapCoverage] = []
+    unknown: list[str] = []
+    for result in results:
+        # A village node is not water: a label category covers nothing.
+        if result.name == exclude or result.name in LABEL_CATEGORIES:
+            continue
+        if result.places is None:
+            unknown.append(result.name)
+            continue
+        inside = [p for p in result.places if gap.from_km <= p.at_km <= gap.to_km]
+        if not inside:
+            continue
+        nearest = min(inside, key=lambda p: (p.offset_m, p.at_km))
+        covering.append(
+            GapCoverage(
+                category=result.name,
+                count=len(inside),
+                nearest_km=nearest.at_km,
+                nearest_offset_m=nearest.offset_m,
+            )
+        )
+    covering.sort(key=lambda entry: (-entry.count, entry.category))
+    return covering, sorted(unknown)
+
+
+def place_from_element(
+    element: dict[str, Any],
+    category: str,
+    filters: Sequence[TagFilter],
+    track: TrackIndex,
+) -> Place | None:
+    """Build a :class:`Place` from one Overpass element, positioned against ``track``.
+
+    Returns None for an element with no usable coordinate. Ways and relations
+    are returned with ``center`` by the query; one without it cannot be placed
+    on the route and is dropped rather than guessed at.
+    """
+    lat = element.get("lat")
+    lon = element.get("lon")
+    if lat is None or lon is None:
+        center = element.get("center") or {}
+        lat, lon = center.get("lat"), center.get("lon")
+    if lat is None or lon is None:
+        return None
+
+    tags = element.get("tags") or {}
+    position = track.project(Point(lat=lat, lon=lon))
+
+    return Place(
+        osm_type=str(element.get("type", "node")),
+        osm_id=int(element["id"]),
+        category=category,
+        name=tags.get("name"),
+        lat=lat,
+        lon=lon,
+        at_km=position.at_km,
+        offset_m=position.offset_m,
+        tags=_matched_tags(tags, filters),
+        contact=contact_tags(tags),
+    )
+
+
+# Tags kept beyond the ones a category matched on, because something
+# downstream needs them and re-finding them costs a search each.
+#
+# An OSM object can carry dozens of tags and a whole tag soup does not belong
+# in an artifact, but these are not soup. The first four say how significant a
+# place is, which is what lets code rank candidates instead of leaving the
+# choice to unrecorded judgement; `ref:nid` is the Polish national heritage
+# register and `heritage` the general listing status. The last two are what a
+# research worker would otherwise spend its budget rediscovering -- on one
+# run, twelve searches went on opening hours and official pages that were in
+# the response already and had been dropped before anything could read them.
+_KEPT_TAGS: tuple[str, ...] = (
+    "heritage",
+    "ref:nid",
+    "wikidata",
+    "wikipedia",
+    "website",
+    "opening_hours",
+    # Whether a visit costs entry: a lead for the worker researching it, and
+    # for the report. In the Overpass answer already, so keeping it changes no
+    # query and no cache entry.
+    "fee",
+    # The names §3.1 compares a rider's with (D-55). They are in the Overpass
+    # answer already, so keeping them changes no query and no cache entry.
+    "alt_name",
+    "official_name",
+    "short_name",
+    # What separates a rest place from a roadside object of the same kind: a
+    # roofed bus stop with a bench is a place to wait out a shower, a bare pole
+    # is not, and only the tags tell them apart.
+    "shelter",
+    "covered",
+    "bench",
+    # The chain a shop belongs to, which the store of local facts' chain facts
+    # are matched on (D-101). In the Overpass answer already.
+    "brand",
+    "brand:wikidata",
+)
+
+
+def _matched_tags(tags: dict[str, Any], filters: Sequence[TagFilter]) -> dict[str, str]:
+    """The tags the category matched on, plus the ones in ``_KEPT_TAGS``."""
+    matched = {}
+    for key, values in filters:
+        value = tags.get(key)
+        if value is None:
+            continue
+        if values is None or value in values:
+            matched[key] = str(value)
+
+    for key in _KEPT_TAGS:
+        value = tags.get(key)
+        if value is not None:
+            matched[key] = str(value)
+
+    return matched
+
+
+def within_radius(
+    places: Iterable[Place],
+    radius_m: float,
+    tolerance_m: float,
+) -> tuple[list[Place], list[Place]]:
+    """Split ``places`` into those inside the searched corridor and those not.
+
+    The server is asked for a radius and is trusted to respect it, but the
+    result is checked rather than assumed: a stub, a proxy, or a server
+    answering a different query than the one sent would otherwise put a place
+    ten kilometres away into a four-hundred-metre category, and every figure
+    derived from it would be wrong while looking reasonable.
+
+    The rectangles queried hold more than the corridor, so a place past the
+    radius is expected and dropped here (D-11). The tolerance is the room given
+    to a way or relation reported by its centre (``out center``): a long wall
+    or a large estate can enter the corridor while its centre stays outside it.
+    """
+    limit = radius_m + tolerance_m
+    inside, outside = [], []
+    for place in places:
+        (inside if place.offset_m <= limit else outside).append(place)
+    return inside, outside
+
+
+def dedupe(places: Iterable[Place]) -> list[Place]:
+    """One entry per object per category, ordered along the route.
+
+    Long routes are queried in chunks whose corridors overlap, so the same
+    object comes back more than once. The occurrence closest to the track is
+    kept, since that is the one whose position is least distorted by the chunk
+    boundary.
+    """
+    best: dict[tuple[str, int, str], Place] = {}
+    for place in places:
+        existing = best.get(place.key)
+        if existing is None or place.offset_m < existing.offset_m:
+            best[place.key] = place
+    return sorted(best.values(), key=lambda p: (p.at_km, p.osm_id))
+
+
+def identifying_tags(place: Place, category: Category) -> dict[str, str]:
+    """The tags that say what ``place`` is, as opposed to what was kept about it.
+
+    The ones the category matched on, in the order the category lists its
+    filters, so the answer is stable. These are the whole of what identifies an
+    unnamed place: "picnic site" and "bus stop with no shelter" are both
+    ``rest`` matches and are not the same offer to a rider, and a stop that
+    says only "unnamed rest" has dropped the one thing that distinguishes them.
+    """
+    return {
+        key: place.tags[key]
+        for key, values in category.tags
+        if key in place.tags and (values is None or place.tags[key] in values)
+    }
+
+
+def identifying_what(place: Place) -> str | None:
+    """``identifying_tags`` as one string, ``amenity=restaurant``; None where none matched.
+
+    What a backup's and a planned stop's ``what`` hold, so a reader words both
+    alike (D-88).
+    """
+    tags = identifying_tags(place, CATEGORIES[place.category])
+    return ", ".join(f"{key}={value}" for key, value in tags.items()) or None
+
+
+def place_label(place: Place, category: Category) -> str:
+    """How a stop names ``place``: its own name, or what the tags say it is.
+
+    An OSM reference alone is not a name a rider can act on, and neither is the
+    bare category: this falls back to the matched tag's value, which is the
+    level at which a picnic site stops being indistinguishable from a bench.
+    """
+    if place.name:
+        return place.name
+    identifying = identifying_tags(place, category)
+    if identifying:
+        what = next(iter(identifying.values())).replace("_", " ")
+        return f"{what[:1].upper()}{what[1:]} (unnamed, OSM {place.osm_type}/{place.osm_id})"
+    return f"Unnamed {place.category} (OSM {place.osm_type}/{place.osm_id})"
+
+
+def gaps(places: Sequence[Place], length_km: float) -> list[Gap]:
+    """Stretches of the route with no place among ``places``.
+
+    Every stretch between consecutive places is returned, however short, so the
+    longest of them is exact. Counting them is not useful on its own -- forty
+    water points produce forty-one stretches -- so a summary counts only those
+    past the warning threshold.
+
+    The stretch before the first place and the one after the last are included:
+    a route whose first water point is 40 km in has a 40 km gap, and reporting
+    only the stretches between places would miss exactly the ones a rider
+    starts and finishes on.
+    """
+    return stretch_gaps([p.at_km for p in places], 0.0, length_km)
+
+
+def stretch_gaps(at_km: Sequence[float], from_km: float, to_km: float) -> list[Gap]:
+    """``gaps`` over one stretch of the route, its km the route's: a day's, for the report.
+
+    A place outside the stretch is left out; the stretch's own ends bound the
+    first gap and the last, as the route's do for ``gaps``.
+    """
+    if to_km <= from_km:
+        return []
+    marks = sorted({km for km in at_km if from_km <= km <= to_km})
+    edges = [from_km, *marks, to_km]
+    return [
+        Gap(from_km=start, to_km=end) for start, end in itertools.pairwise(edges) if end > start
+    ]
+
+
+def longest_gap(found: Sequence[Gap]) -> Gap | None:
+    """The gap that most constrains where a day can end."""
+    return max(found, key=lambda gap: gap.length_km) if found else None
+
+
+def query_places(
+    places: Iterable[Place],
+    *,
+    categories: Sequence[str] = (),
+    from_km: float | None = None,
+    to_km: float | None = None,
+    names: Sequence[str] = (),
+    tags: Sequence[tuple[str, str | None]] = (),
+) -> list[Place]:
+    """The places of a pass matching every filter given, along the route.
+
+    A view for the agent's questions -- the candidates near a point or along a
+    stretch (procedure §3), the shops near a kilometre, a candidate's tags for a
+    brief -- so no run answers them with its own script over the whole pass.
+    It selects and never ranks or matches: a name is the folded words of a
+    name occurring in it, which D-55 refuses for a match and a reader asking
+    "which palaces are there" needs, and a place matches any of ``names``.
+    A tag filter is ``(key, value)``, or ``(key, None)`` for any value.
+    """
+    named = holds_any(names)
+    matched: list[Place] = []
+    for place in places:
+        if categories and place.category not in categories:
+            continue
+        if from_km is not None and place.at_km < from_km:
+            continue
+        if to_km is not None and place.at_km > to_km:
+            continue
+        if not named(place.name):
+            continue
+        if any(
+            key not in place.tags or (value is not None and place.tags[key] != value)
+            for key, value in tags
+        ):
+            continue
+        matched.append(place)
+    return sorted(matched, key=lambda place: (place.at_km, place.key))
+
+
+def tag_breakdown(places: Iterable[Place], keys: Iterable[str]) -> list[tuple[str, int]]:
+    """How many of ``places`` carry each ``key=value`` of the given keys, most first.
+
+    What a cut list of :func:`query_places` cannot show: what the places left
+    out *are*. "147 match, 20 listed" says only that there is more; "historic=
+    wayside_cross 61, historic=castle 9" says which ``--tag`` narrows it to the
+    nine. ``keys`` are the ones the discovery categories query on, so a name or
+    a website never reads as a kind of place. A place counts once per pair it
+    carries, so the counts may sum past the number of places.
+    """
+    wanted = set(keys)
+    counts: dict[str, int] = {}
+    for place in places:
+        for key, value in place.tags.items():
+            if key in wanted:
+                pair = f"{key}={value}"
+                counts[pair] = counts.get(pair, 0) + 1
+    return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+
+
+def category_summary(survey: PlaceSurvey) -> dict[str, dict[str, Any]]:
+    """Per-category totals and the gap that matters, keyed by category."""
+    summary: dict[str, dict[str, Any]] = {}
+    for result in survey.results:
+        entry: dict[str, Any] = {
+            "found": result.found,
+            "radius_m": result.radius_m,
+            "segment_km": result.segment_km,
+            "status": result.status,
+        }
+        if result.set_aside:
+            # Searched and set aside, never *not searched* (D-84).
+            entry["set_aside"] = set_aside_counts(result)
+        if not result.searched:
+            # Not asked for this pass (D-84): no figure of
+            # any kind, and nothing that reads as an empty search.
+            pass
+        elif result.places is None:
+            entry["error"] = result.error
+        elif result.name in LABEL_CATEGORIES:
+            # Kilometres without a settlement are not a service gap.
+            pass
+        elif result.name == "water":
+            # Water points are one source of water among three: the gap
+            # is the water row's, over all of them (D-35), never the taps' alone.
+            pass
+        else:
+            found = gaps(result.places, survey.length_km)
+            worst = longest_gap(found)
+            entry["longest_gap"] = worst.to_dict() if worst is not None else None
+            entry["gaps_over_warning"] = sum(
+                1 for gap in found if gap.length_km >= survey.gap_warning_km
+            )
+            entry["gap_warning_km"] = survey.gap_warning_km
+            if worst is not None:
+                # What else is in the stretch this category has nothing in.
+                # A gap in one category is not a gap in everything, and a
+                # report that does not say so warns a rider off a stretch
+                # holding a supermarket 43 m from the track.
+                covering, unknown = gap_coverage(survey.results, worst, result.name)
+                entry["longest_gap_covered_by"] = [c.to_dict() for c in covering]
+                entry["longest_gap_unknown_categories"] = unknown
+        summary[result.name] = entry
+    return summary
+
+
+def water_summary(survey: PlaceSurvey) -> dict[str, Any] | None:
+    """Where water comes from along the route: one row over every source of it.
+
+    Supplies and food answer it, and water points join them once fetched
+    (D-35): on route 2 one broken tap made a 95.7 km
+    water gap while 52 shops and 32 food places stood inside it. The gap
+    is over the union of the sources answered; a source that failed or
+    was not searched is named, never counted as empty (D-04). None where
+    the pass holds none of the sources at all.
+    """
+    by_name = {result.name: result for result in survey.results}
+    sources = [by_name[name] for name in _WATER_SOURCES if name in by_name]
+    if not sources:
+        return None
+    answered = [result for result in sources if result.places is not None]
+    row: dict[str, Any] = {
+        "answered_from": [result.name for result in answered],
+        "unknown_categories": [r.name for r in sources if r.places is None],
+        "water_points": by_name["water"].status if "water" in by_name else "not_searched",
+        "found": sum(len(result.places or []) for result in answered),
+        "gap_warning_km": survey.gap_warning_km,
+    }
+    if not answered:
+        row["longest_gap"] = None
+        return row
+    found = gaps([p for result in answered for p in result.places or []], survey.length_km)
+    worst = longest_gap(found)
+    row["longest_gap"] = worst.to_dict() if worst is not None else None
+    row["gaps_over_warning"] = sum(1 for gap in found if gap.length_km >= survey.gap_warning_km)
+    return row
+
+
+def survey_dict(survey: PlaceSurvey) -> dict[str, Any]:
+    """The response payload: gaps and counts, not the places themselves."""
+    return {
+        "length_km": round(survey.length_km, 1),
+        "bin_km": survey.bin_km,
+        "bin_count": survey.bin_count,
+        "endpoint": survey.endpoint,
+        "categories": category_summary(survey),
+        "water": water_summary(survey),
+        "bins": survey.bins(),
+        "detail": survey.detail,
+    }
+
+
+def detail_dict(survey: PlaceSurvey) -> dict[str, Any]:
+    """The artifact payload: every place found, with names and coordinates.
+
+    It carries the same per-category summary the response does, gaps
+    included. The summary used to exist only in the response, so a reader
+    opening a closed run could see that ``long_service_gap`` had fired and
+    not what the gap was or which categories covered it -- the event log
+    records an issue's code and not its detail. Recomputing it from
+    ``places`` is doing the work again rather than reading what the run
+    established, which is the same argument that keeps an unmatched stop's
+    whole search (D-25) and the density rule's rejected windows (D-27).
+    """
+    return {
+        "length_km": round(survey.length_km, 3),
+        "endpoint": survey.endpoint,
+        "gap_warning_km": survey.gap_warning_km,
+        "categories": category_summary(survey),
+        "water": water_summary(survey),
+        "note": (
+            "offset_m is the straight-line distance to the nearest recorded track point, "
+            "not a detour distance. A count of zero means nothing with the matched tags "
+            "is in OpenStreetMap within the radius searched; it does not mean none exists."
+        ),
+        "places": [place.to_dict() for place in survey.places],
+        # The minor kinds set aside (D-84): read by the carry alone, which
+        # restores a kind a later request names without a query.
+        "set_aside": [place.to_dict() for result in survey.results for place in result.set_aside],
+    }

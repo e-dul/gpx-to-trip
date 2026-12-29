@@ -1,0 +1,77 @@
+{
+ "request": {
+  "day_terms": {
+   "1": {
+    "start_time": "11:00:00",
+    "spare_time_taken": [
+     {
+      "minutes": 30.0,
+      "stated": "schedule that time to see castles also there should be something interesting in Żarki. But just from outside",
+      "lines": [
+       "15 min from outside at Zamek w Olsztynie",
+       "5 min from outside at Ostrężnik castle ruins",
+       "5 min from outside at Stary Młyn in Żarki",
+       "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki"
+      ]
+     },
+     {
+      "minutes": 30.0,
+      "stated": "also make Olsztyn, Mirów and Bobolice 15min stops instead of 5",
+      "lines": [
+       "15 min from outside at Zamek w Mirowie",
+       "15 min from outside at Zamek Bobolice"
+      ]
+     }
+    ]
+   },
+   "2": {
+    "spare_time_taken": [
+     {
+      "minutes": 40.0,
+      "stated": "mostly ok (castles from outside on day 2)",
+      "lines": [
+       "15 min from outside at Zamek Ogrodzieniec",
+       "5 min from outside at Zamek Bąkowiec w Morsku",
+       "5 min from outside at Zamek Rycerski w Bydlinie",
+       "15 min from outside at Zamek w Rabsztynie"
+      ]
+     }
+    ]
+   }
+  },
+  "mandatory_stops": [
+   "15 min from outside at Zamek w Olsztynie",
+   "5 min from outside at Ostrężnik castle ruins",
+   "15 min from outside at Zamek w Mirowie",
+   "15 min from outside at Zamek Bobolice",
+   "5 min from outside at Stary Młyn in Żarki",
+   "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki",
+   "5 min stop after the biggest climb of day 1, at km 45.6",
+   "Meal in Złoty Potok, 40 min",
+   "15 min from outside at Zamek Ogrodzieniec",
+   "5 min from outside at Zamek Bąkowiec w Morsku",
+   "5 min from outside at Zamek Rycerski w Bydlinie",
+   "15 min from outside at Zamek w Rabsztynie",
+   "Meal near Zamek Ogrodzieniec, 40 min"
+  ]
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "15 min from outside at Zamek Ogrodzieniec": [
+    "Q: Fill day 2's room with castles from outside: 15 min at Ogrodzieniec and Rabsztyn, 5 min at Bąkowiec and Bydlin? A: mostly ok, add 40min meal close to Ogrodzieniec castle. About climbs show me list I will try to pick"
+   ],
+   "5 min from outside at Zamek Bąkowiec w Morsku": [
+    "Q: Fill day 2's room with castles from outside: 15 min at Ogrodzieniec and Rabsztyn, 5 min at Bąkowiec and Bydlin? A: mostly ok, add 40min meal close to Ogrodzieniec castle. About climbs show me list I will try to pick"
+   ],
+   "5 min from outside at Zamek Rycerski w Bydlinie": [
+    "Q: Fill day 2's room with castles from outside: 15 min at Ogrodzieniec and Rabsztyn, 5 min at Bąkowiec and Bydlin? A: mostly ok, add 40min meal close to Ogrodzieniec castle. About climbs show me list I will try to pick"
+   ],
+   "15 min from outside at Zamek w Rabsztynie": [
+    "Q: Fill day 2's room with castles from outside: 15 min at Ogrodzieniec and Rabsztyn, 5 min at Bąkowiec and Bydlin? A: mostly ok, add 40min meal close to Ogrodzieniec castle. About climbs show me list I will try to pick"
+   ],
+   "Meal near Zamek Ogrodzieniec, 40 min": [
+    "Q: (day 2 fill) A: mostly ok, add 40min meal close to Ogrodzieniec castle. About climbs show me list I will try to pick"
+   ]
+  }
+ }
+}

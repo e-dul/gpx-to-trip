@@ -1,0 +1,152 @@
+{
+ "format": 1,
+ "base": "../route-1/script.json",
+ "steps": [
+  {
+   "seq": 1001,
+   "command": "save-request",
+   "status": "ok",
+   "argv": [
+    "save-request",
+    "{scenario}/inputs/amend-max-50.json",
+    "--amend",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 1002,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "../route-1/inputs/064-readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 1003,
+   "command": "propose-stages",
+   "status": "error",
+   "argv": [
+    "propose-stages",
+    "--buffer-minutes",
+    "10",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "no_variant_meets_hard_limits"
+    ],
+    "why": "D-57: the conflict put to the rider, the closest miss named"
+   }
+  },
+  {
+   "seq": 1004,
+   "command": "select-variant",
+   "status": "error",
+   "place": {
+    "stages/selection-draft.json": "inputs/selection-refused.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "variant_breaks_hard_limits"
+    ],
+    "why": "D-57: a split over a hard limit is not chosen without the rider's words"
+   }
+  },
+  {
+   "seq": 1005,
+   "command": "select-variant",
+   "status": "warning",
+   "place": {
+    "stages/selection-draft.json": "inputs/selection-kept.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "selection_over_hard_limit"
+    ],
+    "why": "D-57: kept on the rider's words, warned of"
+   }
+  },
+  {
+   "seq": 1006,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 1007,
+   "command": "validate-plan",
+   "status": "error",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v2.json",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "hard_limits_respected"
+    ],
+    "why": "D-57: the plan on a kept split fails its hard limits, naming the day"
+   }
+  },
+  {
+   "seq": 1008,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "example/single-day.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 1009,
+   "command": "save-report",
+   "status": "warning",
+   "argv": [
+    "save-report",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "report_plan_unvalidated"
+    ],
+    "why": "D-57: the report of a partial result"
+   }
+  }
+ ],
+ "left_out": []
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Velo Dunajec over three days",
+  "track": "example/multi-day.gpx",
+  "days": 3,
+  "default_start_time": "09:00",
+  "day_terms": {
+    "1": {
+      "start_time": "11:00"
+    }
+  },
+  "limits": {
+    "preferred_distance_km": 70.0,
+    "max_distance_km": 90.0,
+    "max_day_duration_h": 8.0
+  },
+  "mandatory_stops": [],
+  "locked_decisions": [],
+  "notes": "Matches the example request in README.md. Leave time for historic sites. No trip dates are set, so this is an undated planning scenario.",
+  "preferences": {
+    "interests": [
+      "historic sites",
+      "river views"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "limits": {
+   "preferred_distance_km": null,
+   "max_distance_km": 80.0,
+   "max_ascent_m": null,
+   "max_day_duration_h": null,
+   "preferred_finish_time": "16:05:00",
+   "max_finish_time": "16:40:00"
+  }
+ },
+ "stated": {
+  "limits.preferred_finish_time": "ideally done by 16:05 (authored)"
+ },
+ "source": "authored for a replay: one preferred finish added"
+}

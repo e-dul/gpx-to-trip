@@ -1,0 +1,171 @@
+{
+ "worker": "research-services",
+ "task": "Hours on 2026-12-04 for the brief's 4 service candidates (Rabat, two Dinos, Zajazd Żmigródek Grill S5), quota 5.",
+ "candidates": [
+  {
+   "name": "Rabat",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 311174610,
+   "at_km": 48.079,
+   "source_ids": [
+    "osm-supplies-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "osm-supplies-1"
+     ],
+     "value": "Mapped in OSM as a convenience shop named Rabat; no second source names it"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Rider's 40 min meal at km 48.1. OSM carries shop=convenience and no opening_hours tag. Searches found no shop of this name in Poland. Whether PL shops close early on Fri 4 Dec is unknown (trading_day), so no hours can be settled for the date.",
+   "uncertainty": "Hours on Fri 4 Dec not found; identity rests on OSM alone."
+  },
+  {
+   "name": "Dino",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 396073834,
+   "at_km": 64.697,
+   "source_ids": [
+    "research-services-1-dino-chain",
+    "osm-supplies-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-1-dino-chain",
+      "osm-supplies-1"
+     ],
+     "value": "Chain site confirms Dino stores; this store is not named in the page text read"
+    },
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-1-dino-chain",
+      "osm-supplies-1"
+     ],
+     "value": "Chain standard Mon-Sat 06:00-22:30 covers Fri 4 Dec; selected markets open shorter; this store not named or confirmed"
+    }
+   },
+   "notes": "Rider's 15 min meal and resupply in Zawonia, km 64.7. The chain's own page (prefetch-2-11) gives Mon-Sat 06:00-22:30 and says selected markets open shorter hours. The store-specific search found no hours for this market. The 6 Dec trading Sunday on the page is not the ride date.",
+   "uncertainty": "Store's own hours on Fri 4 Dec not established: chain standard hours only, with a store-specific exception the page mentions."
+  },
+  {
+   "name": "Dino",
+   "kind": "resupply",
+   "osm_type": "way",
+   "osm_id": 1417690425,
+   "at_km": 47.969,
+   "source_ids": [
+    "research-services-1-dino-chain",
+    "osm-supplies-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-1-dino-chain",
+      "osm-supplies-1"
+     ],
+     "value": "Chain site confirms Dino stores; this store is not named in the page text read"
+    },
+    "hours": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-1-dino-chain",
+      "osm-supplies-1"
+     ],
+     "value": "Chain standard Mon-Sat 06:00-22:30 covers Fri 4 Dec; selected markets open shorter; this store not named or confirmed"
+    }
+   },
+   "notes": "Planner's sole backup for km 37-48, 308 m off track, at km 48.0. Same chain facts as the Zawonia store. Settled from the run's prefetch of the chain site only; no retrieval of its own, so the store-specific search was not repeated for it.",
+   "uncertainty": "Store's own hours on Fri 4 Dec not established: chain standard hours only, with a store-specific exception the page mentions."
+  },
+  {
+   "name": "Zajazd Żmigródek Grill S5",
+   "kind": "food",
+   "osm_type": "node",
+   "osm_id": 13511654073,
+   "at_km": 1.719,
+   "source_ids": [
+    "osm-food-1",
+    "osm-food-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "osm-food-1",
+      "osm-food-1"
+     ],
+     "value": "Mapped in OSM as fast_food at km 1.7; no second source found naming it"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Planner's sole backup for the opening stretch before the first stop, km 1.7. OSM carries amenity=fast_food and no opening_hours tag. The search returned only a seasonal grill listing for a different establishment and no hours for this one.",
+   "uncertainty": "No hours found for Fri 4 Dec; identity rests on OSM alone."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-services-1-dino-chain",
+   "title": "Dino, najbliżej Ciebie",
+   "publisher": "marketdino.pl",
+   "url": "https://www.marketdino.pl/",
+   "retrieved_at": "2026-12-03T09:14:16.676379Z",
+   "applies_to": null,
+   "claim": "Dino chain's standard hours",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "The chain's homepage: standard hours, and selected markets open shorter; no store is named. Authored when the prefetch came to leave a chain homepage the local-facts store covers (D-80), so the page the recorded worker read from the prefetch is its own retrieval here.",
+   "candidate_refs": [
+    "way/396073834",
+    "way/1417690425"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "The day's only backup for km 37-48 is Dino at km 48.0 (308 m off track). Its hours on Fri 4 Dec are a lead: the chain's standard Mon-Sat 06:00-22:30 covers the date, but the chain page says selected markets open shorter hours and no source names this store's hours.",
+  "The day's only backup before the first stop's opening stretch is Zajazd Żmigródek Grill S5 at km 1.7. No hours for Fri 4 Dec were found and its identity rests on OSM alone.",
+  "Whether Polish shops close early on Fri 4 Dec 2026 is unknown, so the Mon-Sat standard hours of every Dino may not hold on the ride date.",
+  "Rabat at km 48.1 (the rider's 40 min meal): no hours found for Fri 4 Dec and its identity rests on OSM alone. It is the rider's candidate, so it is a recommendation, not a dependency."
+ ],
+ "failed_research": [
+  {
+   "what": "Search 'Rabat convenience shop Poland opening hours': nothing on a shop named Rabat in Poland; results were general Polish chain hours.",
+   "candidate_refs": [
+    "way/311174610"
+   ]
+  },
+  {
+   "what": "Search 'Zajazd Żmigródek Grill S5 godziny otwarcia': nothing on this establishment; the closest listing was a seasonal grill for a different place with no daily hours.",
+   "candidate_refs": [
+    "node/13511654073"
+   ]
+  },
+  {
+   "what": "Search 'Dino Zawonia sklep godziny otwarcia': no store-specific hours for the Zawonia market; results were chain-wide news on Mon-Sat 06:00-22:30 and nothing for this store.",
+   "candidate_refs": [
+    "way/396073834"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 4,
+ "brief": "runs/20261203T090048Z-single-day-alt/workers/brief-research-services-v1.json",
+ "budget_note": "Three searches spent, all on the first round and the Zawonia Dino's second. The km 48 Dino is settled from the run's prefetch of the chain site, with no retrieval of its own. (Authored: the chain page is the worker's own fourth retrieval, the prefetch leaving a homepage the store covers, D-80.)"
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "track": "example/single-day-alt.gpx",
+ "note": "Places the rider named on route 2 (runs of 2026-11-23, 2026-11-30, 2026-12-02 and 2026-12-03), known independently of any tool's output, spread over the route so a query cut at either end is seen. Positions from route 2's 0.41.0 places pass (20261203T090048Z-single-day-alt), not yet checked against the map. The rider wrote 'Kronów'; the place is Pałac Kornów.",
+ "tolerance_km": 0.5,
+ "probes": [
+  {"name": "Żmigród", "category": "settlement", "tag": {"place": "town"}, "at_km": 0.5},
+  {"name": "Zamek w Żmigrodzie", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 1.6},
+  {"name": "Punkt Widokowy na Staw Krzysztof", "category": "attraction", "tag": {"tourism": "viewpoint"}, "at_km": 34.57},
+  {"name": "Rabat", "category": "supplies", "at_km": 48.08},
+  {"name": "Zawonia", "category": "settlement", "at_km": 64.7},
+  {"name": "Pałac Kornów", "category": "attraction", "tag": {"historic": "castle"}, "at_km": 90.47},
+  {"name": "Żabka", "category": "supplies", "at_km": 96.2}
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "day": 1,
+ "stops": [
+  {
+   "name": "Červený kláštor",
+   "place": "way/1152789427",
+   "minutes": 10
+  },
+  {
+   "name": "Janosikowy Skok",
+   "place": "node/4980656271",
+   "minutes": 5
+  },
+  {
+   "name": "Biała Skała",
+   "place": "node/5046868304",
+   "minutes": 5
+  },
+  {
+   "name": "viewpoint at km 59.7",
+   "place": "node/5046599282",
+   "minutes": 5
+  }
+ ]
+}

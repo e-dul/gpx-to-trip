@@ -1,0 +1,20 @@
+{
+ "format": 1,
+ "id": "route-1-speed-16",
+ "level": "L1",
+ "record": "driven",
+ "description": "Route 1's commands, then request v6 at 16 km/h after plan v1: a re-plan after a saved plan.",
+ "track": "input/single-day.gpx",
+ "source": {
+  "run_id": "20261123T204155Z-single-day",
+  "tool_version": "0.31.0"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/single-day",
+   "{scenario}/../route-1/recordings"
+  ]
+ },
+ "script": "script.json"
+}

@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=50.1644145%7C19.6852589&gsradius=300&gslimit=5&format=json",
+ "recorded_at": "2026-12-23T08:32:52.733445Z",
+ "note": "An authored stand-in for 20261223T082700Z-multi-day-alt workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"batchcomplete\": \"\", \"query\": {\"geosearch\": [{\"title\": \"Łom Hrabski\", \"dist\": 63.5}, {\"title\": \"Budowla obronna w Dubiu\", \"dist\": 136.5}, {\"title\": \"Zamczysko (Dolina Racławki)\", \"dist\": 259.9}]}}",
+   "fetched_at": "2026-12-23T08:32:52.733445Z"
+  }
+ ]
+}

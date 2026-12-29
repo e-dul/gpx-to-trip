@@ -1,0 +1,25 @@
+{
+ "day": 1,
+ "stops": [
+  {
+   "name": "Zamek w Olsztynie",
+   "place": "way/166980912",
+   "minutes": 5.0
+  },
+  {
+   "name": "Ostrężnik",
+   "place": "node/389387740",
+   "minutes": 5.0
+  },
+  {
+   "name": "Zamek w Mirowie",
+   "place": "way/219811004",
+   "minutes": 5.0
+  },
+  {
+   "name": "Zamek Bobolice",
+   "place": "way/1329695357",
+   "minutes": 5.0
+  }
+ ]
+}

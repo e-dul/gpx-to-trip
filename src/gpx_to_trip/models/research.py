@@ -1,0 +1,733 @@
+"""Research: a worker's result and brief, and the merge (D-76).
+
+The research plan and its topics are `research_plan`.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Annotated, Literal
+
+from pydantic import (
+    AfterValidator,
+    Field,
+    NonNegativeFloat,
+    PositiveInt,
+    field_validator,
+    model_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
+
+from gpx_to_trip.constants.research import DATED_CLAIMS
+from gpx_to_trip.models.base import (
+    BoundedText,
+    Claim,
+    ClaimStatus,
+    OneLine,
+    OneLineList,
+    OsmType,
+    ResearchDepth,
+    StopKind,
+    StrictModel,
+    place_ref,
+)
+from gpx_to_trip.models.sources import Source
+from gpx_to_trip.models.stops import LocalFactCited
+
+
+class ClaimFinding(StrictModel):
+    """What is known of one claim about one place, and what it rests on.
+
+    The one shape for a worker's answer and for the merge of several: a status
+    from ``ClaimStatus``, the sources behind it, and the value it settled. A
+    boolean could not say "identity: confirmed, hours: unknown", the state
+    nearly everything is in after a shallow pass (D-76).
+
+    Anything but ``not_found`` asserts something about the place and cites
+    what it rests on (D-17); ``confirmed`` and ``lead`` say what they found.
+    The value's shape is the claim's -- ``visit_minutes`` a number,
+    ``visit_forms`` a list, every other claim one line -- and is checked on
+    the mapping that holds this record, where the claim is known.
+    """
+
+    status: Literal["lead", "confirmed", "contradicted", "not_found", "not_applicable"]
+    source_ids: list[str] = Field(default_factory=list)
+    value: NonNegativeFloat | OneLineList | OneLine | None = Field(
+        default=None,
+        description=(
+            "What the claim settled: minutes for visit_minutes, a list of forms for "
+            "visit_forms, one line for the others. Required with lead and confirmed."
+        ),
+    )
+    schedule: OneLine | None = Field(
+        default=None,
+        # Left out of a stored claim where there is none: nearly every claim.
+        exclude_if=lambda value: value is None,
+        description=(
+            "hours only: the week's hours the source gives, in the opening_hours syntax "
+            "('Mo-Fr 09:00-15:30; Sa,Su off', 'Nov-Mar Tu-Su 10:00-17:00'), so the claim "
+            "is read for another date without new research (D-109). Null where the source "
+            "gives one date's hours or none."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _check_grounds(self) -> ClaimFinding:
+        if self.status != "not_found" and not self.source_ids:
+            raise ValueError(
+                f"a claim that is {self.status} cites the source it rests on; with nothing "
+                "to cite, the claim is not_found"
+            )
+        if self.status in ("lead", "confirmed") and self.value is None:
+            raise ValueError(f"a claim that is {self.status} says what was found in value")
+        return self
+
+
+def _check_claim_values(claims: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
+    """Each claim's value has the claim's shape, so a reader need not guess it."""
+    for claim, finding in claims.items():
+        if finding.schedule is not None and claim != "hours":
+            raise ValueError(f"a schedule is the hours' alone, never {claim}'s")
+        value = finding.value
+        if value is None:
+            continue
+        if claim == "visit_minutes":
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError("visit_minutes' value is a number of minutes")
+        elif claim == "visit_forms":
+            if not isinstance(value, list):
+                raise ValueError("visit_forms' value is a list of the forms of visit")
+        elif not isinstance(value, str):
+            raise ValueError(f"{claim}'s value is one line of text")
+    return claims
+
+
+ClaimFindings = Annotated[dict[Claim, ClaimFinding], AfterValidator(_check_claim_values)]
+
+
+def _cited(source_ids: list[str], claims: dict[str, ClaimFinding]) -> list[str]:
+    """``source_ids`` and every claim's, in order, without repeating an id."""
+    seen = list(source_ids)
+    for finding in claims.values():
+        seen.extend(i for i in finding.source_ids if i not in seen)
+    return seen
+
+
+def _settled(claims: dict[str, ClaimFinding]) -> list[str]:
+    """The sources of every claim answered about the place, in order, once each (D-64).
+
+    A ``not_found`` claim settled nothing, and an id cited only beside the
+    claims settled nothing about this place: a recorded run's worker cited the
+    year's trading-Sunday calendar on a restaurant whose hours it never found,
+    and the official calendar then "verified" the stop for the day (D-29).
+    """
+    seen: list[str] = []
+    for finding in claims.values():
+        if finding.status != "not_found":
+            seen.extend(i for i in finding.source_ids if i not in seen)
+    return seen
+
+
+CLAIMS_DESCRIPTION = (
+    "The status of each claim answered about this place, keyed by the claim. A claim left "
+    "out was not answered; unasked is never written."
+)
+
+
+class Candidate(StrictModel):
+    """One option returned by a research worker, before the coordinator selects.
+
+    The OSM reference is what a finding joins back to discovery on. Without it
+    a worker's finding met the places artifact by name string, which is how an
+    ASCII-folded name became a fault in a recorded run and how two workers
+    could research one place twice without anything noticing.
+
+    It is nullable because a worker returning something discovery did not
+    position is a deliberate path: that candidate comes back with ``at_km``
+    null and its position unestablished. What is not allowed is a reference
+    nothing in the run holds, or a position without one -- ``save-worker-result``
+    refuses both.
+
+    What the worker settled is in ``claims``, one status per claim. A visit's
+    cost is the ``visit_minutes`` claim: a figure is ``confirmed`` or a
+    ``lead`` with the source that stated it, and one looked for and not found
+    is ``not_found`` -- not a visit that takes no time.
+    """
+
+    name: str
+    kind: StopKind = "other"
+    osm_type: OsmType | None = Field(
+        default=None,
+        description=(
+            "The OSM type of the discovered place this candidate is, with osm_id. Null for "
+            "a candidate discovery did not position; then at_km is null too."
+        ),
+    )
+    osm_id: int | None = None
+    at_km: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    claims: ClaimFindings = Field(default_factory=dict, description=CLAIMS_DESCRIPTION)
+    notes: str | None = None
+    uncertainty: str | None = None
+    # Filled by save-worker-result where it named the candidate from the brief
+    # and discovery (D-96): the worker's own spelling, or None where it wrote
+    # none. Left out of the schema the worker writes.
+    name_as_returned: SkipJsonSchema[str | None] = Field(
+        default=None,
+        description=(
+            "The name the worker wrote, where save-worker-result replaced it with "
+            "discovery's; null where it wrote none or the name was kept."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _check_reference(self) -> Candidate:
+        """Half a reference is not a reference.
+
+        An ``osm_type`` without an ``osm_id`` resolves to nothing and would
+        reach the merge as an unidentified candidate, where the half that was
+        given would be silently dropped.
+        """
+        if (self.osm_type is None) != (self.osm_id is None):
+            raise ValueError("osm_type and osm_id are given together or not at all")
+        return self
+
+    def cited(self) -> list[str]:
+        """Every source id this candidate cites, its own and its claims'."""
+        return _cited(self.source_ids, self.claims)
+
+    def settled(self) -> list[str]:
+        """The source ids of the claims this candidate answered about its place."""
+        return _settled(self.claims)
+
+    def ref(self) -> str:
+        """How a ``Source`` or a failed search names this candidate (``candidate_refs``)."""
+        return place_ref(self.osm_type, self.osm_id) if self.osm_type is not None else self.name
+
+
+class CandidateFinding(StrictModel):
+    """What one worker returned about one place, against the claims it was asked for.
+
+    ``asked`` comes from the research plan's topic rather than from the result:
+    a worker says what it found, and what it was asked to settle is what the
+    planner distributed (D-36). Where no research plan names the worker,
+    ``asked`` is empty rather than guessed, and the merge says so. ``claims``
+    is the worker's answer, per claim.
+    """
+
+    worker: str
+    task: str
+    topic: str | None = None
+    research_plan_version: PositiveInt | None = Field(
+        default=None,
+        description="The research plan the result answered; the merge shows the newest first.",
+    )
+    asked: list[Claim] = Field(
+        default_factory=list, description="The claims the topic was given, from the plan."
+    )
+    claims: ClaimFindings = Field(default_factory=dict, description=CLAIMS_DESCRIPTION)
+    name_as_returned: str = Field(
+        description=(
+            "The worker's own spelling, kept for the record and never used to name a stop: "
+            "a merged candidate is named from discovery."
+        )
+    )
+    kind: StopKind = "other"
+    source_ids: list[str] = Field(default_factory=list)
+    notes: str | None = None
+    uncertainty: str | None = None
+    on: list[dt.date] = Field(
+        default_factory=list,
+        description=(
+            "The dates the brief asked this finding's dated claims for (D-109), read by "
+            "merge-research from the brief the result answered; never the worker's. Empty "
+            "where the brief named none."
+        ),
+    )
+    schedule_applies_to: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The stated periods (applies_to) of the sources its hours' schedule cites, read "
+            "by merge-research from the result: a date they exclude is not read from the "
+            "schedule (D-29, D-109)."
+        ),
+    )
+
+    def cited(self) -> list[str]:
+        """Every source id this finding cites, its own and its claims'."""
+        return _cited(self.source_ids, self.claims)
+
+    def settled(self) -> list[str]:
+        """The source ids of the claims this finding answered about its place."""
+        return _settled(self.claims)
+
+
+class MergedCandidate(StrictModel):
+    """One place, with every worker's findings about it joined on its OSM reference.
+
+    The name, the categories and the position come from the run's own
+    ``places/places.json`` and not from either worker, so a worker's spelling
+    cannot reach the plan at all. A candidate no worker could identify keeps
+    the worker's own name, because nothing else holds one, and says so in
+    ``name_from``. Where the prefetch reached the article the place's own
+    ``wikipedia`` tag names and its title extends OpenStreetMap's name, the
+    title names it: a code-fetched string, not a worker's, and unique where
+    OpenStreetMap's is not («Pałac» → «Pałac w Krzyżowej»). A title that is
+    another name leaves OpenStreetMap's, the one the rider saw (D-41).
+
+    ``claims`` is the merge of the findings' claims, which never picks between
+    them: findings that disagree make the claim ``contradicted`` and both stay
+    in ``findings``, newest plan first (``research.merge_claims``). A dated
+    claim (``DATED_CLAIMS``) is merged per date into ``claims_on`` instead,
+    so findings for different dates are never compared (D-109); ``claim_on``
+    reads either.
+    """
+
+    osm_type: OsmType | None = None
+    osm_id: int | None = None
+    name: str
+    name_from: Literal["discovery", "worker", "prefetch"] = Field(
+        default="discovery",
+        description=(
+            "Where the name comes from: discovery; the worker, for a place no worker could "
+            "identify; or prefetch, the title of the article the place's own wikipedia tag "
+            "names, fetched by code, where it extends the OpenStreetMap name (D-41), that "
+            "name kept in osm_name."
+        ),
+    )
+    osm_name: str | None = Field(
+        default=None,
+        description="Discovery's name, where the candidate is named from the prefetch.",
+    )
+    categories: list[str] = Field(default_factory=list)
+    at_km: NonNegativeFloat | None = None
+    offset_m: NonNegativeFloat | None = None
+    source_ids: list[str] = Field(
+        default_factory=list, description="Every source cited by any finding about this place."
+    )
+    claims: dict[Claim, ClaimFinding] = Field(
+        default_factory=dict,
+        description=(
+            "Each claim any finding answered, merged. A claim left out is unasked. Where "
+            "findings disagree it is contradicted, with no value: each finding keeps its own. "
+            "The claims that hold on a date (access, hours, water_available) are in claims_on."
+        ),
+    )
+    claims_on: dict[dt.date, dict[Claim, ClaimFinding]] = Field(
+        default_factory=dict,
+        description=(
+            "Per date, the claims that hold on a date, merged from the findings for that "
+            "date only: findings for different dates are not compared (D-109)."
+        ),
+    )
+    findings: list[CandidateFinding] = Field(default_factory=list)
+
+    @field_validator("claims")
+    @classmethod
+    def _undated_claims_only(cls, value: dict[str, ClaimFinding]) -> dict[str, ClaimFinding]:
+        dated = sorted(DATED_CLAIMS & value.keys())
+        if dated:
+            raise ValueError(
+                f"{', '.join(dated)} hold on a date and are merged per date in claims_on; a "
+                "merge written before 0.62.5 files them here. Run merge-research again: it "
+                "reads the results and briefs this merge was made from (D-109)"
+            )
+        return value
+
+    def claim_on(self, claim: Claim, date: dt.date | None) -> ClaimFinding | None:
+        """This place's merged finding on ``claim``; a dated claim's for ``date`` (D-109).
+
+        None where nothing answered it for that date: a dated claim asked with
+        no date reads None, unknown, never another date's answer. The hours a
+        schedule gives for another date are ``hours.claim_for``'s.
+        """
+        if claim not in DATED_CLAIMS:
+            return self.claims.get(claim)
+        if date is None:
+            return None
+        return self.claims_on.get(date, {}).get(claim)
+
+    def status(self, claim: Claim, date: dt.date | None = None) -> ClaimStatus:
+        """This place's status on ``claim`` (for ``date``): ``unasked`` where none answered it."""
+        found = self.claim_on(claim, date)
+        return "unasked" if found is None else found.status
+
+    def merged_claims(self) -> list[tuple[Claim, dt.date | None, ClaimFinding]]:
+        """Every merged claim with the date it holds for, None for an undated one."""
+        return [
+            *((claim, None, found) for claim, found in self.claims.items()),
+            *(
+                (claim, date, found)
+                for date, claims in sorted(self.claims_on.items())
+                for claim, found in claims.items()
+            ),
+        ]
+
+
+class OpenPlan(StrictModel):
+    """A research plan with a topic still owed that no saved result answers yet (D-71, D-109).
+
+    The closest existing type is :class:`ResearchPlan`, and it cannot hold the
+    invariant this exists for: **what a merge left unanswered** -- named in
+    the store, so one day's research is never held for another day's.
+    """
+
+    research_plan: PositiveInt = Field(description="The plan's version.")
+    day: PositiveInt
+    topics: list[str] = Field(description="The topics no saved result answers, by name.")
+
+
+class MergedCandidates(StrictModel):
+    """The run's research joined into one candidate list the coordinator selects from."""
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    research_plan: str | None = Field(
+        default=None, description="The research plan the claims were attributed from."
+    )
+    results: list[str] = Field(
+        default_factory=list, description="The worker results merged, in the order read."
+    )
+    open: list[OpenPlan] = Field(
+        default_factory=list,
+        description=(
+            "Each research plan with a topic still owed (its worker not briefed again for the "
+            "day) that no saved result answers yet: its day's research is still being "
+            "answered (D-109). Empty where every plan is."
+        ),
+    )
+    candidates: list[MergedCandidate] = Field(default_factory=list)
+
+
+class FailedResearch(StrictModel):
+    """A search that failed or returned nothing usable, and whom it was for.
+
+    A sentence stays a sentence, since some entries are not retrievals at all
+    (a missing contract, a command a worker may not run); ``candidate_refs``
+    is what lets a fruitless retrieval count towards the candidate it was spent
+    on, as a ``Source``'s does.
+    """
+
+    what: BoundedText
+    candidate_refs: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The candidates this search was for, as a Source names them. Empty where the "
+            "entry was no retrieval for a candidate."
+        ),
+    )
+
+
+class NotResearched(StrictModel):
+    """A candidate, or one claim of it, the worker never reached, and why (D-77).
+
+    The reason is one of two, so a reader can count them: the quota ran out
+    before it was reached, or nothing about it was searchable.
+    ``budget_note`` said this in prose nothing could trace to a candidate.
+    With ``claim`` the entry is one claim of a candidate the result returned,
+    filled by ``save-worker-result`` for a claim the worker left unwritten: a
+    claim never reached is not one looked for and not found.
+    """
+
+    candidate_ref: str
+    reason: Literal["quota_spent", "nothing_searchable"]
+    claim: Claim | None = Field(
+        default=None,
+        description=(
+            "The claim never reached, on a candidate the result returned; null where the "
+            "candidate itself got nothing."
+        ),
+    )
+
+
+class ResultRepair(StrictModel):
+    """One change ``save-worker-result`` made to a worker's file before saving it (D-96).
+
+    The raw file stays as the worker wrote it; this is the list a reader diffs
+    against it, each entry named by the issue code that reported it. The
+    closest type is ``Issue``, which reports the repair in the response; a
+    response is not kept with the document, so the saved result holds its own
+    record of what changed.
+    """
+
+    code: str
+    candidate_ref: str | None = None
+    field: str
+    was: str | None = None
+    now: str | None = None
+
+
+class WorkerResult(StrictModel):
+    """The structured result of one bounded research task.
+
+    Unsuccessful and incomplete research is reported explicitly, so that a
+    worker finding nothing is distinguishable from nothing existing.
+    """
+
+    worker: str
+    task: str
+    candidates: list[Candidate] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+    failed_research: list[FailedResearch] = Field(
+        default_factory=list,
+        description="Searches that failed or returned nothing usable, each with its candidates.",
+    )
+    not_researched: list[NotResearched] = Field(
+        default_factory=list,
+        description=(
+            "Each candidate of the brief this result spent nothing on, with the reason: "
+            "quota_spent or nothing_searchable."
+        ),
+    )
+    retrievals_spent: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Retrievals this result cost, counted as they happen, failed ones included: "
+            "never the count of sources (D-36). Null is unknown, not zero."
+        ),
+    )
+    # Filled by save-worker-result, never by the worker, so it is left out of
+    # the schema the worker writes against (workers/contract/). Run 2 of slice
+    # 7e measured it against a dispatcher's clock for every worker, within 3 s,
+    # so it is the one duration a result carries (owner, 2026-11-14).
+    elapsed_since_plan_s: SkipJsonSchema[NonNegativeFloat | None] = Field(
+        default=None,
+        description=(
+            "Seconds between the worker's brief being written -- or, with no brief, the "
+            "run's research plan -- and this result being saved, computed by "
+            "`save-worker-result`. An upper bound on the worker's own time: with workers in "
+            "flight at once it covers the others too. Null where the run holds no research "
+            "plan, which is unknown and not zero."
+        ),
+    )
+    # Stamped by save-worker-result, never by the worker: which research plan
+    # the result answers. merge-research reads it to refuse a merge the newest
+    # plan's topics are not all answered in (D-71).
+    research_plan_version: SkipJsonSchema[PositiveInt | None] = Field(
+        default=None,
+        description=(
+            "The version of the research plan this result was saved against, stamped by "
+            "`save-worker-result` from the run's newest plan, or by `save-research-plan` for "
+            "a topic it recorded as not delegated. Null where the run held no research plan."
+        ),
+    )
+    # Written false only by save-research-plan, for a topic it gave no
+    # candidates, and refused from a worker: a result no worker produced has to
+    # say so, or "nothing was looked for" reads as "nothing was found" (D-70).
+    delegated: SkipJsonSchema[bool] = Field(
+        default=True,
+        description=(
+            "False where no worker ran: the research plan gave the topic no candidates and "
+            "save-research-plan recorded the outcome itself, with the figures it rests on in "
+            "budget_note, so no worker was spent on a brief with nothing to research."
+        ),
+    )
+
+    def answers_topic(self) -> bool:
+        """Whether this result answers the topic it was saved for (D-71).
+
+        A delegated result with no candidate, no source and no retrieval spent
+        records that no research happened. A spend left unknown counts as none.
+        """
+        return not self.delegated or bool(self.candidates or self.sources or self.retrievals_spent)
+
+    brief: str | None = Field(
+        default=None,
+        description=(
+            "The path of the brief this result answers, as the delegation named it. "
+            "save-worker-result stamps the run's own and refuses a result naming another."
+        ),
+    )
+    budget_note: str | None = None
+    # Filled by save-worker-result, never by the worker: what it repaired in the
+    # worker's file before saving, the raw file kept as written (D-96).
+    repairs: SkipJsonSchema[list[ResultRepair]] = Field(
+        default_factory=list,
+        description=(
+            "What save-worker-result changed in the worker's file before saving it, each "
+            "entry under the code of the issue that reported it."
+        ),
+    )
+
+
+class BriefCluster(StrictModel):
+    """The span of a cluster a brief's candidate stands for.
+
+    No members: what the centre offers is answered from the representative's
+    page, and a member nothing checks is not in the brief (D-79); the members
+    are the rider's at §4.1 (D-78).
+    """
+
+    id: str
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+
+
+class BriefPrefetched(StrictModel):
+    """A prefetched reference the brief hands over, as a source the run already holds."""
+
+    source_id: str
+    kind: Literal["wikipedia", "website"]
+    url: str
+    extract: str | None = None
+    text: str | None = Field(
+        default=None,
+        description=(
+            "The page's readable text and links, saved by the prefetch inside the run. "
+            "Read it instead of fetching the url: it is the same page, already paid for, "
+            "and what it says is yours to settle and cite by source_id."
+        ),
+    )
+    answered: Literal["identity"] | None = Field(
+        default=None,
+        description=(
+            "The claim this page already settled, which is why it is not in the claims: "
+            "identity, for an article the place's own OpenStreetMap tag names (D-80)."
+        ),
+    )
+
+
+class BriefCandidate(StrictModel):
+    """One candidate as a worker is given it: what to settle about which place.
+
+    The closest existing type is ``ResearchCandidate``, the planner's entry;
+    it cannot hold what the worker needs and the planner does not write -- the
+    claims still open, the tags sorted into starting points and leads, the
+    prefetched summary -- and it carries the planner's reasoning, which a
+    brief leaves out.
+    """
+
+    ref: str = Field(
+        description=(
+            "The place's OpenStreetMap reference, <osm_type>/<osm_id>: the two fields a "
+            "result's candidate carries for it."
+        )
+    )
+    name: str
+    at_km: NonNegativeFloat | None = None
+    selected_by: Literal["planner", "rider"] = "planner"
+    source_ids: list[str] = Field(
+        default_factory=list, description="The discovery sources to cite for its tags (D-41)."
+    )
+    starting_points: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "References OpenStreetMap holds -- website, wikipedia, wikidata -- to open "
+            "directly; D-19 is not in play."
+        ),
+    )
+    leads: dict[str, str] = Field(
+        default_factory=dict,
+        description="Every other tag: a claim to confirm or contradict, never to repeat.",
+    )
+    claims: list[Claim] = Field(
+        description=(
+            "The claims to settle, only those still open, in the order to settle them: "
+            "identity, access, hours, water_available, visit_minutes, visit_forms."
+        )
+    )
+    prefetched: list[BriefPrefetched] = Field(default_factory=list)
+    cluster: BriefCluster | None = None
+    dates: list[dt.date] = Field(
+        default_factory=list,
+        description=(
+            "Where given, the dates access, hours and water_available are asked for, the "
+            "evening of the day that arrives and the next morning: the place lies in the "
+            "area of the night between them (D-109). Say the answer for each date. Empty: "
+            "the brief's ride_date alone."
+        ),
+    )
+    trading_day: str | None = Field(
+        default=None,
+        description=(
+            "Where the ride date's trading rule may close this shop, why its mapped hours may "
+            "not hold that day: a ban day, an early closing, or a status the store of country "
+            "facts cannot place (D-101). Settle its hours on the ride date as for any shop "
+            "whose hours are unknown."
+        ),
+    )
+    chain_facts: list[LocalFactCited] = Field(
+        default_factory=list,
+        description=(
+            "What the store of local facts holds about the shop's chain, with its page and "
+            "date (D-101): leads to verify for this shop, never findings to repeat. Cite the "
+            "page you read, not this."
+        ),
+    )
+
+
+class WorkerBrief(StrictModel):
+    """What one worker is given, derived from the research plan and never edited.
+
+    The plan stays the one source: a wrong brief is fixed in the plan and
+    emitted again (D-79). It carries what to do
+    and nothing about why -- no rider text, no planner's notes.
+    """
+
+    version: PositiveInt = 1
+    run_id: str | None = None
+    created_at: dt.datetime | None = None
+    research_plan: str
+    research_plan_version: PositiveInt
+    ranking: str | None = None
+    worker: str
+    topic: str
+    stage: Literal[5] = 5
+    depth: ResearchDepth
+    ride_date: dt.date | None = Field(
+        default=None,
+        description="The date the claims are to hold on (D-29). Null where the request has none.",
+    )
+    from_km: NonNegativeFloat
+    to_km: NonNegativeFloat
+    retrieval_quota: int = Field(ge=0)
+    candidate_floor: int = Field(ge=0)
+    candidate_cap: int | None = None
+    example: str = Field(
+        description=(
+            "A valid WorkerResult to write yours from, in the run: copy its shape. Placeholder "
+            "places only (D-79)."
+        )
+    )
+    contract: str = Field(
+        description=(
+            "The WorkerResult schema, in the run: open it only for a field the example does "
+            "not show."
+        )
+    )
+    output_path: str = Field(
+        description=(
+            "Where to write the result: the run's inbox, read as a result only once "
+            "save-worker-result has checked it."
+        )
+    )
+    prefetch: Literal["used", "off", "not_run", "other_ranking"] = Field(
+        description=(
+            "Whether the plan's own prefetch -- its candidates' pages, carried or fetched "
+            "for it -- is in the candidates (used), was switched off for this plan (off), or "
+            "the plan named no ranking to fetch for (not_run). other_ranking: a brief "
+            "before D-80's top-up, whose run's newest prefetch was made from another ranking."
+        )
+    )
+    candidates: list[BriefCandidate] = Field(
+        description="Rider-selected candidates first, then the planner's in rank order."
+    )
+    order: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The turns, in the order to take them: '<ref> <claim>', each candidate's first "
+            "open claim, then each one's second, and so on (D-77). A turn is one retrieval; "
+            "a claim an earlier page already settled is skipped. Quota left after the last "
+            "turn goes back over the unsettled ones in the same order, up to the cap."
+        ),
+    )
+    settled: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The plan's candidates left out because the run's research already settled "
+            "every claim the topic asks."
+        ),
+    )

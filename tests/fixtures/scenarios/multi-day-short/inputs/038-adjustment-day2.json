@@ -1,0 +1,11 @@
+{
+ "adjustments": [
+  {
+   "break_id": "d2-rest-1.00h",
+   "action": "settle",
+   "osm_type": "node",
+   "osm_id": 3267999229,
+   "reason": "Rider wants no stops besides food and resupply; a food place mapped open daily replaces the Wąsosz castle."
+  }
+ ]
+}

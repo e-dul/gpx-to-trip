@@ -1,0 +1,207 @@
+{
+ "worker": "research-sights",
+ "task": "Access to four castle ruins seen on day 2 (ride date 2027-07-06), claim access only, quota 12, cap 6.",
+ "candidates": [
+  {
+   "name": "Zamek Ogrodzieniec",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 14149043,
+   "at_km": 86.972,
+   "source_ids": [
+    "osm-attraction-1",
+    "prefetch-6-1"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "prefetch-6-1"
+     ],
+     "value": "Open to visitors daily per the operator's site; ruins visited on paid tickets"
+    }
+   },
+   "notes": "Visit forms on the operator's site: a visit to the castle ruins on a ticket (ticket office ul. Zamkowa 28, Podzamcze, tel <phone>), and the grounds of Podzamcze (no separate exterior-only form is stated on the page). The Gród na Górze Birów is a separate ticketed site. The operator's homepage also lists castle hours (Mon-Fri 09:00-15:30, Sat-Sun 09:00-16:00) and a second hours block marked closed; hours are not a claim of this brief and are not settled here. Visit forms and prices are not settled here.",
+   "uncertainty": null
+  },
+  {
+   "name": "Zamek Bąkowiec w Morsku",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 1056654314,
+   "at_km": 71.774,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-1-bakowiec",
+    "research-sights-5-bakowiec"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-1-bakowiec",
+      "research-sights-5-bakowiec"
+     ],
+     "value": "Ruin inside the private Morsko leisure resort; public entry not confirmed"
+    }
+   },
+   "notes": "Both sources place the ruin inside the Morsko resort (Zamkowa 70, Morsko), which a Komoot listing calls private property and Wikipedia says was offered for sale in 2020. No operator or resort page found; no hours, ticket or contact found. The ruin lies on the Trail of the Eagles' Nests. Contact not found, so it is not closed by phone here.",
+   "uncertainty": "Whether the resort lets the public reach the ruin; no operator page found."
+  },
+  {
+   "name": "Zamek Rycerski w Bydlinie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 1564969347,
+   "at_km": 109.148,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-2-bydlin",
+    "research-sights-6-bydlin"
+   ],
+   "claims": {
+    "access": {
+     "status": "lead",
+     "source_ids": [
+      "research-sights-2-bydlin",
+      "research-sights-6-bydlin"
+     ],
+     "value": "Ruins reported freely accessible, no restrictions; no operator page found"
+    }
+   },
+   "notes": "The ruins sit on a hill in forest in the village of Bydlin, reached by road from Kolbark toward Jaroszowiec; a plaque stands at the foot of the hill by the cemetery car park. Free admission per Komoot. The main source (it-jura.pl) is old (copyright 2000-2011). No operator or authority page on access found; no contact found. Municipality is given as Klucze in zabytek.pl and orlegniazda.pl and as Wolbrom in some route listings.",
+   "uncertainty": "Current access rests on old and tourist-listing sources; no operator or municipal page."
+  },
+  {
+   "name": "Zamek w Rabsztynie",
+   "kind": "attraction",
+   "osm_type": "way",
+   "osm_id": 150068559,
+   "at_km": 123.673,
+   "source_ids": [
+    "osm-attraction-1",
+    "research-sights-3-rabsztyn-search",
+    "research-sights-4-rabsztyn-site"
+   ],
+   "claims": {
+    "access": {
+     "status": "confirmed",
+     "source_ids": [
+      "research-sights-4-rabsztyn-site"
+     ],
+     "value": "Open to visitors Apr-Sep (Tue-Fri 9-17, Sat-Sun 10-18); closed Jan, Feb and Dec, per the operator's site"
+    }
+   },
+   "notes": "Visit forms on the operator's site: self-guided visit at weekends Feb-Nov, guided tours on weekends Mar-Oct at set times; guide 80 zl, audioguide 5 zl. Tickets 20 zl standard Tue-Fri, 25 zl weekends (15/18 zl reduced); fee also covers the Chata Kocjana. Parking is paid. Booking page exists (zarezerwuj-wizyte). Phone <phone>, <email>. The site's banner also says closed 28-29 Nov 2026. Hours are not a claim of this brief; the figures are from a summarised fetch, so check them against the page before a plan rests on them.",
+   "uncertainty": null
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-sights-1-bakowiec",
+   "title": "Bąkowiec Castle (search summary: Komoot listing on private property; Wikipedia on the resort)",
+   "publisher": "web search summary",
+   "url": "https://www.komoot.com/highlight/3039868",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access of Zamek Bąkowiec w Morsku",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Read from a search summary; the page itself was not opened, and the URL is the one the summary attributed to Komoot, unverified.",
+   "candidate_refs": [
+    "way/1056654314"
+   ]
+  },
+  {
+   "id": "research-sights-2-bydlin",
+   "title": "Zamek w Bydlinie (search summary: it-jura.pl, free and unrestricted access)",
+   "publisher": "web search summary",
+   "url": "https://it-jura.pl/stara/pl/zamki.php?go=bydlin",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access of Zamek w Bydlinie",
+   "status": "inconclusive",
+   "tier": "unknown",
+   "original_id": null,
+   "limitations": "Read from a search summary; page not opened. Site copyright 2000-2011, so its statement is old and confirms nothing for the ride date.",
+   "candidate_refs": [
+    "way/1564969347"
+   ]
+  },
+  {
+   "id": "research-sights-3-rabsztyn-search",
+   "title": "Zamek w Rabsztynie (search summary: Interia and tourist portals on hours and tickets)",
+   "publisher": "web search summary",
+   "url": "https://geekweek.interia.pl/lifestyle/news-nowosc-na-zamku-rabsztyn-atrakcja-dla-calej-rodziny-urozmaic,nId,23517943",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access of Zamek w Rabsztynie",
+   "status": "superseded",
+   "tier": "editorial",
+   "original_id": null,
+   "limitations": "Read from a search summary; page not opened. Undated and conflicting on hours; superseded by the operator's own page.",
+   "candidate_refs": [
+    "way/150068559"
+   ]
+  },
+  {
+   "id": "research-sights-4-rabsztyn-site",
+   "title": "Zamek Rabsztyn - opening hours, tickets, visiting",
+   "publisher": "Zamek Rabsztyn (operator)",
+   "url": "https://zamekrabsztyn.pl/",
+   "retrieved_at": "2026-12-23",
+   "applies_to": "--04-01/--09-30",
+   "claim": "access and hours of Zamek w Rabsztynie",
+   "status": "used",
+   "tier": "official",
+   "original_id": null,
+   "limitations": "Read through a summarising fetch, not verbatim; a banner also says closed 28-29 Nov 2026, outside the ride date.",
+   "candidate_refs": [
+    "way/150068559"
+   ]
+  },
+  {
+   "id": "research-sights-5-bakowiec",
+   "title": "Bąkowiec Castle (search summary: Wikipedia on the private Morsko resort, offered for sale 2020)",
+   "publisher": "web search summary",
+   "url": "https://en.wikipedia.org/wiki/B%C4%85kowiec_Castle",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access of Zamek Bąkowiec w Morsku",
+   "status": "used",
+   "tier": "crowd_sourced",
+   "original_id": null,
+   "limitations": "Read from a search summary; page not opened.",
+   "candidate_refs": [
+    "way/1056654314"
+   ]
+  },
+  {
+   "id": "research-sights-6-bydlin",
+   "title": "Zamek w Bydlinie (search summary: Komoot, orlegniazda.pl, zabytek.pl on access and municipality)",
+   "publisher": "web search summary",
+   "url": "https://zabytek.pl/en/obiekty/bydlin-ruiny-zamku",
+   "retrieved_at": "2026-12-23",
+   "applies_to": null,
+   "claim": "access of Zamek w Bydlinie",
+   "status": "used",
+   "tier": "unknown",
+   "original_id": null,
+   "limitations": "Read from a search summary; page not opened. The Komoot and orlegniazda statements are attributed in the summary, not verified on their pages.",
+   "candidate_refs": [
+    "way/1564969347"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Zamek Bąkowiec: whether the Morsko resort lets the public reach the ruin; no operator page, hours or contact found.",
+  "Zamek w Bydlinie: access rests on an old and a tourist-listing summary; no operator or municipal page; municipality conflicts (Klucze or Wolbrom).",
+  "Zamek w Rabsztynie: hours and prices come from a summarised fetch of the operator's page and should be checked against it."
+ ],
+ "failed_research": [],
+ "not_researched": [],
+ "retrievals_spent": 6,
+ "brief": "/home/emil/gpx-to-trip/runs/20261223T082700Z-multi-day-alt/workers/brief-research-sights-v2.json",
+ "budget_note": "6 of 12 spent. Zamek Ogrodzieniec's access was settled from its prefetched operator page with no retrieval. Bąkowiec and Bydlin stopped at 2 of cap 6 each; no operator or municipal page turned up for either, and 6 retrievals remain unspent."
+}

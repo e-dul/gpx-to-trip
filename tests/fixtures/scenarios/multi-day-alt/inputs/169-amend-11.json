@@ -1,0 +1,48 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "15 min from outside at Zamek w Olsztynie",
+   "5 min from outside at Ostrężnik castle ruins",
+   "15 min from outside at Zamek w Mirowie",
+   "15 min from outside at Zamek Bobolice",
+   "5 min from outside at Stary Młyn in Żarki",
+   "5 min from outside at Zabytkowe Kamienne Stodoły in Żarki",
+   "5 min stop after the biggest climb of day 1, at km 45.6",
+   "Meal in Złoty Potok, 40 min",
+   "15 min from outside at Zamek Ogrodzieniec",
+   "5 min from outside at Zamek Bąkowiec w Morsku",
+   "5 min from outside at Zamek Rycerski w Bydlinie",
+   "15 min from outside at Zamek w Rabsztynie",
+   "Meal near Zamek Ogrodzieniec, 40 min",
+   "5 min stop after the climb at km 70.1-72.2 on day 2",
+   "5 min stop after the climb at km 101.3-102.5 on day 2",
+   "5 min stop after the climb at km 118.2-118.9 on day 2",
+   "Resupply at a shop around Bydlin and Rabsztyn, 10 min",
+   "5 min from outside at Diabelski Most",
+   "5 min from outside at Brama Zwierzyniecka",
+   "15 min from outside at Zamek Tenczyn",
+   "5 min stop after the climb at km 145.4-146.8 on day 3",
+   "5 min stop after the climb at km 165.4-167.4 on day 3",
+   "5 min stop after the climb at km 170.9-174.9 on day 3",
+   "1 h in Kraków old town after the ride on day 3",
+   "Meal at the Kraków edge on day 3, 31 min",
+   "15 min at Góra Zborów",
+   "10 min at Okiennik (Wielki Okiennik) near Ogrodzieniec",
+   "40 min in Olkusz old town after the ride on day 2"
+  ]
+ },
+ "replaces": [
+  {
+   "field": "mandatory_stops",
+   "line": "Meal at the Kraków edge on day 3, 31 min",
+   "replaces": "Meal at the Kraków edge on day 3"
+  }
+ ],
+ "quotes": {
+  "mandatory_stops": {
+   "Meal at the Kraków edge on day 3, 31 min": [
+    "Q: Day 3 meal: keep 31 min or take the model's 34 min? A: keep 31"
+   ]
+  }
+ }
+}

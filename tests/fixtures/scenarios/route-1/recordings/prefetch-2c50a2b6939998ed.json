@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://pl.wikipedia.org/api/rest_v1/page/summary/Forteczna_%28G%C3%B3ry_Sowie%29",
+ "recorded_at": "2026-11-23T20:56:18.909337Z",
+ "note": "An authored stand-in for 20261123T204155Z-single-day workers/prefetch-003.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"title\": \"Forteczna (Góry Sowie)\", \"extract\": \"An authored stand-in: the summary is not kept.\"}",
+   "fetched_at": "2026-11-23T20:56:18.909337Z"
+  }
+ ]
+}

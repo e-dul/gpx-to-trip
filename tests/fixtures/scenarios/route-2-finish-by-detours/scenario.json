@@ -1,0 +1,20 @@
+{
+ "format": 1,
+ "id": "route-2-finish-by-detours",
+ "level": "L1",
+ "record": "driven",
+ "description": "Route 2's plan, then a hard finish of 16:10: the day ends 16:22 with its 23.5 min of detours, so no variant meets the limit and the selection is refused (D-59).",
+ "track": "input/single-day-alt.gpx",
+ "source": {
+  "run_id": "20261203T090048Z-single-day-alt",
+  "tool_version": "0.41.0"
+ },
+ "state": {
+  "cut": "run_closed",
+  "recordings": [
+   "tests/fixtures/recordings/single-day-alt",
+   "{scenario}/../route-2/recordings"
+  ]
+ },
+ "script": "script.json"
+}

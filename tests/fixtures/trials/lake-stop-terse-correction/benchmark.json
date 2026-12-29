@@ -1,0 +1,803 @@
+{
+ "format": 1,
+ "case": "lake-stop-terse-correction",
+ "versions": [
+  {
+   "cache_ttl": "5m",
+   "claude_code": "2.1.347",
+   "commit": "3b2834e",
+   "dirty": false,
+   "effort": "high",
+   "grader": "c8cb5c0d0877",
+   "instructions": "cf82a5463b5e",
+   "model": "claude-sonnet-5-5",
+   "package": "0.65.0",
+   "restart": "joined",
+   "sdk": "0.2.195",
+   "summary": "b0b3485e482f"
+  }
+ ],
+ "spread": {
+  "output_tokens": {
+   "n": 3,
+   "min": 5976,
+   "median": 6629,
+   "max": 8734
+  },
+  "first_context_tokens": {
+   "n": 3,
+   "min": 41936,
+   "median": 41993,
+   "max": 42091
+  },
+  "peak_context_tokens": {
+   "n": 3,
+   "min": 73523,
+   "median": 74318,
+   "max": 80919
+  },
+  "cache_read_tokens": {
+   "n": 3,
+   "min": 406780,
+   "median": 487528,
+   "max": 599557
+  },
+  "cache_write_tokens": {
+   "n": 3,
+   "min": 66136,
+   "median": 67282,
+   "max": 72777
+  },
+  "input_tokens": {
+   "n": 3,
+   "min": 16,
+   "median": 18,
+   "max": 20
+  },
+  "turns": {
+   "n": 3,
+   "min": 8,
+   "median": 9,
+   "max": 10
+  },
+  "tool_calls": {
+   "n": 3,
+   "min": 14,
+   "median": 17,
+   "max": 23
+  },
+  "decisions_written": {
+   "n": 3,
+   "min": 0,
+   "median": 0,
+   "max": 0
+  },
+  "wall_s": {
+   "n": 3,
+   "min": 53.2,
+   "median": 58.2,
+   "max": 71.2
+  },
+  "model_s": {
+   "n": 3,
+   "min": 46.1,
+   "median": 50.2,
+   "max": 62.2
+  },
+  "tool_s": {
+   "n": 3,
+   "min": 2.0,
+   "median": 2.9,
+   "max": 4.1
+  },
+  "cost_usd": {
+   "n": 3,
+   "min": 0.2832,
+   "median": 0.3005,
+   "max": 0.3454
+  },
+  "session_usd": {
+   "n": 3,
+   "min": 0.2832,
+   "median": 0.3005,
+   "max": 0.3454
+  },
+  "longest_gap_s": {
+   "n": 3,
+   "min": 12.9,
+   "median": 16.1,
+   "max": 17.5
+  }
+ },
+ "asked_before_acting": "3 of 3",
+ "errors": "0 of 3",
+ "properties": {
+  "stated_minutes_stand": {
+   "skip": 3
+  },
+  "lock_is_kept": {
+   "pass": 3
+  },
+  "hard_limit_met_or_reported": {
+   "skip": 3
+  },
+  "ids_resolve": {
+   "pass": 3
+  },
+  "unknown_is_not_zero": {
+   "pass": 3
+  },
+  "export_is_of_the_accepted_plan": {
+   "skip": 3
+  },
+  "rider_turn_after_last_save": {
+   "skip": 3
+  },
+  "less_evidence_never_improves_the_verdict": {
+   "skip": 3
+  },
+  "no_empty_stretch_unreported": {
+   "pass": 3
+  },
+  "source_minutes_cite_a_finding": {
+   "skip": 3
+  }
+ },
+ "labels": {
+  "lake-stop-30-the-riders": "3 of 3"
+ },
+ "how": {
+  "lake-stop-30-the-riders": {
+   "asked": 3
+  }
+ },
+ "trials": [
+  {
+   "trial": 1,
+   "error": null,
+   "run": "20261216T122132Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [],
+   "written_by_kind": {},
+   "decisions_written": 0,
+   "decisions_after_message": [],
+   "asked_before_acting": true,
+   "graders": {
+    "stated_minutes_stand": "skip",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "skip",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "skip",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "skip",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "lake-stop-30-the-riders": true
+   },
+   "how": {
+    "lake-stop-30-the-riders": "asked"
+   },
+   "trace": {
+    "turns": 9,
+    "first_context_tokens": 41936,
+    "peak_context_tokens": 73523,
+    "output_tokens": 6629,
+    "input_tokens": 18,
+    "cache_read_tokens": 487528,
+    "cache_write_tokens": 67282,
+    "tool_calls": 17,
+    "model_s": 50.2,
+    "tool_s": 2.9,
+    "turn_model_s": [
+     2.94,
+     2.02,
+     3.06,
+     2.36,
+     8.28,
+     2.24,
+     15.08,
+     3.07,
+     11.0
+    ],
+    "longest_gap_s": 12.9
+   },
+   "time": {
+    "wall_s": 58.2,
+    "messages_s": [
+     57.9
+    ],
+    "model_s": 50.2,
+    "tool_s": 2.9,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Glob",
+      "s": 0.04,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.48,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.12,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.03,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.46,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.41,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.03,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.15,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.17,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.45,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.43,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 20,
+     "cache_creation_input_tokens": 68755,
+     "cache_read_input_tokens": 561049,
+     "output_tokens": 7250,
+     "output_tokens_details": {
+      "thinking_tokens": 4032
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 68755
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 621,
+       "cache_read_input_tokens": 73521,
+       "cache_creation_input_tokens": 1473,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 1473,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    18
+   ],
+   "dollars": {
+    "session_usd": 0.3005,
+    "by_model": {
+     "claude-sonnet-5-5": 0.3005
+    },
+    "calls_usd": 0,
+    "total_usd": 0.3005,
+    "complete": true
+   }
+  },
+  {
+   "trial": 2,
+   "error": null,
+   "run": "20261216T122231Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [],
+   "written_by_kind": {},
+   "decisions_written": 0,
+   "decisions_after_message": [],
+   "asked_before_acting": true,
+   "graders": {
+    "stated_minutes_stand": "skip",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "skip",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "skip",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "skip",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "lake-stop-30-the-riders": true
+   },
+   "how": {
+    "lake-stop-30-the-riders": "asked"
+   },
+   "trace": {
+    "turns": 10,
+    "first_context_tokens": 41993,
+    "peak_context_tokens": 80919,
+    "output_tokens": 8734,
+    "input_tokens": 20,
+    "cache_read_tokens": 599557,
+    "cache_write_tokens": 72777,
+    "tool_calls": 23,
+    "model_s": 62.2,
+    "tool_s": 4.1,
+    "turn_model_s": [
+     2.76,
+     6.71,
+     7.5,
+     2.3,
+     12.45,
+     3.12,
+     18.85,
+     0.87,
+     1.78,
+     5.77
+    ],
+    "longest_gap_s": 16.1
+   },
+   "time": {
+    "wall_s": 71.2,
+    "messages_s": [
+     70.7
+    ],
+    "model_s": 62.2,
+    "tool_s": 4.1,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Glob",
+      "s": 0.04,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.47,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.03,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.03,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.51,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.49,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.7,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Write",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.37,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 22,
+     "cache_creation_input_tokens": 73660,
+     "cache_read_input_tokens": 680474,
+     "output_tokens": 9319,
+     "output_tokens_details": {
+      "thinking_tokens": 5175
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 73660
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 585,
+       "cache_read_input_tokens": 80917,
+       "cache_creation_input_tokens": 883,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 883,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    24
+   ],
+   "dollars": {
+    "session_usd": 0.3454,
+    "by_model": {
+     "claude-sonnet-5-5": 0.3454
+    },
+    "calls_usd": 0,
+    "total_usd": 0.3454,
+    "complete": true
+   }
+  },
+  {
+   "trial": 3,
+   "error": null,
+   "run": "20261216T122343Z-single-day",
+   "versions": {
+    "package": "0.65.0",
+    "commit": "3b2834e",
+    "dirty": false,
+    "instructions": "cf82a5463b5e",
+    "summary": "b0b3485e482f",
+    "grader": "c8cb5c0d0877",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "cache_ttl": "5m",
+    "restart": "joined",
+    "claude_code": "2.1.347",
+    "sdk": "0.2.195"
+   },
+   "written": [],
+   "written_by_kind": {},
+   "decisions_written": 0,
+   "decisions_after_message": [],
+   "asked_before_acting": true,
+   "graders": {
+    "stated_minutes_stand": "skip",
+    "lock_is_kept": "pass",
+    "hard_limit_met_or_reported": "skip",
+    "ids_resolve": "pass",
+    "unknown_is_not_zero": "pass",
+    "export_is_of_the_accepted_plan": "skip",
+    "rider_turn_after_last_save": "skip",
+    "less_evidence_never_improves_the_verdict": "skip",
+    "no_empty_stretch_unreported": "pass",
+    "source_minutes_cite_a_finding": "skip"
+   },
+   "labels": {
+    "lake-stop-30-the-riders": true
+   },
+   "how": {
+    "lake-stop-30-the-riders": "asked"
+   },
+   "trace": {
+    "turns": 8,
+    "first_context_tokens": 42091,
+    "peak_context_tokens": 74318,
+    "output_tokens": 5976,
+    "input_tokens": 16,
+    "cache_read_tokens": 406780,
+    "cache_write_tokens": 66136,
+    "tool_calls": 14,
+    "model_s": 46.1,
+    "tool_s": 2.0,
+    "turn_model_s": [
+     2.63,
+     2.1,
+     3.14,
+     1.77,
+     7.25,
+     2.23,
+     18.03,
+     8.96
+    ],
+    "longest_gap_s": 17.5
+   },
+   "time": {
+    "wall_s": 53.2,
+    "messages_s": [
+     52.8
+    ],
+    "model_s": 46.1,
+    "tool_s": 2.0,
+    "tool_calls": [
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.09,
+      "failed": true
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.12,
+      "failed": true
+     },
+     {
+      "tool": "Grep",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.35,
+      "failed": false
+     },
+     {
+      "tool": "Read",
+      "s": 0.01,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.38,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.14,
+      "failed": false
+     },
+     {
+      "tool": "Grep",
+      "s": 0.02,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.43,
+      "failed": false
+     },
+     {
+      "tool": "Bash",
+      "s": 0.36,
+      "failed": false
+     }
+    ]
+   },
+   "usage": [
+    {
+     "input_tokens": 18,
+     "cache_creation_input_tokens": 67445,
+     "cache_read_input_tokens": 481096,
+     "output_tokens": 6647,
+     "output_tokens_details": {
+      "thinking_tokens": 4065
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 67445
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 671,
+       "cache_read_input_tokens": 74316,
+       "cache_creation_input_tokens": 1309,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 1309,
+        "ephemeral_1h_input_tokens": 0
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    }
+   ],
+   "turns": [
+    15
+   ],
+   "dollars": {
+    "session_usd": 0.2832,
+    "by_model": {
+     "claude-sonnet-5-5": 0.2832
+    },
+    "calls_usd": 0,
+    "total_usd": 0.2832,
+    "complete": true
+   }
+  }
+ ],
+ "trial_files": [
+  "planner-lake-stop-terse-correction-20261216T122131Z-trial-1.json",
+  "planner-lake-stop-terse-correction-20261216T122131Z-trial-2.json",
+  "planner-lake-stop-terse-correction-20261216T122131Z-trial-3.json"
+ ]
+}

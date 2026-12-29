@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "https://www.wikidata.org/wiki/Special:EntityData/Q31566619.json",
+ "recorded_at": "2026-12-15T13:54:54.872483Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-001.json.",
+ "attempts": [
+  {
+   "status": 200,
+   "content_type": "application/json",
+   "body": "{\"entities\": {\"Q0\": {\"sitelinks\": {}}}}",
+   "fetched_at": "2026-12-15T13:54:54.872483Z"
+  }
+ ]
+}

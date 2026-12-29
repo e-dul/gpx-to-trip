@@ -1,0 +1,261 @@
+{
+ "format": 1,
+ "run_id": "20261228T195705Z-multi-day",
+ "label": "Rendered from the session transcript of a live Claude Code run; the rider is a model given a brief; shortened and sped up.",
+ "beats": [
+  {
+   "caption": "the request, typed as the /plan-trip command in Claude Code (session started headless by smoke_run.py)",
+   "hold_s": 7,
+   "events": [
+    {
+     "who": "command"
+    },
+    {
+     "who": "skill"
+    },
+    {
+     "who": "call",
+     "has": "new-run"
+    }
+   ]
+  },
+  {
+   "caption": "what the planner will plan from: each value the rider's, or assumed; its question answered",
+   "hold_s": 10,
+   "events": [
+    {
+     "who": "planner",
+     "has": "What I'm planning from",
+     "keep": [
+      "The route:",
+      "| Days",
+      "| Start",
+      "| Daily distance",
+      "| Stops",
+      "| Dates",
+      "| When each day must end",
+      "**What time should each riding day end by"
+     ]
+    },
+    {
+     "who": "rider",
+     "has": "Dates are wrong"
+    },
+    {
+     "who": "planner",
+     "has": "I've saved your June dates"
+    }
+   ]
+  },
+  {
+   "caption": "where the nights go: the split proposed with its trade-offs, and chosen by the rider",
+   "hold_s": 10,
+   "page": {
+    "split": 1
+   },
+   "events": [
+    {
+     "who": "planner",
+     "has": "**Where should the two nights be?**",
+     "keep": [
+      "**Where should the two nights be?**",
+      "| **A: Krościenko",
+      "| B: Szczawnica",
+      "| C: Szczawnica",
+      "These are places on the map, not confirmed beds."
+     ]
+    },
+    {
+     "who": "rider",
+     "has": "A. For the extras"
+    },
+    {
+     "who": "planner",
+     "has": "Nights locked"
+    }
+   ]
+  },
+  {
+   "caption": "the ranking: the day's named places ranked for the rider's interest; the planner proposes historic sites for the day's spare time",
+   "hold_s": 10,
+   "events": [
+    {
+     "who": "planner",
+     "has": "Here is Day 1;",
+     "keep": [
+      "147 minutes to spare",
+      "| 2 | 12:50",
+      "| 3 | 14:01",
+      "| 4 | 15:45",
+      "**Other historic sites on Day 1**",
+      "| Frydman manor",
+      "| Czorsztyn castle",
+      "| Pieniny castle"
+     ]
+    }
+   ],
+   "page": {
+    "split": 1
+   }
+  },
+  {
+   "caption": "delegation: research workers started in the background, one per day and topic",
+   "hold_s": 8,
+   "events": [
+    {
+     "who": "call",
+     "has": "Research Day 1 historic sites"
+    },
+    {
+     "who": "call",
+     "has": "Research Day 1 food stops"
+    },
+    {
+     "who": "call",
+     "has": "Research Day 2 historic sites"
+    },
+    {
+     "who": "call",
+     "has": "Research Day 2 meal stop"
+    },
+    {
+     "who": "call",
+     "has": "Research Day 3 historic sites"
+    },
+    {
+     "who": "call",
+     "has": "Research Day 3 food stops"
+    }
+   ],
+   "page": {
+    "split": 1
+   }
+  },
+  {
+   "caption": "the research back, day by day: what was confirmed, and what stays a lead or unknown",
+   "hold_s": 12,
+   "events": [
+    {
+     "who": "planner",
+     "has": "Day 1's research is in"
+    },
+    {
+     "who": "planner",
+     "has": "Day 2's research is in"
+    },
+    {
+     "who": "planner",
+     "has": "All the research is in",
+     "keep": [
+      "All the research is in",
+      "**Czchów castle may be shut.**",
+      "**Melsztyn castle is a good place",
+      "**Tropie church can be visited only by arrangement.**"
+     ]
+    }
+   ],
+   "page": {
+    "split": 1
+   }
+  },
+  {
+   "caption": "the plan saved and validated: the rider page, version 1",
+   "hold_s": 7,
+   "page": {
+    "version": 1,
+    "at": "The trip as a whole"
+   },
+   "events": [
+    {
+     "who": "call",
+     "has": "validate-plan runs/20261228T195705Z-multi-day/plans/plan-v1.json"
+    },
+    {
+     "who": "planner",
+     "has": "The plan is saved, checked and written up",
+     "keep": [
+      "The plan is saved, checked and written up",
+      "**Day 1** — Tuesday",
+      "**Day 2** — Wednesday",
+      "**Day 3** — Thursday"
+     ]
+    }
+   ]
+  },
+  {
+   "caption": "the correction: day 2 at 10:00, the nights kept, the castle ruins found already in the plan, and a conflict the later start makes",
+   "hold_s": 14,
+   "page": [
+    {
+     "version": 1,
+     "at": "Relikty drewniano"
+    },
+    {
+     "version": 2,
+     "at": "Relikty drewniano"
+    }
+   ],
+   "events": [
+    {
+     "who": "rider",
+     "has": "Keep the overnight area"
+    },
+    {
+     "who": "planner",
+     "has": "The castle ruins are already in Day 2"
+    },
+    {
+     "who": "planner",
+     "has": "The Gothic House will need a flag"
+    },
+    {
+     "who": "planner",
+     "has": "Here is the updated plan",
+     "keep": [
+      "Here is the updated plan",
+      "were already on Day 2",
+      "I recommend dropping it.",
+      "**Shall I drop the Gothic House"
+     ]
+    }
+   ]
+  },
+  {
+   "caption": "the conflict settled by the rider: version 3",
+   "hold_s": 9,
+   "page": {
+    "version": 3,
+    "at": "Relikty drewniano"
+   },
+   "events": [
+    {
+     "who": "rider",
+     "has": "Drop it as you recommend"
+    },
+    {
+     "who": "planner",
+     "has": "Here is the final plan",
+     "keep": [
+      "Here is the final plan",
+      "**Day 2** — Wednesday",
+      "| 5 | 14:55"
+     ]
+    },
+    {
+     "who": "rider",
+     "has": "Plan accepted"
+    }
+   ]
+  },
+  {
+   "caption": "github.com/e-dul/gpx-to-trip",
+   "hold_s": 14,
+   "page": {
+    "version": 3,
+    "through": "Decisions and trade-offs",
+    "steps": 60
+   },
+   "card": "**GPX to Trip** — a cycling trip planner built on Claude Code\n\nThe example report: `example/report/report-v3.md`\n\nThe prompt used is in the README."
+  }
+ ]
+}

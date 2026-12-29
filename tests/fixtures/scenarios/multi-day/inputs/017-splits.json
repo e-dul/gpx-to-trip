@@ -1,0 +1,19 @@
+{
+ "splits": [
+  {
+   "day_count": 3,
+   "nights": [
+    {
+     "night": 1,
+     "area_id": "area-km60",
+     "place": null
+    },
+    {
+     "night": 2,
+     "area_id": null,
+     "place": "Nowy Sącz"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "request": {
+  "mandatory_stops": [
+   "30min in Bardo to see the Town",
+   "first stop ~10km after gaining most elevation ~15min should be enough; Wilcza przełęcz, after first part of climb flatens a little bit",
+   "stop at Twierdza Srebrna Góra i will walk around and have a snack for ~30min",
+   "next stop lake in Bielawa ~20min; 30min",
+   "in Świdnica when route finish ~1h to walk around before train",
+   "In Świdnica plan 40min for a meal in town center"
+  ],
+  "notes": "Food carried from the start: \"I will have food until Bielawa\". Świdnica meal place left open: \"Not really just allocate time in town center, if you find some restaurant it will be great if not it's ok for now\"."
+ },
+ "stated": {
+  "notes": "2. I will have food until Bielawa 3. Not really just allocate time in town center, if you find some restaurant it will be great if not it's ok for now"
+ },
+ "quotes": {
+  "mandatory_stops": {
+   "next stop lake in Bielawa ~20min; 30min": [
+    "next stop lake in Bielawa ~20min",
+    "Question: the tool expects a meal-length stop (30 min) about 2 h into the riding, near Bielawa - keep the lake stop at 20 min, or make it 30 min?",
+    "30min"
+   ]
+  }
+ },
+ "replaces": [
+  {
+   "field": "mandatory_stops",
+   "line": "next stop lake in Bielawa ~20min; 30min",
+   "replaces": "next stop lake in Bielawa ~20min"
+  }
+ ],
+ "source": "conversation"
+}

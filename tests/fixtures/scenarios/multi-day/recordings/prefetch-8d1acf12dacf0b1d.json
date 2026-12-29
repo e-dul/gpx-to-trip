@@ -1,0 +1,12 @@
+{
+ "format": 1,
+ "service": "prefetch",
+ "key": "http://www.restauracjaimpresja.pl/s1-o-nas.html",
+ "recorded_at": "2026-12-15T13:55:07.877240Z",
+ "note": "An authored stand-in for 20261215T133834Z-multi-day workers/prefetch-002.json.",
+ "attempts": [
+  {
+   "error": "HTTPError: HTTP Error 301: The HTTP server returned a redirect error that would lead to an infinite loop.\nThe last 30x error message was:\nMoved Permanently"
+  }
+ ]
+}

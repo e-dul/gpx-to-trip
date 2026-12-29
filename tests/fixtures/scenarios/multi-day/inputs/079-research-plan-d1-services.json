@@ -1,0 +1,23 @@
+{
+ "day": 1,
+ "from_km": 0.0,
+ "to_km": 61.0,
+ "topics": [
+  {
+   "name": "The meal break on day 1",
+   "worker": "research-services",
+   "depth": "shallow",
+   "claims": [
+    "identity",
+    "hours"
+   ],
+   "candidates": [
+    {
+     "osm_type": "node",
+     "osm_id": 4328255021,
+     "note": "The ranking's meal place for day 1 (km 23.8): is it open on Mon 3 May 2027, a public holiday, at about 11:10?"
+    }
+   ]
+  }
+ ]
+}

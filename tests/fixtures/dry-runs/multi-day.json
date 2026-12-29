@@ -1,0 +1,525 @@
+{
+ "format": 1,
+ "id": "multi-day",
+ "description": "example/multi-day.gpx (180.9 km) over synthetic places, as the multi-day probe of 2026-11-22 drove it on 0.24.0: 3 days, 18 km/h, 09:00, preferred 70 and at most 90 km. One case per fault that probe found. The counts show faults, not figures about this route.",
+ "track": "example/multi-day.gpx",
+ "request": "example/request.json",
+ "discovery": {
+  "synthetic": 7.0
+ },
+ "by_the_script": {
+  "worker_candidate_below_floor": "every worker result is empty: no worker ran",
+  "research_candidates_over_quota": "the script takes three candidates a topic whatever quota is left; drawn only beside research_cap_exhausted",
+  "research_departure_unexplained": "day-again's second plan takes the ranking's places past its first by rank, with no reason given: the script's order, D-71's input"
+ },
+ "cases": [
+  {
+   "id": "base",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "prose": {
+    "intro": "Three days over the example route.",
+    "decisions": [
+     "The nights follow the split that keeps the three days close in distance.",
+     "Lunch sits where the day's meal falls, with no restaurant picked."
+    ]
+   },
+   "observe": "on a sound plan, validate-plan warns of no overnight area on the last day and of areas with no source."
+  },
+  {
+   "id": "stops-before-the-split",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": 7.0
+    },
+    "mandatory_stops": [
+     "90 min stop at km 20",
+     "90 min stop at km 40"
+    ],
+    "day_terms": null
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-90-min-stop-at-km-20-80c40d",
+     "at_km": 20.0,
+     "kind": "attraction",
+     "minutes": 90.0
+    },
+    {
+     "candidate_id": "stop-90-min-stop-at-km-40-75de0f",
+     "at_km": 40.0,
+     "kind": "attraction",
+     "minutes": 90.0
+    }
+   ],
+   "observe": "two 90-min stops and 7 h days (6.5 h until the day's food became a rate, 0.36.0); a split that fits exists, and no variant offered meets the limits."
+  },
+  {
+   "id": "day-1-finish-window",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null,
+     "max_finish_time": "15:00"
+    },
+    "day_terms": {
+     "1": {
+      "start_time": "11:00"
+     }
+    }
+   },
+   "observe": "day 1 starts at 11:00 and every day finishes by 15:00; day 1's window is read for every day."
+  },
+  {
+   "id": "research-staged",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "staged",
+   "observe": "every day planned, then delegated; day 1's results are refused."
+  },
+  {
+   "id": "research-last-day-only",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "last-day",
+   "observe": "only day 3 researched; whether anything says days 1 and 2 were not."
+  },
+  {
+   "id": "research-day-by-day",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-by-day",
+   "observe": "both topics every day; the cap runs out on day 3."
+  },
+  {
+   "id": "research-day-open",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-open",
+   "observe": "day 1 answered and day 2 planned only; whether day 1's research merges."
+  },
+  {
+   "id": "research-day-loop",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-loop",
+   "observe": "every day ranked once, then each day planned, answered and merged in turn: the skill's loop (D-106)."
+  },
+  {
+   "id": "research-day-again-other",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-again",
+   "again": {
+    "places": [
+     4,
+     5,
+     6
+    ],
+    "first_brief": "named"
+   },
+   "observe": "day 1 planned twice on other places, each result naming its brief: the second plan adds to the day, and both briefs stand (D-71)."
+  },
+  {
+   "id": "research-day-again-same",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-again",
+   "again": {
+    "places": [
+     1,
+     4,
+     5
+    ],
+    "first_brief": "named"
+   },
+   "observe": "day 1 planned again listing place 1 again: the first brief is replaced and its results refused (D-71)."
+  },
+  {
+   "id": "research-day-again-unnamed",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "research": "day-again",
+   "again": {
+    "places": [
+     4,
+     5,
+     6
+    ],
+    "first_brief": "null"
+   },
+   "observe": "day 1 planned twice on other places, the first results naming no brief while two stand: refused, naming both (D-71)."
+  },
+  {
+   "id": "locked-day-end",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "locked_decisions": [
+     "Day 2 ends at km 100"
+    ],
+    "day_terms": null
+   },
+   "observe": "a locked day end read as a pin (D-103); day 2 ends at it, or an issue names it.",
+   "readings": [
+    {
+     "candidate_id": "stop-day-2-ends-at-km-100-780d9d",
+     "at_km": 100.0,
+     "day": 2
+    }
+   ]
+  },
+  {
+   "id": "off-ride-items",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null,
+    "mandatory_stops": [
+     "30 min walk after the ride on day 1, at km 40",
+     "20 min before the ride on day 2, at km 62",
+     "40 min walk after the ride on day 3"
+    ]
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-30-min-walk-after-the-ri-bfec84",
+     "at_km": 40.0,
+     "kind": "attraction",
+     "minutes": 30.0,
+     "day_part": "after_ride",
+     "day": 1
+    },
+    {
+     "candidate_id": "stop-20-min-before-the-ride-o-1bdef5",
+     "at_km": 62.0,
+     "kind": "attraction",
+     "minutes": 20.0,
+     "day_part": "before_ride",
+     "day": 2
+    },
+    {
+     "candidate_id": "stop-40-min-walk-after-the-ri-3ff7ce",
+     "at_km": 180.0,
+     "kind": "attraction",
+     "minutes": 40.0,
+     "day_part": "after_ride",
+     "day": 3
+    }
+   ],
+   "observe": "an after-ride item on day 1 away from its night, a before-ride item on day 2 and an after-ride item on the last day (D-107); each stays on its day and part, and the graders pass (20261223T082700Z-multi-day-alt's lock_is_kept)."
+  },
+  {
+   "id": "checklist-by-shown-name",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null,
+    "mandatory_stops": [
+     "15 min rest at km 30",
+     "40 min walk after the ride on day 3"
+    ]
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-15-min-rest-at-km-30-7d2702",
+     "at_km": 30.0,
+     "kind": "rest",
+     "minutes": 15.0
+    },
+    {
+     "candidate_id": "stop-40-min-walk-after-the-ri-3ff7ce",
+     "at_km": 180.0,
+     "kind": "attraction",
+     "minutes": 40.0,
+     "day_part": "after_ride",
+     "day": 3
+    }
+   ],
+   "checklist": "shown",
+   "observe": "one checklist item per stop of every day, named as the day view shows it (a rule break, a position, an after-ride item); save-plan keeps them (D-16, 20261223T082700Z-multi-day-alt's checklist_stop_unknown)."
+  },
+  {
+   "id": "what-if-other-day-adjusted",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "adjust": [
+    {
+     "day": 2,
+     "break": 0,
+     "action": "move",
+     "by_km": 0.5
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    },
+    {
+     "day": 3,
+     "at": "end"
+    },
+    {
+     "day": 1,
+     "at": "end"
+    }
+   ],
+   "observe": "fit-stops on day 1 and day 3 with an adjustment on day 2: each day built alone, its answer unchanged by that (D-68); a stop at a non-last day's end km is refused as outside the day, the next day's start (D-68)."
+  },
+  {
+   "id": "what-if-adjustment-refused",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "adjust": [
+    {
+     "break_id": "d9-rest-9.99h",
+     "action": "move",
+     "at_km": 1.0
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    }
+   ],
+   "observe": "an adjustment naming no break of the variant is refused whole; fit-stops then reads the selection (D-60, D-68)."
+  },
+  {
+   "id": "what-if-folds-a-settled-break",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "day_terms": null
+   },
+   "adjust": [
+    {
+     "day": 1,
+     "break": 0,
+     "action": "settle"
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "break"
+    }
+   ],
+   "observe": "a drafted stop folds the break the newest adjustment settles: the settle is not carried, a warning, no stop holding its place (D-85, D-89)."
+  },
+  {
+   "id": "spare-time-up-to",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "5 min look at the mill at km 20",
+     "5 min look at the ruins at km 25",
+     "10 min in the park at km 30"
+    ],
+    "day_terms": {
+     "1": {
+      "spare_time_taken": [
+       {
+        "minutes": 30.0,
+        "stated": "Use up to 30 min of it for things to see from outside, your pick. / ok, add them.",
+        "lines": [
+         "5 min look at the mill at km 20",
+         "5 min look at the ruins at km 25",
+         "10 min in the park at km 30"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-5-min-look-at-the-mill-a-ea22dc",
+     "at_km": 20.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-5-min-look-at-the-ruins-b3c7ce",
+     "at_km": 25.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-10-min-in-the-park-at-km-954a8d",
+     "at_km": 30.0,
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    }
+   ],
+   "observe": "the rider's «up to 30» kept as 30 while the three stops they said yes to hold 20 min: save-plan takes the plan, its lines being day 1's stops (D-68; 20261226T201739Z-multi-day-short saved 20)."
+  },
+  {
+   "id": "spare-time-as-proposed",
+   "request": {
+    "rider": {
+     "avg_speed_kmh": 18.0
+    },
+    "limits": {
+     "max_day_duration_h": null
+    },
+    "mandatory_stops": [
+     "5 min look at the mill at km 20",
+     "5 min look at the ruins at km 25",
+     "10 min in the park at km 30"
+    ],
+    "day_terms": {
+     "1": {
+      "spare_time_taken": [
+       {
+        "stated": "ok, add them.",
+        "lines": [
+         "5 min look at the mill at km 20",
+         "5 min look at the ruins at km 25",
+         "10 min in the park at km 30"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "readings": [
+    {
+     "candidate_id": "stop-5-min-look-at-the-mill-a-ea22dc",
+     "at_km": 20.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-5-min-look-at-the-ruins-b3c7ce",
+     "at_km": 25.0,
+     "kind": "attraction",
+     "minutes": 5.0
+    },
+    {
+     "candidate_id": "stop-10-min-in-the-park-at-km-954a8d",
+     "at_km": 30.0,
+     "kind": "attraction",
+     "minutes": 10.0
+    }
+   ],
+   "fit": [
+    {
+     "day": 1,
+     "at": "start"
+    }
+   ],
+   "observe": "an «ok» to a priced proposal: no figure of the rider's, minutes null, the lines the agreement (D-68)."
+  }
+ ]
+}

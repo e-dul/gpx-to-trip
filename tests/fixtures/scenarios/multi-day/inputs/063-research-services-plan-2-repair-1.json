@@ -1,0 +1,79 @@
+{
+ "worker": "research-services",
+ "task": "Identity and hours of Impresja (the Nowy Sacz meal, day 2) on 2027-05-04, quota 5.",
+ "candidates": [
+  {
+   "name": "Impresja",
+   "kind": "food",
+   "osm_type": "node",
+   "osm_id": 3388963835,
+   "at_km": 112.675,
+   "source_ids": [
+    "osm-food-1",
+    "research-services-plan-2-1"
+   ],
+   "claims": {
+    "identity": {
+     "status": "lead",
+     "source_ids": [
+      "research-services-plan-2-1"
+     ],
+     "value": "Restauracja Impresja, the on-site restaurant of Hotel Panorama, Mieczyslawa Romanowskiego 4a, Nowy Sacz (aggregator listing)"
+    },
+    "hours": {
+     "status": "not_found",
+     "source_ids": [],
+     "value": null
+    }
+   },
+   "notes": "Visit form: restaurant (food). The OSM website (restauracjaimpresja.pl) no longer serves the restaurant: the fetch redirected through beardedblade.com to an unrelated UK flooring business, so no page of the operator was read. The only address evidence is a travel-aggregator listing that places the restaurant in Hotel Panorama at Romanowskiego 4a; the hotel's own site was not found. A Holiday Inn Krakow page also lists a restaurant called Impresja, a different venue. Contacts from OSM, not verified: <phone> and <phone>. A phone call to the hotel is the contact that would close the hours lead. Reported hours: none on the ride date; no dates were given for an overnight, so none are settled for the morning after either."
+  }
+ ],
+ "sources": [
+  {
+   "id": "research-services-plan-2-1",
+   "title": "Hotel Panorama Nowy Sacz - listing (trip.com)",
+   "publisher": "trip.com",
+   "url": "https://nz.trip.com/hotels/nowy-sacz-hotel-detail-9445403/hotel-panorama-nowy-scz",
+   "retrieved_at": "2026-12-15T14:02:23.733255Z",
+   "applies_to": null,
+   "claim": "identity: Impresja as the on-site restaurant of Hotel Panorama at Mieczyslawa Romanowskiego 4a, Nowy Sacz",
+   "status": "used",
+   "tier": "unknown",
+   "original_id": null,
+   "limitations": "Read as a search-result snippet; the listing page was not fetched. Third-party booking listing, not the operator's page; states no hours for the restaurant.",
+   "candidate_refs": [
+    "node/3388963835"
+   ]
+  }
+ ],
+ "uncertainties": [
+  "Opening hours of Impresja on 2027-05-04 are unknown: no operator or hotel page was found, and the OSM website has been taken over by an unrelated domain.",
+  "Whether Impresja still operates at Hotel Panorama, Romanowskiego 4a is unconfirmed beyond one aggregator listing read as a search snippet.",
+  "Hotel breakfast: sources disagree (one FAQ says none, guest reviews praise it); not a claim of this brief, noted only."
+ ],
+ "failed_research": [
+  {
+   "what": "Fetch of http://www.restauracjaimpresja.pl/s1-o-nas.html: 301 to www.restauracjaimpresja.pl/, which redirected to beardedblade.com, which redirected to www.paulsladeandsonflooring.co.uk; the last redirect was not followed. No page of the restaurant was read.",
+   "candidate_refs": [
+    "node/3388963835"
+   ]
+  },
+  {
+   "what": "Search 'Impresja restauracja Nowy Sacz Romanowskiego godziny otwarcia': no opening hours for Impresja; results were a directory listing of Nowy Sacz restaurants with no address for it.",
+   "candidate_refs": [
+    "node/3388963835"
+   ]
+  },
+  {
+   "what": "Search 'Hotel Panorama Nowy Sacz oficjalna strona restauracja Impresja': no official hotel or restaurant site found; only third-party listings, no hours or phone for the restaurant.",
+   "candidate_refs": [
+    "node/3388963835"
+   ]
+  }
+ ],
+ "not_researched": [],
+ "retrievals_spent": 5,
+ "brief": "runs/20261215T133834Z-multi-day/workers/brief-research-services-v1.json",
+ "budget_note": "Quota of 5 reached. Two turns went on the operator's website, whose redirect chain left the restaurant's domain; the identity turn and the hours turn were both spent without an operator page."
+}

@@ -1,0 +1,133 @@
+{
+ "format": 1,
+ "base": "../route-1/script.json",
+ "left_out": [],
+ "steps": [
+  {
+   "seq": 5001,
+   "command": "inspect-route",
+   "status": "warning",
+   "argv": [
+    "inspect-route",
+    "tests/fixtures/scenarios/route-1-sparse-points/inputs/sparse.gpx",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "large_point_gaps"
+    ],
+    "why": "a point pair farther apart than the gap threshold is a straight line, reported as one"
+   }
+  },
+  {
+   "seq": 5002,
+   "command": "find-places-along-route",
+   "status": "ok",
+   "argv": [
+    "find-places-along-route",
+    "tests/fixtures/scenarios/route-1-sparse-points/inputs/sparse.gpx",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 5003,
+   "command": "resolve-stops",
+   "status": "ok",
+   "place": {
+    "stops/readings.json": "inputs/readings.json"
+   },
+   "argv": [
+    "resolve-stops",
+    "{run}/stops/readings.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 5004,
+   "command": "settle-stop",
+   "status": "ok",
+   "argv": [
+    "settle-stop",
+    "stop-krzyzowa-km-56-5-the-pal-4ab368",
+    "--place",
+    "way/256692653",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 5005,
+   "command": "propose-stages",
+   "status": "warning",
+   "argv": [
+    "propose-stages",
+    "--buffer-minutes",
+    "10",
+    "--run",
+    "{run}"
+   ],
+   "must": {
+    "codes": [
+     "only_service_removed"
+    ],
+    "why": "A-12, D-89: a day under one meal interval gets its meal in the middle, and its fold into the fortress leaves a stretch's only service to no stop"
+   }
+  },
+  {
+   "seq": 5006,
+   "command": "select-variant",
+   "status": "ok",
+   "place": {
+    "stages/selection-draft.json": "../route-1/inputs/066-selection-draft.json"
+   },
+   "argv": [
+    "select-variant",
+    "{run}/stages/selection-draft.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 5007,
+   "command": "save-plan",
+   "status": "ok",
+   "place": {
+    "plans/plan-draft.json": "../route-1/inputs/068-plan-draft.json",
+    "plans/day-1-judgement.json": "../route-1/inputs/068-day-1-judgement.json"
+   },
+   "argv": [
+    "save-plan",
+    "{run}/plans/plan-draft.json",
+    "--judgement",
+    "{run}/plans/day-1-judgement.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 5008,
+   "command": "validate-plan",
+   "status": "ok",
+   "argv": [
+    "validate-plan",
+    "{run}/plans/plan-v2.json",
+    "--run",
+    "{run}"
+   ]
+  },
+  {
+   "seq": 5009,
+   "command": "export-days",
+   "status": "ok",
+   "argv": [
+    "export-days",
+    "tests/fixtures/scenarios/route-1-sparse-points/inputs/sparse.gpx",
+    "--run",
+    "{run}"
+   ]
+  }
+ ]
+}
