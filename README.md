@@ -23,7 +23,9 @@ You give it a track you already have and a sentence about the ride. It:
   it assumed, and asks about the gaps that matter;
 - splits a multi-day trip into days against your *preferred* and *max*
   limits, with code proposing the splits and you choosing the nights; a day
-  with 1000 m of climbing is not counted as the same distance on the flat;
+  with 1000 m of climbing is not counted as the same distance on the flat:
+  the climbing adds rest and, unless you give your own average speed, riding
+  time;
 - finds sights, food, water, shops and overnight areas along the track in
   OpenStreetMap, and sends two research workers to check the selected ones:
   what a place is, whether it is open on your date, how long a visit takes;
@@ -209,7 +211,8 @@ What a plan cannot promise:
   there.
 - Times, effort and elevation figures rest on assumptions and on the track's
   data; missing elevation is counted flat, and the report says where.
-- Research is bounded: a few places a day are checked. What it cannot find
+- Research is bounded: each day has a fixed budget of page retrievals,
+  spent on your own stops and the places ranked first. What it cannot find
   stays unknown in the plan rather than being filled in.
 - Validation checks the plan against its own data and your limits, not
   against reality. The review of the whole trip is code's figures across the
@@ -225,7 +228,7 @@ What the project is:
 - Not the most efficient solution, and not high-quality code; later versions
   may change both.
 
-Every report ends its plan with *Preparation and verification*: what you
+Every report has a *Preparation and verification* checklist: what you
 check yourself before the ride, such as opening hours with no source for the
 date, or an area with no confirmed place to stay.
 
@@ -242,13 +245,13 @@ The package queries these sources:
 Planning a trip sends data to third parties:
 
 - **Place discovery** (`find-places-along-route`) sends the route's coordinates to a third-party Overpass server.
-- **Prefetch** (`prefetch-references`) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. For a named sight with no Wikipedia or Wikidata link, it sends the candidate's coordinates to Wikipedia's geosearch. Those servers see which places are requested.
+- **Prefetch** (`prefetch-references`, and `save-research-plan` for a place the rider added) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. For a named sight with no Wikipedia or Wikidata link, it sends the candidate's coordinates to Wikipedia's geosearch. Those servers see which places are requested.
 - **Research workers** (`/plan-trip` only) search the web and open pages about candidate places. They are instructed to search with the places' OpenStreetMap names and tags, not your words; searches also carry what is being checked, such as a town, opening hours, or a date. No code enforces this.
 - **Claude Code** (`/plan-trip` only) sends what the agents read to the model provider: your messages and request, and the route and run data they open.
 
 The other commands make no network requests.
 
-Each report ends with a register of the sources the plan rests on, when each
+Each report closes with a register of the sources the plan rests on, when each
 was retrieved, and what it informed. Third-party material stays under its own
 licence and terms.
 

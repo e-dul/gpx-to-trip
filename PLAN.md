@@ -239,9 +239,13 @@ example multi-day track have been driven; the multi-day correction and the
 overnight areas were exercised in slice 10 (docs/plan/history.md).
 
 - [ ] Exercise one failed research/tool call and return an honest partial
-      result or actionable error. Exercised offline: the fault scenarios of
-      testing § 6 (discovery, research, nothing retrieved); not yet in a live
-      run.
+      result or actionable error. **Not V1** (owner, 2026-12-27; RC-6 in
+      slice-13.md), kept simple: exercised offline by the fault scenarios of
+      testing § 6 (discovery, research, nothing retrieved), and live runs
+      report what they could not research as unknown
+      (`20261226T201739Z-multi-day-short`: «mapped without a name, so it
+      could not be researched»); a live run with a failed call is V2
+      (docs/plan/future/v2.md § 3).
 
 Use recorded research fixtures for repeatable checks where useful.
 Clearly distinguish fixture-based runs from live research.

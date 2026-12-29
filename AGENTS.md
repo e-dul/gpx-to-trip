@@ -36,7 +36,7 @@ row adds to the default, measured 2026-11-20; a decision is read by id
 | Change the planning workflow | the procedure step, by docs/trip-planning/procedure/index.md's step table, its step in .claude/skills/plan-trip/SKILL.md, its drawings in docs/development/workflow/, docs/trip-planning/run-layout.md; for a worker, docs/trip-planning/research-worker.md | 15–50 |
 | Read a run's files | docs/trip-planning/run-layout.md; `scripts/measure/run_stats.py` for its sizes | 10 |
 | Learn from past runs | docs/trip-planning/lessons.md | 3 |
-| Set up the environment | QuickStart.md; README.md for the status | 12 |
+| Set up the environment | QuickStart.md; README.md for what works | 12 |
 
 docs/development/index.md lists the development documents and holds the
 conventions; a module's design is in its docstring. Planned capabilities are

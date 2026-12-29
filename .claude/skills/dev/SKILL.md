@@ -70,8 +70,9 @@ for the session. QuickStart.md covers installing it.
 
 ## Scope
 
-Planned capabilities in README.md are not necessarily implemented. Check
-PLAN.md before assuming something exists.
+README.md describes what is built; planned work is in docs/plan/ (the
+active slice, engineering.md, future/) and is not necessarily implemented.
+Check PLAN.md before assuming something exists.
 
 ## Memory
 

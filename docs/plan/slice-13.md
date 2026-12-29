@@ -16,7 +16,7 @@ open, each open point):
 | 3 The renderer | **done** (2026-12-28): `scripts/demo/render.py`; the GIF's concept approved by the owner on `20261227T112712Z` |
 | 4 The smoke run | **done** (2026-12-29): take 2 `20261228T195705Z-multi-day`, its GIF `docs/media/demo.gif` accepted at 101 s (owner); take 1 `20261228T182036Z-multi-day` set aside; both reviews' findings closed and the reviews removed, never committed (owner, 2026-12-29); what they found is in § Built, task 4 |
 | 5 The static example | **done** (2026-12-29): `example/report/`, take 2's final report; the tracks' sources in `example/README.md` (RC-9); its *Done when* (opens from the README on GitHub, maps drawn) is checked with task 6's README and a push |
-| 6 README and documents | **in progress**: README.md's first draft with the owner (2026-12-29), its outline and motivation as in § Design still open, task 6; the procedure check done (§ Built, task 6); QuickStart and the rest of the task's boxes not started |
+| 6 README and documents | **in progress**: README.md's first draft with the owner (2026-12-29), its outline and motivation as in § Design still open, task 6; the procedure check and QuickStart from a clean clone done (§ Built, task 6); PLAN.md § 5's failed-call box marked not V1 (RC-6), a V2 item in future/v2.md § 3; the README checked against what is built; stale instructions removed; what is left is the owner's look at the README draft |
 | 7 The publication check | after 6; ready to build |
 | 8 V1 closed as 1.0.0 | last; whether a GitHub release goes with the tag is open (RC-12) |
 
@@ -817,6 +817,53 @@ previous plan's stops compared before a selection (D-89), the floors
 the rider's words (D-72); an uneven trip after a pace change is step 8.1's
 review on every saved version; the close on acceptance (D-98), the
 dialogue export (D-97); the required notice as the report prints it.
+
+**Task 6, QuickStart from a clean clone** (2026-12-29). `git clone` of
+`ffd023e` from the local repository into a scratch folder, then
+QuickStart's commands as written: `uv sync` (0.7 s, every package from uv's
+cache, so a machine with an empty cache was not tried), `uv run pytest`
+3676 passed and 2 skipped in 2 min 4 s, `uv run ruff check .` clean,
+`state_summary.py` written to the untracked `docs/generated/state.md`,
+`gpx-to-trip --help`, a command's `--help`, `schema --model trip-request`,
+the Python example (180.9 km, 874 m) and `bench_endpoints.py --dry-run`;
+the clone left clean. Found and fixed: the clone URL's placeholder
+(`your-account`, now `e-dul`); *What is not here yet*, which listed the
+research, the request loading, the report and the workers as missing,
+replaced by a pointer to the README; `ruff format .` reformatting a Python
+sketch in `docs/plan/future/research/router-cascade.md`, formatted. Not
+tried: the clone over HTTPS from GitHub, private until task 7.
+
+**Task 6, the README against what is built** (2026-12-29). Each claim of
+the draft read against the code or a run. Held: the Overpass default
+(`constants/network.py`), the contact in every User-Agent and Wikimedia's
+10 a minute without one (`utils/network.py`, `constants/network.py`),
+geosearch for a linkless sight (`prefetch`), the launcher's settings
+(`planner_session.py settings`: sandbox on, `failIfUnavailable`, every
+session transcript denied, `--strict-mcp-config`), the run's folders, the
+report's notice, register and checklist (`example/report/report-v3.md`),
+the workers' model. Corrected: «the other commands make no network
+requests» left out `save-research-plan`, which fetches what a rider's added
+place lacks (`cli/research_plan.py`); the climbing sentence now says a
+rider's own average speed carries no climbing penalty (A-05a), rest per
+climb still counted (A-12); «a few places a day» is the day's retrieval
+budget (`DEFAULT_RETRIEVAL_CAP`, A-17); *Preparation and verification* is a
+section, not the plan's end, and the register closes the report before
+*About this report*.
+
+**Task 6, stale instructions removed** (2026-12-29). A search of every
+tracked document outside docs/plan/, docs/specification/ and the fixtures
+for the README's old sections, «planned», «not yet», «early development»,
+the clone placeholder and 3.11. Fixed: QuickStart's pointer to the README's
+*Getting started* (now *Quick start*); the dev skill's § Scope, which said
+the README lists planned capabilities (it now describes what is built, the
+plans in docs/plan/); AGENTS.md's reading row «README.md for the status»
+(now «for what works»). Already fixed in this task: QuickStart's *What is
+not here yet* and clone URL, the launcher's default in the testing
+documents. Left: the matches that name planned work in the plan files or
+describe history; `docs/generated/` is git-ignored, its old drawings
+untracked. Seen for task 7: future/v2.md § The sources the repository
+ships says the shipped local facts quote pages the package never queries,
+an attribution question for the publication check.
 
 **Task 2, the scenario** (2026-12-28). A scratch dry run (testing § 6,
 `scripts/testing/dry_run.py`) of `example/request.json` at 18 km/h on

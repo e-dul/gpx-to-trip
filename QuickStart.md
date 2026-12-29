@@ -4,7 +4,7 @@ Setup and the deterministic tools available today.
 
 **To plan a trip, you do not call these.** Start `scripts/runtime/plan_trip.sh`
 and run `/plan-trip <track.gpx>` with a sentence about the ride — see
-[README.md](README.md) § Getting started. This file is the layer underneath:
+[README.md](README.md) § Quick start. This file is the layer underneath:
 the route, schedule, placement, validation and export tools, each usable on its
 own without an LLM, and what the planning skill calls one at a time.
 
@@ -32,7 +32,7 @@ Other installation methods, including Homebrew and pipx, are listed in the
 ## Install
 
 ```bash
-git clone https://github.com/your-account/gpx-to-trip.git
+git clone https://github.com/e-dul/gpx-to-trip.git
 cd gpx-to-trip
 uv sync
 ```
@@ -147,14 +147,8 @@ one exact-match statement per value, as the package sends (D-51, the
 default), and with the value-list regex it sent before. Only the filter
 differs.
 
-## What is not here yet
+## What this file does not cover
 
-- Deep research of attractions, overnight areas, and resupply.
-  `find-places-along-route` finds the candidates; nothing researches them yet.
-- Request loading, placing a researched point on the route, saving worker
-  results, and report rendering. The `TripRequest` and `WorkerResult` models
-  exist, and `schema` publishes their contract, but no subcommand loads or
-  saves them yet. Plan versions do have a home: `save-plan`.
-- The coordinator, research workers, and generated trip reports.
-
-See [PLAN.md](PLAN.md) for the active milestone.
+Planning a trip, with the planner and its research workers on Claude Code, is
+[README.md](README.md) § Quick start; what 1.0.0 does not do is its
+§ Limitations, and what is planned after it [docs/plan/future/](docs/plan/future/).

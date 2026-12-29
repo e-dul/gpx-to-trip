@@ -115,20 +115,24 @@ Tiers 1 and 2 can start as one tier: begin with the embedding router, then swap 
 
 ```python
 def route(state) -> str:
-    if cmd := match_command(state.input):          # tier 0
-        state.call = cmd; return "execute"
-    r = router(state.input)                          # tier 1/2
+    if cmd := match_command(state.input):  # tier 0
+        state.call = cmd
+        return "execute"
+    r = router(state.input)  # tier 1/2
     if r.confidence >= T1 and r.intent != "other":
         args = extract_slots(state.input, r.intent)
         if validate(r.intent, args):
-            state.call = (r.intent, args); return "execute"
+            state.call = (r.intent, args)
+            return "execute"
     return "small_llm"
 
-def small_llm(state):                                # tier 3
+
+def small_llm(state):  # tier 3
     out = slm.generate(prompt(state), schema=ToolCallOrEscalate)
     if out.intent != "escalate" and validate(out.intent, out.args):
         return Command(goto="execute", update={"call": out})
-    return Command(goto="planner_llm")               # tier 4
+    return Command(goto="planner_llm")  # tier 4
+
 
 g.add_conditional_edges("router", route, ["execute", "small_llm"])
 ```
