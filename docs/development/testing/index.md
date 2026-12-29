@@ -41,6 +41,7 @@ variable research (§ 7) and continuous integration, so "every change" means
 | `scripts/testing/sweep.py` | a rule over its whole input range, per version | § 4, *A sweep over a rule's inputs* |
 | `scripts/testing/smoke_run.py` | the whole workflow live against a rider model: its labels, properties, stop, tokens and time against the last set | § 13, *The smoke run* |
 | `scripts/measure/transcript_stats.py`, `session_cost.py`, `run_stats.py` | a session's spend and reads; its cost in dollars, estimated; a run's layers and calls | § 4, *The run benchmark*; § 11 |
+| `scripts/measure/turn_labels.py` | each planner turn of recorded runs labelled by rules on what it authored, summed per label and step; the rider messages that go beyond the question asked, and per message a case for replay | § 5, *The planner evaluation* |
 
 ## 1. Why a check that passes is not enough
 

@@ -53,6 +53,7 @@ uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<
 uv run python scripts/measure/transcript_stats.py <session>.jsonl --run <run-id> --calls   # the run's calls in time order, workers' included
 uv run python scripts/measure/transcript_stats.py <session>.jsonl --run <run-id> --errors   # every failed call, workers' included, its message whole; --reads: each JSON file a shell call read, classed by where it came from
 uv run python scripts/measure/session_cost.py ~/.claude/projects/<project>/<session>.jsonl [...]   # what a session cost in API dollars, estimated from its transcript
+uv run python scripts/measure/turn_labels.py <session>.jsonl:<run-id> [...] [--cases DIR] [--json]   # each planner turn labelled by what it authored (mapping, judgement, research, running commands, relaying), per run and step; rider messages beyond the question; each command's time
 uv run python scripts/testing/grade_run.py runs/<run>   # the shared graders' properties (testing § 4)
 uv run python scripts/testing/replay_versions.py [--ref <commit>] [--expect '<pattern>'] [--read-through <kind>=<module>:<class>] [--repeat N] [--full]   # every scenario under two versions, each on its own fixtures: what differs, the first failing step, and the time (testing § 6); --full: changed values whole
 uv run python scripts/testing/open_copy.py runs/<run> <dir>   # a closed run copied and marked in progress, so a query-* command runs on the copy

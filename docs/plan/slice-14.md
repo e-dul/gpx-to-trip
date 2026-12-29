@@ -1,12 +1,21 @@
 # Slice 14 — exploring V2: what needs a model, the architecture, the page
 
-**Status: planned (2026-12-29), not started.** Agreed with the owner on
+**Status: in progress (2026-12-29).** Agreed with the owner on
 2026-12-29: one exploration slice before V2's scope is committed, three tasks
 whose evidence the fourth turns into that scope. PLAN.md § Goal holds the
 draft V2 vision it is measured against, and § Slice order its place.
 
-**To pick up: task 1**, the evidence (§ Tasks, task 1). First § Design still
-open, items 1 and 2: the time box and the runs read.
+| Task | State |
+|---|---|
+| 1 Evidence | **built** (2026-12-29): `scripts/measure/turn_labels.py`, 7 runs labelled, 79 cases written; the owner's look at the findings is left (§ Built, task 1) |
+| 2 Architecture spike | next |
+| 3 UI spike | after 2; its map and page can start beside it |
+| 4 Scope proposal | last |
+
+**To pick up:** the owner's look at task 1's findings (§ Built, task 1,
+*What it shows*), then task 2 (§ Tasks, task 2), whose model node maps the
+cases in `runs/turn-cases/`. The time box is the owner's, kept without a
+figure (§ Design still open, item 1).
 
 ## Why it is a slice
 
@@ -182,15 +191,186 @@ page with one large-model fallback node, then a smaller model in front of it
 
 **Done when:** the owner approves the scope, or sends parts of it back.
 
+## Built
+
+### Task 1: what the planner's turns do (2026-12-29)
+
+**The script.** `scripts/measure/turn_labels.py SESSION.jsonl:RUN_ID [...]
+[--cases DIR] [--json]`, beside `transcript_stats.py`, whose transcript
+reading, run window and timing rule it reuses; tests in
+`tests/scripts/test_turn_labels.py` (18). Rule-based (owner, 2026-12-29), no
+model. A turn is one API call, labelled by what the model **authored** in
+it, not by the command it ran: a draft written (Write, heredoc, `sed -i`,
+Python `open(..., 'w')`, JSON echoed into a command) is labelled by its
+document's path, so writing `stops/readings.json` is *mapping* and the later
+`resolve-stops` call on it is *running commands*. The rules are the
+script's docstring.
+
+**The runs read.**
+
+| Run | Rider | Days | Turns | Rider messages | Flagged beyond |
+|---|---|---:|---:|---:|---:|
+| `20261209T160114Z-single-day` (9c's closing run) | owner | 1 | 100 | 5 | 0 |
+| `20261215T133834Z-multi-day` (10's closing run) | owner | 3 | 170 | 13 | 4 |
+| `20261221T143734Z-multi-day-alt` (11's closing run) | owner | 3 | 239 | 21 | 8 |
+| `20261223T082700Z-multi-day-alt` (11a's closing run) | owner | 3 | 173 | 16 | 6 |
+| `20261226T205705Z-single-day` (12b, route 1 smoke) | model | 1 | 79 | 5 | 0 |
+| `20261227T112718Z-multi-day-short` (12b's second closing) | model | 2 | 80 | 7 | 2 |
+| `20261228T195705Z-multi-day` (13, the demo) | model | 3 | 138 | 12 | 2 |
+
+Rider messages count those after the request. Turn counts and model time
+agree with `transcript_stats.py` on 11a's run (173 turns; 19.7 min against
+19 min 46 s).
+
+**By label, all seven runs (979 coordinator turns).** Context is input plus
+cache read and write summed over the turns, the driver of a turn's cost.
+
+| Label | Turns | Output tokens | Context tokens | Model time |
+|---|---:|---:|---:|---:|
+| mapping | 151 (15%) | 163,102 (21%) | 27.05M (16%) | 21.6 min (20%) |
+| judgement | 69 (7%) | 90,303 (12%) | 15.51M (9%) | 13.0 min (12%) |
+| research | 67 (7%) | 55,905 (7%) | 13.23M (8%) | 8.4 min (8%) |
+| running commands | 526 (54%) | 289,989 (37%) | 86.95M (50%) | 47.3 min (43%) |
+| relaying | 166 (17%) | 178,200 (23%) | 31.79M (18%) | 20.4 min (18%) |
+| **total** | 979 | 777,499 | 174.53M | 110.8 min |
+
+Per run the shares hold within a band: *running commands* 41–59% of turns
+(the lowest the 2-day smoke run), *mapping* 12–18%, *judgement* 5–11%,
+*research* 3–11%, *relaying* 14–22%. The workers beside it: 37 agents, 415
+turns, 633k output tokens, 49.6 min of model time over the seven runs.
+
+**By step (turns).**
+
+| Step | mapping | judgement | research | running commands | relaying |
+|---|---:|---:|---:|---:|---:|
+| §1 request (and its amendments) | 60 | | | 39 | |
+| §3.1 named stops (readings, settles) | 71 | | | 30 | |
+| §4 stages | 20 | | | 81 | |
+| §4.1 the day's stops (fit drafts) | | 24 | | 11 | |
+| §4.1 ranking, §5 prefetch | | | | 70 | |
+| §5 research | | | 67 | 69 | |
+| §6 adjust | | 11 | | 2 | |
+| §7 plan, §9 report | | 34 | | 11 | |
+| §0, §2, §3, §8, §9 export, §10 | | | | 72 | |
+| a schema or a document looked up | | | | 66 | |
+| no step: a saved response read or cut down | | | | 75 | |
+| no call: text to the rider | | | | | 110 |
+| working notes (`append-note`) | | | | | 56 |
+
+**Rider messages beyond the question.** The rules flag 22 of 79 messages
+(28%): *addition* 13, *unprompted* 10, *more items* 4. Checked by hand on the
+three driven runs whose messages were read whole:
+
+| Run | Messages | Beyond, by hand | Flagged | Flagged and right |
+|---|---:|---:|---:|---:|
+| 11a's (`20261223T082700Z`) | 16 | 8 | 6 | 6 |
+| 10's (`20261215T133834Z`) | 13 | 9 | 4 | 4 |
+| 9c's (`20261209T160114Z`) | 5 | 4 | 0 | 0 |
+| **three runs** | 34 | 21 (62%) | 10 | 10 |
+
+The flags are right where they fire (10 of 10) and find about half (10 of
+21): the 28% is a lower bound. What they miss: a correction after «Do you
+accept, or want changes?» («small corrections: at bielawa lake take another
+10min rest afer meal»), an answer that is a question back («is there a
+variant where night 2 is in Nowy sącz?»), a new constraint beside the
+answer («B; make max distance 90km then»), a wish in words the planner had
+used itself («add 15min stop to rest around 12km at wilcza przełęcz»).
+Three rules were cut while checking 11a's run: «10 min» read as item 10,
+«ok, add both» answering «Shall I add both?», and «request changed», since
+naming a stop amends the request and the flag fired on answers. The smoke
+runs' model rider goes beyond the question in 4 of 24 messages: it answers
+what it is asked.
+
+**Commands' time.** 757 calls over the seven runs, 2,079 s. The network
+commands are 28 calls and 1,492 s, most of it in the background:
+`find-places-along-route` 11 calls, 929 s; `prefetch-references` 17 calls,
+563 s. The 729 offline calls take 588 s, about 0.8 s each whatever the
+command (`append-note` 0.7 s, `propose-stages` 1.0 s): the process start of
+`uv run` and the imports, not the work. Against that, 110.8 min of
+coordinator model time and 49.6 min of the workers'.
+
+**The cases.** `runs/turn-cases/<run-id>.jsonl`, untracked (they hold the
+owner's words): per rider message after the request, the planner's message
+before it, the rider's words, the flags, the turns' labels, and each call
+that followed with its label, step and the document it wrote. 79 cases.
+
+#### What it shows
+
+1. **Half the planner's turns run commands** (54% of turns, 50% of the
+   context, 43% of the model time). In a graph that runs the procedure in
+   code, these turns go, not to a cheaper model: choosing the next
+   command, reading its response, cutting it down (75 turns), looking up a
+   schema (66).
+2. **What needs a model is about a third**: mapping, judgement and
+   research together are 29% of the turns, 32% of the context and 39% of
+   the model time. Mapping is the largest part, and most of it is in two
+   steps: the request and its amendments (60 turns) and the named stops'
+   readings (71).
+3. **Relaying is a sixth** (17% of turns, 23% of output). A page that
+   shows the run's state takes most of it; what is left is prose about a
+   trade-off.
+4. **Judgement's largest share is the day's stops** (24 fit drafts), a
+   ranking and a choice the procedure's table marks as mostly not needing
+   a model (direction.md); §7 and the report are 34 turns.
+5. **The owner's messages go beyond the question asked in about 60% of
+   cases** (21 of 34, by hand), usually beside an answer a widget could
+   give («1 sights are ok; 2. ok; 3. top3 with biggest gain; Also add post
+   ride activity in Kraków 1h in old town»). So widgets answer most items
+   of a message, and free text is needed in most messages: the flexibility
+   the owner named is measured, and the mapping (direction.md's tier 3)
+   carries more than the first draft assumed.
+6. **The smoke runs understate it**: their rider goes beyond the question
+   in 4 of 24 messages. A test of free text needs the owner's messages,
+   which the cases hold, or a rider brief that adds as the owner does.
+7. **Speed: the model is the time.** Commands are about 35 min of 160 min
+   of model time over the seven runs, and 25 min of the commands' time is
+   the network, mostly in the background. Per offline call, the 0.8 s is
+   process start, which an in-process call in a graph removes (about 80 s a
+   run); the Overpass query is the one command worth speeding for itself.
+
+**The shares are an upper bound on the gain, not an estimate of it** (owner,
+2026-12-29: relaying information to a model has an overhead of its own).
+What eats into them:
+
+- *A node's inputs are passed to it.* Today a turn rereads the cached
+  conversation, 174.53M context tokens over 979 turns, about 178k a turn,
+  mostly at the cache-read price. A node's call has a smaller context, but
+  built for it: instructions, the document's schema, the run state it
+  reads, each cached less or not at all.
+- *What only the conversation holds.* A reason the rider gave only in chat
+  has to be recorded where a node reads it, or carried in its input
+  (v3.md § *What can leave the planner's context mid-run*).
+- *Round trips.* A message that mixes answers with additions (finding 5) can
+  take several calls, a mapping and then the fallback to the large model,
+  where today it is one turn.
+- *The orchestration is not free.* Code running the procedure costs no
+  tokens, but the page that replaces relaying is build work, and the
+  state passed between nodes is a design of its own.
+
+Task 2 measures the figure that turns a share into a gain: one model node's
+cost and time with its inputs passed, against the same decision as a turn
+today.
+
+**Seen and not built.** Finding the session that planned a run took a
+search over every transcript (the `close-run` call naming it, or the
+`/plan-trip` start and its `new-run`); a `--find` that does it is a
+candidate for `turn_labels.py` or `transcript_stats.py`, needed once per
+run read. The labels' second reading, by a model, for turns the rules place
+doubtfully (8 *mixed* turns in 11's run), needs the owner's go, and the
+hand check found the labels right on every turn of 11a's run that was read
+in doubt (17 turns).
+
 ## Design still open
 
-1. **The time box.** Recommended: a limit per task, set at task 1's start,
-   so a spike ends with what it found rather than grows into the slice it
-   explores.
-2. **Which runs task 1 reads.** The recorded runs with a transcript: the
-   owner's driven runs and the smoke runs, single and multi-day, the closing
-   runs of slices 10, 11, 11a, 12b and 13 at least. A run under an older
-   procedure labels differently; the table shows its version.
+1. **The time box: the owner controls it, without a set figure** (owner,
+   2026-12-29). A task ends when the owner says it has found enough; an
+   overrun is itself a finding for task 4, a sign the slice it explores is
+   larger. Live model calls still need the owner's go, costed first.
+2. **Which runs task 1 reads.** Decided while building (§ Built, task 1):
+   seven runs, four driven by the owner and three smoke runs, two of them
+   single-day (the owner asked for at least one). More runs can be added to
+   the same command; the partial planner trials are left out, being one
+   decision each.
 3. **The tile source** (task 3). A page fetching tiles sends the map's area
    to the tile server (V1's § 6.1, PLAN.md at `4081d4a`), and
    OpenStreetMap's own tile servers have a usage policy. On a public example
