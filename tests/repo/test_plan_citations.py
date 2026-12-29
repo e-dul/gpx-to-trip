@@ -18,7 +18,7 @@ import re
 from helpers.paths import REPO_ROOT as ROOT
 
 # Every tree the runtime agent reads, and the tests.
-SEARCHED = ("src", "tests", ".claude", "docs/trip-planning")
+SEARCHED = ("src", "tests", ".claude", "docs/trip-planning", "web/server")
 SUFFIXES = {".md", ".py", ".json", ".sh", ".toml"}
 
 # Third parties' answers recorded for the replays (D-100): OpenStreetMap's

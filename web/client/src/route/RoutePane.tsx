@@ -1,0 +1,59 @@
+import { useState } from "react";
+import type { MapView } from "../api/client";
+import { TripMap } from "./TripMap";
+
+const STAGES: Record<MapView["stage"], string> = {
+  track: "Your track",
+  proposed: "Proposed days, not chosen yet",
+  chosen: "Days and nights chosen",
+  planned: "From the saved plan",
+  unreadable: "The track only: another version wrote this run's days",
+};
+
+interface Props {
+  view: MapView;
+  tiles: string | null;
+  visible: boolean;
+}
+
+export function RoutePane({ view, tiles, visible }: Props) {
+  const [picked, setPicked] = useState(0);
+  const [ground, setGround] = useState(() => localStorage.getItem("tiles") !== "off");
+  const day = view.days.includes(picked) ? picked : 0;
+
+  const change = (on: boolean) => {
+    localStorage.setItem("tiles", on ? "on" : "off");
+    setGround(on);
+  };
+
+  return (
+    <div id="route" className="tab">
+      <div className="bar">
+        <div className="choices">
+          {view.days.length > 1 &&
+            [0, ...view.days].map((n) => (
+              <button key={n} aria-pressed={n === day} onClick={() => setPicked(n)}>
+                {n ? `Day ${n}` : "Whole trip"}
+              </button>
+            ))}
+        </div>
+        <span id="stage" className="quiet">
+          {STAGES[view.stage]}
+        </span>
+        {tiles && (
+          <label id="tiles-label">
+            <input
+              type="checkbox"
+              checked={ground}
+              onChange={(event) => change(event.target.checked)}
+            />{" "}
+            Map background
+          </label>
+        )}
+      </div>
+      <TripMap view={view} day={day} tiles={ground ? tiles : null} visible={visible} />
+      {/* Drawn and escaped by the package. */}
+      <div id="profile" dangerouslySetInnerHTML={{ __html: view.profiles[String(day)] ?? "" }} />
+    </div>
+  );
+}

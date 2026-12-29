@@ -1,0 +1,31 @@
+"""Everything the web UI shows at a moment: a function of what the run held then (D-113)."""
+
+from __future__ import annotations
+
+from gpx_to_trip_web.recording import Recording
+from gpx_to_trip_web.shown import Shown
+from gpx_to_trip_web.view.conversation import ChatItem, Moment, Worker, chat, workers
+from gpx_to_trip_web.view.route import MapView, map_view
+
+
+class State(Shown):
+    index: int
+    chat: list[ChatItem]
+    working: bool
+    workers: list[Worker]
+    map: MapView | None
+    reports: list[int]
+
+
+def state_at(recording: Recording, moment: Moment) -> State:
+    at = moment.at
+    items = chat(recording, at)
+    held = [d for d in recording.documents if d.at <= at]
+    return State(
+        index=moment.index,
+        chat=items,
+        working=bool(items) and (items[-1].kind == "rider" or items[-1].running),
+        workers=workers(recording, at),
+        map=map_view(recording, held) if recording.created_at <= at else None,
+        reports=[d.number for d in held if d.kind == "report"],
+    )

@@ -1,10 +1,10 @@
 # Specification: The web UI
 
 The planner's local web UI: where it lives, what it is made of and what it
-shows. The web UI is not in the repository's `web/` yet: a prototype played back
-from a recorded run tried these rules, the layout apart. The requirements,
-assumptions and open questions every topic reads, and the index of decisions,
-are in [index.md](index.md).
+shows. Today it plays back a recorded run; it has no live planner session, so
+`session/` (D-111) does not exist yet. The requirements, assumptions and open
+questions every topic reads, and the index of decisions, are in
+[index.md](index.md).
 
 ### D-111 — The web UI lives in `web/`, and the core never depends on it
 

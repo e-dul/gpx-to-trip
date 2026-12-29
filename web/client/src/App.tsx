@@ -1,0 +1,37 @@
+import { useEffect, useState } from "react";
+import { getRuns, type RunList } from "./api/client";
+import { Playback } from "./playback/Playback";
+import { writeAddress } from "./runs/address";
+import { RunPicker } from "./runs/RunPicker";
+import { useAddress } from "./runs/useAddress";
+
+export function App() {
+  const address = useAddress();
+  const [list, setList] = useState<RunList | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getRuns().then(setList, (problem: Error) => setError(problem.message));
+  }, []);
+
+  if (!list) {
+    return <p className="opening">{error ? `The runs did not load: ${error}` : "Opening…"}</p>;
+  }
+  const shown = address.run ?? list.opened;
+  return (
+    <>
+      <header>
+        <strong>GPX to Trip</strong>
+        <RunPicker
+          runs={list.runs}
+          shown={shown}
+          onPick={(run) => {
+            location.hash = writeAddress(run, 0); // Back returns to the run before
+          }}
+        />
+        <span className="tag">Playback of a recorded run</span>
+      </header>
+      <Playback key={shown} name={shown} address={address} tiles={list.tiles} />
+    </>
+  );
+}

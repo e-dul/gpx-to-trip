@@ -9,11 +9,11 @@ draft V2 vision it is measured against, and § Slice order its place.
 |---|---|
 | 1 Evidence | **built** (2026-12-29): `scripts/measure/turn_labels.py`, 7 runs labelled, 79 cases written; the owner's look at the findings is left (§ Built, task 1) |
 | 2 Architecture spike | **done** (2026-12-29): plain Python with Pydantic AI, LangGraph the fallback when required (owner; § Built, *Task 2: the comparison and the decision*) |
-| 3 UI spike | **built** (2026-12-29): `prototypes/page/`, a demo of the page played back from slice 11a's run, seen and accepted by the owner (§ Built, task 3) |
-| 4 Scope proposal | last; starts from the page's iterations agreed 2026-12-29 (§ Tasks, task 4) |
+| 3 UI spike | **built** (2026-12-29): the prototype `prototypes/page/`, seen and accepted by the owner, then iteration 0 from it, the start of `web/` (§ Built, task 3 and *Iteration 0*) |
+| 4 Scope proposal | **next**, the last; starts from the page's iterations agreed 2026-12-29 (§ Tasks, task 4) |
 
-**To pick up:** task 4, from § Tasks, task 4 and what task 3 leaves open
-(§ Built, task 3). The owner's look at task 1's findings is still open (§ Built,
+**To pick up:** task 4, from its section and what task 3 leaves
+open (§ Built, task 3). The owner's look at task 1's findings is still open (§ Built,
 task 1, *What it shows*). The time box is the owner's, kept without a figure
 (§ Design still open, item 1).
 
@@ -207,15 +207,24 @@ permission prompts. They need a live session: iteration 1.
 
 #### Questions task 2 leaves
 
-The evidence is in § Built, task 2. The spike has no model and no input, so it
-answers only 7. Where the others go (the iterations are task 4's):
+**Status (owner, 2026-12-29): each has its place, and none blocks task 4.**
+The spike answered 7 in part; the rest are design questions for the slice that
+builds the iteration named, and task 4 carries each into its slice. The
+evidence is in § Built, task 2.
 
-| Question | Goes to |
-|---|---|
-| 1 what was understood, 2 the other wishes, 5 the model declines, 8 what a change redoes | iteration 2b, with the first model mapping |
-| 3 one path for chat and map | iteration 1: everything through the chat; clicks in 3 |
-| 4 the chat pane's needs, 6 an old answer refused | iteration 1, the first live session; 6 again with clicks in 3 |
-| 9 what a click skips | iteration 3 |
+| Question | Status | Settled in |
+|---|---|---|
+| 1 what was understood | decided that it is shown, and corrected, before it is saved; how is open | 2b |
+| 2 the other wishes | open | 2b |
+| 3 one path for chat and map | decided for V2: everything through the chat; how a click joins it is open | 3 |
+| 4 the chat pane's needs | open: the spike had no live text. To settle early, the first place the LangGraph fallback could be needed | 1 |
+| 5 the model declines | open | 2b |
+| 6 an old answer refused | open; an id per question and one turn at a time are the likely rule | 1, again with clicks in 3 |
+| 7 what the rider sees during long work | answered in part: one folded progress line, the research running named below the chat (§ Built, task 3). Progress inside a command is iteration 1's to decide, in its own slice | 1 |
+| 8 what a change redoes | open | 2b |
+| 9 what a click skips | open | 3 |
+
+The questions as task 2 left them:
 
 1. *What did you understand?* A model can answer confidently and wrongly, and
    every check passes (2 of 7 messages on the local model). How does the page
@@ -260,12 +269,22 @@ development itself faster.
 
 | Iteration | Version | Holds | Shown by |
 |---|---|---|---|
-| 1. Rich planner console, in `web/` (D-111) | V2 | chat with today's planner, the map, profile and report pane, simple progress, the debug view | playback of a recorded run, then a live trip |
+| 0. Replay and debug tool | this slice | the start of `web/` (D-111): the prototype's functions and look, on a server and a React client of their own, opening every run with a transcript | recorded runs of the current version play through |
+| 1. Rich planner console | V2 | chat with today's planner, the map, profile and report pane, simple progress, the debug view | playback of a recorded run, then a live trip |
 | 2a. Cheaper planner, same control | V2 | the fixed chain of commands after an answer in one call; responses that need no cutting down; fewer schema lookups; the map and profile of the day being discussed; one day per message; what the runs on iteration 1 showed | turns and cost against iteration 1 |
 | 2b. Code runs the procedure | V2 | plain Python with Pydantic AI, a Claude model per decision; what was understood shown, and corrected, before it is saved | the replay's documents, then a live trip |
 | 3. Planner context in the page | V3 | elements that follow the planner's context, such as choosing the overnight variant | — |
 | 4. Rich UI | V3 | more elements to simplify the flow; nice to have | — |
 
+- **Iteration 0 is the start of `web/`**, not a prototype (owner, 2026-12-29:
+  «I don't want it in prototypes, from me it should be start for web dir»; «it
+  should have same functionality as prototype, next iteration will keep similar
+  UI style(at least initially) and rebuild backend»). It serves the planner's
+  debugging while iterations 1 and 2 change the planner, and the owner's look
+  at task 1's findings. Built: § Built, *Iteration 0*.
+- **Iteration 1 keeps its look, at least at first, and rebuilds the backend
+  under it** for a live session. Playback stays, as the way to compare the two
+  on the same runs. CI keeps checking that it starts (owner, 2026-12-29).
 - *Why 2 is split.* In 2a the model still picks each command; in 2b code does,
   the largest change in V2. 2a saves early and stands if 2b runs long. The
   chain after an answer (`save-request`, `resolve-stops`, `propose-stages`,
@@ -1091,9 +1110,41 @@ map pointing at the same place.
 **The owner's look (2026-12-29):** «very nice for 1st iteration, good
 fundation to extend later». The front end for iteration 1 is React with
 TypeScript (D-114), and the page lives in `web/` (D-111; owner, 2026-12-29).
-Creating `web/` is iteration 1's first step, the prototype's useful parts
-ported into it; the transcript reading it imports from `scripts/measure/` by
-file path moves into `debug/`, the scripts calling it there.
+The transcript reading loaded from `scripts/measure/` by file path moves into
+`debug/` in iteration 1, the scripts calling it there.
+
+### Iteration 0: `web/` (2026-12-29)
+
+**What is built.** `web/server/` (package `gpx_to_trip_web`, a uv workspace
+member: `api/`, `view/`, `debug/`) and `web/client/` (React, TypeScript, Vite,
+Leaflet). The prototype's functions and look, and beside them: a run opened by
+its id, the newest without one; its transcript found by the time of the
+dialogue's first message; the documents read from both places runs list them.
+A list in the header switches runs without a restart (owner, 2026-12-29), and
+every address names its run: at first a report's did not, and Firefox showed
+one run's drawings in the next run's report. `uv sync` still installs no web package. How to run it: docs/development/ui.md.
+
+**Shown on every run with a dialogue** (14; every moment and every rider
+message's debug view computed):
+
+| Runs | Result |
+|---|---|
+| 5 of versions 0.78.0 to 0.104.0 | all shown: chat, route, reports, debug |
+| 7 of 0.35.0 to 0.62.2 | chat, reports (they had no drawings yet) and debug; the route keeps to the track once days are chosen, their stored shape being older |
+| 2 of 0.31.0 | not opened: no transcript is on this machine |
+
+`vision-1-20261228T182036Z-multi-day` failed in the prototype because its
+dialogue holds the harness's summary of a compacted context as a rider's
+message; such a message is now left out, by the transcript's own mark.
+
+**Tests and CI.** The server's tests replay the tracked scenario
+`multi-day-short` with a dialogue and transcript written for it, so they need no
+private run. A CI job of its own builds and tests the client, then the server;
+one test starts the real command and asks it for the client and the run.
+
+**Versions.** The machine and CI use Node 18, so Vite is 6, Vitest 3 and jsdom
+26, not the newest. `npm audit` names 5 findings, all in the test tools and
+fixed only in versions that need a newer Node; none in what the browser gets.
 
 **For task 4:** docs/specification/index.md §4.5 still says «Do not introduce
 an Agent SDK application or LangGraph initially». Iteration 1 is one, so the
@@ -1115,10 +1166,8 @@ scope's approval changes that line.
    without them. A page fetching tiles shows the tile server the area on
    screen and the rider's IP address, one more recipient beside the Overpass
    server, which already gets the route's search areas. README.md § *What is
-   shared with external services* names each recipient (owner, 2026-12-29); the
-   tile server joins it in the change that ships the page. Left to the build:
-   OpenStreetMap's tile usage policy read as it then stands, and the
-   attribution shown.
+   shared with external services* names each recipient (owner, 2026-12-29), the
+   tile server among them since iteration 0.
 4. **Where the prototypes live.** Decided for task 2 (owner, 2026-12-29):
    `prototypes/graph/`, with its own `pyproject.toml` and lock file, so the
    framework stays out of the package's. **Prototypes are kept on their own

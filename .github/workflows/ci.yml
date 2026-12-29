@@ -28,3 +28,26 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest
+
+  # The web UI: its client's types, tests and build, then its server's tests,
+  # one of which starts the command a person runs and asks it for a run.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: web/client/package-lock.json
+      - run: npm --prefix web/client ci
+      - run: npm --prefix web/client run types:check
+      - run: npm --prefix web/client test
+      - run: npm --prefix web/client run build
+      - run: uv sync --locked --package gpx-to-trip-web
+      - run: uv run --locked --package gpx-to-trip-web pytest web/server

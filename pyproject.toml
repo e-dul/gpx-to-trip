@@ -32,6 +32,11 @@ trials = [
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
+# The web UI's server, a package of its own (D-111): `uv sync` leaves it out,
+# `uv run --package gpx-to-trip-web ...` brings it in.
+[tool.uv.workspace]
+members = ["web/server"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -58,6 +63,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
+src = [".", "src", "web/server/src"]
 
 [tool.ruff.lint]
 extend-select = ["TID252"]

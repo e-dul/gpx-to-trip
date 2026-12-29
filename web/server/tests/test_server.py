@@ -1,0 +1,113 @@
+"""The routes and the debug view, through the server."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from gpx_to_trip_web.api.app import create_app
+from gpx_to_trip_web.api.schema import schema
+from gpx_to_trip_web.debug.turns import analysis, message_debug, turn_content
+from gpx_to_trip_web.library import NotFound
+from gpx_to_trip_web.recording import Document
+
+CLIENT = Path(__file__).resolve().parents[2] / "client"
+
+
+class Only:
+    """A library of one recording, already open."""
+
+    def __init__(self, recording) -> None:
+        self.recording = recording
+
+    def entries(self):
+        return []
+
+    def open(self, name):
+        if name != self.recording.run_id:
+            raise NotFound(name)
+        return self.recording
+
+
+def client_of(recording, **options) -> TestClient:
+    app = create_app(Only(recording), recording.run_id, **options)
+    return TestClient(app, base_url="http://127.0.0.1")
+
+
+def test_the_debug_view_counts_every_turn_once(played):
+    riders = [m.text for m in played.messages if m.role == "rider"]
+    views = [message_debug(played, i) for i in range(len(riders))]
+    assert [v.rider for v in views] == [r["text"] for r in analysis(played)["riders"]]
+    indexes = [t.index for v in views for t in v.turns]
+    assert len(indexes) == len(set(indexes)) > 0
+    assert set(indexes) <= {t["index"] for t in analysis(played)["turns"]}
+    assert turn_content(played, indexes[0]).calls
+
+
+def test_the_server_answers_for_the_run_and_nothing_else(played):
+    client = client_of(played)
+    api = f"/api/runs/{played.run_id}"
+    run = client.get(api).json()
+    last = len(run["moments"]) - 1
+    reports = client.get(f"{api}/state/{last}").json()["reports"]
+    assert reports == [d.number for d in played.documents if d.kind == "report"]
+    newest = f"/report/{played.run_id}/report-v{reports[-1]}"
+    assert client.get(f"{newest}.html").status_code == 200
+    assert client.get(f"{newest}/map.svg").headers["content-type"] == "image/svg+xml"
+    assert client.get(f"{api}/debug/message/0").json()["turns"]
+    for missing in (
+        f"{api}/state/-1",
+        f"{api}/state/{last + 1}",
+        f"{api}/debug/message/99",
+        f"{api}/debug/message/-1",
+        f"{api}/debug/turn/9999",
+        f"/report/{played.run_id}/report-v99.html",
+        "/api/runs/another-run",
+        "/api/runs/..%2F..%2Fsrc",
+        f"/report/another-run/report-v{reports[-1]}/map.svg",
+        f"{newest}/..%2F..%2Fmanifest.svg",
+    ):
+        assert client.get(missing).status_code == 404, missing
+
+
+def test_a_report_is_read_where_its_run_holds_it(written):
+    """The oldest runs hold a report in the run's own folder, with no drawings."""
+    (written.folder / "report-v1.md").write_text("# An older report", encoding="utf-8")
+    written.documents.append(Document(written.created_at, "report", "report-v1.md"))
+    client = client_of(written)
+    assert "An older report" in client.get("/report/written/report-v1.html").text
+    assert client.get("/report/written/report-v1/map.svg").status_code == 404
+
+
+def test_a_browser_never_reuses_a_copy_unasked(replayed, tmp_path):
+    """Runs opened one after the other share an address, and a drawing its name."""
+    (tmp_path / "index.html").write_text("the client", encoding="utf-8")
+    client = client_of(replayed, client=tmp_path)
+    for path in ("/", "/api/runs", f"/report/{replayed.run_id}/report-v1/map.svg"):
+        answer = client.get(path)
+        assert (answer.status_code, answer.headers["cache-control"]) == (200, "no-cache"), path
+
+
+def test_another_host_is_refused(written):
+    """D-115: a page elsewhere cannot read the run through its own domain."""
+    client = client_of(written)
+    assert client.get("/api/runs").status_code == 200
+    assert client.get("/api/runs", headers={"Host": "elsewhere.example"}).status_code == 400
+
+
+def test_a_message_never_passes_html_through(written):
+    text = client_of(written).get("/api/runs/written/state/0").json()["chat"][0]["text"]
+    assert "<b>" not in text and "&lt;b&gt;" in text
+
+
+def test_the_client_is_served_beside_the_routes(written, tmp_path):
+    (tmp_path / "index.html").write_text("the client", encoding="utf-8")
+    client = client_of(written, client=tmp_path)
+    assert client.get("/").text == "the client"
+    assert client.get("/api/runs").json()["opened"] == "written"
+
+
+def test_the_clients_types_are_of_this_api():
+    """D-114: `npm run types` in web/client writes both files again after a change."""
+    assert (CLIENT / "openapi.json").read_text(encoding="utf-8") == schema()

@@ -253,6 +253,7 @@ may keep what it receives under its own terms.
 | **The websites OpenStreetMap lists for places** | which of their pages is requested | prefetch, and the research workers |
 | **Web search, and the pages it finds** | searches about candidate places: names, towns, and what is checked, such as opening hours or a date | the research workers (`/plan-trip` only) |
 | **Anthropic**, through Claude Code | your messages and request, and the route and run data the agents open, which can include the GPX file itself | the whole `/plan-trip` session |
+| **OpenStreetMap's tile server** (`tile.openstreetmap.org`) | the area of the map on screen, which can show where the track is | the [web UI](docs/development/ui.md), while its map background is on (it is by default; `--no-tiles` or its box turns it off) |
 
 - The package's own requests also carry the contact you set in
   `GPX_TO_TRIP_CONTACT`.

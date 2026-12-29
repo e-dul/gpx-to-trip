@@ -20,7 +20,7 @@ from helpers.specification import SPECIFICATION_FILES, live_ids, retired
 # slice-local task ids out; the lookahead keeps a longer token out.
 CITATION = re.compile(r"(?<![A-Za-z0-9_-])([RADL]-\d{2,}[a-z]?)(?![A-Za-z0-9_])")
 
-SEARCHED = ("src", "tests", "docs", ".claude")
+SEARCHED = ("src", "tests", "docs", ".claude", "web/server")
 SUFFIXES = {".md", ".py", ".toml", ".json"}
 
 # Recorded answers of an outside service (D-100): what they hold is that

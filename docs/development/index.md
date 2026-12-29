@@ -38,6 +38,8 @@ src/gpx_to_trip/     The package: all calculation, validation, and export logic
 tests/               Pytest suite, offline, against example/; folders by kind (testing § 10)
 tests/fixtures/      Recorded third-party responses, so the suite needs no network
 example/             Public-safe GPX tracks and example requests
+web/server/          The web UI's server, a package of its own; the core never depends on it (D-111)
+web/client/          The web UI's client: React, TypeScript, Vite
 docs/                Specification, developer guide (development/), doc layers
 docs/trip-planning/  Read by the agent executing trip planning, not by this one
 runs/                Generated run artifacts (git-ignored)

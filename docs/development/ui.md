@@ -10,39 +10,40 @@ from the repository root.
 | The planner in the terminal | a live planning session | `scripts/runtime/plan_trip.sh`, then `/plan-trip` and the trip |
 | The rider page | a report version, in the browser | open `runs/<run-id>/report/report-v<N>.html` |
 | The dev page | a run's intermediate data, step by step | `uv run python scripts/inspect/dev_page.py runs/<run-id>`, then open `runs/<run-id>-dev.html` |
-| The web UI (prototype) | a closed run stepped through: chat, route, reports, the planner's turns | below |
+| The web UI | a closed run stepped through: chat, route, reports, the planner's turns | below |
 
 Only the first calls a model. The rider page and the dev page are files with
 no server.
 
 ## The web UI, played back from a closed run
 
-It is in `prototypes/page/`, with an environment of its own; prototypes are
-kept on the branch `prototypes_v2`, so check that the folder is there. It
-needs a run closed with its dialogue (`dialogue.jsonl`) and the transcript of
-the session that planned it.
+It is in `web/`: a Python server and a React client. It needs Node 18.19 or
+newer beside uv, and a run closed with its dialogue (`dialogue.jsonl`).
 
-**Find the transcript.** The run's first message has the same time in both:
+**Build the client**, once and after each change to it:
 
 ```bash
-RUN=runs/<run-id>
-AT=$(head -1 $RUN/dialogue.jsonl | grep -o '"ts": *"[^"]*"' | cut -d'"' -f4)
-grep -lF "\"timestamp\":\"$AT\"" ~/.claude/projects/<project>/*.jsonl
+npm --prefix web/client ci
+npm --prefix web/client run build
 ```
 
-`<project>` is the repository's absolute path with every `/` replaced by `-`.
-
-**Start it**, with the path found:
+**Start it**, then open <http://127.0.0.1:8710>; Ctrl+C stops it:
 
 ```bash
-uv run --project prototypes/page python prototypes/page/app.py $RUN --transcript <session>.jsonl
+uv run --package gpx-to-trip-web gpx-to-trip-web                 # the newest run
+uv run --package gpx-to-trip-web gpx-to-trip-web <run-id>        # that run first
 ```
 
-Then open <http://127.0.0.1:8710>, and stop it with Ctrl+C.
+The list in the header switches to another run: those in `runs/` closed with
+their dialogue, newest first. The session that planned a run is found by
+itself, among the Claude Code transcripts on this machine; a run without one is
+greyed out, with the reason.
 
 | Option | For |
 |---|---|
-| `--port 8711` | the port is taken, or a second run beside the first |
+| a folder in place of the run's id | a run kept outside `runs/`, listed with the others |
+| `--transcript <session>.jsonl` | the transcript is not found, or is kept elsewhere |
+| `--port 8711` | the port is taken |
 | `--no-tiles` | the map without OpenStreetMap's background: nothing leaves the machine |
 
 | In the web UI | Does |
@@ -51,22 +52,31 @@ Then open <http://127.0.0.1:8710>, and stop it with Ctrl+C.
 | Shift+Left, Shift+Right | the message before or after |
 | Space | play or pause |
 | *What the planner did*, under a rider message | its turns, calls, tokens and time; a turn's number opens it whole |
-| `#62` at the end of the address | that step, to come back to or share in a note |
+| the browser's Back | the run shown before |
+| `#<run-id>/62` at the end of the address | that run at that step, to come back to or keep in a note; for two runs side by side, two tabs |
 
-**Test it:** the first line needs no run; the second also checks it
-against a recorded one.
+**Work on the client** with reloading: start the server as above, then
+`npm --prefix web/client run dev` and open the address it prints. After a
+change to what the server returns, `npm --prefix web/client run types` writes
+the client's types again.
+
+**Test it.** The tests replay a tracked scenario, so they need no run of
+yours. With the client built, one starts the command itself.
 
 ```bash
-cd prototypes/page
-uv run pytest
-PAGE_RUN=<absolute run folder> PAGE_TRANSCRIPT=<session>.jsonl uv run pytest
+npm --prefix web/client test
+uv run --package gpx-to-trip-web pytest web/server
+WEB_RUN=<absolute run folder> WEB_TRANSCRIPT=<session>.jsonl uv run --package gpx-to-trip-web pytest web/server   # against a recorded run as well
 ```
 
 **When it does not start or show:**
 
 - *No `dialogue.jsonl`*: the run was closed without its dialogue. Another run
   has to be used.
-- *The page is empty or old after a change to its files*: reload it; a change
-  to a Python file needs the server started again.
+- *`The track only: another version wrote this run's days`*: the run is older
+  than the shape its days are stored in now (the runs before 0.78.0 tried so
+  far). The chat, the reports and the debug view still show.
+- *A change does not show*: build the client again and reload; a change to a
+  Python file needs the server started again.
 - *The map has no background*: the *Map background* box is remembered per
   browser; tiles also need a connection.
