@@ -66,8 +66,11 @@ as an unresolved constraint and report it. Never estimate a position for a place
 no source located — a guessed kilometre becomes a stage boundary.
 
 An answer the rider gives here completes the request rather than correcting it
-(*Reading user input*): it creates no plan version, and it reaches the request
-record rather than stopping in the conversation.
+(*Reading user input*): it creates no plan version, and it reaches a record
+rather than stopping in the conversation. Which candidate they meant is
+recorded in the stop candidates, the record §4 and the checks read (D-55);
+what they add about the place — where it is, which side of town — is their
+words appended to the line, a new version of the request.
 
 ## 6. Assemble the schedule
 

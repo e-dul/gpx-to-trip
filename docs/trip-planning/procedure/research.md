@@ -72,9 +72,10 @@ declined — covers every day it fits: a later day is told what it gave and
 asked only what it left, and a round with nothing left to ask is told in the
 next message rather than given a turn of its own. Which day an answer is
 about is read and said back (*Reading user input*). A fill answered for the
-trip carries a figure that applies per day — all of the room, half of it,
-about an hour — against each day's room as code computes it, since a yes
-without minutes cannot reach a day. How the rounds of neighbouring days are
+trip reaches each day as that day's own agreement: the rider's figure where
+they gave one — all of the room, half of it, about an hour — read against
+each day's room as code computes it, else the lines of each day's proposal
+(D-68). How the rounds of neighbouring days are
 grouped into messages is the harness's (*What a harness may shape*).
 
 **The first round: the sights.** After each selected day's stops, shown
@@ -97,11 +98,11 @@ first:
   with a proposal: the ranked places the day holds, first in the dense
   stretch it ends in, each with what it costs the day, priced by code and said
   to be unresearched. How much a day holds is the rider's; where the time
-  finally goes is §5's proposal after research and §6's. A yes without a figure
-  cannot reach the day — a stop's minutes come from the rider or a source (§6)
-  — so the figure is asked in the same question. A yes is recorded in
-  the request — the day, the minutes, the rider's words — and its lines follow
-  from §5's proposal (D-68). A day whose room is under one buffer is not asked
+  finally goes is §5's proposal after research and §6's. The question asks
+  whether, and how much. A yes is recorded in the request — the day and the
+  rider's words, with their figure where they gave one («up to 30 min» is
+  30), none for an «ok» to the proposal, whose minutes are its lines' — and
+  its lines follow from §5's proposal (D-68). A day whose room is under one buffer is not asked
   about: the report says what its room could go to. A day with no finish
   and no duration has no deadline, and its room is unknown, never none: ask
   its time frame (D-105) rather than say it has no time to fill, as a

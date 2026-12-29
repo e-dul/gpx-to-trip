@@ -16,7 +16,7 @@ open, each open point):
 | 3 The renderer | **done** (2026-12-28): `scripts/demo/render.py`; the GIF's concept approved by the owner on `20261227T112712Z` |
 | 4 The smoke run | **done** (2026-12-29): take 2 `20261228T195705Z-multi-day`, its GIF `docs/media/demo.gif` accepted at 101 s (owner); take 1 `20261228T182036Z-multi-day` set aside; both reviews' findings closed and the reviews removed, never committed (owner, 2026-12-29); what they found is in § Built, task 4 |
 | 5 The static example | **done** (2026-12-29): `example/report/`, take 2's final report; the tracks' sources in `example/README.md` (RC-9); its *Done when* (opens from the README on GitHub, maps drawn) is checked with task 6's README and a push |
-| 6 README and documents | **in progress**: README.md's first draft with the owner (2026-12-29), its outline and motivation as in § Design still open, task 6; the procedure check, QuickStart and the rest of the task's boxes not started |
+| 6 README and documents | **in progress**: README.md's first draft with the owner (2026-12-29), its outline and motivation as in § Design still open, task 6; the procedure check done (§ Built, task 6); QuickStart and the rest of the task's boxes not started |
 | 7 The publication check | after 6; ready to build |
 | 8 V1 closed as 1.0.0 | last; whether a GitHub release goes with the tag is open (RC-12) |
 
@@ -649,6 +649,174 @@ to start in Nowy Targ; `multi-day-short.gpx` the Barycz Valley trail, edited
 to finish in Głogów; `multi-day-alt.gpx` from pobierzgpx.pl and
 `single-day-alt-loop.gpx` from velomapa.pl, as their files name;
 `single-day.gpx` and `single-day-alt.gpx` the owner's own routes.
+
+**Task 6, the procedure check** (done, 2026-12-29: ten differences, nine
+fixed in the text, P-8 moved to V2; the procedure at 1.11v,
+`docs/development/workflow/procedure.md` saying it matches). The procedure
+(docs/trip-planning/procedure/, 1.10v) read against
+`.claude/skills/plan-trip/SKILL.md`, step by step in the index's table, each
+difference with its likely reason, put to the owner in batches (memory: no
+document wins by default). Last aligned in slice 9f (2026-12-10); both have
+changed since.
+
+*Batch 1: the index, the run, §1 and user-input.md*. **Decided (owner,
+2026-12-29): P-1 to P-3 as recommended**, applied the same day, the
+procedure at 1.11v. `docs/development/workflow/procedure.md` says it matches
+1.10v; updated when the check ends.
+
+- P-1, *the order of the steps.* The skill's opening sentence walks «§1 …
+  §7 with §8, and §9 in that order», while its own steps save (§9) before
+  validating (§8), review the trip (§7) after validation, and start §2 and
+  §3 before §1's read-back. The index's «In two places it is not the
+  numbers' order» names two of those (§5's first stages before §4.1, §9's
+  save before §8). Both texts describe an order older than the steps.
+  Recommended: the index names every place, the skill's sentence says «in the
+  order of the steps below».
+- P-2, *daylight at §1* (D-75). request.md: daylight is not raised or asked
+  at §1, and what the rider says of it is kept in their words, never made a
+  finish time. The skill says so only at step 4.1 (`finish_after_dusk`), so
+  a first message saying «home before dark» has no rule at §1, beside a rule
+  that turns a finish into `limits.max_finish_time`. Likely the skill's
+  trim (b5f77f9) or never carried. Recommended: one line in the skill's §1.
+- P-3, *the index's Purpose and V1 boundaries.* The purpose's second
+  sentence has typos («expecations», «proposition»); «V1 boundaries» names
+  the version the README now calls 1.0.0. Recommended: the typos fixed, the
+  heading kept (V1 is the plan's term, and the procedure is read by the
+  planner, not the visitor).
+
+No difference: the run's opening and the multi-day save before discovery
+(D-84); the read-back, one thing per question, the daily time frame (D-104,
+D-105); day counts (D-103); day terms and their read-back (D-72, D-105);
+the derived deadline and buffer (D-69, D-74); start date and stretches
+(A-11, D-101); lessons stay in the run (index, skill § Report to the user).
+
+*Batch 2: §2, §3 and §3.1*. **Decided (owner, 2026-12-29): P-4 and P-5 as
+recommended**, applied the same day; P-4's missing words added to
+future/v2.md § What the request asks and a stop records.
+
+- P-4, *the rider's pick at §3.1.* stops.md says an answer given here
+  «reaches the request record rather than stopping in the conversation», and
+  user-input.md counts «which of two places of the same name was meant» as an
+  answer that extends the request record. What is built records the pick in
+  the stop candidates (D-55: `save-stop-candidates` «records the agent's or
+  the rider's choice»; the skill's `settle-stop`), which is the record
+  `propose-stages` and the checks read, but holds none of the rider's words:
+  those stay in `dialogue.jsonl`. An answer that adds words about the place
+  («at the market square») is a line amended in the request, as user-input's
+  form says and the skill's §1 applies. The procedure is older than
+  `settle-stop`. Recommended: stops.md and user-input.md follow what is
+  built (a pick reaches the stop candidates; words about the place, the
+  request); the rider's words for a pick in no record noted for V2, not
+  critical, the dialogue keeping them.
+- P-5, *re-asking a cached answer.* places.md: «a stop that turns on
+  something that changes is re-asked rather than read from [the store]». No
+  rule in the skill or the code says when: the skill names `--refresh` as
+  «the deliberate re-ask»; the store keeps an answer 30 days, an empty one 7
+  (`constants/network.py`), its age carried into the source record (R-05,
+  D-12). What changes for a stop (hours, open or closed) is §5's research,
+  read from live pages. Recommended: places.md says what is built (the
+  store's own expiry, the age kept as evidence, what changes researched in
+  §5), the sentence's promise dropped.
+
+No difference: §2's verdict on the track (one-way for a loop, a length
+unlike the trip) and missing elevation counted flat (D-09); §3's first pass
+and what a later request adds (D-84), what is sent (D-19), unknown against
+none found, `offset_m` never a detour, a pass its own artifact (D-22), the
+left-out kinds told in rider words; the gaps and the density, read at §4
+(`windows`, D-94) and §5a (clusters); §3.1's readings by id, nothing
+matched by judgement (D-55), no guessed position, off-ride parts (D-107).
+
+*Batch 3: §4, §4.1 and §5*. **Decided (owner, 2026-12-29): P-6 and P-7 as
+recommended**, applied the same day.
+
+- P-6, *a yes to a fill with no figure.* research.md §4.1: «A yes without a
+  figure cannot reach the day … so the figure is asked in the same
+  question», «a yes is recorded in the request — the day, the minutes, the
+  rider's words», and a fill answered for the trip «carries a figure that
+  applies per day». D-68 as amended (owner, 2026-12-27) records the lines,
+  not a figure: the rider's figure where they gave one («up to 30 min» is
+  30), none for an «ok» to a proposal, whose minutes are the lines'. The
+  skill follows D-68 (`spare_time_taken`, `minutes` left out for «ok»). The
+  procedure was not updated with the amendment. Recommended: research.md
+  says D-68's rule: the question asks whether and how much, a yes to a
+  proposal records its lines and the rider's figure only where given; a
+  trip-wide answer reaches each day as that day's lines.
+- P-7, *research that undermines a night.* research.md §5: research that
+  undermines a chosen day end is put to the rider in the message after the
+  merge, the boundary kept, what research found recorded as an uncertainty
+  on that day and in the overnight suggestion; restaging is the rider's
+  correction (§10). The skill says none of it at step 5c; its pins keep the
+  night (a pinned night «moves only as a new locked line»), so nothing is
+  moved silently, but nothing tells the planner to say it or record it.
+  Rare in what is built: a night's services are researched only where the
+  rider asks (D-107). Recommended: one line in the skill's 5c message list.
+
+No difference: §4's outline, pins and asked splits (D-103, D-104), the
+ways out in order (D-60), the buffer (D-74, D-94), the selection and its
+reason (D-59), a violating variant kept only in the rider's words (D-57);
+§4.1's two rounds and their content (D-65, D-67, D-68, D-88, D-89, D-90),
+one day at a time (D-106), what does not depend on research (D-98), the
+floors after the merge (D-14); §5's funnel and ranking order (D-78), the
+budget (D-36, D-64, D-77), briefs not composed (D-79), no-candidate topics
+(D-70), the boundary and the merge (D-41, D-96, D-109), a failed topic
+offered both ways (skill step 8, D-71), the message after the merge.
+
+*Batch 4: §6 to §9*. **Decided (owner, 2026-12-29): P-8 is V2** (a bigger
+gap than one line), an item in future/v2.md § Better scheduling and fallback
+options, the procedure's §6 text kept as the intent; **P-9 as recommended**,
+applied the same day, its reason a V2 item beside P-8's.
+
+- P-8, *time in a dense area.* stops.md §6: where candidates are packed
+  close, time in the area («an hour in the old town») is a better stop than
+  one visit, the density measured, the duration the rider's, any
+  established place in it offered beside the allowance. The skill never
+  says to offer one: its fill proposes «the ranked places in the entry's
+  labelled `windows`», place by place. What is built allows it: a stop line
+  at a town («Sightseeing in Nowy Sącz», take 2's dry run) resolves to the
+  settlement (D-83), its minutes the rider's. Recommended: one line in the
+  skill's §4.1 fill: a window with a high `peak_ratio` in a town may be
+  offered as time in the town at the rider's minutes, beside its
+  established places, never a figure of the planner's.
+- P-9, *a warning carried across revisions.* validation.md §8's *Done
+  when*: «A warning that survived a revision is reported as carried, with
+  the plan version it first appeared in». Nothing built does it:
+  `validate-plan` records a verdict per version (D-66) with no link to an
+  earlier one's issues, and the skill says nothing of it. Recommended:
+  validation.md drops the obligation from *Done when* and keeps the reason
+  as a V2 item (`validate-plan` naming a warning's first version), not
+  critical: each version's verdict is recorded and the report carries the
+  newest.
+
+No difference: §6's three adjustments (D-60, D-65, D-86), whose minutes
+(D-90), only shops (D-89), detours over the stop (D-86), the reduced form
+asked with both forms (skill 5c), off-ride parts (D-39, D-107), mapped
+hours a lead (D-40, L-08), asked against retrieved (D-04a); §7's review on
+the same call (D-108), a change proposed and never applied (D-103); §8's
+exits, the over-limit split (D-57), `research_answered` (D-71); §9's
+template and the agent's prose (D-13, D-16, D-66), the buffer's one name.
+
+*Batch 5: §10, the skill's ending and the index's Completion*. **Decided
+(owner, 2026-12-29): P-10 as recommended**, applied the same day.
+
+- P-10, *a partial result against the skill's Done when.* The skill's
+  *Done when* asks `plan-v<N>.json` to validate at exit `0` and the run to
+  be `complete`; its own step 8 and step 10, and the index's *Completion*,
+  close a partial result `complete` on the rider's acceptance: a plan on a
+  split the rider kept over a hard limit fails `hard_limits_respected` by
+  design (D-57), a topic the rider took the plan without fails
+  `research_answered` (D-71). A planner reading the list last would take a
+  partial result for an unfinished run. Recommended: the line reads
+  «validates at exit `0`, or is a partial result reported as one, each
+  check it fails named in the report» (the report already opens with a
+  partial result's gaps, D-57).
+
+No difference: §10's re-entry at the earliest step reached (R-06), the
+reach per kind of change from `propose-stages`' `reach` (D-103), the
+previous plan's stops compared before a selection (D-89), the floors
+(D-14), what changed and what was kept said (D-95), locks released only in
+the rider's words (D-72); an uneven trip after a pace change is step 8.1's
+review on every saved version; the close on acceptance (D-98), the
+dialogue export (D-97); the required notice as the report prints it.
 
 **Task 2, the scenario** (2026-12-28). A scratch dry run (testing § 6,
 `scripts/testing/dry_run.py`) of `example/request.json` at 18 km/h on

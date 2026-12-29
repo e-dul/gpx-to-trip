@@ -26,9 +26,10 @@ interchangeable:
 
 - It **completes** the request. Where the old mill bridge is, which of two
   places of the same name was meant. The user wanted this all along; it merely
-  could not be established. The request record is extended with it, and the
-  addition is marked as user-provided; the version it first appears in is the
-  mark of having arrived later.
+  could not be established. Words about the place extend the request record,
+  marked as user-provided, the version they first appear in the mark of
+  having arrived later; which candidate was meant is recorded in the stop
+  candidates (§3.1, D-55).
 - It **confirms** a labelled assumption. The item stops being an assumption and
   becomes user-provided, which is a change of provenance, not of plan: a report
   must no longer present it as something the agent supposed.

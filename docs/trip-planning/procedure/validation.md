@@ -66,9 +66,7 @@ never researched is unknown, not unproblematic, and the review says so.
 - **Not settled here:** a check is never weakened, reinterpreted, or reported
   as something other than what it returned.
 - **Done when:** every check has an outcome, reported as the check returned
-  it, and the verdict is the one code gave. A warning that survived a
-  revision is reported as carried, with the plan version it first appeared
-  in. The step ends in a plan that passes
+  it, and the verdict is the one code gave. The step ends in a plan that passes
   or in a stated conflict, and a partial result names its gaps rather than
   reading as complete: a plan on a split the user kept over a hard limit
   (§4) fails here, and is reported with each day and limit it breaks.
@@ -81,11 +79,6 @@ decisions respected (R-02, R-06), material claims linked to source records
 checks the deterministic layer provides and read their issues; restating the
 requirements here would let the two copies drift. A partial result with
 explicit gaps is acceptable; a complete-looking plan that is not is fabricated.
-
-A carried warning is reported with the version it first appeared in because checks do not weaken
-across rounds but a reader who has seen the same warning three times does, and
-a persistent warning is a finding in itself: it has survived an attempt to fix
-it.
 
 These checks confirm that a plan agrees with its own recorded data. They do not
 confirm that it agrees with the world, and each revision replaces more

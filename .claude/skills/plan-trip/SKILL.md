@@ -7,8 +7,9 @@ description: Plan a cycling trip from a GPX track and a request file, producing 
 
 This is the **spine**: one request, one track, one validated plan, one report,
 all inside a run directory that shows what happened. It walks procedure steps
-§1, §2, §3, §3.1, §4, §4.1, §5, §6, §7 with §8, and §9 in that order, applies the rider's
-corrections inside the run (§10), and closes on their acceptance.
+§1 to §9 in the order of the steps below, which is not always the numbers'
+(procedure index § Procedure), applies the rider's corrections inside the
+run (§10), and closes on their acceptance.
 
 Read docs/trip-planning/procedure/index.md before starting, and at each step
 below the file its step table names for the § the step cites. The procedure is
@@ -265,6 +266,10 @@ release (`request_locked_stop_edited`).
   break rhythm or length is `break_every`, a resupply rhythm `resupply_every`.
   Words tied to climbs (*"after bigger climbs"*) read `inspect-route --climbs
   --from-km --to-km` per day; say which listed climbs they were taken as (D-110).
+- **Daylight is not a limit here** (D-75): do not raise or ask about it at
+  §1. What the rider says of it («home before dark») goes to `notes` in
+  their words, never `limits.max_finish_time`; step 4.1 tells it from the
+  days' sun times.
 - **No start date means tomorrow, labelled as an assumption** (A-11), in the
   plan's `assumptions` and not only in the notes.
 - **`stretches` holds the route's country and IANA zone**, one entry
@@ -870,7 +875,11 @@ duration** goes in the same message ("the fortress states 90 min for the tour;
 plan it?"); a yes is a line with those minutes, and its reading cites the
 `visit_minutes` finding's `source_ids` as `minutes_source_ids`, so the stop's
 `minutes_origin` is `source`, not `rider` (D-90). A visit with no figure is
-ridden past at zero: ask, never fill it from the break budget.
+ridden past at zero: ask, never fill it from the break budget. **Research
+that weakens a pinned night** — nothing near its area confirmed for the
+evening or the morning — goes in the same message: the night stays, what was
+found is an uncertainty on that day and in its overnight suggestion, and
+moving it is the rider's correction (step 10, procedure §5).
 
 **The floors go in the same message**, read from the newest proposal's days,
 after both rounds and research placed the stops (procedure §5, D-14):
@@ -1185,7 +1194,8 @@ an inventory of it.
 - **No figure in the plan was typed by hand.** Every day came from the
   selected variant through `save-plan`, and every figure put to the rider
   came from a call: a script of yours may inform a judgement, never a figure.
-- `<run>/plans/plan-v<N>.json` validates at exit `0`.
+- `<run>/plans/plan-v<N>.json` validates at exit `0`, or is a partial result
+  reported as one, each check it fails named in the report (step 8).
 - `<run>/workers/` holds the research plan, **one validated result per
   topic** — a worker's, or `save-research-plan`'s not-delegated outcome for a
   topic with no candidates — and the merged candidate list.

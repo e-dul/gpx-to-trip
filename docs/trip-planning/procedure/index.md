@@ -1,6 +1,6 @@
 # Trip-planning operating procedure
 
-Version: 1.10v. Its history is in git.
+Version: 1.11v. Its history is in git.
 
 This document describes the intended behavior of the agent executing trip
 planning. It is separate from AGENTS.md, which governs development.
@@ -9,7 +9,8 @@ planning. It is separate from AGENTS.md, which governs development.
 
 Turn a GPX track and explicit user requirements into a proposed cycling
 itinerary with inspectable calculations, sources, assumptions, and revisions.
-Cooperate with user to refine proposition to match expecations.
+Cooperate with the rider to refine the proposal until it matches their
+expectations.
 
 ## V1 boundaries
 
@@ -76,9 +77,11 @@ docs/specification/, and corrections, which can reach every other step. Read
 the file of the step at hand.
 
 A step's number names it; the order steps run in is each step's *Takes*.
-In two places it is not the numbers' order: §5's first stages — the cut, the
-order, the prefetch — run before §4.1, which shows their result, and §9
-saves a plan version before §8 validates it.
+In three places it is not the numbers' order: §2 and §3 start as soon as
+the run is open, beside §1's opening, which never waits for them (§1); §5's
+first stages — the cut, the order, the prefetch — run before §4.1, which
+shows their result; and §9 saves a plan version before §8 validates it and
+§7 reviews it, since both take the saved plan.
 
 | Step | File |
 |---|---|

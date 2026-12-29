@@ -52,8 +52,9 @@ pass did not ask for — and running again neither replaces the first pass nor
 costs what it did, the local store answering what was already asked. Each pass
 is its own artifact, and the step that reads one says which. Where an answer was
 served from that store rather than from the service, the age of the answer is
-part of the evidence, and a stop that turns on something that changes is re-asked
-rather than read from it.
+part of the evidence. The store decides on its own how long an answer is
+used; what changes for a stop — its hours, whether it is open — is §5's
+research, read from the place's own sources rather than from this pass.
 
 Read the pass's service gaps, not only its counts: a 40 km stretch with no shop, food place or water point
 is what a stage boundary in §4 has to account for. Water is answered from all
