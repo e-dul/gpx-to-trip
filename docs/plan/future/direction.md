@@ -175,6 +175,11 @@ To be moved at scoping, each kept where it is until then:
 
 ## Proposed slices: a draft (2026-12-25)
 
+**Superseded as the way in (owner, 2026-12-29):** slice 14
+(docs/plan/slice-14.md) explores first, what needs a model, the
+architecture and the page, and its last task replaces this draft with the
+V2 scope proposal; its appendix holds the revised cut discussed that day.
+
 **Draft, not complete and not approved.** A proposition drawn from the
 experiments above and v2.md's eight categories, written down so it is not
 lost; the owner postponed the rest of it (2026-12-25). Two decisions are

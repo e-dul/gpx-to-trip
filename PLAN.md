@@ -11,6 +11,38 @@ What every version keeps from V1: a plan makes its limitations visible, and
 never invents facts, hides a constraint violation, or claims a verification
 that did not happen.
 
+**V2's vision, a draft** (owner, 2026-12-29; revised by slice 14's findings,
+approved with § V2 scope). The same trustworthy plan, reached cheaper,
+faster and more clearly:
+
+- *Cheaper and faster, through a responsive and clean page.* A three-day
+  plan in the terminal is chaotic and hard to get right; V2 reaches the plan
+  through a local page for one user.
+- *Faster and local ways of deciding.* A large model only where it judges;
+  the rest code, a widget, or a smaller or local model.
+- *Core features improved* for a better experience.
+- *Speed is every component the package controls*: the wait after each
+  rider answer, discovery, the Overpass query and its cache, the command
+  line, as well as the model.
+- *A backend for more than one front end*: the agent, the page, and others
+  over the same core.
+- *Exploring technologies is an aim of its own*: a framework is chosen
+  deliberately, not only the smallest option.
+
+Held on every new path:
+
+- *Trust as V1 set it.* A click or a smaller model's mapping passes the same
+  validation; code computes every figure; unknown stays unknown.
+- *The rider can still say anything.* Free text is always accepted beside
+  the widgets.
+- *Measured against the skill*, the baseline (decided 2026-12-25): slice
+  11a's closing run cost $5.68 for the planner in 174 turns and 19 min 46 s
+  of model time (docs/plan/future/direction.md). Targets are set from
+  slice 14.
+- *Local where it can be*, which also sends less of the trip out.
+- *Development tools when they give the most impact*: not an afterthought,
+  and not always first.
+
 ## Orientation
 
 Read this section, then the head of the active slice's file: the first slice
@@ -27,8 +59,8 @@ a request, with real delegation to two research workers, every figure from a
 tested tool, a validated plan, and a report written by code as an MD file and
 a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
-commits holding their text are docs/plan/history.md. V2 is being scoped: no
-slice is active.
+commits holding their text are docs/plan/history.md. V2 is being scoped by
+slice 14, an exploration whose output is the scope.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -127,8 +159,8 @@ and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
 ```
-(none: V1 closed as 1.0.0 on 2026-12-29; V2's slices are planned from
-docs/plan/future/direction.md § Proposed slices once the owner approves them)
+14   exploring V2: what needs a model, the architecture, the page;
+     ends with the V2 scope proposal (docs/plan/slice-14.md)
 ```
 
 The slice's file is then started with: what it is for, the tasks in the order
