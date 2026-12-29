@@ -56,11 +56,7 @@ def report_maps(
     if len(points) < 2 or not plan.days:
         return ()
     cumulative = cumulative_distances_m(points)
-    settlements = [
-        place
-        for place in (discovery or {}).get("places") or []
-        if place.get("category") == "settlement" and place.get("name")
-    ]
+    settlements = _settlements(discovery)
     rows = {day.day: day for day in days}
     several = len(plan.days) > 1
     first = plan.days[0]
@@ -124,21 +120,7 @@ def _map(
         name = day.overnight.area if day.overnight is not None else _nearest(settlements, end)
         if name is not None:
             named.append(MapLabel(name, end.lat, end.lon, True, day.end_km))
-    span = (plan_days[0].start_km, plan_days[-1].end_km)
-    taken = {label.name for label in named}
-    for place in settlements:
-        name = place["name"]
-        if (
-            place.get("tags", {}).get("place") in _TOWN_KINDS
-            and span[0] <= float(place.get("at_km", -1)) <= span[1]
-            and name not in taken
-        ):
-            taken.add(name)
-            named.append(
-                MapLabel(
-                    name, float(place["lat"]), float(place["lon"]), False, float(place["at_km"])
-                )
-            )
+    named += _towns(settlements, (plan_days[0].start_km, plan_days[-1].end_km), named)
     whole = covered == len(lines) and bool(heights)
     return MapContent(
         scope,
@@ -151,11 +133,46 @@ def _map(
     )
 
 
-def track_profile(points: Sequence[Point]) -> MapContent:
-    """The whole track's height as one day's profile, no stop or name: the dev page's §2.
+def _settlements(discovery: Mapping[str, Any] | None) -> list[Mapping[str, Any]]:
+    """A discovery pass's named settlements, the places a map may name."""
+    return [
+        place
+        for place in (discovery or {}).get("places") or []
+        if place.get("category") == "settlement" and place.get("name")
+    ]
+
+
+def _towns(
+    settlements: Sequence[Mapping[str, Any]], span: tuple[float, float], named: Sequence[MapLabel]
+) -> list[MapLabel]:
+    """The cities and towns within ``span`` km a map names for orientation, none named twice."""
+    taken = {label.name for label in named}
+    out = []
+    for place in settlements:
+        name = place["name"]
+        if (
+            place.get("tags", {}).get("place") in _TOWN_KINDS
+            and span[0] <= float(place.get("at_km", -1)) <= span[1]
+            and name not in taken
+        ):
+            taken.add(name)
+            out.append(
+                MapLabel(
+                    name, float(place["lat"]), float(place["lon"]), False, float(place["at_km"])
+                )
+            )
+    return out
+
+
+def track_profile(
+    points: Sequence[Point], discovery: Mapping[str, Any] | None = None
+) -> MapContent:
+    """The whole track as one day, no stop: the dev page's §2, and the track before a plan.
 
     Its stretches with no height are the report's (D-09): those of
-    ``MIN_FLAT_STRETCH_KM`` or more, drawn at the level held.
+    ``MIN_FLAT_STRETCH_KM`` or more, drawn at the level held. With
+    ``discovery`` it names the settlements nearest its start and end, and the
+    cities and towns between, as the report's maps do; without, none.
     """
     if len(points) < 2:
         return MapContent(None, (), (), (), ())
@@ -169,7 +186,16 @@ def track_profile(points: Sequence[Point]) -> MapContent:
     )
     line = tuple((points[i].lat, points[i].lon) for i in kept)
     heights = tuple((1, run) for run in runs if len(run) > 1)
-    return MapContent(None, ((1, line),), (), (), (), heights, flat if heights else ())
+    named: list[MapLabel] = []
+    if discovery is not None:
+        settlements = _settlements(discovery)
+        length = cumulative[-1] / 1000.0
+        for km, point in ((0.0, points[0]), (length, points[-1])):
+            name = _nearest(settlements, point)
+            if name is not None and name not in {label.name for label in named}:
+                named.append(MapLabel(name, point.lat, point.lon, True, km))
+        named += _towns(settlements, (0.0, length), named)
+    return MapContent(None, ((1, line),), (), (), tuple(named), heights, flat if heights else ())
 
 
 def profiled(day: DayContent) -> bool:

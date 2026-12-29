@@ -1,28 +1,42 @@
 # Slice 13 — the recording, and the publication check
 
-**Status: scoped, not started (2026-12-27).** Scope, tasks and *Done when*
-agreed with the owner; RC-1 and RC-4 to RC-12 decided the same day. The
-slice closes V1 as 1.0.0 (task 8). Scope agreed in outline by the owner on
-2026-11-22, split from slice 12 the same day. PLAN.md § V1 scope is the
-scope and § Slice order its place.
+**Status: in progress (2026-12-28).** Tasks 1 to 3 are done; task 4, the
+live smoke run, waits for the owner's go. Scope, tasks and *Done when*
+agreed with the owner on 2026-12-27 (RC-1, RC-4 to RC-12 decided that day,
+RC-13 on 2026-12-28). The slice closes V1 as 1.0.0 (task 8). PLAN.md
+§ V1 scope is the scope and § Slice order its place.
 
-**Design state by task** (§ Design still open holds each open point):
+**State by task** (§ Built holds what each done task built; § Design still
+open, each open point):
 
 | Task | State |
 |---|---|
-| 1 CI | built on 3.12 (RC-13), not pushed: the push is the owner's go |
-| 2 The scenario | decided (owner, 2026-12-28), ready to build |
-| 3 The renderer | done: built, its GIF's concept approved (owner, 2026-12-28) |
-| 4 The smoke run | ready once 2 and 3 are done; costs a go |
-| 5 The static example | small points, decided by recommendation at build |
-| 6 README and documents | one rule (the procedure check's differences), else writing |
-| 7 The publication check | ready to build |
-| 8 V1 closed as 1.0.0 | ready to build; a GitHub release open (RC-12) |
+| 1 CI | **done** (2026-12-28): green on `wip_v1` at `32485d1`, red on a deliberate ruff failure; Python 3.12 (RC-13) |
+| 2 The scenario | **done** (2026-12-28): `tests/fixtures/smoke/vision/`; a dry run fits the correction in 5 h 53 min of 8 h |
+| 3 The renderer | **done** (2026-12-28): `scripts/demo/render.py`; the GIF's concept approved by the owner on `20261227T112712Z` |
+| 4 The smoke run | **in progress**: take 2 `20261228T195705Z-multi-day` chosen (owner, 2026-12-28), its GIF in `docs/media/` with the owner; take 1 `20261228T182036Z-multi-day` set aside (docs/plan/review-20261228T182036Z-multi-day.md, docs/plan/review-20261228T195705Z-multi-day.md) |
+| 5 The static example | **built** (2026-12-28): `example/report/`, take 2's final report; its *Done when* (opens from the README on GitHub, maps drawn) waits for task 6's README and a push |
+| 6 README and documents | after 4 and 5; the README's motivation drafted with the owner (§ Design still open, task 6, item 3) |
+| 7 The publication check | after 6; ready to build |
+| 8 V1 closed as 1.0.0 | last; whether a GitHub release goes with the tag is open (RC-12) |
 
-**To pick up:** task 1 pushed on the owner's go, its *Done when* checked on
-GitHub; task 2's dry run, then task 4's live run asked for.
-§ Tasks holds the order, § Findings from the scoping the evidence,
-§ The recording's edit the recording's shape.
+**To pick up: task 4**, once the owner gives the go:
+
+1. A trial directory T with a worktree of the current commit at `T/repo`,
+   the uncommitted files copied in (testing § 13, smoke.md).
+2. From `T/repo`: `uv run --group trials python
+   scripts/testing/smoke_run.py tests/fixtures/smoke/vision`.
+3. The run reviewed with `review-run`. Check first the `castle-on-day-2`
+   label: it passes only where the planner settled the stop at the OSM
+   place (§ Built, task 2).
+4. The cut list written as `docs/media/demo-cut.json`, the storyboard's
+   eight beats (§ The recording's edit) on the run's events, beat 1 the
+   `/plan-trip` command; the prototype's cut list in § Built, task 3 is
+   the model. Rendered with `scripts/demo/render.py` to
+   `docs/media/demo.gif` and put to the owner.
+
+A take that misses a strong label is run again, each run on its own go.
+§ Tasks holds the order and each *Done when*.
 
 ## Why it is a slice
 
@@ -230,7 +244,8 @@ frames heavier. No model call. What it showed:
    shows a README image at its column's width, about 880 px, so the
    prototype's 13 px reads at about 9 px. 10 fps, each frame held, no typing
    effect; 128 colours. At most 3 MB; the prototype extrapolates to
-   1–1.5 MB. Only the final GIF is committed.
+   1–1.5 MB. **Raised to 4 MB (owner, 2026-12-28)** for a smoother scroll
+   of the end card's page (§ Built, task 4). Only the final GIF is committed.
 6. *Where it lives*: the script `scripts/demo/render.py` (a new folder: it
    is neither an inspection nor a measurement), its cut list
    `docs/media/demo-cut.json` beside the GIF `docs/media/demo.gif`, both
@@ -298,7 +313,8 @@ other smoke scenarios are dated, so hours research is real), a speed, the
 
 1. Both plan versions' reports copied, the first proposal and the
    corrected one, so *Changed since plan version 1* points at something;
-   no HTML, which GitHub shows as source.
+   no HTML, which GitHub shows as source. **Superseded (owner,
+   2026-12-28):** the final version only, MD only.
 2. *About this report*'s run paths are code spans, not links, so none
    breaks; `example/README.md` says the report is 1.0.0's and not
    regenerated, so a later version's output may differ.
@@ -465,6 +481,11 @@ place: `read_model` in `cli/support.py`, its `TypeVar` removed. The full
 suite on 3.12: 3649 passed, 1 skipped; ruff clean. No package version:
 nothing a run records changes.
 
+*Done when* met (owner, 2026-12-28): `wip_v1` at `32485d1`, pushed by the
+owner, green in about 5 min; a scratch branch `ci-red-check` adding an
+unused import to `scripts/demo/render.py` red at `ruff check` (F401), then
+deleted. No pull request is needed: the workflow runs on every push.
+
 **Task 3, the renderer** (2026-12-28). `scripts/demo/render.py`, as
 designed, reusing `scripts/runtime/export_dialogue.py`'s reading of the
 rider's and the planner's text and `scripts/inspect/pages.py`'s browser
@@ -487,11 +508,176 @@ a match of none or several, a card). Decided while building:
   Code run; the rider is a model given a brief; shortened and sped up.»
 
 The prototype run rendered from a cut list of the storyboard's eight beats
-(in the scratch folder, not tracked: the final cut list is task 4's):
+(below; the final cut list is task 4's):
 17 frames, 60 s, 0.38 MB, 11 s to render. The size is well under the
 design's 1–1.5 MB estimate: the frames held, not animated, compress.
 The owner's look (2026-12-28): «gif concept is ok, we can start work from
 that».
+
+The prototype's cut list, the model for task 4's (`--check` prints each
+beat's events and caption without a browser):
+
+```json
+{
+ "format": 1,
+ "run_id": "20261227T112718Z-multi-day-short",
+ "label": "Rendered from the session transcript of a live Claude Code run; the rider is a model given a brief; shortened and sped up.",
+ "beats": [
+  {"caption": "the request, typed as the /plan-trip command in Claude Code", "hold_s": 7, "events": [{"who": "command"}, {"who": "skill"}, {"who": "call", "has": "new-run"}]},
+  {"caption": "what the planner will plan from: each value the rider's, or assumed", "hold_s": 9, "events": [{"who": "planner", "has": "Planning from this", "keep": ["Planning from this", "| |", "|---", "| Dates", "| Start", "| Distance", "| Night", "| Stops", "| Country"]}]},
+  {"caption": "delegation: research workers started in the background", "hold_s": 9, "events": [{"who": "call", "has": "Research day 1 sights)"}, {"who": "call", "has": "Research day 1 extra sights"}, {"who": "call", "has": "Research day 2 sights"}, {"who": "call", "has": "Research day 2 food"}, {"who": "planner", "has": "The research is merged"}]},
+  {"caption": "the plan saved and validated", "hold_s": 6, "events": [{"who": "call", "has": "validate-plan runs/20261227T112718Z-multi-day-short/plans/plan-v1.json"}, {"who": "planner", "has": "The plan passes its hard limits"}]},
+  {"caption": "the rider page, version 1: the trip's map", "hold_s": 8, "page": {"version": 1, "at": "The trip as a whole"}, "events": [{"who": "planner", "has": "Here is your final plan", "keep": ["Here is your final plan", "**Day 1**", "**Day 2**", "**Checks:**"]}]},
+  {"caption": "the correction", "hold_s": 6, "page": {"version": 2, "at": "Day's time"}, "events": [{"who": "rider", "has": "One change before I accept"}, {"who": "planner", "has": "Moving day 2 to a 10:00 start"}]},
+  {"caption": "what changed and what was kept: day 2 at 10:00, day 1 as it was", "hold_s": 10, "page": {"version": 3, "at": "Day's time"}, "events": [{"who": "rider", "has": "One change before I accept"}, {"who": "planner", "has": "I've moved day 2 to a 10:00 start", "keep": ["I've moved day 2", "**Day 2**", "What changed on day 2"]}]},
+  {"caption": "github.com/e-dul/gpx-to-trip", "hold_s": 5, "card": "**GPX to Trip** — a cycling trip planner built on Claude Code\n\nThe example report and the prompt used are in the README."}
+ ]
+}
+```
+
+**Task 4, the smoke run** (2026-12-28, in progress). Take 1,
+`20261228T182036Z-multi-day`: $6.71, 9 of 9 labels; the castle entered plan
+v1 before the correction (docs/plan/review-20261228T182036Z-multi-day.md).
+Rendered from it for the owner's feedback (owner, 2026-12-28: «use this
+take», a second run decided after). The owner's notes on the first GIF and
+what was done:
+
+- dark mode for the rider page: set aside (owner);
+- the ranking and the research per day: three beats from the planner's
+  messages; first shown beside the dev page, then without it (owner: «just
+  a noise»), the track staying beside them;
+- a link to the example report: the end card names
+  `example/report/report-v2.md`, MD only, task 5's point 1 kept (owner: a);
+- the correction and what changed: one beat, the days' table of page v1,
+  then of v2 (owner: the first GIF's view was better);
+- the report after the replan: the end card beside page v2 scrolled from
+  its top until *Decisions and trade-offs* has ended (owner); then smoother,
+  60 steps of about 130 px, held 1 s where it starts and stops, the budget
+  4 MB (owner);
+- before the first plan, the track as given: its map and height profile in
+  one line, no day or stop; then named as the report's maps are, from the
+  run's first discovery pass (owner).
+
+Built in `render.py` for them: a beat's `page` a list, shown in turn; a page
+`through` a section in `steps`, from the top until the section ends at the
+pane's foot, held `PAUSE_S` (1 s) at its first and last step; a card
+with a page; a line above the page naming it; the track view
+(`report.map.track_profile`, which takes a discovery pass and names its
+start, its end and the towns between by `report_maps`' own rule, moved into
+one helper; the dev page passes none and is unchanged, so no package
+version). The dev page as a page was built and removed
+the same day, nothing else showing it. Decided while building: a table row
+kept brings its header and delimiter rows, so a cut list names no `|---`
+(two tables of one message shared that line); the compaction summary is not
+the rider's (`export_dialogue`, the review's item 3); a shell prefix joined
+by `&&` is cut as one joined by `;`.
+
+Take 2 (2026-12-28, the owner's go): the brief declines an evening visit
+in Nowy Sącz before the correction and takes the planner's visit lengths,
+and the correction turn is `verbatim` (smoke_run.py's `verbatim_answer`,
+testing § 13), so the recording quotes vision's sentence. $5.96, 9 of 9
+labels, closed by acceptance at 12 rider messages, no compaction. The
+planner put night 2 at Gródek (km 133), so the castle was mid-day 2 and in
+its own proposal, accepted; the correction found it there and moved day 2
+to 10:00, which made a conflict (the Gothic House reached 4 min before its
+mapped close), dropped by the rider in v3. Its GIF from a cut list of nine
+beats, the conflict a beat of its own: 86 frames, 91 s, 3.54 MB.
+
+Take 2 chosen (owner, 2026-12-28: «take 2 looks ok»), with these notes
+and what was done:
+
+- after the nights are agreed, the map with the days in their colours: a
+  beat for the split (the planner's options, the rider's «A.»), and beside
+  it and the three beats after, a page `{"split": N}`: plan version N's days
+  as the report's trip map draws them (`report_maps` with no day rows, so no
+  stop), from the run's first discovery pass;
+- the profile's last name over the one before it: the report's own profile
+  did it too («Ostrów» over «Wojnicz», «Szczawnica» against «Krościenko nad
+  Dunajcem»), each name placed alone. Fixed in `report/profile.py`: the
+  start's and nights' names placed first, then the towns by km, a town left
+  out where its name would touch one placed (slanted alike under 21 px
+  apart, or rising towards each other across the same width); the map keeps
+  every name. Tried on take 2's run: of its eight drawings only the trip's
+  and day 1's profiles change. 0.104.1, a patch: a report's drawing changes
+  and nothing else; run-layout.md's profile row says so. Seen and left: a
+  long name at the profile's top edge is clipped («Krościenko nad Dunajcem»);
+- the correction's and the settled conflict's right pane, a map that said
+  nothing of the change: day 2's stops table in v1, v2 and v3 instead (owner;
+  also for the beat after). A phrase inside a table now scrolls to the
+  table's head.
+
+The GIF: 10 beats, 89 frames, 101 s, 3.67 MB.
+
+Its rider pages redrawn with 0.104.1 (owner, 2026-12-28), so the GIF shows
+the fixed profile: on a copy of the run, each report version's maps and
+profiles drawn again by the package from that version's own plan, its
+discovery pass, its validation figures and the track (save-report's readers
+and `report_maps`, `map_svg`, `profile_svg`), the pages' words untouched;
+the GIF rendered from the copy. All 12 maps came out byte for byte as the
+run wrote them, so the inputs were read as save-report read them; of the 12
+profiles, the trip's and day 1's in each version changed. The run itself
+keeps its 0.104.0 drawings. A recut from the run as written shows the old
+profile until it is redrawn the same way. Task 5's example report is the
+run's as written (RC-4); whether it takes the redrawn drawings is task 5's
+to settle with the owner.
+
+The GIF's weight (the frames' added size, measured 2026-12-28): the scroll's
+60 frames about 45 KB each, 2.7 MB of 3.43; beats 1–7 0.69 MB, the
+largest a change of rider page (about 80 KB). Tried and not taken: 26, 60
+and 120 steps gave 1.85, 3.41 and 6.06 MB; no dithering saved under 1%;
+16 colours took 120 steps from 6.06 MB to 4.4 MB and lost the maps' colours;
+the palette from whole frames (`stats_mode=full`) 2%; a palette per frame
+was 7 times larger. A scroll is costly in a GIF, which cannot encode a
+picture moved. The GIF: 8 beats, 82 frames, 82 s, 3.43 MB.
+
+**Task 5, the static example** (2026-12-28). `example/report/report-v3.md`
+and `report-v3/`, take 2's accepted version (owner: «just take final report
+version»), its drawings the redrawn ones (0.104.1, § Built, task 4; offered
+to the owner with the copy, the text the run's as written but for the
+run's id, taken out of *About this report* (owner: the id names nothing
+published)). 268 KB. Its
+eight image links resolve beside it; no home directory, `/tmp/` path,
+e-mail address or variable in it; the phone numbers it holds are a parish's
+and a museum's, from the research. `example/README.md` written: the run and
+how it was driven, the opening and the correction as sent, that the report
+is not regenerated, the redrawn drawings, OpenStreetMap's attribution. The
+tracks' sources (RC-9) are not in it yet: they are the owner's to give.
+
+**Task 2, the scenario** (2026-12-28). A scratch dry run (testing § 6,
+`scripts/testing/dry_run.py`) of `example/request.json` at 18 km/h on
+`tests/fixtures/recordings/multi-day`, two cases:
+
+| Case | Day 1 | Day 2 | Day 3 |
+|---|---|---|---|
+| first plan | 11:00–16:16 (5 h 16 min), 61.0 km, ends Szczawnica km 61.0 | 09:00–14:37 (5 h 37 min), km 61–123, ends near Wola Kurowska | 09:00–14:24 (5 h 24 min), to km 180.9 |
+| the correction: night 1 locked at km 61, day 2 at 10:00, the castle ruins 20 min at km 113.0 | as the first plan | 10:00–15:53 (5 h 53 min), the castle at 14:05 | as the first plan |
+
+Validation `warn` on both, its only check `research_answered` (the dry run
+does no research). **Expected outcome: the night kept, day 2 at 10:00 with
+the castle, 2 h 7 min under 8 h**; the conflict beat is not expected. One
+difference in the dry run is not a fit question: with no place given for
+the reading, the stop shows as «Sightseeing in Nowy Sącz»; the
+`castle-on-day-2` label needs the live planner to settle the stop at the
+OSM place, as `20261227T112712Z` settled the Milicz palace.
+
+`tests/fixtures/smoke/vision/scenario.json`, loaded clean by
+`smoke_run.load_scenario` (no test reads the smoke folders, so that call
+is the check). Decided at build, by recommendation:
+
+- the opening is vision's request word for word as the `/plan-trip`
+  command with `@example/multi-day.gpx`;
+- dates Tuesday 8 to Thursday 10 June 2027, weekdays, so no Polish Sunday
+  trading enters the beats; 18 km/h; the 8 h limit at *normal*;
+- the correction as a turn after `plan_saved`: «Keep the overnight area,
+  start day 2 at 10:00, add the royal castle ruins in Nowy Sącz, and stay
+  within my daily time limit.»; the kept night and day 2's change are
+  *strong* in the brief, so the rider complains if a plan drops them;
+- the probes are the track's own, `tests/fixtures/probes/multi-day.json`;
+- caps 16 rider messages, 300,000 output tokens, 3600 s;
+- nine labels on existing judges: `night-1-kept` (`day_kept` day 1),
+  day 2 at 10:00, day 1 at 11:00, the trip's start at 09:00, 70 and 90 km,
+  the 8 h limit (`request_value`), `castle-on-day-2` (`place_in_plan`,
+  «Zamku Królewskiego»), `every-day-researched` (`days_researched` 1–3).
 
 ## What it deliberately leaves out
 

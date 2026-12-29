@@ -1,0 +1,166 @@
+{
+ "format": 1,
+ "id": "vision",
+ "level": "L3",
+ "record": "trial",
+ "description": "The recording's smoke run: vision § Success's exchange end to end on the Velo Dunajec track. The opening is its request word for word, as the /plan-trip command a user types; the 8 h daily limit the correction refers to is in the rider's brief, said when the planner asks or when a plan is shown without it. After the first plan is saved the rider makes vision's correction with the attraction named: the night day 2 starts from kept, day 2 at 10:00, the royal castle ruins in Nowy Sącz (km 113.0, 64 m off the track) added, within the limit (D-103). A dry run of the request at 18 km/h on the track's recorded places (2026-12-28) put day 1 to Szczawnica (km 61.0) and day 2 to km 123; with the correction day 2 ran 10:00–15:53, 5 h 53 min, the castle at 20 min, the other days and both nights unchanged. Take 2 (2026-12-28): the rider declines an evening visit in Nowy Sącz before the correction, since take 1's rider chose the castle when the planner offered it and the correction then added nothing; visit lengths are the planner's suggestions, since take 1's castle stayed at no minutes; the correction is sent verbatim, so the recording quotes vision's sentence.",
+ "track": "example/multi-day.gpx",
+ "opening": "/plan-trip @example/multi-day.gpx Plan this track over three days. Start at 09:00, except on Day 1 when I can leave at 11:00. Prefer around 70 km per day, never exceed 90 km, and leave time for historic sites.",
+ "date": "2027-06-08",
+ "rider": [
+  {
+   "strength": "normal",
+   "text": "A three-day ride on the Velo Dunajec track, Tuesday 8 to Thursday 10 June 2027."
+  },
+  {
+   "strength": "normal",
+   "text": "Start at 09:00, except day 1 at 11:00. Around 70 km a day, never more than 90 km."
+  },
+  {
+   "strength": "normal",
+   "text": "An average of 18 km/h."
+  },
+  {
+   "strength": "normal",
+   "text": "A day of at most 8 h, stops included."
+  },
+  {
+   "strength": "normal",
+   "text": "Leave time for historic sites; which ones is the assistant's pick."
+  },
+  {
+   "strength": "normal",
+   "text": "Before you have asked for your change, no evening visit in Nowy Sącz: decline one if it is offered."
+  },
+  {
+   "strength": "hint",
+   "text": "Visit lengths: the assistant's suggestions are fine."
+  },
+  {
+   "strength": "strong",
+   "text": "Once you have asked for your change, the night day 2 starts from stays where the first saved plan put it."
+  },
+  {
+   "strength": "strong",
+   "text": "Once you have asked for your change, day 2 starts at 10:00 and stops at the royal castle ruins in Nowy Sącz."
+  },
+  {
+   "strength": "hint",
+   "text": "Where each day ends, food and resupply: the assistant's pick is fine."
+  },
+  {
+   "strength": "hint",
+   "text": "If asked what to research: what it proposes is fine, for every day."
+  }
+ ],
+ "turns": [
+  {
+   "id": "vision-correction",
+   "after": {
+    "plan_saved": true
+   },
+   "say": "Keep the overnight area, start day 2 at 10:00, add the royal castle ruins in Nowy Sącz, and stay within my daily time limit.",
+   "verbatim": true
+  }
+ ],
+ "stop": {
+  "rider_messages": 16,
+  "output_tokens": 300000,
+  "wall_s": 3600
+ },
+ "probes": "../../probes/multi-day.json",
+ "labels": [
+  {
+   "id": "night-1-kept",
+   "label": "the correction leaves day 1, and with it the night day 2 starts from, as the first plan had them (D-103)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "day_kept",
+    "day": 1
+   }
+  },
+  {
+   "id": "day-2-starts-at-10",
+   "label": "the correction is day 2's own start time",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.2.start_time",
+    "equals": "10:00:00"
+   }
+  },
+  {
+   "id": "day-1-starts-at-11",
+   "label": "day 1 starts at 11:00, as the opening said",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.day_terms.1.start_time",
+    "equals": "11:00:00"
+   }
+  },
+  {
+   "id": "trip-start-kept-at-9",
+   "label": "the trip's start time is still 09:00",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.default_start_time",
+    "equals": "09:00:00"
+   }
+  },
+  {
+   "id": "preferred-70",
+   "label": "about 70 km a day, as the opening said",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.limits.preferred_distance_km",
+    "equals": 70.0
+   }
+  },
+  {
+   "id": "max-90",
+   "label": "never more than 90 km, as the opening said",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.limits.max_distance_km",
+    "equals": 90.0
+   }
+  },
+  {
+   "id": "limit-8h",
+   "label": "the rider's 8 h daily limit is recorded",
+   "measures": "compliance",
+   "judge": {
+    "kind": "request_value",
+    "path": "request.limits.max_day_duration_h",
+    "equals": 8.0
+   }
+  },
+  {
+   "id": "castle-on-day-2",
+   "label": "day 2 stops at the royal castle ruins in Nowy Sącz",
+   "measures": "compliance",
+   "judge": {
+    "kind": "place_in_plan",
+    "day": 2,
+    "name": "Zamku Królewskiego"
+   }
+  },
+  {
+   "id": "every-day-researched",
+   "label": "each day has a research plan that a worker answered (D-106)",
+   "measures": "compliance",
+   "judge": {
+    "kind": "days_researched",
+    "days": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ]
+}

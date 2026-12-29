@@ -7,7 +7,7 @@ import dataclasses
 from helpers.report_helpers import written_plan
 
 from gpx_to_trip.report.content import day_contents
-from gpx_to_trip.report.map import profiled, report_maps
+from gpx_to_trip.report.map import profiled, report_maps, track_profile
 from gpx_to_trip.utils.geo import Point, cumulative_distances_m, point_at_km
 
 # A straight track east along 50° N, about 72 km, a point every 72 m.
@@ -59,6 +59,19 @@ def test_towns_are_named_once_and_a_days_start_and_end_whatever_their_kind():
 
     names = [(label.name, label.emphasis) for label in view.labels]
     assert names == [("Example Town", True), ("Example Lake", True), ("Midway", False)]
+
+
+def test_the_track_before_a_plan_names_its_ends_and_the_towns_as_a_trip_map_does():
+    """Its end at km 72 has no settlement within 3 km, so only its start and Midway are named."""
+    view = track_profile(TRACK, DISCOVERY)
+
+    names = [(label.name, label.emphasis) for label in view.labels]
+    assert names == [("Example Town", True), ("Midway", False)]
+    assert (view.stops, view.ends, [day for day, _ in view.lines]) == ((), (), [1])
+
+
+def test_the_track_without_a_discovery_pass_names_nothing():
+    assert track_profile(TRACK).labels == ()
 
 
 def test_several_days_give_the_trip_map_unnumbered_and_one_numbered_map_a_day():

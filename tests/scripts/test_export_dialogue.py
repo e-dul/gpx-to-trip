@@ -299,6 +299,34 @@ def test_a_headless_sessions_rider_has_no_origin_and_is_still_the_rider(tmp_path
     ]
 
 
+def test_a_headless_sessions_compaction_summary_is_not_the_riders(tmp_path, run):
+    """An auto-compaction writes its summary as a ``user`` record marked ``isCompactSummary``."""
+    records = _headless(
+        [
+            _invoked(1, "a trip"),
+            _planner(3, _text(f"working in runs/{RUN}")),
+            _user(4, "start day 2 at 10:00"),
+            _user(
+                5,
+                "This session is being continued from a previous conversation that ran out "
+                "of context. Summary: the rider asked to start day 2 at 10:00.",
+                isCompactSummary=True,
+                isVisibleInTranscriptOnly=True,
+            ),
+            _planner(6, _text("Day 2 now starts at 10:00.")),
+        ]
+    )
+
+    rows = export.dialogue(_transcript(tmp_path, records), run)
+
+    assert [(row["role"], row["text"]) for row in rows] == [
+        ("rider", "a trip"),
+        ("planner", f"working in runs/{RUN}"),
+        ("rider", "start day 2 at 10:00"),
+        ("planner", "Day 2 now starts at 10:00."),
+    ]
+
+
 def test_a_headless_sessions_message_queued_mid_turn_is_the_riders(tmp_path, run):
     """D-97: the 2026-12-23 smoke run lost «… I want 1 h walking Głogów old town», sent while
     the planner worked: the Agent SDK queued it with no origin, beside the planner's own task

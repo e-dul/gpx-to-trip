@@ -184,6 +184,26 @@ def test_a_bad_scenario_is_refused(tmp_path, change, problem):
         smoke_run.load_scenario(folder)
 
 
+def test_a_turn_whose_verbatim_is_not_a_boolean_is_refused(tmp_path):
+    folder = tmp_path / "smoke" / "bad"
+    folder.mkdir(parents=True)
+    (tmp_path / "probes").mkdir()
+    shutil.copy(FIXTURES / "probes" / "single-day.json", tmp_path / "probes")
+    scenario = json.loads((SMOKE / "route-1-baseline" / "scenario.json").read_text())
+    turn = {"id": "t", "after": {"plan_saved": True}, "say": "x", "verbatim": "yes"}
+    (folder / "scenario.json").write_text(json.dumps({**scenario, "turns": [turn]}))
+    with pytest.raises(ValueError, match="verbatim is true or false"):
+        smoke_run.load_scenario(folder)
+
+
+def test_a_verbatim_turn_is_the_riders_answer_as_written_and_no_other_is():
+    turn = {"id": "t", "after": {"plan_saved": True}, "say": "Keep the night.", "verbatim": True}
+    answer = smoke_run.verbatim_answer(turn)
+    assert (answer["reply"], answer["accept"], answer["cost_usd"]) == ("Keep the night.", False, 0)
+    assert smoke_run.verbatim_answer({**turn, "verbatim": False}) is None
+    assert smoke_run.verbatim_answer(None) is None
+
+
 def test_the_proposal_and_the_plan_are_read_by_the_registers_names(route_1):
     for names in (smoke_run.proposal_names(route_1), smoke_run.plan_names(route_1)):
         assert {"Przełęcz Wilcza", "Twierdza Srebrna Góra", "Jezioro Bielawskie"} <= set(names)

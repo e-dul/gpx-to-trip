@@ -58,6 +58,9 @@ A `scenario.json` (§ 8) at `level: L3`, `record: trial`, in
   {"plan_saved": true}, "say"}`, each fired once, on the run's documents read
   after a reply, never on the planner's text, and given to the rider model
   as what to say in its next reply, so a pending question is still answered;
+  a turn marked `"verbatim": true` is sent as written instead, no model
+  asked, where no question is pending and the words are to be quoted (the
+  recording's correction, after a saved plan);
 - `stop`, the caps: `rider_messages` (the opening counted, a progress ask not), `output_tokens`
   (the planner session's alone), `wall_s`;
 - `probes`, the track's probe file; `labels`, each with a judge:

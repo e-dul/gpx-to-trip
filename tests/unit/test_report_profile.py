@@ -102,3 +102,27 @@ def test_a_stretch_with_no_height_is_dashed_at_the_held_level_and_labelled():
     (pin,) = [c for c in pins if start[0] < float(c.get("cx")) < held[0]]
     assert float(pin.get("cy")) == start[1]
     assert "no height, counted flat" in _texts(profile_svg(view, "Height of day 1"))
+
+
+def _named(labels) -> list[str]:
+    """The names pinned above the profile: its slanted texts."""
+    root = ET.fromstring(profile_svg(_view(labels=labels), "Height of day 1"))
+    return [t.text or "" for t in root.iter(f"{_NS}text") if t.get("transform")]
+
+
+def test_a_town_too_close_to_a_night_is_left_out_the_night_kept_whatever_their_order():
+    """Two names slanted alike 1.5 km apart (about 16 px) would touch: the night's stays."""
+    town = MapLabel("Szczawnica", 50.0, 16.4, False, 40.0)
+    night = MapLabel("Krościenko nad Dunajcem", 50.0, 16.42, True, 41.5)
+    assert _named((town, night)) == ["Krościenko nad Dunajcem"]
+
+
+def test_names_rising_towards_each_other_across_the_same_width_do_not_both_stand():
+    """The end's name rises left over a town's rising right: the town is left out."""
+    town = MapLabel("Wojnicz", 50.0, 16.95, False, 66.0)
+    end = MapLabel("Ostrów", 50.0, 17.0, True, 70.0)
+    assert _named((town, end)) == ["Ostrów"]
+
+
+def test_names_far_enough_apart_all_stand():
+    assert _named(_view().labels) == ["Start & Co", "Midway"]

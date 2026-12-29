@@ -170,6 +170,8 @@ def load_scenario(folder: Path) -> dict[str, Any]:
         after = (turn or {}).get("after") or {}
         if not (turn.get("id") and turn.get("say") and set(after) & set(TRIGGERS)):
             problems.append(f"a turn is not {{id, after: {{{'|'.join(TRIGGERS)}}}, say}}: {turn!r}")
+        if not isinstance(turn.get("verbatim", False), bool):
+            problems.append(f"a turn's verbatim is true or false: {turn!r}")
     for label in scenario.get("labels") or []:
         kind = (label.get("judge") or {}).get("kind")
         if kind is not None and kind not in JUDGES:
@@ -379,6 +381,26 @@ TRIGGERS = {
     "proposal_has": lambda run, value: all(_holds(proposal_names(run), n) for n in value),
     "plan_saved": lambda run, value: bool(value) and _newest(run, "plan") is not None,
 }
+
+
+def verbatim_answer(turn: dict | None) -> dict[str, Any] | None:
+    """A verbatim turn's message as the rider's answer, sent as written; None for any other.
+
+    No model is asked, so it answers no pending question: a scenario marks a
+    turn verbatim only where the planner waits on none, such as after a saved
+    plan, and where the recording quotes the words.
+    """
+    if not (turn and turn.get("verbatim")):
+        return None
+    return {
+        "reply": turn["say"],
+        "off_brief": [],
+        "complaints": [],
+        "accept": False,
+        "usage": None,
+        "cost_usd": 0.0,
+        "wall_s": 0.0,
+    }
 
 
 def due_turn(scenario: dict, run: Path | None, fired: set[str]) -> dict | None:
@@ -651,7 +673,8 @@ async def converse(
     async def ask_rider(due: str | None, wrap: bool, turn: dict | None) -> dict[str, Any]:
         """The rider model's next message, one retry on a reply with no JSON; its call kept."""
         seen = [r for r in recorder.dialogue if r["role"] in ("rider", "planner")]
-        for _ in range(2):
+        answer = verbatim_answer(turn)
+        for _ in range(0 if answer else 2):
             answer = await rider_model.rider_turn(
                 scenario["rider"], seen, rider_cwd, due=due, wrap_up=wrap, model=rider_name
             )

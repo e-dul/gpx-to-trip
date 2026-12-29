@@ -116,7 +116,12 @@ def _rider_texts(record: dict) -> list[str]:
                 if result.get("is_error") and REJECTED in text:
                     reasons.append(text.split(REJECTED, 1)[1].strip())
             return [reason for reason in reasons if reason]
-        if record.get("isMeta") or not _from_rider(record.get("origin"), record):
+        # The harness's summary of a compacted context is a user record with no origin.
+        if (
+            record.get("isMeta")
+            or record.get("isCompactSummary")
+            or not _from_rider(record.get("origin"), record)
+        ):
             return []
         texts = _blocks(content)
     else:

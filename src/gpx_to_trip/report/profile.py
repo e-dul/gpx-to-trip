@@ -3,7 +3,9 @@
 Beside each map, in its style: the track's height per day in the day's
 colour, the stops as pins numbered as on the map and in the timeline,
 merged where they would overlap, each day's end a square, and the towns and
-each day's start and end as named pins above. From ``MapContent.profile``
+each day's start and end as named pins above. A name that would touch one
+already placed is left out, the start's and the nights' placed first: the
+map beside it names them all. From ``MapContent.profile``
 and the km each stop, end and name carries; nothing computed but the
 drawing's positions. No profile where the track records no heights.
 
@@ -28,6 +30,11 @@ _PIN_TOP = 84
 _MIN_RISE_M = 50.0
 _EDGE_KM = 0.05
 _TICK_STEPS = (1, 2, 5, 10, 20, 25, 50, 100, 200)
+# A name's slant at 35°: its run across the width, about 6.5 px a character
+# at 11 px, and the pin spacing two names slanted alike need to clear each
+# other (11 px of text over sin 35°).
+_NAME_RUN_PX = 0.82 * 6.5
+_NAME_GAP_PX = 21.0
 
 
 def profile_svg(content: MapContent, title: str) -> str:
@@ -83,12 +90,18 @@ def profile_svg(content: MapContent, title: str) -> str:
         ]
     for stretch in flat:
         out += _flat_stretch(*stretch, x, y)
-    for label in content.labels:
+    placed: list[tuple[bool, float, float]] = []
+    for label in sorted(content.labels, key=lambda label: (not label.emphasis, label.at_km)):
         # A day's end is its own km, a few metres past the last height
         # sampled: within the tolerance it is pinned at the profile's edge.
-        if first - _EDGE_KM <= label.at_km <= last + _EDGE_KM:
-            km = min(max(label.at_km, first), last)
-            out += _name_pin(label.name, x(km), y(height_at(km)), label.emphasis)
+        if not first - _EDGE_KM <= label.at_km <= last + _EDGE_KM:
+            continue
+        km = min(max(label.at_km, first), last)
+        span = _name_span(label.name, x(km))
+        if any(_names_touch(span, other) for other in placed):
+            continue
+        placed.append(span)
+        out += _name_pin(label.name, x(km), y(height_at(km)), label.emphasis)
     for end in content.ends:
         ex, ey = x(end.at_km), y(height_at(end.at_km))
         out.append(
@@ -170,6 +183,25 @@ def _axes(first: float, last: float, low: float, high: float, x, y) -> list[str]
     return out
 
 
+def _leftward(name: str, px: float) -> bool:
+    """Whether a name at ``px`` rises to the left, as it would run past the right edge."""
+    return px + 2 + _NAME_RUN_PX * len(name) > _WIDTH - 4
+
+
+def _name_span(name: str, px: float) -> tuple[bool, float, float]:
+    """Which way a name rises, and the width it runs across, from its pin."""
+    run = _NAME_RUN_PX * len(name)
+    return (True, px - run, px) if _leftward(name, px) else (False, px, px + run)
+
+
+def _names_touch(a: tuple[bool, float, float], b: tuple[bool, float, float]) -> bool:
+    """Two slanted names alike too close at their pins, or rising towards each other across."""
+    if a[0] == b[0]:
+        pin_a, pin_b = (a[2], b[2]) if a[0] else (a[1], b[1])
+        return abs(pin_a - pin_b) < _NAME_GAP_PX
+    return a[1] < b[2] and b[1] < a[2]
+
+
 def _name_pin(name: str, px: float, py: float, emphasis: bool) -> list[str]:
     """A settlement's pin: a thin rule up from the profile to its name, slanted above.
 
@@ -177,7 +209,7 @@ def _name_pin(name: str, px: float, py: float, emphasis: bool) -> list[str]:
     right edge (about 6.5 px a character at this size).
     """
     weight = ' font-weight="bold"' if emphasis else ""
-    leftward = px + 2 + 0.82 * 6.5 * len(name) > _WIDTH - 4
+    leftward = _leftward(name, px)
     tx, angle = (px - 2, 35) if leftward else (px + 2, -35)
     anchor = ' text-anchor="end"' if leftward else ""
     return [
