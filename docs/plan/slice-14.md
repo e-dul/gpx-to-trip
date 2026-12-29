@@ -9,11 +9,11 @@ draft V2 vision it is measured against, and § Slice order its place.
 |---|---|
 | 1 Evidence | **built** (2026-12-29): `scripts/measure/turn_labels.py`, 7 runs labelled, 79 cases written; the owner's look at the findings is left (§ Built, task 1) |
 | 2 Architecture spike | **done** (2026-12-29): plain Python with Pydantic AI, LangGraph the fallback when required (owner; § Built, *Task 2: the comparison and the decision*) |
-| 3 UI spike | next; the questions task 2 leaves it are listed in § Tasks, task 3 |
-| 4 Scope proposal | last |
+| 3 UI spike | **built** (2026-12-29): `prototypes/page/`, a demo of the page played back from slice 11a's run, seen and accepted by the owner (§ Built, task 3) |
+| 4 Scope proposal | last; starts from the page's iterations agreed 2026-12-29 (§ Tasks, task 4) |
 
-**To pick up:** task 3's scope, from its notes (§ Tasks, task 3, *Questions
-task 2 leaves*). The owner's look at task 1's findings is still open (§ Built,
+**To pick up:** task 4, from § Tasks, task 4 and what task 3 leaves open
+(§ Built, task 3). The owner's look at task 1's findings is still open (§ Built,
 task 1, *What it shows*). The time box is the owner's, kept without a figure
 (§ Design still open, item 1).
 
@@ -157,35 +157,65 @@ options above with the prototype's figures (time per node, the model call's
 cost) and a recommendation. Live model calls need the owner's go, costed
 first.
 
-### 3. UI spike: a page over one recorded run
+### 3. UI spike: a demo of the page, played back from a recorded run
 
-**Before scoping, read *Questions task 2 leaves*** at the end of this task: nine
-questions the page has to consider, the chat pane among them.
+**Scoped with the owner, 2026-12-29.** A prototype of iteration 1's page
+(task 4, *The page's iterations*), with no planner and no model behind it: it
+opens a closed run and plays it back, as the demo GIF shows one, but stepped
+through by hand. It replaces the first scope, one variant chosen by a click:
+clicks are iteration 3. It lives in `prototypes/`, on `prototypes_v2`;
+iteration 1 is built afterwards as a slice of its own.
 
-A local page over a recorded run of a public example track
-(`example/multi-day.gpx` or `example/multi-day-alt.gpx`):
+The run is slice 11a's, `20261223T082700Z-multi-day-alt`, on the public
+`example/multi-day-alt.gpx`.
 
-- the route on an OpenStreetMap map, with the days and the stops;
-- one working question: the variant choice. A click calls the same core
-  function or composes a rider message, never a second path to the plan
-  (D-97, D-98), on a scratch copy of the run;
-- the run's intermediate data as `scripts/inspect/dev_page.py` shows it,
-  so the page is a development view as well as the rider's, if task 2's
-  state makes that cheap.
+- **Playback.** The dialogue, the events and each document's `written_at` are
+  all timestamped, so what the page shows at time T is a function of what the
+  run held at T. Forward and back by rider message and by step.
+- **The chat, cleaner than the console.** The text that ends a planner turn is
+  a message; the texts between its calls fold into one progress line. In this
+  run 16 of 39 planner texts were the last before the rider's reply, 21 of 89
+  in slice 11's, 5 of 43 in slice 9c's. Days mixed inside one message stay as
+  they are: that is the planner's wording (iteration 2a).
+- **The pane beside it.** The track and its height profile when the GPX is
+  loaded; settlements after discovery; the nights and days once a variant is
+  chosen; the stops as they are taken; then a switch between the map and the
+  report's versions. The days and stops are drawn from the newest stage
+  proposal and its selection, not from the plan: in this run the proposals
+  held stops from minute 5, and the first saved plan came at minute 35.
+  `report.map.report_maps` takes a plan, so the prototype needs its own
+  reading of a proposal.
+- **The map** on OpenStreetMap tiles, on by default, with a switch (§ Design
+  still open, item 3).
+- **The debug view.** Per rider message: the turns and their labels, the
+  calls, tokens, time and the documents written, from `turn_labels.py` and
+  `transcript_stats.py`. Which transcript belongs to the run is given by hand
+  here; iteration 1 records the session id with the run.
 
-It answers: the page's key features for V2 (from the console's problems,
-v2.md § *Planner dynamic UI*, and task 1's table), the front-end
-technology, how the page and the graph talk, and the tile source.
+It answers: whether the layout and the folded chat read better than the
+console; what the debug view needs; the front-end technology; how the page
+gets its state; which features iteration 1 takes.
 
-**Done when:** the page opens locally on the recorded run, draws the route
-on the map and records a variant chosen by a click as the run would record a
-typed answer; a written list of the page's features and technology with a
-recommendation. Shown to the owner on the page.
+**Done when:** the page opens locally on the recorded run and is stepped from
+the GPX loaded to the final report, the pane changing as listed above; a test
+without a browser compares the page's state at chosen moments with the run's
+documents; a written list of iteration 1's features and technology with a
+recommendation. Shown to the owner on the page, who judges the layout.
+
+**Not shown by it:** text streamed as it is written, interrupting, resuming,
+permission prompts. They need a live session: iteration 1.
 
 #### Questions task 2 leaves
 
-**To consider in task 3**: its scope says for each question whether the spike
-answers it or leaves it to task 4. The evidence is in § Built, task 2.
+The evidence is in § Built, task 2. The spike has no model and no input, so it
+answers only 7. Where the others go (the iterations are task 4's):
+
+| Question | Goes to |
+|---|---|
+| 1 what was understood, 2 the other wishes, 5 the model declines, 8 what a change redoes | iteration 2b, with the first model mapping |
+| 3 one path for chat and map | iteration 1: everything through the chat; clicks in 3 |
+| 4 the chat pane's needs, 6 an old answer refused | iteration 1, the first live session; 6 again with clicks in 3 |
+| 9 what a click skips | iteration 3 |
 
 1. *What did you understand?* A model can answer confidently and wrongly, and
    every check passes (2 of 7 messages on the local model). How does the page
@@ -223,6 +253,39 @@ revised cut discussed on 2026-12-29 are the starting points: the full
 procedure as a graph answered from recordings first, a live path through the
 page with one large-model fallback node, then a smaller model in front of it
 (§ Appendix).
+
+**The page's iterations** (the owner's proposal, 2026-12-29, as agreed the same
+day). Faster and cheaper planning goes before a nicer page: it makes the
+development itself faster.
+
+| Iteration | Version | Holds | Shown by |
+|---|---|---|---|
+| 1. Rich planner console, in `web/` (D-111) | V2 | chat with today's planner, the map, profile and report pane, simple progress, the debug view | playback of a recorded run, then a live trip |
+| 2a. Cheaper planner, same control | V2 | the fixed chain of commands after an answer in one call; responses that need no cutting down; fewer schema lookups; the map and profile of the day being discussed; one day per message; what the runs on iteration 1 showed | turns and cost against iteration 1 |
+| 2b. Code runs the procedure | V2 | plain Python with Pydantic AI, a Claude model per decision; what was understood shown, and corrected, before it is saved | the replay's documents, then a live trip |
+| 3. Planner context in the page | V3 | elements that follow the planner's context, such as choosing the overnight variant | — |
+| 4. Rich UI | V3 | more elements to simplify the flow; nice to have | — |
+
+- *Why 2 is split.* In 2a the model still picks each command; in 2b code does,
+  the largest change in V2. 2a saves early and stands if 2b runs long. The
+  chain after an answer (`save-request`, `resolve-stops`, `propose-stages`,
+  `select-variant`, `rank-candidates`) took about 98 of 627 turns in the four
+  driven runs, counted from the cases' shortened command lines, so
+  approximate; its single call is later 2b's own step. Cutting responses down
+  and schema lookups were 141 of 979 turns over all seven (§ Built, task 1).
+- *Why showing what was understood is not left to 3.* The local model was
+  wrong on 2 of 7 messages and every check passed (§ Built, task 2).
+- *Iteration 1 is kept thin.* The page knows three things: the open question,
+  an answer, what is new in the run. 2b then replaces the planner behind it.
+- *Tests grow with the page.* What the page shows at time T is tested without
+  a browser, with a few browser checks beside it. A tracked test needs a
+  dialogue written for it: the recorded ones hold the owner's words.
+- **The core's own fixes are a separate track** (owner, 2026-12-29: «it's
+  connected to core functionality, maybe later impact UI in meaningful way.
+  Also UI is not going to decide on core tasks»): direction.md's slice I,
+  places, clusters and breaks. Chosen on their own evidence, the page showing
+  what the core gives; this task only places them in the order, not in one
+  slice with 2a or 2b, so a difference can be traced to its change.
 
 **Done when:** the owner approves the scope, or sends parts of it back.
 
@@ -981,6 +1044,61 @@ Read 2026-12-29: Pydantic AI
 ([graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)).
 Package counts: `uv pip compile` for Python 3.12.
 
+### Task 3: the page, played back (2026-12-29)
+
+**What is built.** `prototypes/page/`, with its own environment: a FastAPI
+server and a plain HTML and JavaScript page with Leaflet, no build step. How to
+open it: docs/development/ui.md. The conversation is on the left, with the
+planner's texts between calls folded into one progress line and the workers
+out named below; the route, the report's versions and the debug view are on
+the right. Key design decisions: D-111 to D-118, docs/specification/web-ui.md (owner, 2026-12-29:
+FastAPI, «If not major issues will be discovered lets make that also a design
+decision»; none was).
+
+**Shown by** `uv run pytest` in its folder: 8 tests, 3 of them on slice 11a's
+run where its folder and transcript are given. At each of its 135 moments the
+map's stops and nights equal the newest selection's or plan's, and the four
+stages come in order (track, proposed, chosen, planned). Driven in a browser:
+stepping, a day's view, a stop's details, the reports, the debug view, going
+back, play. One moment takes at most 35 ms to compute.
+
+**What it shows.**
+
+1. **The core already serves the page.** A chosen variant's days are the
+   plan's own type, so `report_maps` and `profile_svg` drew both; `report_maps`
+   asks for a `Plan` and reads only its days, a signature to widen when the
+   page is built.
+2. **The map moves with the conversation**: 6 stops when the variant is
+   chosen, then more after most answers, to 28 in the last plan.
+3. **A message is what ends a turn, not the last text before a reply.** Five
+   of this run's 21 are not followed by a reply, «Day 2 is settled and research
+   is running» among them. Only the transcript says where a turn ended, so
+   iteration 1 records it with the message, and the session id with the run.
+4. **Folding cleans the chat; long messages stay long.** What is left to read
+   is the planner's tables and lists, much of which the map now shows. Their
+   length and the days mixed in them are the planner's wording: 2a.
+5. **Progress is known only when a command ends**, since a run records a
+   command at its end. Between two, and while the model writes, the page can
+   only say «working».
+6. **The debug view is mostly the existing scripts**: all 173 turns of the run
+   fall under a rider message. It has no cost, which `turn_labels.py` cannot
+   give, summing cache reads and writes into one figure.
+
+**Recommended for iteration 1:** all of the above, live, plus text streamed as
+it is written, stop and resume. Left out until asked for: the profile and the
+map pointing at the same place.
+
+**The owner's look (2026-12-29):** «very nice for 1st iteration, good
+fundation to extend later». The front end for iteration 1 is React with
+TypeScript (D-114), and the page lives in `web/` (D-111; owner, 2026-12-29).
+Creating `web/` is iteration 1's first step, the prototype's useful parts
+ported into it; the transcript reading it imports from `scripts/measure/` by
+file path moves into `debug/`, the scripts calling it there.
+
+**For task 4:** docs/specification/index.md §4.5 still says «Do not introduce
+an Agent SDK application or LangGraph initially». Iteration 1 is one, so the
+scope's approval changes that line.
+
 ## Design still open
 
 1. **The time box: the owner controls it, without a set figure** (owner,
@@ -992,15 +1110,21 @@ Package counts: `uv pip compile` for Python 3.12.
    single-day (the owner asked for at least one). More runs can be added to
    the same command; the partial planner trials are left out, being one
    decision each.
-3. **The tile source** (task 3). A page fetching tiles sends the map's area
-   to the tile server (V1's § 6.1, PLAN.md at `4081d4a`), and
-   OpenStreetMap's own tile servers have a usage policy. On a public example
-   track nothing private is sent; the source for a rider's own track is the
-   scope's choice. Fetching tiles in the spike needs the owner's go.
+3. **The tile source** (task 3). Decided (owner, 2026-12-29): tiles on by
+   default, for any track, with a setting that turns them off; tests run
+   without them. A page fetching tiles shows the tile server the area on
+   screen and the rider's IP address, one more recipient beside the Overpass
+   server, which already gets the route's search areas. README.md § *What is
+   shared with external services* names each recipient (owner, 2026-12-29); the
+   tile server joins it in the change that ships the page. Left to the build:
+   OpenStreetMap's tile usage policy read as it then stands, and the
+   attribution shown.
 4. **Where the prototypes live.** Decided for task 2 (owner, 2026-12-29):
    `prototypes/graph/`, with its own `pyproject.toml` and lock file, so the
    framework stays out of the package's. **Prototypes are kept on their own
-   branch, not deleted** (owner, 2026-12-29): `prototypes_v2`, never merged. Task 3's front-end toolchain is open.
+   branch, not deleted** (owner, 2026-12-29): `prototypes_v2`, never merged.
+   Task 3's is `prototypes/page/`, in plain HTML and JavaScript; the web UI
+   itself is React with TypeScript in `web/` (D-111, D-114).
 
 ## What it deliberately leaves out
 
@@ -1009,12 +1133,15 @@ Package counts: `uv pip compile` for Python 3.12.
 - Rule changes with run evidence (direction.md, slice I's batches): they
   wait for the scope.
 - Live smoke runs and trials; any live model call without the owner's go.
-- A rider's own track on the page, and any new personal-data transfer.
+- A rider's own track on the page, and any new personal-data transfer but the
+  map tiles (§ Design still open, item 3).
 
 ## Appendix: the revised cut discussed (2026-12-29)
 
-Recorded so task 4 starts from it; not approved, and task 1 to 3 may change
-it.
+Recorded so task 4 starts from it; not approved. **Where it differs from the
+iterations agreed later the same day (§ Tasks, task 4), the iterations win**:
+slice D's widgets are iteration 3, in V3, and the web UI comes first, over
+today's planner, before the procedure runs in code (B and C belong to 2b).
 
 | # | Slice | Ends with |
 |---|---|---|

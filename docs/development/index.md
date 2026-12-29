@@ -9,6 +9,7 @@ needs, not the directory:
 | [../trip-planning/run-layout.md](../trip-planning/run-layout.md) | what each file of a run directory holds and what writes it |
 | [tools.md](tools.md) | how to read a command's help, the response envelope, and how a command is built |
 | [adding-a-tool.md](adding-a-tool.md) | the steps for a new tool |
+| [ui.md](ui.md) | how to start each front end: the terminal, the rider page, the dev page, the web UI |
 | [testing/](testing/index.md) | the testing approach by section, and the suite's layout (§ 10) |
 | [workflow/](workflow/index.md) | the planning workflow as diagrams: the procedure and the skill side by side, step by step, and where the rider is asked |
 | this file | the repository layout, the documentation layers, the conventions, the commands |

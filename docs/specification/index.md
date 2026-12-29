@@ -236,6 +236,7 @@ by its bare id; the table below says which file holds it, and
 | [stops.md](stops.md) | A day's stop time and the merge | 9 |
 | [placement.md](placement.md) | A stop at a place | 10 |
 | [validation.md](validation.md) | Validation and the report | 7 |
+| [web-ui.md](web-ui.md) | The web UI | 8 |
 
 | Id | Decision | File |
 |---|---|---|
@@ -366,6 +367,14 @@ by its bare id; the table below says which file holds it, and
 | D-108 | §7 is code's figures across the days and the planner's judgement, shown with the plan | [validation.md](validation.md) |
 | D-109 | Research belongs to the place, for the whole trip | [research.md](research.md) |
 | D-110 | A climb runs from a low to a top of 20 m prominence, cut at level road, listed by gain times its steepest grade | [route.md](route.md) |
+| D-111 | The web UI lives in `web/`, and the core never depends on it | [web-ui.md](web-ui.md) |
+| D-112 | The web UI's server is FastAPI, run by uvicorn | [web-ui.md](web-ui.md) |
+| D-113 | What the web UI shows is a function of what the run holds | [web-ui.md](web-ui.md) |
+| D-114 | The web UI's client is React with TypeScript, built with Vite | [web-ui.md](web-ui.md) |
+| D-115 | The web UI serves one user on one machine | [web-ui.md](web-ui.md) |
+| D-116 | A message in the web UI is what ends the planner's turn | [web-ui.md](web-ui.md) |
+| D-117 | The web UI draws the route from the newest choice or plan | [web-ui.md](web-ui.md) |
+| D-118 | The map's background is OpenStreetMap's tiles, on by default | [web-ui.md](web-ui.md) |
 
 ## 10. Retired ids
 

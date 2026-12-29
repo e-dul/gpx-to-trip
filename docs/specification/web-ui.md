@@ -1,0 +1,137 @@
+# Specification: The web UI
+
+The planner's local web UI: where it lives, what it is made of and what it
+shows. The web UI is not in the repository's `web/` yet: a prototype played back
+from a recorded run tried these rules, the layout apart. The requirements,
+assumptions and open questions every topic reads, and the index of decisions,
+are in [index.md](index.md).
+
+### D-111 — The web UI lives in `web/`, and the core never depends on it
+
+**Rule.** `web/server/` holds the server, the Python package
+`gpx_to_trip_web`, and `web/client/` what runs in the browser. The server is a
+package of its own in the repository's uv workspace, under the one lock file.
+In it, `api/` holds the routes, `view/` what the web UI shows, `debug/` the
+planner's turns, `session/` the planner's session. It imports the core, and
+the core never imports it or lists its dependencies. Code that runs the
+planning procedure for any front end is not the web UI's: it gets a folder of
+its own beside `web/`, which `session/` calls.
+
+**Why.** Who uses the command line or the skill installs no web server and no
+Node, and the core stays usable without an agent framework (§4.1). Core and
+web UI change together, so one repository and one lock file keep them in step.
+The name says which target it is: another front end gets its own folder beside
+it, and would need the procedure's code too.
+
+**Rejected.** *Inside `src/gpx_to_trip/`*: web dependencies and session code
+in the core. *A repository of its own*: a change to both would be two commits
+to keep in step. As names: *`app/`*, which can mean any target; *`console/`*,
+the terminal elsewhere in these documents; *`ui/`*, which every front end is.
+
+**Rests on.** D-102.
+
+### D-112 — The web UI's server is FastAPI, run by uvicorn
+
+**Rule.** The server's routes are FastAPI's, with Pydantic models in and out.
+A route reads the request, calls `view/`, `debug/` or `session/`, and returns
+the answer: no rule about a trip or about what is shown is in it.
+
+**Why.** The core's documents are Pydantic models, which FastAPI takes and
+returns with no layer between. It describes its own API (OpenAPI), so a client
+can be generated from it. It is async, as a live planner session is, and it is
+the usual choice for a Python API.
+
+**Rejected.** *Starlette alone*, which FastAPI is built on: validation and the
+API's description written by hand. *Flask*: long-lived streams and an async
+session work against its design. *Django*: accounts, a database and an admin
+area have no use in a UI for one user. *Streamlit, Gradio*: they own the
+layout, and this UI is a map, a profile and a chat that move together.
+
+**Rests on.** D-111.
+
+### D-113 — What the web UI shows is a function of what the run holds
+
+**Rule.** `view/` computes what the web UI shows at a moment from the run's
+documents, events and dialogue up to it. It imports no web framework, stores
+nothing and computes no figure of the trip: those come from the documents and
+the core.
+
+**Why.** The run folder is the only record of where a run stands, so a
+recorded run and a live one are read the same way, and a recorded run played
+back shows a change to the web UI at no cost. The function is tested without a
+server or a browser.
+
+**Rests on.** D-94.
+
+### D-114 — The web UI's client is React with TypeScript, built with Vite
+
+**Rule.** The client is written in TypeScript with React and built with Vite.
+Its types for the server's answers are generated from the API's description,
+never written by hand.
+
+**Why.** A live UI streams text, takes input and reconnects, and elements
+that follow the planner's context share that state. It is the usual choice for
+such a UI. Its price is accepted: running the web UI from source needs Node.
+
+**Rejected.** *Plain HTML and JavaScript with no build step*: enough for the
+prototype, which only shows a recorded run; each element of a live UI would
+keep its own state in step by hand.
+
+**Rests on.** D-112.
+
+### D-115 — The web UI serves one user on one machine
+
+**Rule.** The server listens on the loopback address only and refuses a request
+that names another host. There is no account and no hosted version.
+
+**Why.** A run holds the rider's words and track. The host check stops a web
+page elsewhere from reading them through a domain pointed at this machine.
+
+**Rests on.** None.
+
+### D-116 — A message in the web UI is what ends the planner's turn
+
+**Rule.** The text that ends a planner's turn is shown as a message. The texts
+between its calls fold into one line of progress, with the steps done in the
+rider's words.
+
+**Why.** Most of the planner's texts are progress: in one three-day run, 21 of
+the 40 texts in the session ended a turn, and in the terminal the others sit
+between them alike.
+
+**Rejected.** *The last text before the rider's reply*: the planner also stops
+while a worker runs and says so, and those messages would be folded away.
+
+**Rests on.** None.
+
+### D-117 — The web UI draws the route from the newest choice or plan
+
+**Rule.** The days, nights and stops drawn are the chosen variant's, or the
+saved plan's where that is newer. A proposal is drawn, dashed, only while
+nothing has been chosen; before one, the track alone.
+
+**Why.** In one three-day run the first plan was saved at minute 35 of 40, and
+the chosen variant held the days and stops from minute 5. A proposal made
+after a choice is the planner's working copy until it is chosen.
+
+**Rests on.** D-113.
+
+### D-118 — The map's background is OpenStreetMap's tiles, on by default
+
+**Rule.** The map loads its background from OpenStreetMap's tile server, for
+any track. A setting turns it off, and the route is then drawn on a blank
+ground. Tiles are asked for only as the rider looks at them: none in advance,
+none kept for offline use, none by an automated check. README.md names the
+tile server among the services data is shared with.
+
+**Why.** Roads and towns are what make a route readable. The tile server sees
+the area on screen and the rider's IP address: one more recipient beside the
+Overpass server, which gets the route's search areas already (D-11).
+[Its policy](https://operations.osmfoundation.org/policies/tiles/) asks for
+visible attribution and a `Referer`, and forbids bulk and offline use.
+
+**Rejected.** *Off by default, or for the example tracks only*: the web UI would
+be hard to read in its ordinary use, to avoid a transfer of a kind discovery
+already makes.
+
+**Rests on.** None.

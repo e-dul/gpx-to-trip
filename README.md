@@ -15,6 +15,13 @@ a model given a brief; shortened and sped up. The planning session took 22 minut
 > Sources and validation do not guarantee correctness, availability or
 > safety. A plan is a planning aid, not a confirmed itinerary.
 
+> **Privacy.** Planning a trip sends your GPX track, or data derived from it,
+> to external services: an OpenStreetMap Overpass server, Wikipedia and
+> Wikidata, the websites of places along the route, web search, and Anthropic,
+> which runs the Claude models. A track can show where you live. See
+> [What is shared with external services](#what-is-shared-with-external-services)
+> before you plan with a private one.
+
 ## What it does
 
 You give it a track you already have and a sentence about the ride. It:
@@ -232,6 +239,30 @@ Every report has a *Preparation and verification* checklist: what you
 check yourself before the ride, such as opening hours with no source for the
 date, or an area with no confirmed place to stay.
 
+## What is shared with external services
+
+This project has no server of its own: a run is stored on your machine.
+Planning still sends parts of the track, and data derived from it, to others.
+A service your machine contacts directly also sees your IP address, and each
+may keep what it receives under its own terms.
+
+| Service | What it receives | When |
+|---|---|---|
+| **An Overpass server** (OpenStreetMap data; by default `ovp.dresel.systems`, run by a third party) | coordinates of search areas that follow the whole route, its start and end included | place discovery (`find-places-along-route`) |
+| **Wikipedia and Wikidata** | which places are looked up; for a named sight with no link of its own, its coordinates | prefetch (`prefetch-references`, and `save-research-plan` for a place the rider added) |
+| **The websites OpenStreetMap lists for places** | which of their pages is requested | prefetch, and the research workers |
+| **Web search, and the pages it finds** | searches about candidate places: names, towns, and what is checked, such as opening hours or a date | the research workers (`/plan-trip` only) |
+| **Anthropic**, through Claude Code | your messages and request, and the route and run data the agents open, which can include the GPX file itself | the whole `/plan-trip` session |
+
+- The package's own requests also carry the contact you set in
+  `GPX_TO_TRIP_CONTACT`.
+- The research workers are instructed to search with the places'
+  OpenStreetMap names and tags, not your words. No code enforces this.
+- The other commands make no network requests.
+
+To share less, cut the start and end of a private track before planning with
+it.
+
 ## Sources and attribution
 
 The package queries these sources:
@@ -243,15 +274,6 @@ The package queries these sources:
 - **The websites OpenStreetMap lists for places**: the operator's own page, under its own terms.
 
 The package also ships local facts for Poland (`src/gpx_to_trip/data/local-facts/PL.json`): the Sunday trading ban and its exceptions from [zielonalinia.gov.pl](https://zielonalinia.gov.pl), and the shop chains' hours from [biedronka.pl](https://www.biedronka.pl) and [marketdino.pl](https://www.marketdino.pl). Each fact names its page and the date it was read; they are read from the file, never fetched during a run.
-
-Planning a trip sends data to third parties:
-
-- **Place discovery** (`find-places-along-route`) sends the route's coordinates to a third-party Overpass server.
-- **Prefetch** (`prefetch-references`, and `save-research-plan` for a place the rider added) fetches candidate places' own references from Wikipedia, Wikidata, and the websites OpenStreetMap lists for them. For a named sight with no Wikipedia or Wikidata link, it sends the candidate's coordinates to Wikipedia's geosearch. Those servers see which places are requested.
-- **Research workers** (`/plan-trip` only) search the web and open pages about candidate places. They are instructed to search with the places' OpenStreetMap names and tags, not your words; searches also carry what is being checked, such as a town, opening hours, or a date. No code enforces this.
-- **Claude Code** (`/plan-trip` only) sends what the agents read to the model provider: your messages and request, and the route and run data they open.
-
-The other commands make no network requests.
 
 Each report closes with a register of the sources the plan rests on, when each
 was retrieved, and what it informed. Third-party material stays under its own
