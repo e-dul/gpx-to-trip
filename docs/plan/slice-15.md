@@ -1,9 +1,9 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 9a built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 10 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 10, the documents. Read the task.
+**To pick up:** task 11, the closing run, the owner's to drive: § *Done when*.
 
 ## What it is for
 
@@ -494,9 +494,19 @@ client, never `runs/`, which git ignores at any depth.
   `sys.path`, `sys.modules[`, `scripts/<folder>/<name>` over `scripts/`, `tests/`, `web/`,
   `docs/`, `.claude/`): the documents that name a command keep it, those that name a
   module's code name the package. **Not seen live**, neither a planner nor a trial.
-- [ ] **10. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
+- [x] **10. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
   D-113 rewritten; `ui.md`, README.md and QuickStart.md; testing § 11's
   versions. *Done when* the repository's checks pass.
+  *Built 2026-12-30.* The new entries came with their tasks: rule 1 is D-113, rule 4
+  D-119, rules 5 and 6 D-120 (D-121, the start form, besides); each was read again
+  against the code, and none was missing. Rewritten: D-97, with the reading of a
+  transcript as the one every reader takes, and what of a session it lacks; D-113, its
+  rule back to 12 lines or fewer, the live additions in its *Detail*. README.md and
+  QuickStart.md say how to plan on the page, `ui.md` names the message's cost. Decided
+  while building: the probe's findings go into testing § 11, since this file leaves with
+  the slice and D-120 rests on them; its older figures keep their versions, and only the
+  rider's messages in the transcript were looked at again on the newer CLI, on the run
+  of 2026-12-30. No version moved.
 - [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
 
 **Versions**: patch by default (owner, 2026-12-30), for each package a task

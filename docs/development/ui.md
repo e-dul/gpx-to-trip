@@ -74,14 +74,14 @@ out, with the reason.
 | a folder in place of the run's id | a run kept outside `runs/`, listed with the others |
 | `--transcript <session>.jsonl` | the transcript is not found, or is kept elsewhere |
 | `--port 8711` | the port is taken |
-| `--no-tiles` | the map without OpenStreetMap's background: nothing leaves the machine |
+| `--no-tiles` | the map without OpenStreetMap's background, so looking at a run sends nothing; planning still does (README.md § What is shared with external services) |
 
 | In a closed run | Does |
 |---|---|
 | Left, Right | one step back or forward |
 | Shift+Left, Shift+Right | the message before or after |
 | Space | play or pause |
-| *What the planner did*, under a rider message | its turns, calls, tokens and time; a turn's number opens it whole |
+| *What the planner did*, under a rider message | its turns, calls, tokens and time, and the planner's cost, an estimate; a turn's number opens it whole. In a live trip too |
 | the browser's Back | the run shown before |
 | `#<run-id>/62` at the end of the address | that run at that step, to come back to or keep in a note; for two runs side by side, two tabs |
 

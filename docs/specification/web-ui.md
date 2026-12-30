@@ -54,16 +54,14 @@ layout, and this UI is a map, a profile and a chat that move together.
 ### D-113 — What the web UI shows is a function of what the run holds
 
 **Rule.** `view/` computes what the web UI shows at a moment from the run's
-documents and events and the conversation up to it, for a run in progress and
-a closed one alike. The conversation is read from the transcript of the
-session the run names, by the dialogue export's reading (D-97); from the run's
-own dialogue where the transcript is gone. A closed run's goes on to the
-rider's next message after the close. Of a live session the web UI adds only
-what no file holds yet: whether the planner works, the text being written, a
-permission prompt waiting, and the background work out, named by its command;
-what a search for places has found so far is read from the run. `view/` imports no web framework, stores
-nothing and computes no figure of the trip: those come from the documents and
-the core. The web UI writes nothing into a run.
+documents and events and the conversation up to it, for a run in progress and a
+closed one alike. The conversation is read from the transcript of the session
+the run names, by the dialogue export's reading (D-97), and from the run's own
+dialogue where the transcript is gone. Of a live session the web UI adds only
+what no file holds yet, and an open page is told that something changed and asks
+again. `view/` imports no web framework, stores nothing and computes no figure of
+the trip: those come from the documents and the core. The web UI writes nothing
+into a run.
 
 **Why.** An open run and a closed one are read the same way, and a recorded
 run played back shows a change to the web UI at no cost. The function is
@@ -78,8 +76,13 @@ after the close.
 
 **Rests on.** D-47, D-94, D-97.
 
-**Detail.** Listed are the runs that name their session, and those with a
-dialogue. A run whose transcript is gone is shown only where its dialogue
+**Detail.** What no file holds yet is whether the planner works, the text being
+written, a permission prompt waiting, the background work out, named by its
+command, and the conversation until there is a run. What a search for places has
+found so far is read from the run. A closed run's conversation goes on to the
+rider's next message after the close.
+
+Listed are the runs that name their session, and those with a dialogue. A run whose transcript is gone is shown only where its dialogue
 tells where the planner's turns ended, and without its debug view. A session
 cleared after its launch goes on under another id: its transcript is then
 found by the time of the dialogue's first message, as for a run that names no

@@ -32,7 +32,7 @@ a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
 commits holding their text are docs/plan/history.md. **V2 is scoped**
 (2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15
-is next.
+is built but for its closing run.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.

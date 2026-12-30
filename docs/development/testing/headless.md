@@ -2,10 +2,15 @@
 
 How a planning session or a worker is started with no one at the keyboard,
 which L2 tests (testing § 2) need, and what is known about doing it. A section
-of the [testing approach](index.md), cited by its number. Measured with Claude
-Code 2.1.331 and `claude-agent-sdk` 0.2.188 on 2026-11-24, in slice 9's headless
-trial (docs/plan/history.md names the commit holding its record); a CLI
-update can move any of it, so a trial records the version.
+of the [testing approach](index.md), cited by its number. A CLI update can move
+any of it, so a trial records the version. Two measurements stand behind it:
+
+| Claude Code | `claude-agent-sdk` | When | What |
+|---|---|---|---|
+| 2.1.331 | 0.2.188 | 2026-11-24 | the whole section but its last part, in slice 9's headless trial (docs/plan/history.md names the commit holding its record) |
+| 2.1.357 | 0.2.205, the one locked | 2026-12-30 | *A session taken up and stopped*, by a probe; the rider's messages in the transcript again, on a planned run |
+
+The figures of *What it loads* were not measured again on the newer one.
 
 ## 11. A session started headless
 
@@ -76,6 +81,23 @@ an empty brief peaks at about 15k, `research-worker.md` (17.3 KB) most of it.
   hook's included (testing § 12).
 - **`scripts/measure/transcript_stats.py`** reads a headless session as it reads an
   interactive one.
+
+### A session taken up and stopped
+
+What the web UI's session rests on (D-119, D-120). Measured with the launcher's
+sandbox and permission mode, Sonnet at low, with neither the skill nor the
+research workers.
+
+| Asked | Found |
+|---|---|
+| Text as it is written (`include_partial_messages`) | in parts: 150 words in 66, the first after 0.8 s |
+| The transcript at a turn's end | holds the turn's last text by then: 0 to 2 ms after the result, over 15 turns |
+| A background task's return | starts a turn of its own, its result marked `task-notification`. `receive_messages` sees it; `receive_response` stops at the first result and does not |
+| A message sent at that moment | taken into the same turn: one result for two inputs |
+| A call the rules ask about | reaches `can_use_tool`, allowed or refused there, with no title to show |
+| `interrupt()` | the turn ends (`aborted_streaming`, `aborted_tools`), its partial text in the transcript, and the next message works. A worker out is killed; a background command goes on, and its return starts a turn |
+| Killed with a command out, then `resume` | the same session id and transcript; the planner is told that the command did not finish |
+| The resume itself | sends a result with no text before any message, so a result is not a turn's end: the transcript's `end_turn` is |
 
 ### The scripts
 

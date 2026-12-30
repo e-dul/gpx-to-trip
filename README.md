@@ -101,7 +101,7 @@ steadier routine:
 - a specification of requirements and decisions, each change checked against
   it;
 - work in slices, each with a *Done when* stated before it is built;
-- about 3,600 offline tests and CI on every push;
+- about 3,800 offline tests and CI on every push;
 - replays of recorded runs to see what a change alters;
 - smoke runs, live planning sessions where a model plays the rider from a
   brief, checked against labels.
@@ -149,8 +149,18 @@ each step cheaper than a session opened in an editor; where the sandbox
 cannot start, the session does not start. `/plan-trip` in any Claude
 Code session in this repository works too, without those limits.
 
-The same planner runs behind a page in the browser too, with the route and the
-reports beside the chat: [the web UI](docs/development/ui.md).
+**In the browser instead.** The same planner runs behind a page on your machine,
+with the route, the day being planned and the reports beside the chat. It also
+needs Node 18.19 or newer:
+
+```bash
+npm --prefix web/client ci && npm --prefix web/client run build   # once, and after an update
+uv run --package gpx-to-trip-web gpx-to-trip-web                  # then open http://127.0.0.1:8710
+```
+
+Choose a track there and write your sentence; `/plan-trip` is added for you.
+[docs/development/ui.md](docs/development/ui.md) says what the page does and how
+closed runs are played back.
 
 [QuickStart.md](QuickStart.md) covers installing uv, running the tests, and
 using the deterministic tools on their own, without a model.
