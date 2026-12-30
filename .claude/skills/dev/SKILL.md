@@ -46,7 +46,7 @@ uv run python scripts/repo/state_summary.py --modules   # fan-in, fan-out and li
 uv run python scripts/repo/move_definitions.py <source> <destination> <names> --dry-run   # move module-level definitions, importers rewritten
 uv run python scripts/repo/rewrite_coverage.py <file> [<file> ...] [--ref <commit>] [--dropped <json>]   # the quotes, code spans, numbers and ids of a document's old text its rewrite lacks
 uv run python scripts/repo/decision_counts.py <id> [<id> ...]   # a specification entry's lines, ids cited out and in, dates and owner marks
-uv run python scripts/repo/bump_version.py minor   # or X.Y.Z, major, patch: set the version and uv sync
+uv run python scripts/repo/bump_version.py patch [--package web]   # or X.Y.Z, major, minor: set the core's version, or the web UI's, and uv sync
 uv run python scripts/repo/move_definitions.py --module <old>=<new> [...] --dry-run   # move whole modules, rewriting their imports
 uv run python scripts/measure/run_stats.py runs/<run> [runs/<run> ...]   # a run's data layers and calls
 uv run python scripts/measure/transcript_stats.py ~/.claude/projects/<project>/<session>.jsonl --run <run-id>   # what the coordinator and workers read and spent

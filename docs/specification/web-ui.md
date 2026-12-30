@@ -188,12 +188,14 @@ cut short, whatever cut it: a stop, a failure or a server restart. The rider's
 next message goes on, in the same session where the server no longer holds it;
 starting the server or opening a run starts no planner. A call the rules ask
 about waits for the rider, who allows it once or refuses it. The session is left
-when its run is closed.
+when its run is closed. A message is refused while another process, such as a
+terminal, holds the session.
 
 **Why.** One source for the session keeps a run planned here and one planned in
 the terminal alike. Going on by itself would spend with nobody watching. The
 harness keeps a session's transcript through a kill, and resumed it under the
-same id (checked on Claude Code 2.1.357, 2026-12-30).
+same id (checked on Claude Code 2.1.357, 2026-12-30). Two planners on one
+session would both write to its run, which nothing could sort out afterwards.
 
 **Rejected.** *A state for each way a turn is cut*: the rider does the same in
 all of them. *An answer that allows a call always*: it would change the rules the
@@ -204,4 +206,6 @@ session was launched with.
 **Detail.** A stop loses the research workers that are out, while a background
 command goes on, and its return starts a turn. A resumed session may read its own
 transcript and scratch, and no other's. A conversation with no run yet is held by
-the server alone, and a restart loses it.
+the server alone, and a restart loses it. Who holds a session is read from the
+harness's undocumented list of its live ones; where that cannot be read, the
+session counts as free.

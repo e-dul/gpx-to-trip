@@ -764,6 +764,10 @@
             "type": "boolean",
             "title": "Working"
           },
+          "elsewhere": {
+            "type": "boolean",
+            "title": "Elsewhere"
+          },
           "question": {
             "type": "integer",
             "title": "Question"
@@ -815,6 +819,7 @@
           "session",
           "run",
           "working",
+          "elsewhere",
           "question",
           "cut",
           "text",
@@ -824,7 +829,7 @@
           "chat"
         ],
         "title": "Live",
-        "description": "What no file of the run says: whether the planner works, and what it waits for.\n\n``question``: the number of the newest planner message, which an answer\nnames. ``cut``: the run is open, its last turn has no end and nobody is\nworking on it. ``chat``: the conversation while there is no run to show it."
+        "description": "What no file of the run says: whether the planner works, and what it waits for.\n\n``question``: the number of the newest planner message, which an answer\nnames. ``elsewhere``: another process holds the session, a terminal's say,\nand whether it works is not known here. ``cut``: the run is open, its last turn has no end and nobody is\nworking on it. ``chat``: the conversation while there is no run to show it."
       },
       "MapView": {
         "properties": {

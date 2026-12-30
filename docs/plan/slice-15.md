@@ -248,12 +248,12 @@ client, never `runs/`, which git ignores at any depth.
   message whole, so a page that missed a part lacks nothing; the planner is left
   when its run closes. Readers of `denied` and `launch_settings` (grep over
   `src/`, `scripts/`, `tests/`, `web/`): the launcher and its tests, unchanged
-  without a resumed id. No version moved.
-  *Seen, not built:* **a run still open in a terminal can be taken up from the
-  page as well**, two planners on one session. The harness lists its live
-  sessions in `~/.claude/sessions/<pid>.json`, undocumented; whether a message
-  is refused where another process holds the session is the owner's, before
-  task 7 gives the page its message box.
+  without a resumed id. The web UI is 0.1.1; the core did not move.
+  A run still open in a terminal is not taken up from the page (owner,
+  2026-12-30): a message is refused while another process holds the session, by
+  the harness's `~/.claude/sessions/<pid>.json`, undocumented (`elsewhere.py`),
+  and the state says `elsewhere`, for task 7 to show. Seen on the real CLI: a
+  session started through the SDK is listed while it lives and gone after.
 - [ ] **6. The smoke run through the backend.** `smoke_run.py` gets an option
   that holds the conversation with the server, as the page does (start, stream,
   messages with their question's id), in place of the SDK client. The scenarios,
@@ -286,11 +286,12 @@ client, never `runs/`, which git ignores at any depth.
   versions. *Done when* the repository's checks pass.
 - [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
 
-**Versions**: patch by default (owner, 2026-12-30). Only task 3 changes the core
-package, so it alone moves the version, to 1.0.1, though a new manifest field is
-a minor by self-review.md's rule: it is optional and refuses nothing. The rest
-is `web/`, scripts and documents, which move none. A later task that finds it
-must change the core bumps a patch of its own.
+**Versions**: patch by default (owner, 2026-12-30), for each package a task
+changes: the web UI has its own version, raised by tasks 5 to 9 (owner,
+2026-12-30). Only task 3 changes the core, so it alone moves that one, to
+1.0.1, though a new manifest field is a minor by self-review.md's rule: it is
+optional and refuses nothing. Scripts and documents move none. A later task that
+finds it must change the core bumps a patch of its own.
 
 Order: 2, 3, 4, 5, 6, then 7 and 8. 9 can go anywhere. 10 goes with each.
 

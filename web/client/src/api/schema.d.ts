@@ -321,7 +321,8 @@ export interface components {
          * @description What no file of the run says: whether the planner works, and what it waits for.
          *
          *     ``question``: the number of the newest planner message, which an answer
-         *     names. ``cut``: the run is open, its last turn has no end and nobody is
+         *     names. ``elsewhere``: another process holds the session, a terminal's say,
+         *     and whether it works is not known here. ``cut``: the run is open, its last turn has no end and nobody is
          *     working on it. ``chat``: the conversation while there is no run to show it.
          */
         Live: {
@@ -331,6 +332,8 @@ export interface components {
             run: string | null;
             /** Working */
             working: boolean;
+            /** Elsewhere */
+            elsewhere: boolean;
             /** Question */
             question: number;
             /** Cut */

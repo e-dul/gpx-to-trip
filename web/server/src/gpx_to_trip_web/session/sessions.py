@@ -19,6 +19,7 @@ from gpx_to_trip_web.library.conversation import Standing, standing
 from gpx_to_trip_web.library.recording import before_a_run
 from gpx_to_trip_web.library.runs import Library, NotFound, in_progress, projects_folder, stamp
 from gpx_to_trip_web.session import launch
+from gpx_to_trip_web.session.elsewhere import held_elsewhere
 from gpx_to_trip_web.session.planner import Background, Client, Event, Lost, Planner, Prompt
 from gpx_to_trip_web.shown import Shown
 from gpx_to_trip_web.view.conversation import ChatItem, chat
@@ -35,13 +36,15 @@ class Live(Shown):
     """What no file of the run says: whether the planner works, and what it waits for.
 
     ``question``: the number of the newest planner message, which an answer
-    names. ``cut``: the run is open, its last turn has no end and nobody is
+    names. ``elsewhere``: another process holds the session, a terminal's say,
+    and whether it works is not known here. ``cut``: the run is open, its last turn has no end and nobody is
     working on it. ``chat``: the conversation while there is no run to show it.
     """
 
     session: str
     run: str | None
     working: bool
+    elsewhere: bool
     question: int
     cut: bool
     text: str = ""
@@ -113,6 +116,8 @@ class Sessions:
             raise Refused("the planner is working")
         if run is not None and not in_progress(run):
             raise Refused("the run is closed")
+        if self._elsewhere(session):
+            raise Refused("the session is open elsewhere, in a terminal perhaps: close it there")
         if answers != self._standing(session).turns:
             raise Refused("the planner has written since")
         if planner is not None and planner.connected:
@@ -135,12 +140,14 @@ class Sessions:
         planner = self._planners.get(session)
         stands = self._standing(session)
         working = planner is not None and planner.working
+        elsewhere = self._elsewhere(session)
         shown = Live(
             session=session,
             run=run.name if run else None,
             working=working,
+            elsewhere=elsewhere,
             question=stands.turns,
-            cut=not working and not stands.ended and (run is None or in_progress(run)),
+            cut=not (working or elsewhere or stands.ended) and (run is None or in_progress(run)),
         )
         if planner is not None:
             shown.text = planner.text
@@ -203,6 +210,13 @@ class Sessions:
     def _over(self, session: str) -> bool:
         run = self._run(session)
         return run is not None and not in_progress(run)
+
+    def _elsewhere(self, session: str) -> bool:
+        """A planner of this server's own is listed by the harness too, so it is not asked about."""
+        planner = self._planners.get(session)
+        if planner is not None and (planner.working or planner.connected):
+            return False
+        return held_elsewhere(session, self._projects)
 
     def _planner(self, session: str) -> Planner:
         if session not in self._planners:

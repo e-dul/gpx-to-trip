@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -211,6 +214,51 @@ def test_a_restarted_server_goes_on_with_the_run_at_the_riders_message(bench, re
         bench.planner.says("Which lunch?")
         await until(lambda: not second.live(session).working)
         assert (second.live(session).question, second.live(session).cut) == (2, False)
+        await second.close()
+
+    asyncio.run(play())
+
+
+def test_a_session_open_in_another_process_is_not_taken_up(bench, replayed_files):
+    """D-120: two planners would write to one run."""
+    listed = bench.projects.parent / "sessions"
+    listed.mkdir()
+    ended = subprocess.Popen([sys.executable, "-c", ""])
+    ended.wait()
+
+    def lists(session: str, pid: int, **more) -> None:
+        entry = {"pid": pid, "sessionId": session} | more
+        (listed / f"{pid}.json").write_text(json.dumps(entry), encoding="utf-8")
+
+    async def play() -> None:
+        first = bench.server()
+        session = await asked(bench, first)
+        lists(session, os.getpid())  # the server's own planner is listed as well
+        assert not first.live(session).elsewhere
+        await first.say(session, "The first", 1)
+        bench.makes_run(replayed_files[0])
+        await until(lambda: first.live(session).run is not None)
+        await first.close()
+
+        second = bench.server()
+        found = second.live(session)
+        assert (found.elsewhere, found.cut) == (True, False)
+        with pytest.raises(Refused, match="open elsewhere"):
+            await second.say(session, "Go on", 1)
+        assert len(bench.clients) == 1
+
+        # Not held: its pid is another process's now, it has ended, it is another
+        # session's, or the list is not what it was.
+        if Path("/proc/self/stat").exists():
+            lists(session, os.getpid(), procStart="1")
+            assert not second.live(session).elsewhere
+        lists("another", os.getpid())
+        lists(session, ended.pid)
+        (listed / "1.json").write_text("[]", encoding="utf-8")
+        (listed / "2.json").write_text("{", encoding="utf-8")
+        assert (second.live(session).elsewhere, second.live(session).cut) == (False, True)
+        await second.say(session, "Go on", 1)
+        assert len(bench.clients) == 2
         await second.close()
 
     asyncio.run(play())
