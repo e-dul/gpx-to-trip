@@ -1,0 +1,328 @@
+# Slice 16 — a cheaper planner, same control
+
+**Status: designed 2026-12-30, its three decisions settled by the owner**
+(§ *Settled by the owner*). Nothing is built.
+
+**To pick up:** task 1, on the owner's go to build. Read § *The design* and the task's
+own row.
+
+## What it is for
+
+After most of the rider's answers the planner runs the same four to six commands,
+one per turn, before it can reply. This slice puts them in one call and removes the
+turns spent trimming responses and looking up schemas. The planner still decides
+everything it decides today; code taking over the steps is slice 19.
+
+## What it holds
+
+- The chain after an answer in one call, over typed entries of its commands
+- Responses that need no cutting down, and fewer schema lookups
+- A stop with no minutes asked about before the first proposal
+- One query over several days or breaks
+- A stop's notes no longer repeating its placement
+- The page following the day the chat is about
+- Two small faults of the report
+- A replaced research brief no longer played back as a worker still out
+- A stopped session's cost total known, and a summarised context reported
+- What a full context costs on three days, measured
+
+## Done when
+
+- Three smoke runs before and three after show clearly fewer planner turns
+  (§ *How the change is measured*)
+- The owner then plans a 3-day trip on the page to an accepted plan, every wish in the
+  plan or named as not served; its turns, cost and median wait stand beside the
+  targets, a miss with its reason
+- In a replay, the one call leaves the same documents as the separate commands
+- The three expected-failure tests this slice takes pass, their markers removed
+
+## What is already known
+
+**The targets**, and the runs they are compared with. The planner's model was
+Sonnet 5.5 in the *Today* runs and Sonnet 5.6 in the two of 2026-12-30.
+
+| | Today | Page, 3 days | Terminal, 1 day | Target |
+|---|---:|---:|---:|---:|
+| Planner turns a rider message | 11.6 | 12.7 | 10.3 | at most 9 |
+| Cost a rider message | $0.39 | $0.51 | $0.39 | at most $0.30 |
+| Median wait for an answer | 50 s | 82 s | 53 s | at most 40 s |
+
+**From earlier slices**, moved here from docs/plan/future/v2.md:
+
+- **A line with no minutes** (slice 7e's closing run). A `meal` line takes the
+  meal's length, any other counts 0 (D-90), so a fortress visit was asked about after
+  the first proposal and the stages were proposed twice.
+- **A stop's `notes` restate its `placement`** (slice 7e's runs): the same sentences
+  on every stop, in `stops/marks.py`, `stops/match.py`, `stops/placement.py` and
+  `hours.py`, their figures already fields.
+- **A day's riding reads a minute apart** in the report, 3 h 53 min in the trip's
+  table and 3 h 54 min in the day's section: `day/figures.py` rounds hours to two
+  decimals before `report/trip.py` makes minutes of them. Expected failure:
+  `test_a_days_riding_reads_the_same_in_the_trip_table`.
+- **«1 places to stay mapped»**: `_night_text` in `report/day_view.py` has no
+  singular. Expected failure: `test_one_place_to_stay_is_singular`.
+- **A stopped session's cost total is unknown**: its transcript holds an empty turn
+  under `<synthetic>`, taken for a model with no price. Expected failure:
+  `test_a_turn_with_no_token_leaves_the_total_known`.
+- **A summarised context goes unsaid**: `transcript_stats.py` could print each
+  `compact_boundary` (tokens before and after, seconds) and the failed calls after it.
+  In the page run the context went from 367,525 to 12,047 tokens at minute 33, inside
+  a 338 s answer, and 9 of the run's 12 failed calls followed.
+- **A replaced brief plays back as a worker never finished**
+  (`20261230T154923Z-single-day`): the planner corrected its sights plan 5 s after the
+  first and only the second brief went to a worker, but `workers`
+  (`view/conversation.py`) counts every brief. A newer brief of the same worker and day
+  proves nothing: day 2 of `20261230T144124Z-multi-day` had two, both worked. A live
+  trip is not touched. Kin: in the run of 2026-12-12 a worker stays out, its result
+  filed under another research plan.
+- **One query over several days or breaks** (slice 12b's closing run): `query-stages`
+  and `query-break` take one; `query-ranking` already repeats `--day`.
+
+## What was checked for the design
+
+On the six recorded runs of 2026-12-15 to 2026-12-30: 917 to 922 planner turns,
+depending on how the script splits a turn.
+
+| Finding | Figure |
+|---|---|
+| Turns whose every call is a chain command or its draft | 269 of 922 (29%), first uses included |
+| Rounds from an amended request to a new proposal | 32, taking 160 turns: 5 each |
+| Schema lookups | 72 turns hold one, 44 nothing else |
+| A note written in a turn of its own | 39 turns, 11 of them in the page run |
+| `query-places` and `query-ranking` calls narrowed with `--field` | 97 of 105, 75 of 85 |
+
+- **The chosen variant never changed after the first choice.** All 53 saved selections name
+  their run's first variant id, and its days end at the same kilometres in every later
+  proposal. Each run wrote one to four different reasons over 3 to 17 selections, so most
+  repeat an earlier one.
+- **The readings can go in with the correction.** A line's id is computed from its
+  field and text alone (`models/stops.py`, `candidate_id`), so a reading can name its
+  line by the text. Today the planner waits for `save-request` to return the id.
+  `resolve-stops` already carries the reading of an unchanged line.
+- **The commands are not what is slow.** Their medians are 4 to 232 ms; the time is the
+  model's, a turn per command.
+- **The core is already apart from the files.** `propose`, `resolve_stops`,
+  `check_selection` and `drafted_record` take values. The handlers read the run, call
+  them and write.
+- **All eleven schema examples together are 9 KB**, about 2,500 tokens, headers included.
+- **A visit with no minutes** stood in the first readings of two of the six runs: a
+  castle park and a snack.
+- **The page already draws every chosen day**, map and profile, a day no message has
+  shown marked «(draft)» (D-117). It opens on the whole trip and stays there until the
+  rider picks a day, and it shows no times or stops as a table.
+
+**What this can save**, on the page run's 166 turns and 13 messages:
+
+- Turns: the chain's 9 full rounds took 41 turns and would take 9; notes and schema-only
+  turns are 11 and 4 more. That leaves about 120, or 9.2 a message. Reaching 9 also
+  needs some of the roughly 18 calls that asked again for other fields.
+- **Cost: the target will probably be missed.** The planner's $6.55 is $2.93 reading the
+  context, $2.18 writing it and $1.44 output. A quarter to a third fewer turns cuts
+  the first by about that share and the other two by less: roughly $0.40 a message
+  against $0.51. What is left is the size of the context, 176k tokens on an average
+  turn, which this slice measures and does not redesign.
+- **Wait: probably missed too**, and the roughest estimate: about 60 s against 82 s. A
+  full round took a median of 30 s in that run and one call should take about 10 s, so
+  only answers that change the request get faster.
+
+## The design
+
+**1. One call carries a rider's answer to a new proposal.** `apply-change` takes one
+draft, a `RequestChange`, with any of these parts: `amendment`, `readings`, `settled`
+(a line and its place or position), `selection`, `rank_days`. It runs, in this order,
+save the request, resolve the stops, settle, propose, select, rank. A step with nothing
+to do is skipped. The separate commands stay: the first request uses them, since
+discovery runs between its save and its readings.
+
+**2. A reading in the draft names its line by its text**, as the amended request holds
+it. Code gives it the id. A line that is not in the request is refused, as today.
+
+**3. The drafts are checked before anything is written.** The amendment and every
+reading are validated against the request as it would be. If one is refused, the run is
+as it was and the whole draft is sent again.
+
+**4. After that, the call stops at the first step that cannot go on.** What was written
+stays, since the rider did say it. The response names the steps done, the one that
+stopped and why, and the parts still to send. A line left unresolved does not stop it: it
+is reported and the days are proposed without the place, as now.
+
+**5. The choice of variant is carried only where it is the same choice.** With no
+`selection` in the draft, the newest one is written again if the new proposal holds its
+variant, with the same day ends, inside the hard limits. Otherwise the call stops after
+the proposal and the planner chooses. The first choice is always the planner's. D-59 is
+amended.
+
+**6. Ranking is of the days the draft names.** The planner knows which day is being
+discussed. Ranking every day would write a newer ranking under research already done.
+
+**7. A step is a function; a command and the chain both call it.** A new layer `steps/`,
+between the core and `cli/`, holds one function per step: it takes the run and a typed
+input, reads the documents, calls the core, writes, and returns the `Result`. No
+`argparse`, no printing. v2.md's two descriptions differ on who does the reading and
+writing. The step does, because each step reads what the one before it wrote. Only the
+chain's six commands move: v2.md's five, and `settle-stop`, which stood between
+resolving and proposing in every run read.
+
+**8. One call is one event, which lists its steps.** The `tool_call` event of
+`apply-change` gains `steps`, each with its command, status, exit code, time and issue
+codes. Readers that count or name commands read them through one helper.
+
+**9. The response is what the reply needs:** the lines that changed and any unresolved,
+the reach of the change, each chosen day's `day_view`, each ranked day's candidates by
+name, and every issue. The rest is under `omitted` (D-02e).
+
+**10. A query's short view is what callers asked it for.** `query-places` gives the
+reference, name, category, kilometre, offset, detour and hours; `query-ranking` the
+rank, name, reference, trigger, kilometre, standing and first line. The lists come from
+the recorded `--field` counts.
+
+**11. `schema --model` repeats**, and the skill asks for the examples in one call at
+the start. A draft refused for its shape comes back with its model's example, which also
+serves a planner whose context was summarised.
+
+**12. A note goes in the same turn as the next call**, as a second call beside it. Skill
+text only. «One command per call» stands.
+
+**13. A stop with no length is reported when it is read.** `resolve-stops` warns
+`stop_without_minutes` for a visit that is not a meal, and the skill puts the question
+in the message that asks about the nights. The other option, §1 asking a length for every
+named stop, would also ask where a source gives the figure.
+
+**14. `notes` keeps only what no field holds.** The report renders the rest from
+`placement`. The field stays and may be empty, so older 1.x runs still read (D-48).
+
+**15. The page opens the day the last message shows**, until the rider picks another,
+and shows that day's table under its profile. A message showing no day, or several,
+opens the whole trip. D-117 is amended.
+
+**16. A worker is out from the call that starts it, not from its brief.** The recording
+gains the transcript's `Agent` calls, each matched to the brief its prompt names. A run
+with no transcript shows a worker only once its result is in.
+
+### Cases walked through the rules
+
+| The rider or the run | What the call does |
+|---|---|
+| «Add the castle, 10 min» | amendment and reading; all steps; one turn |
+| «The Żabka at km 40», its place already listed | `settled` in the same draft |
+| The new stop's name matches two places | proposes, reports the line; the next call holds only `settled` |
+| A new avoided road, no stop touched | no readings; earlier ones carried |
+| «Sleep in the next town instead» | the day ends differ, so it stops after the proposal |
+| The stop pushes the day over a hard limit | request saved; stops at the selection with the violation |
+| Nights not chosen yet | stops after the proposal, as nothing is selected |
+| A misspelt line in a reading | refused, nothing written |
+
+## How the change is measured
+
+**The smoke runs decide whether the planner got cheaper; the owner's run judges the
+plan and the experience.** An improvement the smoke runs do not show would be easy to
+miss in one real run (owner, 2026-12-30), so the owner's run waits for them.
+
+- **What runs**: `multi-day-short` (testing § 13), `--web --network recorded --trials 3`,
+  before task 3 and after task 8. Same route, wishes and corrections, and the same
+  planner model, effort, rider model, Claude Code and SDK; a version that had to move is
+  named beside the result.
+- **What is compared**: each set's median and range of planner turns, cost without the
+  rider model, and median wait. The record holds no wait; `transcript_stats.py` reads it
+  from the sessions. The targets a message are not used here: the scenario packs its
+  wishes into about 6 messages, so it takes 11 to 16 turns for each.
+- **What counts as clearly fewer**, fixed before the first run: the median of turns at
+  least 20% lower, and every run after below every run before. The estimate is about a
+  quarter. All labels and properties that passed before still pass.
+- **Cost and wait are reported, not decided on.** Five earlier runs, on different
+  versions, took 80 to 104 turns and $3.30 to $4.71: three runs a side can show a quarter
+  fewer turns, and a fifth less cost only roughly.
+- **If it is not met**, the turns after `apply-change` are read to see where they went.
+  The owner then chooses: mend and run the set again, or close with the figure and the
+  reason. The page work and the owner's run wait for that choice.
+- **What it costs**: about $4 and 11 minutes a run, $24 for both sets. Each set needs the
+  owner's go.
+- **Known before the start**: the run of 2026-12-30 on 1.0.1 (95 turns, $3.80) is not
+  counted, its code was not committed. It was marked unreliable because two
+  `save-research-plan` calls asked for pages the recordings lack; the recordings are topped
+  up from it first (`record_responses.py --pages`). A run whose only miss is such a page
+  still counts for turns, cost and wait, and is named.
+
+## Settled by the owner (2026-12-30)
+
+1. **Code repeats the choice of variant when nothing about it changed**: the same nights,
+   inside the limits. Anything else goes back to the planner (rule 5). *Rejected:* the
+   planner writing it in every draft, which would choose before seeing the new proposal.
+2. **Research that returns while another day is discussed waits.** Days still overlap; the
+   result is saved without a message and opens the planner's next one. This is skill
+   text, so the planner can slip until slice 20 makes it certain. *Rejected:* a day
+   finished, research included, before the next begins, about 1 to 5 min of waiting a
+   batch; and leaving it all to slice 20.
+3. **The page switches to the day being discussed**, until the rider picks one, with that
+   day's table under the profile (rule 15). *Rejected:* only marking the day on its
+   button.
+4. **The smoke runs decide the improvement**, before the owner's run (§ *How the change is
+   measured*).
+
+## Tasks
+
+- [ ] **1. The small faults.** The two in the report; the cost total; the summarised
+  context in `transcript_stats.py`. *Done when* the three expected-failure tests pass
+  with their markers removed, and an L0 test on a written transcript shows a summary with
+  its tokens, seconds and the failed calls after it.
+- [ ] **2. The smoke runs before.** On a commit holding task 1 and nothing later, on the
+  owner's go. *Done when* three counted runs are written as one set, with their medians
+  and ranges in this file.
+- [ ] **3. The steps layer** (rule 7). Six commands moved behind typed inputs, their
+  handlers thin; the layer in `architecture.md` and its import test. *Done when* every
+  scenario's replay (L1) differs in nothing from the version before, and L0 tests call
+  each step with no `argparse`.
+- [ ] **4. `apply-change`** (rules 1 to 6, 8, 9). `RequestChange` in `models` and
+  `schema`; D-59 amended and a new entry for the call; the event's readers:
+  `run_stats`, `grade_run`, `run_benchmark`, `extract_scenario`, `restart_summary`, the
+  two trials, `smoke_run`, `replay_versions`, `command_times`, `cli/places.py` and the
+  page's `recording.py`. *Done when* L0 tests hold each row of *Cases walked through
+  the rules*, and an L1 test runs the chain rounds of `multi-day` and `route-1` both
+  ways and finds the same documents, parameters and timestamps apart.
+- [ ] **5. Responses, queries and schemas** (rules 10, 11). `--day` repeats on
+  `query-stages`, `--break` on `query-break`. *Done when* L0 tests show one call over
+  two days equal to two calls, each new short view holding its listed fields, and a
+  misshapen draft refused with its example.
+- [ ] **6. A stop with no minutes** (rule 13). *Done when* an L0 test warns for a visit
+  and not for a meal, a day end or a line with a length.
+- [ ] **7. The stop notes** (rule 14). Alone, so its difference in the replays is only
+  its own. *Done when* the replays differ in `notes` and nothing else, and an L0 test
+  shows the report still says what the removed sentences told the rider.
+- [ ] **8. The skill and the procedure** (rules 1, 11 to 13, and § *Settled by the
+  owner*, 2). The matching procedure steps read first; the workflow drawings
+  updated. *Done when* the repository checks pass; whether the planner uses the call is
+  read in task 9's runs.
+- [ ] **9. The smoke runs after.** On the owner's go. *Done when* the second set stands
+  beside the first in this file, the rule of § *How the change is measured* is met or the
+  owner has chosen what follows, and the corrections in those runs went through
+  `apply-change`.
+- [ ] **10. The page** (rules 15, 16, and the call's steps in its progress line).
+  *Done when* server tests show the day opened at each message of a written dialogue and
+  a replaced brief not shown as a worker, and a client test shows the rider's own pick
+  kept.
+- [ ] **11. The closing run**, once task 9 is settled. The owner plans three days on the
+  page and judges the plan and whether the days are easier to follow. *Done when*
+  § *Done when* holds, and the review gives the context's size over the run, its share
+  of the cost, and what was asked or read again after any summary.
+
+## Versions
+
+Core 1.1.0 at task 4, which adds a command and a draft; the other core tasks are patches.
+Web UI: a patch at task 10. Tasks 2, 8, 9 and 11 move none.
+
+## Order
+
+1 comes first, so both smoke sets are read by the same scripts. 2 comes before any
+change to what the planner runs. 3 comes before 4, so a move and a new behaviour are
+never compared at once, and 7 stays apart from both for the same reason. 8 needs 4, 5
+and 6; 9 needs 3 to 8; 10 needs 4's event and 9's result; 11 needs all.
+
+## What it deliberately leaves out
+
+- **Code choosing the next step**, and entries for the other commands: slice 19.
+- **Keeping a long run's context small**: V3 (docs/plan/future/v3.md § *What can leave
+  the planner's context mid-run*), which waits for task 11's figures.
+- **A stop's choice carrying its reason**: v2.md § *What the request asks and a stop
+  records*.
+- **Places to see during a block**: slice 17.
+- **A different model for the planner**: slice 21.

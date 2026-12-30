@@ -32,8 +32,8 @@ a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
 commits holding their text are docs/plan/history.md. **V2 is scoped**
 (2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15,
-the live page, is closed; slice 16 is next, not yet designed, so it has no file:
-docs/plan/future/v2.md § *The slices* holds what it takes.
+the live page, is closed; slice 16, a cheaper planner, is designed and not
+yet started: docs/plan/slice-16.md.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -136,7 +136,7 @@ slices*.
 
 - [ ] Poland's 2027 trading days in the shipped facts, in a few days; no slice
       waits for them (owner, 2026-12-30)
-- [ ] **16** A cheaper planner, same control
+- [ ] **16** A cheaper planner, same control: docs/plan/slice-16.md
 - [ ] **17** Places and faster discovery
 - [ ] **18** Consolidation
 - [ ] **19** Code runs the procedure, from recordings
