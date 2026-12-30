@@ -1,10 +1,10 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 5 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 6 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 6, the smoke run through the backend. Read § *The design*,
-task 5's record and the task.
+**To pick up:** task 7, the page. Read § *The design*, the task, and what tasks
+5 and 6 record.
 
 ## What it is for
 
@@ -254,20 +254,44 @@ client, never `runs/`, which git ignores at any depth.
   the harness's `~/.claude/sessions/<pid>.json`, undocumented (`elsewhere.py`),
   and the state says `elsewhere`, for task 7 to show. Seen on the real CLI: a
   session started through the SDK is listed while it lives and gone after.
-- [ ] **6. The smoke run through the backend.** `smoke_run.py` gets an option
+- [x] **6. The smoke run through the backend.** `smoke_run.py` gets an option
   that holds the conversation with the server, as the page does (start, stream,
   messages with their question's id), in place of the SDK client. The scenarios,
   the rider model and the grading stay: they read the run's documents. The
   server runs from the run's fresh worktree, given the paths the smoke run
-  denies beyond the launcher's, and is restarted once on the way. It has to
-  start with no run to show, which `cli.py` refuses today, and `Sessions` has no
-  way yet to take more denied paths. It checks the
+  denies beyond the launcher's, and is restarted once on the way. It checks the
   same properties and labels, never an identical plan: two live runs differ.
   Today's way stays, for the skill in the terminal. It does not test the
   browser. *Done when* the conversation step is tested offline against a
   stand-in server, and one run of `multi-day-short` on recorded discovery closes
   with its properties and labels reported (on the owner's go).
-- [ ] **7. The page.** The start form, the message box, text as it is written,
+  *Built 2026-12-30.* From a trial worktree,
+  `uv run --group trials python scripts/testing/smoke_run.py
+  tests/fixtures/smoke/multi-day-short --network recorded --web`. `smoke_web.py`
+  is the page's side, `smoke_server.py` starts the rider's app with the smoke
+  run's `Setup`, so the rider's command gets no option for a test; `converse`
+  keeps one loop over the two ways to talk. Tested against the real app with a
+  stand-in planner: a prompt, a restart, a turn the planner starts, and a message
+  refused because it wrote meanwhile. Decided while building: the words are read
+  from the transcript and the page's newest message is checked against it after
+  each turn; a refused message is dropped and the rider model asked again; the
+  restart falls between turns, so a turn cut by one is the closing run's to show.
+  Readers of `launch_settings` and `converse` (grep over `scripts/`, `tests/`,
+  `web/`): the launcher, `session/launch.py`, `run_once`. No version moved: a
+  rider's session is as it was.
+  *The live run*, `20261230T104914Z-multi-day-short` (2026-12-30): closed in
+  636 s on 6 rider messages, about $3.95 (estimated); 12 of 12 labels, 9
+  properties passed and the tenth skipped. The server was restarted once and the
+  run went on, the planner started 4 turns of its own, 495 text events came, and
+  the page's newest message was the transcript's after every turn. Beside the run
+  of 2026-12-23 on the same recordings, held by the SDK client: 95 turns against
+  98, 72.6k output tokens against 74.0k, 636 s against 649. No permission prompt
+  and no refused message came up live: the tests alone show those. It is marked
+  `unreliable`: two Wikipedia lookups by position, for places this planner chose
+  as day 1's extra sights, had no recorded answer (D-100, a hole in the
+  recordings), and it went on with other places.
+- [ ] **7. The page.** The command starts with no run to show, which `cli.py`
+  refuses today. The start form, the message box, text as it is written,
   stop and *Go on*, the prompt, the stream picked up again after a reload. The
   playback controls stay for closed runs. *Done when* client tests show each,
   and a refused message keeps its text.
@@ -287,7 +311,7 @@ client, never `runs/`, which git ignores at any depth.
 - [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
 
 **Versions**: patch by default (owner, 2026-12-30), for each package a task
-changes: the web UI has its own version, raised by tasks 5 to 9 (owner,
+changes: the web UI has its own version, raised by tasks 5, 7, 8 and 9 (owner,
 2026-12-30). Only task 3 changes the core, so it alone moves that one, to
 1.0.1, though a new manifest field is a minor by self-review.md's rule: it is
 optional and refuses nothing. Scripts and documents move none. A later task that

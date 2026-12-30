@@ -31,7 +31,7 @@ tested tool, a validated plan, and a report written by code as an MD file and
 a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
 commits holding their text are docs/plan/history.md. **V2 is scoped**
-(2026-12-30), slices 15 to 23, by slice 14, an exploration now closed. Slice 15
+(2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15
 is next.
 
 **Where findings live.** A finding goes to the slice that fixes it
@@ -143,7 +143,8 @@ slices*.
 - [ ] **20** Code runs the procedure, live on the page
 - [ ] **21** Free text on a smaller model
 - [ ] **22** Breaks and stop time; moves to V3 if 19 to 21 run long
-- [ ] **23** V2's close
+- [ ] **23** Consolidation, and the skill and the page compared
+- [ ] **24** The release: documents, the demo GIF, the publication check, 2.0.0
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -212,6 +213,7 @@ is measured against; the page is local, for one user (owner, 2026-12-25).
 | Testing | 17, 19, 21 | claims checked by replay, the procedure from recordings, message cases | the labelled set, the full logic review |
 | Checks on a plan | 20 | the prose against the plan, a live failed call | the audit agent |
 | Research | 17, 20 | today's workers, started by code; two reviews | research as small tasks |
+| Documentation and release | 24 | the documents as V2 is, a GIF of the page, 2.0.0 | a hosted demo |
 | Request, nights, report | — | what the slices need | profiles, rest days, ranked nights, a new report layout |
 
 ### Targets
@@ -237,4 +239,4 @@ Each shown on a recorded run or a named test:
 - [ ] The core used with no model and no web package installed: the replays,
       in CI (19)
 - [ ] Nothing leaves the machine that README.md does not name (every slice,
-      checked at 23)
+      checked at 24)

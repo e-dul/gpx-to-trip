@@ -537,3 +537,67 @@ def test_the_live_probes_are_waited_out_for_the_queries_declared_timeout():
     slept: list[float] = []
     assert smoke_run.wait_out_probes(sleep=slept.append) == DEFAULT_QUERY_TIMEOUT_S
     assert slept == [DEFAULT_QUERY_TIMEOUT_S]
+
+
+def test_the_conversation_over_the_sdk_waits_for_a_background_turn(tmp_path, monkeypatch):
+    """The way with no server: a reply that asks nothing waits for the worker's own turn."""
+    import asyncio
+    import types
+
+    said = {"parent_tool_use_id": None}
+    replies = [
+        [
+            _message("TaskStartedMessage", task_id="t"),
+            _message("AssistantMessage", content=[_Block("Research is running.")], **said),
+            _message("ResultMessage", result="", usage={"output_tokens": 5}),
+        ],
+        [
+            _message("TaskNotificationMessage", task_id="t"),
+            _message("AssistantMessage", content=[_Block("Lunch where?")], **said),
+            _message("ResultMessage", result="", usage={"output_tokens": 5}),
+        ],
+        [
+            _message("AssistantMessage", content=[_Block("Done.")], **said),
+            _message("ResultMessage", result="", usage={"output_tokens": 5}),
+        ],
+    ]
+    heard: list[str] = []
+
+    class Client:
+        def __init__(self, options):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *problem):
+            heard.append("left")
+
+        async def query(self, text):
+            heard.append(text)
+            if text == "At noon":
+                (tmp_path / "runs" / "r").mkdir(parents=True)
+                (tmp_path / "runs" / "r" / "manifest.json").write_text('{"status": "complete"}')
+
+        async def receive_response(self):
+            for message in replies.pop(0):
+                yield message
+
+    async def rider(brief, dialogue, cwd, **_):
+        assert dialogue[-1]["text"] == "Lunch where?"
+        return {"reply": "At noon"}
+
+    fake = types.ModuleType("claude_agent_sdk")
+    fake.ClaudeSDKClient = Client
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    monkeypatch.setattr(smoke_run.rider_model, "rider_turn", rider)
+    recorder = smoke_run.Recorder()
+    scenario = {
+        "opening": "/plan-trip",
+        "rider": [],
+        "stop": {"rider_messages": 9, "output_tokens": 999, "wall_s": 99},
+    }
+    talk = smoke_run.SdkTalk(None, recorder)
+    outcome = asyncio.run(smoke_run.converse(scenario, talk, recorder, tmp_path, tmp_path, "none"))
+    assert (outcome["stop"], heard) == ("closed", ["/plan-trip", "At noon", "left"])
+    assert [m["kind"] for m in recorder.messages] == ["opening", "continued", "rider"]

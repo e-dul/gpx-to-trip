@@ -17,7 +17,7 @@ version's file.
 
 | File | Version | Holds |
 | --- | --- | --- |
-| [v2.md](v2.md) | V2 — The planner as a core: a typed backend, its frontends and experiments | the scope in full: vision, targets, slices 15 to 23, what is in and out; then the detail by category |
+| [v2.md](v2.md) | V2 — The planner as a core: a typed backend, its frontends and experiments | the scope in full: vision, targets, slices 15 to 24, what is in and out; then the detail by category |
 | [v3.md](v3.md) | V3 — Broader trip composition | feedback and preferences remembered, transport, information refresh, weather and time zones, scope needing separate decisions; reliability, runs compared, Overpass, places data, research across runs; what V2 left out |
 | [v4.md](v4.md) | V4 — Groups and collaboration | several tracks combined, a routed detour, group planning, collaboration |
 

@@ -36,6 +36,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -139,12 +140,14 @@ def launch_settings(
     projects: Path = PROJECTS,
     scratch: Path = SCRATCH,
     resumed: str | None = None,
+    also_denied: Sequence[Path] = (),
+    domains: Sequence[str] = DOMAINS,
 ) -> dict:
     """The settings a rider's session runs under: the sandbox, live, the read rules, and the
-    development commands refused."""
-    paths = denied(cwd, projects, scratch, resumed)
+    development commands refused. ``also_denied`` and ``domains``: a trial's narrower session."""
+    paths = [*denied(cwd, projects, scratch, resumed), *also_denied]
     return {
-        **sandbox_settings(paths, DOMAINS),
+        **sandbox_settings(paths, list(domains)),
         "permissions": {"deny": [*read_rules(paths), *command_rules()]},
     }
 

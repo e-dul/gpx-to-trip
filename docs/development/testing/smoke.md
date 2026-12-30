@@ -19,6 +19,7 @@ cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fix
 cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded
 uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --no-prefetch
 uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --cache-ttl 5m
+cd T/repo && uv run --group trials python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --network recorded --web
 uv run python scripts/testing/smoke_run.py tests/fixtures/smoke/<scenario> --set T/results/smoke-<scenario>-<stamp>.json [--against T/results/<earlier set>.json]
 uv run --group trials python scripts/testing/rider_model.py --check [--route route-1] [--trials N]
 uv run python scripts/testing/record_responses.py <past run>... --pages --out T/recordings/<track stem>
@@ -196,6 +197,22 @@ callers:
    planner's; at a cap the runner stops (`abandoned`); `closed` when the
    manifest is.
 5. The run moved to `T/results/runs/`, the fresh worktree removed.
+
+**Through the web UI's server** (`--web`). The server is started in the fresh
+working directory by `scripts/testing/smoke_server.py`: the rider's app and
+session (D-120), with the denied paths, the network and the environment above
+added. The runner talks to it as the page does (`smoke_web.py`): it starts the
+session, listens to its events, sends each message with its question's number,
+refuses a permission prompt, and restarts the server once, before a rider's
+message with no background work out. The scenario, the rider model, the caps, the
+properties and the labels are the same; two live runs differ, so their plans are
+not compared. The browser is not tested. The record's `web` holds what only this
+way shows: text events, restarts, messages refused because the planner wrote
+meanwhile (the rider is asked again), prompts refused, and `problems`, where the
+page's newest message was not the transcript's or the restart lost its place.
+The cost is estimated from the transcript (`dollars.estimated`), since the
+server passes on no bill. Without `--web` the runner holds the session itself,
+as a check of the skill apart from the server.
 
 ### What is graded
 

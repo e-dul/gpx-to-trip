@@ -25,6 +25,7 @@ from gpx_to_trip_web.shown import Shown
 from gpx_to_trip_web.view.conversation import ChatItem, chat
 
 LOOK_S = 1.0  # how often a listened run's files are looked at
+RIDERS = launch.Setup()
 ORDER: tuple[Event, ...] = ("prompt", "text", "changed", "ended")
 
 
@@ -84,12 +85,14 @@ class Sessions:
         cwd: Path = launch.REPO,
         projects: Path | None = None,
         scratch: Path = launch.SCRATCH,
+        setup: launch.Setup = RIDERS,
     ) -> None:
         self._library = library
         self._client = client
         self._cwd = cwd
         self._projects = projects or projects_folder()
         self._scratch = scratch
+        self._setup = setup
         self._planners: dict[str, Planner] = {}
         self._runs: dict[str, Path] = {}
         self._listeners: defaultdict[str, set[Listener]] = defaultdict(set)
@@ -191,7 +194,14 @@ class Sessions:
             raise Refused("its session was held in another folder, or its transcript is gone")
         planner = Planner(
             lambda ask, note: launch.options(
-                session, resumed, self._cwd, self._projects, self._scratch, ask, note
+                session,
+                resumed,
+                self._cwd,
+                self._projects,
+                self._scratch,
+                ask,
+                note,
+                self._setup,
             ),
             self._client,
             lambda kind: self._tell(session, kind),

@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -21,14 +22,15 @@ from standin import NOTIFIED, StandIn
 
 from gpx_to_trip_web.api.app import create_app
 from gpx_to_trip_web.library.runs import Library, NotFound
-from gpx_to_trip_web.session.launch import project_folder
-from gpx_to_trip_web.session.sessions import Refused, Sessions
+from gpx_to_trip_web.session.launch import Setup, project_folder
+from gpx_to_trip_web.session.sessions import RIDERS, Refused, Sessions
 
 
 class Bench:
     """A folder with no run yet, and the stand-ins each server started there."""
 
-    def __init__(self, work: Path) -> None:
+    def __init__(self, work: Path, planner: type[StandIn] = StandIn) -> None:
+        self._planner = planner
         self.cwd, self.runs = work / "repo", work / "repo" / "runs"
         self.projects, self.scratch = work / "projects", work / "scratch"
         self.runs.mkdir(parents=True)
@@ -36,14 +38,13 @@ class Bench:
         self.clients: list[StandIn] = []
         self.fails: Exception | None = None
 
-    def server(self) -> Sessions:
+    def server(self, setup: Setup = RIDERS) -> Sessions:
         """A server just started: it holds no planner."""
-        return Sessions(
-            Library(self.runs, self.projects), self._client, self.cwd, self.projects, self.scratch
-        )
+        library = Library(self.runs, self.projects)
+        return Sessions(library, self._client, self.cwd, self.projects, self.scratch, setup)
 
     def _client(self, options) -> StandIn:
-        self.clients.append(StandIn(options, self.own, self.fails))
+        self.clients.append(self._planner(options, self.own, self.fails))
         return self.clients[-1]
 
     @property
@@ -54,8 +55,18 @@ class Bench:
         """What `new-run` leaves, named in the transcript by the call that made it."""
         run = shutil.copytree(source, self.runs / source.name)
         self.sets(run, status="in_progress", planner_session=self.planner.session)
+        events = run / "events.jsonl"
+        kept = [x for x in events.read_text(encoding="utf-8").splitlines() if "run_closed" not in x]
+        events.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
         self.planner.says(f"Made {source.name}.", ends=False)
         return run
+
+    def closes(self, run: Path) -> None:
+        """What `close-run` leaves."""
+        self.sets(run, status="complete")
+        event = {"kind": "run_closed", "ts": datetime.now(UTC).isoformat()}
+        with (run / "events.jsonl").open("a", encoding="utf-8") as events:
+            events.write(json.dumps(event) + "\n")
 
     def sets(self, run: Path, **values) -> None:
         path = run / "manifest.json"
@@ -219,6 +230,26 @@ def test_a_restarted_server_goes_on_with_the_run_at_the_riders_message(bench, re
     asyncio.run(play())
 
 
+def test_a_smoke_runs_setup_narrows_the_session_and_a_riders_is_the_launchers(bench, tmp_path):
+    async def settings_of(setup: Setup) -> tuple[dict, dict]:
+        server = bench.server(setup)
+        await server.start("/plan-trip")
+        await server.close()
+        return json.loads(bench.planner.options.settings), bench.planner.options.env
+
+    rider, _ = asyncio.run(settings_of(RIDERS))
+    assert rider["sandbox"]["network"]["allowedDomains"] == ["*"]
+    hidden = tmp_path / "hidden"
+    hidden.mkdir()
+    setup = Setup(denied=[str(hidden)], domains=[], env={"UV_OFFLINE": "1"}, model="opus")
+    narrowed, env = asyncio.run(settings_of(setup))
+    assert narrowed["sandbox"]["network"]["allowedDomains"] == []
+    assert str(hidden) in narrowed["sandbox"]["filesystem"]["denyRead"]
+    assert f"Read(/{hidden}/**)" in narrowed["permissions"]["deny"]
+    assert (env["UV_OFFLINE"], env["GPX_TO_TRIP_PLANNER_MODEL"]) == ("1", "opus")
+    assert bench.planner.options.model == "opus"
+
+
 def test_a_session_open_in_another_process_is_not_taken_up(bench, replayed_files):
     """D-120: two planners would write to one run."""
     listed = bench.projects.parent / "sessions"
@@ -286,7 +317,7 @@ def test_the_session_is_left_when_the_run_closes(bench, replayed_files):
         server = bench.server()
         session = await server.start("/plan-trip")
         run = bench.makes_run(replayed_files[0])
-        bench.sets(run, status="complete")
+        bench.closes(run)
         await asyncio.sleep(0)
         assert not bench.planner.left  # its closing words are still to come
         bench.planner.says("Have a good ride.")
