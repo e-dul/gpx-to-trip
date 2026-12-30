@@ -6,6 +6,7 @@ import { workLine } from "./chat/Chat";
 import { shortCall } from "./format";
 import { readAddress, sessionAddress, START, writeAddress } from "./library/address";
 import { nextMessage } from "./playback/steps";
+import { underWay } from "./chat/underWay";
 import { turnLine } from "./playback/turnLine";
 
 const AT = "2027-05-01T09:00:00Z";
@@ -30,6 +31,7 @@ const state = (index: number): State => ({
   ],
   working: index < 2,
   workers: [],
+  search: null,
   map: null,
   reports: index === 3 ? [1, 2] : [],
 });
@@ -209,4 +211,11 @@ test("an open run is said to be in progress, and never closed", async () => {
   expect(turnLine(state(2), "open")).toBe("Your turn");
   expect(turnLine(state(1), "later steps")).toBe("The planner is working");
   expect(turnLine(state(3), "closed")).toBe("The run is closed");
+  const search = { started: "2027-05-01T09:00:00Z", seconds: 45, found: ["food", "shops"] };
+  const searching = { ...state(2), search };
+  expect(turnLine(searching, "later steps")).toMatch(/^Your turn\. The planner also goes on by itself/);
+  expect(underWay(searching)).toEqual([
+    "Searching for places along the route (45 s), found so far: food, shops",
+  ]);
+  expect(underWay(state(2))).toEqual([]);
 });

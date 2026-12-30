@@ -30,9 +30,12 @@ from claude_agent_sdk import (
     TaskUpdatedMessage,
     TextBlock,
     ToolPermissionContext,
+    ToolUseBlock,
 )
 
+from gpx_to_trip_web.library.recording import SEARCH
 from gpx_to_trip_web.shown import Shown
+from gpx_to_trip_web.view.conversation import running
 
 Event = Literal["changed", "text", "prompt", "ended"]
 Tell = Callable[[Event], None]
@@ -66,11 +69,15 @@ class Prompt(Shown):
 
 
 class Background(Shown):
-    """Work that outlives the turn. ``worker``: a stop loses it; a command goes on."""
+    """Work that outlives the turn. ``worker``: a stop loses it; a command goes on.
+
+    ``search``: it is the search for places, whose finds the run's state tells.
+    """
 
     description: str
     started: datetime
     worker: bool
+    search: bool
 
 
 class Planner:
@@ -92,6 +99,7 @@ class Planner:
         self._waiting = False  # a rider's message the planner has not begun to answer
         self._prompts: dict[str, tuple[Prompt, asyncio.Future[bool]]] = {}
         self._background: dict[str, Background] = {}
+        self._calls: dict[str, str] = {}  # the shell calls worth naming while they run
         self._stderr: deque[str] = deque(maxlen=STDERR_LINES)
         self._client: Client | None = None
         self._task: asyncio.Task[None] | None = None
@@ -165,6 +173,7 @@ class Planner:
             self.working = self._waiting = False
             self.text = ""
             self._background.clear()
+            self._calls.clear()
             if not sent.done():
                 sent.set_exception(Lost(self.problem or "the planner's session was closed"))
             self._tell("ended")
@@ -176,12 +185,17 @@ class Planner:
             self._write(message.event)
         elif isinstance(message, AssistantMessage):
             self._waiting = False
+            for block in message.content:
+                if isinstance(block, ToolUseBlock) and running(str(block.input.get("command"))):
+                    self._calls[block.id] = block.input["command"]
             if any(isinstance(block, TextBlock) for block in message.content):
                 self.text = ""  # the transcript holds it now
             self._tell("changed")
         elif isinstance(message, TaskStartedMessage):
+            call = self._calls.pop(message.tool_use_id or "", "")
             self._background[message.task_id] = Background(
-                description=message.description,
+                description=running(call) or message.description,
+                search=SEARCH in call,
                 started=datetime.now(UTC),
                 worker=message.task_type == "local_agent",
             )

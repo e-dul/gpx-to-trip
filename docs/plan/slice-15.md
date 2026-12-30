@@ -1,10 +1,9 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 7a built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 8 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 8, progress. Read § *The design*, the task, and what tasks
-4 and 7 record.
+**To pick up:** task 9, the measures. Read the task.
 
 ## What it is for
 
@@ -374,7 +373,7 @@ client, never `runs/`, which git ignores at any depth.
   *Seen, not built*: `Live.test.tsx`, «a trip that closes keeps its last words»,
   fails now and then on a loaded machine, on the commit before this task too (1 run
   in 15; none of 5 idle).
-- [ ] **8. Progress.** The running command from the planner's call; discovery's
+- [x] **8. Progress.** The running command from the planner's call; discovery's
   kinds from its events, in `view/`, so playback shows them as well; background
   work on its own line while it is the rider's turn, saying that the planner goes on
   by itself when that returns: in task 7's live run a turn ended on «The background
@@ -382,6 +381,32 @@ client, never `runs/`, which git ignores at any depth.
   answer. *Done when* a server test on a run cut between two queries names the
   kinds found and no other, and a client test shows the line at the rider's turn
   with background work out, and not without.
+  *Built 2026-12-30.* The background line names the command, searching or reading
+  about the places, in the rider's words, and the search the kinds found so far
+  (`view/search.py`, `State.search`); at the rider's turn with work out the turn line
+  says that the planner also goes on by itself. The web UI is 0.1.4, the core did not
+  move. Scope agreed with the owner (2026-12-30):
+  - *Background work only*, no timer on a foreground command: over all recorded runs
+    only `find-places-along-route` (to 336 s), `prefetch-references` (92 s) and
+    `save-research-plan` (15 s) took over 3 s, and task 7's live run sent the first
+    two to the background.
+  - *Playback shows the search and the workers*, not `prefetch-references`, whose one
+    event comes at its end. No playback step is added for a kind, so a step's address
+    stays: a search is seen at the steps that fall inside it, and in the run of
+    2026-12-26 the one step that does comes before its first find.
+  - *A task lost is out no longer*: the harness queues a notification with its status
+    (`killed`, `stopped`, `failed`) and its call's id, seen in the probe's transcript
+    for a stop's worker and a restart's command. A worker's call names its brief.
+
+  Decided while building: a kind counts once the route's last part is answered, with
+  something found and that part not failed; the search
+  runs from its first query's document, written before the query is sent. Tried on the 12 recorded runs that open,
+  one with failed queries: none shows a search after its end. *Left*: in the run of
+  2026-12-12 a day 2 worker stays out to the end, as before this task, its result
+  having been filed under another research plan. Readers (grep for `Background`,
+  `background`, `researching`, `commands`, `State(` over `web/`, `scripts/`,
+  `tests/`): `smoke_web.py` reads whether any work is out and its descriptions, as a
+  set, and is unchanged. **Not seen live.**
 - [ ] **9. The measures.** `transcript_stats.py`, `turn_labels.py` and
   `session_cost.py` move into `debug/`, the scripts calling them there; the
   debug view shows a message's cost, as an estimate. `transcript_stats.py`

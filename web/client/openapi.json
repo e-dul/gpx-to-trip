@@ -717,16 +717,21 @@
           "worker": {
             "type": "boolean",
             "title": "Worker"
+          },
+          "search": {
+            "type": "boolean",
+            "title": "Search"
           }
         },
         "type": "object",
         "required": [
           "description",
           "started",
-          "worker"
+          "worker",
+          "search"
         ],
         "title": "Background",
-        "description": "Work that outlives the turn. ``worker``: a stop loses it; a command goes on."
+        "description": "Work that outlives the turn. ``worker``: a stop loses it; a command goes on.\n\n``search``: it is the search for places, whose finds the run's state tells."
       },
       "Call": {
         "properties": {
@@ -1402,6 +1407,34 @@
         "title": "RunList",
         "description": "``opened``: the run shown where the address names none; None where there is none."
       },
+      "Search": {
+        "properties": {
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "found": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "seconds",
+          "found"
+        ],
+        "title": "Search",
+        "description": "``found``: the kinds found up to the route's end so far, in the order they were."
+      },
       "Settlement": {
         "properties": {
           "name": {
@@ -1467,6 +1500,16 @@
             "type": "array",
             "title": "Workers"
           },
+          "search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Search"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "map": {
             "anyOf": [
               {
@@ -1491,6 +1534,7 @@
           "chat",
           "working",
           "workers",
+          "search",
           "map",
           "reports"
         ],
@@ -1759,7 +1803,8 @@
           "finished",
           "seconds"
         ],
-        "title": "Worker"
+        "title": "Worker",
+        "description": "``finished``: when its result came, or when it was lost and none will."
       }
     }
   }

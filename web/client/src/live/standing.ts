@@ -1,5 +1,5 @@
 import type { ChatItem, Live, State } from "../api/client";
-import { researching } from "../chat/Chat";
+import { foundSoFar, underWay, yourTurn } from "../chat/underWay";
 import { lasted } from "../format";
 
 /** Whose turn it is, and what the trip waits for. */
@@ -9,7 +9,7 @@ export function liveLine(live: Live): string {
   if (live.closed) return "The run is closed";
   if (live.elsewhere) return "Open in a terminal: go on there, or close it to go on here";
   if (live.cut) return "The planner stopped before the end of its turn";
-  return "Your turn";
+  return yourTurn(live.background.length > 0);
 }
 
 const since = (at: string, now: number) => Math.max(0, (now - Date.parse(at)) / 1000);
@@ -34,6 +34,9 @@ export function chatNow(items: ChatItem[], working: boolean, now: number): ChatI
  * lost at a stop or a restart would be out for good. A terminal's session tells nothing here.
  */
 export function backgroundNow(live: Live, state: State | null, now: number): string[] {
-  if (live.elsewhere) return researching(state?.workers ?? []);
-  return live.background.map((task) => `${task.description} (${lasted(since(task.started, now))})`);
+  if (live.elsewhere) return underWay(state);
+  return live.background.map(
+    (task) =>
+      `${task.description} (${lasted(since(task.started, now))})${task.search ? foundSoFar(state) : ""}`,
+  );
 }

@@ -25,6 +25,7 @@ from claude_agent_sdk import (
     TaskStartedMessage,
     TextBlock,
     ToolPermissionContext,
+    ToolUseBlock,
 )
 
 NOTIFIED = {"kind": "task-notification"}
@@ -112,10 +113,14 @@ class StandIn:
             )
         )
 
-    def sends_out(self, task: str, kind: str) -> None:
+    def sends_out(self, task: str, kind: str, command: str | None = None) -> None:
+        """A task put in the background, its shell call before it where one is given."""
+        if command is not None:
+            block = ToolUseBlock(f"call-{task}", "Bash", {"command": command})
+            self._send(AssistantMessage([block], "a-model"))
         self._send(
             TaskStartedMessage(
-                "task_started", {}, task, f"{task}'s work", "u", self.session, task_type=kind
+                "task_started", {}, task, f"{task}'s work", "u", self.session, f"call-{task}", kind
             )
         )
 

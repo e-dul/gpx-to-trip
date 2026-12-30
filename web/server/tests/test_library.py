@@ -129,6 +129,52 @@ def test_an_open_run_shows_what_the_closed_one_shows_at_that_moment(replayed_fil
         assert state_at(held, found[-1]) == state_at(closed, moments(closed)[len(found) - 1])
 
 
+def test_a_task_lost_is_read_with_its_call(replayed_files, tmp_path):
+    """As the harness writes them: the call, then the notification of its end, queued."""
+    run, transcript = replayed_files
+
+    def call(name: str) -> dict:
+        block = {
+            "type": "tool_use",
+            "id": name,
+            "name": "Agent",
+            "input": {"prompt": f"{name}.json"},
+        }
+        message = {"role": "assistant", "stop_reason": "tool_use", "content": [block]}
+        return {"type": "assistant", "timestamp": "2100-01-01T00:00:00Z", "message": message}
+
+    def ended(name: str, status: str, second: int, operation: str = "enqueue") -> dict:
+        content = (
+            f"<task-notification>\n<task-id>x</task-id>\n<tool-use-id>{name}</tool-use-id>\n"
+            f"<status>{status}</status>\n</task-notification>"
+        )
+        stamp = f"2100-01-01T00:00:{second:02}Z"
+        return {
+            "type": "queue-operation",
+            "operation": operation,
+            "timestamp": stamp,
+            "content": content,
+        }
+
+    rows = [
+        *(call(name) for name in ("back", "killed", "stopped")),
+        ended("back", "completed", 10),
+        ended("killed", "killed", 20),
+        ended("killed", "killed", 50, "remove"),
+        ended("stopped", "stopped", 30),
+    ]
+    session = tmp_path / "session.jsonl"
+    session.write_text(transcript.read_text(encoding="utf-8"), encoding="utf-8")
+    assert load(run, session).losses == []
+    with session.open("a", encoding="utf-8") as lines:
+        lines.writelines(json.dumps(row, separators=(",", ":")) + "\n" for row in rows)
+    lost = load(run, session).losses
+    assert [(loss.at.second, loss.call) for loss in lost] == [
+        (20, '{"prompt": "killed.json"}'),
+        (30, '{"prompt": "stopped.json"}'),
+    ]
+
+
 def test_an_open_run_is_read_again_when_it_grows(replayed_files, tmp_path):
     run, transcript = replayed_files
     closed = load(run, transcript)

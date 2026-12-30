@@ -1,4 +1,5 @@
-import { Chat, researching } from "../chat/Chat";
+import { Chat } from "../chat/Chat";
+import { underWay } from "../chat/underWay";
 import { RunPanes } from "../layout/RunPanes";
 import type { Address } from "../library/address";
 import { Transport } from "./Transport";
@@ -31,7 +32,7 @@ export function Playback({ name, address, tiles }: Props) {
         talk={(inspect) => (
           <Chat
             items={state.chat}
-            background={researching(state.workers)}
+            background={underWay(state)}
             line={turnLine(state, now)}
             onInspect={inspect}
           />

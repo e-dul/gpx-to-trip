@@ -17,7 +17,9 @@ from typing import Any
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.utils.geo import Point
-from gpx_to_trip_web.library.conversation import DIALOGUE, spoken, spoken_before_a_run
+from gpx_to_trip_web.library.conversation import DIALOGUE, losses, spoken, spoken_before_a_run
+
+SEARCH = "find-places-along-route"
 
 
 @dataclass(frozen=True)
@@ -42,10 +44,26 @@ class Document:
 
 @dataclass(frozen=True)
 class Command:
-    """A command that did not fail."""
-
     at: datetime
     name: str
+
+
+@dataclass(frozen=True)
+class Query:
+    """One kind of place asked about, along the route up to ``to_km``: ok, empty or failed."""
+
+    at: datetime
+    category: str
+    to_km: float
+    status: str
+
+
+@dataclass(frozen=True)
+class Loss:
+    """A background task that ended with no result, by its call's input."""
+
+    at: datetime
+    call: str
 
 
 @dataclass
@@ -55,8 +73,11 @@ class Recording:
     created_at: datetime
     messages: list[Message]
     documents: list[Document]
-    commands: list[Command]
+    commands: list[Command]  # those that did not fail
     track: list[Point]
+    failed: list[Command] = field(default_factory=list)
+    queries: list[Query] = field(default_factory=list)
+    losses: list[Loss] = field(default_factory=list)
     version: str = ""
     transcript: Path | None = None
     closed: bool = True
@@ -86,6 +107,7 @@ def load(folder: Path, transcript: Path | None) -> Recording:
         if transcript is None
         else spoken(transcript, folder, None if closed_at is None else _at(closed_at))
     )
+    called = [e for e in events if e["kind"] == "tool_call"]
     return Recording(
         run_id=run.run_id,
         folder=folder,
@@ -102,11 +124,14 @@ def load(folder: Path, transcript: Path | None) -> Recording:
             )
             for d in run.documents()
         ],
-        commands=[
-            Command(_at(e["ts"]), e["command"])
+        commands=[Command(_at(e["ts"]), e["command"]) for e in called if e["status"] != "error"],
+        failed=[Command(_at(e["ts"]), e["command"]) for e in called if e["status"] == "error"],
+        queries=[
+            Query(_at(e["ts"]), e["category"], e["to_km"], e["status"])
             for e in events
-            if e["kind"] == "tool_call" and e["status"] != "error"
+            if e["kind"] == "overpass_query"
         ],
+        losses=[Loss(_at(ts), call) for ts, call in (losses(transcript) if transcript else ())],
         track=load_track(folder / manifest["inputs"]["track"]).points,
         version=manifest.get("tool_version") or "",
         transcript=transcript,

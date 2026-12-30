@@ -6,6 +6,7 @@ from gpx_to_trip_web.library.recording import Recording
 from gpx_to_trip_web.shown import Shown
 from gpx_to_trip_web.view.conversation import ChatItem, Moment, Worker, chat, workers
 from gpx_to_trip_web.view.route import MapView, map_view
+from gpx_to_trip_web.view.search import Search, search
 
 
 class State(Shown):
@@ -13,6 +14,7 @@ class State(Shown):
     chat: list[ChatItem]
     working: bool
     workers: list[Worker]
+    search: Search | None
     map: MapView | None
     reports: list[int]
 
@@ -32,6 +34,7 @@ def state_at(recording: Recording, moment: Moment) -> State:
         chat=items,
         working=bool(items) and (items[-1].kind == "rider" or items[-1].running),
         workers=workers(recording, at),
+        search=search(recording, at),
         map=map_view(recording, at) if recording.created_at <= at else None,
         reports=[d.number for d in held if d.kind == "report"],
     )

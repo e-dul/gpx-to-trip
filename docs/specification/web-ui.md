@@ -58,7 +58,8 @@ session the run names, by the dialogue export's reading (D-97); from the run's
 own dialogue where the transcript is gone. A closed run's goes on to the
 rider's next message after the close. Of a live session the web UI adds only
 what no file holds yet: whether the planner works, the text being written, a
-permission prompt waiting, and the background work out. `view/` imports no web framework, stores
+permission prompt waiting, and the background work out, named by its command;
+what a search for places has found so far is read from the run. `view/` imports no web framework, stores
 nothing and computes no figure of the trip: those come from the documents and
 the core. The web UI writes nothing into a run.
 

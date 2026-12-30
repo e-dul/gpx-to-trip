@@ -166,6 +166,29 @@ def test_a_stop_leaves_the_turn_cut_until_a_message_or_a_background_return(bench
     asyncio.run(play())
 
 
+def test_work_in_the_background_is_named_by_its_command(bench):
+    """In the rider's words where the command is known, else as the planner called it."""
+
+    async def play() -> None:
+        server = bench.server()
+        session = await asked(bench, server)
+        planner = bench.planner
+        planner.sends_out("a", "local_bash", "uv run gpx-to-trip find-places-along-route a.gpx")
+        planner.sends_out("b", "local_bash", "uv run gpx-to-trip prefetch-references --day 2")
+        planner.sends_out("c", "local_bash", "sleep 5")
+        planner.sends_out("d", "local_agent")
+        await until(lambda: len(server.live(session).background) == 4)
+        assert [(t.description, t.search) for t in server.live(session).background] == [
+            ("Searching for places along the route", True),
+            ("Reading about the places, day 2", False),
+            ("c's work", False),
+            ("d's work", False),
+        ]
+        await server.close()
+
+    asyncio.run(play())
+
+
 def test_a_prompt_holds_the_call_until_it_is_answered_once(bench):
     async def play() -> None:
         server = bench.server()

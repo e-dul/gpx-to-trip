@@ -1,5 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-import type { ChatItem, Worker } from "../api/client";
+import type { ChatItem } from "../api/client";
 import { lasted } from "../format";
 
 interface Props {
@@ -66,12 +66,6 @@ function Item({ item, onInspect }: { item: ChatItem; onInspect: Props["onInspect
     </details>
   );
 }
-
-/** The research workers out, by the run's documents. */
-export const researching = (workers: Worker[]): string[] =>
-  workers
-    .filter((w) => !w.finished)
-    .map((w) => `${w.topic}${w.day ? `, day ${w.day}` : ""} (${lasted(w.seconds)})`);
 
 export function Chat({ items, background, line, writing, onInspect, children }: Props) {
   const list = useRef<HTMLDivElement>(null);

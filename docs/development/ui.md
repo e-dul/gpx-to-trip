@@ -51,6 +51,10 @@ The route moves with the planner's messages, never ahead of them. Before a
 choice it marks the areas offered for the night; a day drawn dashed, *(draft)*
 on its button, is one the planner has not discussed with you yet.
 
+Work the planner has sent to the background is listed above the turn line, the
+search for places with the kinds found so far. You can answer meanwhile; the
+planner also goes on by itself when the work is done.
+
 A message the planner has overtaken is refused and stays in the box, under the
 newer question. The page can be closed or reloaded and the server restarted: the
 trip goes on at your next message, and nothing runs before it. Only a trip whose

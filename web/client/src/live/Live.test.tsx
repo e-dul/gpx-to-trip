@@ -73,7 +73,7 @@ beforeEach(() => {
     session: SESSION, run: "a-run", working: false, elsewhere: false, question: 1, cut: false,
     closed: false, text: "", prompts: [], background: [], problem: null, chat: [],
   };
-  state = { index: 0, chat: asked, working: false, workers: [], map: null, reports: [] };
+  state = { index: 0, chat: asked, working: false, workers: [], search: null, map: null, reports: [] };
   tracks = [];
   refusals = {};
   taken = () => {};
@@ -230,8 +230,28 @@ test("text is shown as it is written, and once when it is whole", async () => {
   expect(screen.queryByText("Which cas")).toBeNull();
 });
 
+test("at the rider's turn, work still out is told with what it found, and not without any", async () => {
+  render(<App />);
+  await screen.findByText("Your turn");
+  expect(screen.queryByText(/In the background/)).toBeNull();
+  const description = "Searching for places along the route";
+  live = { ...live, background: [{ started: AT, worker: false, search: true, description }] };
+  state = { ...state, search: { started: AT, seconds: 5, found: ["food", "shops"] } };
+  await tell("changed");
+  await screen.findByText(
+    "Your turn. The planner also goes on by itself when the background work is done",
+  );
+  screen.getByText(/In the background: Searching for places .*\), found so far: food, shops$/);
+  write("The first");
+  expect(button("Send").disabled).toBe(false);
+  live = { ...live, background: [] };
+  await tell("changed");
+  await screen.findByText("Your turn");
+  expect(screen.queryByText(/In the background/)).toBeNull();
+});
+
 test("a stop says what it loses, and a turn cut short goes on at a button", async () => {
-  const task = { started: AT, worker: true, description: "Sights of day 1" };
+  const task = { started: AT, worker: true, search: false, description: "Sights of day 1" };
   live = { ...live, working: true, background: [task, { ...task, worker: false, description: "Discovery" }] };
   render(<App />);
   await screen.findByText("Stopping loses the research under way.");

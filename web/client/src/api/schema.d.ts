@@ -291,6 +291,8 @@ export interface components {
         /**
          * Background
          * @description Work that outlives the turn. ``worker``: a stop loses it; a command goes on.
+         *
+         *     ``search``: it is the search for places, whose finds the run's state tells.
          */
         Background: {
             /** Description */
@@ -302,6 +304,8 @@ export interface components {
             started: string;
             /** Worker */
             worker: boolean;
+            /** Search */
+            search: boolean;
         };
         /** Call */
         Call: {
@@ -579,6 +583,21 @@ export interface components {
             /** Tiles */
             tiles: string | null;
         };
+        /**
+         * Search
+         * @description ``found``: the kinds found up to the route's end so far, in the order they were.
+         */
+        Search: {
+            /**
+             * Started
+             * Format: date-time
+             */
+            started: string;
+            /** Seconds */
+            seconds: number;
+            /** Found */
+            found: string[];
+        };
         /** Settlement */
         Settlement: {
             /** Name */
@@ -605,6 +624,7 @@ export interface components {
             working: boolean;
             /** Workers */
             workers: components["schemas"]["Worker"][];
+            search: components["schemas"]["Search"] | null;
             map: components["schemas"]["MapView"] | null;
             /** Reports */
             reports: number[];
@@ -685,7 +705,10 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /** Worker */
+        /**
+         * Worker
+         * @description ``finished``: when its result came, or when it was lost and none will.
+         */
         Worker: {
             /** Topic */
             topic: string;

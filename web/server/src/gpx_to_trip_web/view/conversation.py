@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
 from pydantic import Field
 
-from gpx_to_trip_web.library.recording import Command, Document, Message, Recording
+from gpx_to_trip_web.library.recording import SEARCH, Command, Document, Message, Recording
 from gpx_to_trip_web.shown import Shown
 
 CLOSED = "close-run"
 # What a command means to the rider; a command not named here is not shown.
 STEPS = {
     "new-run": "Loaded your track",
-    "find-places-along-route": "Searched for places along the route",
+    SEARCH: "Searched for places along the route",
     "inspect-route": "Read the route",
     "save-request": "Saved your request",
     "resolve-stops": "Placed your stops on the route",
@@ -30,6 +31,11 @@ STEPS = {
     "export-days": "Wrote the GPX files",
     "save-report": "Wrote the report",
     CLOSED: "Closed the run",
+}
+# The commands long enough to be waited for, while they run.
+RUNNING = {
+    SEARCH: "Searching for places along the route",
+    "prefetch-references": "Reading about the places",
 }
 TOPICS = {"research-sights": "Sights", "research-services": "Food and shops"}
 
@@ -58,11 +64,20 @@ class ChatItem(Shown):
 
 
 class Worker(Shown):
+    """``finished``: when its result came, or when it was lost and none will."""
+
     topic: str
     day: int | None
     started: datetime
     finished: datetime | None
     seconds: float
+
+
+def running(call: str) -> str | None:
+    """What a shell call does, while it runs, in the rider's words; None where it is not named."""
+    named = next((words for name, words in RUNNING.items() if name in call), None)
+    days = list(dict.fromkeys(re.findall(r"--day[ =](\d+)", call)))
+    return f"{named}, day {', '.join(days)}" if named and days else named
 
 
 def moments(recording: Recording) -> list[Moment]:
@@ -128,7 +143,7 @@ def chat(recording: Recording, at: datetime) -> list[ChatItem]:
 
 
 def workers(recording: Recording, at: datetime) -> list[Worker]:
-    """The research workers: started with their brief, finished with their result."""
+    """The research workers: started with their brief, finished with their result or lost."""
     results = {
         _job(d): d.at for d in recording.documents if d.kind == "worker-result" and d.at <= at
     }
@@ -136,7 +151,8 @@ def workers(recording: Recording, at: datetime) -> list[Worker]:
     for brief in recording.documents:
         if brief.kind != "brief" or brief.at > at:
             continue
-        end = results.get(_job(brief))
+        lost = [x.at for x in recording.losses if brief.path in x.call and x.at <= at]
+        end = results.get(_job(brief)) or next(iter(lost), None)
         out.append(
             Worker(
                 topic=TOPICS.get(brief.parameters["worker"], brief.parameters["worker"]),

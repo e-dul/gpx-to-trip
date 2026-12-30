@@ -14,9 +14,18 @@ from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.stages import StageProposal
 from gpx_to_trip.report.content import stage_day_contents
 from gpx_to_trip.report.day_view import day_view
-from gpx_to_trip_web.library.recording import Command, Document, Message, Recording
-from gpx_to_trip_web.view.conversation import chat, moments, workers
+from gpx_to_trip_web.library.recording import (
+    SEARCH,
+    Command,
+    Document,
+    Loss,
+    Message,
+    Query,
+    Recording,
+)
+from gpx_to_trip_web.view.conversation import chat, moments, running, workers
 from gpx_to_trip_web.view.route import MapView, map_view
+from gpx_to_trip_web.view.search import KINDS, search
 from gpx_to_trip_web.view.state import state_at, state_now
 
 START = datetime(2027, 5, 1, 9, 0, tzinfo=UTC)
@@ -46,6 +55,73 @@ def test_a_worker_runs_from_its_brief_to_its_result(written):
     assert (running.topic, running.day, running.finished) == ("Sights", 2, None)
     assert running.seconds == 19
     assert workers(written, at(100))[0].finished == at(80)
+
+
+def test_a_worker_lost_is_out_no_longer(written):
+    """Its result never comes; another's loss says nothing of it."""
+    written.documents = [d for d in written.documents if d.kind != "worker-result"]
+    written.losses = [Loss(at(60), '{"prompt": "Your brief is at /r/workers/brief-2.json"}')]
+    assert workers(written, at(200))[0].finished is None
+    written.losses.append(Loss(at(70), '{"prompt": "Your brief is at /r/workers/brief.json"}'))
+    assert workers(written, at(69))[0].finished is None
+    (lost,) = workers(written, at(200))
+    assert (lost.finished, lost.seconds) == (at(70), 39)
+
+
+def test_a_search_cut_between_two_queries_names_what_was_found_by_then(replayed):
+    asked = replayed.queries
+    assert len(asked) > 3
+    for count, last in enumerate(asked, start=1):
+        shown = state_at(replayed, moments(replayed)[0].model_copy(update={"at": last.at})).search
+        kinds = [q.category for q in asked[:count] if q.status == "ok"]
+        assert shown.found == [KINDS.get(kind, kind) for kind in kinds]
+    done = next(c.at for c in replayed.commands if c.name == SEARCH)
+    assert search(replayed, done) is None
+
+
+def test_a_kind_is_found_once_the_route_is_answered_to_its_end(replayed):
+    """A long route is asked about in parts; nothing there, and no answer, are no find."""
+    end = replayed.queries[-1].to_km
+    rows = [
+        (10, "food", end / 2, "ok", []),
+        (20, "food", end, "ok", ["food"]),
+        (30, "supplies", end, "failed", ["food"]),
+        (40, "rest", end, "empty", ["food"]),
+        (50, "overnight", end / 2, "ok", ["food"]),
+        (60, "overnight", end, "empty", ["food", "places to stay"]),
+        (70, "natural", end / 2, "ok", ["food", "places to stay"]),
+        (80, "natural", end, "failed", ["food", "places to stay"]),
+    ]
+    run = replace(
+        replayed,
+        queries=[Query(at(s), kind, to, status) for s, kind, to, status, _ in rows],
+        documents=[Document(at(row[0] - 4), "query", f"places/{row[0]}") for row in rows],
+        commands=[],
+        _kept={},
+    )
+    assert search(run, at(5)) is None
+    assert search(run, at(6)).found == []  # asked, and nothing answered yet
+    for seconds, *_, found in rows:
+        assert search(run, at(seconds)).found == found
+    assert (search(run, at(80)).started, search(run, at(80)).seconds) == (at(6), 74)
+
+    call = f'{{"command": "uv run gpx-to-trip {SEARCH} a.gpx"}}'
+    for ended in (
+        {"commands": [Command(at(45), SEARCH)]},
+        {"failed": [Command(at(45), SEARCH)]},
+        {"losses": [Loss(at(45), call)]},
+    ):
+        over = replace(run, **ended)
+        assert search(over, at(44)) is not None
+        assert search(over, at(45)) is None
+        assert search(over, at(50)).started == at(46)  # another search, on its own
+
+
+def test_a_long_command_is_named_while_it_runs():
+    call = 'export PATH="x" && uv run gpx-to-trip prefetch-references --run runs/a --day 1 --day 2'
+    assert running(call) == "Reading about the places, day 1, 2"
+    assert running(f"uv run gpx-to-trip {SEARCH} a.gpx") == "Searching for places along the route"
+    assert running("uv run gpx-to-trip save-plan a.json") is None
 
 
 def test_the_newest_state_holds_what_no_moment_marks(written):
