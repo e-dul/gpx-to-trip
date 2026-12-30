@@ -95,7 +95,8 @@ def _graph() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
 GRAPH, EXTERNAL = _graph()
 CLI = {module for module in GRAPH if module == "cli" or module.startswith("cli.")}
 GROUPS = CLI - {"cli", "cli.app", "cli.parsing", "cli.short", "cli.support", "cli.prefetching"}
-CORE = set(GRAPH) - CLI
+STEPS = {module for module in GRAPH if module.partition(".")[0] == "steps"}
+CORE = set(GRAPH) - CLI - STEPS
 
 
 def test_the_graph_is_read():
@@ -130,16 +131,34 @@ def test_the_deterministic_layer_does_not_import_the_cli():
     assert not leaks
 
 
+def test_a_step_runs_without_the_command_line():
+    """A step parses nothing and prints nothing, so any caller can run it (D-102).
+
+    What the steps share is ``steps.reading``; otherwise none imports another.
+    """
+    assert {"steps.reading", "steps.request", "steps.stops", "steps.stages"} <= STEPS
+    for module in STEPS:
+        assert not GRAPH[module] & CLI, module
+        assert "argparse" not in EXTERNAL[module], module
+        assert not GRAPH[module] & (STEPS - {"steps.reading"}), module
+        calls = {
+            node.func.id
+            for node in ast.walk(_tree(PATHS[module]))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        assert "print" not in calls, module
+
+
 def test_the_cli_is_a_layer_and_not_a_level():
-    """A group imports `cli.parsing`, `cli.support` and the core, never another group, `cli` or `cli.app`; only `cli` re-exports `main`."""
+    """A group imports `cli.parsing`, `cli.support`, the steps and the core, never another group, `cli` or `cli.app`; only `cli` re-exports `main`."""
     assert GRAPH["cli.parsing"] <= CORE
-    assert GRAPH["cli.support"] <= CORE
+    assert GRAPH["cli.support"] <= CORE | STEPS
     # The short view is applied where --field is, by cli.app alone.
     assert not GRAPH["cli.short"] & CLI
     assert {module for module, deps in GRAPH.items() if "cli.short" in deps} == {"cli.app"}
     # The prefetch as the run records it: shared by the two commands that go
     # online for it, and imported by no other group (D-80).
-    assert GRAPH["cli.prefetching"] <= CORE | {"cli.parsing", "cli.support"}
+    assert GRAPH["cli.prefetching"] <= CORE | STEPS | {"cli.parsing", "cli.support"}
     importers = {module for module, deps in GRAPH.items() if "cli.prefetching" in deps}
     assert importers == {"cli.prefetch", "cli.research_plan"}
     for group in GROUPS:
@@ -273,7 +292,7 @@ def _file_calls(path: Path) -> set[str]:
 
 
 def test_only_runs_gpx_io_and_the_cache_read_or_write_files():
-    """The core computes on what it is handed; the command line reads the documents.
+    """The core computes on what it is handed; a step or the command line reads the documents.
 
     ``runs`` names, writes and records a run's documents, ``gpx_io`` reads and
     writes a track, ``overpass_cache`` keeps the cache, ``recorded`` reads a
@@ -323,7 +342,7 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
     section = text.split("## The package", 1)[1].split("\n## ", 1)[0]
     rows = [line.split("`")[1] for line in section.splitlines() if line.startswith("| `")]
     position = {row: index for index, row in enumerate(rows)}
-    listed = {_row(module) for module in GRAPH} - {"cli", "__init__"} - FAMILIES
+    listed = {_row(module) for module in GRAPH} - {"cli", "steps", "__init__"} - FAMILIES
     assert listed == set(position), listed ^ set(position)
     upward = sorted(
         f"{module} -> {dependency}"
@@ -338,7 +357,7 @@ def test_the_package_table_lists_each_module_below_what_it_imports():
 
 
 # The layers (D-102), lowest first: a module imports its own or one before it.
-LAYERS = ("constants", "utils", "models", "types", "core", "cli")
+LAYERS = ("constants", "utils", "models", "types", "core", "steps", "cli")
 SUBPACKAGES = set(LAYERS) - {"core"}
 # The core's families of three or more modules, each a subpackage of the core.
 FAMILIES = {
@@ -514,7 +533,7 @@ def test_a_name_is_imported_from_the_module_that_defines_it():
 
 
 def test_the_new_layers_inits_hold_a_docstring_only():
-    for layer in (*DOCSTRING_ONLY, *sorted(FAMILIES)):
+    for layer in (*DOCSTRING_ONLY, "steps", *sorted(FAMILIES)):
         if not (PACKAGE / layer).is_dir():
             continue
         body = _tree(PACKAGE / layer / "__init__.py").body

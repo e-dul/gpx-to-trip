@@ -7,12 +7,12 @@ import json
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
-from gpx_to_trip.cli.support import newest_request, outside_run_issues, read_discovered
 from gpx_to_trip.constants.research import FUNNELS
 from gpx_to_trip.constants.route import MAX_REPORTED_ITEMS, STRETCH_BREAK_KM
 from gpx_to_trip.discovery import check_categories, places_answer, query_span, stretch_view
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import newest_request, outside_run_issues, read_discovered
 from gpx_to_trip.types.result import Result
 
 __all__ = ["add_subcommands"]

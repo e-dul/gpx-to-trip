@@ -7,10 +7,11 @@ from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_run_option
 from gpx_to_trip.cli.prefetching import switched_off, write_prefetch
-from gpx_to_trip.cli.support import DAY_OPTION_HELP, call_parameters, day_ranking, read_model
+from gpx_to_trip.cli.support import DAY_OPTION_HELP, call_parameters
 from gpx_to_trip.models.ranking import CandidateRanking
 from gpx_to_trip.prefetch.fetch import chosen, ranking_lang
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.steps.reading import day_ranking, read_model
 from gpx_to_trip.types.result import Result
 
 __all__ = ["add_subcommands"]

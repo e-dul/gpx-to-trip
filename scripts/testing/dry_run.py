@@ -81,7 +81,6 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli import main as cli_main
-from gpx_to_trip.cli.support import read_discovered
 from gpx_to_trip.constants.network import DEFAULT_QUERY_BUDGET, ENVIRONMENT
 from gpx_to_trip.constants.route import MAX_DAY_COUNTS
 from gpx_to_trip.day.split import day_ends
@@ -99,6 +98,7 @@ from gpx_to_trip.request.draft import set_fields
 from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stage.proposal import build_variant
+from gpx_to_trip.steps.reading import read_discovered
 from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
 from gpx_to_trip_tools import grade_run, record_responses
 from gpx_to_trip_tools.paths import REPO

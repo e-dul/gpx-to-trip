@@ -17,13 +17,7 @@ from gpx_to_trip.cli.parsing import (
     add_command,
     add_run_option,
 )
-from gpx_to_trip.cli.support import (
-    call_parameters,
-    discovery_register,
-    newest_request,
-    progress,
-    read_discovered,
-)
+from gpx_to_trip.cli.support import call_parameters, progress
 from gpx_to_trip.constants.network import DEFAULT_ENDPOINT, DEFAULT_QUERY_BUDGET
 from gpx_to_trip.constants.places import (
     CARRY_PARAMETERS,
@@ -61,6 +55,7 @@ from gpx_to_trip.place_rules import searched_categories, set_aside_counts
 from gpx_to_trip.recorded import from_environment
 from gpx_to_trip.route_table import route_bins
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import discovery_register, newest_request, read_discovered
 from gpx_to_trip.survey import (
     category_summary,
     detail_dict,

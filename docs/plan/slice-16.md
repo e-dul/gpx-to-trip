@@ -1,10 +1,13 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its three decisions settled by the owner**
-(§ *Settled by the owner*). Task 1 is built, core 1.0.2.
+(§ *Settled by the owner*). Tasks 1 to 3 are done, core 1.0.2.
 
-**To pick up:** task 2, once a commit holds task 1 and on the owner's go: about $12.
-Read § *How the change is measured*.
+**To pick up:** task 4, on the owner's go to build and their answer to the question in its
+row, the buffer. It is offline. Read § *The design*, rules 1 to 9, § *Where the code is*,
+and the task's own row. Tasks 5 to 8 follow, all offline. Task 9 is the next paid step: §
+*Repeating the smoke set*. Until then `~/gpx-trial-16-before` is kept as it is: it holds
+the recordings both sets need.
 
 ## What it is for
 
@@ -39,7 +42,9 @@ everything it decides today; code taking over the steps is slice 19.
 ## What is already known
 
 **The targets**, and the runs they are compared with. The planner's model was
-Sonnet 5.5 in the *Today* runs and Sonnet 5.6 in the two of 2026-12-30.
+Sonnet 5.5 in the *Today* runs and Sonnet 5.6 in the two of 2026-12-30:
+`20261230T144124Z-multi-day`, called *the page run* below, and
+`20261230T154923Z-single-day`.
 
 | | Today | Page, 3 days | Terminal, 1 day | Target |
 |---|---:|---:|---:|---:|
@@ -55,19 +60,11 @@ Sonnet 5.5 in the *Today* runs and Sonnet 5.6 in the two of 2026-12-30.
 - **A stop's `notes` restate its `placement`** (slice 7e's runs): the same sentences
   on every stop, in `stops/marks.py`, `stops/match.py`, `stops/placement.py` and
   `hours.py`, their figures already fields.
-- **A day's riding reads a minute apart** in the report, 3 h 53 min in the trip's
-  table and 3 h 54 min in the day's section: `day/figures.py` rounds hours to two
-  decimals before `report/trip.py` makes minutes of them. Expected failure:
-  `test_a_days_riding_reads_the_same_in_the_trip_table`.
-- **«1 places to stay mapped»**: `_night_text` in `report/day_view.py` has no
-  singular. Expected failure: `test_one_place_to_stay_is_singular`.
-- **A stopped session's cost total is unknown**: its transcript holds an empty turn
-  under `<synthetic>`, taken for a model with no price. Expected failure:
-  `test_a_turn_with_no_token_leaves_the_total_known`.
-- **A summarised context goes unsaid**: `transcript_stats.py` could print each
-  `compact_boundary` (tokens before and after, seconds) and the failed calls after it.
-  In the page run the context went from 367,525 to 12,047 tokens at minute 33, inside
-  a 338 s answer, and 9 of the run's 12 failed calls followed.
+- **Four small faults, mended by task 1**: a day's riding a minute apart in the report,
+  «1 places to stay mapped», a stopped session's unknown cost total, and a summarised
+  context `transcript_stats.py` did not report. In the page run the context went from
+  367,525 to 12,047 tokens at minute 33, inside a 338 s answer, and 9 of the run's 12
+  failed calls followed.
 - **A replaced brief plays back as a worker never finished**
   (`20261230T154923Z-single-day`): the planner corrected its sights plan 5 s after the
   first and only the second brief went to a worker, but `workers`
@@ -80,8 +77,9 @@ Sonnet 5.5 in the *Today* runs and Sonnet 5.6 in the two of 2026-12-30.
 
 ## What was checked for the design
 
-On the six recorded runs of 2026-12-15 to 2026-12-30: 917 to 922 planner turns,
-depending on how the script splits a turn.
+On six recorded runs in `runs/`, 917 to 922 planner turns depending on how the script
+splits a turn: `20261215T133834Z-multi-day`, `20261221T143734Z-multi-day-alt`,
+`20261223T082700Z-multi-day-alt`, `20261230T112847Z-multi-day-short` and the two above.
 
 | Finding | Figure |
 |---|---|
@@ -199,6 +197,29 @@ opens the whole trip. D-117 is amended.
 gains the transcript's `Agent` calls, each matched to the brief its prompt names. A run
 with no transcript shows a worker only once its result is in.
 
+### Where the code is
+
+As of task 3, for task 4. A step takes a `Run` and typed values, and records its call's
+options itself, under the names the command always had:
+
+| Command | Step | Core it calls |
+|---|---|---|
+| `save-request` | `steps/request.py`, `save_request`; its checks alone, `checked_request` | `request.draft`, `request.review` |
+| `resolve-stops`, `settle-stop` | `steps/stops.py`, `resolve_readings`, `settle_line`; the readings' checks alone, `checked_readings` | `resolve` |
+| `propose-stages`, `select-variant` | `steps/stages.py`, `propose_stages`, `select_variant` | `variants`, `stage.selected` |
+| `rank-candidates` | `steps/ranking.py`, `rank_days` | `ranking` |
+
+- **What the steps read a run through** is `steps/reading.py`; no other step module is
+  imported by a step (`tests/repo/test_architecture.py`), so the chain's own module is that
+  rule's one exception, or its function sits in `cli`.
+- **A step raises `Refusal` and other errors**; `_dispatch` in `cli/app.py` turns them into
+  results. The chain needs that per step, to name the one that stopped, so the mapping moves
+  below `cli`.
+- **The `tool_call` event is written in `cli/app.py`** (`_record_call`), once a process.
+- **The chain's drafts have models already**: `StopReadings`, `StageSelection`, and the
+  request amendment in `models/request_record.py`. `schema --model <name> --example` shows
+  each.
+
 ### Cases walked through the rules
 
 | The rider or the run | What the call does |
@@ -238,10 +259,61 @@ miss in one real run (owner, 2026-12-30), so the owner's run waits for them.
 - **What it costs**: about $4 and 11 minutes a run, $24 for both sets. Each set needs the
   owner's go.
 - **Known before the start**: the run of 2026-12-30 on 1.0.1 (95 turns, $3.80) is not
-  counted, its code was not committed. It was marked unreliable because two
-  `save-research-plan` calls asked for pages the recordings lack; the recordings are topped
-  up from it first (`record_responses.py --pages`). A run whose only miss is such a page
-  still counts for turns, cost and wait, and is named.
+  counted, its code was not committed. It was marked unreliable because the recordings
+  had no answer for two places its planner picked, and each miss failed a
+  `save-research-plan` call. The recordings now hold 336 files, but 107 of the 254
+  geosearches among them are Wikipedia's «too busy», not an answer, and 17 were never
+  fetched. A place with either fails the call that asks for it. No more are fetched
+  (docs/plan/engineering.md § *Requests throttled to respect the open services*). Both sets
+  use the same recordings, in `~/gpx-trial-16-before/recordings`, unchanged. A miss costs
+  about a turn: a run with one still counts, and the miss is named.
+
+**The set before** (2026-12-30, core 1.0.2 at `d169435`, Sonnet 5.6 at high, Claude Code
+2.1.358, SDK as locked), `smoke-multi-day-short-20261230T183210Z.json` in
+`~/gpx-trial-16-before/results`:
+
+| | Run 1 | Run 2 | Run 3 | Median |
+|---|---:|---:|---:|---:|
+| Planner turns | 88 | 83 | 93 | 88 |
+| Cost without the rider model | $3.93 | $3.23 | $3.44 | $3.44 |
+| Median wait | 74 s | 79 s | 43 s | 74 s |
+| Rider messages | 6 | 6 | 8 | 6 |
+| Full rounds of the chain, and their turns | 6, 22 | 5, 21 | 8, 33 | |
+
+- All three closed with the plan accepted and no property failed. Run 2 had one miss, a
+  «too busy» answer, and missed one label, `milicz-item-tied`: the judge took the item
+  «Pack food and water at the start: no shop is mapped near the route until Milicz» for
+  one about the palace, so it is the label's fault and not the planner's. Every other
+  label was met.
+- **The rule in figures**: a median of at most 70 turns after, and no run above 82.
+- **It can be met, with little to spare.** One turn a round would save 57 of the 264 turns,
+  22%; notes and schema-only turns are 15 more. The estimate is then 61 to 68 turns a run.
+
+### Repeating the smoke set
+
+Task 9, on the owner's go, from the repository with tasks 3 to 8 committed:
+
+```bash
+B=~/gpx-trial-16-before; T=~/gpx-trial-16-after
+mkdir -p $T && git worktree add --detach $T/repo HEAD
+cp -r $B/recordings $T/recordings        # the same files, none fetched
+(cd $T/repo && uv sync)
+cd $T/repo && uv run --group trials python scripts/testing/smoke_run.py \
+  tests/fixtures/smoke/multi-day-short --network recorded --web --trials 3 \
+  --against $B/results/smoke-multi-day-short-20261230T183210Z.json
+```
+
+It takes about 35 minutes, one run after another, so it runs in the background. Then:
+
+- **Turns, cost, labels and misses** are in `$T/results/smoke-*-run-<n>.json`: `cost.turns`,
+  `dollars.session_usd`, `labels`, `recording_misses`. Read `labels` there for every run:
+  the printed table leaves an unreliable run out.
+- **The wait** is the *Waits* line of `transcript_stats.py <transcript> --run <run id>`;
+  the transcript is `~/.claude/projects/*/<session>.jsonl`, the session in the same file.
+- **The rounds** come from `$B/chain_rounds.py <session>:<run id> …`, a scratch script
+  that already counts `apply-change`. It gave the last row of the table above.
+- **Say if something other than the slice moved**: `versions` in both records names the
+  model, Claude Code and the SDK.
 
 ## Settled by the owner (2026-12-30)
 
@@ -275,20 +347,46 @@ miss in one real run (owner, 2026-12-30), so the owner's run waits for them.
   place to stay» in the reports and day views. On the page run of 2026-12-30
   `transcript_stats.py` gives the hand-made figures: 367,525 to 12,047 tokens, 46 s, 9 of
   12 failed calls after it; the cost total is $6.66. Tool candidates: none.
-- [ ] **2. The smoke runs before.** On a commit holding task 1 and nothing later, on the
+- [x] **2. The smoke runs before.** On a commit holding task 1 and nothing later, on the
   owner's go. *Done when* three counted runs are written as one set, with their medians
   and ranges in this file.
-- [ ] **3. The steps layer** (rule 7). Six commands moved behind typed inputs, their
+  *Run 2026-12-30*, $11.17 with the rider model: § *How the change is measured*, *The set
+  before*. No version moved.
+- [x] **3. The steps layer** (rule 7). Six commands moved behind typed inputs, their
   handlers thin; the layer in `architecture.md` and its import test. *Done when* every
   scenario's replay (L1) differs in nothing from the version before, and L0 tests call
   each step with no `argparse`.
+  *Built 2026-12-30*, no version moved. The design reviewed against the code first; it
+  held, with four things added:
+  - D-102 amended, since the layers are its rule: `steps` between the core and `cli`.
+  - `save-stop-candidates` moved too, a seventh: it and `settle-stop` write through one
+    revision, which would otherwise be split over two layers.
+  - All of `cli/support.py` that reads a run moved to `steps/reading.py`, not only what the
+    steps need, so there is one place for it.
+  - The checks of a request and of its readings are functions apart from the write. Rule 3
+    needs both before anything is saved, and a step that reads, checks and writes in one
+    could not give them.
+
+  Replays of all 16 scenarios against `d169435` differ in no document and no response. The
+  command tests pass with no expectation changed; the tests of moved functions moved with
+  them. One order changed: a `--splits` file that cannot be read is now refused before a
+  missing request or table is, where both are wrong. Tool candidates: none.
 - [ ] **4. `apply-change`** (rules 1 to 6, 8, 9). `RequestChange` in `models` and
-  `schema`; D-59 amended and a new entry for the call; the event's readers:
-  `run_stats`, `grade_run`, `run_benchmark`, `extract_scenario`, `restart_summary`, the
-  two trials, `smoke_run`, `replay_versions`, `command_times`, `cli/places.py` and the
-  page's `recording.py`. *Done when* L0 tests hold each row of *Cases walked through
-  the rules*, and an L1 test runs the chain rounds of `multi-day` and `route-1` both
-  ways and finds the same documents, parameters and timestamps apart.
+  `schema`; D-59 amended and a new entry for the call; the event's readers: `run_stats`,
+  `grade_run`, `run_benchmark`, `extract_scenario`, `restart_summary`, the two trials,
+  `smoke_run`, `replay_versions`, `command_times`, `cli/places.py` and the page's
+  `recording.py`. *Done when* L0 tests hold each row of *Cases walked through the rules*,
+  and an L1 test runs the chain rounds of `multi-day` and `route-1` both ways and finds
+  the same documents, parameters and timestamps apart.
+  Found by task 3's review:
+  - **For the owner: the planner's own buffer.** `propose-stages --buffer-minutes` is given
+    on each call and `RequestChange` has no part for it, so a proposal made by the chain
+    would go back to the default in silence. 22 of the 206 recorded proposals pass one, in 4
+    runs. *Recommended:* the chain repeats the newest proposal's, as it repeats the variant,
+    unless the request now states one. *Or:* a `buffer_minutes` part of the draft, which the
+    planner has to remember each time.
+  - A mandatory line with no reading is refused by `resolve_stops`, not by
+    `checked_readings`, so the request would already be saved. Rule 3 wants it before.
 - [ ] **5. Responses, queries and schemas** (rules 10, 11). `--day` repeats on
   `query-stages`, `--break` on `query-break`. *Done when* L0 tests show one call over
   two days equal to two calls, each new short view holding its listed fields, and a
@@ -317,8 +415,9 @@ miss in one real run (owner, 2026-12-30), so the owner's run waits for them.
 
 ## Versions
 
-Core 1.1.0 at task 4, which adds a command and a draft; the other core tasks are patches.
-Web UI: a patch at task 10. Tasks 2, 8, 9 and 11 move none.
+Core 1.1.0 at task 4, which adds a command and a draft; tasks 5, 6 and 7
+are patches. Web UI: a patch at task 10. Task 3 moves none if its replays show no
+difference, and neither do 2, 8, 9 and 11.
 
 ## Order
 

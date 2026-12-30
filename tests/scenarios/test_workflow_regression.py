@@ -23,14 +23,14 @@ from helpers.paths import FIXTURES
 from helpers.reported import BaselineDifference
 
 from gpx_to_trip import overpass
-from gpx_to_trip.cli.support import (
+from gpx_to_trip.prefetch import fetch
+from gpx_to_trip.runs import open_run
+from gpx_to_trip.steps.reading import (
     apply_adjustments,
     apply_adjustments_to_day,
     newest_adjustment,
     read_selected,
 )
-from gpx_to_trip.prefetch import fetch
-from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import Refusal
 from gpx_to_trip_tools import extract_scenario, grade_run, probes, replay_scenario
 

@@ -9,7 +9,7 @@ it rather than restating it. What each file of a run holds is
 
 Each module depends only on those above it. Nothing imports `cli.app` but `cli`,
 which re-exports `main`. The rules the table follows — no cycle, the core never
-imports the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch.fetch` open a connection
+imports a step or the CLI, a step never the CLI, a `cli.<group>` imports no other group, only `overpass` and `prefetch.fetch` open a connection
 (`recorded` imports `urllib.error` alone, D-100),
 only `runs`, `gpx_io`, `overpass_cache`, `recorded` and `local_facts_store` read or write files, `utils.geo` stands
 alone, nothing calls a model, and this table lists every module below what it
@@ -34,6 +34,7 @@ here; a module's layer is the first segment of its path.
 | models | the contracts | standard library, pydantic |
 | types | records that are pure data | standard library |
 | core | logic, in small modules | not limited by layer |
+| steps | a planning command's work without the command line: read the run, call the core, write, return the `Result` | not limited by layer; no `argparse` |
 | cli | the commands | not limited by layer |
 
 A core module defines no public constant and no public dataclass: a public
@@ -149,10 +150,15 @@ change has to know, and why it is shaped as it is. The table is one line each.
 | `dev.html` | The dev page's HTML pieces: a table, a cell already written as HTML, a code span, a value, a km span and a gap as shown, every text escaped |
 | `dev.page` | The dev page: a run's documents read into one HTML file in the procedure's step order, its maps and profile inline, no script; for development, never the rider (`scripts/inspect/dev_page.py`) |
 | `research.done_for` | What each researched stop's research was done for, worked out from the newest merge: the dates its findings were asked for, a schedule read for the stop's date, the research plans and any whose worker a later plan of its day briefed again (D-109, D-71); `types.research.DoneFor` |
+| `steps.reading` | What a step or a command reads a run through: the run's selection read once for every caller acting on it (`read_selected`), a discovery pass read with the register its row names (`read_discovered`), the run's sources, picks and research documents, the issues of an input outside the run |
+| `steps.request` | `save_request`, and its checks apart from the write (`checked_request`) |
+| `steps.stops` | `resolve_readings`, with its readings' checks apart (`checked_readings`), `save_candidates` and `settle_line` (§3.1, D-55) |
+| `steps.stages` | `propose_stages` and `select_variant` (§4) |
+| `steps.ranking` | `rank_days`: the selected days' candidates cut and ordered (D-78) |
 | `cli.prefetching` | The prefetch as the run records it, shared by the two commands that go online for it: the run's earlier prefetches read and carried, a chain's homepage left to the store, a research plan's candidates as the top-up reads them, the call written (D-80) |
 | `cli.parsing` | The parser every command is built on: a usage error in the envelope, each command's line and manual for `--help --verbose`, `emit`, the shared `--run` and `--field` with its projection, and the options several commands share (`--places`, `--bin-km`, `--ascent-threshold-m`), each command passing in its own reason |
 | `cli.short` | The short view a command prints by default: what the next step reads, the record of a document read cut to its path, run-relative paths, and the paths left out in `omitted`; applied by `cli.app` where `--field` is |
-| `cli.support` | What a handler reads a run through: the run's selection read once for every command acting on it (`read_selected`), and a discovery pass read with the register its row names (`read_discovered`) |
+| `cli.support` | What the groups share that reads no run: a call's options as a document's row records them (`call_parameters`), the progress line, the days `--day` names, and the write of a worker's result |
 | `cli.<group>` | One group of subcommands: their parsers, handlers, and response prose |
 | `cli.app` | `main`, the exception mapping, the event log, parser assembly; `cli` re-exports `main` |
 
@@ -169,7 +175,7 @@ no other group imports it; like `cli.parsing` and `cli.support` it is no group. 
 package runnable, and the test suite runnable, without a connection; both take
 their HTTP call as a parameter.
 
-The core reads no document itself: a handler reads it, through `runs` for
+The core reads no document itself: a step or a handler reads it, through `runs` for
 where it is, and passes the parsed model in. Which document a command reads is
 the run's to resolve (D-43), so a core module that opened one would be making
 that choice out of the run's sight.
@@ -177,14 +183,14 @@ that choice out of the run's sight.
 The research modules (`constants.research`, `research.plan_review`,
 `research.merge`, `worker.review`, `worker.spend`) have the widest `cli.` fan-out of any:
 `cli.stages`, `cli.adjust`, `cli.research`, `cli.research_plan`, `cli.worker_results`,
-`cli.merge_research` and `cli.plan` import them, with `cli.support`, so a change
+`cli.merge_research` and `cli.plan` import them, with `steps.reading`, so a change
 to the §5 funnel reaches seven groups.
 
 The `cli.<group>` modules are `cli.route`, `cli.places`, `cli.query_places`,
 `cli.stop_candidates`, `cli.stages`, `cli.adjust`, `cli.research`, `cli.prefetch`, `cli.research_plan`,
 `cli.worker_results`, `cli.merge_research`, `cli.plan`, `cli.deliverables`,
 `cli.run` and `cli.local_facts`. They are a layer, not a level: none imports
-another, each imports `cli.parsing` and `cli.support`, and `cli.app` imports all fifteen,
+another, each imports `cli.parsing`, and `cli.support` and the steps where it needs them, and `cli.app` imports all fifteen,
 registering them in the order the commands run, `cli.local_facts`'s
 `query-local-facts`, `save-local-facts` and `merge-local-facts`, the store of
 local facts', last. `cli.research` holds the funnel's commands before a plan,

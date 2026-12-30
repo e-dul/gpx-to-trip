@@ -12,18 +12,7 @@ from typing import Any
 from gpx_to_trip.brief import derive_brief, evening_of, example_result
 from gpx_to_trip.cli.parsing import add_command, add_places_option
 from gpx_to_trip.cli.prefetching import switched_off, write_prefetch
-from gpx_to_trip.cli.support import (
-    call_parameters,
-    day_ranking,
-    inside_the_run,
-    read_discovered,
-    read_model,
-    read_selected,
-    research_plans,
-    worker_results,
-    worker_slug,
-    write_worker_result,
-)
+from gpx_to_trip.cli.support import call_parameters, worker_slug, write_worker_result
 from gpx_to_trip.constants.research import BRIEF, MERGED_CANDIDATES, RESEARCH_PLAN
 from gpx_to_trip.models.prefetch import Prefetch
 from gpx_to_trip.models.ranking import CandidateRanking
@@ -39,6 +28,15 @@ from gpx_to_trip.research.plan_review import (
 )
 from gpx_to_trip.run_inputs import document_read
 from gpx_to_trip.runs import Run, open_run
+from gpx_to_trip.steps.reading import (
+    day_ranking,
+    inside_the_run,
+    read_discovered,
+    read_model,
+    read_selected,
+    research_plans,
+    worker_results,
+)
 from gpx_to_trip.types.local_facts import LocalFacts
 from gpx_to_trip.types.places import Discovered
 from gpx_to_trip.types.research import BriefInputs, ResearchPlanReview

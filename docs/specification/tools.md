@@ -19,22 +19,24 @@ Revisit if sharing these tools across clients makes MCP worthwhile.
 ### D-102 — The package is layered; a core module holds logic, and its constants and records sit below it
 
 **Rule.** The layers, lowest first: `constants`, `utils`, `models`, `types`,
-the core modules, `cli`. A module's layer is the first segment of its path in
-the package, and a module outside those four folders and `cli` is core. It
-imports its own layer or one below. `constants`, `utils` and `types` import no
-external package, `models` only pydantic. A core module defines no public
-constant and no public dataclass: a constant only it reads is private, any
-other is in `constants`, and a dataclass is in `types` with each method that
-needs nothing above `types`; a method that needs the core is a function beside
-its callers. Core logic stays in small modules: a definition moves down a
-layer, and logic is never merged into a bigger module. A dataclass stays in a
-module that reads or writes files, whose I/O its methods are; there is no
-other exception and no list of them.
+the core modules, `steps`, `cli`. A module's layer is the first segment of its
+path in the package, and a module outside those four folders, `steps` and
+`cli` is core. It imports its own layer or one below. `constants`, `utils` and
+`types` import no external package, `models` only pydantic. A core module
+defines no public constant and no public dataclass: a constant only it reads
+is private, any other is in `constants`, and a dataclass is in `types` with
+each method that needs nothing above `types`; a method that needs the core is
+a function beside its callers. Core logic stays in small modules: a definition
+moves down a layer, and logic is never merged into a bigger module. A
+dataclass stays in a module that reads or writes files, whose I/O its methods
+are; there is no other exception and no list of them.
 
 **Why.** `models` is the contract, and it imported three runtime modules. A
 constant or record defined in a core module couples every reader to that
 module's logic, and a module mixing them is harder to read than either part. A
-path that names its layer stays valid when a module moves.
+path that names its layer stays valid when a module moves. A step is apart
+from its command so that several can run in one call, each reading what the
+one before it wrote, and from the core because it reads and writes the run.
 
 **Rejected.** Moving only what two or more modules share (a module's contract
 stays inside its logic, and the test needs a count of readers); moving every
@@ -42,7 +44,12 @@ constant (a figure leaves the only code that reads it).
 
 **Rests on.** None.
 
-**Detail.** Imports in the package are absolute. No name is imported through a
+**Detail.** A step does a planning command's work without the command line: it
+takes the run and typed values, reads the documents, calls the core, writes
+its document and returns the `Result`. It imports no `argparse` and prints
+nothing, and its command is a thin caller.
+
+Imports in the package are absolute. No name is imported through a
 package `__init__`, in tests and scripts too, save the version, `cli.main` and
 `models.MODELS`; a name is imported from the module that defines it, save the
 replay harness's `ENVIRONMENT`, which it also reads from an earlier commit's

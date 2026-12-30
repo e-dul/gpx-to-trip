@@ -189,9 +189,14 @@ its responses; `cli.parsing` holds the parser every group builds on --
 `emit`, `JsonArgumentParser`, `add_command`, the shared options
 (`add_run_option`, `add_places_option`, `add_bin_km_option`,
 `add_ascent_threshold_option`), and the `--field` projection
-(`add_field_option`, `project`) -- and `cli.support` what a handler reads a
-run through. Both are separate so a group can use them
-without importing the module that imports it.
+(`add_field_option`, `project`) -- `cli.support` the small pieces groups share, and
+`steps.reading` what a handler reads a run through. They are separate so a
+group can use them without importing the module that imports it.
+
+Seven commands are thin: `save-request`, `resolve-stops`, `save-stop-candidates`,
+`settle-stop`, `propose-stages`, `select-variant` and `rank-candidates`. The
+handler reads the agent's draft and calls a function of `steps/`, which reads the
+run, calls the core, writes the document and returns the `Result` (D-102).
 
 What is *not* in a group module is any rule. A handler parses its arguments,
 resolves its inputs through `runs`, calls the one core function that owns the

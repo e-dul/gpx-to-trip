@@ -96,3 +96,69 @@ by a kind or a short name in four messages of three runs (`20261123T204155Z`,
 **If it returns**: the planner asks which one where a rider's words fit two stops,
 or the table tells two of a kind apart. Neither is designed. V2? because it costs
 a turn, which is what V2 cuts.
+
+## Requests throttled to respect the open services [V2]
+
+Owner, 2026-12-30. OpenStreetMap's Overpass servers, Wikipedia and Wikidata are free
+and run for everyone. The package has to stay a light user of them by its own code,
+whoever calls it, a development script included.
+
+**What happened** (2026-12-30). A scratch script looked up every ranked place of a
+two-day route through `prefetch_all`: 300 to 400 requests to pl.wikipedia.org in 35
+minutes, no contact in the client name. After the first minute about 10 a minute got
+through. In the pass that counted them, 27 were refused (429, `Retry-After` 14 to 19 s)
+and the calls went on. Then the connection itself failed, and the owner could not open
+Wikipedia at home for a while that evening. Whether that was a block was never confirmed.
+
+**How it came to that**: small choices, none stopped by a check.
+
+- Two missing answers were asked for; every ranked place was looked up instead, and the
+  owner was not asked first.
+- The list was not read before it was sent. Of its 271 named sights with no article link,
+  118 were ponds and other water.
+- The answers were not read either. Of the 254 searches saved, 107 held Wikipedia's «Search
+  is currently too busy», from the first minute on, and were stored as results.
+- The contact was left out, and what that costs was not said.
+- A steady 10 answers a minute was seen, suspected to be a limit, then explained away.
+- Refusals were retried, and two more passes started after them.
+
+**What the package does now** (D-80b, D-11): Wikimedia at most three in flight and 200
+a minute, a geosearch 1 s apart, a refusal waited out up to 15 s and tried once more;
+Overpass a 429 retried once.
+
+**What it lacks**, as read in the code:
+
+- **It does not stop.** A request refused twice fails alone, and the next one is sent.
+- **The budget is one call's.** `Pace` is made anew by each `prefetch_all`, so two
+  commands, two runs or a script's loop each have their own.
+- **No total.** Nothing bounds how many requests a call, a run or a day sends.
+- **200 a minute is the documented limit, not the one met.** About 10 got through
+  without a contact; whether a contact raises it is not known.
+- **A missing contact is silent.** With `GPX_TO_TRIP_CONTACT` unset the requests go out
+  under the tool's name and version only.
+- **`record_responses.py --pages` has its own pace**: 0.5 s apart, `Retry-After` not
+  read, and a 429 or a «too busy» written as the page's recorded answer.
+
+**Proposed**, for the design to decide:
+
+1. **Stop at a refusal.** One refused again after its wait ends that service's requests
+   for the call; the places left are reported as not looked up, never as having no
+   article.
+2. **One budget a machine**, kept in the cache folder with the time a server asked to
+   wait until, read by every call before it sends.
+3. **A cap on a call and on a day**, from what recorded runs send; past it the call says
+   so and asks for an explicit flag.
+4. **A lower pace with no contact**, and a warning naming the variable.
+5. **One way out.** Scripts and tests with `network` use the same budget; none opens a
+   connection of its own.
+6. **Say what will be sent before a large batch**: the count by service and by kind of
+   place, so a list of ponds is seen before it goes out.
+7. **The search kept to the top ranks**, as D-80c has it. Of the 147 searches answered, 5
+   found an article the name rule takes: 3 of 58 for ponds and other water, 2 of 89 for
+   the rest. So the long tail finds almost nothing, and ponds do no worse than other
+   sights: a rule against ponds is not supported. One route; a normal run on it sends 24.
+
+Kin: an answer cached across runs, docs/plan/future/v2.md § *Review the
+prefetch's geosearch* (*Cache and batch*), which sends fewer requests in the first
+place. To check at the design: what Overpass's next category does after a second 429,
+and Wikimedia's current limits, read from its documentation.

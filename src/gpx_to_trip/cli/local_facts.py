@@ -16,7 +16,6 @@ from pydantic import ValidationError
 
 from gpx_to_trip import __version__
 from gpx_to_trip.cli.parsing import add_command, add_run_option
-from gpx_to_trip.cli.support import newest_request
 from gpx_to_trip.constants.runs import DEFAULT_PROPOSALS_DIR
 from gpx_to_trip.local_facts import day_facts, run_days
 from gpx_to_trip.local_facts_store import (
@@ -32,6 +31,7 @@ from gpx_to_trip.local_facts_store import (
 )
 from gpx_to_trip.models.country_facts import CountryFacts
 from gpx_to_trip.runs import open_run
+from gpx_to_trip.steps.reading import newest_request
 from gpx_to_trip.types.result import Issue, Result
 
 __all__ = ["add_subcommands"]
