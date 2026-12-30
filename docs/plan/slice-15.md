@@ -1,10 +1,10 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 7 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 7a built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 7a, the route in step with the chat. Read § *The design*,
-the task, and what task 7 records.
+**To pick up:** task 8, progress. Read § *The design*, the task, and what tasks
+4 and 7 record.
 
 ## What it is for
 
@@ -327,7 +327,7 @@ client, never `runs/`, which git ignores at any depth.
   the text that ends the next turn. Not shown by it: a stop, *Go on*, a restart and
   a permission prompt, which task 11's run has still to show. Owner: «overall
   experience is real good», «UI in current form functional to plan a trip».
-- [ ] **7a. The route in step with the chat** (owner, 2026-12-30, from the run
+- [x] **7a. The route in step with the chat** (owner, 2026-12-30, from the run
   above: «in multiple cases map and profile are ahead of planner messages, or
   completely out of sync»). D-117 draws the newest choice as soon as its document
   is written and says nothing of when, and the message presenting it ends the turn.
@@ -340,15 +340,40 @@ client, never `runs/`, which git ignores at any depth.
     and recommended Żmigród. Before a choice, every area offered is marked and
     none is drawn as the night.
 
-  Open, for the design: what tells the page that a day has been discussed; what is
-  drawn after a stop, when the turn has no end; whether playback follows the same
-  rule. The recommendation itself is in no document, only in the chat.
   *Done when* D-117 is rewritten with both rules, and server tests
   (`test_view.py`) cut a run at every moment between two messages, with a choice
   written before its message, and find the earlier message's route each time; and
   one before the choice finds every offered area and no night. A script that lists
   when each route was drawn against the message presenting it, done by hand for
   this run, is built only if the tests do not replace it.
+  *Built 2026-12-30.* `view/route.py` reads what the run held at the planner's
+  last ended turn; `MapView` gains `offered` and `drafts`, its stage `proposed`
+  becomes `offered`, and the starting split's dashed days are gone with it. The web
+  UI is 0.1.3, the core did not move. Decided while building:
+  - *A day has been discussed* once a message holds the day's own line (`Day N` and
+    its km), which `day_view` writes. On the five runs from 0.78.0 on
+    it finds the same first message for each day as the table under it does, and a day with no stops has no table. The research plan was 5 min later.
+  - *After a stop* and *in playback* the rule is the same one, with no case added.
+  - *Offered* is the outline's nights with the area before and after each, and the
+    splits asked for, not `areas`, which holds all 21 of the route. On the three
+    runs from 0.78.0 on that had a night to choose it is what the messages offered. With no day
+    count stated it is every count's: 8 and 16 areas on the two runs before.
+  - Neighbouring areas' names go to either side of the route: one hid another.
+
+  Replayed over the 12 recorded runs that open, the owner's run gives: three areas
+  and no night at 86 s, day 1 discussed at 353 s, day 2 a draft until 1186 s. Looked
+  at in Chrome at the first two, without tiles. *Left as the rule gives it*: a message
+  that ends a turn without presenting the choice still moves the route (290 s, «The
+  background fetch is still running», 64 s before day 1's stops are told), its days
+  drawn as drafts. Tests: a choice cut at every point before its message, an outline
+  with no pin (no scenario holds one, so it is made and checked against
+  `StageProposal`), and drafts from the core's own `day_view`. The script is not
+  built: the tests replace it. Readers (grep for `map_view`, `MapView`,
+  `proposed`, `stage` over `web/`, `scripts/`, `tests/`): `state.py`,
+  `RoutePane.tsx`, `TripMap.tsx`, and their tests. **Not seen live.**
+  *Seen, not built*: `Live.test.tsx`, «a trip that closes keeps its last words»,
+  fails now and then on a loaded machine, on the commit before this task too (1 run
+  in 15; none of 5 idle).
 - [ ] **8. Progress.** The running command from the planner's call; discovery's
   kinds from its events, in `view/`, so playback shows them as well; background
   work on its own line while it is the rider's turn, saying that the planner goes on

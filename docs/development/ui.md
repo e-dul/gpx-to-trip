@@ -47,6 +47,10 @@ is no run yet. Choose a track or add a GPX file, which is kept in
 | *Go on* | takes up a turn cut by a stop, a failure or a server restart |
 | *Allow once*, *Refuse* | answers a permission prompt; the planner waits for it |
 
+The route moves with the planner's messages, never ahead of them. Before a
+choice it marks the areas offered for the night; a day drawn dashed, *(draft)*
+on its button, is one the planner has not discussed with you yet.
+
 A message the planner has overtaken is refused and stays in the box, under the
 newer question. The page can be closed or reloaded and the server restarted: the
 trip goes on at your next message, and nothing runs before it. Only a trip whose

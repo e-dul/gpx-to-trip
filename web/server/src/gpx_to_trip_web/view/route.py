@@ -1,9 +1,10 @@
-"""The route at a moment, drawn from the run's newest documents (D-117)."""
+"""The route at a moment, as the planner's last message left it (D-117)."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import re
 from dataclasses import replace
+from datetime import datetime
 from types import SimpleNamespace
 from typing import Any, Literal
 
@@ -17,6 +18,10 @@ from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
 from gpx_to_trip_web.library.recording import Document, Recording
 from gpx_to_trip_web.shown import Shown
+
+# The line a day opens with in the chat, its length in it: `report.day_view`
+# writes it, and the planner quotes it, at times in brackets of its own.
+DAY_LINE = re.compile(r"^[#* ]*Day (\d+)\b.*\d km\b", re.MULTILINE)
 
 
 class Line(Shown):
@@ -44,6 +49,14 @@ class Night(Shown):
     day: int
 
 
+class Area(Shown):
+    """An overnight area the rider may choose; ``Night`` is one they chose."""
+
+    name: str
+    lat: float
+    lon: float
+
+
 class Settlement(Shown):
     name: str
     rank: str
@@ -52,33 +65,47 @@ class Settlement(Shown):
 
 
 class MapView(Shown):
-    """The route pane. ``key`` changes only when what is drawn does."""
+    """The route pane. ``key`` changes only when what is drawn does.
+
+    ``drafts``: the days drawn that no message has put to the rider yet.
+    """
 
     key: str
-    stage: Literal["track", "proposed", "chosen", "planned", "unreadable"]
+    stage: Literal["track", "offered", "chosen", "planned", "unreadable"]
     lines: list[Line]
     stops: list[Stop] = Field(default_factory=list)
     nights: list[Night] = Field(default_factory=list)
+    offered: list[Area] = Field(default_factory=list)
     settlements: list[Settlement] = Field(default_factory=list)
     days: list[int] = Field(default_factory=list)
+    drafts: list[int] = Field(default_factory=list)
     profiles: dict[int, str] = Field(default_factory=dict)  # day number to SVG, 0 the whole trip
 
 
-def map_view(recording: Recording, held: Sequence[Document]) -> MapView:
-    """The route pane from the newest documents held.
+def map_view(recording: Recording, at: datetime) -> MapView:
+    """The route pane from what the run held at the planner's last message before ``at``.
 
-    The track; the days proposed once there is a proposal; then the days and
-    stops of the newer of the chosen variant and the saved plan. A proposal
-    newer than the choice is not drawn: it is the planner's working copy until
-    it is chosen.
+    The track; the areas offered for the nights once there is a proposal; then
+    the days and stops of the newer of the chosen variant and the saved plan.
+    A proposal newer than the choice is not drawn: it is the planner's working
+    copy until it is chosen.
     """
+    said = [m for m in recording.messages if m.role == "planner" and m.ends_turn and m.at <= at]
+    held = [d for d in recording.documents if said and d.at <= said[-1].at]
     newest = {d.kind: d for d in held}
     places = newest.get("places")
     base = newest.get("selection"), newest.get("plan")
     source = max((d for d in base if d is not None), key=lambda d: d.at, default=None)
     proposal = newest.get("stages") if source is None else None
     key = "|".join(d.path for d in (source or proposal, places) if d is not None) or "track"
-    return recording.keep(f"map:{key}", lambda: _drawn(recording, key, source, proposal, places))
+    view = recording.keep(f"map:{key}", lambda: _drawn(recording, key, source, proposal, places))
+    if view.stage != "chosen":
+        return view
+    shown = {int(day) for message in said for day in DAY_LINE.findall(message.text)}
+    drafts = [day for day in view.days if day not in shown]
+    if not drafts:
+        return view
+    return view.model_copy(update={"key": f"{key}|drafts {drafts}", "drafts": drafts})
 
 
 def _drawn(
@@ -108,29 +135,32 @@ def _draw(
     track = recording.track
     discovery = recording.read(places.path) if places is not None else None
     settlements = _settlements(discovery)
-    days: Sequence[Any] = ()
-    contents = []
-    if source is not None:
-        days, request = _chosen_days(recording, source)
-        contents = stage_day_contents(days, request)
-    elif proposal is not None:
-        days = _outline_days(recording.read(proposal.path))
-    if not days:
+    cumulative = cumulative_distances_m(track)
+    if source is None:
+        areas = _offered(recording.read(proposal.path)) if proposal is not None else []
         content = track_profile(track, discovery)
         return MapView(
             key=key,
-            stage="track",
+            stage="offered" if areas else "track",
             lines=[Line(day=0, points=list(line)) for _, line in content.lines],
+            offered=[
+                Area(
+                    name=area["name"],
+                    **_coordinates(point_at_km(track, cumulative, area["night_km"])),
+                )
+                for area in areas
+            ],
             settlements=settlements,
             profiles={0: profile_svg(content, "The whole track")},
         )
+    days, request = _chosen_days(recording, source)
+    contents = stage_day_contents(days, request)
     # `report_maps` is written for a plan and reads only its days, which a
     # chosen variant holds in the same type.
     maps = report_maps(SimpleNamespace(days=days), contents, track, discovery)
-    cumulative = cumulative_distances_m(track)
     return MapView(
         key=key,
-        stage="proposed" if source is None else "planned" if source.kind == "plan" else "chosen",
+        stage="planned" if source.kind == "plan" else "chosen",
         lines=[Line(day=day, points=list(line)) for day, line in maps[0].lines],
         stops=_stops(contents, days, track, cumulative, discovery),
         nights=[
@@ -166,25 +196,19 @@ def _chosen_days(recording: Recording, source: Document) -> tuple[list[DayPlan],
     )
 
 
-def _outline_days(stages: dict[str, Any]) -> list[SimpleNamespace]:
-    """The first split offered, as days: the nights are areas, not yet the rider's choice."""
-    outline = (stages.get("outline") or [None])[0]
-    if outline is None:
-        return []
-    last = outline["days"][-1]["day"]
-    names = {area["area_id"]: area["name"] for area in stages["areas"]}
-    return [
-        SimpleNamespace(
-            day=day["day"],
-            start_km=day["from_km"],
-            end_km=day["to_km"],
-            stops=(),
-            overnight=SimpleNamespace(area=names[day["night"]])
-            if day.get("night") and day["day"] != last
-            else None,
-        )
-        for day in outline["days"]
-    ]
+def _offered(stages: dict[str, Any]) -> list[dict[str, Any]]:
+    """The areas the outline and the splits the rider weighs put to them (D-104), in route order.
+
+    Each night's own area and the ones before and after it: `stages` holds every
+    area of the route, most of them in no split.
+    """
+    named: set[str] = set()
+    for split in [*(stages.get("outline") or ()), *(stages.get("asked_splits") or ())]:
+        named.update(split["nights"])
+        for night in split["other_areas"]:
+            named.update(o["area_id"] for o in (night["before"], night["after"]) if o)
+    areas = [area for area in stages["areas"] if area["area_id"] in named]
+    return sorted(areas, key=lambda area: area["night_km"])
 
 
 def _stops(contents, days, track, cumulative, discovery) -> list[Stop]:

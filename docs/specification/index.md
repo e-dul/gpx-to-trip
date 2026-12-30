@@ -376,7 +376,7 @@ by its bare id; the table below says which file holds it, and
 | D-114 | The web UI's client is React with TypeScript, built with Vite | [web-ui.md](web-ui.md) |
 | D-115 | The web UI serves one user on one machine | [web-ui.md](web-ui.md) |
 | D-116 | A message in the web UI is what ends the planner's turn | [web-ui.md](web-ui.md) |
-| D-117 | The web UI draws the route from the newest choice or plan | [web-ui.md](web-ui.md) |
+| D-117 | The web UI draws the route the planner's last message left | [web-ui.md](web-ui.md) |
 | D-118 | The map's background is OpenStreetMap's tiles, on by default | [web-ui.md](web-ui.md) |
 | D-119 | A message is taken when no turn runs and it answers the newest question | [web-ui.md](web-ui.md) |
 | D-120 | The web UI holds the launcher's session, taken up again by the rider | [web-ui.md](web-ui.md) |

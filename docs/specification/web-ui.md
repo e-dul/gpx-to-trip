@@ -126,17 +126,39 @@ while a worker runs and says so, and those messages would be folded away.
 
 **Rests on.** None.
 
-### D-117 — The web UI draws the route from the newest choice or plan
+### D-117 — The web UI draws the route the planner's last message left
 
-**Rule.** The days, nights and stops drawn are the chosen variant's, or the
-saved plan's where that is newer. A proposal is drawn, dashed, only while
-nothing has been chosen; before one, the track alone.
+**Rule.** The route shown is drawn from what the run held when the planner last
+ended a turn, and moves with its next message. It is the track until there is a
+proposal; then the track with every overnight area the outline offers marked
+(D-104), and none as the night; from the first choice on, the days, nights and
+stops of the chosen variant, or of the saved plan where that is newer. A chosen
+day is a draft, dashed and named so, until a message has shown it. One rule
+holds for a live run, a turn cut short and a playback.
 
-**Why.** In one three-day run the first plan was saved at minute 35 of 40, and
-the chosen variant held the days and stops from minute 5. A proposal made
-after a choice is the planner's working copy until it is chosen.
+**Why.** A choice is written before the message that presents it. In a live
+two-day run the map was ahead of the chat six times, by 28 to 102 s, and drew
+the starting split's night while the message recommended another area; day 2's
+stops were on it 15 minutes before they were first discussed (owner,
+2026-12-30: "in multiple cases map and profile are ahead of planner messages, or
+completely out of sync"). The plan itself comes late: in one three-day run it
+was saved at minute 35 of 40, and the chosen variant held the days and stops
+from minute 5. A proposal made after a choice is the planner's working copy
+until it is chosen.
 
-**Rests on.** D-113.
+**Rejected.** *The newest document as soon as it is written*, this entry's rule
+before. *The starting split drawn as proposed days*: its boundary reads as the
+night. *A day discussed once its research is planned*: that came 5 minutes after
+the day was put to the rider.
+
+**Rests on.** D-104, D-113, D-116.
+
+**Detail.** A message shows a day by the line the core writes for it, the day's
+number and its length; a sentence that only names the day does not count. A
+saved plan has no drafts. The areas offered are each outline night's own and
+the nearest before and after it, and those of a split the rider asked to weigh.
+Where no day count is stated, that is the areas of every count offered. The
+recommended area is in no document, so it is not marked apart.
 
 ### D-118 — The map's background is OpenStreetMap's tiles, on by default
 

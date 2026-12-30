@@ -103,7 +103,7 @@ export function TripMap({ view, day, tiles, visible }: Props) {
         color: colour(line.day),
         weight: faded ? 2 : 4,
         opacity: faded ? 0.35 : 0.9,
-        dashArray: view.stage === "proposed" ? "8 8" : undefined,
+        dashArray: view.drafts.includes(line.day) ? "8 8" : undefined,
       }).addTo(layer);
     }
     for (const place of view.settlements) {
@@ -131,6 +131,18 @@ export function TripMap({ view, day, tiles, visible }: Props) {
         .bindTooltip(text("span", `Night ${night.day}: ${night.name}`), {
           permanent: true,
           direction: "right",
+          className: "name strong",
+        })
+        .addTo(layer);
+    }
+    for (const [i, area] of view.offered.entries()) {
+      L.marker([area.lat, area.lon], {
+        icon: L.divIcon({ className: "offered", iconSize: [14, 14] }),
+        zIndexOffset: 500,
+      })
+        .bindTooltip(text("span", area.name), {
+          permanent: true,
+          direction: i % 2 ? "left" : "right", // neighbours along the route, often close
           className: "name strong",
         })
         .addTo(layer);

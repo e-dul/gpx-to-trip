@@ -679,6 +679,30 @@
   },
   "components": {
     "schemas": {
+      "Area": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "lat",
+          "lon"
+        ],
+        "title": "Area",
+        "description": "An overnight area the rider may choose; ``Night`` is one they chose."
+      },
       "Background": {
         "properties": {
           "description": {
@@ -958,7 +982,7 @@
             "type": "string",
             "enum": [
               "track",
-              "proposed",
+              "offered",
               "chosen",
               "planned",
               "unreadable"
@@ -986,6 +1010,13 @@
             "type": "array",
             "title": "Nights"
           },
+          "offered": {
+            "items": {
+              "$ref": "#/components/schemas/Area"
+            },
+            "type": "array",
+            "title": "Offered"
+          },
           "settlements": {
             "items": {
               "$ref": "#/components/schemas/Settlement"
@@ -999,6 +1030,13 @@
             },
             "type": "array",
             "title": "Days"
+          },
+          "drafts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Drafts"
           },
           "profiles": {
             "additionalProperties": {
@@ -1015,12 +1053,14 @@
           "lines",
           "stops",
           "nights",
+          "offered",
           "settlements",
           "days",
+          "drafts",
           "profiles"
         ],
         "title": "MapView",
-        "description": "The route pane. ``key`` changes only when what is drawn does."
+        "description": "The route pane. ``key`` changes only when what is drawn does.\n\n``drafts``: the days drawn that no message has put to the rider yet."
       },
       "MessageDebug": {
         "properties": {

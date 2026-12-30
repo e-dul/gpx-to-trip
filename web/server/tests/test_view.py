@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import ast
+from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import gpx_to_trip_web.view
-from gpx_to_trip_web.library.recording import Command, Message
+from gpx_to_trip.models.plan import DayPlan
+from gpx_to_trip.models.request import TripRequest
+from gpx_to_trip.models.stages import StageProposal
+from gpx_to_trip.report.content import stage_day_contents
+from gpx_to_trip.report.day_view import day_view
+from gpx_to_trip_web.library.recording import Command, Document, Message, Recording
 from gpx_to_trip_web.view.conversation import chat, moments, workers
+from gpx_to_trip_web.view.route import MapView, map_view
 from gpx_to_trip_web.view.state import state_at, state_now
 
 START = datetime(2027, 5, 1, 9, 0, tzinfo=UTC)
@@ -67,34 +74,139 @@ def test_whose_turn_it_is(written):
     }
 
 
-def test_the_route_follows_the_runs_documents(played):
-    """At every moment the days and stops are those of the newest choice or plan (D-117)."""
+def chosen_days(run: Recording, choice: Document) -> tuple[list[dict], dict]:
+    """The days of a selection or a plan as its document holds them, and the request."""
+    document = run.read(choice.path)
+    if choice.kind == "plan":
+        return document["days"], document["request"]
+    stages = run.read(next(p for p in choice.derived_from if "/stages-v" in p))
+    variant = next(v for v in stages["variants"] if v["variant_id"] == document["variant_id"])
+    return variant["days"], run.read(stages["request_record"])["request"]
+
+
+def assert_drawn(shown: MapView, days: list[dict]) -> None:
+    assert sorted((s.day, s.name) for s in shown.stops) == sorted(
+        (d["day"], s["name"]) for d in days for s in d["stops"]
+    )
+    nights = [d["overnight"]["area"] for d in days if d["overnight"]]
+    assert [n.name for n in shown.nights] == nights
+
+
+def choices(run: Recording) -> list[Document]:
+    return [d for d in run.documents if d.kind in ("selection", "plan")]
+
+
+def test_the_route_is_the_last_messages(played):
+    """At every moment the days are those the planner had chosen when it last spoke (D-117)."""
     seen = []
     for moment in moments(played):
         shown = state_at(played, moment)
-        held = [d for d in played.documents if d.at <= moment.at]
-        assert shown.reports == [d.number for d in held if d.kind == "report"]
+        reports = [d for d in played.documents if d.kind == "report" and d.at <= moment.at]
+        assert shown.reports == [d.number for d in reports]
         if shown.map is None:
             assert moment.at < played.created_at
             continue
         if shown.map.stage not in seen:
             seen.append(shown.map.stage)
-        choices = [d for d in held if d.kind in ("selection", "plan")]
-        if not choices:
-            assert shown.map.stops == []
-            continue
-        newest = max(choices, key=lambda d: d.at)
-        document = played.read(newest.path)
-        if newest.kind == "selection":
-            stages = played.read(next(p for p in newest.derived_from if "/stages-v" in p))
-            document = next(
-                v for v in stages["variants"] if v["variant_id"] == document["variant_id"]
-            )
-        expected = sorted((d["day"], s["name"]) for d in document["days"] for s in d["stops"])
-        assert sorted((s.day, s.name) for s in shown.map.stops) == expected
-        nights = [d["overnight"]["area"] for d in document["days"] if d["overnight"]]
-        assert [n.name for n in shown.map.nights] == nights
-    assert seen == ["track", "proposed", "chosen", "planned"]
+        said = [
+            m.at
+            for m in played.messages
+            if m.role == "planner" and m.ends_turn and m.at <= moment.at
+        ]
+        held = [d for d in choices(played) if said and d.at <= said[-1]]
+        if held:
+            assert_drawn(shown.map, chosen_days(played, max(held, key=lambda d: d.at))[0])
+        else:
+            assert shown.map.stops == shown.map.nights == shown.map.days == []
+    assert (seen[0], seen[-1]) == ("track", "planned")
+
+
+def test_a_choice_is_drawn_with_the_message_after_it(replayed):
+    """While a turn runs, and where it was cut, the route is the one of the message before."""
+    held = choices(replayed)
+    assert {d.kind for d in held} == {"selection", "plan"}
+    step = timedelta(microseconds=1)
+    messages = []
+    for choice in held:
+        messages += [
+            Message(choice.at + step, "planner", "I chose it.", ends_turn=False),
+            Message(choice.at + 3 * step, "planner", "Here it is."),
+        ]
+    run = replace(replayed, messages=messages, _kept={})
+    assert map_view(run, held[0].at + 2 * step).stage == "track"
+    before = map_view(run, held[0].at + 3 * step)
+    for choice in held[1:]:
+        # The choice is written, then the planner writes on, or is stopped there.
+        for moment in (choice.at, choice.at + step, choice.at + 2 * step):
+            assert map_view(run, moment) == before
+        after = map_view(run, choice.at + 3 * step)
+        assert after.key != before.key
+        assert_drawn(after, chosen_days(run, choice)[0])
+        before = after
+
+
+def test_before_a_choice_the_areas_offered_are_marked_and_none_is_the_night(replayed):
+    """The starting split's area, its neighbours, and those of a split asked for; no other."""
+    stages = next(d for d in replayed.documents if d.kind == "stages")
+    document = deepcopy(replayed.read(stages.path))
+    areas = sorted(document["areas"], key=lambda area: area["night_km"])
+    before, starting, asked, unnamed = (area["area_id"] for area in areas[:4])
+    (split,) = document["outline"]
+
+    def outlined(area: str, source: str, other: str | None) -> dict:
+        days = [split["days"][0] | {"night": area}, split["days"][1]]
+        side = other and {"area_id": other, "meets_hard_limits": True, "days": days}
+        night = {"night": 1, "area_id": area, "before": side, "after": None}
+        return split | {
+            "nights": [area], "night_sources": [source], "days": days, "other_areas": [night],
+        }  # fmt: skip
+
+    document["outline"] = [outlined(starting, "starting", before)]
+    document["asked_splits"] = [outlined(asked, "asked", None)]
+    StageProposal.model_validate(document)  # as `propose-stages` would write it
+    said = Message(stages.at, "planner", "Where does day 1 end?")
+    run = replace(replayed, messages=[said], _kept={})
+    run.keep(f"read:{stages.path}", lambda: document)
+
+    shown = map_view(run, stages.at)
+    names = {area["area_id"]: area["name"] for area in areas}
+    assert unnamed in names
+    assert shown.stage == "offered"
+    assert [a.name for a in shown.offered] == [names[a] for a in (before, starting, asked)]
+    assert shown.nights == shown.days == shown.stops == []
+    assert [line.day for line in shown.lines] == [0]
+
+
+def test_a_day_is_a_draft_until_a_message_shows_it(replayed):
+    selection, plan = (
+        next(d for d in choices(replayed) if d.kind == kind) for kind in ("selection", "plan")
+    )
+    days, request = chosen_days(replayed, selection)
+    contents = stage_day_contents(
+        [DayPlan.model_validate(day) for day in days], TripRequest.model_validate(request)
+    )
+    bare = replace(contents[1], stops=[], overnight=None)  # a day with no table
+    second = timedelta(seconds=1)
+    start = selection.at
+    texts = [
+        "**Day 1 comes next.** Its places are being read.",
+        "Day 1 first.\n\n" + day_view(contents[:1], "variant"),
+        "**Day 1 is updated:** one stop less.\n\n**Now day 2:**\n\n" + day_view([bare], "variant"),
+        "Which castle?",
+    ]
+    run = replace(
+        replayed,
+        messages=[Message(start + i * second, "planner", text) for i, text in enumerate(texts)],
+        documents=[d for d in replayed.documents if d.at <= start],
+        _kept={},
+    )
+    shown = [map_view(run, start + i * second) for i in range(len(texts))]
+    assert [view.drafts for view in shown] == [[1, 2], [2], [], []]
+    assert len({view.key for view in shown}) == 3  # drawn again when a draft is one no longer
+    assert all(view.days == [1, 2] for view in shown)
+
+    saved = replace(replayed, messages=[Message(plan.at, "planner", "Saved.")], _kept={})
+    assert (map_view(saved, plan.at).stage, map_view(saved, plan.at).drafts) == ("planned", [])
 
 
 def test_a_summary_the_harness_wrote_is_no_message(replayed):
@@ -106,11 +218,11 @@ def test_a_summary_the_harness_wrote_is_no_message(replayed):
 
 def test_another_versions_plan_leaves_the_track(replayed):
     """Days this version cannot read are said to be missing; the rest is still shown."""
-    broken = replace(replayed, _kept={})
-    plan = next(d for d in broken.documents if d.kind == "plan")
+    plan = next(d for d in replayed.documents if d.kind == "plan")
+    said = Message(plan.at, "planner", "The plan is saved.")
+    broken = replace(replayed, messages=[said], _kept={})
     broken.keep(f"read:{plan.path}", lambda: {"days": [{"day": 1, "unknown": True}]})
-    moment = next(m for m in moments(broken) if m.at >= plan.at)
-    shown = state_at(broken, moment)
+    shown = state_at(broken, next(m for m in moments(broken) if m.at == plan.at))
     assert shown.map.stage == "unreadable"
     assert shown.map.lines and not shown.map.days
     assert shown.chat

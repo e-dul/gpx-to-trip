@@ -277,6 +277,18 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Area
+         * @description An overnight area the rider may choose; ``Night`` is one they chose.
+         */
+        Area: {
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+        };
+        /**
          * Background
          * @description Work that outlives the turn. ``worker``: a stop loses it; a command goes on.
          */
@@ -398,6 +410,8 @@ export interface components {
         /**
          * MapView
          * @description The route pane. ``key`` changes only when what is drawn does.
+         *
+         *     ``drafts``: the days drawn that no message has put to the rider yet.
          */
         MapView: {
             /** Key */
@@ -406,17 +420,21 @@ export interface components {
              * Stage
              * @enum {string}
              */
-            stage: "track" | "proposed" | "chosen" | "planned" | "unreadable";
+            stage: "track" | "offered" | "chosen" | "planned" | "unreadable";
             /** Lines */
             lines: components["schemas"]["Line"][];
             /** Stops */
             stops: components["schemas"]["Stop"][];
             /** Nights */
             nights: components["schemas"]["Night"][];
+            /** Offered */
+            offered: components["schemas"]["Area"][];
             /** Settlements */
             settlements: components["schemas"]["Settlement"][];
             /** Days */
             days: number[];
+            /** Drafts */
+            drafts: number[];
             /** Profiles */
             profiles: {
                 [key: string]: string;

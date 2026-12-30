@@ -4,11 +4,18 @@ import { TripMap } from "./TripMap";
 
 const STAGES: Record<MapView["stage"], string> = {
   track: "Your track",
-  proposed: "Proposed days, not chosen yet",
+  offered: "Areas offered for the night, none chosen yet",
   chosen: "Days and nights chosen",
   planned: "From the saved plan",
   unreadable: "The track only: another version wrote this run's days",
 };
+
+/** What is drawn, and which of its days are not put to the rider yet. */
+export function stageLine({ stage, days, drafts }: MapView): string {
+  if (!drafts.length) return STAGES[stage];
+  if (drafts.length === days.length) return "A draft, not discussed yet";
+  return `${STAGES[stage]}; day ${drafts.join(", ")} still a draft`;
+}
 
 interface Props {
   view: MapView;
@@ -33,12 +40,12 @@ export function RoutePane({ view, tiles, visible }: Props) {
           {view.days.length > 1 &&
             [0, ...view.days].map((n) => (
               <button key={n} aria-pressed={n === day} onClick={() => setPicked(n)}>
-                {n ? `Day ${n}` : "Whole trip"}
+                {n ? `Day ${n}${view.drafts.includes(n) ? " (draft)" : ""}` : "Whole trip"}
               </button>
             ))}
         </div>
         <span id="stage" className="quiet">
-          {STAGES[view.stage]}
+          {stageLine(view)}
         </span>
         {tiles && (
           <label id="tiles-label">

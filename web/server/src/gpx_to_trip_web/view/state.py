@@ -32,6 +32,6 @@ def state_at(recording: Recording, moment: Moment) -> State:
         chat=items,
         working=bool(items) and (items[-1].kind == "rider" or items[-1].running),
         workers=workers(recording, at),
-        map=map_view(recording, held) if recording.created_at <= at else None,
+        map=map_view(recording, at) if recording.created_at <= at else None,
         reports=[d.number for d in held if d.kind == "report"],
     )
