@@ -67,12 +67,11 @@ is the boundary that turns the draft into an input: it validates a
 `RequestRecord` — the `TripRequest` plus `stated`, the rider's own words per
 field, `derived` (D-69), `assumed`, why anything else was supplied, and
 `open_questions` — and writes `input/request-record-v<N>.json`, one version per
-correction. Each is a revision with a row naming the version it
-supersedes (D-44, D-45), and a consumer reads the newest through the run. Only
-`save-request` writes one, so a record named from outside the run is refused
-(D-30's severity rule). A request field carrying a value that neither `stated`,
-`derived` nor `assumed` accounts for is refused
-(`request_field_without_provenance`).
+correction, a revision of the one before (D-44, D-45). Only `save-request`
+writes one. A value no account names is refused
+(`request_field_without_provenance`), and so is an assumed value standing where
+the rider gave one (`request_assumption_over_rider`); the rider's words for an
+assumed value replace the assumption.
 
 **Why.** §1 takes the rider's own words, so the request a run plans from is
 normally one the agent drafted for them: a rider arrives with a track and a
@@ -86,6 +85,8 @@ in a `TripRequest`, and §1's whole instruction is not to plan around a silence
 invent a limit" is a promise rather than a check. A decision only the rider
 can make recorded as an assumption would be an invented interest, a request
 the rider never made, and a supposed preference plans a trip nobody asked for.
+An assumption fills a silence, so where the rider has spoken it has nothing to
+fill: a stated 25 min buffer was replaced by an assumed 10 with no issue.
 
 The track check is there to stop a failure rather than to report one. A path
 that resolves to nothing fails at §2, at §3, at every day placed on it and at
@@ -99,16 +100,21 @@ immediately — the skill demanded a JSON file the procedure never asked for.
 A recorded run made each correction by editing the previous record, and a
 sentence the correction made false had to be scrubbed by hand.
 
-**Rejected.** For now, a per-value field naming the step a value arrived at,
+**Rejected.** Dropping a day's assumed value by itself once the rider states the
+trip's: the plan would change with no one told. For now, a per-value field naming the step a value arrived at,
 because nothing reads it — a report or a check that needs it can compare
 versions, and the field is added when one does.
 
 **Rests on.** R-03, D-30, D-44, D-45.
 
-**Detail.** **Input after §1 is another version too** (procedure, *Reading
+**Detail.** Each version's row names the version it supersedes, and a consumer
+reads the newest through the run; a record named from outside the run is
+refused (D-30's severity rule).
+
+**Input after §1 is another version too** (procedure, *Reading
 user input*). An answer that completes the request is quoted into `stated`; a
-confirmed assumption moves from `assumed` to `stated`; a change is a
-correction. **The version is the mark of having arrived later**: a value first
+confirmed assumption moves from `assumed` to `stated`, by an amendment giving
+the words alone, the value not repeated; a change is a correction. **The version is the mark of having arrived later**: a value first
 present in a later version arrived after §1, and nothing else records it.
 
 **What it refuses**, besides a field without provenance: a field recorded as
@@ -120,6 +126,12 @@ does not resolve to a readable file. Nobody having checked the track is
 reported as unknown rather than passed over (D-04). The rider's own spelling
 of the path is kept — §1 records what they gave — and the resolved path is
 reported beside it for later calls to use.
+
+**Where the rider gave a value** is read by the longest key naming it, against
+the version before and, for a day's value, against the trip's in the same
+version (D-105). An unchanged value is refused as a changed one is, since the
+rider's words would be lost. A choice the rider leaves to the planner ("you
+pick") is their words, so `derived`. A value they cleared may be assumed.
 
 An assumption recorded here is **not** discharged: it has to reach the plan's
 own `assumptions`, where a reader meets it (R-03, A-11, D-05). An open question
@@ -599,7 +611,8 @@ day. A day's own values are one entry per day, keyed by its number
 The entry holds only what the rider stated for that day; a field it leaves
 unset is the trip's, for every field present and future, and every reader
 takes a day's values resolved that way, never the entry itself. A day's words
-are quoted at its path (`day_terms.2.limits.max_finish_time`).
+are quoted at its path (`day_terms.2.limits.max_finish_time`). A day's assumed
+value never overrides a trip's value the rider gave (D-42).
 
 **Why.** The start time was the one limit with a value per day, which is why
 "start Day 2 at 10:00" works; a buffer the rider spent on one day's stops
@@ -618,6 +631,10 @@ shapes the outline the rider pins from (D-104).
 naming the old fields is refused, so one spelling lives on. "No limit on this
 day" against a trip limit has no value yet (a later version's): the rider's
 value goes on every other day instead.
+
+An assumed day's value is refused beside the rider's trip value whichever came
+first, and where the two are equal, since it would hold when the rider next
+changes the trip's. The day is given null, or the rider's words for it.
 
 A request version that changes a count the previous one held reads back each
 day's entry it carries, kept in the rider's words at `day_terms.<day>` or

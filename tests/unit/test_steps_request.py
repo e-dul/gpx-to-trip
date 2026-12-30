@@ -62,3 +62,18 @@ def test_a_draft_is_checked_without_being_written(tmp_path):
     assert sound.record.request.mandatory_stops == ["Zamek Grodno"]
     assert refused.exit_code == EXIT_CHECKS_FAILED and refused.data is None
     assert run.documents() == []
+
+
+def test_an_assumption_over_the_riders_value_is_refused_and_nothing_is_written(tmp_path):
+    run = create_run("steps", runs_dir=tmp_path)
+    save_request(run, RECORD, draft="record.json")
+    amendment = {
+        "request": {"default_start_time": "09:00"},
+        "assumed": {"default_start_time": "a usual start"},
+    }
+
+    result = save_request(run, amendment, draft="amendment.json", amend=True)
+
+    assert result.exit_code == EXIT_CHECKS_FAILED
+    assert "request_assumption_over_rider" in [issue.code for issue in result.issues]
+    assert run.latest_document("request-record")["path"] == "input/request-record-v1.json"

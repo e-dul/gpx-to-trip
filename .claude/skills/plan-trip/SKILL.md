@@ -222,7 +222,10 @@ release (`request_locked_stop_edited`).
 - **`assumed` is field to reason**, and reaches the plan's `assumptions` too.
   `save-request` refuses an assumed `preferences` field, `rider`,
   `mandatory_stops`, `locked_decisions` or `notes`: ask, or leave it empty and
-  record the question.
+  record the question. It refuses an assumed value where the rider gave one,
+  a day's over the trip's included (`request_assumption_over_rider`): keep
+  theirs, or give their words; "you pick" is `derived`. When they confirm an
+  assumed value, amend with their words in `stated` and an empty `request`.
 - **A value the rider states that a tool computes with goes in its typed
   field, mapped by you; their words stay in `stated`.** The `request` part of
   `request-record`'s schema lists the fields and the values each accepts. *"Lakes and old

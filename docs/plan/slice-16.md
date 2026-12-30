@@ -1,13 +1,13 @@
 # Slice 16 — a cheaper planner, same control
 
-**Status: designed 2026-12-30, its three decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 3 are done, core 1.0.2.
+**Status: designed 2026-12-30, its decisions settled by the owner**
+(§ *Settled by the owner*). Tasks 1 to 3a are done, core 1.1.0.
 
-**To pick up:** task 4, on the owner's go to build and their answer to the question in its
-row, the buffer. It is offline. Read § *The design*, rules 1 to 9, § *Where the code is*,
-and the task's own row. Tasks 5 to 8 follow, all offline. Task 9 is the next paid step: §
-*Repeating the smoke set*. Until then `~/gpx-trial-16-before` is kept as it is: it holds
-the recordings both sets need.
+**To pick up:** task 3b, on the owner's go to build. It is offline. Read its row,
+§ *Settled by the owner*, 5, and D-42, D-74 and D-105. Task 4 follows, with
+§ *The design*, rules 1 to 9, and § *Where the code is*; then tasks 5 to 8, all offline.
+Task 9 is the next paid step: § *Repeating the smoke set*. Until then
+`~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
 
 ## What it is for
 
@@ -19,6 +19,8 @@ everything it decides today; code taking over the steps is slice 19.
 ## What it holds
 
 - The chain after an answer in one call, over typed entries of its commands
+- The planner's own buffer in the request, as every limit is, and the rider's words never
+  replaced by an assumption
 - Responses that need no cutting down, and fewer schema lookups
 - A stop with no minutes asked about before the first proposal
 - One query over several days or breaks
@@ -330,6 +332,25 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
    button.
 4. **The smoke runs decide the improvement**, before the owner's run (§ *How the change is
    measured*).
+5. **The planner's own buffer goes in the request**, in the field the rider's goes in:
+   `limits.buffer_minutes`, or a day's own, under `assumed` with the reason. A day's value
+   comes first, then the trip's, then the project's 45 min. `--buffer-minutes` is removed
+   (tasks 3a, 3b).
+   *Why:* `RequestChange` has no part for the flag, so `apply-change` would have gone back
+   to 45 min in silence after a correction. 22 of 206 recorded proposals pass it, in 4
+   runs; in the 2 that kept it the request never held the figure. The planner already
+   saved its own buffer as assumed, unasked, in `20261230T154923Z-single-day`.
+   *Checked before the decision:* the flag and an assumed value give the same figures in
+   36 of 36 cases (4 buffers, 3 finish times, 3 day overrides). A prototype without the
+   flag, its fixtures converted, holds in all 16 replays: only the request's value, its
+   label and the recorded option differ, no distance, time, stop or report. Its tests fail
+   only where they or the skill use the flag.
+   *Cost:* a buffer changed mid-run is a request version, so the stops are resolved again.
+   *Rejected:* the chain repeating the newest proposal's buffer, a rule with an exception
+   for a buffer the rider states; a `buffer_minutes` part of the draft, which the planner
+   has to remember each time.
+6. **An assumption never replaces the rider's value, and the rider's words replace an
+   assumption**, for every field of the request (task 3a, with the cases found).
 
 ## Tasks
 
@@ -371,6 +392,63 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   command tests pass with no expectation changed; the tests of moved functions moved with
   them. One order changed: a `--splits` file that cannot be read is now refused before a
   missing request or table is, where both are wrong. Tool candidates: none.
+- [x] **3a. An assumption never replaces the rider's value**, before 3b, since the flag's
+  refusal is the buffer's only guard today. Two rules, for every field of the request
+  (§ *Settled by the owner*, 6):
+  - `save-request` refuses a value under `assumed` that replaces one the rider stated or
+    that follows from their words (`derived`), and a day's assumed value over the trip's
+    value from the rider. Found by the check: a stated 25 min buffer became an assumed 10,
+    and a stated 80 km maximum an assumed 100, with no issue. An assumed day value beats
+    the rider's trip value, also where the rider states the trip's later: that version
+    must not keep the assumed day value unsaid.
+  - In an amendment, the rider's words for a value replace its assumption. Today «20 is
+    fine» on an assumed 20 is refused, `request_field_stated_and_assumed`, since the value
+    does not change and its old account stays.
+
+  D-42 and D-105 amended. No recorded version (185) replaces a rider's value with an
+  assumption of the same field. *Done when* an L0 sweep over the trip's and a day's value,
+  each none, assumed, derived or stated, in both orders of saving, for the buffer and one
+  other limit, never plans on an assumption where the rider gave a value; an L0 test
+  confirms an assumed value in the rider's words; and the replays differ in nothing.
+
+  *Built* (core 1.1.0, the skill and the procedure's user-input.md with it):
+  - `assumption_issues` in `request/versions.py`, run by `save_issues` on amended and whole
+    records alike: one error, `request_assumption_over_rider`, naming each value, the
+    rider's, and their words. Whose a value is follows the longest key naming it.
+  - Decided while building: a day's assumed value is refused beside the rider's trip value
+    even where the two are equal, and is never dropped by itself. "You pick" is the rider's
+    words, so `derived`.
+  - An account given in an amendment replaces the one held at the same key. This also lets
+    the rider confirm a derived value, refused before as `request_field_derived_and_quoted`.
+  - The sweeps cover the buffer, the maximum distance and the start time. Without the check
+    36 of the file's 238 cases fail; without the replaced accounts, 37.
+  - Readers' grep: `"assumed"|\.assumed\b|amend_record|save_issues` over `src`, `tools`,
+    `scripts`, `tests/helpers`, `web`. Outside `request/`, only `steps/request.py`, which
+    counts and lists the accounts, the model's readers of older records, and
+    `extract_scenario.py`, which copies them; none needed a change.
+  - All 16 replays against `ae0a8e6`: no document and no response differs.
+  - Seen and not built: an amendment may clear a value the rider stated with no words, and
+    the next may then assume it, or the days may assume it in the same one.
+  - Tool candidates: a read of every recorded document of a kind through today's model,
+    with a check over it. Written by hand twice for this change.
+- [ ] **3b. The buffer only in the request** (§ *Settled by the owner*, 5). Removed:
+  `--buffer-minutes`, `check_buffer` with its two refusals, the flag's branch in
+  `trip_pacing`, `buffer_minutes` in the proposal's parameters and in `inputs_changed`.
+  Added: `assumed` as a source in the stored pacing, for the trip and for each day, read
+  back by `from_assumptions`, so an adjusted day says the same as the proposed one; older
+  runs' `flag` still reads (D-48). D-74 amended; the skill's lines on the flag, stages.md
+  § 4 and testing/replay.md follow. Mended with it:
+  - An assumed buffer alone silences `request_states_no_limits`, though a buffer bounds no
+    day.
+  - A change of the trip's buffer is said to reach a day that has its own
+    (`correction_reach._limits`).
+
+  Fixtures: route 1's fourth and fifth amendments hold 15 and 10 min, route 2's first
+  request 20, all assumed; the flag goes from every script. *Done when* the replays (L1)
+  differ only in the request's buffer, its account, its source label, the reach naming it
+  and the recorded option; L0 tests show the label for the trip and for a day, after an
+  adjustment too, and each of the two mended; and the repository check finds no flag the
+  skill names and no command has.
 - [ ] **4. `apply-change`** (rules 1 to 6, 8, 9). `RequestChange` in `models` and
   `schema`; D-59 amended and a new entry for the call; the event's readers: `run_stats`,
   `grade_run`, `run_benchmark`, `extract_scenario`, `restart_summary`, the two trials,
@@ -378,15 +456,9 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   `recording.py`. *Done when* L0 tests hold each row of *Cases walked through the rules*,
   and an L1 test runs the chain rounds of `multi-day` and `route-1` both ways and finds
   the same documents, parameters and timestamps apart.
-  Found by task 3's review:
-  - **For the owner: the planner's own buffer.** `propose-stages --buffer-minutes` is given
-    on each call and `RequestChange` has no part for it, so a proposal made by the chain
-    would go back to the default in silence. 22 of the 206 recorded proposals pass one, in 4
-    runs. *Recommended:* the chain repeats the newest proposal's, as it repeats the variant,
-    unless the request now states one. *Or:* a `buffer_minutes` part of the draft, which the
-    planner has to remember each time.
-  - A mandatory line with no reading is refused by `resolve_stops`, not by
-    `checked_readings`, so the request would already be saved. Rule 3 wants it before.
+  Found by task 3's review: a mandatory line with no reading is refused by
+  `resolve_stops`, not by `checked_readings`, so the request would already be saved. Rule
+  3 wants it before.
 - [ ] **5. Responses, queries and schemas** (rules 10, 11). `--day` repeats on
   `query-stages`, `--break` on `query-break`. *Done when* L0 tests show one call over
   two days equal to two calls, each new short view holding its listed fields, and a
@@ -415,16 +487,18 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
 
 ## Versions
 
-Core 1.1.0 at task 4, which adds a command and a draft; tasks 5, 6 and 7
-are patches. Web UI: a patch at task 10. Task 3 moves none if its replays show no
-difference, and neither do 2, 8, 9 and 11.
+Core 1.1.0 at task 3a, which adds a refusal; 1.2.0 at 3b, which removes an option; 1.3.0
+at task 4, which adds a command and a draft; tasks 5, 6 and 7 are patches. Web UI: a patch
+at task 10. Task 3 moved none, its replays showing no difference, and neither do 2, 8, 9
+and 11.
 
 ## Order
 
 1 comes first, so both smoke sets are read by the same scripts. 2 comes before any
 change to what the planner runs. 3 comes before 4, so a move and a new behaviour are
-never compared at once, and 7 stays apart from both for the same reason. 8 needs 4, 5
-and 6; 9 needs 3 to 8; 10 needs 4's event and 9's result; 11 needs all.
+never compared at once, and 7 stays apart from both for the same reason. 3a comes before
+3b, which takes away the buffer's guard, and both before 4, which then needs no rule for
+the buffer. 8 needs 4, 5 and 6; 9 needs 3 to 8, 3a and 3b included; 10 needs 4's event and 9's result; 11 needs all.
 
 ## What it deliberately leaves out
 

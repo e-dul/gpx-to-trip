@@ -20,7 +20,12 @@ from gpx_to_trip.request.draft import (
     unaccounted_day_values,
     unquoted_items,
 )
-from gpx_to_trip.request.versions import day_count_issues, lock_issues, replacement_issues
+from gpx_to_trip.request.versions import (
+    assumption_issues,
+    day_count_issues,
+    lock_issues,
+    replacement_issues,
+)
 from gpx_to_trip.types.result import Issue
 from gpx_to_trip.types.runs import RequestReview
 
@@ -474,10 +479,12 @@ def save_issues(
     track_found: bool,
 ) -> list[Issue]:
     """What saving ``record`` finds: the review, every lock of the version before it (D-72),
-    each day's values a day count change carries (D-105), its edits (D-42)."""
+    each assumption over a value the rider gave (D-42), each day's values a day count
+    change carries (D-105), its edits (D-42)."""
     return [
         *review_request(record, track_found=track_found).issues,
         *lock_issues(previous, record, previous_path),
+        *assumption_issues(previous, record, previous_path),
         *day_count_issues(previous, record, previous_path),
         *replacement_issues(previous, record, previous_path),
     ]

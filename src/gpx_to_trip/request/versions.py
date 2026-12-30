@@ -2,8 +2,8 @@
 
 A correction is a new version of the request record (procedure §10), built
 from the last one and the amendment the agent drafts, never written whole. What
-the rider said before survives it: each list item's quotes (D-42), each locked
-decision unless the rider released it in their words (D-72), and each edited
+the rider said before survives it: each value they gave, which no assumption
+replaces (D-42), each list item's quotes, each locked decision unless the rider released it in their words (D-72), and each edited
 line's link to the line it replaces, so a stop is followed across versions.
 
 `request` checks one version against where its values came from; this module
@@ -28,12 +28,14 @@ from gpx_to_trip.models.request_record import (
     Derivation,
     RequestAmendment,
     RequestRecord,
+    day_key,
     list_items,
 )
 from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "amend_record",
+    "assumption_issues",
     "day_count_issues",
     "line_successors",
     "lock_issues",
@@ -197,6 +199,112 @@ def day_count_issues(
             },
         )
     ]
+
+
+def assumption_issues(
+    previous: RequestRecord | None,
+    record: RequestRecord,
+    previous_path: str | None = None,
+) -> list[Issue]:
+    """Each assumed value standing where the rider gave one (D-42, D-105).
+
+    The rider gave a value where ``stated`` or ``derived`` accounts for it. An
+    assumption may not take its place in the next version, the value changed
+    or not, since an unchanged one loses the rider's words; nor may a day's
+    assumption override the trip's value, whichever of the two came first. The
+    day's is refused even where the two are equal: it would hold when the
+    rider next changes the trip's. A value the rider cleared is not theirs any
+    more, and may be assumed.
+    """
+    now = record.request.model_dump(mode="json")
+    before = previous.request.model_dump(mode="json") if previous is not None else {}
+    where = previous_path or "the previous request version"
+    entries: list[dict[str, Any]] = []
+    for path in _value_paths(now):
+        account, reason = _account_of(record, path)
+        if account != "assumed":
+            continue
+        trip_path = _trip_path(path)
+        for source, dump, given_at, held_in in (
+            (previous, before, path, where),
+            (record, now, trip_path, "this version"),
+        ):
+            if source is None or given_at is None or _cleared(_value_at(dump, given_at)):
+                continue
+            given_by, words = _account_of(source, given_at)
+            if given_by in ("stated", "derived"):
+                entries.append(
+                    {
+                        "field": path,
+                        "value": _value_at(now, path),
+                        "reason": reason,
+                        "riders_field": given_at,
+                        "riders_value": _value_at(dump, given_at),
+                        "riders_words": words,
+                        "held_in": held_in,
+                    }
+                )
+                break
+    if not entries:
+        return []
+    named = "; ".join(
+        f"{entry['field']} {entry['value']} is assumed over the rider's {entry['riders_field']} "
+        f"{entry['riders_value']} in {entry['held_in']} ({entry['riders_words']!r})"
+        for entry in entries
+    )
+    return [
+        Issue(
+            code="request_assumption_over_rider",
+            severity="error",
+            message=(
+                f"{len(entries)} assumed value(s) stand where the rider gave one: {named}. "
+                "Keep the rider's value: leave the field as it was, or give a day's value "
+                "null so that the trip's holds. Where they changed it, or left it to you, "
+                "give those words in stated or derived."
+            ),
+            detail={"previous": previous_path, "entries": entries},
+        )
+    ]
+
+
+def _value_paths(request: dict[str, Any]) -> list[str]:
+    """The path of each value a dumped request holds: a field, one level into it, or a day's.
+
+    A field in ``SELF_QUOTING_FIELDS`` is left out: its entries are the rider's.
+    """
+    paths: list[str] = []
+    for field, value in request.items():
+        if field == DAY_TERMS:
+            for day, terms in value.items():
+                paths += _day_paths(f"{DAY_TERMS}.{day}", terms)
+        elif field in NESTED_REQUEST_FIELDS:
+            paths += [f"{field}.{name}" for name, sub in value.items() if not _cleared(sub)]
+        elif not _cleared(value):
+            paths.append(field)
+    return [path for path in paths if path.split(".")[-1] not in SELF_QUOTING_FIELDS]
+
+
+def _trip_path(path: str) -> str | None:
+    """The trip's value a day's value overrides, by its path; None for a value of the trip."""
+    parsed = day_key(path)
+    if parsed is None:
+        return None
+    return "default_start_time" if parsed[1] == "start_time" else parsed[1]
+
+
+def _account_of(record: RequestRecord, path: str) -> tuple[str | None, str]:
+    """The account a value is held in and its text; the longest key naming it takes precedence."""
+    parts = path.split(".")
+    for length in range(len(parts), 0, -1):
+        key = ".".join(parts[:length])
+        for name, account in (
+            ("stated", record.stated),
+            ("derived", record.derived),
+            ("assumed", record.assumed),
+        ):
+            if key in account:
+                return name, _account_text(account[key])
+    return None, ""
 
 
 def _day_accounts(record: RequestRecord, day: int) -> dict[str, Any]:
@@ -368,11 +476,13 @@ def amend_record(
     accounted for by the amendment itself, which is the one rule that keeps a
     stale quote from covering a new figure; a cleared value needs nothing, and
     a field in ``SELF_QUOTING_FIELDS`` brings its words in its own entries.
+    An account the amendment gives for a value replaces the one held for it,
+    the value changed or not: "20 is fine" makes an assumed 20 the rider's.
     A list field is quoted per item: an item kept, or a line edited and named
     in ``replaces``, carries its quotes, and the amendment's words are appended
     (``_amended_quotes``).
-    Whether the result is a request fit to save is ``review_request``'s and
-    ``lock_issues``', as for any record.
+    Whether the result is a request fit to save is ``save_issues``' to say, as
+    for any record.
     """
     unknown = sorted(set(amendment.request) - set(TripRequest.model_fields))
     if unknown:
@@ -431,14 +541,18 @@ def amend_record(
     changed = [key for key in named if _value_at(after, key) != _value_at(before, key)]
     stated, assumed = dict(previous.stated), dict(previous.assumed)
     derived = dict(previous.derived)
+    given = {*amendment.stated, *amendment.assumed, *amendment.derived}
     for account in (stated, assumed, derived):
-        for key in [k for k in account if any(k == c or k.startswith(f"{c}.") for c in changed)]:
+        for key in [
+            k
+            for k in account
+            if k in given or any(k == c or k.startswith(f"{c}.") for c in changed)
+        ]:
             account.pop(key)
     stated.update(amendment.stated)
     assumed.update(amendment.assumed)
     derived.update(amendment.derived)
     quotes, unquoted = _amended_quotes(previous, trip, amendment, assumed, derived)
-    accounting = {*amendment.stated, *amendment.assumed, *amendment.derived}
     unaccounted = [
         key
         for key in changed
@@ -447,9 +561,7 @@ def amend_record(
         and key.split(".")[-1] not in SELF_QUOTING_FIELDS
         # The key itself or a field it is part of: 'limits' covers
         # 'limits.max_distance_km', 'day_terms.2' covers 'day_terms.2.start_time'.
-        and not any(
-            ".".join(key.split(".")[:n]) in accounting for n in range(1, key.count(".") + 2)
-        )
+        and not any(".".join(key.split(".")[:n]) in given for n in range(1, key.count(".") + 2))
     ]
     unaccounted += [f"{key} {item!r}" for key, items in unquoted.items() for item in items]
     if unaccounted:

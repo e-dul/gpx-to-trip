@@ -32,7 +32,9 @@ interchangeable:
   candidates (§3.1, D-55).
 - It **confirms** a labelled assumption. The item stops being an assumption and
   becomes user-provided, which is a change of provenance, not of plan: a report
-  must no longer present it as something the agent supposed.
+  must no longer present it as something the agent supposed. It never goes the
+  other way: an assumption does not take the place of a value the user gave,
+  nor a day's assumption that of the trip's (D-42, D-105).
 - It **changes** what the user wants: a different limit, a new mandatory stop,
   another start time. This is a correction (§10). It creates a new plan version
   against an amended request, and the previous version is retained (R-06).
