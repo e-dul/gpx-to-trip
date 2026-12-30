@@ -2,14 +2,15 @@
 
     uv run python scripts/runtime/planner_session.py tools|allowed|settings
 
-One source for the launcher a rider starts (`plan_trip.sh`) and the trial
-runners that start the same session headless (testing § 5, § 13), so a smoke
-run measures the session a rider gets:
+One source for the launcher a rider starts (`plan_trip.sh`), the web UI's
+server (D-120) and the trial runners that start the same session headless
+(testing § 5, § 13), so a smoke run measures the session a rider gets:
 
 - **the tools**: the 7 planning tools, `Agent` and the web (`TOOLS`); a
   planner trial takes the first 7 only (`PLANNING_TOOLS`);
 - **the skills**: `plan-trip` alone (`SKILLS`), in the sessions the trial
-  runners start;
+  runners and the web UI start;
+- **the model and effort** where none is given (`MODEL`, `EFFORT`);
 - **the sandbox**: Bash in it, no unsandboxed command, uv's cache writable
   (testing § 12), and the network open to any host (`DOMAINS`): the
   prefetch opens each candidate's own website (D-80), whose domain no list
@@ -20,8 +21,9 @@ run measures the session a rider gets:
 - **what it may not read** (`denied`): every other project's transcript
   folder and every other project's scratch; in its own, every transcript
   and every session's scratch already there when it starts, the development
-  sessions' among them. Its own transcript is made after, so it stays
-  readable: the skill's close exports the dialogue from it. Each is denied to
+  sessions' among them. Its own transcript stays readable, since the skill's
+  close exports the dialogue from it: a new session's is made after, and a
+  resumed one's is left out by its id. Each is denied to
   Bash by the sandbox and to Read, Grep and Glob by a permission rule.
 
 `tools` prints the tools comma-separated; `allowed`, those approved without
@@ -57,6 +59,8 @@ def allowed(tools: list[str]) -> list[str]:
 # Agent SDK's `skills` filter only; the CLI has no flag for it, so the launcher's
 # interactive session still lists them all.
 SKILLS = ["plan-trip"]
+# As `plan_trip.sh`'s defaults (owner, 2026-12-29).
+MODEL, EFFORT = "sonnet", "high"
 # Any host: a bare "*" allows every host and leaves `deniedDomains` in force (checked
 # on Claude Code 2.1.332, 2026-11-30); the sandbox's filesystem rules are unchanged.
 DOMAINS = ["*"]
@@ -91,16 +95,26 @@ def read_rules(denied: list[Path]) -> list[str]:
     return [f"Read(/{p}/**)" if p.is_dir() else f"Read(/{p})" for p in denied]
 
 
-def denied(cwd: Path, projects: Path = PROJECTS, scratch: Path = SCRATCH) -> list[Path]:
-    """What a session started in ``cwd`` may not read: the module's docstring."""
+def denied(
+    cwd: Path, projects: Path = PROJECTS, scratch: Path = SCRATCH, resumed: str | None = None
+) -> list[Path]:
+    """What a session started in ``cwd`` may not read: the module's docstring.
+
+    ``resumed``: the id of the session taken up again, whose own files stay readable.
+    """
     own = project_folder(cwd)
+    kept = {resumed, f"{resumed}.jsonl"} if resumed else set()
     paths: list[Path] = []
     for root, files_too in ((projects, True), (scratch, False)):
         if not root.is_dir():
             continue
         for entry in sorted(root.iterdir()):
             if entry.name == own and entry.is_dir():
-                paths += [p for p in sorted(entry.iterdir()) if files_too or p.is_dir()]
+                paths += [
+                    p
+                    for p in sorted(entry.iterdir())
+                    if p.name not in kept and (files_too or p.is_dir())
+                ]
             elif entry.is_dir():
                 paths.append(entry)
     return paths
@@ -120,10 +134,15 @@ def command_rules(commands: list[str] = DEVELOPMENT_COMMANDS) -> list[str]:
     ]
 
 
-def launch_settings(cwd: Path = REPO) -> dict:
+def launch_settings(
+    cwd: Path = REPO,
+    projects: Path = PROJECTS,
+    scratch: Path = SCRATCH,
+    resumed: str | None = None,
+) -> dict:
     """The settings a rider's session runs under: the sandbox, live, the read rules, and the
     development commands refused."""
-    paths = denied(cwd)
+    paths = denied(cwd, projects, scratch, resumed)
     return {
         **sandbox_settings(paths, DOMAINS),
         "permissions": {"deny": [*read_rules(paths), *command_rules()]},

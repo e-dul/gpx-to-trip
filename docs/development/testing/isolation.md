@@ -71,11 +71,12 @@ settings; the SDK passes them as its `settings` option:
 
 A rider's session runs under the same settings
 (`scripts/runtime/planner_session.py`, which the runners import, started by
-`scripts/runtime/plan_trip.sh`): the network open to any host (`"*"`,
+`scripts/runtime/plan_trip.sh` or the web UI's server, D-120): the network open to any host (`"*"`,
 since the prefetch opens each candidate's own website), and
 denied every other project's transcripts and scratch and, in its own folders,
 every transcript and session scratch already there when it starts. Its own
-transcript is made after, so the close still reads it.
+transcript is made after, and a resumed session's own files are left out, so
+the close still reads it.
 
 What each part does, as found:
 

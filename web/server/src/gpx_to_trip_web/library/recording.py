@@ -17,7 +17,7 @@ from typing import Any
 from gpx_to_trip.gpx_io import load_track
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.utils.geo import Point
-from gpx_to_trip_web.library.conversation import DIALOGUE, spoken
+from gpx_to_trip_web.library.conversation import DIALOGUE, spoken, spoken_before_a_run
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,7 @@ class Recording:
     version: str = ""
     transcript: Path | None = None
     closed: bool = True
+    session: str | None = None  # the planner's, where a launcher named it
     _kept: dict[str, Any] = field(default_factory=dict)
 
     def keep(self, key: str, make: Callable[[], Any]) -> Any:
@@ -90,10 +91,7 @@ def load(folder: Path, transcript: Path | None) -> Recording:
         run_id=run.run_id,
         folder=folder,
         created_at=_at(manifest["created_at"]),
-        messages=[
-            Message(_at(r["ts"]), r["role"], r["text"], r.get("ends_turn", r["role"] == "rider"))
-            for r in rows
-        ],
+        messages=_messages(rows),
         documents=[
             Document(
                 _at(d["written_at"]),
@@ -114,7 +112,23 @@ def load(folder: Path, transcript: Path | None) -> Recording:
         version=manifest.get("tool_version") or "",
         transcript=transcript,
         closed=manifest.get("status") != "in_progress",
+        session=manifest.get("planner_session"),
     )
+
+
+def before_a_run(transcript: Path) -> Recording | None:
+    """A conversation whose planner has made no run yet; None where nothing is said."""
+    messages = _messages(spoken_before_a_run(transcript)) if transcript.is_file() else []
+    if not messages:
+        return None
+    return Recording("", transcript.parent, messages[0].at, messages, [], [], [], closed=False)
+
+
+def _messages(rows: list[dict[str, Any]]) -> list[Message]:
+    return [
+        Message(_at(r["ts"]), r["role"], r["text"], r.get("ends_turn", r["role"] == "rider"))
+        for r in rows
+    ]
 
 
 def _lines(path: Path) -> list[dict[str, Any]]:

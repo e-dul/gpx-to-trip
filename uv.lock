@@ -330,6 +330,7 @@ name = "gpx-to-trip-web"
 version = "0.1.0"
 source = { editable = "web/server" }
 dependencies = [
+    { name = "claude-agent-sdk" },
     { name = "fastapi" },
     { name = "gpx-to-trip" },
     { name = "markdown-it-py" },
@@ -346,7 +347,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fastapi", specifier = ">=0.115" },
+    { name = "claude-agent-sdk", specifier = ">=0.2.205" },
+    { name = "fastapi", specifier = ">=0.170" },
     { name = "gpx-to-trip", editable = "." },
     { name = "markdown-it-py", specifier = ">=3" },
     { name = "pydantic", specifier = ">=2.9" },

@@ -41,7 +41,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     app = create_app(library, opened, None if args.no_tiles else OSM_TILES, CLIENT)
     print(f"{opened}: http://127.0.0.1:{args.port} (Ctrl+C stops it)")
-    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    # A page listening to a run holds its connection open: not waited for at the end.
+    uvicorn.run(
+        app, host="127.0.0.1", port=args.port, log_level="warning", timeout_graceful_shutdown=1
+    )
     return 0
 
 

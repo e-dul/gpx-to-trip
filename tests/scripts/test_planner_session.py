@@ -42,6 +42,19 @@ def test_every_transcript_and_scratch_there_at_the_start_is_denied(tmp_path):
     assert projects / own not in denied and scratch / own not in denied
 
 
+def test_a_session_taken_up_again_reads_its_own_files_and_no_other(tmp_path):
+    cwd, projects, scratch, own = _tree(tmp_path)
+    (projects / own / "dev-session-2.jsonl").write_text("{}")
+    anew = session.denied(cwd, projects, scratch)
+    again = session.denied(cwd, projects, scratch, resumed="dev-session")
+    assert set(anew) - set(again) == {
+        projects / own / "dev-session",
+        projects / own / "dev-session.jsonl",
+        scratch / own / "dev-session",
+    }
+    assert set(again) < set(anew)
+
+
 def test_a_folder_is_denied_with_its_contents_and_a_file_by_itself(tmp_path):
     _, projects, _, own = _tree(tmp_path)
     rules = session.read_rules([projects / "-other", projects / own / "dev-session.jsonl"])
@@ -75,6 +88,11 @@ def test_no_session_approves_a_file_write_by_path_unseen():
     assert set(session.allowed(session.TOOLS)) | {"Write", "Edit"} == set(session.TOOLS)
     launcher = (REPO_ROOT / "scripts" / "runtime" / "plan_trip.sh").read_text(encoding="utf-8")
     assert '--allowedTools "$allowed"' in launcher
+
+
+def test_the_launcher_and_the_web_ui_run_one_model_and_effort():
+    launcher = (REPO_ROOT / "scripts" / "runtime" / "plan_trip.sh").read_text(encoding="utf-8")
+    assert f"\nmodel={session.MODEL}\neffort={session.EFFORT}\n" in launcher
 
 
 def test_the_launcher_starts_the_session_whose_id_the_run_records():

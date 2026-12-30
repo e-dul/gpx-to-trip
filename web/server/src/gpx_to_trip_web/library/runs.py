@@ -94,8 +94,8 @@ class Library:
         """A run's recording, kept while its files stand and it is among the last few opened."""
         with self._lock:
             if name in self._open:
-                stamp, recording = self._open[name]
-                if stamp == _stamp(recording.folder, recording.transcript):
+                held, recording = self._open[name]
+                if held == stamp(recording.folder, recording.transcript):
                     self._open.move_to_end(name)
                     return recording
                 del self._open[name]
@@ -106,15 +106,23 @@ class Library:
             if problem is not None:
                 raise NotFound(f"{name}: {problem}")
             transcript = self._transcripts.get(name)
-            stamp = _stamp(folder, transcript)  # before the reading: what grows since is read next
+            held = stamp(folder, transcript)  # before the reading: what grows since is read next
             try:
                 recording = load(folder, transcript)
             except ValueError as problem:
                 raise NotFound(f"{name}: {problem}") from problem
-            self._open[name] = stamp, recording
+            self._open[name] = held, recording
             while len(self._open) > KEPT_OPEN:
                 self._open.popitem(last=False)
             return recording
+
+    def planned_by(self, session: str) -> Path | None:
+        """The folder of the run that names this session, the newest where several do."""
+        return max(
+            (f for f in self._folders().values() if _manifest(f).get("planner_session") == session),
+            key=lambda folder: _manifest(folder)["created_at"],
+            default=None,
+        )
 
     def _folders(self) -> dict[str, Path]:
         inside = self._runs.iterdir() if self._runs is not None and self._runs.is_dir() else ()
@@ -171,6 +179,10 @@ def projects_folder() -> Path:
     return (Path(home) if home else Path.home() / ".claude") / "projects"
 
 
+def in_progress(folder: Path) -> bool:
+    return _manifest(folder).get("status") == "in_progress"
+
+
 def _manifest(folder: Path) -> dict[str, Any]:
     return json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
 
@@ -190,9 +202,10 @@ def _named(folder: Path, projects: Path | None) -> Path | None:
     return found if found is not None and run_id in found.read_bytes() else None
 
 
-def _stamp(folder: Path, transcript: Path | None) -> Stamp:
+def stamp(folder: Path | None, transcript: Path | None) -> Stamp:
     """What tells a run that has grown: each file's size and time, None where there is none."""
-    files = [folder / name for name in GROWING] + ([transcript] if transcript else [])
+    files = [folder / name for name in GROWING] if folder else []
+    files += [transcript] if transcript else []
     stats = [path.stat() if path.is_file() else None for path in files]
     return tuple(None if s is None else (s.st_size, s.st_mtime_ns) for s in stats)
 

@@ -1,22 +1,29 @@
-"""The server's routes, a thin layer over `view` and `debug` (D-112)."""
+"""The server's routes, a thin layer over `view`, `debug` and `session` (D-112)."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
 from markdown_it import MarkdownIt
+from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from gpx_to_trip.report.html import report_html
 from gpx_to_trip_web.debug.turns import MessageDebug, TurnContent, message_debug, turn_content
 from gpx_to_trip_web.library.recording import Recording
 from gpx_to_trip_web.library.runs import Library, NotFound, RunEntry
+from gpx_to_trip_web.session.sessions import Live, Refused, Sessions
 from gpx_to_trip_web.shown import Shown
-from gpx_to_trip_web.view.conversation import Moment, moments
+from gpx_to_trip_web.view.conversation import ChatItem, Moment, moments
 from gpx_to_trip_web.view.state import State, state_at
 
+HERE = ["127.0.0.1", "localhost"]
 OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 
@@ -31,23 +38,63 @@ class RunList(Shown):
 class RunInfo(Shown):
     version: str
     closed: bool
+    session: str | None
     moments: list[Moment]
 
 
+class Opening(BaseModel):
+    text: str = Field(pattern=r"\S")
+
+
+class Started(Shown):
+    session: str
+
+
+class RiderMessage(BaseModel):
+    """``answers``: the number of the planner message it answers, `Live.question` when written."""
+
+    text: str = Field(pattern=r"\S")
+    answers: int
+
+
+class PromptAnswer(BaseModel):
+    allowed: bool
+
+
 def create_app(
-    library: Library, opened: str, tiles: str | None = OSM_TILES, client: Path | None = None
+    library: Library,
+    opened: str,
+    tiles: str | None = OSM_TILES,
+    client: Path | None = None,
+    sessions: Sessions | None = None,
 ) -> FastAPI:
     """The server for a library of runs. ``client``: the built client's folder, at the root."""
-    app = FastAPI(title="GPX to Trip web UI", version="1", docs_url=None, redoc_url=None)
+    held = sessions or Sessions(library)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        await held.close()
+
+    app = FastAPI(
+        title="GPX to Trip web UI", version="1", docs_url=None, redoc_url=None, lifespan=lifespan
+    )
     # Only this machine's names: a web page elsewhere cannot read the run
     # through a domain pointed at 127.0.0.1 (D-115).
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=HERE)
     # Raw HTML is not passed through: a message quotes web pages and place names.
     markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
 
     @app.middleware("http")
     async def checked_again(request: Request, call_next):
-        """The browser asks before it reuses a copy, so a rebuilt client is seen."""
+        """The browser asks before it reuses a copy, so a rebuilt client is seen.
+
+        And a page elsewhere sends nothing here: a browser names the page a
+        request comes from (D-115).
+        """
+        origin = request.headers.get("Origin")
+        if origin is not None and urlsplit(origin).hostname not in HERE:
+            return JSONResponse({"detail": "only this machine's pages are answered"}, 403)
         answer = await call_next(request)
         answer.headers["Cache-Control"] = "no-cache"
         return answer
@@ -73,6 +120,11 @@ def create_app(
     def steps(recording: Recording) -> list[Moment]:
         return recording.keep("moments", lambda: moments(recording))
 
+    def rendered(items: list[ChatItem]) -> None:
+        for item in items:
+            item.text = markdown.render(item.text)
+            item.notes = [markdown.render(note) for note in item.notes]
+
     def written(recording: Recording, version: int) -> Path:
         """A report's file, where the run says it is: older runs hold it in another folder."""
         for document in recording.documents:
@@ -87,16 +139,19 @@ def create_app(
 
     @app.get("/api/runs/{run}")
     def run_info(recording: Run) -> RunInfo:
-        return RunInfo(version=recording.version, closed=recording.closed, moments=steps(recording))
+        return RunInfo(
+            version=recording.version,
+            closed=recording.closed,
+            session=recording.session,
+            moments=steps(recording),
+        )
 
     @app.get("/api/runs/{run}/state/{index}")
     def state(recording: Run, index: int) -> State:
         if not 0 <= index < len(steps(recording)):
             raise HTTPException(404, "no such moment")
         found = state_at(recording, steps(recording)[index])
-        for item in found.chat:
-            item.text = markdown.render(item.text)
-            item.notes = [markdown.render(note) for note in item.notes]
+        rendered(found.chat)
         return found
 
     @app.get("/api/runs/{run}/debug/message/{message}")
@@ -112,6 +167,53 @@ def create_app(
         if found is None:
             raise HTTPException(404, "no such turn")
         return found
+
+    @app.exception_handler(NotFound)
+    async def not_found(_: Request, problem: NotFound) -> JSONResponse:
+        return JSONResponse({"detail": str(problem)}, 404)
+
+    @app.exception_handler(Refused)
+    async def refused(_: Request, problem: Refused) -> JSONResponse:
+        return JSONResponse({"detail": str(problem)}, 409)
+
+    # Async, all of them: a planner is held by the server's loop, not by a thread.
+    @app.post("/api/sessions")
+    async def start(opening: Opening) -> Started:
+        return Started(session=await held.start(opening.text))
+
+    @app.get("/api/sessions/{session}")
+    async def live(session: str) -> Live:
+        found = held.live(session)
+        found.text = markdown.render(found.text)
+        rendered(found.chat)
+        return found
+
+    @app.post("/api/sessions/{session}/message", status_code=204)
+    async def message(session: str, said: RiderMessage) -> None:
+        await held.say(session, said.text, said.answers)
+
+    @app.post("/api/sessions/{session}/stop", status_code=204)
+    async def stop(session: str) -> None:
+        await held.stop(session)
+
+    @app.post("/api/sessions/{session}/prompt/{prompt}", status_code=204)
+    async def prompt_answer(session: str, prompt: str, answer: PromptAnswer) -> None:
+        held.answer(session, prompt, answer.allowed)
+
+    async def known(session: str) -> str:
+        held.live(session)  # refused before the stream opens, with its reason
+        return session
+
+    @app.get("/api/sessions/{session}/events", response_class=EventSourceResponse)
+    async def events(session: Annotated[str, Depends(known)]) -> AsyncIterator[ServerSentEvent]:
+        """`changed`, `prompt` and `ended` carry nothing: the page asks for the state.
+
+        `text` carries the message being written, whole, so a page that missed
+        a part of it lacks nothing.
+        """
+        async for kind in held.events(session):
+            data = markdown.render(held.text(session)) if kind == "text" else ""
+            yield ServerSentEvent(event=kind, data=data)
 
     @app.get("/report/{run}/report-v{version}.html")
     def report(recording: Run, version: int) -> HTMLResponse:

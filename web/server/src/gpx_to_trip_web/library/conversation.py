@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,35 @@ def spoken(transcript: Path, run: Path, closed: datetime | None) -> list[dict[st
         if row["role"] == "rider" and datetime.fromisoformat(row["ts"]) > closed:
             return rows[:index]
     return rows
+
+
+def spoken_before_a_run(transcript: Path) -> list[dict[str, Any]]:
+    """The whole session's rows: until the planner has made the run, no run bounds them."""
+    return list(export_dialogue.rows_of([r for _, r in export_dialogue.main_chain(transcript)]))
+
+
+@dataclass(frozen=True)
+class Standing:
+    """Where a session stands.
+
+    ``turns``: the planner's messages that ended a turn, so the number of the
+    newest one. ``ended``: the planner came to the end of its last turn; false
+    where it was cut short, or is working.
+    """
+
+    turns: int = 0
+    ended: bool = True
+
+
+def standing(transcript: Path) -> Standing:
+    """Read over the whole session, so a message's number is the same with a run and before it."""
+    if not transcript.is_file():
+        return Standing()
+    records = [record for _, record in export_dialogue.main_chain(transcript)]
+    turns = sum(row.get("ends_turn", False) for row in export_dialogue.rows_of(records))
+    last = next((r for r in reversed(records) if r["type"] != "attachment"), None)
+    ended = last is None or (last.get("message") or {}).get("stop_reason") == "end_turn"
+    return Standing(turns, ended)
 
 
 def tells_turns(run: Path) -> bool:

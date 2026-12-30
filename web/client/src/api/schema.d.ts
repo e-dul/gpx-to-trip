@@ -89,6 +89,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live */
+        get: operations["live_api_sessions__session__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Message */
+        post: operations["message_api_sessions__session__message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop */
+        post: operations["stop_api_sessions__session__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session}/prompt/{prompt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prompt Answer */
+        post: operations["prompt_answer_api_sessions__session__prompt__prompt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events
+         * @description `changed`, `prompt` and `ended` carry nothing: the page asks for the state.
+         *
+         *     `text` carries the message being written, whole, so a page that missed
+         *     a part of it lacks nothing.
+         */
+        get: operations["events_api_sessions__session__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/report/{run}/report-v{version}.html": {
         parameters: {
             query?: never;
@@ -127,6 +235,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Background
+         * @description Work that outlives the turn. ``worker``: a stop loses it; a command goes on.
+         */
+        Background: {
+            /** Description */
+            description: string;
+            /**
+             * Started
+             * Format: date-time
+             */
+            started: string;
+            /** Worker */
+            worker: boolean;
+        };
         /** Call */
         Call: {
             /** Tool */
@@ -192,6 +315,39 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /**
+         * Live
+         * @description What no file of the run says: whether the planner works, and what it waits for.
+         *
+         *     ``question``: the number of the newest planner message, which an answer
+         *     names. ``cut``: the run is open, its last turn has no end and nobody is
+         *     working on it. ``chat``: the conversation while there is no run to show it.
+         */
+        Live: {
+            /** Session */
+            session: string;
+            /** Run */
+            run: string | null;
+            /** Working */
+            working: boolean;
+            /** Question */
+            question: number;
+            /** Cut */
+            cut: boolean;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Prompts */
+            prompts: components["schemas"]["Prompt"][];
+            /** Background */
+            background: components["schemas"]["Background"][];
+            /** Problem */
+            problem: string | null;
+            /** Chat */
+            chat: components["schemas"]["ChatItem"][];
         };
         /**
          * MapView
@@ -278,6 +434,40 @@ export interface components {
             /** Day */
             day: number;
         };
+        /** Opening */
+        Opening: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * Prompt
+         * @description A call the rules ask about. ``subject``: the path, command or address it is about.
+         */
+        Prompt: {
+            /** Id */
+            id: string;
+            /** Tool */
+            tool: string;
+            /** Subject */
+            subject: string;
+            /** Worker */
+            worker: boolean;
+        };
+        /** PromptAnswer */
+        PromptAnswer: {
+            /** Allowed */
+            allowed: boolean;
+        };
+        /**
+         * RiderMessage
+         * @description ``answers``: the number of the planner message it answers, `Live.question` when written.
+         */
+        RiderMessage: {
+            /** Text */
+            text: string;
+            /** Answers */
+            answers: number;
+        };
         /**
          * RunEntry
          * @description A line of the run list. ``problem``: why the run cannot be opened.
@@ -305,6 +495,8 @@ export interface components {
             version: string;
             /** Closed */
             closed: boolean;
+            /** Session */
+            session: string | null;
             /** Moments */
             moments: components["schemas"]["Moment"][];
         };
@@ -330,6 +522,11 @@ export interface components {
             lat: number;
             /** Lon */
             lon: number;
+        };
+        /** Started */
+        Started: {
+            /** Session */
+            session: string;
         };
         /** State */
         State: {
@@ -568,6 +765,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TurnContent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Opening"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_api_sessions__session__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Live"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    message_api_sessions__session__message_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiderMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_api_sessions__session__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prompt_answer_api_sessions__session__prompt__prompt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+                prompt: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    events_api_sessions__session__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */

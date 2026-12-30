@@ -7,7 +7,10 @@ description = "The web UI of GPX to Trip: a planning run in the browser."
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
-    "fastapi>=0.115",
+    # The planner's session: the server's alone, never the core's (D-111).
+    "claude-agent-sdk>=0.2.205",
+    # `fastapi.sse`, and JSON refused without its content type.
+    "fastapi>=0.170",
     "gpx-to-trip",
     "markdown-it-py>=3",
     "pydantic>=2.9",

@@ -206,6 +206,263 @@
         }
       }
     },
+    "/api/sessions": {
+      "post": {
+        "summary": "Start",
+        "operationId": "start_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Opening"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}": {
+      "get": {
+        "summary": "Live",
+        "operationId": "live_api_sessions__session__get",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/message": {
+      "post": {
+        "summary": "Message",
+        "operationId": "message_api_sessions__session__message_post",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiderMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/stop": {
+      "post": {
+        "summary": "Stop",
+        "operationId": "stop_api_sessions__session__stop_post",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/prompt/{prompt}": {
+      "post": {
+        "summary": "Prompt Answer",
+        "operationId": "prompt_answer_api_sessions__session__prompt__prompt__post",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          },
+          {
+            "name": "prompt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Prompt"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session}/events": {
+      "get": {
+        "summary": "Events",
+        "description": "`changed`, `prompt` and `ended` carry nothing: the page asks for the state.\n\n`text` carries the message being written, whole, so a page that missed\na part of it lacks nothing.",
+        "operationId": "events_api_sessions__session__events_get",
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/report/{run}/report-v{version}.html": {
       "get": {
         "summary": "Report",
@@ -310,6 +567,31 @@
   },
   "components": {
     "schemas": {
+      "Background": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started"
+          },
+          "worker": {
+            "type": "boolean",
+            "title": "Worker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "started",
+          "worker"
+        ],
+        "title": "Background",
+        "description": "Work that outlives the turn. ``worker``: a stop loses it; a command goes on."
+      },
       "Call": {
         "properties": {
           "tool": {
@@ -460,6 +742,89 @@
           "points"
         ],
         "title": "Line"
+      },
+      "Live": {
+        "properties": {
+          "session": {
+            "type": "string",
+            "title": "Session"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run"
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working"
+          },
+          "question": {
+            "type": "integer",
+            "title": "Question"
+          },
+          "cut": {
+            "type": "boolean",
+            "title": "Cut"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/Prompt"
+            },
+            "type": "array",
+            "title": "Prompts"
+          },
+          "background": {
+            "items": {
+              "$ref": "#/components/schemas/Background"
+            },
+            "type": "array",
+            "title": "Background"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "chat": {
+            "items": {
+              "$ref": "#/components/schemas/ChatItem"
+            },
+            "type": "array",
+            "title": "Chat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session",
+          "run",
+          "working",
+          "question",
+          "cut",
+          "text",
+          "prompts",
+          "background",
+          "problem",
+          "chat"
+        ],
+        "title": "Live",
+        "description": "What no file of the run says: whether the planner works, and what it waits for.\n\n``question``: the number of the newest planner message, which an answer\nnames. ``cut``: the run is open, its last turn has no end and nobody is\nworking on it. ``chat``: the conversation while there is no run to show it."
       },
       "MapView": {
         "properties": {
@@ -673,6 +1038,82 @@
         ],
         "title": "Night"
       },
+      "Opening": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Opening"
+      },
+      "Prompt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "worker": {
+            "type": "boolean",
+            "title": "Worker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "subject",
+          "worker"
+        ],
+        "title": "Prompt",
+        "description": "A call the rules ask about. ``subject``: the path, command or address it is about."
+      },
+      "PromptAnswer": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed"
+        ],
+        "title": "PromptAnswer"
+      },
+      "RiderMessage": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Text"
+          },
+          "answers": {
+            "type": "integer",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "answers"
+        ],
+        "title": "RiderMessage",
+        "description": "``answers``: the number of the planner message it answers, `Live.question` when written."
+      },
       "RunEntry": {
         "properties": {
           "in_progress": {
@@ -730,6 +1171,17 @@
             "type": "boolean",
             "title": "Closed"
           },
+          "session": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
           "moments": {
             "items": {
               "$ref": "#/components/schemas/Moment"
@@ -742,6 +1194,7 @@
         "required": [
           "version",
           "closed",
+          "session",
           "moments"
         ],
         "title": "RunInfo"
@@ -807,6 +1260,19 @@
           "lon"
         ],
         "title": "Settlement"
+      },
+      "Started": {
+        "properties": {
+          "session": {
+            "type": "string",
+            "title": "Session"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "title": "Started"
       },
       "State": {
         "properties": {

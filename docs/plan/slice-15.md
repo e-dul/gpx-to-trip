@@ -1,10 +1,10 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 4 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 5 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 5, `session/`. Read § *The design*, § *What the probe
-showed* and the task.
+**To pick up:** task 6, the smoke run through the backend. Read § *The design*,
+task 5's record and the task.
 
 ## What it is for
 
@@ -228,7 +228,7 @@ client, never `runs/`, which git ignores at any depth.
   read again when one of its files grows. An open run whose last turn has no
   end says so: whether the planner still works is known only to task 5's
   `session/`, which gives rule 5's state its name.
-- [ ] **5. `session/`.** One planner per run over the SDK client, in one task of
+- [x] **5. `session/`.** One planner per run over the SDK client, in one task of
   its own: start, message, stop, prompt, resume. The SDK is a dependency of
   `web/server` only. Until `new-run` has made the run, the conversation is
   addressed by its session, and a restart in those seconds loses it: the page
@@ -236,12 +236,32 @@ client, never `runs/`, which git ignores at any depth.
   client cover rule 4's four cases, a turn the planner starts itself, a stop, a
   prompt answered and refused, and a resume whose denied paths leave out its
   own files.
+  *Built 2026-12-30.* `launch.py` (the options), `planner.py` (one connection),
+  `sessions.py` (the rules), and the routes: start, state, message, stop,
+  prompt, events. D-119 and D-120 are new, D-115 also refuses another host's
+  page. Tests against a stand-in in the probe's message order; each of 11 rules
+  broken by hand failed a test. The real CLI connected with these options, no
+  message sent: **no turn has been run live through `session/`**. Decided while
+  building: every live address is the session's id, before the run and after, and
+  the run's answer names it; a question's number is counted over the whole
+  session; the state holds the chat until there is a run; `text` carries the
+  message whole, so a page that missed a part lacks nothing; the planner is left
+  when its run closes. Readers of `denied` and `launch_settings` (grep over
+  `src/`, `scripts/`, `tests/`, `web/`): the launcher and its tests, unchanged
+  without a resumed id. No version moved.
+  *Seen, not built:* **a run still open in a terminal can be taken up from the
+  page as well**, two planners on one session. The harness lists its live
+  sessions in `~/.claude/sessions/<pid>.json`, undocumented; whether a message
+  is refused where another process holds the session is the owner's, before
+  task 7 gives the page its message box.
 - [ ] **6. The smoke run through the backend.** `smoke_run.py` gets an option
   that holds the conversation with the server, as the page does (start, stream,
   messages with their question's id), in place of the SDK client. The scenarios,
   the rider model and the grading stay: they read the run's documents. The
   server runs from the run's fresh worktree, given the paths the smoke run
-  denies beyond the launcher's, and is restarted once on the way. It checks the
+  denies beyond the launcher's, and is restarted once on the way. It has to
+  start with no run to show, which `cli.py` refuses today, and `Sessions` has no
+  way yet to take more denied paths. It checks the
   same properties and labels, never an identical plan: two live runs differ.
   Today's way stays, for the skill in the terminal. It does not test the
   browser. *Done when* the conversation step is tested offline against a

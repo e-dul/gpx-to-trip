@@ -151,11 +151,8 @@ def _planner_texts(record: dict) -> list[str]:
     return [text for text in _blocks(message.get("content")) if text.strip()]
 
 
-def _session(transcript: Path, run_id: str) -> tuple[list[dict], int]:
-    """The main chain's records, and the index of the first one naming the run."""
-    named = _names(run_id)
-    records: list[dict] = []
-    first = None
+def main_chain(transcript: Path) -> Iterator[tuple[str, dict]]:
+    """What the rider, the planner and the harness said in turn, each record with its line."""
     with transcript.open("rb") as stream:
         for written in stream:
             if not written.endswith(b"\n"):
@@ -168,9 +165,18 @@ def _session(transcript: Path, run_id: str) -> tuple[list[dict], int]:
                 continue
             if record.get("isSidechain") or "timestamp" not in record:
                 continue
-            if first is None and named.search(line):
-                first = len(records)
-            records.append(record)
+            yield line, record
+
+
+def _session(transcript: Path, run_id: str) -> tuple[list[dict], int]:
+    """The main chain's records, and the index of the first one naming the run."""
+    named = _names(run_id)
+    records: list[dict] = []
+    first = None
+    for line, record in main_chain(transcript):
+        if first is None and named.search(line):
+            first = len(records)
+        records.append(record)
     if first is None:
         raise ValueError(f"{transcript.name} never names {run_id}: it is another session's")
     return records, first
@@ -195,11 +201,12 @@ def dialogue(transcript: Path, run: Path, until: datetime | None = None) -> list
                 ),
             }
         )
-    rows.extend(_rows(records[start:], until))
+    rows.extend(rows_of(records[start:], until))
     return rows
 
 
-def _rows(records: list[dict], until: datetime | None) -> Iterator[dict]:
+def rows_of(records: list[dict], until: datetime | None = None) -> Iterator[dict]:
+    """The dialogue's rows in these records, up to ``until``."""
     for record in records:
         if until is not None and _instant(record["timestamp"]) > until:
             return

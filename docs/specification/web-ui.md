@@ -1,10 +1,10 @@
 # Specification: The web UI
 
 The planner's local web UI: where it lives, what it is made of and what it
-shows. Today it plays back a closed run and shows one in progress up to now; it
-starts no planner session, so `session/` (D-111) does not exist yet. The requirements, assumptions and open
-questions every topic reads, and the index of decisions, are in
-[index.md](index.md).
+shows. Today it plays back a closed run and shows one in progress up to now. The
+server holds a planner's session too (D-119, D-120); the client does not offer
+it yet. The requirements, assumptions and open questions every topic reads, and
+the index of decisions, are in [index.md](index.md).
 
 ### D-111 — The web UI lives in `web/`, and the core never depends on it
 
@@ -100,10 +100,13 @@ keep its own state in step by hand.
 ### D-115 — The web UI serves one user on one machine
 
 **Rule.** The server listens on the loopback address only and refuses a request
-that names another host. There is no account and no hosted version.
+that names another host or comes from another host's page. There is no account
+and no hosted version.
 
-**Why.** A run holds the rider's words and track. The host check stops a web
-page elsewhere from reading them through a domain pointed at this machine.
+**Why.** A run holds the rider's words and track, and a message starts a planner
+that spends the rider's subscription. The host check stops a web page elsewhere
+from reading a run through a domain pointed at this machine, and the check of
+the page a request comes from stops one from sending a message or a stop.
 
 **Rests on.** None.
 
@@ -153,3 +156,52 @@ be hard to read in its ordinary use, to avoid a transfer of a kind discovery
 already makes.
 
 **Rests on.** None.
+
+### D-119 — A message is taken when no turn runs and it answers the newest question
+
+**Rule.** The rider's message names the planner message it answers, by that
+message's number among those that ended a turn. It is taken only when no turn is
+running, the number is the newest one's, and the run is open. Otherwise it is
+refused with the reason, and nothing of it reaches the planner.
+
+**Why.** The planner starts turns of its own, when a background command or a
+worker returns: 4 to 10 times in three recorded runs. So a newer question can
+appear while the rider is typing, and an answer sent then would be read as the
+answer to it. One rule covers a double click, a second tab, a stale page and
+such a turn.
+
+**Rejected.** *Queueing the message for the next turn*: it would answer a
+question the rider has not seen.
+
+**Rests on.** D-116.
+
+**Detail.** The number is counted over the session's whole transcript, so it is
+the same before the run is made and after a restart. After a stop the newest
+question is still the last one asked, and the message that goes on names it.
+
+### D-120 — The web UI holds the launcher's session, taken up again by the rider
+
+**Rule.** The web UI's planner runs with the terminal launcher's tools, sandbox,
+rules, model and effort, one planner to a run, under a session id the run
+records. An open run whose last turn has no end, and on which nobody works, is
+cut short, whatever cut it: a stop, a failure or a server restart. The rider's
+next message goes on, in the same session where the server no longer holds it;
+starting the server or opening a run starts no planner. A call the rules ask
+about waits for the rider, who allows it once or refuses it. The session is left
+when its run is closed.
+
+**Why.** One source for the session keeps a run planned here and one planned in
+the terminal alike. Going on by itself would spend with nobody watching. The
+harness keeps a session's transcript through a kill, and resumed it under the
+same id (checked on Claude Code 2.1.357, 2026-12-30).
+
+**Rejected.** *A state for each way a turn is cut*: the rider does the same in
+all of them. *An answer that allows a call always*: it would change the rules the
+session was launched with.
+
+**Rests on.** D-111, D-113, D-119.
+
+**Detail.** A stop loses the research workers that are out, while a background
+command goes on, and its return starts a turn. A resumed session may read its own
+transcript and scratch, and no other's. A conversation with no run yet is held by
+the server alone, and a restart loses it.
