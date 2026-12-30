@@ -286,7 +286,7 @@ rider's or the planner's judgement on text:
 | D-67, D-86 | Quote a day's times. | `end_arrival` is quoted beside stop arrivals and `finish_time` with the buffer, never the buffer added twice. |
 | 0.6.0 | Plan a day through a correction round. | The coordinator quotes no figure it worked out itself (the calls are the smoke run's check). |
 
-A line leaves this list once a model label holds it (docs/plan/future/v2.md
+A line leaves this list once a model label holds it (docs/plan/future/v3.md
 § *A whole-run judge*).
 
 ### Adding a scenario

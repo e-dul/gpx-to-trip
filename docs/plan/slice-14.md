@@ -1,19 +1,20 @@
 # Slice 14 — exploring V2: what needs a model, the architecture, the page
 
-**Status: in progress (2026-12-29).** Agreed with the owner on
+**Status: all four tasks done (2026-12-30), waiting to be closed.** Agreed with the owner on
 2026-12-29: one exploration slice before V2's scope is committed, three tasks
-whose evidence the fourth turns into that scope. PLAN.md § Goal holds the
-draft V2 vision it is measured against, and § Slice order its place.
+whose evidence the fourth turns into that scope. The
+scope is docs/plan/future/v2.md § *V2's scope*, PLAN.md § V2 scope its index.
 
 | Task | State |
 |---|---|
 | 1 Evidence | **built** (2026-12-29): `scripts/measure/turn_labels.py`, 7 runs labelled, 79 cases written; the owner's look at the findings is left (§ Built, task 1) |
 | 2 Architecture spike | **done** (2026-12-29): plain Python with Pydantic AI, LangGraph the fallback when required (owner; § Built, *Task 2: the comparison and the decision*) |
 | 3 UI spike | **built** (2026-12-29): the prototype `prototypes/page/`, seen and accepted by the owner, then iteration 0 from it, the start of `web/` (§ Built, task 3 and *Iteration 0*) |
-| 4 Scope proposal | **next**, the last; starts from the page's iterations agreed 2026-12-29 (§ Tasks, task 4) |
+| 4 Scope proposal | **done** (2026-12-30): approved and moved to PLAN.md and docs/plan/future/v2.md (§ Built, task 4) |
 
-**To pick up:** task 4, from its section and what task 3 leaves
-open (§ Built, task 3). The owner's look at task 1's findings is still open (§ Built,
+**To pick up:** the slice's close, on the owner's word: the measurements a
+decision rests on moved into it, the row in docs/plan/history.md, slice 15's
+file started. The owner's look at task 1's findings is still open (§ Built,
 task 1, *What it shows*). The time box is the owner's, kept without a figure
 (§ Design still open, item 1).
 
@@ -260,8 +261,7 @@ vision in PLAN.md § Goal revised by what the tasks found; direction.md
 § Proposed slices replaced by it. The first draft's slices (A to I) and the
 revised cut discussed on 2026-12-29 are the starting points: the full
 procedure as a graph answered from recordings first, a live path through the
-page with one large-model fallback node, then a smaller model in front of it
-(§ Appendix).
+page with one large-model fallback node, then a smaller model in front of it.
 
 **The page's iterations** (the owner's proposal, 2026-12-29, as agreed the same
 day). Faster and cheaper planning goes before a nicer page: it makes the
@@ -986,8 +986,8 @@ name. *Not shown*: a correction after the selection (§10), and whether every
 later step leaves a document the rule can read. That is the first thing for
 the slice that builds it to check, on a full recorded run.
 
-A message no small model can take goes to the large one with the state, as the
-appendix's slice D has it.
+A message no small model can take goes to the large one with the state
+(docs/plan/future/v2.md, slice 20).
 
 #### Which model at which node
 
@@ -1150,6 +1150,72 @@ fixed only in versions that need a newer Node; none in what the browser gets.
 an Agent SDK application or LangGraph initially». Iteration 1 is one, so the
 scope's approval changes that line.
 
+### Task 4: the V2 scope (2026-12-30)
+
+**Status: approved** (owner, 2026-12-30: «all decisions ok, vision ok»), and
+moved: the index to PLAN.md, the full description to
+docs/plan/future/v2.md § *V2's scope*, what leaves V2 to v3.md;
+direction.md's draft slices are deleted and docs/specification/index.md §4.5
+rewritten.
+
+#### The baseline the targets are measured from
+
+The three 3-day runs the owner drove, on Sonnet 5.5 at high (`turn_labels.py`,
+`session_cost.py`; the wait by a scratch script, not kept):
+
+| Run | Rider messages | Planner turns | Turns a message | Planner cost | Cost a message |
+|---|---:|---:|---:|---:|---:|
+| 10's (`20261215T133834Z`) | 13 | 170 | 13.1 | $5.53 | $0.43 |
+| 11's (`20261221T143734Z`) | 21 | 239 | 11.4 | $8.39 | $0.40 |
+| 11a's (`20261223T082700Z`) | 16 | 173 | 10.8 | $5.68 | $0.36 |
+| **together** | 50 | 582 | **11.6** | $19.60 | **$0.39** |
+
+**Targets are set a rider message, not a run.** 11's and 11a's runs are the
+same track two days apart, and differ by 66 turns with five rider messages
+between them; a message, they differ by 0.6. A run's total would show how much
+the rider wrote before it showed any saving.
+
+**The wait**, from a rider message to the next text that ends a planner turn:
+median 50 s, one in ten over 103 s, 21 of 44 over a minute (6 of the 50
+messages were not matched in the transcripts, so left out).
+
+The targets set from it, the slices and the scope by topic are
+docs/plan/future/v2.md § *V2's scope*; the index and the acceptance, PLAN.md
+§ V2 scope.
+
+#### Decided by the owner (2026-12-30)
+
+1. **The nine slices in this order**, 22 being the one that moves to V3 if the
+   work on 19 to 21 runs long.
+2. **Slice 19 may close without an outcome about the request**: its evidence is
+   that code alone writes the documents the replays write. Turned down: 19 and
+   20 as one slice.
+3. **The targets**: 9 turns and $0.30 a rider message after 16, $0.20 and a
+   25 s median wait after 21, the first proposal within 3 min after
+   17, missed ones reported and not blocking.
+
+#### Checked against v2.md and direction.md (2026-12-30)
+
+Every section of both was read against the draft. The first draft had named
+four things as leaving V2; more were left out, some placed in V2 by the owner.
+Added, each now in its slice: the 2027 facts, the first proposal's
+target, a stop serving several needs, two places priced as one detour, a local
+model compared, the geosearch review, the evidence pilot, reasons given only
+in chat, text marked as data, and three small items (one query over several
+days, shorter stop notes, chat advice in the report).
+
+Leaving V2 against an earlier placement, by the owner's word of 2026-12-30:
+
+| What | Placed before | Now |
+|---|---|---|
+| The audit agent | V2 (2026-12-11) | V3; slice 20 takes the check of distances and order in the prose |
+| The full logic review | V2 (2026-12-21) | V3, its guards against regrowth with it (direction.md's batch 6; its replay on the core functions is largely slice 19's); each rule changed in 17 and 22 has its table of cases |
+| Research as small tasks | «probably V2» (2026-12-15) | V3: research is about 2% of a run's cost |
+
+The rest that leaves is the scope table's *Not in V2* column: moved to v3.md
+§ *Left out of V2*, but for the MCP server and declarative commands, dropped
+and deleted.
+
 ## Design still open
 
 1. **The time box: the owner controls it, without a set figure** (owner,
@@ -1184,28 +1250,3 @@ scope's approval changes that line.
 - Live smoke runs and trials; any live model call without the owner's go.
 - A rider's own track on the page, and any new personal-data transfer but the
   map tiles (§ Design still open, item 3).
-
-## Appendix: the revised cut discussed (2026-12-29)
-
-Recorded so task 4 starts from it; not approved. **Where it differs from the
-iterations agreed later the same day (§ Tasks, task 4), the iterations win**:
-slice D's widgets are iteration 3, in V3, and the web UI comes first, over
-today's planner, before the procedure runs in code (B and C belong to 2b).
-
-| # | Slice | Ends with |
-|---|---|---|
-| A | Evidence: this slice's task 1 | — |
-| B | One command as a typed core, the pattern for the rest settled | replay unchanged; a test calls the core with no run folder |
-| C | The full procedure as a graph, every decision point answered from a recording (rider answers, judgement, research results) | a recorded scenario runs through the graph and its documents match its replay |
-| — | consolidation | |
-| I-1 | Places and clusters (direction.md batches 1, 2, 5) | a closing run |
-| I-2 | Breaks and stop time (batches 3, 4, 6) | a sweep per rule, a closing run |
-| D | The page: widgets answer what the run's state asks; everything else goes to one fallback node, the large model with the state (the chat viewer folded in) | the owner plans a trip live on the page; cost and turns against the skill on the same track |
-| — | consolidation | |
-| E | Free text mapped to a document by a smaller model in front of the fallback | confident wrong mappings on replay; the cost against D's run |
-| G | Judgement nodes: §7's review and the report's prose | cost and quality against D |
-
-After the line, not in V2 as discussed: F's parameters and profiles, rest
-days and the request's day section; G's audit agent; H (research as tasks);
-voice. Put to the owner with it: structure-only slices (B, C) closed on
-«replay unchanged and the graph reproduces the documents».

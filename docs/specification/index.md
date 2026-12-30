@@ -146,8 +146,11 @@ Workers run concurrently because delegating twice does that; nothing schedules t
 
 ### 4.5 Implementation boundaries
 
-- Do not build a custom agent loop for the initial demonstration.
-- Do not introduce an Agent SDK application or LangGraph initially.
+- The core runs no agent loop and calls no model. The planner runs as the
+  `/plan-trip` skill, in a front end over the Agent SDK, or as code that takes
+  the procedure's steps, outside the core (D-111).
+- Code that takes the procedure's steps is plain Python, with Pydantic AI for
+  the decisions a language model makes; LangGraph only where that falls short.
 - Keep core Python logic and artifact formats independent of Claude.
 - Keep Claude-specific entry points, worker definitions, and configuration in
   `.claude/`.

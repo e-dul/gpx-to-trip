@@ -397,9 +397,9 @@ as far as the mapped hours go: *two of three mapped as open at 12:40, one
 unmapped*, never further.
 
 **Rejected.** An administrative boundary or `addr:city` as membership
-(docs/plan/future/v2.md, the section on a settlement). A radius per `place`
+(docs/plan/future/v3.md, the section on a settlement). A radius per `place`
 rank in place of 1.5 km from a town's node, the alternative kept in
-docs/plan/future/v2.md.
+docs/plan/future/v3.md.
 
 **Rests on.** D-27.
 

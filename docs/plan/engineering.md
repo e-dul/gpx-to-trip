@@ -14,13 +14,12 @@ rather than building them all in advance.
 **Scope** (owner, 2026-12-29). V1 closed at 1.0.0, so V2 is the base
 scope: a note here is engineering detail for work V2 takes, or one no version
 holds yet. V3 is the next candidate for what V2 leaves. The items themselves
-stay in their version's file (docs/plan/future/v2.md by category, the draft
-slices in docs/plan/future/direction.md § Proposed slices; V3 and later the
-other files of docs/plan/future/); a note here names the item or draft slice
-it serves rather than restating it. A tag on a heading covers what is under
-it.
+stay in their version's file (docs/plan/future/v2.md, its slices first and
+then by category; V3 and later the other files of docs/plan/future/); a note
+here names the item or slice it serves rather than restating it. A tag on a
+heading covers what is under it.
 
-- **[V2]**: a V2 category or draft slice holds the work the note serves.
+- **[V2]**: a V2 category or slice holds the work the note serves.
 - **[V2?]**, **[V3?]**: the owner's call, the tag being the recommendation and
   its reason the topic's last line or the line under its heading.
 
@@ -34,7 +33,7 @@ docs/plan/future/v3.md § *Reusing a previous run's worker results*; the token p
 
 Owner, 2026-12-29: unit tests check what the code delivers; the assumption
 behind a change may still not give the effect it was made for. Serves v2.md
-§ 3 *Testing and evaluation*; first used by draft slice I (direction.md).
+§ 3 *Testing and evaluation*; first used by slice 17.
 
 **Today.** A sweep proves a rule's relation over its input range and keeps
 it once accepted (merge: 234 of 1,106 cases broken on 0.26.0, none on

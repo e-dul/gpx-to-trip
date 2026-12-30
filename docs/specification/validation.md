@@ -50,7 +50,7 @@ nearly all quoted opening hours, and missed a stale one matching another day.
 
 **Rests on.** D-13.
 
-**Detail.** The audit pass is V2's (docs/plan/future/v2.md § *The audit
+**Detail.** The audit pass is V3's (docs/plan/future/v3.md § *The audit
 agent*). The provenance classes are a legend plus exceptions (owner,
 2026-11-22): a value is marked only where its class varies, a stop's minutes.
 The sections, in the rider's order: the intro and a partial result's gap, the

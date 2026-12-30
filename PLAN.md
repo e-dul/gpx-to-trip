@@ -2,46 +2,17 @@
 
 ## Goal
 
-V2 — the planner as a core: a typed backend, its frontends and experiments
-(docs/plan/future/v2.md, docs/plan/future/direction.md). The goal is
-written here when the owner approves § V2 scope; until then it is that
-direction, not a commitment.
+V2 — the planner as a core: the same trustworthy plan as V1, reached cheaper,
+faster and more clearly, through a local page for one user. Code runs the
+procedure; models read the rider, research and judge, each the smallest that
+holds, a local one where it can be. The rider can always write freely, and sees
+what was understood before it is saved. The core serves more than one front
+end, and exploring technologies is an aim of its own. In full:
+docs/plan/future/v2.md § *The vision*.
 
 What every version keeps from V1: a plan makes its limitations visible, and
 never invents facts, hides a constraint violation, or claims a verification
 that did not happen.
-
-**V2's vision, a draft** (owner, 2026-12-29; revised by slice 14's findings,
-approved with § V2 scope). The same trustworthy plan, reached cheaper,
-faster and more clearly:
-
-- *Cheaper and faster, through a responsive and clean page.* A three-day
-  plan in the terminal is chaotic and hard to get right; V2 reaches the plan
-  through a local page for one user.
-- *Faster and local ways of deciding.* A large model only where it judges;
-  the rest code, a widget, or a smaller or local model.
-- *Core features improved* for a better experience.
-- *Speed is every component the package controls*: the wait after each
-  rider answer, discovery, the Overpass query and its cache, the command
-  line, as well as the model.
-- *A backend for more than one front end*: the agent, the page, and others
-  over the same core.
-- *Exploring technologies is an aim of its own*: a framework is chosen
-  deliberately, not only the smallest option.
-
-Held on every new path:
-
-- *Trust as V1 set it.* A click or a smaller model's mapping passes the same
-  validation; code computes every figure; unknown stays unknown.
-- *The rider can still say anything.* Free text is always accepted beside
-  the widgets.
-- *Measured against the skill*, the baseline (decided 2026-12-25): slice
-  11a's closing run cost $5.68 for the planner in 174 turns and 19 min 46 s
-  of model time (docs/plan/future/direction.md). Targets are set from
-  slice 14.
-- *Local where it can be*, which also sends less of the trip out.
-- *Development tools when they give the most impact*: not an afterthought,
-  and not always first.
 
 ## Orientation
 
@@ -53,14 +24,15 @@ what V2 holds and still lacks. How a note leaves this file, and why a
 measurement is copied out of a run before it is cited, is
 docs/documentation.md § How a document stays current.
 
-Where the work stands (2026-12-29): **V1 is complete**, closed by slice 13
+Where the work stands (2026-12-30): **V1 is complete**, closed by slice 13
 at 1.0.0. The workflow plans single and multi-day trips from a GPX track and
 a request, with real delegation to two research workers, every figure from a
 tested tool, a validated plan, and a report written by code as an MD file and
 a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
-commits holding their text are docs/plan/history.md. V2 is being scoped by
-slice 14, an exploration whose output is the scope.
+commits holding their text are docs/plan/history.md. **V2 is scoped**
+(2026-12-30), slices 15 to 23; slice 14, the exploration that scoped it, is
+left to close.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -107,9 +79,8 @@ slice needs to read:
   them. A note here is a candidate, not a commitment.
 - **docs/specification/index.md §5** — the assumptions a slice would be
   resting on, each Provisional one with what would revise it.
-- **§ V2 scope** — its rows and milestone checklists, what they still have
-  unticked; until they are set, docs/plan/future/v2.md and
-  docs/plan/future/direction.md § Proposed slices.
+- **§ V2 scope** — its rows and § Slice order's checkboxes, what they still
+  have unticked, each described in docs/plan/future/v2.md § *V2's scope*.
 - **What a human-driven pass found** — the project owner planning a trip by
   hand against this procedure, and the scenarios that pass suggests (passes 1
   and 2, docs/plan/history.md). They outrank every register above them for
@@ -137,8 +108,9 @@ register: the run is reviewed with the `review-run` skill
 2026-11-14): it changes no product behaviour, reads
 `tests/repo/test_doc_budget.py`'s warnings, empties and deletes the closed slice
 files into docs/plan/history.md, and re-measures the planning load. 7g, 8c,
-9c, 10b and 12a were the first five. **Its *Done when* is the one
-exception to the request-level outcome above** (owner, 2026-11-20): a
+9c, 10b and 12a were the first five. **Its *Done when* is an
+exception to the request-level outcome above** (owner, 2026-11-20; slice 19 is
+the other, 2026-12-30: docs/plan/future/v2.md § *The slices*): a
 consolidation serves no request, so it holds the load re-measured against the
 previous consolidation's figures, each growth named with its reason, and no
 behaviour changed — the suite and the offline replays pass as before.
@@ -158,10 +130,22 @@ its state.
 and cites this list rather than restating it. Closed slices leave it: the ones
 deleted are in docs/plan/history.md.
 
-```
-14   exploring V2: what needs a model, the architecture, the page;
-     ends with the V2 scope proposal (docs/plan/slice-14.md)
-```
+What each slice holds and its *Done when*: docs/plan/future/v2.md § *The
+slices*.
+
+- [ ] **14** Exploring V2, ending with its scope (docs/plan/slice-14.md):
+      done, to be closed
+- [ ] Poland's 2027 trading days in the shipped facts, before 15's closing run
+      (the owner's go)
+- [ ] **15** The live console over today's planner
+- [ ] **16** A cheaper planner, same control
+- [ ] **17** Places and faster discovery
+- [ ] **18** Consolidation
+- [ ] **19** Code runs the procedure, from recordings
+- [ ] **20** Code runs the procedure, live on the page
+- [ ] **21** Free text on a smaller model
+- [ ] **22** Breaks and stop time; moves to V3 if 19 to 21 run long
+- [ ] **23** V2's close
 
 The slice's file is then started with: what it is for, the tasks in the order
 that makes each next one safe, what it deliberately leaves out, and the
@@ -205,31 +189,54 @@ to another level on the owner's word.
 - **docs/plan/engineering.md** — design notes for work not yet begun, each
   waiting for the slice that needs it. Reference material, not a reading list.
 - **docs/plan/future/** — V2 and beyond, one file per version with an
-  index: v2.md and direction.md are what § V2 scope is cut from; V3 and later
+  index: v2.md describes § V2 scope in full; V3 and later
   are proposed directions, not commitments; the index also holds what is
   deferred past every version so far.
 
 ## V2 scope
 
-Scaffolding, filled when the owner scopes V2. **What the table doesn't list
-is not in V2**; *Not in V2* means V3 or later (docs/plan/future/). An issue
-found once the scope is set enters only when the owner calls it critical.
-Row order is not build order.
+Approved by the owner, 2026-12-30. This is the index; each row in full, with
+what stays open, is docs/plan/future/v2.md § *V2's scope*. **What the table
+doesn't list is not in V2**: it is in V3 or later (docs/plan/future/). An issue
+found from here on enters only when the owner calls it critical. Row order is
+not build order.
 
-Decided (owner, 2026-12-25; docs/plan/future/direction.md § Proposed
-slices): the `/plan-trip` skill stays supported through V2, the baseline each
-new path is measured against; the frontend is a local page for one user.
+The `/plan-trip` skill stays supported through V2, the baseline each new path
+is measured against; the page is local, for one user (owner, 2026-12-25).
 
-| Topic | Where | In V2 | Not in V2 | Still open |
-|---|---|---|---|---|
-| | | | | |
+| Topic | Slice | In V2 | Not in V2 |
+|---|---|---|---|
+| Live page | 15, 20 | chat, map, reports, debug view; what was understood, corrected | clicks that answer a question |
+| Cost and wait | 16, 19–21 | fewer turns, code running the commands, a model a decision | a local model in use |
+| Backend | 16, 19 | typed entries, answers and decisions as documents | a durable engine |
+| Places and discovery | 17 | places by name, cities, clusters; a faster first proposal | a radius per town size |
+| Breaks and stops | 22 | where breaks fall, stops serving several needs, short stops | the first and last hour |
+| Testing | 17, 19, 21 | claims checked by replay, the procedure from recordings, message cases | the labelled set, the full logic review |
+| Checks on a plan | 20 | the prose against the plan, a live failed call | the audit agent |
+| Research | 17, 20 | today's workers, started by code; two reviews | research as small tasks |
+| Request, nights, report | — | what the slices need | profiles, rest days, ranked nights, a new report layout |
 
-### Milestones
+### Targets
 
-None yet: set with the approved slices, each with its checklist and its
-*Done when*.
+Reported at the slice named, never blocking its close.
+
+- [ ] After 16: at most 9 planner turns (11.6 today), $0.30 ($0.39) and a 40 s
+      median wait (50 s) a rider message
+- [ ] After 17: the first proposal within 3 min on a track not in the cache
+      (about 6)
+- [ ] After 21: at most $0.20 and a 25 s median wait a rider message
 
 ## V2 acceptance
 
-None yet: what V2 shows at its close, each item met on a recorded run or a
-named test, set with the scope.
+Each shown on a recorded run or a named test:
+
+- [ ] A 3-day trip planned on the page alone, from the GPX to an accepted
+      plan, by the owner (20)
+- [ ] The same trip through the page and through `/plan-trip`, both passing the
+      same validation, cost and wait a rider message side by side (23)
+- [ ] The targets after 21 met, or missed with the reason (21)
+- [ ] No reading of the rider's words saved without having been shown (20)
+- [ ] The core used with no model and no web package installed: the replays,
+      in CI (19)
+- [ ] Nothing leaves the machine that README.md does not name (every slice,
+      checked at 23)
