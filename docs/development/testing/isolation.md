@@ -70,7 +70,7 @@ settings; the SDK passes them as its `settings` option:
 ```
 
 A rider's session runs under the same settings
-(`scripts/runtime/planner_session.py`, which the runners import, started by
+(`gpx_to_trip_tools.planner_session`, which the runners import, started by
 `scripts/runtime/plan_trip.sh` or the web UI's server, D-120): the network open to any host (`"*"`,
 since the prefetch opens each candidate's own website), and
 denied every other project's transcripts and scratch and, in its own folders,

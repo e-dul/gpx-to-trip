@@ -55,7 +55,7 @@ def test_the_index_is_read():
 
 
 SECTION_PATH = re.compile(r"development/testing/(?!index\.md)[a-z-]+\.md")
-SEARCHED = ("src", "docs", ".claude", "tests", "scripts")
+SEARCHED = ("src", "docs", ".claude", "tests", "tools", "scripts")
 SUFFIXES = {".md", ".py"}
 # The size budgets name each file, which is what a budget is for.
 EXEMPT = {"tests/repo/test_doc_budget.py", "tests/repo/test_testing_index.py"}

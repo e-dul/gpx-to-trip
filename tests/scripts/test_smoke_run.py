@@ -14,10 +14,13 @@ import importlib.util
 import json
 import shutil
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
 from helpers.paths import FIXTURES, REPO_ROOT
+
+from gpx_to_trip_tools import replay_scenario
 
 _spec = importlib.util.spec_from_file_location(
     "smoke_run", REPO_ROOT / "scripts" / "testing" / "smoke_run.py"
@@ -25,7 +28,6 @@ _spec = importlib.util.spec_from_file_location(
 smoke_run = importlib.util.module_from_spec(_spec)
 sys.modules["smoke_run"] = smoke_run
 _spec.loader.exec_module(smoke_run)
-replay_scenario = smoke_run.planner_trial.replay_scenario
 
 SMOKE = FIXTURES / "smoke"
 DRAFTS = ("route-1-baseline", "route-1-lake-edit")
@@ -590,6 +592,12 @@ def test_the_conversation_over_the_sdk_waits_for_a_background_turn(tmp_path, mon
     fake = types.ModuleType("claude_agent_sdk")
     fake.ClaudeSDKClient = Client
     monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
+    # As the SDK, `anyio` comes with the trials' group alone; no turn here runs out of time.
+    in_time = types.SimpleNamespace(cancelled_caught=False)
+    anyio = types.SimpleNamespace(
+        fail_after=lambda _: nullcontext(), move_on_after=lambda _: nullcontext(in_time)
+    )
+    monkeypatch.setitem(sys.modules, "anyio", anyio)
     monkeypatch.setattr(smoke_run.rider_model, "rider_turn", rider)
     recorder = smoke_run.Recorder()
     scenario = {

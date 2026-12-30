@@ -69,7 +69,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from gpx_to_trip_web.debug import transcript_stats as ts
+from gpx_to_trip_tools import transcript_stats as ts
 
 LABELS = ("mapping", "judgement", "research", "running commands", "relaying")
 # A turn whose calls carry several labels takes the first of these.
@@ -589,7 +589,3 @@ def main(argv: list[str] | None = None) -> int:
             write_cases(result, args.cases)
     print(json.dumps(results, ensure_ascii=False, indent=1) if args.json else render(results))
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

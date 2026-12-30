@@ -201,7 +201,7 @@ callers:
 **Through the web UI's server** (`--web`). The server is started in the fresh
 working directory by `scripts/testing/smoke_server.py`: the rider's app and
 session (D-120), with the denied paths, the network and the environment above
-added. The runner talks to it as the page does (`smoke_web.py`): it starts the
+added. The runner talks to it as the page does (`gpx_to_trip_tools.smoke_web`): it starts the
 session, listens to its events, sends each message with its question's number,
 refuses a permission prompt, and restarts the server once, before a rider's
 message with no background work out. The scenario, the rider model, the caps, the

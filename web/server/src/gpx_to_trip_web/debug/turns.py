@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from gpx_to_trip_web.debug import session_cost, transcript_stats, turn_labels
+from gpx_to_trip_tools import session_cost, transcript_stats, turn_labels
 from gpx_to_trip_web.library.recording import Recording
 from gpx_to_trip_web.shown import Shown
 

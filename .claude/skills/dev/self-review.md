@@ -67,7 +67,7 @@ the pass that catches where they were missed.
       and each hit judged, so a grep not run shows; a figure that disagrees
       with the run it was tried on is a finding, not an explained gap.
 - [ ] The cases AGENTS.md § Working approach's table asks of this kind of
-      change are in place: the readers' grep includes `scripts/` and
+      change are in place: the readers' grep includes `tools/`, `scripts/` and
       `tests/helpers/`, the sweep has its ignored-input columns, and a new
       input shape has a dry-run case. Each *Done when* names its level.
 - [ ] Tool candidates listed: what the task did by hand that a development or

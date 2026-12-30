@@ -78,28 +78,18 @@ from pathlib import Path
 from typing import Any, Self
 
 from gpx_to_trip.constants.network import DEFAULT_QUERY_TIMEOUT_S
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    if name in sys.modules:
-        return sys.modules[name]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return sys.modules[name]  # a measure's script puts its module there
-
-
-planner_trial = _script("testing/planner_trial")
-rider_model = _script("testing/rider_model")
-probes = _script("testing/probes")
-worker_trial = sys.modules["worker_trial"]
-smoke_web = _script("testing/smoke_web")
-session_cost = _script("measure/session_cost")
-export_dialogue = _script("runtime/export_dialogue")
+from gpx_to_trip_tools import (
+    export_dialogue,
+    grade_run,
+    planner_trial,
+    probes,
+    rider_model,
+    session_cost,
+    smoke_web,
+    transcript_stats,
+    worker_trial,
+)
+from gpx_to_trip_tools.paths import REPO
 
 
 def wait_out_probes(sleep=time.sleep) -> float:
@@ -122,10 +112,6 @@ def wait_out_probes(sleep=time.sleep) -> float:
     return DEFAULT_QUERY_TIMEOUT_S
 
 
-grade_run = sys.modules["grade_run"]
-transcript_stats = sys.modules["transcript_stats"]
-
-REPO = planner_trial.REPO
 PROJECTS = planner_trial.PROJECTS
 SCRATCH = planner_trial.SCRATCH
 FORMAT = 1

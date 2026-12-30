@@ -7,25 +7,10 @@ scrub, and the runner's authored expectations.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
-from helpers.paths import REPO_ROOT
-
-
-def _load(name):
-    spec = importlib.util.spec_from_file_location(
-        name, REPO_ROOT / "scripts" / "testing" / f"{name}.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-extract = _load("extract_scenario")
-replay = _load("replay_scenario")
+from gpx_to_trip_tools import extract_scenario as extract
+from gpx_to_trip_tools import replay_scenario as replay
 
 
 def test_an_amendment_holds_only_what_changed_between_two_versions():

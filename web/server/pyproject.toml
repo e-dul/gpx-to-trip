@@ -2,7 +2,7 @@
 # enters the package's dependencies. One lock file, the repository's.
 [project]
 name = "gpx-to-trip-web"
-version = "0.1.5"
+version = "0.1.6"
 description = "The web UI of GPX to Trip: a planning run in the browser."
 requires-python = ">=3.12"
 license = "MIT"
@@ -12,6 +12,7 @@ dependencies = [
     # `fastapi.sse`, and JSON refused without its content type.
     "fastapi>=0.170",
     "gpx-to-trip",
+    "gpx-to-trip-tools",
     "markdown-it-py>=3",
     "pydantic>=2.9",
     "uvicorn>=0.32",
@@ -37,6 +38,7 @@ where = ["src"]
 
 [tool.uv.sources]
 gpx-to-trip = { workspace = true }
+gpx-to-trip-tools = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

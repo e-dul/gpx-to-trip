@@ -2,19 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
 import pytest
-from helpers.paths import REPO_ROOT
 
-_SCRIPT = REPO_ROOT / "scripts" / "measure" / "turn_labels.py"
-_spec = importlib.util.spec_from_file_location("turn_labels", _SCRIPT)
-labels = importlib.util.module_from_spec(_spec)
-sys.modules["turn_labels"] = labels
-_spec.loader.exec_module(labels)
-labels = sys.modules["turn_labels"]  # the module the script runs
+from gpx_to_trip_tools import turn_labels as labels
 
 RUN = "20261120T000000Z-x"
 R = f"runs/{RUN}"

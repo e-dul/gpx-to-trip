@@ -7,9 +7,7 @@ recording made from it replays through ``overpass.fetch`` as the run took it.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -18,12 +16,7 @@ from helpers.paths import REPO_ROOT
 from gpx_to_trip import overpass
 from gpx_to_trip.overpass_cache import cache_key
 from gpx_to_trip.recorded import Replay, recording_name
-
-SCRIPT = REPO_ROOT / "scripts" / "testing" / "record_responses.py"
-_spec = importlib.util.spec_from_file_location("record_responses", SCRIPT)
-record = importlib.util.module_from_spec(_spec)
-sys.modules["record_responses"] = record
-_spec.loader.exec_module(record)
+from gpx_to_trip_tools import record_responses as record
 
 ENDPOINT = "https://overpass.example/api/interpreter"
 AT = "2026-11-13T18:49:58.000000Z"

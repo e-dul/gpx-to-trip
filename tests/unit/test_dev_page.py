@@ -13,16 +13,14 @@ listed in §4.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import re
-import sys
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
-from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.paths import FIXTURES
 
 from gpx_to_trip import overpass
 from gpx_to_trip.climbs import find_climbs
@@ -30,18 +28,8 @@ from gpx_to_trip.dev.page import dev_page
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.survey import stretch_gaps
-
-
-def _load(name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(name, module)
-    spec.loader.exec_module(module)
-    return module
-
-
-replay_scenario = _load("replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py")
-script = _load("dev_page_script", REPO_ROOT / "scripts" / "inspect" / "dev_page.py")
+from gpx_to_trip_tools import dev_page as script
+from gpx_to_trip_tools import replay_scenario
 
 _ORDER = [
     "§1 The request",

@@ -68,7 +68,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import importlib.util
 import io
 import itertools
 import json
@@ -101,8 +100,9 @@ from gpx_to_trip.route_table import overnight_areas, route_view
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.stage.proposal import build_variant
 from gpx_to_trip.utils.geo import cumulative_distances_m, elevation_stats
+from gpx_to_trip_tools import grade_run, record_responses
+from gpx_to_trip_tools.paths import REPO
 
-REPO = Path(__file__).resolve().parents[2]
 FORMAT = 1
 RESEARCH_ORDERS = ("day-by-day", "staged", "last-day", "day-open", "day-loop", "day-again")
 # The research topics a plan delegates, as the procedure's §5 names them.
@@ -118,20 +118,6 @@ ASSUMPTION = (
     "research returned nothing."
 )
 SYNTHETIC_AT = "2026-11-25T00:00:00+00:00"
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(name, module)
-    spec.loader.exec_module(module)
-    return sys.modules[name]
-
-
-grade_run = _script("testing/grade_run")
 
 
 # --- the file ------------------------------------------------------------------------
@@ -1063,7 +1049,6 @@ def dry_run(
             chain = run_case(spec, case, work / case["id"], discovery)
             if discovery.get("live"):
                 # Live once: the first case's answers are what every later one reads.
-                record_responses = _script("testing/record_responses")
                 keep = keep or work / "kept"
                 with contextlib.redirect_stdout(io.StringIO()):
                     record_responses.main([chain.run, "--out", str(keep)])

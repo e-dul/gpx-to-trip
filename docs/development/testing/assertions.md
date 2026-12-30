@@ -115,7 +115,7 @@ fails it as well, and its scenario names that as expected. A rider's words
 themselves are no property here: whether `reading.minutes` is what the rider
 said is the planner's reading, L2a's to grade.
 
-**Adding a property.** A function in `scripts/testing/grade_run.py` taking the run and
+**Adding a property.** A function in `gpx_to_trip_tools.grade_run` taking the run and
 the record and returning an `Outcome`, its docstring naming what it reads, its
 pass condition and its known-bad case; one row in `PROPERTIES` and in the
 table above; a test that the built run passes it and an edited copy fails it.

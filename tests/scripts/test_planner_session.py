@@ -2,16 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-
 from helpers.paths import REPO_ROOT
 
-_SCRIPT = REPO_ROOT / "scripts" / "runtime" / "planner_session.py"
-_spec = importlib.util.spec_from_file_location("planner_session", _SCRIPT)
-session = importlib.util.module_from_spec(_spec)
-sys.modules["planner_session"] = session
-_spec.loader.exec_module(session)
+from gpx_to_trip_tools import planner_session as session
 
 
 def _tree(tmp_path):

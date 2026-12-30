@@ -7,19 +7,11 @@ it, the reply's parsing, a route file's validation and the check's tally.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
 import pytest
-from helpers.paths import REPO_ROOT
 
-_spec = importlib.util.spec_from_file_location(
-    "rider_model", REPO_ROOT / "scripts" / "testing" / "rider_model.py"
-)
-rider_model = importlib.util.module_from_spec(_spec)
-sys.modules["rider_model"] = rider_model
-_spec.loader.exec_module(rider_model)
+from gpx_to_trip_tools import rider_model
 
 DIALOGUE = [
     {"role": "rider", "text": "plan a day"},

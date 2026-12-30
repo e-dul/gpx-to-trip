@@ -15,6 +15,7 @@ resolution-markers = [
 [manifest]
 members = [
     "gpx-to-trip",
+    "gpx-to-trip-tools",
     "gpx-to-trip-web",
 ]
 
@@ -300,6 +301,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "gpx-to-trip-tools" },
     { name = "pytest" },
     { name = "pytest-xdist" },
     { name = "ruff" },
@@ -318,6 +320,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "gpx-to-trip-tools", editable = "tools" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-xdist", specifier = ">=3.9.0" },
     { name = "ruff", specifier = ">=0.7" },
@@ -326,13 +329,25 @@ dev = [
 trials = [{ name = "claude-agent-sdk", specifier = ">=0.2.205" }]
 
 [[package]]
+name = "gpx-to-trip-tools"
+version = "0.1.0"
+source = { editable = "tools" }
+dependencies = [
+    { name = "gpx-to-trip" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "gpx-to-trip", editable = "." }]
+
+[[package]]
 name = "gpx-to-trip-web"
-version = "0.1.5"
+version = "0.1.6"
 source = { editable = "web/server" }
 dependencies = [
     { name = "claude-agent-sdk" },
     { name = "fastapi" },
     { name = "gpx-to-trip" },
+    { name = "gpx-to-trip-tools" },
     { name = "markdown-it-py" },
     { name = "pydantic" },
     { name = "uvicorn" },
@@ -350,6 +365,7 @@ requires-dist = [
     { name = "claude-agent-sdk", specifier = ">=0.2.205" },
     { name = "fastapi", specifier = ">=0.170" },
     { name = "gpx-to-trip", editable = "." },
+    { name = "gpx-to-trip-tools", editable = "tools" },
     { name = "markdown-it-py", specifier = ">=3" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "uvicorn", specifier = ">=0.32" },

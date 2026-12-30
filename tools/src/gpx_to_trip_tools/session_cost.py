@@ -212,7 +212,3 @@ def main(argv: list[str]) -> int:
     costs = {p: session_cost(p) for p in args.transcripts}
     print(to_json(costs) if args.json else "\n\n".join(render(p, s) for p, s in costs.items()))
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))

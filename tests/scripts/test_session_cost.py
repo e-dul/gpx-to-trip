@@ -2,19 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
 import pytest
-from helpers.paths import REPO_ROOT
 
-_SCRIPT = REPO_ROOT / "scripts" / "measure" / "session_cost.py"
-_spec = importlib.util.spec_from_file_location("session_cost", _SCRIPT)
-cost = importlib.util.module_from_spec(_spec)
-sys.modules["session_cost"] = cost
-_spec.loader.exec_module(cost)
-cost = sys.modules["session_cost"]  # the module the script runs
+from gpx_to_trip_tools import session_cost as cost
 
 
 def _call(message_id, model, *, fresh=0, output=0, read=0, write_5m=0, write_1h=0):

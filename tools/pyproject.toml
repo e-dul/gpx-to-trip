@@ -1,0 +1,21 @@
+# What the scripts and the web UI share (D-111): the core never depends on it.
+# Installed from the checkout only, so its version never moves.
+[project]
+name = "gpx-to-trip-tools"
+version = "0.1.0"
+description = "What GPX to Trip's scripts and web UI share."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "gpx-to-trip",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+gpx-to-trip = { workspace = true }

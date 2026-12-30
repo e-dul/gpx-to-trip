@@ -6,24 +6,16 @@ and are measured by hand (testing § 4, *The run benchmark*).
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
-import sys
 
 import pytest
-from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.paths import FIXTURES
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.types.result import Result
-
-_spec = importlib.util.spec_from_file_location(
-    "run_benchmark", REPO_ROOT / "scripts" / "measure" / "run_benchmark.py"
-)
-run_benchmark = importlib.util.module_from_spec(_spec)
-sys.modules["run_benchmark"] = run_benchmark
-_spec.loader.exec_module(run_benchmark)
+from gpx_to_trip_tools import run_benchmark
 
 ROUTE_1 = FIXTURES / "scenarios" / "route-1"
 PADDING = 4096

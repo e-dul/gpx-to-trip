@@ -1,23 +1,18 @@
 """What was said in a run, read from the session's transcript.
 
-The reading is `scripts/runtime/export_dialogue.py`'s (D-97), loaded from the
-repository by path: the web UI runs from a checkout, and the script is not a
-package's.
+The reading is the dialogue export's, `gpx_to_trip_tools.export_dialogue` (D-97).
 """
 
 from __future__ import annotations
 
 import json
 import re
-import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-SCRIPTS = Path(__file__).resolve().parents[5] / "scripts" / "runtime"
-sys.path.insert(0, str(SCRIPTS))
-import export_dialogue
+from gpx_to_trip_tools import export_dialogue
 
 DIALOGUE = export_dialogue.DIALOGUE
 NOTIFIED = re.compile(r"<tool-use-id>(\w+)</tool-use-id>.*<status>(\w+)</status>", re.DOTALL)

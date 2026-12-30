@@ -20,6 +20,7 @@ from pydantic import AliasChoices, BaseModel, Field
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.runs import open_run
+from gpx_to_trip_tools import replay_scenario
 
 _spec = importlib.util.spec_from_file_location(
     "replay_versions", REPO_ROOT / "scripts" / "testing" / "replay_versions.py"
@@ -184,9 +185,7 @@ def test_two_replays_crossing_a_minute_differ_in_nothing(route_2, tmp_path):
     text = path.read_text(encoding="utf-8")
     assert " UTC." in text
     path.write_text(
-        replay_versions._script("testing/replay_scenario").WRITTEN_ON.sub(
-            r"\g<1>2031-01-01 00:00\2", text
-        ),
+        replay_scenario.WRITTEN_ON.sub(r"\g<1>2031-01-01 00:00\2", text),
         encoding="utf-8",
     )
     assert path.read_text(encoding="utf-8") != text
@@ -194,7 +193,7 @@ def test_two_replays_crossing_a_minute_differ_in_nothing(route_2, tmp_path):
 
 
 def test_a_repaired_stamp_is_the_clock_and_a_repaired_value_is_not():
-    normalised = replay_versions._script("testing/replay_scenario")._normalised
+    normalised = replay_scenario._normalised
     stamp = {"field": "sources.s-1.retrieved_at", "was": "2026-12-23", "now": "2026-12-26T10:03Z"}
     value = {"field": "candidates.c-1.category", "was": "cafe", "now": "restaurant"}
     assert "now" not in normalised(stamp, ())
@@ -202,7 +201,7 @@ def test_a_repaired_stamp_is_the_clock_and_a_repaired_value_is_not():
 
 
 def test_a_long_changed_value_is_cut_unless_whole():
-    differences = replay_versions._script("testing/replay_scenario").differences
+    differences = replay_scenario.differences
     old, new = {"note": "a" * 200}, {"note": "a" * 199 + "b"}
     (cut,) = differences(old, new)
     (whole,) = differences(old, new, width=None)

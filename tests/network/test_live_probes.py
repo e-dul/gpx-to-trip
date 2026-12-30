@@ -7,18 +7,10 @@ have broken a re-record or a smoke run (testing § 13).
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-
 import pytest
 from helpers.paths import REPO_ROOT
 
-_spec = importlib.util.spec_from_file_location(
-    "probes", REPO_ROOT / "scripts" / "testing" / "probes.py"
-)
-probes = importlib.util.module_from_spec(_spec)
-sys.modules.setdefault("probes", probes)
-_spec.loader.exec_module(probes)
+from gpx_to_trip_tools import probes
 
 TRACKS = sorted(
     REPO_ROOT / "example" / f"{p.stem}.gpx"

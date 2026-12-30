@@ -1,9 +1,9 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 9 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 9a built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 9a, the shared scripts as a package. Read the task.
+**To pick up:** task 10, the documents. Read the task.
 
 ## What it is for
 
@@ -434,7 +434,7 @@ client, never `runs/`, which git ignores at any depth.
   over `web/`, `scripts/`, `tests/`, `docs/`, `.claude/`): the benchmark, the two trials and
   the smoke run load the scripts by path; only `smoke_run.py`'s loader changed, to take the
   module as the others do. Every command in the documents keeps its path. **Not seen live.**
-- [ ] **9a. The shared scripts as a package** (owner, 2026-12-30, from task 9).
+- [x] **9a. The shared scripts as a package** (owner, 2026-12-30, from task 9).
   45 files load a script by its path, 10 scripts and 35 test files, the scripts
   through copies of one loader that had come to differ. After task 9 the paths also
   run in a ring: `scripts/measure/` finds the web UI's `debug/`, whose
@@ -467,6 +467,33 @@ client, never `runs/`, which git ignores at any depth.
   *Done when* no script or test loads a shared module by path but the two above; every
   command in the documents runs from its old path; the three measures print what they
   printed before on a recorded run; and both CI jobs pass from a fresh `uv sync`.
+  *Built 2026-12-30.* `tools/` holds 19 modules, 18 of them with their command left in
+  `scripts/` (`smoke_web` never had one). D-111 is rewritten; the web UI is 0.1.6, the
+  core did not move, and the package's own version never does. Decided while building:
+  - *Whole modules moved*, not the parts others take: `planner_trial` and `worker_trial`
+    for `smoke_run.py`, `pages` and `dev_page` for `render.py`, `record_responses` for
+    `dry_run.py`, `extract_scenario` for two tests of something else. A script that only
+    its own test loads stays a script, loaded by path there.
+  - *Only the path is still set by hand*: `replay_versions.py` and `sweep.py` put another
+    version's core first, in a process of its own, and import the harness after it (seen:
+    an older core with today's `replay_scenario`). `state_summary.py` reads the core of
+    its own checkout, as before. `tests/repo/test_architecture.py` allows these three.
+  - *`time-machine`* is imported where the replay sets the clock.
+
+  Checked: an install with `--no-dev` lacks the package, as the task said, and
+  `docs/development/index.md` says that a planning session needs the development
+  dependencies; neither the sandbox nor a trial hides `tools/`, and `export_dialogue.py`
+  starts with no network in a read-only system; a clone imports its own copy. The restart
+  summary's digest is new, but the recorded trials were already on an older one. Every
+  mode of the three measures and 57 calls of the commands print what they printed,
+  but for temporary paths and a byte count that differs between any two runs.
+
+  *Found*: CI's core job failed before this task from a fresh sync: a test in
+  `test_smoke_run.py` needed `anyio`, which only the web UI or the trials' group
+  installs. It has a stand-in now. Readers (grep for `_script(`, `spec_from_file_location`,
+  `sys.path`, `sys.modules[`, `scripts/<folder>/<name>` over `scripts/`, `tests/`, `web/`,
+  `docs/`, `.claude/`): the documents that name a command keep it, those that name a
+  module's code name the package. **Not seen live**, neither a planner nor a trial.
 - [ ] **10. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
   D-113 rewritten; `ui.md`, README.md and QuickStart.md; testing § 11's
   versions. *Done when* the repository's checks pass.

@@ -110,9 +110,9 @@ from datetime import datetime
 from pathlib import Path
 
 # One reading of who wrote a message, the dialogue export's (D-97).
-from gpx_to_trip_web.library.conversation import export_dialogue
+from gpx_to_trip_tools import export_dialogue
+from gpx_to_trip_tools.paths import REPO
 
-REPO = Path(__file__).resolve().parents[5]
 TOKENS_PER_BYTE = 0.25
 FIRST_CALLS = 3
 LONG_WAIT_S = 60.0
@@ -1564,7 +1564,3 @@ def main(argv: list[str]) -> int:
     else:
         print(to_json(all_stats) if args.json else render_markdown(all_stats, args.top))
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))

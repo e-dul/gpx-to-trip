@@ -1,4 +1,4 @@
-"""The options a planner's session starts with: those of `scripts/runtime/planner_session.py`.
+"""The options a planner's session starts with: those of `gpx_to_trip_tools.planner_session`.
 
 Loaded from the repository by path, as `library/conversation.py` loads the
 dialogue's reading.
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import sys
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -17,11 +16,7 @@ from pathlib import Path
 from claude_agent_sdk import CanUseTool, CanUseToolShadowedWarning, ClaudeAgentOptions
 
 from gpx_to_trip.cli.run import PLANNER_EFFORT_ENV, PLANNER_MODEL_ENV, PLANNER_SESSION_ENV
-from gpx_to_trip_web.library.conversation import SCRIPTS
-
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
-import planner_session
+from gpx_to_trip_tools import planner_session
 
 REPO = planner_session.REPO
 SCRATCH = planner_session.SCRATCH

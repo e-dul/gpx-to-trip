@@ -21,6 +21,7 @@ import uvicorn
 from standin import NOTIFIED, StandIn
 from test_session import Bench
 
+from gpx_to_trip_tools import smoke_web
 from gpx_to_trip_web.api.app import create_app
 from gpx_to_trip_web.library.runs import Library
 
@@ -31,7 +32,6 @@ _spec = importlib.util.spec_from_file_location(
 smoke_run = importlib.util.module_from_spec(_spec)
 sys.modules["smoke_run"] = smoke_run
 _spec.loader.exec_module(smoke_run)
-smoke_web = smoke_run.smoke_web
 
 
 class Playing(StandIn):

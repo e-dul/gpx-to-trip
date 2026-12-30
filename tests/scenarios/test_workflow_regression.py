@@ -12,16 +12,14 @@ warning and fails nothing.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 import warnings
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 import time_machine
-from helpers.paths import FIXTURES, REPO_ROOT
+from helpers.paths import FIXTURES
 from helpers.reported import BaselineDifference
 
 from gpx_to_trip import overpass
@@ -34,20 +32,7 @@ from gpx_to_trip.cli.support import (
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.runs import open_run
 from gpx_to_trip.types.result import Refusal
-
-_spec = importlib.util.spec_from_file_location(
-    "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
-)
-replay_scenario = importlib.util.module_from_spec(_spec)
-sys.modules["replay_scenario"] = replay_scenario
-_spec.loader.exec_module(replay_scenario)
-grade_run = replay_scenario.grade_run
-_probes_spec = importlib.util.spec_from_file_location(
-    "probes", REPO_ROOT / "scripts" / "testing" / "probes.py"
-)
-probes = importlib.util.module_from_spec(_probes_spec)
-sys.modules.setdefault("probes", probes)
-_probes_spec.loader.exec_module(probes)
+from gpx_to_trip_tools import extract_scenario, grade_run, probes, replay_scenario
 
 SCENARIOS = sorted(path.parent for path in (FIXTURES / "scenarios").glob("*/scenario.json"))
 
@@ -173,15 +158,7 @@ def test_a_scenario_names_no_recorded_run_and_holds_no_contact(scenario):
 
 
 def replay_scenario_contacts(text: str) -> list[str]:
-    extract = sys.modules.get("extract_scenario")
-    if extract is None:
-        spec = importlib.util.spec_from_file_location(
-            "extract_scenario", REPO_ROOT / "scripts" / "testing" / "extract_scenario.py"
-        )
-        extract = importlib.util.module_from_spec(spec)
-        sys.modules["extract_scenario"] = extract
-        spec.loader.exec_module(extract)
-    return extract.EMAIL.findall(text) + extract.PHONE.findall(text)
+    return extract_scenario.EMAIL.findall(text) + extract_scenario.PHONE.findall(text)
 
 
 TRIALS = sorted(path.parent for path in (FIXTURES / "trials").glob("*/scenario.json"))

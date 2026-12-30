@@ -38,6 +38,7 @@ src/gpx_to_trip/     The package: all calculation, validation, and export logic
 tests/               Pytest suite, offline, against example/; folders by kind (testing § 10)
 tests/fixtures/      Recorded third-party responses, so the suite needs no network
 example/             Public-safe GPX tracks and example requests
+tools/               What the scripts and the web UI share, a package of its own (D-111)
 web/server/          The web UI's server, a package of its own; the core never depends on it (D-111)
 web/client/          The web UI's client: React, TypeScript, Vite
 docs/                Specification, developer guide (development/), doc layers
@@ -95,8 +96,10 @@ by who runs them: `runtime/` what the planning skill runs during a run
 developer runs (replay, extraction, recordings, variants, the dry run, the
 graders, the sweep), `measure/` what reports a run's or a session's figures,
 `inspect/` what shows a run's documents to read by eye (the dev page),
-`repo/` the repository's upkeep. A script loads another by its path under
-`scripts/` (`_script("testing/grade_run")`).
+`repo/` the repository's upkeep. What another script, a test of something else or
+the web UI needs is a module of `gpx_to_trip_tools` (`tools/`), imported by name;
+its file here is then the command alone. `uv sync` installs the package with the
+development dependencies, so a planning session needs them too.
 
 Line length is 100. Both are configured in `pyproject.toml`; there is no
 separate config file.

@@ -452,7 +452,7 @@ def test_no_name_is_imported_through_a_package_init():
         "facade",
         {
             f"{path.relative_to(REPO_ROOT).as_posix()}: {package}"
-            for tree in ("src", "tests", "scripts")
+            for tree in ("src", "tests", "tools", "scripts")
             for path in (REPO_ROOT / tree).rglob("*.py")
             for package in _through_an_init(path)
         },
@@ -461,7 +461,9 @@ def test_no_name_is_imported_through_a_package_init():
 
 # The one name taken from a module that only imports it: the replay harness also
 # runs an earlier commit's package, where ``recorded`` is what holds it (D-102).
-INDIRECT_ALLOWED = {"scripts/testing/replay_scenario.py: gpx_to_trip.recorded.ENVIRONMENT"}
+INDIRECT_ALLOWED = {
+    "tools/src/gpx_to_trip_tools/replay_scenario.py: gpx_to_trip.recorded.ENVIRONMENT"
+}
 
 
 def _reexports(path: Path) -> set[str]:
@@ -504,7 +506,7 @@ def test_a_name_is_imported_from_the_module_that_defines_it():
     """A moved definition leaves no reader on its old path; tests and scripts too."""
     found = {
         f"{path.relative_to(REPO_ROOT).as_posix()}: {name}"
-        for tree in ("src", "tests", "scripts")
+        for tree in ("src", "tests", "tools", "scripts")
         for path in (REPO_ROOT / tree).rglob("*.py")
         for name in _indirect(path)
     }
@@ -593,3 +595,31 @@ def test_a_core_module_defines_no_public_dataclass():
     """
     found = _core_definitions(_public_dataclasses)
     _check("dataclass", {name for name in found if name.rpartition(".")[0] not in FILE_MODULES})
+
+
+# The scripts that put another version's package first on the path, in a process of its own.
+PATH_ALLOWED = {"scripts/testing/replay_versions.py", "scripts/testing/sweep.py"}
+
+
+def test_no_shared_code_is_found_by_path():
+    """What two callers share is imported from `gpx_to_trip_tools` (D-111), never loaded as a file.
+
+    `state_summary.py` reads the core of the checkout it lies in, whatever is installed.
+    """
+    found = {
+        path.relative_to(REPO_ROOT).as_posix()
+        for tree in ("scripts", "src", "tools/src", "web/server/src")
+        for path in (REPO_ROOT / tree).rglob("*.py")
+        if re.search(r"spec_from_file_location|sys\.path\.", path.read_text(encoding="utf-8"))
+    }
+    assert found == PATH_ALLOWED | {"scripts/repo/state_summary.py"}
+
+
+def test_the_core_imports_no_other_package_of_the_repository():
+    others = re.compile(r"^\s*(?:from|import) gpx_to_trip_(?:tools|web)\b", re.MULTILINE)
+    found = {
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in PACKAGE.rglob("*.py")
+        if others.search(path.read_text(encoding="utf-8"))
+    }
+    assert found == set()

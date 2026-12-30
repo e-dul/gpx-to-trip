@@ -9,10 +9,8 @@ time, spread and comparison are checked on it.
 from __future__ import annotations
 
 import copy
-import importlib.util
 import json
 import shutil
-import sys
 from pathlib import Path
 
 import pytest
@@ -21,13 +19,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
 from gpx_to_trip.runs import open_run
-
-_spec = importlib.util.spec_from_file_location(
-    "worker_trial", REPO_ROOT / "scripts" / "testing" / "worker_trial.py"
-)
-worker_trial = importlib.util.module_from_spec(_spec)
-sys.modules["worker_trial"] = worker_trial
-_spec.loader.exec_module(worker_trial)
+from gpx_to_trip_tools import extract_scenario, worker_trial
 
 CASES = FIXTURES / "workers"
 INPUTS = FIXTURES / "scenarios" / "route-1" / "inputs"
@@ -84,12 +76,9 @@ def test_every_case_loads():
 
 
 def test_a_case_holds_no_contact_and_no_session():
-    extract = sys.modules.get("extract_scenario") or worker_trial._script(
-        "testing/extract_scenario"
-    )
     for path in CASES.rglob("*.json"):
         text = path.read_text(encoding="utf-8")
-        assert not extract.EMAIL.findall(text) + extract.PHONE.findall(text), path
+        assert not extract_scenario.EMAIL.findall(text) + extract_scenario.PHONE.findall(text), path
         assert str(Path.home()) not in text, path
         if path.name == "benchmark.json":
             assert not [t for t in json.loads(text)["trials"] if set(t) & {"session", "started"}]

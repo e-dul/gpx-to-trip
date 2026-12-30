@@ -11,7 +11,6 @@ on records written by hand.
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import json
 import sys
 from contextlib import nullcontext
@@ -23,15 +22,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip import overpass
 from gpx_to_trip.prefetch import fetch
-
-_spec = importlib.util.spec_from_file_location(
-    "planner_trial", REPO_ROOT / "scripts" / "testing" / "planner_trial.py"
-)
-planner_trial = importlib.util.module_from_spec(_spec)
-sys.modules["planner_trial"] = planner_trial
-_spec.loader.exec_module(planner_trial)
-restart_summary = planner_trial.restart_summary
-replay_scenario = planner_trial.replay_scenario
+from gpx_to_trip_tools import planner_trial, replay_scenario, restart_summary
 
 TRIALS = FIXTURES / "trials"
 SCENARIOS = FIXTURES / "scenarios"

@@ -2,18 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 
-from helpers.paths import REPO_ROOT
-
-_SCRIPT = REPO_ROOT / "scripts" / "measure" / "transcript_stats.py"
-_spec = importlib.util.spec_from_file_location("transcript_stats", _SCRIPT)
-stats_module = importlib.util.module_from_spec(_spec)
-sys.modules["transcript_stats"] = stats_module
-_spec.loader.exec_module(stats_module)
-stats_module = sys.modules["transcript_stats"]  # the module the script runs
+from gpx_to_trip_tools import transcript_stats as stats_module
 
 RUN = "20261120T000000Z-x"
 

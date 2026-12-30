@@ -10,11 +10,9 @@ falls: the trials' S-7 label rests on it coming early.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import io
 import json
 import os
-import sys
 from pathlib import Path
 
 import pytest
@@ -22,13 +20,7 @@ from helpers.paths import FIXTURES, REPO_ROOT
 
 from gpx_to_trip.cli import main
 from gpx_to_trip.models.research import WorkerBrief
-
-_spec = importlib.util.spec_from_file_location(
-    "replay_scenario", REPO_ROOT / "scripts" / "testing" / "replay_scenario.py"
-)
-replay_scenario = importlib.util.module_from_spec(_spec)
-sys.modules.setdefault("replay_scenario", replay_scenario)
-_spec.loader.exec_module(replay_scenario)
+from gpx_to_trip_tools import replay_scenario
 
 ROUTE_1 = FIXTURES / "scenarios" / "route-1"
 FORTRESS = "way/183552969"

@@ -66,7 +66,6 @@ import argparse
 import difflib
 import fnmatch
 import importlib
-import importlib.util
 import io
 import json
 import resource
@@ -91,17 +90,6 @@ VERSIONED = ("src", "tests/fixtures", "example")
 TEXT_LINES = 40
 # Where a replay's responses are kept beside its run, one file a step.
 RESPONSES = "responses"
-
-
-def _script(path: str):
-    """Another script, by its path under `scripts/` without `.py`."""
-    name = path.rsplit("/", 1)[-1]
-    file = Path(__file__).resolve().parents[1] / f"{path}.py"
-    spec = importlib.util.spec_from_file_location(name, file)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(name, module)
-    spec.loader.exec_module(module)
-    return sys.modules[name]
 
 
 # --- one version, in its own process --------------------------------------------------
@@ -143,7 +131,10 @@ def worker(scenarios: list[Path], work: Path, root: Path = REPO) -> dict[str, An
     ``root`` is the folder a scenario's repository paths (its recordings, its
     track) are read from. A scenario ``root`` does not hold is ``absent``.
     """
-    replay_scenario = _script("testing/replay_scenario")
+    # Imported here, once `main` has put a version's package first: at the top it would
+    # bind this checkout's.
+    from gpx_to_trip_tools import replay_scenario
+
     replay_scenario.REPO = root
     grade_run = replay_scenario.grade_run
     out: dict[str, Any] = {}
@@ -240,7 +231,8 @@ def rounds(ref: str, names: list[str], scratch: Path, repeat: int) -> list[dict[
 
 def documents(run: Path) -> dict[str, str]:
     """The JSON and ``.md`` documents a run's rows list, by path to kind; no raw answers."""
-    grade_run = _script("testing/grade_run")
+    from gpx_to_trip_tools import grade_run
+
     rows = grade_run.Run(run).rows
     return {
         path: row["kind"]
@@ -293,7 +285,8 @@ def compare(
     are read through first; a JSON value is cut at ``width`` characters, None
     keeping it whole; ``places`` are paths normalised as the runs' names are.
     """
-    replay_scenario = _script("testing/replay_scenario")
+    from gpx_to_trip_tools import replay_scenario
+
     names = (before.name, after.name, *places)
     old, new = documents(before), documents(after)
     found: dict[str, list[str]] = {}
@@ -332,7 +325,8 @@ def compare_responses(
     ``names``: the runs' names, each side's root and work folder. A step only
     one side replayed is ``only before`` or ``only after``.
     """
-    replay_scenario = _script("testing/replay_scenario")
+    from gpx_to_trip_tools import replay_scenario
+
     old = {p.stem: p for p in before.glob("*.json")}
     new = {p.stem: p for p in after.glob("*.json")}
     found: dict[str, list[str]] = {}

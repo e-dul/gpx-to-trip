@@ -7,21 +7,14 @@ saved plan is a grader's test, tests/scripts/test_grade_run.py.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import stat
-import sys
 from pathlib import Path
 
 import pytest
-from helpers.paths import REPO_ROOT
 
-SCRIPT = REPO_ROOT / "scripts" / "runtime" / "export_dialogue.py"
-_spec = importlib.util.spec_from_file_location("export_dialogue", SCRIPT)
-export = importlib.util.module_from_spec(_spec)
-sys.modules["export_dialogue"] = export
-_spec.loader.exec_module(export)
+from gpx_to_trip_tools import export_dialogue as export
 
 RUN = "20261121T100200Z-single-day"
 

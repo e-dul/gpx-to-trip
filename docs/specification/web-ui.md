@@ -10,13 +10,12 @@ the index of decisions, are in [index.md](index.md).
 **Rule.** `web/server/` holds the server, the Python package
 `gpx_to_trip_web`, and `web/client/` what runs in the browser. The server is a
 package of its own in the repository's uv workspace, under the one lock file.
-In it, `api/` holds the routes, `library/` finds the runs and reads
-one, `view/` holds what the web UI shows, `debug/` the planner's turns and the
-measures of a transcript, `session/` the planner's session. It imports the core,
-and the core never imports it or lists its dependencies. The measures use the
-standard library alone, so `scripts/measure/` runs them without the web UI. Code that runs the planning procedure for
-any front end is not the web UI's: it gets a folder of
-its own beside `web/`, which `session/` calls.
+In it, `api/` holds the routes, `library/` finds the runs and reads one,
+`view/` holds what the web UI shows, `debug/` the planner's turns, `session/`
+the planner's session. What it shares with the development scripts is a third
+package, `gpx_to_trip_tools` in `tools/`, on the core and the standard library
+alone. The core imports neither. Code that runs the planning procedure for any
+front end gets a folder of its own beside `web/`, which `session/` calls.
 
 **Why.** Who uses the command line or the skill installs no web server and no
 Node, and the core stays usable without an agent framework (§4.1). Core and
@@ -28,6 +27,8 @@ it, and would need the procedure's code too.
 in the core. *A repository of its own*: a change to both would be two commits
 to keep in step. As names: *`app/`*, which can mean any target; *`console/`*,
 the terminal elsewhere in these documents; *`ui/`*, which every front end is.
+*The shared code as files loaded by path*: each caller had a loader of its own,
+and they came to differ.
 
 **Rests on.** D-102.
 

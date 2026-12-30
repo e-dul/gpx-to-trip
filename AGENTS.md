@@ -58,7 +58,7 @@ not necessarily implemented.
   | Kind of change | Before building | After building |
   |---|---|---|
   | A rule with interacting inputs (the merge, the floor, a pairing, what is asked) | the rule in a sentence, a sweep over its inputs with a column for each input the rule ignores, a replay; the owner decides what the rider sees or is promised | a replay; a dry-run case for an input shape no scenario holds; the as-built record |
-  | A new field in a stored document or a response, or a new name for a thing shown | its readers listed by grep over `src/`, `scripts/` and `tests/helpers/`, each checked against the new case | a dry-run case carrying it through every command to the report and the graders |
+  | A new field in a stored document or a response, or a new name for a thing shown | its readers listed by grep over `src/`, `tools/`, `scripts/` and `tests/helpers/`, each checked against the new case | a dry-run case carrying it through every command to the report and the graders |
   | A local fix (a severity, a deadline, a crash, a missing check) | one sentence in the task, its *Done when* an outcome | a test, a replay as verification, a few lines in the record |
   | The wording or detail of output that is told, never asked | none: the stated recommendation within the go | a line under *decided while building* |
 
