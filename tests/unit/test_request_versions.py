@@ -19,6 +19,7 @@ from gpx_to_trip.request.review import review_request as _review_request
 from gpx_to_trip.request.review import save_issues
 from gpx_to_trip.request.versions import (
     amend_record,
+    assumed_values,
     assumption_issues,
     day_count_issues,
     line_successors,
@@ -809,6 +810,27 @@ def test_a_whole_field_account_covers_the_values_no_longer_key_names():
     )
     found = assumption_issues(record, whole)
     assert [entry["field"] for entry in found[0].detail["entries"]] == ["limits.max_distance_km"]
+
+
+def test_the_assumed_values_are_read_by_the_longest_key():
+    record = _record(
+        request={
+            **_record().request.model_dump(mode="json"),
+            "limits": {"max_distance_km": 80, "buffer_minutes": 10},
+            "day_terms": {"2": {"limits": {"buffer_minutes": 5, "max_distance_km": 40}}},
+        },
+        stated={
+            "limits.max_distance_km": "80 at most",
+            "default_start_time": "nine",
+            "day_terms.2.limits.max_distance_km": "40 on day 2",
+        },
+        assumed={"limits": "usual figures", "day_terms.2": "a short day"},
+    )
+
+    assert assumed_values(record) == {
+        "limits.buffer_minutes",
+        "day_terms.2.limits.buffer_minutes",
+    }
 
 
 def test_a_value_the_rider_gave_up_may_be_assumed_and_a_days_null_restores_the_trips():

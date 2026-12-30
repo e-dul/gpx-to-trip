@@ -177,6 +177,27 @@ def test_a_request_with_no_limit_at_all_is_a_warning_not_a_refusal():
     assert "request_states_no_limits" in _codes(review)
 
 
+@pytest.mark.parametrize("account", ["assumed", "stated"])
+@pytest.mark.parametrize("on_a_day", [False, True])
+def test_a_buffer_alone_bounds_no_day(account, on_a_day):
+    """It is time kept, so the warning that nothing bounds a day stands."""
+    held = {"limits": {"buffer_minutes": 20}}
+    path = "day_terms.1.limits.buffer_minutes" if on_a_day else "limits.buffer_minutes"
+    accounts = {"stated": {"default_start_time": "nine"}, "assumed": {}}
+    accounts[account][path] = "20 min"
+    record = _record(
+        request={
+            "title": "T",
+            "track": "example/single-day.gpx",
+            "default_start_time": "09:00",
+            **({"day_terms": {"1": held}} if on_a_day else held),
+        },
+        **accounts,
+    )
+
+    assert "request_states_no_limits" in _codes(review_request(record))
+
+
 def test_open_questions_are_reported_and_do_not_block_planning():
     review = review_request(_record(open_questions=["Which Saturday?"]))
 

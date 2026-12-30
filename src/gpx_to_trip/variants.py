@@ -6,9 +6,8 @@ is here, over values (docs/development/tools.md § How a command is built):
 
 - **Proposing.** ``propose`` stages the route at the request's pacing and
   returns every figure the proposal stores, refusing a route with no bins;
-  ``check_buffer`` and ``check_overnight`` refuse a negative contingency or
-  one the rider already stated (D-74), and a multi-day request whose pass
-  never searched overnight (D-84).
+  ``check_overnight`` refuses a multi-day request whose pass never searched
+  overnight (D-84).
   ``candidate_notes`` says the request's stops are unaccounted for, or were
   resolved against another request version. ``removed_services`` lists each
   merge that removed a day's only service once, naming its variants (D-89).
@@ -32,7 +31,7 @@ A refused input raises ``Refusal`` with the code the response carries.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
 from gpx_to_trip.models.base import OFF_RIDE_PARTS
@@ -68,7 +67,6 @@ from gpx_to_trip.utils.clock import quoted_duration
 
 __all__ = [
     "candidate_notes",
-    "check_buffer",
     "check_overnight",
     "day_rows",
     "off_ride_stops_unplaced",
@@ -82,39 +80,6 @@ __all__ = [
 
 
 # --- Proposing --------------------------------------------------------------
-
-
-def check_buffer(buffer_minutes: float | None, request: TripRequest | None = None) -> None:
-    """Refuse a negative contingency, and a flag where the rider stated every day's buffer (D-74).
-
-    The flag fills the days that state no buffer, the trip's or their own
-    (D-105); it is refused where none is left: the trip states one, or every
-    day of a stated count does.
-    """
-    if buffer_minutes is not None and buffer_minutes < 0:
-        raise Refusal("buffer_invalid", "--buffer-minutes must not be negative.")
-    if buffer_minutes is None or request is None:
-        return
-    stated = request.limits.buffer_minutes
-    own = {
-        day: terms.limits.buffer_minutes
-        for day, terms in request.day_terms.items()
-        if terms.limits.buffer_minutes is not None
-    }
-    every_day = request.days is not None and all(d in own for d in range(1, request.days + 1))
-    if stated is not None or every_day:
-        where = (
-            f"{stated:g} min for the trip (limits.buffer_minutes)"
-            if stated is not None
-            else "one for every day (day_terms.<day>.limits.buffer_minutes)"
-        )
-        raise Refusal(
-            "buffer_stated_by_rider",
-            f"The request states the rider's buffer, {where}, so --buffer-minutes has "
-            "nothing to set. Drop the flag; a changed buffer is the rider's, a new request "
-            "version (D-74).",
-            detail={"buffer_minutes": stated, "day_buffers": own, "flag": buffer_minutes},
-        )
 
 
 def check_overnight(request: TripRequest, discovered: Discovered, places: str) -> None:
@@ -155,12 +120,16 @@ def propose(
     *,
     pins: Sequence[StopCandidate] = (),
     asked: AskedSplits | None = None,
-    buffer_minutes: float | None,
+    assumed: Collection[str] = (),
     locate: Callable[[float], tuple[float, float]] | None,
     bins_path: str,
 ) -> Proposed:
-    """The route staged at the request's pacing: the day counts, the variants, the issues."""
-    pacing = trip_pacing(request, buffer_minutes=buffer_minutes)
+    """The route staged at the request's pacing: the day counts, the variants, the issues.
+
+    ``assumed`` are the request's values the planner assumed, by path: a
+    buffer among them is labelled as theirs.
+    """
+    pacing = trip_pacing(request, assumed=assumed)
     overnight = [p for p in discovered.places if p.category == "overnight"]
     view = route_view(bins, pacing.speed, overnight)
     if not view:

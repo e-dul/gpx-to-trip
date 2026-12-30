@@ -5,7 +5,7 @@ from __future__ import annotations
 from gpx_to_trip.constants.runs import HANDED_OVER_FIELDS
 from gpx_to_trip.constants.stops import LOCKED_DECISIONS, MANDATORY_STOPS
 from gpx_to_trip.models.plan import DayPlan
-from gpx_to_trip.models.request import DailyLimits, TripRequest
+from gpx_to_trip.models.request import TripRequest
 from gpx_to_trip.models.request_record import (
     DAY_TERMS,
     LIST_QUOTE_FIELDS,
@@ -314,8 +314,12 @@ def _limit_issues(record: RequestRecord) -> list[Issue]:
         if value is not None and value != limits.__class__.model_fields[name].get_default()
     ]
     issues: list[Issue] = []
-    days_own = any(terms.limits != DailyLimits() for terms in record.request.day_terms.values())
-    if not set_limits and not days_own:
+    # A buffer is time kept, not a bound: alone it leaves every day unbounded (D-74).
+    bounded = any(
+        held.model_dump(exclude_none=True, exclude={"buffer_minutes"})
+        for held in (limits, *(terms.limits for terms in record.request.day_terms.values()))
+    )
+    if not bounded:
         issues.append(
             Issue(
                 code="request_states_no_limits",

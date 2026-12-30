@@ -31,6 +31,9 @@
      }
     ]
    }
+  },
+  "limits": {
+   "buffer_minutes": 15.0
   }
  },
  "quotes": {
@@ -67,5 +70,8 @@
    ]
   }
  },
- "source": "conversation"
+ "source": "conversation",
+ "assumed": {
+  "limits.buffer_minutes": "The planner's own figure for this trip, the rider naming none."
+ }
 }

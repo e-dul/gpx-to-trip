@@ -12,7 +12,8 @@ number whose origin is unclear.
 
 ``trip_pacing(request, **flags)`` builds a ``TripPacing``: a figure the rider
 stated in ``request.rider`` overrides the default, a flag overrides both, every
-parameter records which of the three it is (``sources``), and a stated figure a
+parameter records which of the three it is (``sources``), a buffer the planner
+assumed in the request apart from one the rider stated, and a stated figure a
 flag replaced is kept in ``overridden``. The stage proposal and the plan
 record it whole, once per trip, as ``pacing``, and
 ``TripPacing.from_assumptions`` reads it back -- ``None`` for a record it
@@ -29,12 +30,15 @@ the other's. Under either model an ascent nobody gave is flat (D-09).
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from gpx_to_trip.constants.pacing import (
     DEFAULT_ASCENT_PENALTY_H_PER_1000M,
     DEFAULT_BUFFER_H,
     DEFAULT_FLAT_SPEED_KMH,
 )
 from gpx_to_trip.models.request import RouteInterval, TripRequest
+from gpx_to_trip.models.request_record import DAY_TERMS
 from gpx_to_trip.types.pacing import PacingSource, RestModel, SpeedModel, TripPacing
 
 
@@ -61,7 +65,7 @@ def trip_pacing(
     avg_speed_kmh: float | None = None,
     flat_speed_kmh: float | None = None,
     ascent_penalty_h_per_1000m: float | None = None,
-    buffer_minutes: float | None = None,
+    assumed: Collection[str] = (),
 ) -> TripPacing:
     """This trip's pacing: the request's figures, a call's flags, the defaults.
 
@@ -69,7 +73,9 @@ def trip_pacing(
     default (D-54), and a flag overrides both -- it stays an override, and a
     stated figure it replaced is kept in ``overridden`` so the call can say so.
     ``request`` of None is a trip with no saved request: every figure is then
-    a flag's or the default, and says which.
+    a flag's or the default, and says which. The buffer has no flag: it is the
+    request's, the rider's or, where ``assumed`` holds its path (the record's
+    ``assumed_values``), the planner's, and it is labelled as that (D-74).
     """
     sources: dict[str, PacingSource] = {}
     overridden: dict[str, float] = {}
@@ -98,17 +104,19 @@ def trip_pacing(
         sources["flat_speed_kmh"] = "flag"
     if ascent_penalty_h_per_1000m is not None:
         sources["ascent_penalty_h_per_1000m"] = "flag"
-    # A buffer the rider stated is theirs (D-74); a flag replacing it is kept
-    # in overridden, though propose-stages refuses the flag where it is set.
-    # Both are minutes, as the rider says them; the pacing holds hours.
-    stated_buffer = request.limits.buffer_minutes if request is not None else None
+    # Minutes, as the rider says them; the pacing holds hours.
+    buffer_minutes = request.limits.buffer_minutes if request is not None else None
     if buffer_minutes is not None:
-        sources["buffer_h"] = "flag"
-        if stated_buffer is not None and stated_buffer != buffer_minutes:
-            overridden["buffer_h"] = stated_buffer / 60.0
-    elif stated_buffer is not None:
-        sources["buffer_h"] = "request"
-        buffer_minutes = stated_buffer
+        sources["buffer_h"] = "assumed" if "limits.buffer_minutes" in assumed else "request"
+    assumed_days = (
+        frozenset(
+            day
+            for day in request.day_terms
+            if f"{DAY_TERMS}.{day}.limits.buffer_minutes" in assumed
+        )
+        if request is not None
+        else frozenset()
+    )
     preferences = request.preferences if request is not None else None
     break_every = preferences.break_every if preferences is not None else None
     meal_every = preferences.meal_every if preferences is not None else None
@@ -134,6 +142,7 @@ def trip_pacing(
         buffer_h=DEFAULT_BUFFER_H if buffer_minutes is None else buffer_minutes / 60.0,
         sources=sources,
         overridden=overridden,
+        assumed_buffer_days=assumed_days,
         break_every=break_every,
         meal_every=meal_every,
         resupply_every=resupply_every,

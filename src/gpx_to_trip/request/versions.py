@@ -35,6 +35,7 @@ from gpx_to_trip.types.result import Issue
 
 __all__ = [
     "amend_record",
+    "assumed_values",
     "assumption_issues",
     "day_count_issues",
     "line_successors",
@@ -265,6 +266,12 @@ def assumption_issues(
             detail={"previous": previous_path, "entries": entries},
         )
     ]
+
+
+def assumed_values(record: RequestRecord) -> frozenset[str]:
+    """The path of each value the record holds as the planner's assumption (D-42)."""
+    paths = _value_paths(record.request.model_dump(mode="json"))
+    return frozenset(path for path in paths if _account_of(record, path)[0] == "assumed")
 
 
 def _value_paths(request: dict[str, Any]) -> list[str]:

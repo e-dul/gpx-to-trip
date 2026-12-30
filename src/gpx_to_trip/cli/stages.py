@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from gpx_to_trip.cli.parsing import add_command, add_places_option, add_run_option
-from gpx_to_trip.constants.pacing import DEFAULT_BUFFER_H
 from gpx_to_trip.models.request_record import RequestRecord
 from gpx_to_trip.models.stages import (
     AskedSplits,
@@ -72,20 +71,6 @@ def _add_propose_stages(subparsers: Any) -> None:
             "word, resolved to the area holding it, else the nearest) or by area_id, the rest "
             "the starting rule's, the rider's pins held. Each is weighed as an outline line "
             "in asked_splits (D-104). See schema --model asked-splits --example."
-        ),
-    )
-    parser.add_argument(
-        "--buffer-minutes",
-        type=float,
-        default=None,
-        help=(
-            "The buffer a day carries, in minutes, where the rider states none, for the "
-            "trip or for that day: passed only for a reason of the planner's own, said with "
-            "it (procedure §6). Recorded in the proposal's pacing as the call's own setting; "
-            f"omitted, the project's default applies, {DEFAULT_BUFFER_H * 60:g} min. A day "
-            "stating its own (day_terms.<day>.limits.buffer_minutes) keeps it; refused where "
-            "the trip states one (limits.buffer_minutes) or every day of a stated count does "
-            "(D-74, D-105)."
         ),
     )
     add_run_option(parser, required=True)
@@ -239,7 +224,6 @@ def _handle_propose_stages(args: argparse.Namespace) -> Result:
         candidates=args.candidates,
         asked=asked,
         splits=args.splits,
-        buffer_minutes=args.buffer_minutes,
     )
 
 

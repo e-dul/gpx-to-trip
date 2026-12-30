@@ -61,16 +61,18 @@ class Shape:
 
 
 def _pacing(data: dict[str, Any], omitted: list[str]) -> None:
-    """The trip's pacing cut to the buffer applied and where it came from."""
+    """The trip's pacing cut to the buffer applied, the trip's and each day's, and whose it is."""
     pacing = data.get("pacing")
     if not isinstance(pacing, dict):
         return
     sources = pacing.get("sources") or {}
-    omitted += [f"pacing.{key}" for key in pacing if key not in ("buffer_h", "sources")]
+    days = "assumed_buffer_days"
+    omitted += [f"pacing.{key}" for key in pacing if key not in ("buffer_h", "sources", days)]
     omitted += [f"pacing.sources.{key}" for key in sources if key != "buffer_h"]
     data["pacing"] = {
         "buffer_h": pacing.get("buffer_h"),
         "sources": {"buffer_h": sources.get("buffer_h")},
+        **({days: pacing[days]} if days in pacing else {}),
     }
 
 

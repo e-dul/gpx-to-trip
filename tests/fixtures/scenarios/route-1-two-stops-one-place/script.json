@@ -35,8 +35,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "10",
     "--run",
     "{run}"
    ]

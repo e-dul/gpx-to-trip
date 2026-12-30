@@ -632,8 +632,8 @@ pinned variant" (owner, 2026-12-11); a day count as a limit.
   research was done for (D-109).
 - **A change after the pin keeps the pins** and reaches what its kind reaches:
   one day's change, that day; a change of the trip's pace (speed, buffer),
-  every day under the pins, told, with another split offered where a day
-  breaks a limit or the days become clearly uneven; a change of the trip's
+  every day under the pins, the buffer's each day without its own, told, with
+  another split offered where a day breaks a limit or the days become clearly uneven; a change of the trip's
   frame (the day count, the track), the outline again. `propose-stages` says
   what a change reached: the request compared with the one the previous
   proposal answered by this table, a stop's day read by D-107's scope, each

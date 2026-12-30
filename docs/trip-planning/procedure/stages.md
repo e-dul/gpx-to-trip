@@ -45,7 +45,8 @@ needs and the table of steps.
   rider's pick written as their locked day ends, in their words (D-103); the
   buffer where the rider states none, one figure for the whole trip, recorded
   once in the trip's pacing (D-94, D-74): the project's default, read from the
-  proposal, unless the agent has a reason of its own, said with it; and
+  proposal, unless the agent has a reason of its own, said with it and recorded
+  in the request as an assumption, never over the rider's; and
   stated in the first proposal as the rider's to change (D-60);
   the trade of distance against climbing on a particular boundary and the reason
   recorded with it; which candidate becomes the proposed overnight area; what

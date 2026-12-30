@@ -356,7 +356,7 @@ day's start with the clock time — `max_finish_exceeded` an error,
 the next day's. A margin the rider keeps before a fixed point is their buffer,
 `buffer_minutes`: the deadline is the fixed point, less only real time after
 the ride (the ride to the station), and is never lowered by the margin, nor
-offered lowered, a question on whether to lower it included.
+offered lowered. The planner's own buffer goes in the same field, `assumed`.
 
 **Why.** Route 2's run derived `max_day_duration_h` 6.67 from "finish 15:00"
 and a riding start of 08:20, the riding day D-39 bounds, while D-68 read the
@@ -384,7 +384,9 @@ planner trial on that rule, one reply of three recorded 16:40 and 20, then
 asked «If you instead mean "leave Świdnica by 16:20 …", the deadline would move
 earlier» (2026-12-11).
 
-**Rejected.** Amending D-68 to count from the riding start — an after-ride
+**Rejected.** A flag of the proposal's for the planner's own buffer: a second
+place for one figure, which a later call that leaves it out loses. Amending
+D-68 to count from the riding start — an after-ride
 walk would then stop counting against a train it can miss; a duration worked
 out by the agent, which is the arithmetic that was wrong. The deadline lowered
 by the margin with a buffer of 0, the rider's buffer not where they said it (a
@@ -414,19 +416,20 @@ rider model answered «Buffer 0 is wrong»). Refined later if a case needs it
   «arrives 14:28» after «Riding ends 14:29», the same day's run). A finish miss is one
   `no_variant_meets_hard_limits` names as the closest, measured in hours from
   the day's start against the finish's window.
-- **A buffer the rider states is theirs** (owner, 2026-12-01):
-  `limits.buffer_minutes`, quoted, a stated 0 a known zero; a day's own in its
-  `day_terms` entry (D-105). Set, `propose-stages` reads it and its pacing names
-  it `request`; `--buffer-minutes` fills only the days stating none, the trip's
-  or their own, and is refused where the trip states one or every day of a
-  stated count does (`buffer_stated_by_rider`); with neither, the flag is the
-  agent's figure, in minutes as the field is, else the default. "Use 30 min of
-  the buffer for stops" is one request version: the buffer lowered and a
-  `spare_time_taken` entry on the day (D-68). A day's own buffer is that day's
-  alone (D-105).
+- **A buffer lives in the request** (owner, 2026-12-30), whoever's it is:
+  `limits.buffer_minutes`, or a day's own in its `day_terms` entry (D-105). The
+  rider's is quoted, a stated 0 a known zero; the planner's is `assumed`, with
+  its reason, and never replaces the rider's (D-42). A day's own comes first,
+  then the trip's, then the project's default. The proposal's pacing says whose
+  the trip's is, `request`, `assumed` or `default`, and names each day whose
+  own is assumed (`assumed_buffer_days`); a run from before reads its `flag`
+  (D-48). A buffer bounds no day, so a request holding only one still warns
+  that it states no limit. "Use 30 min of the buffer for stops" is one request
+  version: the buffer lowered and a `spare_time_taken` entry on the day (D-68).
 - **A margin the rider keeps before a fixed point is their buffer** (owner,
-  2026-12-11): "Train at 17:00, with 20 min buffer" is `max_finish_time` 17:00
-  and `buffer_minutes` 20; the day's end with its buffer is then by 16:40.
+  2026-12-11), never put to them as a question on lowering the deadline:
+  "Train at 17:00, with 20 min buffer" is `max_finish_time` 17:00 and
+  `buffer_minutes` 20; the day's end with its buffer is then by 16:40.
 - **The deadline `spare_time` reads** (D-68): the nearest of the preferred
   finish, the maximum finish and the duration limit.
 - **The split and the fewest days** read day 1's start against

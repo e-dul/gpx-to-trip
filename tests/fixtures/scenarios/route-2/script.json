@@ -66,8 +66,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -78,8 +76,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -90,8 +86,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -126,8 +120,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -138,8 +130,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -150,8 +140,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -253,8 +241,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -289,8 +275,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -399,8 +383,6 @@
    "status": "warning",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]
@@ -493,8 +475,6 @@
    "status": "ok",
    "argv": [
     "propose-stages",
-    "--buffer-minutes",
-    "20.0",
     "--run",
     "{run}"
    ]

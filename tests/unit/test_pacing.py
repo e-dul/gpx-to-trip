@@ -21,6 +21,21 @@ def _request(avg_speed_kmh: float | None = None) -> TripRequest:
     )
 
 
+_TRIP_BUFFER = "limits.buffer_minutes"
+_DAY_2_BUFFER = "day_terms.2.limits.buffer_minutes"
+
+
+def _buffers(trip: float | None, day_2: float | None) -> TripRequest:
+    """A request holding a buffer for the trip, for day 2, for both or for neither."""
+    return TripRequest(
+        title="T",
+        track="t.gpx",
+        default_start_time="09:00",
+        limits={"buffer_minutes": trip},
+        day_terms={2: {"limits": {"buffer_minutes": day_2}}} if day_2 is not None else {},
+    )
+
+
 def test_no_request_and_no_flag_is_the_projects_default_and_says_so():
     pacing = trip_pacing(None)
 
@@ -59,11 +74,11 @@ def test_a_flag_repeating_the_stated_figure_overrides_nothing():
 
 
 def test_every_parameter_records_its_source():
-    pacing = trip_pacing(_request(), flat_speed_kmh=18.0, buffer_minutes=30)
+    pacing = trip_pacing(_request(), flat_speed_kmh=18.0)
     sources = pacing.assumptions()["sources"]
 
     assert sources["flat_speed_kmh"] == "flag"
-    assert sources["buffer_h"] == "flag"
+    assert sources["buffer_h"] == "default"
     assert sources["ascent_penalty_h_per_1000m"] == "default"
     assert sources["avg_speed_kmh"] == "default"
     assert sources["rest"] == "default"
@@ -73,8 +88,9 @@ def test_a_recorded_pacing_reads_back_as_the_same_pacing():
     """What re-derives a day -- a stop moved, a limit rechecked -- uses the pacing that built it."""
     for pacing in (
         trip_pacing(_request(avg_speed_kmh=20.0)),
-        trip_pacing(None, flat_speed_kmh=18.0, ascent_penalty_h_per_1000m=0.5, buffer_minutes=15),
+        trip_pacing(None, flat_speed_kmh=18.0, ascent_penalty_h_per_1000m=0.5),
         trip_pacing(_request(avg_speed_kmh=20.0), avg_speed_kmh=17.0),
+        trip_pacing(_buffers(30, 15), assumed=(_TRIP_BUFFER, _DAY_2_BUFFER)),
     ):
         assert TripPacing.from_assumptions(pacing.assumptions()) == pacing
 
@@ -281,19 +297,33 @@ def test_a_rhythm_in_minutes_is_turned_into_km_at_the_riders_speed():
     assert interval_km(RouteInterval(km=25), 20.0) == (25, None)
 
 
-def test_a_days_own_buffer_replaces_the_trips_on_that_day():
-    from gpx_to_trip.models.request import TripRequest
-    from gpx_to_trip.pacing import trip_pacing
+@pytest.mark.parametrize("day_2", [None, "assumed", "request"])
+@pytest.mark.parametrize("trip", [None, "assumed", "request"])
+def test_a_buffer_says_whose_it_is_for_the_trip_and_for_a_day(trip, day_2):
+    """D-74: the day's own, else the trip's, else the default; the same once read back."""
+    request = _buffers(None if trip is None else 30, None if day_2 is None else 0)
+    assumed = {
+        path for path, whose in ((_TRIP_BUFFER, trip), (_DAY_2_BUFFER, day_2)) if whose == "assumed"
+    }
+    built = trip_pacing(request, assumed=assumed)
+    the_trips = (DEFAULT_BUFFER_H, "default") if trip is None else (0.5, trip)
 
-    request = TripRequest(
-        title="T",
-        track="t.gpx",
-        default_start_time="09:00",
-        day_terms={2: {"limits": {"buffer_minutes": 15}}},
-    )
-    pacing = trip_pacing(request, buffer_minutes=30)
+    for pacing in (built, TripPacing.from_assumptions(built.assumptions())):
+        assert pacing is not None
+        first, second = (pacing.on_day(request.for_day(day)) for day in (1, 2))
+        assert (first.buffer_h, first.source("buffer_h")) == the_trips
+        assert (second.buffer_h, second.source("buffer_h")) == (
+            the_trips if day_2 is None else (0.0, day_2)
+        )
 
-    assert pacing.on_day(request.for_day(1)) is pacing
-    day_2 = pacing.on_day(request.for_day(2))
-    assert day_2.buffer_h == 0.25 and day_2.source("buffer_h") == "request"
-    assert pacing.buffer_h == 0.5 and pacing.source("buffer_h") == "flag"
+
+def test_a_buffer_an_older_run_set_by_a_flag_reads_as_it_was():
+    """D-48: a pacing recorded before the buffer was the request's alone."""
+    recorded = trip_pacing(_buffers(None, None)).assumptions()
+    recorded["buffer_h"] = 0.25
+    recorded["sources"]["buffer_h"] = "flag"
+
+    pacing = TripPacing.from_assumptions(recorded)
+
+    assert pacing is not None
+    assert (pacing.buffer_h, pacing.source("buffer_h")) == (0.25, "flag")

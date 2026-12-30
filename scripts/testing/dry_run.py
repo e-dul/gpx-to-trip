@@ -700,7 +700,7 @@ def feasible_splits(run: grade_run.Run, track: Path) -> dict | None:
         if candidates_row
         else []
     )
-    pacing = trip_pacing(request, buffer_minutes=None)
+    pacing = trip_pacing(request)
     view = route_view(run.json(bins_row["path"]).get("bins") or [], pacing.speed, overnight)
     ends = day_ends(view, overnight_areas(view, discovered_places))
     feasible, total, first = 0, 0, None
@@ -852,7 +852,7 @@ def figures(chain: Chain, spec: dict) -> dict[str, dict]:
     out["buffer_h"] = _figure(
         pacing.get("buffer_h", (pacing.get("buffer") or {}).get("buffer_h")),
         True,
-        "DEFAULT_BUFFER_H: the script passes no --buffer-minutes, so the default is what is read.",
+        "DEFAULT_BUFFER_H: the request holds no buffer, so the default is what is read.",
     )
 
     breaks = [

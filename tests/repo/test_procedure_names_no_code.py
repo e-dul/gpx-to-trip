@@ -89,9 +89,9 @@ def test_the_sets_are_read_and_a_name_is_caught() -> None:
     assert names_in("comes back as `only_service_removed`", codes, commands) == [
         "1: only_service_removed"
     ]
-    assert names_in("run propose-stages --buffer-minutes 10", codes, commands) == [
+    assert names_in("run propose-stages --splits x", codes, commands) == [
         "1: propose-stages",
-        "1: --buffer-minutes",
+        "1: --splits",
     ]
     assert names_in("a pre-propose-stages-step — or an em dash -- here", codes, commands) == []
     assert names_in("described by its schema", codes, commands) == []

@@ -20,7 +20,7 @@
    "max_day_duration_h": null,
    "preferred_finish_time": null,
    "max_finish_time": "17:00:00",
-   "buffer_minutes": null
+   "buffer_minutes": 20.0
   },
   "rider": {
    "avg_speed_kmh": 20.0,
@@ -71,7 +71,8 @@
   "preferences.break_every": "Stop for rest about every 1h; lets start with 10min stops"
  },
  "assumed": {
-  "stretches": "The route is in Poland (Lower Silesia, around Żmigród); the rider named no country or zone."
+  "stretches": "The route is in Poland (Lower Silesia, around Żmigród); the rider named no country or zone.",
+  "limits.buffer_minutes": "The planner's own figure for this trip, the rider naming none."
  },
  "derived": {},
  "open_questions": [],

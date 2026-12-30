@@ -18,7 +18,7 @@ def test_a_proposal_is_written_and_a_variant_of_it_selected(capsys, tmp_path, si
         _staged_run(capsys, tmp_path, single_day_gpx, 120, {59: 3}, pins={1: 60.0}, limits=LIMITS)
     )
 
-    proposed = propose_stages(run, buffer_minutes=20.0)
+    proposed = propose_stages(run)
 
     assert proposed.exit_code == EXIT_OK, proposed.to_dict()
     assert run.latest_document("stages")["parameters"] == {
@@ -27,7 +27,6 @@ def test_a_proposal_is_written_and_a_variant_of_it_selected(capsys, tmp_path, si
         "places": None,
         "candidates": None,
         "splits": None,
-        "buffer_minutes": 20.0,
     }
 
     variant = proposed.data["variants"][0]["variant_id"]

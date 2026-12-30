@@ -22,6 +22,7 @@ from gpx_to_trip.models.stop_candidates import StopCandidate, StopCandidates
 from gpx_to_trip.replan import changes_from_plan
 from gpx_to_trip.report.content import stage_day_contents
 from gpx_to_trip.report.day_view import day_view
+from gpx_to_trip.request.versions import assumed_values
 from gpx_to_trip.run_inputs import document_read, inputs_outside
 from gpx_to_trip.runs import Run
 from gpx_to_trip.stage.outline import outline_summary
@@ -42,7 +43,6 @@ from gpx_to_trip.types.result import Issue, Refusal, Result
 from gpx_to_trip.types.runs import Document, DocumentRead
 from gpx_to_trip.variants import (
     candidate_notes,
-    check_buffer,
     check_overnight,
     propose,
     track_unreadable,
@@ -62,7 +62,6 @@ def propose_stages(
     candidates: str | None = None,
     asked: AskedSplits | None = None,
     splits: str | None = None,
-    buffer_minutes: float | None = None,
 ) -> Result:
     """Stage variants proposed from the run's request, pass, route table and stops (D-57).
 
@@ -70,7 +69,6 @@ def propose_stages(
     run other than its newest. ``asked`` is the splits the rider weighs and
     ``splits`` the path they were read from, which the document's row records.
     """
-    check_buffer(buffer_minutes)
     outside = inputs_outside(
         run,
         [
@@ -88,7 +86,6 @@ def propose_stages(
         run, request=request, bins=bins, places=places, candidates=candidates
     )
     trip = inputs.request
-    check_buffer(buffer_minutes, trip)
     locate = track_locator(trip)
     proposed = propose(
         trip,
@@ -97,7 +94,7 @@ def propose_stages(
         inputs.candidates,
         pins=inputs.pins,
         asked=asked,
-        buffer_minutes=buffer_minutes,
+        assumed=inputs.assumed,
         locate=locate,
         bins_path=str(inputs.bins_read.path),
     )
@@ -122,7 +119,6 @@ def propose_stages(
         "places": places,
         "candidates": candidates,
         "splits": splits,
-        "buffer_minutes": buffer_minutes,
     }
     # What the rider's change reached, against the previous proposal (D-103):
     # read before this one is written, while that one is still the newest.
@@ -224,6 +220,7 @@ class _ProposeInputs:
     """What the run holds that a proposal is made from, and each document's read."""
 
     request: TripRequest
+    assumed: frozenset[str]
     request_read: DocumentRead
     table: Any
     bins_read: DocumentRead
@@ -250,8 +247,10 @@ def _read_propose_inputs(
             "This run holds no request record, so there are no limits to stage against. "
             "Run save-request first.",
         )
-    record = _read_json(request_read, "request_unreadable", "the request record")
-    trip = RequestRecord.model_validate(record).request
+    record = RequestRecord.model_validate(
+        _read_json(request_read, "request_unreadable", "the request record")
+    )
+    trip = record.request
 
     bins_read = document_read(run, "route-bins", bins)
     if bins_read.path is None:
@@ -278,6 +277,7 @@ def _read_propose_inputs(
     stops, pins, notes = _candidates(candidates_read, request_read, trip)
     return _ProposeInputs(
         trip,
+        assumed_values(record),
         request_read,
         table,
         bins_read,

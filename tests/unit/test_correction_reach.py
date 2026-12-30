@@ -106,6 +106,12 @@ def test_the_pace_reaches_every_day(after, field):
     assert _reach(_request(), after) == [(field, "pace", [1, 2, 3])]
 
 
+def test_the_trips_buffer_reaches_the_days_without_their_own():
+    own = {2: DayTerms(limits=DailyLimits(buffer_minutes=0.0))}
+    after = _request(day_terms=own, limits=DailyLimits(buffer_minutes=30.0))
+    assert _reach(_request(day_terms=own), after) == [("limits.buffer_minutes", "pace", [1, 3])]
+
+
 def test_a_stop_reaches_its_readings_day_off_the_ride_else_its_kilometres():
     """D-107: an off-ride item reaches the day its reading names; any other stop the
     day whose riding passes it, the night's area aside."""
@@ -220,14 +226,14 @@ def test_a_count_change_returns_to_the_outline_and_compares_no_day():
 def test_the_inputs_changed_beside_the_request_are_named():
     previous = {
         "derived_from": ["input/request-v1.json", "places/places-001.json"],
-        "parameters": {"buffer_minutes": 30},
+        "parameters": {"splits": "a.json"},
     }
     records = {"input/request-v1.json", "input/request-v2.json"}
     now = ["input/request-v2.json", "places/places-002.json"]
-    assert inputs_changed(previous, records, now, {"buffer_minutes": 45}) == [
+    assert inputs_changed(previous, records, now, {"splits": "b.json"}) == [
         "places/places-001.json",
         "places/places-002.json",
-        "buffer_minutes",
+        "splits",
     ]
     same = ["input/request-v2.json", "places/places-001.json"]
-    assert inputs_changed(previous, records, same, {"buffer_minutes": 30}) == []
+    assert inputs_changed(previous, records, same, {"splits": "a.json"}) == []

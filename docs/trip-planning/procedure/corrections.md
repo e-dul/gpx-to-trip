@@ -46,7 +46,7 @@ what a change reaches follows its kind:
 | Change | Reaches | The rider is asked |
 | --- | --- | --- |
 | One day's: a start time, a stop, a limit for that day | That day | Only on a conflict: the ways out inside the day, then another split |
-| The trip's pace: the average speed, the buffer | Every day, under the pins | Told how it was applied; asked where a day breaks a limit, or where the pins now give clearly uneven days, another split offered, never applied |
+| The trip's pace: the average speed, the buffer | Every day, under the pins; a buffer, each day without its own | Told how it was applied; asked where a day breaks a limit, or where the pins now give clearly uneven days, another split offered, never applied |
 | The trip's frame: the day count, the track | The outline again (§4) | The old pins released in the rider's words, then pinned again |
 
 A change §7 or §8 proposed enters here on the rider's yes: the day end they

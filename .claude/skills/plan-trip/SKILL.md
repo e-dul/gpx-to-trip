@@ -480,14 +480,15 @@ copy, each break a stretch with its best options. Choose between them as below.
 
 - Limits and pace come from the saved request; there are no flags for them
   (D-54, D-57).
-- **The buffer**: the rider's where stated, `limits.buffer_minutes`, the flag
-  then refused (D-74). Else propose without `--buffer-minutes`: the response's
+- **The buffer** is the request's, `limits.buffer_minutes` or a day's own
+  (D-74), the project's default where it holds none: the response's
   `pacing` names the buffer applied and its source, each day's `buffer` says it
   in minutes. Your first proposal states that figure as the rider's to change;
   their answer is `limits.buffer_minutes`, a new request version (D-60). Where
   the day ends in a stop the rider can shorten before a fixed point (time in
   town before a train), the figure you state is 0 and that stop is what gives
-  way: say so. Pass the flag only for a reason of your own, said with it.
+  way: say so. A figure of your own, for a reason you say with it, goes in the
+  same field under `assumed`, saved before you propose.
 - Every variant comes back, one breaking a limit included, compliant ones
   first, with its `readings` and a row per day: its span, `distance_km`,
   `ascent_m`, `finish_time`, `night`, `spare_time_outcome`, `issue_codes`

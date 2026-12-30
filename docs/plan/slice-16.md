@@ -1,10 +1,9 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its decisions settled by the owner**
-(§ *Settled by the owner*). Tasks 1 to 3a are done, core 1.1.0.
+(§ *Settled by the owner*). Tasks 1 to 3b are done, core 1.2.0.
 
-**To pick up:** task 3b, on the owner's go to build. It is offline. Read its row,
-§ *Settled by the owner*, 5, and D-42, D-74 and D-105. Task 4 follows, with
+**To pick up:** task 4, on the owner's go to build, with
 § *The design*, rules 1 to 9, and § *Where the code is*; then tasks 5 to 8, all offline.
 Task 9 is the next paid step: § *Repeating the smoke set*. Until then
 `~/gpx-trial-16-before` is kept as it is: it holds the recordings both sets need.
@@ -431,7 +430,7 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
     the next may then assume it, or the days may assume it in the same one.
   - Tool candidates: a read of every recorded document of a kind through today's model,
     with a check over it. Written by hand twice for this change.
-- [ ] **3b. The buffer only in the request** (§ *Settled by the owner*, 5). Removed:
+- [x] **3b. The buffer only in the request** (§ *Settled by the owner*, 5). Removed:
   `--buffer-minutes`, `check_buffer` with its two refusals, the flag's branch in
   `trip_pacing`, `buffer_minutes` in the proposal's parameters and in `inputs_changed`.
   Added: `assumed` as a source in the stored pacing, for the trip and for each day, read
@@ -449,6 +448,30 @@ It takes about 35 minutes, one run after another, so it runs in the background. 
   and the recorded option; L0 tests show the label for the trip and for a day, after an
   adjustment too, and each of the two mended; and the repository check finds no flag the
   skill names and no command has.
+
+  *Built* (core 1.2.0; D-74, D-103's table, the skill, stages.md § 4, corrections.md and
+  testing/replay.md with it):
+  - `trip_pacing` takes the paths the record holds as assumed (`assumed_values`, by 3a's
+    longest key). The stored pacing says `assumed` for the trip's buffer and lists the days
+    whose own is assumed, `assumed_buffer_days`, only where there is one. A day's own
+    buffer not listed is the rider's, so an older record reads as it did. The short
+    response of `propose-stages` keeps both.
+  - Decided while building: a buffer the rider states bounds no day either, so it too
+    leaves `request_states_no_limits` standing.
+  - Replays of all 16 scenarios against `535e659`: they hold, and differ only in the
+    request's buffer and its account, the label with one sentence explaining it, the reach
+    naming it, the recorded option, and the day's limits `validate-plan` lists. No distance,
+    time, stop or report differs.
+  - Removed with the flag: three tests of it and the refusals `buffer_invalid` and
+    `buffer_stated_by_rider`. A negative buffer is refused by the request's own type.
+  - Readers' grep: `buffer_minutes|buffer-minutes|check_buffer|"flag"|buffer_h` over `src`,
+    `tools`, `scripts`, `tests/helpers`, `web`. `cli/short.py`, `correction_reach.py`,
+    `request/review.py`, `dry_run.py` and `sweep.py` changed. The rest read the figure and
+    not its label.
+  - Only a driven run shows whether the planner writes its own buffer as assumed; task 9's
+    runs do.
+  - Tool candidates: the replays' differences grouped by path and counted over all
+    scenarios. Done by hand twice in this slice, and what the *Done when* is judged on.
 - [ ] **4. `apply-change`** (rules 1 to 6, 8, 9). `RequestChange` in `models` and
   `schema`; D-59 amended and a new entry for the call; the event's readers: `run_stats`,
   `grade_run`, `run_benchmark`, `extract_scenario`, `restart_summary`, the two trials,
