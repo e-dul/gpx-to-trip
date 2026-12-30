@@ -123,6 +123,12 @@ def test_another_host_is_refused(written):
     assert client.get("/api/runs", headers={"Host": "elsewhere.example"}).status_code == 400
 
 
+def test_a_reports_drawings_are_shown_in_its_sandboxed_frame(replayed):
+    """Firefox asks for them with ``Origin: null``; Chrome sends no origin."""
+    drawing = f"/report/{replayed.run_id}/report-v1/map.svg"
+    assert client_of(replayed).get(drawing, headers={"Origin": "null"}).status_code == 200
+
+
 def test_a_message_never_passes_html_through(written):
     text = client_of(written).get("/api/runs/written/state/0").json()["chat"][0]["text"]
     assert "<b>" not in text and "&lt;b&gt;" in text

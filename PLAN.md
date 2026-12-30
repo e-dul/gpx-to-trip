@@ -31,8 +31,9 @@ tested tool, a validated plan, and a report written by code as an MD file and
 a page for a browser. V1's goal, scope table, milestones 4–7 and acceptance,
 each met or moved to V2, are PLAN.md at `4081d4a`; closed slices and the
 commits holding their text are docs/plan/history.md. **V2 is scoped**
-(2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15
-is built but for its closing run.
+(2026-12-30), slices 15 to 24, by slice 14, an exploration now closed. Slice 15,
+the live page, is closed; slice 16 is next, not yet designed, so it has no file:
+docs/plan/future/v2.md § *The slices* holds what it takes.
 
 **Where findings live.** A finding goes to the slice that fixes it
 (docs/documentation.md § How a document stays current), not here.
@@ -133,9 +134,8 @@ deleted are in docs/plan/history.md.
 What each slice holds and its *Done when*: docs/plan/future/v2.md § *The
 slices*.
 
-- [ ] Poland's 2027 trading days in the shipped facts, in a few days; 15 does not
-      wait for them (owner, 2026-12-30)
-- [ ] **15** The live console over today's planner (docs/plan/slice-15.md)
+- [ ] Poland's 2027 trading days in the shipped facts, in a few days; no slice
+      waits for them (owner, 2026-12-30)
 - [ ] **16** A cheaper planner, same control
 - [ ] **17** Places and faster discovery
 - [ ] **18** Consolidation

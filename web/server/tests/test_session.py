@@ -442,6 +442,8 @@ def test_the_routes_answer_as_the_session_does(bench):
         for path in ("/api/sessions", f"{address}/stop"):
             elsewhere = {"Origin": "https://elsewhere.example"}
             assert client.post(path, json={"text": "x"}, headers=elsewhere).status_code == 403
+        nameless = client.post(f"{address}/stop", headers={"Origin": "null"})
+        assert nameless.status_code == 403
         here = {"Origin": "http://127.0.0.1:5173"}
         assert client.get(address, headers=here).status_code == 200
     assert (len(bench.clients), bench.planner.left) == (1, True)

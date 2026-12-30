@@ -341,7 +341,7 @@ requires-dist = [{ name = "gpx-to-trip", editable = "." }]
 
 [[package]]
 name = "gpx-to-trip-web"
-version = "0.1.6"
+version = "0.1.7"
 source = { editable = "web/server" }
 dependencies = [
     { name = "claude-agent-sdk" },

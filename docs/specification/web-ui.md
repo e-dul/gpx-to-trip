@@ -106,14 +106,19 @@ keep its own state in step by hand.
 
 ### D-115 — The web UI serves one user on one machine
 
-**Rule.** The server listens on the loopback address only and refuses a request
-that names another host or comes from another host's page. There is no account
-and no hosted version.
+**Rule.** The server listens on the loopback address only. It refuses a request
+that names another host, and one that would change something from any page but
+its own. There is no account and no hosted version.
 
 **Why.** A run holds the rider's words and track, and a message starts a planner
 that spends the rider's subscription. The host check stops a web page elsewhere
 from reading a run through a domain pointed at this machine, and the check of
-the page a request comes from stops one from sending a message or a stop.
+the page a request comes from stops one from sending a message or a stop. A read
+needs no such check: a browser lets no other page read the answer.
+
+**Rejected.** *The same check on every request*: Firefox names no page for a
+drawing in the report's sandboxed frame, and the report lost its maps and height
+profiles there.
 
 **Rests on.** None.
 

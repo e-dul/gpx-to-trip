@@ -1,9 +1,10 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 10 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: closed (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 11, the closing run, the owner's to drive: § *Done when*.
+**To pick up:** nothing. Once a commit holds this text, docs/plan/history.md names that
+commit and this file is deleted.
 
 ## What it is for
 
@@ -507,10 +508,61 @@ client, never `runs/`, which git ignores at any depth.
   the slice and D-120 rests on them; its older figures keep their versions, and only the
   rider's messages in the transcript were looked at again on the newer CLI, on the run
   of 2026-12-30. No version moved.
-- [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
+- [x] **11. The closing run**, driven by the owner: § *Done when*, line by line.
+  *Made 2026-12-30*, `20261230T144124Z-multi-day`: three days on `example/multi-day.gpx`,
+  `complete`, validation 23 of 23, «ok, good enough approved». Line by line:
+  - *Planned on the page, every wish in it or named*: planned and accepted; the two
+    sights the rider accepted for the Szczawnica walk are in the request and not in the
+    report (slice 17).
+  - *Restarted once*: cut at 14:44:35, taken up by *Go on* 14 s later in the same
+    session, the cut answer given.
+  - *Plays back the same*: all 98 steps load on the server, with the 13 rider messages,
+    the closing words and the report; not looked at in a browser.
+  - *The terminal's `/plan-trip`*: works. `20261230T154923Z-single-day`, driven by the owner
+    through `plan_trip.sh`, went from the request to a closed run, «lgtm, approved»; the
+    manifest names its session, and the page's server plays it back.
+
+  13 rider messages, 165 planner turns, 143.4k output tokens, about $6.67 (estimated),
+  47 min of which 23 idle, a median wait of 82 s, 7 of 9 over a minute. A message:
+  12.7 turns and $0.51, against 11.6 and $0.39 in v2.md's *Today*. No permission prompt
+  was seen, and discovery came from the cache, so its kinds were not shown live. Owner:
+  «restart worked», «improvement in UI comparing to previous run are making noticable
+  difference». Its findings are in v2.md, slices 16, 17 and 22.
+
+  From the two runs' reviews, deleted once triaged:
+
+  | | On the page, three days | In the terminal, one day |
+  |---|---:|---:|
+  | Rider messages, planner turns | 13, 165 | 6, 62 |
+  | Output tokens | 143.4k | 52.8k |
+  | Cost: planner, workers (estimated) | $6.55, $0.12 | $2.28, $0.08 |
+  | Wall time, of it idle | 47 min, 23 | 24 min, 15 |
+  | Median wait | 82 s | 53 s |
+  | Context, first call and largest | 44.9k, 362.9k | 52.6k, 213.3k |
+  | Failed calls: planner, workers | 12, 1 | 2, 0 |
+  | Workers | 6 | 2 |
+
+  - *On the page* the context was summarised once, at 33 min (v3.md § *What can leave the
+    planner's context mid-run*), and 9 of the 12 failed calls came after it. The 12: seven
+    `--field` paths that do not exist, three arguments the command lacks (`query-places
+    --limit`, `schema --run` twice), two documents of the wrong shape (`save-request`,
+    `save-research-plan`). Each was tried again; none reached the rider.
+  - *In the terminal* the first call is 7.6k larger; part of it is the list of skills,
+    12.7 KB against 0.4 KB, since the page offers `plan-trip` alone. Validation 22 of
+    23, one warning: seven stops rest on leads. The food worker settled no shop's hours.
+  - *Tasks a run read*: 3 to 5, 7a, 9 and 9a met; 7 met but for the drawings (11a); 8 met
+    but for discovery's kinds, the search coming from the cache.
+- [x] **11a. The report's drawings on the page** (owner, from the run above: «report in
+  UI didn't show maps and profiles»). Firefox sends `Origin: null` for an image in a
+  sandboxed frame, and the check of a request's page answered 403; Chrome sends none,
+  and the page had been driven in Chrome alone.
+  *Built 2026-12-30.* The check is asked only of a request that changes something;
+  D-115 is reworded. The web UI is 0.1.7, the core did not move. Readers (grep for
+  `Origin`, `D-115` over `web/`, `docs/`, `tests/`): the two server test files. Tests:
+  a drawing asked for with `Origin: null` is given, a stop with it is refused.
 
 **Versions**: patch by default (owner, 2026-12-30), for each package a task
-changes: the web UI has its own version, raised by tasks 5, 7, 7a, 8, 9 and 9a (owner,
+changes: the web UI has its own version, raised by tasks 5, 7, 7a, 8, 9, 9a and 11a (owner,
 2026-12-30). Only task 3 changes the core, so it alone moves that one, to
 1.0.1, though a new manifest field is a minor by self-review.md's rule: it is
 optional and refuses nothing. Scripts and documents move none. A later task that

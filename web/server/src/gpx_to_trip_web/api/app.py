@@ -95,11 +95,13 @@ def create_app(
     async def checked_again(request: Request, call_next):
         """The browser asks before it reuses a copy, so a rebuilt client is seen.
 
-        And a page elsewhere sends nothing here: a browser names the page a
-        request comes from (D-115).
+        And a page elsewhere changes nothing here: a browser names the page such
+        a request comes from (D-115). A read is not asked: Firefox names no page
+        (``null``) for a drawing in the report's sandboxed frame.
         """
         origin = request.headers.get("Origin")
-        if origin is not None and urlsplit(origin).hostname not in HERE:
+        reads = request.method in ("GET", "HEAD")
+        if not reads and origin is not None and urlsplit(origin).hostname not in HERE:
             return JSONResponse({"detail": "only this machine's pages are answered"}, 403)
         answer = await call_next(request)
         answer.headers["Cache-Control"] = "no-cache"
