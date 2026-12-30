@@ -25,6 +25,8 @@ date. Checked against the SDK's own figure on worker trials (2026-12-15): the
 Sonnet session matched; the Haiku worker read about 4× below it, so a Haiku
 figure is uncertain. A model with no price is reported with its tokens and no
 dollars, and its transcript's total is marked incomplete: unknown, never zero.
+A turn that used no token costs nothing whatever its model: the harness writes
+some under a model of its own, `<synthetic>`, when a session is stopped.
 
 Exit codes: 0 reported; 2 a path is not a transcript.
 """
@@ -117,6 +119,8 @@ def _add(spend: Spend, name: str | None, usage: dict) -> None:
     spend.cache_read += read
     spend.write_5m += write_5m
     spend.write_1h += write_1h
+    if not fresh + out + read + write_5m + write_1h:
+        return
     if name is None or spend.usd is None:
         spend.usd = None
         return
@@ -143,15 +147,13 @@ def session_cost(transcript: Path) -> dict[tuple[str, str], Spend]:
 def turn_costs(transcript: Path) -> dict[str, float | None]:
     """The dollars of each of the session's own turns by its message id, workers' left out.
 
-    None where the model has no price, but 0 for a turn that used no token: the
-    harness writes some under a model of its own.
+    None where the model has no price, but 0 for a turn that used no token.
     """
     costs = {}
     for turn, (model, usage) in _calls(transcript).items():
         spend = Spend()
         _add(spend, family(model), usage)
-        tokens = spend.input + spend.output + spend.cache_read + spend.write_5m + spend.write_1h
-        costs[turn] = spend.total_usd if tokens else 0.0
+        costs[turn] = spend.total_usd
     return costs
 
 

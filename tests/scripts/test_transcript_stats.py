@@ -853,3 +853,58 @@ def test_reads_are_classed_by_where_the_file_came_from(tmp_path, capsys):
 
     assert stats_module.main([str(transcript), "--reads"]) == 0
     assert "4 in 3 calls" in capsys.readouterr().out.splitlines()[0]
+
+
+def _compacted(at, before, after, ms):
+    return {
+        "type": "system",
+        "subtype": "compact_boundary",
+        "timestamp": at,
+        "compactMetadata": {"preTokens": before, "postTokens": after, "durationMs": ms},
+    }
+
+
+def _schema(turn, *, fails):
+    issues = [{"code": "field_unknown", "severity": "error", "message": "..."}] if fails else []
+    answer = json.dumps({"status": "error" if fails else "ok", "issues": issues})
+    call = (f"u{turn}", "Bash", {"command": f"gpx-to-trip schema --field f{turn}"})
+    return [_assistant(f"m{turn}", [call], 10, 1), _results((f"u{turn}", answer))]
+
+
+def test_a_summarised_context_is_told_with_the_failed_calls_after_it(tmp_path, capsys):
+    """Each failed call belongs to the last summary before it, one before any to none."""
+    transcript = tmp_path / "session.jsonl"
+    start = {
+        "type": "user",
+        "timestamp": "2026-12-30T10:00:00Z",
+        "message": {"role": "user", "content": "plan"},
+    }
+    _write(
+        transcript,
+        [
+            start,
+            *_schema(1, fails=True),
+            _compacted("2026-12-30T10:33:00Z", 367525, 12047, 46000),
+            *_schema(2, fails=True),
+            *_schema(3, fails=False),
+            *_schema(4, fails=True),
+            _compacted("2026-12-30T11:00:00Z", 370000, 15000, 50500),
+            *_schema(5, fails=True),
+        ],
+    )
+
+    stats = stats_module.agent_stats(transcript, "coordinator")
+
+    first, second = stats.summaries
+    assert (first.at_s, first.after_turn, first.failed_turns) == (1980.0, 1, [2, 4])
+    assert (first.tokens_before, first.tokens_after, first.seconds) == (367525, 12047, 46.0)
+    assert (second.after_turn, second.failed_turns) == (4, [5])
+
+    assert stats_module.main([str(transcript)]) == 0
+    printed = capsys.readouterr().out
+    assert "| 1980 | 1 | 367,525 | 12,047 | 46 | 2 of 4 (turns 2, 4) |" in printed
+
+
+def test_a_context_never_summarised_says_nothing_of_it(tmp_path, capsys):
+    assert stats_module.main([str(_session(tmp_path))]) == 0
+    assert "Context summarised" not in capsys.readouterr().out

@@ -57,6 +57,12 @@ its workers are `<session-id>/subagents/agent-*.jsonl`, each with a
   rider. A message with no ended turn after it in the span has no wait and is
   not counted.
 
+- **Context summarised**, where the harness replaced an agent's conversation
+  by a summary (`compact_boundary`): when, after which turn, the tokens before
+  and after, the seconds it took, and of the failed calls how many came after
+  it and before the next summary, with their turns. What a summary drops shows
+  first as calls that no longer work.
+
 `--turn N` prints instead one agent's turn N and the turn before it (the
 coordinator's, or `--agent`'s, named as the report names it): each turn's
 text, its calls whole and the first line of each result. A failed call's turn
@@ -171,6 +177,23 @@ class FirstCall:
 
 
 @dataclass
+class Summary:
+    """One time the harness replaced the conversation by a summary of it.
+
+    ``after_turn`` is the last turn before it, 0 where the span holds none.
+    ``failed_turns`` is the turn of each failed call after it and before the
+    next summary. A figure the record lacks is None.
+    """
+
+    at_s: float | None
+    after_turn: int
+    tokens_before: int | None
+    tokens_after: int | None
+    seconds: float | None
+    failed_turns: list[int] = field(default_factory=list)
+
+
+@dataclass
 class AgentStats:
     name: str
     turns: int = 0
@@ -199,6 +222,7 @@ class AgentStats:
     replies: list[Reply] = field(default_factory=list)
     background: list[BackgroundTask] = field(default_factory=list)
     waits: Waits | None = None
+    summaries: list[Summary] = field(default_factory=list)
     # The models and effort levels its calls carried, each once, in order of
     # first use: one each unless the setting changed inside the span.
     models: list[str] = field(default_factory=list)
@@ -552,6 +576,8 @@ def agent_stats(
     first_turn_at: int | None = None
     for index in range(start, end):
         entry = entries[index][1]
+        if entry.get("subtype") == "compact_boundary":
+            stats.summaries.append(_summary(entry, len(turn_of), stats.origin))
         message = entry.get("message")
         if not isinstance(message, dict):
             continue
@@ -603,6 +629,7 @@ def agent_stats(
                     whole=_whole(use),
                 )
             )
+    _failed_after(stats)
     contexts = [
         u.get("input_tokens", 0)
         + u.get("cache_read_input_tokens", 0)
@@ -634,6 +661,28 @@ def agent_stats(
     before = entries[start : first_turn_at if first_turn_at is not None else start]
     stats.first_call = _first_call(before, contexts, stats.calls, agent_type)
     return stats
+
+
+def _summary(entry: dict, after_turn: int, origin: datetime | None) -> Summary:
+    found = entry.get("compactMetadata") or {}
+    took = found.get("durationMs")
+    return Summary(
+        at_s=_offset(origin, _timestamp(entry)),
+        after_turn=after_turn,
+        tokens_before=found.get("preTokens"),
+        tokens_after=found.get("postTokens"),
+        seconds=None if took is None else round(took / 1000, 1),
+    )
+
+
+def _failed_after(stats: AgentStats) -> None:
+    """Give each failed call to the last summary before it; one before any is no summary's."""
+    for call in stats.calls:
+        if call.error is None or call.turn is None:
+            continue
+        before = [s for s in stats.summaries if s.after_turn < call.turn]
+        if before:
+            before[-1].failed_turns.append(call.turn)
 
 
 # What names the report in a call: its command or one of its versions.
@@ -1080,6 +1129,7 @@ def render_markdown(all_stats: list[AgentStats], top: int) -> str:
             "worker).\n"
         )
         out.extend(_timeline_markdown(stats))
+        out.extend(_summaries_markdown(stats))
         first = stats.first_call
         if first is not None:
             out.append(
@@ -1199,6 +1249,32 @@ def _timeline_markdown(stats: AgentStats) -> list[str]:
             )
         out.append("")
     return out
+
+
+def _summaries_markdown(stats: AgentStats) -> list[str]:
+    """When the context was summarised, and the calls that failed after; nothing where it never was."""
+    if not stats.summaries:
+        return []
+    failed = len(errors(stats))
+    out = [
+        (
+            "**Context summarised** (at: seconds from the span's first record)\n\n"
+            "| At | After turn | Tokens before | Tokens after | Seconds | Failed calls after |\n"
+            "|---|---|---|---|---|---|"
+        )
+    ]
+    for found in stats.summaries:
+        turns = ", ".join(str(turn) for turn in found.failed_turns)
+        out.append(
+            f"| {_seconds(found.at_s)} | {found.after_turn} | {_count(found.tokens_before)} | "
+            f"{_count(found.tokens_after)} | {_seconds(found.seconds)} | "
+            f"{len(found.failed_turns)} of {failed}" + (f" (turns {turns})" if turns else "") + " |"
+        )
+    return [*out, ""]
+
+
+def _count(value: int | None) -> str:
+    return "—" if value is None else f"{value:,}"
 
 
 def calls_in_order(all_stats: list[AgentStats]) -> list[dict]:

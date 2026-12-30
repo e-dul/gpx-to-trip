@@ -199,5 +199,6 @@ def _night_text(night: OvernightRow) -> str:
             else f"{night.offset_m / 1000:.1f} km off the route, ridden out and back"
         )
     if night.candidates is not None:
-        parts.append(f"{night.candidates} places to stay mapped, none booked")
+        places = "place" if night.candidates == 1 else "places"
+        parts.append(f"{night.candidates} {places} to stay mapped, none booked")
     return ", ".join(parts)

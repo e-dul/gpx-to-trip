@@ -1,10 +1,10 @@
 # Slice 16 — a cheaper planner, same control
 
 **Status: designed 2026-12-30, its three decisions settled by the owner**
-(§ *Settled by the owner*). Nothing is built.
+(§ *Settled by the owner*). Task 1 is built, core 1.0.2.
 
-**To pick up:** task 1, on the owner's go to build. Read § *The design* and the task's
-own row.
+**To pick up:** task 2, once a commit holds task 1 and on the owner's go: about $12.
+Read § *How the change is measured*.
 
 ## What it is for
 
@@ -261,10 +261,20 @@ miss in one real run (owner, 2026-12-30), so the owner's run waits for them.
 
 ## Tasks
 
-- [ ] **1. The small faults.** The two in the report; the cost total; the summarised
+- [x] **1. The small faults.** The two in the report; the cost total; the summarised
   context in `transcript_stats.py`. *Done when* the three expected-failure tests pass
   with their markers removed, and an L0 test on a written transcript shows a summary with
   its tokens, seconds and the failed calls after it.
+  *Built 2026-12-30, core 1.0.2.* The trip figures keep their hours unrounded, as a day's
+  stored schedule does; more decimals would still have split a day falling on a half
+  minute. Readers of those hours (grep for the four keys over `src/`, `web/server/src`,
+  `tools/`, `scripts/`, `tests/helpers/`): only `report/trip.py`. `validate-plan`'s
+  response now shows them long, 5.0567… for 5.06. A turn with no token costs nothing in
+  `session_cost`, one rule for the total and for each turn. Replays of all 16 scenarios
+  against `a8838ef` differ only in those hours, the riding time in 6 report rows, and «1
+  place to stay» in the reports and day views. On the page run of 2026-12-30
+  `transcript_stats.py` gives the hand-made figures: 367,525 to 12,047 tokens, 46 s, 9 of
+  12 failed calls after it; the cost total is $6.66. Tool candidates: none.
 - [ ] **2. The smoke runs before.** On a commit holding task 1 and nothing later, on the
   owner's go. *Done when* three counted runs are written as one set, with their medians
   and ranges in this file.

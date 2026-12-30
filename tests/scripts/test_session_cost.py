@@ -110,10 +110,6 @@ def test_each_turn_has_its_own_cost_and_one_with_no_price_is_unknown(tmp_path):
     assert costs == {"m1": pytest.approx(12.00), "m2": None, "m3": 0.0}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="a session once stopped: the harness's own empty turn makes the total unknown",
-)
 def test_a_turn_with_no_token_leaves_the_total_known(tmp_path):
     transcript = tmp_path / "s.jsonl"
     _write(

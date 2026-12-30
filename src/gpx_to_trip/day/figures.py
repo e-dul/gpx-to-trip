@@ -120,7 +120,11 @@ def trip_figures(
 
 
 def _load(day: DayPlan, load: DayLoad, legs_m: float, trip_start: Any) -> dict[str, Any]:
-    """The load as figures. The whole day and its end are None while the buffer is unknown."""
+    """The load as figures. The whole day and its end are None while the buffer is unknown.
+
+    The hours are left unrounded, as a day's stored schedule holds them, so the
+    whole minutes made of either are the same.
+    """
     buffer_h = stored_float(day.schedule, "buffer_h")
     start = day.start_time or trip_start
     known = buffer_h is not None
@@ -129,11 +133,11 @@ def _load(day: DayPlan, load: DayLoad, legs_m: float, trip_start: Any) -> dict[s
         "distance_km": round(load.distance_km, 3),
         "overnight_legs_km": round(legs_m / 1000.0, 3),
         "ascent_m": load.ascent_m,
-        "riding_h": round(load.riding_h, 2),
-        "breaks_h": round(load.stop_h, 2),
-        "off_ride_h": round(load.off_ride_h, 2),
+        "riding_h": load.riding_h,
+        "breaks_h": load.stop_h,
+        "off_ride_h": load.off_ride_h,
         "buffer_h": buffer_h,
-        "day_h": round(load.total_h, 2) if known else None,
+        "day_h": load.total_h if known else None,
         "ends_at": day_ends_at(start, load.total_h) if known and start else None,
         "speed_model": load.pacing.speed.model_name,
         # The break and food minutes against what the effort model owes, as the day's
