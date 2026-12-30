@@ -5,7 +5,7 @@ import { App } from "./App";
 import { workLine } from "./chat/Chat";
 import { shortCall } from "./format";
 import { nextMessage } from "./playback/steps";
-import { readAddress, writeAddress } from "./runs/address";
+import { readAddress, writeAddress } from "./library/address";
 
 const AT = "2027-05-01T09:00:00Z";
 const moment = (index: number, kind: Moment["kind"], label: string): Moment => ({

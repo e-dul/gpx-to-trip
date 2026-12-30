@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpx_to_trip_web.recording import Recording
+from gpx_to_trip_web.library.recording import Recording
 from gpx_to_trip_web.shown import Shown
 from gpx_to_trip_web.view.conversation import ChatItem, Moment, Worker, chat, workers
 from gpx_to_trip_web.view.route import MapView, map_view

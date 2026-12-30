@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getRun, getState, type RunInfo, type State } from "../api/client";
-import { writeAddress } from "../runs/address";
+import { writeAddress } from "../library/address";
 import { WAIT } from "./steps";
 
 /** One run, the moment looked at, and what the server shows for it. */

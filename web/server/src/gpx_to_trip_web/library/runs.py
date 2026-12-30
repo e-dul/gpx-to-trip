@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-from gpx_to_trip_web.recording import Recording, load
+from gpx_to_trip_web.library.recording import Recording, load
 from gpx_to_trip_web.shown import Shown
 
 DIALOGUE = "dialogue.jsonl"

@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from gpx_to_trip_web.api.app import create_app
 from gpx_to_trip_web.api.schema import schema
 from gpx_to_trip_web.debug.turns import analysis, message_debug, turn_content
-from gpx_to_trip_web.library import NotFound
-from gpx_to_trip_web.recording import Document
+from gpx_to_trip_web.library.recording import Document
+from gpx_to_trip_web.library.runs import NotFound
 
 CLIENT = Path(__file__).resolve().parents[2] / "client"
 

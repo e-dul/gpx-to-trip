@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from gpx_to_trip_web.library import KEPT_OPEN, Library, NotFound
+from gpx_to_trip_web.library.runs import KEPT_OPEN, Library, NotFound
 
 
 @pytest.fixture

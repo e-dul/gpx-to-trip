@@ -1,11 +1,11 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, nothing built (2026-12-30).** The first slice of V2's
-scope, approved by the owner on 2026-12-30: docs/plan/future/v2.md § *V2's
-scope*.
+**Status: designed, the live probe run, the folders tidied
+(2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 1, the live probe, which needs the owner's go. Tasks 2 and 3 do not wait for it. Read
-§ *The design* and the task.
+**To pick up:** task 3, the core's part; then task 4. Read § *The design*,
+§ *What the probe showed* and the task.
 
 ## What it is for
 
@@ -89,6 +89,29 @@ streams text; `can_use_tool` is called for a call the rules would ask about;
 stops at the first result, so the page reads `receive_messages`, or a turn the
 planner starts itself would be missed.
 
+## What the probe showed
+
+Task 1, run on 2026-12-30: CLI 2.1.357, SDK 0.2.205, Sonnet at low, about
+$0.18. The script is `runs/.evidence/slice-15/session_probe.py` (untracked). It
+ran the launcher's sandbox and permission mode, with neither the skill nor the
+research workers.
+
+| Asked | Found |
+|---|---|
+| Text in parts | Yes: 150 words in 66 parts, the first after 0.8 s |
+| The transcript at a turn's end | It holds the last text by then: 0 to 2 ms after the result, 15 turns |
+| A background return | Starts a turn that `receive_messages` sees, its result marked `task-notification` |
+| A message sent at that moment | Taken into the same turn, and both answered: one result for two inputs |
+| A permission prompt | Reaches `can_use_tool`, allowed and refused; it came with no title, so the page writes its own sentence |
+| A stop | The turn ends (`aborted_streaming`, `aborted_tools`), its partial text kept in the transcript, and the next message works |
+| Background work at a stop | **A worker is killed; a command goes on**, and its return starts a turn although the rider had stopped |
+| A stop in the export | **Its marker is read as the rider's words** (`[Request interrupted by user]`, and *for tool use*) |
+| Killed with a command out, then resumed | Same session id and transcript; the planner is told that the command did not finish, and ran it again on «Go on.» |
+| The resume itself | Sends a result with no text before any message, so a result is not a turn's end; the transcript's `end_turn` is |
+
+What follows: the rules stand. The page says before a stop that research
+under way is lost, and shows background work still out after one.
+
 ## The design
 
 1. **The conversation is read from the session's transcript, live and closed
@@ -114,7 +137,9 @@ planner starts itself would be missed.
    turn the planner started meanwhile.
 5. **A turn cut short is one state, whatever cut it**: the run is open, its
    last turn has no end, and nobody is working on it. The rider's stop and a
-   server restart both give it.
+   server restart both give it. A background command that returns after a stop
+   ends the state by starting a turn. A stop kills the research workers, so
+   while one is out the page says so before stopping.
 6. **The session is taken up again by the rider's next message**, not by the
    server starting or the page opening, so nothing is spent unasked. Its own
    transcript and scratch are left out of what it may not read.
@@ -134,7 +159,20 @@ planner starts itself would be missed.
 The page needs four kinds of event and three requests (a message, a stop, a
 prompt's answer). AG-UI and Vercel's protocol bring a message and state model
 of their own beside `State`, and LangGraph's help is with steps this slice does
-not run. Task 1 and task 5 are the proof; the choice reopens if either fails.
+not run. The probe bore it out for the session; the page (task 7) is the rest of the
+proof.
+
+**Where the code goes.** One app: a closed run plays back, an open one is live,
+over the same chat, map, reports and debug view. No separate development
+version: the debug view is that part, and a copy would be mended twice. The
+folder for finding and reading runs is `library/`, on the server and in the
+client, never `runs/`, which git ignores at any depth.
+
+| | Today | After |
+|---|---|---|
+| Server | `library.py`, `recording.py` beside the folders | `library/`; `api/`, `view/`, `debug/` as they are, `session/` new |
+| Client | `runs/`: the address and the run picker | `library/` |
+| Client | `playback/` holds the page's layout too | the layout shared; `playback/` its controls, `live/` the start form, message box, stop and prompt |
 
 ## Settled by the owner (2026-12-30)
 
@@ -147,40 +185,36 @@ not run. Task 1 and task 5 are the proof; the choice reopens if either fails.
 3. **A long command shows what is running and for how long**, and discovery each
    kind as it is found. No percentage and no time left: neither is known.
 
-**Still open:** the go for the live probe (task 1).
+4. **The folders are tidied and a smoke run goes through the backend** (tasks 2
+   and 6), each smoke run on the owner's go.
 
 ## Tasks
 
-- [ ] **1. The live probe** (on the owner's go). A script in
-  `scripts/testing/`, a short session that runs no planning, in a scratch
-  folder. It answers what the source cannot:
-  - text arrives in parts, and how long after a turn's end the transcript
-    holds its last text (rule 1);
-  - a background command's return starts a turn that `receive_messages` sees,
-    and a message sent at that moment is answered (rule 4);
-  - what a stop leaves in the transcript, whether the export takes it for the
-    rider's words, and whether background work survives it (rule 5);
-  - a session closed with a background command out and resumed in a new process
-    keeps its id, and knows that the command is lost (rule 6);
-  - a write outside the folder reaches `can_use_tool`, allowed and refused
-    (rule 8).
-
-  *Done when* each has an answer here with the CLI's and SDK's versions, and a
-  rule it contradicts is back in design before task 4.
-- [ ] **2. The core's part.** `Run.write_json` and `write_text` write a
+- [x] **1. The live probe.** § *What the probe showed*.
+- [x] **2. The folders**, moved with no change in behaviour (*Where the code
+  goes*). The client's three files in `web/client/src/runs/` (`address.ts`,
+  `RunPicker.tsx`, `useAddress.ts`) were never committed: `.gitignore`'s `runs/`
+  covers them, while the tracked `App.tsx` imports them, so a fresh clone and
+  CI cannot build the client. *Done when* the web tests pass as before and the
+  client builds from a clean checkout.
+  *Built 2026-12-30*: `library/` on both sides (`runs.py` and `recording.py` on
+  the server), the page's layout in `layout/RunPanes.tsx`, D-111's list of
+  folders. `live/` and `session/` come with the tasks that fill them. A clone of
+  `b074584` failed to compile on the three files; no version moved.
+- [ ] **3. The core's part.** `Run.write_json` and `write_text` write a
   temporary file and rename it. `planner_session` in the manifest (model,
   `create_run`, `new-run`, the launcher, `run-layout.md`). `ends_turn` in the
-  export, and a stopped turn's marker kept out of the rider's words. A minor
+  export, and both of a stop's markers kept out of the rider's words. A patch
   version. *Done when* unit tests show a reader never sees a partial document,
   a launched run names its session, an unlaunched one holds null, and the
   scenarios' replays differ in nothing but the new manifest field.
-- [ ] **3. An open run in the library.** Runs in progress listed beside the
+- [ ] **4. An open run in the library.** Runs in progress listed beside the
   closed ones; the session by its name, else by time; the conversation from the
   transcript, else from the dialogue, the debug view then off with its reason;
   rule 5's state. *Done when* server tests cut a replayed run and its written
   transcript at several points, and each cut shows what the closed run shows at
   that moment.
-- [ ] **4. `session/`.** One planner per run over the SDK client, in one task of
+- [ ] **5. `session/`.** One planner per run over the SDK client, in one task of
   its own: start, message, stop, prompt, resume. The SDK is a dependency of
   `web/server` only. Until `new-run` has made the run, the conversation is
   addressed by its session, and a restart in those seconds loses it: the page
@@ -188,26 +222,43 @@ not run. Task 1 and task 5 are the proof; the choice reopens if either fails.
   client cover rule 4's four cases, a turn the planner starts itself, a stop, a
   prompt answered and refused, and a resume whose denied paths leave out its
   own files.
-- [ ] **5. The page.** The start form, the message box, text as it is written,
+- [ ] **6. The smoke run through the backend.** `smoke_run.py` gets an option
+  that holds the conversation with the server, as the page does (start, stream,
+  messages with their question's id), in place of the SDK client. The scenarios,
+  the rider model and the grading stay: they read the run's documents. The
+  server runs from the run's fresh worktree, given the paths the smoke run
+  denies beyond the launcher's, and is restarted once on the way. It checks the
+  same properties and labels, never an identical plan: two live runs differ.
+  Today's way stays, for the skill in the terminal. It does not test the
+  browser. *Done when* the conversation step is tested offline against a
+  stand-in server, and one run of `multi-day-short` on recorded discovery closes
+  with its properties and labels reported (on the owner's go).
+- [ ] **7. The page.** The start form, the message box, text as it is written,
   stop and *Go on*, the prompt, the stream picked up again after a reload. The
   playback controls stay for closed runs. *Done when* client tests show each,
   and a refused message keeps its text.
-- [ ] **6. Progress.** The running command from the planner's call; discovery's
+- [ ] **8. Progress.** The running command from the planner's call; discovery's
   kinds from its events, in `view/`, so playback shows them as well; background
   work on its own line while it is the rider's turn. *Done when* a server test
   on a run cut between two queries names the kinds found and no other.
-- [ ] **7. The measures.** `transcript_stats.py`, `turn_labels.py` and
+- [ ] **9. The measures.** `transcript_stats.py`, `turn_labels.py` and
   `session_cost.py` move into `debug/`, the scripts calling them there; the
   debug view shows a message's cost, as an estimate. `transcript_stats.py`
   already times each reply: it gains the median and the count over a minute,
   the first proposal apart. *Done when* the scripts print what they printed
   before on a written transcript, and the median is tested.
-- [ ] **8. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
+- [ ] **10. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
   D-113 rewritten; `ui.md`, README.md and QuickStart.md; testing § 11's
   versions. *Done when* the repository's checks pass.
-- [ ] **9. The closing run**, driven by the owner: § *Done when*, line by line.
+- [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
 
-Order: 1 beside 2 and 3, then 4, 5, 6. 7 can go anywhere. 8 goes with each.
+**Versions**: patch by default (owner, 2026-12-30). Only task 3 changes the core
+package, so it alone moves the version, to 1.0.1, though a new manifest field is
+a minor by self-review.md's rule: it is optional and refuses nothing. The rest
+is `web/`, scripts and documents, which move none. A later task that finds it
+must change the core bumps a patch of its own.
+
+Order: 2, 3, 4, 5, 6, then 7 and 8. 9 can go anywhere. 10 goes with each.
 
 ## What it deliberately leaves out
 

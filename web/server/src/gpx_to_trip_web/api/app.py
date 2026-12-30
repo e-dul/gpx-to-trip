@@ -11,8 +11,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from gpx_to_trip.report.html import report_html
 from gpx_to_trip_web.debug.turns import MessageDebug, TurnContent, message_debug, turn_content
-from gpx_to_trip_web.library import Library, NotFound, RunEntry
-from gpx_to_trip_web.recording import Recording
+from gpx_to_trip_web.library.recording import Recording
+from gpx_to_trip_web.library.runs import Library, NotFound, RunEntry
 from gpx_to_trip_web.shown import Shown
 from gpx_to_trip_web.view.conversation import Moment, moments
 from gpx_to_trip_web.view.state import State, state_at

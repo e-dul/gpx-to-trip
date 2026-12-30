@@ -9,7 +9,7 @@ from pathlib import Path
 import uvicorn
 
 from gpx_to_trip_web.api.app import OSM_TILES, create_app
-from gpx_to_trip_web.library import Library, NotFound, projects_folder
+from gpx_to_trip_web.library.runs import Library, NotFound, projects_folder
 
 ROOT = Path(__file__).resolve().parents[4]
 RUNS = ROOT / "runs"

@@ -15,7 +15,7 @@ from gpx_to_trip.report.content import stage_day_contents
 from gpx_to_trip.report.map import report_maps, track_profile
 from gpx_to_trip.report.profile import profile_svg
 from gpx_to_trip.utils.geo import cumulative_distances_m, point_at_km
-from gpx_to_trip_web.recording import Document, Recording
+from gpx_to_trip_web.library.recording import Document, Recording
 from gpx_to_trip_web.shown import Shown
 
 

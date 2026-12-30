@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { getRuns, type RunList } from "./api/client";
 import { Playback } from "./playback/Playback";
-import { writeAddress } from "./runs/address";
-import { RunPicker } from "./runs/RunPicker";
-import { useAddress } from "./runs/useAddress";
+import { writeAddress } from "./library/address";
+import { RunPicker } from "./library/RunPicker";
+import { useAddress } from "./library/useAddress";
 
 export function App() {
   const address = useAddress();

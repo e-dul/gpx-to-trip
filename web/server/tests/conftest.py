@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from gpx_to_trip_web.recording import Command, Document, Message, Recording, load
+from gpx_to_trip_web.library.recording import Command, Document, Message, Recording, load
 
 ROOT = Path(__file__).resolve().parents[3]
 SCENARIO = ROOT / "tests" / "fixtures" / "scenarios" / "multi-day-short"

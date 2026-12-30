@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from gpx_to_trip_web.recording import Command, Document, Message, Recording
+from gpx_to_trip_web.library.recording import Command, Document, Message, Recording
 from gpx_to_trip_web.shown import Shown
 
 CLOSED = "close-run"

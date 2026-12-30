@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 
 from gpx_to_trip_web.api.app import create_app
-from gpx_to_trip_web.library import Library
+from gpx_to_trip_web.library.runs import Library
 
 
 def schema() -> str:

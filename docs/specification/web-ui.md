@@ -11,10 +11,11 @@ questions every topic reads, and the index of decisions, are in
 **Rule.** `web/server/` holds the server, the Python package
 `gpx_to_trip_web`, and `web/client/` what runs in the browser. The server is a
 package of its own in the repository's uv workspace, under the one lock file.
-In it, `api/` holds the routes, `view/` what the web UI shows, `debug/` the
-planner's turns, `session/` the planner's session. It imports the core, and
-the core never imports it or lists its dependencies. Code that runs the
-planning procedure for any front end is not the web UI's: it gets a folder of
+In it, `api/` holds the routes, `library/` finds the runs and reads
+one, `view/` holds what the web UI shows, `debug/` the planner's turns,
+`session/` the planner's session. It imports the core, and the core never
+imports it or lists its dependencies. Code that runs the planning procedure for
+any front end is not the web UI's: it gets a folder of
 its own beside `web/`, which `session/` calls.
 
 **Why.** Who uses the command line or the skill installs no web server and no
