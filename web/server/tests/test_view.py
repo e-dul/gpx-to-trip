@@ -8,8 +8,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import gpx_to_trip_web.view
+from gpx_to_trip_web.library.recording import Command, Message
 from gpx_to_trip_web.view.conversation import chat, moments, workers
-from gpx_to_trip_web.view.state import state_at
+from gpx_to_trip_web.view.state import state_at, state_now
 
 START = datetime(2027, 5, 1, 9, 0, tzinfo=UTC)
 
@@ -38,6 +39,17 @@ def test_a_worker_runs_from_its_brief_to_its_result(written):
     assert (running.topic, running.day, running.finished) == ("Sights", 2, None)
     assert running.seconds == 19
     assert workers(written, at(100))[0].finished == at(80)
+
+
+def test_the_newest_state_holds_what_no_moment_marks(written):
+    """A note and a command that is not shown move no moment, and a page following a run sees them."""
+    written.messages.append(Message(at(135), "planner", "Checking the lunch.", ends_turn=False))
+    written.commands.append(Command(at(140), "query-places"))
+    last = moments(written)[-1]
+    assert state_at(written, last).chat[-1].notes == []
+    newest = state_now(written, last)
+    assert newest.chat[-1].notes == ["Checking the lunch."]
+    assert (newest.index, newest.chat[-1].seconds) == (last.index, 20)
 
 
 def test_whose_turn_it_is(written):

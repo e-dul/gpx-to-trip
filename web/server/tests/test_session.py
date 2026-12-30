@@ -323,7 +323,8 @@ def test_the_session_is_left_when_the_run_closes(bench, replayed_files):
         bench.planner.says("Have a good ride.")
         await until(lambda: bench.planner.left)
         await until(lambda: not server.live(session).working)
-        assert (server.live(session).cut, server.live(session).problem) == (False, None)
+        left = server.live(session)
+        assert (left.closed, left.cut, left.problem) == (True, False, None)
         with pytest.raises(Refused, match="closed"):
             await server.say(session, "One more thing", 1)
 
@@ -381,11 +382,28 @@ def test_a_page_is_told_what_happens_and_that_the_files_grew(bench, monkeypatch)
         await told.aclose()
         await server.close()
 
+        # Another process takes the session and leaves it: no file of the run changes.
+        told = server.events(session)
+        assert await anext(told) == "changed"
+        listed = bench.projects.parent / "sessions" / "1.json"
+        listed.parent.mkdir()
+        listed.write_text(json.dumps({"pid": os.getpid(), "sessionId": session}), encoding="utf-8")
+        await next_of("changed")
+        assert server.live(session).elsewhere
+        listed.unlink()
+        await next_of("changed")
+        assert not server.live(session).elsewhere
+
+        # The server stops: the stream ends by itself.
+        server.leave()
+        async with asyncio.timeout(5):
+            assert [kind async for kind in told if kind != "changed"] == []
+
     asyncio.run(play())
 
 
 def test_the_routes_answer_as_the_session_does(bench):
-    app = create_app(Library(bench.runs, bench.projects), "", sessions=bench.server())
+    app = create_app(Library(bench.runs, bench.projects), sessions=bench.server())
     with TestClient(app, base_url="http://127.0.0.1") as client:
         assert client.post("/api/sessions", json={"text": "  "}).status_code == 422
         session = client.post("/api/sessions", json={"text": "/plan-trip"}).json()["session"]
@@ -408,7 +426,7 @@ def test_the_routes_answer_as_the_session_does(bench):
 
 def test_the_stream_reaches_a_page_and_does_not_hold_the_server_open(bench):
     """Over a real connection: the test client gives no answer before it ends."""
-    app = create_app(Library(bench.runs, bench.projects), "", sessions=bench.server())
+    app = create_app(Library(bench.runs, bench.projects), sessions=bench.server())
     config = uvicorn.Config(app, port=0, log_level="error", timeout_graceful_shutdown=1)
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run)

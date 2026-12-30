@@ -63,7 +63,7 @@ uv run --with pillow python scripts/inspect/pages.py runs/<run> [--all] [--out D
 uv run python scripts/demo/render.py <cut>.json --transcript <session>.jsonl --run runs/<run> [--out GIF] [--frames DIR] [--check]   # the recording: a GIF of the beats a cut list names, the transcript pane beside the rider page; --check selects and redacts only
 uv run python scripts/measure/run_benchmark.py tests/fixtures/scenarios/<id> [--recorded runs/<run>] [--session <session>.jsonl]   # the run benchmark against its last record (testing § 4)
 uv run --package gpx-to-trip-web pytest web/server   # the web UI's server; its client: npm --prefix web/client test (docs/development/ui.md)
-uv run --package gpx-to-trip-web gpx-to-trip-web [<run-id>]   # a closed run played back in the browser: chat, route, reports, the planner's turns; the client built first
+uv run --package gpx-to-trip-web gpx-to-trip-web [<run-id>]   # the web UI: a trip planned live (a started trip calls the model), closed runs played back; the client built first
 uv run --group trials python scripts/testing/worker_trial.py tests/fixtures/workers/<case> [--trials N]   # from a trial worktree: one worker, k live trials, against its last set (testing § 7)
 uv run --group trials python scripts/testing/planner_trial.py tests/fixtures/trials/<case> [--trials N]   # from a trial worktree: the sandbox probe, then one planner decision restarted from documents, k live trials (testing § 5)
 ```

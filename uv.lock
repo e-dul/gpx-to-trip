@@ -327,7 +327,7 @@ trials = [{ name = "claude-agent-sdk", specifier = ">=0.2.205" }]
 
 [[package]]
 name = "gpx-to-trip-web"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "web/server" }
 dependencies = [
     { name = "claude-agent-sdk" },

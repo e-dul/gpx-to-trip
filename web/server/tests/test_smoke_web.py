@@ -56,7 +56,7 @@ class Served:
 
     def start(self) -> None:
         library = Library(self._bench.runs, self._bench.projects)
-        app = create_app(library, "", sessions=self._bench.server())
+        app = create_app(library, sessions=self._bench.server())
         config = uvicorn.Config(app, port=0, log_level="error", timeout_graceful_shutdown=1)
         self._server = uvicorn.Server(config)
         self._thread = threading.Thread(target=self._server.run)
@@ -211,7 +211,7 @@ def test_the_runners_server_starts_from_a_checkout_with_no_run_open(tmp_path, mo
     server = smoke_web.Server(ROOT, setup, tmp_path / "server")
     server.start()
     try:
-        assert smoke_web._get(f"{server.address}/api/runs")["opened"] == ""
+        assert "runs" in smoke_web._get(f"{server.address}/api/runs")
         with pytest.raises(smoke_web.WebError, match="404"):
             smoke_web._get(f"{server.address}/api/sessions/none")
     finally:

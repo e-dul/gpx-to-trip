@@ -38,8 +38,8 @@ class Live(Shown):
 
     ``question``: the number of the newest planner message, which an answer
     names. ``elsewhere``: another process holds the session, a terminal's say,
-    and whether it works is not known here. ``cut``: the run is open, its last turn has no end and nobody is
-    working on it. ``chat``: the conversation while there is no run to show it.
+    and whether it works is not known here. ``cut``: the run is open, its last turn has no end
+    and nobody is working on it. ``chat``: the conversation while there is no run to show it.
     """
 
     session: str
@@ -48,6 +48,7 @@ class Live(Shown):
     elsewhere: bool
     question: int
     cut: bool
+    closed: bool
     text: str = ""
     prompts: list[Prompt] = Field(default_factory=list)
     background: list[Background] = Field(default_factory=list)
@@ -89,12 +90,13 @@ class Sessions:
     ) -> None:
         self._library = library
         self._client = client
-        self._cwd = cwd
+        self.cwd = cwd  # the folder the planner works in
         self._projects = projects or projects_folder()
         self._scratch = scratch
         self._setup = setup
         self._planners: dict[str, Planner] = {}
         self._runs: dict[str, Path] = {}
+        self._leaving = False
         self._listeners: defaultdict[str, set[Listener]] = defaultdict(set)
 
     async def start(self, text: str) -> str:
@@ -144,13 +146,15 @@ class Sessions:
         stands = self._standing(session)
         working = planner is not None and planner.working
         elsewhere = self._elsewhere(session)
+        closed = run is not None and not in_progress(run)
         shown = Live(
             session=session,
             run=run.name if run else None,
             working=working,
             elsewhere=elsewhere,
             question=stands.turns,
-            cut=not (working or elsewhere or stands.ended) and (run is None or in_progress(run)),
+            cut=not (working or elsewhere or stands.ended or closed),
+            closed=closed,
         )
         if planner is not None:
             shown.text = planner.text
@@ -167,12 +171,15 @@ class Sessions:
         return planner.text if planner else ""
 
     async def events(self, session: str) -> AsyncIterator[Event]:
-        """What happens in a conversation, as it happens; its files are looked at meanwhile."""
+        """What happens in a conversation, as it happens.
+
+        Its files are looked at meanwhile, and whether another process holds it.
+        """
         listener = Listener()
         self._listeners[session].add(listener)
         try:
             seen = self._stamp(session)
-            while True:
+            while not self._leaving:
                 kinds = await listener.next(LOOK_S)
                 now = self._stamp(session)
                 if now != seen:
@@ -183,6 +190,12 @@ class Sessions:
                         yield kind
         finally:
             self._listeners[session].discard(listener)
+
+    def leave(self) -> None:
+        """End every page's stream: the server stops, and would wait for them."""
+        self._leaving = True
+        for session in list(self._listeners):
+            self._tell(session, "changed")
 
     async def close(self) -> None:
         await asyncio.gather(*(planner.close() for planner in self._planners.values()))
@@ -196,7 +209,7 @@ class Sessions:
             lambda ask, note: launch.options(
                 session,
                 resumed,
-                self._cwd,
+                self.cwd,
                 self._projects,
                 self._scratch,
                 ask,
@@ -250,10 +263,11 @@ class Sessions:
         return self._runs[session]
 
     def _transcript(self, session: str) -> Path:
-        return self._projects / launch.project_folder(self._cwd) / f"{session}.jsonl"
+        return self._projects / launch.project_folder(self.cwd) / f"{session}.jsonl"
 
     def _standing(self, session: str) -> Standing:
         return standing(self._transcript(session))
 
     def _stamp(self, session: str):
-        return stamp(self._run(session), self._transcript(session))
+        files = stamp(self._run(session), self._transcript(session))
+        return files, self._elsewhere(session)

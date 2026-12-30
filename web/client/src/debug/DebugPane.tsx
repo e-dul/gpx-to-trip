@@ -70,8 +70,15 @@ const Fact = ({ name, value }: { name: string; value: string }) => (
   </div>
 );
 
+interface Props {
+  run: string;
+  message: number;
+  /** What the run held when this was asked for: another is asked for again. */
+  of?: object | null;
+}
+
 /** What the planner did after one rider message. */
-export function DebugPane({ run, message }: { run: string; message: number }) {
+export function DebugPane({ run, message, of }: Props) {
   const [found, setFound] = useState<MessageDebug | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,7 +92,7 @@ export function DebugPane({ run, message }: { run: string; message: number }) {
     return () => {
       wanted = false;
     };
-  }, [run, message]);
+  }, [run, message, of]);
 
   if (error) return <div id="debug" className="tab">{error}</div>;
   if (found?.message !== message) {

@@ -36,10 +36,14 @@ class NotFound(Exception):
 
 
 class RunEntry(Shown):
-    """A line of the run list. ``problem``: why the run cannot be opened."""
+    """A line of the run list. ``problem``: why the run cannot be opened.
+
+    ``session``: the planner's, where a launcher named it; a run in progress is
+    followed and answered by it.
+    """
 
     in_progress: bool
-
+    session: str | None
     name: str
     title: str
     created_at: datetime
@@ -86,6 +90,7 @@ class Library:
                     version=manifest.get("tool_version") or "",
                     problem=problems.get(name),
                     in_progress=manifest.get("status") == "in_progress",
+                    session=manifest.get("planner_session"),
                 )
             )
         return sorted(found, key=lambda entry: entry.created_at, reverse=True)

@@ -15,7 +15,7 @@ export const runLine = (run: RunEntry): string =>
 
 interface Props {
   runs: RunEntry[];
-  shown: string;
+  shown: string | null; // none while the trip has no run yet
   onPick: (run: string) => void;
 }
 
@@ -24,13 +24,13 @@ export function RunPicker({ runs, shown, onPick }: Props) {
     <select
       id="runs"
       aria-label="Run"
-      value={shown}
+      value={shown ?? ""}
       onChange={(event) => {
         event.target.blur(); // so the arrow keys step through the run, not the list
         onPick(event.target.value);
       }}
     >
-      {!runs.some((run) => run.name === shown) && <option value={shown}>{shown}</option>}
+      {!runs.some((run) => run.name === shown) && <option value={shown ?? ""}>{shown ?? "A new trip"}</option>}
       {runs.map((run) => (
         <option key={run.name} value={run.name} disabled={run.problem != null}>
           {runLine(run)}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,9 +12,11 @@ from gpx_to_trip_web.api.app import create_app
 from gpx_to_trip_web.api.schema import schema
 from gpx_to_trip_web.debug.turns import analysis, message_debug, turn_content
 from gpx_to_trip_web.library.recording import Document
-from gpx_to_trip_web.library.runs import NotFound
+from gpx_to_trip_web.library.runs import Library, NotFound
+from gpx_to_trip_web.session.sessions import Sessions
 
 CLIENT = Path(__file__).resolve().parents[2] / "client"
+EXAMPLES = CLIENT.parents[1] / "example"
 
 
 class Only:
@@ -116,6 +119,51 @@ def test_the_client_is_served_beside_the_routes(written, tmp_path):
     client = client_of(written, client=tmp_path)
     assert client.get("/").text == "the client"
     assert client.get("/api/runs").json()["opened"] == "written"
+
+
+def test_the_newest_run_that_can_be_shown_is_opened_first(replayed_files, tmp_path):
+    """Asked for with each page, so a run made since is the one opened."""
+    run, transcript = replayed_files
+    client = TestClient(
+        create_app(Library(tmp_path, transcript.parent.parent)), base_url="http://127.0.0.1"
+    )
+    assert client.get("/api/runs").json()["opened"] is None
+    shutil.copytree(run, tmp_path / run.name)
+    assert client.get("/api/runs").json()["opened"] == run.name
+    newest = client.get(f"/api/runs/{run.name}/state").json()
+    said = [item["text"] for item in newest["chat"] if item["kind"] == "planner"]
+    assert newest["reports"] and "The report is written." in said[-1]
+
+
+def test_a_track_file_is_kept_where_the_planner_reads_it(tmp_path):
+    held = Sessions(Library(tmp_path / "runs", tmp_path), cwd=tmp_path, projects=tmp_path)
+    client = TestClient(
+        create_app(Library(tmp_path / "runs", tmp_path), sessions=held),
+        base_url="http://127.0.0.1",
+    )
+    (tmp_path / "example").mkdir()
+    shutil.copy(EXAMPLES / "single-day.gpx", tmp_path / "example")
+    shutil.copy(EXAMPLES / "request.json", tmp_path / "example")
+
+    def keep(name: str, content: bytes):
+        gpx = {"Content-Type": "application/gpx+xml"}
+        return client.post("/api/tracks", params={"name": name}, content=content, headers=gpx)
+
+    one, other = ((EXAMPLES / f"{n}.gpx").read_bytes() for n in ("single-day", "multi-day"))
+    kept = keep("../../My ride (1).GPX", one).json()
+    assert kept == {"path": "private/tracks/My-ride-1.gpx", "name": "My-ride-1", "example": False}
+    assert (tmp_path / kept["path"]).read_bytes() == one
+    assert keep("My ride (1).gpx", one).json() == kept
+    second = keep("My-ride-1.gpx", other).json()["path"]
+    assert second == "private/tracks/My-ride-1-2.gpx"
+    assert (tmp_path / kept["path"]).read_bytes() == one
+    refused = keep("notes.gpx", b"not a track")
+    assert (refused.status_code, "notes.gpx" in refused.json()["detail"]) == (422, True)
+    assert ".tmp" not in refused.json()["detail"]
+    listed = client.get("/api/tracks").json()
+    assert {t["path"] for t in listed[:2]} == {kept["path"], second}
+    assert [t["path"] for t in listed[2:]] == ["example/single-day.gpx"]
+    assert len(list((tmp_path / "private" / "tracks").iterdir())) == 2
 
 
 def test_the_clients_types_are_of_this_api():

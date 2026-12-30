@@ -1,6 +1,8 @@
+import { Chat, researching } from "../chat/Chat";
 import { RunPanes } from "../layout/RunPanes";
 import type { Address } from "../library/address";
 import { Transport } from "./Transport";
+import { turnLine } from "./turnLine";
 import { usePlayback } from "./usePlayback";
 
 interface Props {
@@ -22,7 +24,19 @@ export function Playback({ name, address, tiles }: Props) {
   return (
     <>
       {error && <p className="opening">This step did not load: {error}</p>}
-      <RunPanes name={name} state={state} now={now} tiles={tiles} />
+      <RunPanes
+        name={name}
+        state={state}
+        tiles={tiles}
+        talk={(inspect) => (
+          <Chat
+            items={state.chat}
+            background={researching(state.workers)}
+            line={turnLine(state, now)}
+            onInspect={inspect}
+          />
+        )}
+      />
       <Transport run={run} index={index} playing={playing} onStep={step} onPlay={setPlaying} />
     </>
   );

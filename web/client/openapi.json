@@ -110,6 +110,46 @@
         }
       }
     },
+    "/api/runs/{run}/state": {
+      "get": {
+        "summary": "Newest State",
+        "description": "All the run holds, as a page following it asks for.",
+        "operationId": "newest_state_api_runs__run__state_get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run}/debug/message/{message}": {
       "get": {
         "summary": "Debug Message",
@@ -189,6 +229,78 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TurnContent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tracks": {
+      "get": {
+        "summary": "Tracks Kept",
+        "operationId": "tracks_kept_api_tracks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Track"
+                  },
+                  "title": "Response Tracks Kept Api Tracks Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Keep Track",
+        "description": "Keep a file of the rider's, sent as it is, among their tracks (D-121).",
+        "operationId": "keep_track_api_tracks_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/gpx+xml": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Track"
                 }
               }
             }
@@ -776,6 +888,10 @@
             "type": "boolean",
             "title": "Cut"
           },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
           "text": {
             "type": "string",
             "title": "Text",
@@ -822,6 +938,7 @@
           "elsewhere",
           "question",
           "cut",
+          "closed",
           "text",
           "prompts",
           "background",
@@ -829,7 +946,7 @@
           "chat"
         ],
         "title": "Live",
-        "description": "What no file of the run says: whether the planner works, and what it waits for.\n\n``question``: the number of the newest planner message, which an answer\nnames. ``elsewhere``: another process holds the session, a terminal's say,\nand whether it works is not known here. ``cut``: the run is open, its last turn has no end and nobody is\nworking on it. ``chat``: the conversation while there is no run to show it."
+        "description": "What no file of the run says: whether the planner works, and what it waits for.\n\n``question``: the number of the newest planner message, which an answer\nnames. ``elsewhere``: another process holds the session, a terminal's say,\nand whether it works is not known here. ``cut``: the run is open, its last turn has no end\nand nobody is working on it. ``chat``: the conversation while there is no run to show it."
       },
       "MapView": {
         "properties": {
@@ -1125,6 +1242,17 @@
             "type": "boolean",
             "title": "In Progress"
           },
+          "session": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -1157,6 +1285,7 @@
         "type": "object",
         "required": [
           "in_progress",
+          "session",
           "name",
           "title",
           "created_at",
@@ -1164,7 +1293,7 @@
           "problem"
         ],
         "title": "RunEntry",
-        "description": "A line of the run list. ``problem``: why the run cannot be opened."
+        "description": "A line of the run list. ``problem``: why the run cannot be opened.\n\n``session``: the planner's, where a launcher named it; a run in progress is\nfollowed and answered by it."
       },
       "RunInfo": {
         "properties": {
@@ -1175,17 +1304,6 @@
           "closed": {
             "type": "boolean",
             "title": "Closed"
-          },
-          "session": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Session"
           },
           "moments": {
             "items": {
@@ -1199,7 +1317,6 @@
         "required": [
           "version",
           "closed",
-          "session",
           "moments"
         ],
         "title": "RunInfo"
@@ -1214,7 +1331,14 @@
             "title": "Runs"
           },
           "opened": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Opened"
           },
           "tiles": {
@@ -1236,7 +1360,7 @@
           "tiles"
         ],
         "title": "RunList",
-        "description": "``opened``: the run shown where the address names none."
+        "description": "``opened``: the run shown where the address names none; None where there is none."
       },
       "Settlement": {
         "properties": {
@@ -1403,6 +1527,30 @@
           "yours"
         ],
         "title": "Stop"
+      },
+      "Track": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "example": {
+            "type": "boolean",
+            "title": "Example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "name",
+          "example"
+        ],
+        "title": "Track",
+        "description": "``path``: from the folder the planner works in, as the planner is told it."
       },
       "Turn": {
         "properties": {

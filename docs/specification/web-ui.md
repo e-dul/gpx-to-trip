@@ -1,9 +1,8 @@
 # Specification: The web UI
 
 The planner's local web UI: where it lives, what it is made of and what it
-shows. Today it plays back a closed run and shows one in progress up to now. The
-server holds a planner's session too (D-119, D-120); the client does not offer
-it yet. The requirements, assumptions and open questions every topic reads, and
+shows. A trip is planned live in it, and a closed run is played back. The
+requirements, assumptions and open questions every topic reads, and
 the index of decisions, are in [index.md](index.md).
 
 ### D-111 — The web UI lives in `web/`, and the core never depends on it
@@ -57,7 +56,9 @@ documents and events and the conversation up to it, for a run in progress and
 a closed one alike. The conversation is read from the transcript of the
 session the run names, by the dialogue export's reading (D-97); from the run's
 own dialogue where the transcript is gone. A closed run's goes on to the
-rider's next message after the close. `view/` imports no web framework, stores
+rider's next message after the close. Of a live session the web UI adds only
+what no file holds yet: whether the planner works, the text being written, a
+permission prompt waiting, and the background work out. `view/` imports no web framework, stores
 nothing and computes no figure of the trip: those come from the documents and
 the core. The web UI writes nothing into a run.
 
@@ -209,3 +210,21 @@ transcript and scratch, and no other's. A conversation with no run yet is held b
 the server alone, and a restart loses it. Who holds a session is read from the
 harness's undocumented list of its live ones; where that cannot be read, the
 session counts as free.
+
+### D-121 — A trip starts in the web UI from a track file and a sentence
+
+**Rule.** The start form takes a track and the rider's words, and sends the
+planner what a rider types in the terminal: `/plan-trip`, the track's path and
+the words. The track is one of the rider's own, of the examples, or a file from
+the computer, which is kept in `private/tracks/`. A file with no track in it is
+refused, and a kept file is never replaced by another of its name.
+
+**Why.** A browser gives a page the file's content and not its path, and the
+planner reads the track from a path. Git ignores `private/`, so a rider's track
+stays out of the repository. One opening for both front ends keeps their runs
+alike, and what the words leave out the planner asks for.
+
+**Rejected.** *Fields for the dates, the limits and the wishes*: a second way
+to state a request, beside the conversation that already reads it.
+
+**Rests on.** D-115, D-120.

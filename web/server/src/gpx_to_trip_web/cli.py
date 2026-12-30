@@ -1,4 +1,4 @@
-"""Show runs in the web UI, on this machine: closed ones played back, open ones up to now."""
+"""The web UI, on this machine: a trip planned live, and closed runs played back."""
 
 from __future__ import annotations
 
@@ -10,10 +10,23 @@ import uvicorn
 
 from gpx_to_trip_web.api.app import OSM_TILES, create_app
 from gpx_to_trip_web.library.runs import Library, NotFound, projects_folder
+from gpx_to_trip_web.session.sessions import Sessions
 
 ROOT = Path(__file__).resolve().parents[4]
 RUNS = ROOT / "runs"
 CLIENT = ROOT / "web" / "client" / "dist"
+
+
+class Server(uvicorn.Server):
+    """Ends the pages' streams as it is told to stop, so none is cut with an error."""
+
+    def __init__(self, config: uvicorn.Config, sessions: Sessions) -> None:
+        super().__init__(config)
+        self._sessions = sessions
+
+    def handle_exit(self, sig, frame) -> None:
+        self._sessions.leave()
+        super().handle_exit(sig, frame)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,31 +52,32 @@ def main(argv: list[str] | None = None) -> int:
     except NotFound as problem:
         print(problem, file=sys.stderr)
         return 1
-    app = create_app(library, opened, None if args.no_tiles else OSM_TILES, CLIENT)
-    print(f"{opened}: http://127.0.0.1:{args.port} (Ctrl+C stops it)")
-    # A page listening to a run holds its connection open: not waited for at the end.
-    uvicorn.run(
-        app, host="127.0.0.1", port=args.port, log_level="warning", timeout_graceful_shutdown=1
+    sessions = Sessions(library)
+    app = create_app(library, opened, None if args.no_tiles else OSM_TILES, CLIENT, sessions)
+    print(f"http://127.0.0.1:{args.port} (Ctrl+C stops it)")
+    config = uvicorn.Config(
+        app, host="127.0.0.1", port=args.port, log_level="warning", timeout_graceful_shutdown=3
     )
+    try:
+        Server(config, sessions).run()
+    except KeyboardInterrupt:  # uvicorn raises the signal again once it has stopped
+        pass
     return 0
 
 
-def _library(run: str | None, transcript: Path | None) -> tuple[Library, str]:
-    """The runs to list, and the one to open first: the run named, or the newest playable."""
+def _library(run: str | None, transcript: Path | None) -> tuple[Library, str | None]:
+    """The runs to list, and the one named to open first."""
     folder = None
     if run is not None:
         inside = RUNS / run
         folder = inside if (inside / "manifest.json").is_file() else Path(run).resolve()
     given = {folder: transcript} if folder is not None and transcript is not None else None
     library = Library(RUNS, projects_folder(), given)
-    if folder is not None:
-        opened = library.add(folder)
-        library.open(opened)  # its problem is said here, not in the browser
-        return library, opened
-    playable = next((entry for entry in library.entries() if entry.problem is None), None)
-    if playable is None:
-        raise NotFound(f"no run in {RUNS} has a conversation to show")
-    return library, playable.name
+    if folder is None:
+        return library, None
+    opened = library.add(folder)
+    library.open(opened)  # its problem is said here, not in the browser
+    return library, opened
 
 
 if __name__ == "__main__":

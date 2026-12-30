@@ -11,7 +11,9 @@ import urllib.error
 import urllib.request
 
 import pytest
+from fastapi.testclient import TestClient
 
+from gpx_to_trip_web import cli
 from gpx_to_trip_web.cli import CLIENT
 
 
@@ -36,6 +38,20 @@ def test_the_web_ui_starts(replayed_files):
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+def test_it_starts_with_no_run_to_show(tmp_path, monkeypatch):
+    """The first trip is started in it."""
+    (tmp_path / "index.html").write_text("the client", encoding="utf-8")
+    monkeypatch.setattr(cli, "CLIENT", tmp_path)
+    monkeypatch.setattr(cli, "RUNS", tmp_path / "runs")
+    served = []
+    monkeypatch.setattr(cli.Server, "run", lambda server: served.append(server.config.app))
+    assert cli.main([]) == 0
+    client = TestClient(served[0], base_url="http://127.0.0.1")
+    listed = client.get("/api/runs").json()
+    assert (listed["runs"], listed["opened"]) == ([], None)
+    assert cli.main(["no-such-run"]) == 1
 
 
 def _get(server: subprocess.Popen, address: str) -> str:

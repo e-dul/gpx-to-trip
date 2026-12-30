@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
@@ -14,31 +14,32 @@ from markdown_it import MarkdownIt
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from gpx_to_trip.gpx_io import GpxError
 from gpx_to_trip.report.html import report_html
 from gpx_to_trip_web.debug.turns import MessageDebug, TurnContent, message_debug, turn_content
 from gpx_to_trip_web.library.recording import Recording
 from gpx_to_trip_web.library.runs import Library, NotFound, RunEntry
+from gpx_to_trip_web.library.tracks import Track, Tracks
 from gpx_to_trip_web.session.sessions import Live, Refused, Sessions
 from gpx_to_trip_web.shown import Shown
 from gpx_to_trip_web.view.conversation import ChatItem, Moment, moments
-from gpx_to_trip_web.view.state import State, state_at
+from gpx_to_trip_web.view.state import State, state_at, state_now
 
 HERE = ["127.0.0.1", "localhost"]
 OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 
 class RunList(Shown):
-    """``opened``: the run shown where the address names none."""
+    """``opened``: the run shown where the address names none; None where there is none."""
 
     runs: list[RunEntry]
-    opened: str
+    opened: str | None
     tiles: str | None
 
 
 class RunInfo(Shown):
     version: str
     closed: bool
-    session: str | None
     moments: list[Moment]
 
 
@@ -63,13 +64,18 @@ class PromptAnswer(BaseModel):
 
 def create_app(
     library: Library,
-    opened: str,
+    opened: str | None = None,
     tiles: str | None = OSM_TILES,
     client: Path | None = None,
     sessions: Sessions | None = None,
 ) -> FastAPI:
-    """The server for a library of runs. ``client``: the built client's folder, at the root."""
+    """The server for a library of runs.
+
+    ``opened``: the run shown first, the newest that can be shown without it.
+    ``client``: the built client's folder, at the root.
+    """
     held = sessions or Sessions(library)
+    tracks = Tracks(held.cwd)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -135,14 +141,15 @@ def create_app(
 
     @app.get("/api/runs")
     def runs() -> RunList:
-        return RunList(runs=library.entries(), opened=opened, tiles=tiles)
+        entries = library.entries()
+        newest = next((entry.name for entry in entries if entry.problem is None), None)
+        return RunList(runs=entries, opened=opened or newest, tiles=tiles)
 
     @app.get("/api/runs/{run}")
     def run_info(recording: Run) -> RunInfo:
         return RunInfo(
             version=recording.version,
             closed=recording.closed,
-            session=recording.session,
             moments=steps(recording),
         )
 
@@ -151,6 +158,15 @@ def create_app(
         if not 0 <= index < len(steps(recording)):
             raise HTTPException(404, "no such moment")
         found = state_at(recording, steps(recording)[index])
+        rendered(found.chat)
+        return found
+
+    @app.get("/api/runs/{run}/state")
+    def newest_state(recording: Run) -> State:
+        """All the run holds, as a page following it asks for."""
+        if not steps(recording):
+            raise HTTPException(404, "nothing is said in it yet")
+        found = state_now(recording, steps(recording)[-1])
         rendered(found.chat)
         return found
 
@@ -167,6 +183,20 @@ def create_app(
         if found is None:
             raise HTTPException(404, "no such turn")
         return found
+
+    @app.get("/api/tracks")
+    def tracks_kept() -> list[Track]:
+        return tracks.entries()
+
+    @app.post("/api/tracks")
+    def keep_track(
+        name: str, content: Annotated[bytes, Body(media_type="application/gpx+xml")]
+    ) -> Track:
+        """Keep a file of the rider's, sent as it is, among their tracks (D-121)."""
+        try:
+            return tracks.keep(name, content)
+        except GpxError as problem:
+            raise HTTPException(422, str(problem)) from problem
 
     @app.exception_handler(NotFound)
     async def not_found(_: Request, problem: NotFound) -> JSONResponse:

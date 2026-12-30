@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ChatItem, Moment, State } from "./api/client";
 import { App } from "./App";
-import { turnLine, workLine } from "./chat/Chat";
+import { workLine } from "./chat/Chat";
 import { shortCall } from "./format";
+import { readAddress, sessionAddress, START, writeAddress } from "./library/address";
 import { nextMessage } from "./playback/steps";
-import { readAddress, writeAddress } from "./library/address";
+import { turnLine } from "./playback/turnLine";
 
 const AT = "2027-05-01T09:00:00Z";
 const moment = (index: number, kind: Moment["kind"], label: string): Moment => ({
@@ -42,7 +43,7 @@ const DEBUG = {
 };
 
 const listed = (name: string, title: string, problem: string | null = null) => ({
-  name, title, problem, created_at: AT, version: "1.0.0", in_progress: name === "b-run",
+  name, title, problem, created_at: AT, version: "1.0.0", in_progress: name === "b-run", session: null,
 });
 const RUNS = [listed("a-run", "first"), listed("b-run", "second"), listed("c-run", "third", "no transcript")];
 
@@ -126,11 +127,15 @@ test("a run that does not open says why, and another can be picked", async () =>
   await screen.findByText("The planner is working");
 });
 
-test("an address names a run, a step, or both", () => {
-  expect(readAddress("")).toEqual({ run: null, step: 0 });
-  expect(readAddress("#62")).toEqual({ run: null, step: 62 });
-  expect(readAddress("#a-run")).toEqual({ run: "a-run", step: 0 });
-  expect(readAddress(writeAddress("a run/ż", 5))).toEqual({ run: "a run/ż", step: 5 });
+test("an address names a run, a step, a session or the start form", () => {
+  const none = { run: null, step: 0, session: null, start: false };
+  expect(readAddress("")).toEqual(none);
+  expect(readAddress("#62")).toEqual({ ...none, step: 62 });
+  expect(readAddress("#a-run")).toEqual({ ...none, run: "a-run" });
+  expect(readAddress(writeAddress("a run/ż", 5))).toEqual({ ...none, run: "a run/ż", step: 5 });
+  expect(readAddress(START)).toEqual({ ...none, start: true });
+  const session = "0b5c4d1e-1111-4222-8333-123456789012";
+  expect(readAddress(sessionAddress(session))).toEqual({ ...none, session });
 });
 
 test("a late answer does not replace a newer step", async () => {

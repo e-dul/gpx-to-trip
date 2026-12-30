@@ -149,6 +149,9 @@ each step cheaper than a session opened in an editor; where the sandbox
 cannot start, the session does not start. `/plan-trip` in any Claude
 Code session in this repository works too, without those limits.
 
+The same planner runs behind a page in the browser too, with the route and the
+reports beside the chat: [the web UI](docs/development/ui.md).
+
 [QuickStart.md](QuickStart.md) covers installing uv, running the tests, and
 using the deterministic tools on their own, without a model.
 

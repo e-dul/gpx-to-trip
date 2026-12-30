@@ -76,9 +76,9 @@ when*, what is in and what is not. Then the detail, by category (owner,
 | 2. Frontends and presentation | moved to slice 15 | 15 |
 | 3. Testing and evaluation | planner cases; testing below the command line; a live run with a failed call | 19, 20, 21 |
 | 4. What a request and a plan can hold | the rider's own place names, untrusted input, a dense area, a warning carried; a line without minutes, a stop's reason | 16, 17, 20, 22 |
-| 5. Discovery and places | one query for several categories; a rider-named place, a city's boundary; clusters | 17 |
+| 5. Discovery and places | one query for several categories; a rider-named place, a city's boundary; clusters; a finding inside a stop | 17 |
 | 6. Research | the evidence pilot; the geosearch review; the prefetch's timeout | 17 |
-| 7. Day schedule and multi-day rules | where breaks fall, break rhythm, round minutes, a stop serving several needs; the two-minute stop, stop notes, two places at one kilometre | 16, 22 |
+| 7. Day schedule and multi-day rules | where breaks fall, break rhythm, round minutes, a stop serving several needs; the two-minute stop, stop notes, two places at one kilometre; a declined rest; two faults of the report | 16, 22 |
 | 8. Development tooling and hygiene | a pipeline that builds its own tools; tool candidates; the shipped sources | none, but for one tool |
 
 ### V3 — [v3.md](v3.md)

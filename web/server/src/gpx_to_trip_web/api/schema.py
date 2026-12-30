@@ -13,8 +13,7 @@ from gpx_to_trip_web.library.runs import Library
 
 def schema() -> str:
     return (
-        json.dumps(create_app(Library(None, None), "").openapi(), indent=2, ensure_ascii=False)
-        + "\n"
+        json.dumps(create_app(Library(None, None)).openapi(), indent=2, ensure_ascii=False) + "\n"
     )
 
 

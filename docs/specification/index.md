@@ -239,7 +239,7 @@ by its bare id; the table below says which file holds it, and
 | [stops.md](stops.md) | A day's stop time and the merge | 9 |
 | [placement.md](placement.md) | A stop at a place | 10 |
 | [validation.md](validation.md) | Validation and the report | 7 |
-| [web-ui.md](web-ui.md) | The web UI | 8 |
+| [web-ui.md](web-ui.md) | The web UI | 11 |
 
 | Id | Decision | File |
 |---|---|---|
@@ -380,6 +380,7 @@ by its bare id; the table below says which file holds it, and
 | D-118 | The map's background is OpenStreetMap's tiles, on by default | [web-ui.md](web-ui.md) |
 | D-119 | A message is taken when no turn runs and it answers the newest question | [web-ui.md](web-ui.md) |
 | D-120 | The web UI holds the launcher's session, taken up again by the rider | [web-ui.md](web-ui.md) |
+| D-121 | A trip starts in the web UI from a track file and a sentence | [web-ui.md](web-ui.md) |
 
 ## 10. Retired ids
 

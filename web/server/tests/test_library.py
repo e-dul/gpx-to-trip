@@ -45,6 +45,7 @@ def test_the_list_holds_the_runs_with_a_dialogue(replayed_files, runs):
     run, transcript = replayed_files
     newest, older = Library(runs, transcript.parent.parent).entries()
     assert (newest.name, newest.title, newest.problem) == (run.name, "multi-day-short", None)
+    assert newest.session is None
     assert (older.title, older.problem) == ("older", "its transcript is not here")
 
 

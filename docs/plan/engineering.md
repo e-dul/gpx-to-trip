@@ -76,3 +76,23 @@ checked against the run); `--expect-file` in `replay_versions.py`. Cost: one
 offline replay per slice close, about 2 × 50 s. *Rejected:* a level of its
 own; stored pattern files per scenario; mutation testing (v3.md), which
 measures the tests, not a change's effect.
+
+## Two stops of one kind on a day [V2?]
+
+Watched, not planned (owner, 2026-12-30): built only if it happens again. Each run
+review looks for it in the dialogue, a rider's words that name a stop by its kind
+and a correction after them, and adds the run here.
+
+**Seen once**, `20261230T112847Z-multi-day-short`. Day 2 held Grodzisko Kędzie and
+Grodzisko Lechitów-Sądowel, both shown as «(archaeological site)», one the rider's
+and one the planner's rest. «drop archaeological site» fitted both. The planner
+dropped the right one and said which it had kept, and the rider still wrote once
+more to confirm: one message lost, nothing wrong in the plan.
+
+**Before it** (checked 2026-12-30 in the recorded dialogues): riders dropped a stop
+by a kind or a short name in four messages of three runs (`20261123T204155Z`,
+`20261203T090048Z` twice, `20261221T143734Z`), each understood the first time.
+
+**If it returns**: the planner asks which one where a rider's words fit two stops,
+or the table tells two of a kind apart. Neither is designed. V2? because it costs
+a turn, which is what V2 cuts.

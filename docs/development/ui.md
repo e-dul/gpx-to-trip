@@ -10,16 +10,17 @@ from the repository root.
 | The planner in the terminal | a live planning session | `scripts/runtime/plan_trip.sh`, then `/plan-trip` and the trip |
 | The rider page | a report version, in the browser | open `runs/<run-id>/report/report-v<N>.html` |
 | The dev page | a run's intermediate data, step by step | `uv run python scripts/inspect/dev_page.py runs/<run-id>`, then open `runs/<run-id>-dev.html` |
-| The web UI | a run, closed or in progress, stepped through: chat, route, reports, the planner's turns | below |
+| The web UI | a trip planned live, and closed runs played back: chat, route, reports, the planner's turns | below |
 
-Only the first calls a model. The rider page and the dev page are files with
+The first calls a model, and so does the web UI once a trip is started or
+answered in it. The rider page and the dev page are files with
 no server.
 
 ## The web UI
 
 It is in `web/`: a Python server and a React client. It needs Node 18.19 or
-newer beside uv, and a run started by `plan_trip.sh`, in progress or closed, or
-an earlier one closed with its dialogue (`dialogue.jsonl`).
+newer beside uv. Planning a trip in it needs what the terminal's launcher does:
+Claude Code logged in, and its sandbox (README.md § Quick start).
 
 **Build the client**, once and after each change to it:
 
@@ -31,16 +32,34 @@ npm --prefix web/client run build
 **Start it**, then open <http://127.0.0.1:8710>; Ctrl+C stops it:
 
 ```bash
-uv run --package gpx-to-trip-web gpx-to-trip-web                 # the newest run
+uv run --package gpx-to-trip-web gpx-to-trip-web                 # the newest run, or the start form
 uv run --package gpx-to-trip-web gpx-to-trip-web <run-id>        # that run first
 ```
 
-The list in the header switches to another run in `runs/`, newest first. The
+**Plan a trip**: *Plan a new trip* in the header, or the page itself where there
+is no run yet. Choose a track or add a GPX file, which is kept in
+`private/tracks/`, write what you want, and start. Then:
+
+| In a live trip | Does |
+|---|---|
+| Enter, or *Send* | sends the message; Shift+Enter starts a new line |
+| *Stop* | cuts the planner's turn; research workers out are lost, a background command goes on |
+| *Go on* | takes up a turn cut by a stop, a failure or a server restart |
+| *Allow once*, *Refuse* | answers a permission prompt; the planner waits for it |
+
+A message the planner has overtaken is refused and stays in the box, under the
+newer question. The page can be closed or reloaded and the server restarted: the
+trip goes on at your next message, and nothing runs before it. Only a trip whose
+planner has not opened its run yet, in the first seconds, is lost by a restart.
+A trip open in a terminal is followed here and answered there.
+
+The list in the header switches to another run in `runs/`, newest first: one in
+progress is followed live, a closed one played back. Listed are the runs that
+name their session, and older ones with a dialogue (`dialogue.jsonl`). The
 session that planned a run is found by itself, among the Claude Code
 transcripts on this machine. Where it is gone, the run is shown from its
 dialogue, without the planner's turns; a run closed before 1.0.1 is then greyed
-out, with the reason. A run in progress is shown up to now: reload the page for
-what came since.
+out, with the reason.
 
 | Option | For |
 |---|---|
@@ -49,7 +68,7 @@ what came since.
 | `--port 8711` | the port is taken |
 | `--no-tiles` | the map without OpenStreetMap's background: nothing leaves the machine |
 
-| In the web UI | Does |
+| In a closed run | Does |
 |---|---|
 | Left, Right | one step back or forward |
 | Shift+Left, Shift+Right | the message before or after |
@@ -79,6 +98,8 @@ WEB_RUN=<absolute run folder> WEB_TRANSCRIPT=<session>.jsonl uv run --package gp
 - *`The track only: another version wrote this run's days`*: the run is older
   than the shape its days are stored in now (the runs before 0.78.0 tried so
   far). The chat, the reports and the debug view still show.
+- *The planner did not start*: the reason follows it, the sandbox missing or
+  Claude Code not logged in among them.
 - *A change does not show*: build the client again and reload; a change to a
   Python file needs the server started again.
 - *The map has no background*: the *Map background* box is remembered per

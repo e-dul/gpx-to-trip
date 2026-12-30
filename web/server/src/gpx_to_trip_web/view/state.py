@@ -17,6 +17,12 @@ class State(Shown):
     reports: list[int]
 
 
+def state_now(recording: Recording, last: Moment) -> State:
+    """What the run shows after all it holds, the newest being later than its ``last`` moment."""
+    held = [*recording.messages, *recording.documents, *recording.commands]
+    return state_at(recording, last.model_copy(update={"at": max(row.at for row in held)}))
+
+
 def state_at(recording: Recording, moment: Moment) -> State:
     at = moment.at
     items = chat(recording, at)

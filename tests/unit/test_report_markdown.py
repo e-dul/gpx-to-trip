@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 
+import pytest
 from helpers.report_helpers import content, written_plan
 
 from gpx_to_trip.constants.stops import MANDATORY_STOPS
@@ -209,6 +210,18 @@ def test_the_riding_ends_as_a_row_before_the_after_ride_stops_and_the_night_is_l
         "15 places to stay mapped, none booked | planner's | | | example.org |"
     )
     assert "- The night: One inn." in lines
+
+
+@pytest.mark.xfail(
+    strict=True, reason="«1 places to stay»: the night's row has no singular for one place"
+)
+def test_one_place_to_stay_is_singular():
+    plan = written_plan()
+    plan.days[0].overnight = OvernightArea(
+        area="Example Lake", at_km=64.7, offset_m=900, candidates=1, source_ids=["castle-official"]
+    )
+
+    assert "1 place to stay mapped" in "\n".join(day_lines(content(plan)))
 
 
 def test_a_stop_in_the_nights_area_is_after_the_ride_whatever_its_km():

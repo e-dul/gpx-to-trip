@@ -60,7 +60,6 @@ class Recording:
     version: str = ""
     transcript: Path | None = None
     closed: bool = True
-    session: str | None = None  # the planner's, where a launcher named it
     _kept: dict[str, Any] = field(default_factory=dict)
 
     def keep(self, key: str, make: Callable[[], Any]) -> Any:
@@ -112,7 +111,6 @@ def load(folder: Path, transcript: Path | None) -> Recording:
         version=manifest.get("tool_version") or "",
         transcript=transcript,
         closed=manifest.get("status") != "in_progress",
-        session=manifest.get("planner_session"),
     )
 
 

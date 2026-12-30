@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Newest State
+         * @description All the run holds, as a page following it asks for.
+         */
+        get: operations["newest_state_api_runs__run__state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run}/debug/message/{message}": {
         parameters: {
             query?: never;
@@ -83,6 +103,27 @@ export interface paths {
         get: operations["debug_turn_api_runs__run__debug_turn__turn__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tracks Kept */
+        get: operations["tracks_kept_api_tracks_get"];
+        put?: never;
+        /**
+         * Keep Track
+         * @description Keep a file of the rider's, sent as it is, among their tracks (D-121).
+         */
+        post: operations["keep_track_api_tracks_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -322,8 +363,8 @@ export interface components {
          *
          *     ``question``: the number of the newest planner message, which an answer
          *     names. ``elsewhere``: another process holds the session, a terminal's say,
-         *     and whether it works is not known here. ``cut``: the run is open, its last turn has no end and nobody is
-         *     working on it. ``chat``: the conversation while there is no run to show it.
+         *     and whether it works is not known here. ``cut``: the run is open, its last turn has no end
+         *     and nobody is working on it. ``chat``: the conversation while there is no run to show it.
          */
         Live: {
             /** Session */
@@ -338,6 +379,8 @@ export interface components {
             question: number;
             /** Cut */
             cut: boolean;
+            /** Closed */
+            closed: boolean;
             /**
              * Text
              * @default
@@ -474,10 +517,15 @@ export interface components {
         /**
          * RunEntry
          * @description A line of the run list. ``problem``: why the run cannot be opened.
+         *
+         *     ``session``: the planner's, where a launcher named it; a run in progress is
+         *     followed and answered by it.
          */
         RunEntry: {
             /** In Progress */
             in_progress: boolean;
+            /** Session */
+            session: string | null;
             /** Name */
             name: string;
             /** Title */
@@ -498,20 +546,18 @@ export interface components {
             version: string;
             /** Closed */
             closed: boolean;
-            /** Session */
-            session: string | null;
             /** Moments */
             moments: components["schemas"]["Moment"][];
         };
         /**
          * RunList
-         * @description ``opened``: the run shown where the address names none.
+         * @description ``opened``: the run shown where the address names none; None where there is none.
          */
         RunList: {
             /** Runs */
             runs: components["schemas"]["RunEntry"][];
             /** Opened */
-            opened: string;
+            opened: string | null;
             /** Tiles */
             tiles: string | null;
         };
@@ -567,6 +613,18 @@ export interface components {
             minutes: number | null;
             /** Yours */
             yours: boolean;
+        };
+        /**
+         * Track
+         * @description ``path``: from the folder the planner works in, as the planner is told it.
+         */
+        Track: {
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /** Example */
+            example: boolean;
         };
         /** Turn */
         Turn: {
@@ -717,6 +775,37 @@ export interface operations {
             };
         };
     };
+    newest_state_api_runs__run__state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["State"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     debug_message_api_runs__run__debug_message__message__get: {
         parameters: {
             query?: never;
@@ -768,6 +857,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TurnContent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tracks_kept_api_tracks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"][];
+                };
+            };
+        };
+    };
+    keep_track_api_tracks_post: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/gpx+xml": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"];
                 };
             };
             /** @description Validation Error */

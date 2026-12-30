@@ -1,10 +1,10 @@
 # Slice 15 — the live console over today's planner
 
-**Status: designed, tasks 1 to 6 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
+**Status: designed, tasks 1 to 7 built (2026-12-30).** The first slice of V2's scope, approved by the owner on 2026-12-30:
 docs/plan/future/v2.md § *V2's scope*.
 
-**To pick up:** task 7, the page. Read § *The design*, the task, and what tasks
-5 and 6 record.
+**To pick up:** task 7a, the route in step with the chat. Read § *The design*,
+the task, and what task 7 records.
 
 ## What it is for
 
@@ -290,15 +290,73 @@ client, never `runs/`, which git ignores at any depth.
   `unreliable`: two Wikipedia lookups by position, for places this planner chose
   as day 1's extra sights, had no recorded answer (D-100, a hole in the
   recordings), and it went on with other places.
-- [ ] **7. The page.** The command starts with no run to show, which `cli.py`
+- [x] **7. The page.** The command starts with no run to show, which `cli.py`
   refuses today. The start form, the message box, text as it is written,
   stop and *Go on*, the prompt, the stream picked up again after a reload. The
   playback controls stay for closed runs. *Done when* client tests show each,
   and a refused message keeps its text.
+  *Built 2026-12-30.* `live/` in the client: the start form, `useLive` (the
+  stream, and the state asked for when told), the message box, the prompt. On
+  the server `library/tracks.py` with its two routes, a run's newest state, and
+  `Live.closed`; D-121 is new. The web UI is 0.1.2, the core did not move.
+  Driven in Chrome against the real app with the tests' stand-in planner: a
+  track added, a trip started, text streamed, a prompt, a stop, a server restart
+  with a message half written, a reload, *Go on*, the close, the playback. **No
+  live planner has been run through the page.** Decided while building: a live
+  trip's address is its session's (`#session/<id>`) or its run's; the page asks
+  for the session before the run, so a question not shown is never answered; a
+  run just made is asked for once more before a failure is said, since it cannot
+  be read until the transcript names it; the chat stays where the reader has
+  scrolled until a new message; the background line is the session's, not the
+  documents', by which a worker lost at a stop is out for good (task 8 has it to
+  refine); the page is told too when a terminal takes or leaves the session; a
+  closed trip stays until *Play it back*; the run opened first is the newest at
+  each page load, not at the server's start; the streams end when the server is
+  stopped, which otherwise printed an error for each page.
+  `RunInfo.session` moved to the run list's entries. Readers (grep for
+  `create_app`, `RunInfo`, `session`, `opened` over `web/`, `scripts/testing`,
+  `tests/`): no reader of `RunInfo.session`; `smoke_server.py` and the tests
+  that passed an empty `opened` changed.
+  *Seen, not built*: a session cleared in the terminal goes on under another id,
+  and the page then follows the one the run names.
+  *The first live planner behind the page*, `20261230T112847Z-multi-day-short` (2026-12-30,
+  driven by the owner): 2 days, from the request to an accepted plan, `complete`,
+  the closing words shown after the close. 9 rider messages, all taken; 5 turns
+  the planner started itself. 107 planner turns, 110.1k output tokens, about $4.96
+  (estimated), 41 min of which 24 idle, a median of 91 s from a rider message to
+  the text that ends the next turn. Not shown by it: a stop, *Go on*, a restart and
+  a permission prompt, which task 11's run has still to show. Owner: «overall
+  experience is real good», «UI in current form functional to plan a trip».
+- [ ] **7a. The route in step with the chat** (owner, 2026-12-30, from the run
+  above: «in multiple cases map and profile are ahead of planner messages, or
+  completely out of sync»). D-117 draws the newest choice as soon as its document
+  is written and says nothing of when, and the message presenting it ends the turn.
+  - *Ahead of the message*: six times, by 28 to 102 s. Day 2's two stops were drawn
+    at 252 s under *Days and nights chosen* and first put to the rider at 1187 s.
+    While a turn runs, the route stays as it was at the last message that ended
+    one, and moves with the next. A day not yet discussed is called a draft.
+  - *Another night than the one recommended*: from 65 to 239 s the map drew
+    Żmigródek, the starting split, while the message at 87 s offered three areas
+    and recommended Żmigród. Before a choice, every area offered is marked and
+    none is drawn as the night.
+
+  Open, for the design: what tells the page that a day has been discussed; what is
+  drawn after a stop, when the turn has no end; whether playback follows the same
+  rule. The recommendation itself is in no document, only in the chat.
+  *Done when* D-117 is rewritten with both rules, and server tests
+  (`test_view.py`) cut a run at every moment between two messages, with a choice
+  written before its message, and find the earlier message's route each time; and
+  one before the choice finds every offered area and no night. A script that lists
+  when each route was drawn against the message presenting it, done by hand for
+  this run, is built only if the tests do not replace it.
 - [ ] **8. Progress.** The running command from the planner's call; discovery's
   kinds from its events, in `view/`, so playback shows them as well; background
-  work on its own line while it is the rider's turn. *Done when* a server test
-  on a run cut between two queries names the kinds found and no other.
+  work on its own line while it is the rider's turn, saying that the planner goes on
+  by itself when that returns: in task 7's live run a turn ended on «The background
+  fetch is still running», and the page said *Your turn* for 64 s with nothing to
+  answer. *Done when* a server test on a run cut between two queries names the
+  kinds found and no other, and a client test shows the line at the rider's turn
+  with background work out, and not without.
 - [ ] **9. The measures.** `transcript_stats.py`, `turn_labels.py` and
   `session_cost.py` move into `debug/`, the scripts calling them there; the
   debug view shows a message's cost, as an estimate. `transcript_stats.py`
@@ -311,13 +369,13 @@ client, never `runs/`, which git ignores at any depth.
 - [ ] **11. The closing run**, driven by the owner: § *Done when*, line by line.
 
 **Versions**: patch by default (owner, 2026-12-30), for each package a task
-changes: the web UI has its own version, raised by tasks 5, 7, 8 and 9 (owner,
+changes: the web UI has its own version, raised by tasks 5, 7, 7a, 8 and 9 (owner,
 2026-12-30). Only task 3 changes the core, so it alone moves that one, to
 1.0.1, though a new manifest field is a minor by self-review.md's rule: it is
 optional and refuses nothing. Scripts and documents move none. A later task that
 finds it must change the core bumps a patch of its own.
 
-Order: 2, 3, 4, 5, 6, then 7 and 8. 9 can go anywhere. 10 goes with each.
+Order: 2, 3, 4, 5, 6, then 7, 7a and 8. 9 can go anywhere. 10 goes with each.
 
 ## What it deliberately leaves out
 

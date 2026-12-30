@@ -32,7 +32,7 @@ def main(argv: list[str]) -> int:
 
     setup = launch.Setup(**json.loads(args.setup.read_text(encoding="utf-8")))
     library = Library(launch.REPO / "runs", projects_folder())
-    app = create_app(library, "", None, None, Sessions(library, setup=setup))
+    app = create_app(library, tiles=None, sessions=Sessions(library, setup=setup))
     uvicorn.run(
         app,
         host="127.0.0.1",
