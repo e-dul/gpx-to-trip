@@ -2,8 +2,7 @@
 
 A summary of slice 14's measurements and prototypes, 2026-12-29 and -30: what
 was tried, what it showed, and what it did not. The full record, with every
-table, is docs/plan/slice-14.md § Built; once that slice closes,
-docs/plan/history.md names the commit holding it. The prototypes' code is on
+table, is slice 14's file, § Built, at the commit docs/plan/history.md names. The prototypes' code is on
 the branch `prototypes_v2`, never merged.
 
 ## Short answers
@@ -50,6 +49,16 @@ to a separate call, and messages needing several calls, take some back.
 | Planner turns | 11.6 | 10.8–13.1 |
 | Planner cost, at API prices | $0.39 | $0.36–0.43 |
 | Wait for an answer, median | 50 s | one in ten over 103 s |
+
+| Run | Rider messages | Planner turns | Planner cost |
+|---|---:|---:|---:|
+| `20261215T133834Z-multi-day` | 13 | 170 | $5.53 |
+| `20261221T143734Z-multi-day-alt` | 21 | 239 | $8.39 |
+| `20261223T082700Z-multi-day-alt` | 16 | 173 | $5.68 |
+
+The wait runs from a rider message to the next text that ends a planner turn,
+and covers 44 of the 50 messages: the others were not matched in the
+transcripts. 21 of the 44 were over a minute.
 
 Compare runs per message, not per run: two runs on one track differed by 66
 turns mainly because the rider wrote more in one of them. The first proposal is a wait of its
@@ -146,5 +155,4 @@ the chat, the map, the reports and the planner's turns.
 - Real research workers resumed through the Claude Code login.
 - A live page: streamed text, stopping, resuming, permission prompts.
 
-What V2 does about each is the scope proposal, docs/plan/slice-14.md § Built,
-task 4.
+What V2 does about each: ../v2.md § *The slices*.
