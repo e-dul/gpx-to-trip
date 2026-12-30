@@ -133,8 +133,8 @@ deleted are in docs/plan/history.md.
 What each slice holds and its *Done when*: docs/plan/future/v2.md § *The
 slices*.
 
-- [ ] Poland's 2027 trading days in the shipped facts, before 15's closing run
-      (later, on the owner's go)
+- [ ] Poland's 2027 trading days in the shipped facts, in a few days; 15 does not
+      wait for them (owner, 2026-12-30)
 - [ ] **15** The live console over today's planner (docs/plan/slice-15.md)
 - [ ] **16** A cheaper planner, same control
 - [ ] **17** Places and faster discovery

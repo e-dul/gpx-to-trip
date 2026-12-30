@@ -1,13 +1,11 @@
 # Slice 15 — the live console over today's planner
 
-**Status: not started (2026-12-30).** The first slice of V2's scope, approved
-by the owner on 2026-12-30: docs/plan/future/v2.md § *V2's scope*.
+**Status: designed, nothing built (2026-12-30).** The first slice of V2's
+scope, approved by the owner on 2026-12-30: docs/plan/future/v2.md § *V2's
+scope*.
 
-**To pick up:** its design. Read § What is already known and § Open, for the
-design, with v2.md § *A chat viewer on the Agent SDK* and § *Planner dynamic
-UI*, whose items move here; then docs/specification/web-ui.md and
-docs/development/ui.md for what `web/` does today. The tasks are not written
-yet.
+**To pick up:** task 1, the live probe, which needs the owner's go. Tasks 2 and 3 do not wait for it. Read
+§ *The design* and the task.
 
 ## What it is for
 
@@ -39,31 +37,177 @@ judged on it. The look stays as it is, at least at first (owner, 2026-12-29).
 ## What is already known
 
 - **`web/` plays back a closed run**: chat, route, reports, the planner's
-  turns, on a FastAPI server and a React client (D-111 to D-118). There is no
-  `session/` yet.
-- **Only the transcript says where a planner turn ended**, and which session
-  planned a run is found by the time of its first message. So both are recorded
-  with the run here.
-- **Progress is known only when a command ends**, since a run records a command
-  at its end. Discovery took 5 min 25 s on a track not in the cache (slice
-  10's run).
-- **The debug view has no cost**, and loads the transcript measures from
-  `scripts/measure/` by file path; they move into `debug/`, the scripts calling
-  them there (owner, 2026-12-29).
+  turns, on a FastAPI server and a React client (D-111 to D-118).
 - **The page stays thin**: it knows the open question, an answer, and what is
   new in the run, so slices 19 and 20 can replace the planner behind it.
 - **A tracked test needs a dialogue written for it**: the recorded ones hold the
   owner's words.
-- **Pydantic AI has adapters for two chat-page protocols** (AG-UI and Vercel's
-  AI SDK), seen in the package and not run.
+- **The console is busy, and it is the main usability issue** (owner, slices 9c,
+  10 and 11a). In slice 11a's run, 20 of 39 planner messages were under 200
+  characters, and questions from one day were carried into the next day's
+  message. Folding the texts between calls (D-116) answers the first; showing
+  every day's draft before its questions is slice 16.
+- **The login** is the installed CLI's subscription, for one person on their own
+  machine. Anything hosted needs an API key, billing, and the terms checked.
+- **The sandbox depends on the machine**: stock Ubuntu needs the AppArmor
+  profile for bubblewrap (testing § 12), and `failIfUnavailable` stops the
+  session without it, so the page has to say why. macOS is untested.
+- **The SDK is before 1.0**, and an update can move its options and messages.
+  It stays locked in `uv.lock`; the transcript records the CLI's version.
+- **Driven-run baselines** were VS Code sessions, so the first runs on the page
+  are measured anew, not compared with them.
 
-## Open, for the design
+## What was checked for the design
 
-1. Whether the chat pane needs more than plain Python gives for text shown as it
-   is written: the first place the LangGraph fallback could be called for.
-2. How an old answer is refused: an id per question and one turn at a time per
-   run are the likely rule.
-3. What the rider sees during a long command, discovery above all.
+Offline, on 2026-12-30, on the runs `20261221T143734Z-multi-day-alt`,
+`20261223T082700Z-multi-day-alt` and `20261226T201739Z-multi-day-short`:
+
+- **Discovery's progress is already in the run while it runs.** An
+  `overpass_query` event is appended as each query is answered
+  (`_log_query`, `cli/places.py`). In the third run, discovery took 105 s
+  uncached and its seven events came 8 to 24 s apart. Other commands are
+  known only at their end; the longest there was `prefetch-references`, 71 s.
+- **The planner starts turns of its own**: 10, 4 and 4 task notifications in
+  the three transcripts, a background command or a worker returning. So a new
+  planner message can appear while the rider is typing.
+- **A resumed session could not read its own transcript.**
+  `planner_session.denied` refuses every transcript and session scratch there
+  at the start, the resumed session's own among them (shown on a made-up
+  folder). The skill's close exports the dialogue from it.
+- **A view re-read during a write breaks.** With one thread rewriting a large
+  document through `Run.write_json`, 284 of 336 reads were not valid JSON.
+- **The planner's closing words are in no run**: 1,520, 1,909 and 1,121
+  characters after `close-run`, since the export comes before the close.
+- **Re-reading everything is cheap**: a run and its transcript load in 35 to
+  56 ms, and the last state takes 23 to 29 ms. No incremental reading.
+- **FastAPI 0.170.3, already locked, has server-sent events** (`fastapi.sse`).
+
+From the SDK's source (0.2.205), read and not run: `include_partial_messages`
+streams text; `can_use_tool` is called for a call the rules would ask about;
+`interrupt()`; `session_id` and `resume`; a result's `terminal_reason` and
+`origin` say whether a turn was cut and what started it. `receive_response`
+stops at the first result, so the page reads `receive_messages`, or a turn the
+planner starts itself would be missed.
+
+## The design
+
+1. **The conversation is read from the session's transcript, live and closed
+   alike**, by `export_dialogue`'s reading, and from `dialogue.jsonl` where the
+   transcript is gone. The server writes nothing into a run. It adds only what
+   no file holds yet: the text being streamed, the command running, and a
+   permission prompt waiting. Closed runs then show the closing words too, up
+   to the end of the turn that closed the run.
+   *Rejected:* the server writing `dialogue.jsonl` as it goes. It would be a
+   second writer beside the skill's export, and would need rules for a restart,
+   a stop and the words after the close.
+2. **The run names its session.** `new-run` records `planner_session` in the
+   manifest from `GPX_TO_TRIP_PLANNER_SESSION`, as it does the model and
+   effort; the page and `plan_trip.sh` both choose the session's id and set it.
+   Null where no launcher did, and then the session is found by the first
+   message's time, as today.
+3. **The turn's end is a field of the dialogue's row**: `ends_turn`, set by the
+   export from the transcript's stop reason.
+4. **A message is taken only when no turn is running and it answers the newest
+   planner message.** The question's id is the number of its ended turn. A
+   refused message stays in the box, with the newer planner message shown above
+   it. This one rule covers a double click, a second tab, a stale page and a
+   turn the planner started meanwhile.
+5. **A turn cut short is one state, whatever cut it**: the run is open, its
+   last turn has no end, and nobody is working on it. The rider's stop and a
+   server restart both give it.
+6. **The session is taken up again by the rider's next message**, not by the
+   server starting or the page opening, so nothing is spent unasked. Its own
+   transcript and scratch are left out of what it may not read.
+7. **The browser is told that something changed, and asks for the state.** One
+   stream per run carries *changed*, *text*, *prompt* and *ended*. *Changed*
+   comes from the run's files growing, looked at once a second while a page
+   listens, so a command, a query and a worker need no rule each. A last line
+   with no line end is not read yet.
+8. **A permission prompt is allowed once or refused, on the page**, and the
+   turn waits for the answer. There is no *always*.
+9. **The session is the launcher's**: the tools, sandbox and rules of
+   `planner_session.py`, `plan-trip` the one skill, the installed `claude`,
+   Sonnet at high. A run started on the page differs from a terminal's in its
+   page alone.
+
+**Open question 1, whether plain Python is enough for the chat: yes on paper.**
+The page needs four kinds of event and three requests (a message, a stop, a
+prompt's answer). AG-UI and Vercel's protocol bring a message and state model
+of their own beside `State`, and LangGraph's help is with steps this slice does
+not run. Task 1 and task 5 are the proof; the choice reopens if either fails.
+
+## Settled by the owner (2026-12-30)
+
+1. **After a stop or a restart the page waits**, with a *Go on* button beside
+   the message box. Not going on by itself, which spends with nobody watching.
+   Kept small: its value is a trip taken up another day.
+2. **The start form takes a track file from the computer** and keeps it in
+   `private/tracks/`, which git ignores; it lists the tracks there and in
+   `example/`.
+3. **A long command shows what is running and for how long**, and discovery each
+   kind as it is found. No percentage and no time left: neither is known.
+
+**Still open:** the go for the live probe (task 1).
+
+## Tasks
+
+- [ ] **1. The live probe** (on the owner's go). A script in
+  `scripts/testing/`, a short session that runs no planning, in a scratch
+  folder. It answers what the source cannot:
+  - text arrives in parts, and how long after a turn's end the transcript
+    holds its last text (rule 1);
+  - a background command's return starts a turn that `receive_messages` sees,
+    and a message sent at that moment is answered (rule 4);
+  - what a stop leaves in the transcript, whether the export takes it for the
+    rider's words, and whether background work survives it (rule 5);
+  - a session closed with a background command out and resumed in a new process
+    keeps its id, and knows that the command is lost (rule 6);
+  - a write outside the folder reaches `can_use_tool`, allowed and refused
+    (rule 8).
+
+  *Done when* each has an answer here with the CLI's and SDK's versions, and a
+  rule it contradicts is back in design before task 4.
+- [ ] **2. The core's part.** `Run.write_json` and `write_text` write a
+  temporary file and rename it. `planner_session` in the manifest (model,
+  `create_run`, `new-run`, the launcher, `run-layout.md`). `ends_turn` in the
+  export, and a stopped turn's marker kept out of the rider's words. A minor
+  version. *Done when* unit tests show a reader never sees a partial document,
+  a launched run names its session, an unlaunched one holds null, and the
+  scenarios' replays differ in nothing but the new manifest field.
+- [ ] **3. An open run in the library.** Runs in progress listed beside the
+  closed ones; the session by its name, else by time; the conversation from the
+  transcript, else from the dialogue, the debug view then off with its reason;
+  rule 5's state. *Done when* server tests cut a replayed run and its written
+  transcript at several points, and each cut shows what the closed run shows at
+  that moment.
+- [ ] **4. `session/`.** One planner per run over the SDK client, in one task of
+  its own: start, message, stop, prompt, resume. The SDK is a dependency of
+  `web/server` only. Until `new-run` has made the run, the conversation is
+  addressed by its session, and a restart in those seconds loses it: the page
+  says so and the rider starts again. *Done when* tests against a stand-in
+  client cover rule 4's four cases, a turn the planner starts itself, a stop, a
+  prompt answered and refused, and a resume whose denied paths leave out its
+  own files.
+- [ ] **5. The page.** The start form, the message box, text as it is written,
+  stop and *Go on*, the prompt, the stream picked up again after a reload. The
+  playback controls stay for closed runs. *Done when* client tests show each,
+  and a refused message keeps its text.
+- [ ] **6. Progress.** The running command from the planner's call; discovery's
+  kinds from its events, in `view/`, so playback shows them as well; background
+  work on its own line while it is the rider's turn. *Done when* a server test
+  on a run cut between two queries names the kinds found and no other.
+- [ ] **7. The measures.** `transcript_stats.py`, `turn_labels.py` and
+  `session_cost.py` move into `debug/`, the scripts calling them there; the
+  debug view shows a message's cost, as an estimate. `transcript_stats.py`
+  already times each reply: it gains the median and the count over a minute,
+  the first proposal apart. *Done when* the scripts print what they printed
+  before on a written transcript, and the median is tested.
+- [ ] **8. The documents.** New `D-` entries for rules 1, 4, 5 and 6; D-97 and
+  D-113 rewritten; `ui.md`, README.md and QuickStart.md; testing § 11's
+  versions. *Done when* the repository's checks pass.
+- [ ] **9. The closing run**, driven by the owner: § *Done when*, line by line.
+
+Order: 1 beside 2 and 3, then 4, 5, 6. 7 can go anywhere. 8 goes with each.
 
 ## What it deliberately leaves out
 
@@ -71,8 +215,8 @@ judged on it. The look stays as it is, at least at first (owner, 2026-12-29).
 - Clicks that answer a question: V3.
 - Hosting, accounts, an API key.
 
-## Before the closing run
+## Beside the slice
 
 Poland's 2027 holidays and trading days in the shipped local facts, which hold
-2026 only: to be fetched later (owner, 2026-12-30). Without them a ride date in
-2027 has unknown shop days.
+2026 only, come in a few days and hold nothing up (owner, 2026-12-30). Until
+then a ride date in 2027 has unknown shop days.

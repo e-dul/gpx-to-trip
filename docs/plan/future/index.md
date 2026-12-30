@@ -73,7 +73,7 @@ when*, what is in and what is not. Then the detail, by category (owner,
 | Category | Sections | Slice |
 | --- | --- | --- |
 | 1. Backend and runtime | a typed entry per command; a worker bound to its run; run documents; the procedure as a state machine; a harness-neutral planner; cheaper models | 16, 19, 20 |
-| 2. Frontends and presentation | Planner dynamic UI; a chat viewer on the Agent SDK | 15 |
+| 2. Frontends and presentation | moved to slice 15 | 15 |
 | 3. Testing and evaluation | planner cases; testing below the command line; a live run with a failed call | 19, 20, 21 |
 | 4. What a request and a plan can hold | the rider's own place names, untrusted input, a dense area, a warning carried; a line without minutes, a stop's reason | 16, 17, 20, 22 |
 | 5. Discovery and places | one query for several categories; a rider-named place, a city's boundary; clusters | 17 |
